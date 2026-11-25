@@ -14,6 +14,8 @@ public:
     f32 mBasicScore; // 0x84  Wii: BasicScore(), inlined here
 
     int IsOutside();
+    int GetPeopleCount();             // 0x1BA910
+    void SetOverheadLights(bool on);  // 0x1E0000
     f32 GetAmbientLight() const;
     int GetArea();
 };
@@ -24,6 +26,8 @@ public:
     f32 mOutsideScore; // 0x40
 
     static RoomManager *sRoomMgr;
+    // Wii: a static function returning sRoomMgr, inlined on PS2 (cXPerson::Place).
+    static RoomManager *GetRoomManager() { return sRoomMgr; }
 
     Room *GetRoom(u16 id);     // 0x1DFEA0
     void RoomScoreChanged(int id);
@@ -39,6 +43,9 @@ public:
         return 0.0f;
     }
 };
+
+// Wii: VALIDROOMID. IDs from 0xFFFB up are not rooms.
+inline bool VALIDROOMID(u16 id) { return id <= 0xfffa; }
 
 // Wii: GetRoomManager, a function. PS2 keeps the manager in a global next to gFixedWorld
 // and pEORGlobals; InterpValue reads the static sRoomMgr instead.

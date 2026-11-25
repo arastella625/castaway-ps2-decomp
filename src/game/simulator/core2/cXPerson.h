@@ -5,6 +5,7 @@
 #include "game/simulator/core/Interaction.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/cXObject.h"
+#include "game/simulator/core/Lot.h"
 
 class Neighbor;
 
@@ -86,6 +87,7 @@ public:
     u32 Count() const { return mTail - mHead; }
     Interaction *At(u32 index) { return &mActions[(mHead + index) % 12]; }
     bool IsVisibleAction(const Interaction &action) const;
+    void SetIconObject(cXObject *object, u32 index); // 0x1A6238
     int CountVisible()
     {
         s16 lastGroup = 0;
@@ -162,10 +164,10 @@ public:
     virtual void Slot1();
     virtual void Slot2();
     virtual void Slot3();
-    virtual void Slot4();
-    virtual void Slot5();
+    virtual void Reset();      // Wii SAnimator2 slot 4
+    virtual void ResetSuits(); // Wii SAnimator2 slot 5
     virtual void Slot6();
-    virtual void Slot7();
+    virtual void ForceLocation(); // Wii SAnimator2 slot 7
     virtual void Slot8();
     virtual void Slot9();
     virtual void Slot10();
@@ -215,10 +217,13 @@ public:
     void setAnimationDirectionToPersonDirection() { mDirection = getPersonDirection(); }
 };
 
-// Wii: ObjectRecord, 12 bytes; GetControllingObject reads the first word of the last one.
+// Wii: ObjectRecord, 12 bytes, pushed by GosubObjectTree: the object whose tree the Sim runs,
+// the Sim's stack depth then, and whether the action's icon was set to the object.
+// GetControllingObject reads the first word of the last one.
 struct ObjectRecord {
     cXObject *mObject; // 0x0
-    u32 pad_0x4[2];
+    int mStackSize;    // 0x4
+    int mSetIcon;      // 0x8  a bool stored as a word on PS2 (a byte on Wii)
 };
 
 // A Sim. The fields are the ones InterpValue reads.
@@ -228,7 +233,8 @@ public:
     f32 mMotives[16];         // 0x180  scope 0xe, read through GetMotive
     u32 pad_0x1c0[0x10];      // 0x1c0
     eastl::vector<MotiveInc, eastl::allocator> mMotiveIncs; // 0x200
-    u32 pad_0x210[3];         // 0x210
+    u32 pad_0x210[2];         // 0x210
+    int field_0x218;          // 0x218  Wii +0x214: Reset clears it
     ActionQueue mActionQueue; // 0x21c
     eastl::vector<ObjectRecord, eastl::allocator> mObjectRecords; // 0x528  Wii +0x524
     u32 field_0x538;          // 0x538  IsIdle clears bit 0 of it
@@ -240,7 +246,8 @@ public:
     u32 pad_0x5ac[9];         // 0x5ac
     eastl::vector<XRoute, eastl::allocator> mRoutes; // 0x5d0  the last is current
     cXObject *mIgnoredObject; // 0x5e0  Wii: IgnoringObject; XRoute::Construct clears it
-    u32 pad_0x5e4;            // 0x5e4
+    u16 mCurrentRoom;         // 0x5e4  Wii +0x5d8: UpdateCurrentRoom
+    u16 pad_0x5e6;            // 0x5e6
     int mInRoutingQueue;      // 0x5e8  Wii: a byte at +0x5DA
     u32 pad_0x5ec;            // 0x5ec
     PersonAnimator *mAnimator; // 0x5f0
@@ -361,6 +368,49 @@ public:
     void Turn(int a);
     void ForceLocation();
     void PreSave();
+    int UserCanPickup();
+    void CalcArmorAgainstDamage(const Weather::DamageEvent &event, Weather::Armor &armor);
+    void Place(const FTilePt &tile, int level, cXObject *object, int slot);
+    // Wii: ClearIgnoringObject and CountActions, inlined on PS2. CountActions(false) leaves out
+    // a pending action.
+    void ClearIgnoringObject() { mIgnoredObject = 0; }
+    int CountActions(bool all)
+    {
+        int count = mActionQueue.Count();
+        if (!all && field_0x538)
+            count--;
+        return count;
+    }
+    Interaction *GetIndAction(int index, bool all); // 0x1DCB40
+    int RemoveAction(int id);                       // 0x1AE7C8
+    int CancelLastAction();
+    void LoadMotiveEffects();                       // 0x1A7238
+    void Reset(bool a);
+    int GosubObjectTree(cXObject *object, s16 *params, s16 treeID, bool setIcon);
+    void PostLoad(int a, Globs::TransitionType type);
+    void ApplyDamage(const Weather::DamageEvent &event, s16 scale);
+    // Wii: UpdateCurrentRoom. PS2 has it as a function (0x1DCCF0, which PostLoad calls) and
+    // inlined into Place, so the inline body has its own name. Leaving a room with nobody left
+    // in it turns its overhead lights off; entering one turns them on.
+    void UpdateCurrentRoom();
+    void UpdateCurrentRoomInline()
+    {
+        u16 room = GetRoom();
+        if (room != mCurrentRoom) {
+            RoomManager *manager = RoomManager::GetRoomManager();
+            Room *oldRoom = 0;
+            Room *newRoom = 0;
+            if (VALIDROOMID(mCurrentRoom))
+                oldRoom = manager->GetRoom(mCurrentRoom);
+            if (VALIDROOMID(room))
+                newRoom = manager->GetRoom(room);
+            mCurrentRoom = room;
+            if (oldRoom != 0 && oldRoom->GetPeopleCount() == 0)
+                oldRoom->SetOverheadLights(false);
+            if (newRoom != 0)
+                newRoom->SetOverheadLights(true);
+        }
+    }
     Neighbor *GetNeighbor() const { return mNeighbor; }
     s16 GetNeighborID() const { return mPersonData[12]; }
     void *GetSimDescription() { return mSelector->mSimDescription; }

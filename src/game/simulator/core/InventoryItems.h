@@ -70,6 +70,8 @@ public:
 
     static const struct InventoryTokens *GetTokenFromID(s16 id);
     static InventoryItems *GetTribeInventory();
+    static InventoryItems *GetInventoryByNeighborID(s16 id); // 0x24DED8
+    int GetTokenItemCount(s16 id) const;                     // 0x24E2C0
     int GetTokenItemIndex(s16 id);
     bool HasTokenEverBeenCollected(s16 id) const;
     void MarkTokenAsBeingCollected(s16 id);

@@ -1028,6 +1028,8 @@ cXPerson::RoutingState cXPerson::Routing_ObjectDeletedWhileWalking(bool &done, T
 }
 
 #include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core/FixedWorld.h"
+#include "common/EGlobal.h"
 
 void cXPerson::SetPersonData(int index, s16 value)
 {
@@ -1082,7 +1084,7 @@ void cXPerson::Turn(int a)
 // Person data 0x1D is cleared after the animator snaps to the Sim's position.
 void cXPerson::ForceLocation()
 {
-    mAnimator->Slot7();
+    mAnimator->ForceLocation();
     SetPersonData(0x1d, 0);
 }
 
@@ -1115,4 +1117,228 @@ bool cXPerson::IsPersonDying()
         }
     }
     return false;
+}
+
+// A Sim can be picked up only when EGlobal 0x414 allows anything (the switch UserCanDelete
+// also reads). Picking one up first clears bit 0 of variable 1 and turns the animation to the
+// Sim's direction.
+int cXPerson::UserCanPickup()
+{
+    if (Globs::pEORGlobals->field_0x414) {
+        gPlacementError = 0;
+        gPlacementConflict = 0;
+        if (mVars[1] & 1) {
+            SetData(1, GetData(1) & ~1);
+            if (mAnimator != 0)
+                mAnimator->setAnimationDirectionToPersonDirection();
+        }
+        return cXObject::UserCanPickup();
+    }
+    return 0;
+}
+
+#include "game/simulator/core/InventoryItems.h"
+#include "game/simulator/core/ObjectModule.h"
+#include "game/simulator/objectdata/XObjLang.h"
+
+// Beyond the object armour: while global 2 is set, a Sim whose inventory holds token 0x18
+// gets half the damage of type 1 back as armour, or a quarter with token 0x8B instead.
+void cXPerson::CalcArmorAgainstDamage(const Weather::DamageEvent &event, Weather::Armor &armor)
+{
+    cXObject::CalcArmorAgainstDamage(event, armor);
+    if (GetSimulator()->GetGlobal(2) != 0) {
+        InventoryItems *inventory = InventoryItems::GetInventoryByNeighborID(GetNeighborID());
+        if (inventory != 0) {
+            if (inventory->GetTokenItemCount(0x18) > 0)
+                armor.values[1] += event.amounts[1] / 2;
+            else if (inventory->GetTokenItemCount(0x8b) != 0)
+                armor.values[1] += event.amounts[1] / 4;
+        }
+    }
+}
+
+void cXPerson::Place(const FTilePt &tile, int level, cXObject *object, int slot)
+{
+    cXObject::Place(tile, level, object, slot);
+    UpdateCurrentRoomInline();
+}
+
+// Cancels the last action queued, unless the one before it runs it as a sub-action.
+int cXPerson::CancelLastAction()
+{
+    int count = CountActions(false);
+    int subID = -1;
+    int id;
+    if (count > 0) {
+        id = GetIndAction(count - 1, false)->GetID();
+        Interaction *action;
+        if (count > 1)
+            action = GetIndAction(count - 2, false);
+        else
+            action = GetCurrentAction();
+        if (action->GetRunAsSub())
+            subID = action->GetID();
+    } else {
+        id = GetCurrentAction()->GetID();
+    }
+    int result = 0;
+    if (subID == -1)
+        result = RemoveAction(id);
+    return result;
+}
+
+// Person data is cleared except 0xD, 0xF and 0x10, then reloaded from the neighbourhood.
+void cXPerson::Reset(bool a)
+{
+    s16 data15 = GetPersonData(0xf);
+    s16 data13 = GetPersonData(0xd);
+    s16 data16 = GetPersonData(0x10);
+    memset(mPersonData, 0, sizeof(mPersonData));
+    SetPersonData(0xf, data15);
+    SetPersonData(0xd, data13);
+    SetPersonData(0x10, data16);
+    GetNeighborhood()->LoadPersistentData(this);
+    mAnimator->ResetSuits();
+    cXObject::Reset(a);
+    mAnimator->Reset();
+    field_0x218 = 0;
+    mIdleLoopCount = -0x8000;
+    ClearIgnoringObject();
+    LoadMotiveEffects();
+}
+
+// Runs the object's tree as a sub-tree of the Sim's, and remembers the object: variable 0x3E
+// of the object counts the Sims running its trees.
+int cXPerson::GosubObjectTree(cXObject *object, s16 *params, s16 treeID, bool setIcon)
+{
+    if (cXObject::GosubObjectTree(object, params, treeID, setIcon)) {
+        ObjectRecord record;
+        record.mObject = object;
+        record.mStackSize = GetStackSize();
+        record.mSetIcon = setIcon;
+        if (setIcon && field_0x538)
+            mActionQueue.SetIconObject(object, 0);
+        mObjectRecords.push_back(record);
+        object->SetData(0x3e, object->GetData(0x3e) + 1);
+        return 1;
+    }
+    return 0;
+}
+
+// NON_MATCHING: 9 of 87 words differ, all register names in the search loop: the game keeps
+// the ID in t3 and the divide-by-zero test's zero in t2 (here the other way round), and it tests
+// the count in v0 and copies it to a3 where this build computes it straight into a3. The logic is
+// complete. Tried (counts for the whole function): a while loop as Wii has it (101, rotated with
+// the first iteration copied), for with an unsigned or int index (101), a count local before a
+// for (107), a do/while guarded by Count() != 0 (24), the count hoisted into a local (11),
+// i declared before action (9, kept), the count declared inside the guard, the ID on the left of
+// the compare, the guard as count > 0 and as a second Count() (all 9). Two things it needed: the
+// out-of-line constructor and destructor (the inline destructor made it 15 words longer) and
+// SetCancelled placed after SetFlag in Interaction (above it, SetFlag became a call).
+#ifdef NON_MATCHING
+// Takes an action off the queue by its ID. The running one (index 0 while one is pending) is
+// only marked cancelled; unless it must run, an idle interaction (0x21, priority 0x32) is
+// queued after it when nothing should interrupt. A queued one that must run is marked
+// cancelled; anything else is skipped.
+int cXPerson::RemoveAction(int id)
+{
+    u32 i = 0;
+    Interaction *action = 0;
+    u32 count = mActionQueue.Count();
+    if (count != 0) {
+        do {
+            action = mActionQueue.At(i);
+            if (action->GetID() == id)
+                break;
+            i++;
+        } while (i < count);
+    }
+    if (i == mActionQueue.Count())
+        return 0;
+    if (i == 0 && field_0x538) {
+        action->SetCancelled(true);
+        if (!action->GetMustRun()) {
+            SetPersonData(0xe, 0);
+            if (!ShouldInterrupt()) {
+                InteractionStorage storage;
+                Interaction *idle = (Interaction *)&storage;
+                idle->ConstructOutOfLine(this, this, 0x21, 0x32);
+                idle->SetIconObjectOutOfLine(0);
+                AddAction(idle);
+                idle->DestroyOutOfLine(2);
+            }
+        }
+    } else {
+        if (action->GetMustRun()) {
+            action->SetCancelled(true);
+            return 1;
+        }
+        ActionSkipped(*action);
+    }
+    return 1;
+}
+#endif
+
+void cXPerson::UpdateCurrentRoom()
+{
+    UpdateCurrentRoomInline();
+}
+
+// After a load: a Sim whose selector is the placeholder is cleaned up and killed, and so is a
+// ghost after it is hidden. Otherwise the Sim is drawn, unless it is dying.
+void cXPerson::PostLoad(int a, Globs::TransitionType type)
+{
+    GetNeighborhood()->LoadPersistentData(this);
+    cXObject::PostLoad(a, type);
+    UpdateCurrentRoom();
+    mAnimator->ForceLocation();
+    if (mSelector == GetObjectFolder()->GetPlaceholder()) {
+        mModule->CleanupPeople(this);
+        Cleanup(0);
+        mModule->AddToKillQueue(mID, true);
+    }
+    LoadMotiveEffects();
+    if (IsGhost()) {
+        ((ESim *)mESimPerson)->DrawSim(false);
+        mModule->CleanupPeople(this);
+        Cleanup(0);
+        mModule->AddToKillQueue(mID, true);
+    } else if (!IsPersonDying()) {
+        mAnimator->SetIdleInitialized(false);
+        ((ESim *)mESimPerson)->DrawSim(true);
+    } else {
+        ((ESim *)mESimPerson)->DrawSim(false);
+    }
+}
+
+#include "game/cas/CasSimDescription.h"
+
+// Weather damage on a Sim: each type whose armour is under 255 times the scale does its amount
+// less the armour (never below zero). Any damage goes to the Sim's description, and the model
+// is rebuilt when that reports bit 0 or 1 changed.
+void cXPerson::ApplyDamage(const Weather::DamageEvent &event, s16 scale)
+{
+    if (GetSimDescription() == 0 || mESimPerson == 0)
+        return;
+    Weather::Armor armor;
+    CalcArmorAgainstDamage(event, armor);
+    Weather::DamageEvent damage;
+    bool damaged = false;
+    for (int i = 0; i < 4; i++) {
+        if (armor.values[i] < scale * 255) {
+            int amount = event.amounts[i] - armor.values[i];
+            if (amount < 0)
+                amount = 0;
+            damage.amounts[i] = amount;
+            if (damage.amounts[i] > 0)
+                damaged = true;
+        } else {
+            damage.amounts[i] = 0;
+        }
+    }
+    if (damaged) {
+        BitFlags<u32> changed = ((CasSimDescription *)GetSimDescription())->ApplyDamage(GetNeighborID(), damage, 1);
+        if (changed[1] || changed[0])
+            ((ESim *)mESimPerson)->UpdateSimModel();
+    }
 }

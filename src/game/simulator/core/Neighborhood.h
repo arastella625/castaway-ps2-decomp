@@ -107,6 +107,7 @@ public:
     int *GetFamily(s16 id);
     Family *GetFamilyInline(int number); // Wii GetFamily(int), inlined in GenericSimCall 5
     void SavePersistentData(class cXPerson *person);
+    void LoadPersistentData(class cXPerson *person); // 0x204960
     int GetNumNeighborHouses() { return mHouses.size(); }
     int GetNeighborHouseByIndex(int index)
     {
