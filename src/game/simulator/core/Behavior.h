@@ -53,7 +53,8 @@ class ObjectDataBehaviorTree : public IConsoleUnknown {
 public:
     virtual void GetDataID();
     virtual int LoadFromDataID(const ObjectDataID &id);
-    virtual void LoadFromIndex();
+    // Slot 5: the resource and IFF trees' LoadOnlyNameAndIDFromIndex pass both arguments on.
+    virtual int LoadFromIndex(u32 index, int a);
     virtual void SaveDataByID();
     virtual void GetResourceName();
     virtual void SetResourceName();

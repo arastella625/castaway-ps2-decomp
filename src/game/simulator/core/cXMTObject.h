@@ -44,6 +44,13 @@ public:
     virtual void AssignOffsets();
     virtual FTilePt GetAverageLocation() const;
     virtual cXObject *GetAnchorTile();
+    // Overrides of cXObject's: each asks every part.
+    virtual int UserCanPickup();
+    virtual int UserCanDelete();
+    virtual int IsPartOfMe(cXObject *object);
+    virtual void GetNumTiles(int &width, int &height);
+    // Wii: IsDynamic, whether the object has entry point 8.
+    int IsDynamic();
 
     cXMTObject *GetFirstMultiTileObject() { return mFirstPart ? mFirstPart : this; }
     cXMTObject *GetNextMultiTileObject() { return mNextPart; }
