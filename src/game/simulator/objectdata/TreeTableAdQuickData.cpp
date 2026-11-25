@@ -35,3 +35,8 @@ void TreeTableAdQuickData::AddRef()
 {
     field_0x8++;
 }
+
+int TreeTableAdQuickData::GetMax() const
+{
+    return field_0x4->GetMax();
+}

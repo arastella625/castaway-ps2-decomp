@@ -3,11 +3,15 @@
 
 #include "common/types.h"
 
-// Whatever TreeTableAdQuickData::field_0x4 points to. The name is ours.
-struct TreeTableAdQuickData_0x4 {
-    s16 field_0x0; // 0x00
-    s16 field_0x2; // 0x02
-    s16 field_0x4; // 0x04
+// Wii: TreeTableAd, one advertisement of a tree-table entry, 8 bytes (GetRangeRef steps by 8).
+struct TreeTableAd {
+    s16 field_0x0; // 0x00  Wii: GetPersonalityVarRef
+    s16 field_0x2; // 0x02  Wii: GetMin, GetMinRef
+    s16 field_0x4; // 0x04  Wii: GetRange, GetRangeRef
+    s16 pad_0x6;
+
+    // Wii: TreeTableAd::GetMax, min plus range. An int: the sum is not narrowed.
+    int GetMax() const { return field_0x2 + field_0x4; }
 };
 
 // Generated from the Wii symbol names and the PS2 code of each function. Only the functions
@@ -18,12 +22,13 @@ struct TreeTableAdQuickData_0x4 {
 class TreeTableAdQuickData {
 public:
     u8 pad_0x0[0x4];
-    TreeTableAdQuickData_0x4 *field_0x4; // 0x04
+    TreeTableAd *field_0x4; // 0x04
     s32 field_0x8; // 0x08
 
     s16 GetPersonalityAd() const;
     s16 GetMin() const;
     s16 GetRange() const;
+    int GetMax() const;
     void SetPersonalityAd(int a);
     void SetMin(int a);
     void SetMax(int a);
