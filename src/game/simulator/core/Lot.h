@@ -10,23 +10,63 @@ public:
     // (half of it without a roof), a roofed one from type 1 and the skin amount.
     int mEnclosed;   // 0x00
     int mRoofed;     // 0x04
-    u8 pad_0x8[0x7c];
+    u8 pad_0x8[0x34];
+    int mUsed;       // 0x3c  Wii: Used(), inlined in RoomManager::AllRoomsScoreChanged
+    u8 pad_0x40[0x44];
     f32 mBasicScore; // 0x84  Wii: BasicScore(), inlined here
+    u32 pad_0x88;
+    int mDirty;      // 0x8c  Wii: SetDirty(bool), inlined; a word on PS2
 
     int IsOutside();
     f32 GetAmbientLight() const;
     int GetArea();
 };
 
+// Wii: eastl::map<u16, Room *>, an rbtree. PS2 inlines begin, end and the iterators' compare,
+// and calls find, the iterator's constructors, * and ++ out of line. Names are ours.
+struct RoomMapEntry {
+    u16 first;     // 0x00  the room ID
+    Room *second;  // 0x04
+};
+struct RoomMapIterator {
+    void *mpNode;
+
+    RoomMapIterator();                 // 0x1E5A58
+    RoomMapIterator(void *node);       // 0x1E5630
+    // Declared, as EASTL's is: it makes find return through a hidden pointer, as the game does.
+    RoomMapIterator(const RoomMapIterator &other) : mpNode(other.mpNode) {}
+    RoomMapEntry &operator*() const;   // 0x1E5688
+    RoomMapIterator &operator++();     // 0x1E5A68
+    bool operator!=(const RoomMapIterator &other) const { return mpNode != other.mpNode; }
+};
+struct RoomMap {
+    u32 pad_0x0;
+    void *mAnchorRight;  // 0x04  the anchor node: end()
+    void *mAnchorLeft;   // 0x08  begin()
+    void *mAnchorParent; // 0x0c
+    u32 mAnchorColor;    // 0x10
+    u32 mSize;           // 0x14
+
+    RoomMapIterator find(const u16 &key); // 0x1E5A98
+    RoomMapIterator begin() { return RoomMapIterator(mAnchorLeft); }
+    RoomMapIterator end() { return RoomMapIterator(&mAnchorRight); }
+};
+
 class RoomManager {
 public:
-    u8 pad_0x0[0x40];
+    RoomMap mRooms;    // 0x00
+    u8 pad_0x18[0x20];
+    int mDirty;        // 0x38  Wii: a byte the room-change functions set
+    u32 pad_0x3c;
     f32 mOutsideScore; // 0x40
 
     static RoomManager *sRoomMgr;
 
     Room *GetRoom(u16 id);     // 0x1DFEA0
-    void RoomScoreChanged(int id);
+    void RoomScoreChanged(int id);       // 0x1DFCA8
+    void RoomLightingChanged(int id);    // 0x1DFD10
+    void AllRoomsLightingChanged();      // 0x1DFD78
+    void AllRoomsScoreChanged();         // 0x1DFE08
 
     f32 GetRoomEnvironmentScore(u16 id)
     {
