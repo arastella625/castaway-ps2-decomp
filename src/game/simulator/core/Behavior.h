@@ -33,7 +33,9 @@ struct BehaviorHeader {
 // where a class with no base would put it last.
 class IConsoleUnknown {
 public:
-    virtual void QueryInterface();
+    // An interface ID and where to put the pointer; 1 is every class's own (core2's
+    // QueryInterface bodies).
+    virtual int QueryInterface(u32 id, void **out);
     virtual int AddRef();
     virtual int Release();
 };

@@ -21,3 +21,7 @@ PropRef *PropTableImpl::GetEntry(int i)
         return field_0x4->mEntries[i];
     return 0;
 }
+
+PropTableImpl::~PropTableImpl()
+{
+}

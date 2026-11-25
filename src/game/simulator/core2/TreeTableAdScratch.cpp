@@ -15,9 +15,9 @@ s16 TreeTableAdScratch::GetRange() const
     return field_0x8;
 }
 
-void TreeTableAdScratch::AddRef()
+int TreeTableAdScratch::AddRef()
 {
-    field_0xc++;
+    return ++field_0xc;
 }
 
 void TreeTableAdScratch::SetPersonalityAd(int value)
@@ -43,4 +43,42 @@ void TreeTableAdScratch::SetMax(int value)
 void TreeTableAdScratch::SetRange(int value)
 {
     field_0x8 = value;
+}
+
+int TreeTableAdScratch::QueryInterface(u32 id, void **out)
+{
+    if (out == 0)
+        return 0;
+    switch (id) {
+    case 0x6bf32227:
+        AddRef();
+        *out = this;
+        return 1;
+    case 1:
+        AddRef();
+        *out = this;
+        return 1;
+    }
+    return 0;
+}
+
+int TreeTableAdScratch::Release()
+{
+    if (--field_0xc != 0)
+        return field_0xc;
+    delete this;
+    return 0;
+}
+
+// Copied through the other ad's getters: the personality variable, the min and the range.
+ITreeTableAd &TreeTableAdScratch::operator=(const ITreeTableAd &other)
+{
+    SetPersonalityAd(other.GetPersonalityAd());
+    SetMin(other.GetMin());
+    SetRange(other.GetRange());
+    return *this;
+}
+
+TreeTableAdScratch::~TreeTableAdScratch()
+{
 }

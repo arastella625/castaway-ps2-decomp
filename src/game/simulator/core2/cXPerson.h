@@ -168,7 +168,7 @@ public:
     virtual void ResetSuits(); // Wii SAnimator2 slot 5
     virtual void Slot6();
     virtual void ForceLocation(); // Wii SAnimator2 slot 7
-    virtual void Slot8();
+    virtual long TryAnimate(StackElem *elem, const AnimateNewParam *param); // Wii SAnimator2 slot 8
     virtual void Slot9();
     virtual void Slot10();
     virtual void Slot11Offset(f32 x, f32 y, f32 direction);
@@ -389,6 +389,17 @@ public:
     int GosubObjectTree(cXObject *object, s16 *params, s16 treeID, bool setIcon);
     void PostLoad(int a, Globs::TransitionType type);
     void ApplyDamage(const Weather::DamageEvent &event, s16 scale);
+    void SetIdlePlayerSimAutonomous();
+    long TryElement(StackElem *elem, s16 opcode, XPrimParam *param);
+    // The Sim's own primitives, named from Wii's TryElement, whose cases are in the same order.
+    long TryChangeSuit(StackElem *elem, XPrimParam *param);          // 0x1AEC30, opcode 6
+    long TryGosubFoundAction(StackElem *elem);                       // 0x1A85E0, opcode 0x1E
+    long TryLookTowards(StackElem *elem, XPrimParam *param);         // 0x1A8770, opcode 0x16
+    long TryFindBestAction(StackElem *elem, XPrimParam *param);      // 0x1AF6B0, opcode 3
+    long TryIdleAnimate(StackElem *elem, XPrimParam *param);         // 0x1AF460, opcode 0x40
+    long TryTestInteractingWith(StackElem *elem, XPrimParam *param); // 0x1DCCA8, opcode 0x25
+    long TrySocialMode(StackElem *elem, XPrimParam *param);          // 0x1DCEB0, opcode 0x3E
+    long TryFollowSims(StackElem *elem, XPrimParam *param);          // 0x1A9228, opcode 0x47
     // Wii: UpdateCurrentRoom. PS2 has it as a function (0x1DCCF0, which PostLoad calls) and
     // inlined into Place, so the inline body has its own name. Leaving a room with nobody left
     // in it turns its overhead lights off; entering one turns them on.

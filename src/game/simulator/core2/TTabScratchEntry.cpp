@@ -199,9 +199,9 @@ void TTabScratchEntry::SetActivationExtents(u8 a, u8 b, u8 c, u8 d)
 {
 }
 
-void TTabScratchEntry::AddRef()
+int TTabScratchEntry::AddRef()
 {
-    field_0x118++;
+    return ++field_0x118;
 }
 
 void TTabScratchEntry::SetAvailableToVisitors(bool a)
@@ -355,12 +355,12 @@ const s16 &TTabScratchEntry::GetPersonalityVarRef(int i) const
     return mAds[i].field_0x4;
 }
 
-const TreeTableAdScratch &TTabScratchEntry::GetAd(int i) const
+const ITreeTableAd &TTabScratchEntry::GetAd(int i) const
 {
     return mAds[i];
 }
 
-TreeTableAdScratch &TTabScratchEntry::GetAd(int i)
+ITreeTableAd &TTabScratchEntry::GetAd(int i)
 {
     return mAds[i];
 }
@@ -374,4 +374,50 @@ void TTabScratchEntry::SetCustomAttenuation(f32 value)
 s16 TTabScratchEntry::GetFlags() const
 {
     return field_0x110;
+}
+
+f32 TTabScratchEntry::GetAttenuationValue(bool visible) const
+{
+    return CalculateAttenuationValue(visible, field_0x108, field_0x10c);
+}
+
+// Through the ad's virtual operator=.
+void TTabScratchEntry::SetAd(int i, const ITreeTableAd &ad)
+{
+    (ITreeTableAd &)mAds[i] = ad;
+}
+
+void TTabScratchEntry::SetAttenuation(Attenuation value)
+{
+    field_0x108 = value;
+}
+
+int TTabScratchEntry::QueryInterface(u32 id, void **out)
+{
+    if (out == 0)
+        return 0;
+    switch (id) {
+    case 0x6bf3222b:
+        AddRef();
+        *out = this;
+        return 1;
+    case 1:
+        AddRef();
+        *out = this;
+        return 1;
+    }
+    return 0;
+}
+
+int TTabScratchEntry::Release()
+{
+    if (--field_0x118 != 0)
+        return field_0x118;
+    delete this;
+    return 0;
+}
+
+// Empty: the compiler destroys the sixteen ads, last first, through their virtual destructor.
+TTabScratchEntry::~TTabScratchEntry()
+{
 }

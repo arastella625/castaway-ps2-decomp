@@ -1,34 +1,35 @@
 #ifndef GAME_SIMULATOR_CORE2_QUICKDATASLOTDESCLIST_H
 #define GAME_SIMULATOR_CORE2_QUICKDATASLOTDESCLIST_H
 
+#pragma interface
+
 #include "common/types.h"
 #include "common/Vector.h"
 #include "game/simulator/core/cXObject.h"
+#include "game/simulator/core2/ObjectDataSlotDescList.h"
 
-class ObjectDataID;
-
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class QuickDataSlotDescList {
+// Wii: QuickDataSlotDescList, a slot list read from quick data: the slots are an array made
+// with new[], so the count sits in front of it (GetNumSlots).
+class QuickDataSlotDescList : public ObjectDataSlotDescList {
 public:
-    u8 pad_0x0[0x54];
     VECTOR<SlotDescriptor> mSlots; // 0x54
     u8 pad_0x58[0x4];
-    s32 field_0x5c; // 0x5c
+    s32 field_0x5c; // 0x5c  the reference count
 
-    int AddSlot(SlotDescriptor &a);
-    int RemoveSlot(int a);
-    int GetStringSetID() const;
-    void SetStringSetID(int a);
+    int QueryInterface(u32 id, void **out);
+    int AddRef();
+    int Release();
+    int LoadFromIndex(u32 a, int b);
     int SaveDataByID(const ObjectDataID &a);
     int GetDataSourceType() const;
     int LoadOnlyNameAndIDFromIndex(u32 a, int b);
-    void AddRef();
+    ~QuickDataSlotDescList();
+    int AddSlot(SlotDescriptor &a);
+    int RemoveSlot(int a);
     int GetNumSlots();
     SlotDescriptor *GetSlot(int i);
+    s16 GetStringSetID() const;
+    void SetStringSetID(int a);
 };
 
 #endif

@@ -1342,3 +1342,88 @@ void cXPerson::ApplyDamage(const Weather::DamageEvent &event, s16 scale)
             ((ESim *)mESimPerson)->UpdateSimModel();
     }
 }
+
+// Only what SetIdlePlayerSimAutonomous calls; the interactor classes have no header of their own.
+namespace InteractorModule {
+class DirectInteractor {
+public:
+    void SetAutonomous(); // 0x1765B8
+};
+class InteractorManager {
+public:
+    static InteractorManager *GetSingleton();                    // 0x177FC8
+    DirectInteractor *GetPlayerInteractor(int index, int type); // 0x177F18
+};
+}
+
+// The player's Sim, left idle, is handed to autonomy through its interactor.
+void cXPerson::SetIdlePlayerSimAutonomous()
+{
+    InteractorModule::InteractorManager *manager = InteractorModule::InteractorManager::GetSingleton();
+    InteractorModule::DirectInteractor *interactor = 0;
+    if (this == _globals.mPlayerPerson)
+        interactor = manager->GetPlayerInteractor(0, 0);
+    if (interactor != 0)
+        interactor->SetAutonomous();
+}
+
+// The Sim's primitives; everything else is cXObject's. Opcode 0x26 has a case of its own that
+// does nothing, so it returns -1 without reaching cXObject. Animate with behaviour 7 or 8 is
+// the object version; any other goes to the Sim's animator.
+long cXPerson::TryElement(StackElem *elem, s16 opcode, XPrimParam *param)
+{
+    long result = -1;
+    switch (opcode) {
+    case 0x1d:
+        result = TrySetMotiveDelta(elem, param);
+        break;
+    case 6:
+        result = TryChangeSuit(elem, param);
+        break;
+    case 0x1e:
+        result = TryGosubFoundAction(elem);
+        break;
+    case 0x16:
+        result = TryLookTowards(elem, param);
+        break;
+    case 0x2d:
+        result = TryGotoRoutingSlot(elem, param);
+        break;
+    case 3:
+        result = TryFindBestAction(elem, param);
+        break;
+    case 0x11:
+        result = TryIdleForInput(elem, param);
+        break;
+    case 0x40:
+        result = TryIdleAnimate(elem, param);
+        break;
+    case 0x2c: {
+        const AnimateNewParam *animate = (const AnimateNewParam *)param;
+        int behavior = animate->GetBehavior();
+        if (behavior == 7 || behavior == 8)
+            result = cXObject::TryAnimate(elem, animate);
+        else
+            result = mAnimator->TryAnimate(elem, animate);
+        break;
+    }
+    case 0x1b:
+        result = TryGotoRelative(elem, param);
+        break;
+    case 0x25:
+        result = TryTestInteractingWith(elem, param);
+        break;
+    case 0x26:
+        break;
+    case 0x3e:
+        result = TrySocialMode(elem, param);
+        break;
+    case 0x47:
+        result = TryFollowSims(elem, param);
+        break;
+    default:
+        result = cXObject::TryElement(elem, opcode, param);
+        break;
+    }
+    return result;
+}

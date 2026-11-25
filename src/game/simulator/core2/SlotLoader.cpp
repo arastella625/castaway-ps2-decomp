@@ -2,27 +2,7 @@
 #include "game/simulator/core/cXObject.h"
 #include "game/simulator/core/Behavior.h"
 #include "common/EGlobal.h"
-
-// Wii: ObjectDataSlotDescList, a loaded list of slot descriptors. Only the entries Load calls
-// are named; the vtable is in Wii order after IConsoleUnknown's three.
-class ObjectDataSlotDescList : public IConsoleUnknown {
-public:
-    virtual void GetDataID();
-    virtual bool LoadFromDataID(const ObjectDataID &id); // bool: Load's test is xori 1
-    virtual void Slot5();
-    virtual void Slot6();
-    virtual void Slot7();
-    virtual void Slot8();
-    virtual void Slot9();
-    virtual void Slot10();
-    virtual void Slot11();
-    virtual void Slot12();
-    virtual void Slot13();
-    virtual int GetNumSlots();
-    virtual SlotDescriptor *GetSlot(int index);
-    // The seventeenth entry, a short Load keeps in the loader when it has none. Name ours.
-    virtual s16 GetDefaultID();
-};
+#include "game/simulator/core2/ObjectDataSlotDescList.h"
 
 // 0x1E1C38
 SlotLoader::SlotLoader(u32 namespaceID)
@@ -100,7 +80,7 @@ int SlotLoader::Load(s16 id, eastl::vector<ObjectSlot, eastl::allocator> *object
     if (!list->LoadFromDataID(ObjectDataID(mNamespaceID, (u16)id)))
         return 0;
     if (field_0x4 == 0)
-        field_0x4 = list->GetDefaultID();
+        field_0x4 = list->GetStringSetID();
     for (int i = 0; i < list->GetNumSlots(); i++) {
         SlotDescriptor *descriptor = list->GetSlot(i);
         if (descriptor->mType == 0) {
@@ -121,4 +101,28 @@ int SlotLoader::Load(s16 id, eastl::vector<ObjectSlot, eastl::allocator> *object
         }
     }
     return 1;
+}
+
+// The inverse of the constructor above: type 0, then the fields back where it read them.
+void ObjectSlot::WriteSlot(SlotDescriptor *descriptor) const
+{
+    descriptor->mType = 0;
+    descriptor->field_0x10 = field_0xc;
+    descriptor->field_0x14 = mFlags;
+    descriptor->mHeight = mHeight;
+    descriptor->mFacing = field_0x14;
+    descriptor->mOffset[0] = mXOffset;
+    descriptor->mOffset[1] = mYOffset;
+    descriptor->mOffset[2] = field_0x20;
+}
+
+// Type 1. The third offset is written twice, first from 0x4c and then from the alt offset,
+// which is the value that stays.
+void SpriteSlot::WriteSlot(SlotDescriptor *descriptor) const
+{
+    descriptor->mOffset[2] = field_0x4c;
+    descriptor->mType = 1;
+    descriptor->mOffset[0] = mOffsetX;
+    descriptor->mOffset[1] = mOffsetY;
+    descriptor->mOffset[2] = mAltOffset;
 }
