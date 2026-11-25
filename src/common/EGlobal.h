@@ -56,6 +56,7 @@ public:
     void SetSelectedPerson(class cXPerson *person);
     ELocString GetNewUIString(const char *name, const char *a);
     class cXPerson *GetSelectedPerson() const; // 0x34ABB0, returns mPlayerPerson
+    void AdvanceSelectedPerson();              // 0x34ABC8  Wii's name, by ObjectModule's wrapper
     // Wii: GetCursorPosAsFtile, the player's cursor as a tile position.
     void GetCursorPosAsFtile(FTilePt &tile); // 0x32B438
     // Wii: AllocSpriteRenderer, called for each sprite slot an object gets.
