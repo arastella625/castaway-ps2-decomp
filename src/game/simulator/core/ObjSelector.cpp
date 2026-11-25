@@ -50,3 +50,26 @@ int ObjSelector::GetIsPerson()
 {
     return mDefinition[9] == 2;
 }
+
+// Wii: GetIsMultiTileSubObject: not single-tile (definition word 10) and not the master
+// object (word 11 is -1 for it).
+int ObjSelector::GetIsMultiTileSubObject()
+{
+    return mDefinition[10] != 0 && mDefinition[11] != -1;
+}
+
+// Wii: GetInitTreeVersion and GetMainTreeVersion, the cumulative version of the tree at entry
+// point 0 (init) or 1 (main), asked once and kept.
+int ObjSelector::GetInitTreeVersion()
+{
+    if (mInitTreeVersion == -1)
+        mInitTreeVersion = mBehavior->GetCumulativeTreeVersion(GetFnTable()->HasFunction(0));
+    return mInitTreeVersion;
+}
+
+int ObjSelector::GetMainTreeVersion()
+{
+    if (mMainTreeVersion == -1)
+        mMainTreeVersion = mBehavior->GetCumulativeTreeVersion(GetFnTable()->HasFunction(1));
+    return mMainTreeVersion;
+}

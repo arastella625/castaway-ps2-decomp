@@ -141,6 +141,8 @@ public:
 
     int GetNode(s16 treeID, s16 node, BehaviorNode *result);
     int GetNodeRef(s16 treeID, s16 node, BehaviorNode **result);
+    // Wii takes a short; ObjSelector's callers pass HasFunction's int unnarrowed.
+    int GetCumulativeTreeVersion(int treeID); // 0x1E8930
     // The game has GetNode as a function and also inlines it.
     int GetNodeInline(s16 treeID, s16 node, BehaviorNode *result)
     {
