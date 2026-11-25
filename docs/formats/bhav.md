@@ -2638,6 +2638,8 @@ Each entry (`TreeTableEntryQuickData`, `0x25CFD0` on):
 
 Flag bits: 0 available to visitors, 1 can join, 2 immediate, 3 allow consecutive, 4 ghosts, 5 large dogs, **6 not for adults**, 7 debug only, 8 auto first select, 9 visiting players, 10 ignore prefix tree, 11 must run, 12 custom activation, 13 cats, 14 small dogs, 15 demo, 17 dynamic ads, 18 chimps, 19 boars. 900 of the 1,565 entries on the disc are `0x201`.
 
+**Matched (2026-11-25):** every getter above, the table's `GetID`, `CountMotiveAds`, `CountEntries` and `GetPrefixCheckTreeID`, and the entry's `GetDebugOnly`, `GetManualOnly` and activation getters (`objectdata/TreeTable*QuickData.cpp`). They correct two details: the flag word is signed (each getter shifts it with `sra`), and `+0x12` bit 0 is the flag word's bit 16, allow on self, which `GetAllowOnSelf` reads as a halfword. Each quick-data getter is the Wii's `TreeTableEntry`, `TreeTableAd` or `TreeTable` method inlined.
+
 `ObjSelector::GetTreeTab` (`0x1DA440`) caches the object's table at selector `+0x3C`, made by `ObjectFolder::GetTreeTable` (`0x21F700`). On First Beach a coconut offers Eat, Identify and Put in Inventory (check trees `0x200D`, `0x200E`, `0x200B` and action trees `0x200C`, `0x200A`, `0x2008` in `resources_sg`); a palm offers three harvests and Identify.
 
 **The queue.** `PushAction` and the pie menu put an `Interaction` on the Sim's ring of 12 at `+0x21C` (`AddAction`, above). `Interaction +0x34` holds its flags: bit 1 continuation, 5 push to head, 10 must run, 15 run as a sub-action. `+0x28` is its priority and `+0x38` its action tree. Sim `+0x538` says the first entry is running, `+0x564` is the running priority, and `+0x586` non-zero stops every interrupt.
