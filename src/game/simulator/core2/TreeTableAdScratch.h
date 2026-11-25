@@ -18,8 +18,14 @@ public:
     s32 field_0xc; // 0x0c
 
     s16 GetPersonalityAd() const;
+    void SetPersonalityAd(int value);
     s16 GetMin() const;
+    void SetMin(int value);
+    // The maximum is not stored: it is min + range, and SetMax stores the range.
+    int GetMax() const;
+    void SetMax(int value);
     s16 GetRange() const;
+    void SetRange(int value);
     void AddRef();
 };
 

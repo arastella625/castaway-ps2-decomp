@@ -687,6 +687,9 @@ public:
     }
     int CountObjectSlots() { return mObjectSlots.size() - 1; }
     inline ObjectSlot *GetObjectSlot(int index);
+    // The out-of-line copy (0x2537D0) by a second name, for callers outside this class that the
+    // game has calling it (cXPerson::IsCarryingDCObject).
+    ObjectSlot *GetObjectSlotOutOfLine(int index);
     inline cXObject *GetObjectFromID(s16 id);
     s16 *GetDef() { return mDef; }
     ObjSelector *GetSelector() { return mSelector; }

@@ -18,3 +18,13 @@ void IFFSlotDescList::AddRef()
 {
     field_0x64++;
 }
+
+int IFFSlotDescList::GetNumSlots()
+{
+    return mSlots.size();
+}
+
+SlotDescriptor *IFFSlotDescList::GetSlot(int i)
+{
+    return &mSlots[i];
+}

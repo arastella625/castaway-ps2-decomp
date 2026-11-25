@@ -38,3 +38,13 @@ void QuickDataSlotDescList::AddRef()
 {
     field_0x5c++;
 }
+
+int QuickDataSlotDescList::GetNumSlots()
+{
+    return mSlots.size();
+}
+
+SlotDescriptor *QuickDataSlotDescList::GetSlot(int i)
+{
+    return &mSlots[i];
+}

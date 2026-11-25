@@ -9,3 +9,10 @@ void iResFile::SetError(int value)
 {
     field_0x4 = value;
 }
+
+iResFile *iResFile::_dyncastimpl(SCID id)
+{
+    if (id == 0x10)
+        return this;
+    return 0;
+}

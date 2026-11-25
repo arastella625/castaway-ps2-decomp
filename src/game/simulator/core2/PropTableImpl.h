@@ -2,10 +2,13 @@
 #define GAME_SIMULATOR_CORE2_PROPTABLEIMPL_H
 
 #include "common/types.h"
+#include "common/Vector.h"
+
+class PropRef;
 
 // Whatever PropTableImpl::field_0x4 points to. The name is ours.
 struct PropTableImpl_0x4 {
-    u8 pad_0x0[0x4];
+    VECTOR<PropRef *> mEntries; // 0x00  Wii: VECTOR<PropRef *>
     s16 field_0x4; // 0x04
 };
 
@@ -21,6 +24,8 @@ public:
 
     s16 GetID();
     int GetEntryName(int a);
+    int CountEntries() const;
+    PropRef *GetEntry(int i);
 };
 
 #endif

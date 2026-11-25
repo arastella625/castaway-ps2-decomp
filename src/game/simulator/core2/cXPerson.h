@@ -191,14 +191,34 @@ public:
     virtual void Slot30();
     virtual void Slot31();
     virtual int PlayEffect(u32 a, u32 b);
+    virtual void SetIdleInitialized(bool a); // Wii SAnimator2 slot 33
+    virtual f32 GetRealDir();                // Wii SAnimator2 slot 34
+    virtual int SetAwareOfObject(cXObject *object);        // Wii SAnimator2 slot 35. Not void: the vtable load
+    // goes to v1, which a void virtual puts in v0 (cXPerson::SetAwareOfObject).
+    virtual int SetAwareOfObjectKilled(cXObject *object);  // Wii SAnimator2 slot 36
+    virtual int ClearAwareOfObject(cXObject *object);      // Wii SAnimator2 slot 37
 };
 
 // GCC 2.95 puts the vtable pointer after a class's own data, so the data goes in a derived class
 // to keep the pointer at 0, where the game has it.
 class PersonAnimator : public PersonAnimatorVirtuals {
 public:
-    u8 pad_0x4[0x660];
+    u8 pad_0x4[0xc4];
+    f32 mDirection; // 0xc8  Wii +0xc0: setAnimationDirectionToPersonDirection stores here
+    u8 pad_0xcc[0x598];
     u8 field_0x664; // 0x664  Routing_Waiting clears it (Wii +0x656)
+    u8 pad_0x665[0xf];
+    class CasSimDescription *mNonCostumedSimDescription; // 0x674  Wii +0x660
+
+    f32 getPersonDirection(); // 0x11D2B0
+    // Wii: a function, inlined on PS2 (cXPerson::Turn).
+    void setAnimationDirectionToPersonDirection() { mDirection = getPersonDirection(); }
+};
+
+// Wii: ObjectRecord, 12 bytes; GetControllingObject reads the first word of the last one.
+struct ObjectRecord {
+    cXObject *mObject; // 0x0
+    u32 pad_0x4[2];
 };
 
 // A Sim. The fields are the ones InterpValue reads.
@@ -210,7 +230,7 @@ public:
     eastl::vector<MotiveInc, eastl::allocator> mMotiveIncs; // 0x200
     u32 pad_0x210[3];         // 0x210
     ActionQueue mActionQueue; // 0x21c
-    u32 pad_0x528[4];         // 0x528
+    eastl::vector<ObjectRecord, eastl::allocator> mObjectRecords; // 0x528  Wii +0x524
     u32 field_0x538;          // 0x538  IsIdle clears bit 0 of it
     u32 pad_0x53c[3];         // 0x53c
     s16 mPersonData[0x24];    // 0x548  scopes 0x12, 0x13 and 0x30 to 0x33
@@ -330,6 +350,17 @@ public:
     u32 ReconType();
 
     s16 *GetPersonDataArray() { return mPersonData; }
+    void SetAwareOfObject(cXObject *object);
+    void SetAwareOfObjectKilled(cXObject *object);
+    void ClearAwareOfObject(cXObject *object);
+    cXObject *GetControllingObject();
+    // Wii: IsCarrying, inlined on PS2: something is in the Sim's first object slot.
+    bool IsCarrying() { return GetObjectSlotOutOfLine(0)->mObjectID != 0; }
+    bool IsCarryingDCObject();
+    bool IsPersonDying();
+    void Turn(int a);
+    void ForceLocation();
+    void PreSave();
     Neighbor *GetNeighbor() const { return mNeighbor; }
     s16 GetNeighborID() const { return mPersonData[12]; }
     void *GetSimDescription() { return mSelector->mSimDescription; }

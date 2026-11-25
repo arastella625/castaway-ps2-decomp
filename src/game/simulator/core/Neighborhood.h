@@ -26,6 +26,17 @@ public:
     s16 CountRelationshipsOfType(int type, bool a) const;
     s16 *GetPersonDataArray() { return mPersonData; }
     s16 GetID() const { return mID; }
+    // Wii: SetNeighborPersonData (0x251430) and GetNeighborPersonData, which PS2 inlines.
+    void SetNeighborPersonData(int index, s16 value);
+    s16 GetNeighborPersonData(int index) const { return mPersonData[index]; }
+    // Wii: SetIsGhost(bool), inlined on PS2. Bit 2 of word 0x2A is the ghost flag IsGhost reads.
+    void SetIsGhost(bool ghost)
+    {
+        if (ghost)
+            SetNeighborPersonData(0x2a, GetNeighborPersonData(0x2a) | 4);
+        else
+            SetNeighborPersonData(0x2a, GetNeighborPersonData(0x2a) & ~4);
+    }
 
     // The game has this as a function (0x250DE8) and also inlines it in InterpValue. An inline
     // function's copy lands in a linkonce section, so the inline body has its own name.

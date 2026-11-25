@@ -1026,3 +1026,93 @@ cXPerson::RoutingState cXPerson::Routing_ObjectDeletedWhileWalking(bool &done, T
     done = true;
     return kRoutingObjectDeletedWhileWalking;
 }
+
+#include "game/simulator/core/Neighborhood.h"
+
+void cXPerson::SetPersonData(int index, s16 value)
+{
+    mPersonData[index] = value;
+}
+
+void cXPerson::SetAwareOfObject(cXObject *object)
+{
+    mAnimator->SetAwareOfObject(object);
+}
+
+void cXPerson::SetAwareOfObjectKilled(cXObject *object)
+{
+    mAnimator->SetAwareOfObjectKilled(object);
+}
+
+void cXPerson::ClearAwareOfObject(cXObject *object)
+{
+    mAnimator->ClearAwareOfObject(object);
+}
+
+// Wii calls the animator's GetNonCostumedSimDescription twice; PS2 inlines it and loads once.
+CasSimDescription *cXPerson::GetNonCostumedSimDescription()
+{
+    if (mAnimator != 0 && mAnimator->mNonCostumedSimDescription != 0)
+        return mAnimator->mNonCostumedSimDescription;
+    return (CasSimDescription *)GetSimDescription();
+}
+
+void cXPerson::SetCurrentActionText(const BString2 &text)
+{
+    if (mActionQueue.Count() != 0)
+        mActionQueue.At(0)->SetName(text);
+}
+
+// The object a Sim is being run by: the last record pushed, or the Sim itself.
+cXObject *cXPerson::GetControllingObject()
+{
+    int count = mObjectRecords.size();
+    if (count > 0)
+        return mObjectRecords[count - 1].mObject;
+    return this;
+}
+
+void cXPerson::Turn(int a)
+{
+    cXObject::Turn(a);
+    if (mAnimator != 0)
+        mAnimator->setAnimationDirectionToPersonDirection();
+}
+
+// Person data 0x1D is cleared after the animator snaps to the Sim's position.
+void cXPerson::ForceLocation()
+{
+    mAnimator->Slot7();
+    SetPersonData(0x1d, 0);
+}
+
+// Wii calls cXObject::PreSave first; PS2 doesn't.
+void cXPerson::PreSave()
+{
+    GetNeighborhood()->SavePersistentData(this);
+}
+
+// Object types 0x23 to 0x25 (word 5 of the definition) count as DC objects.
+bool cXPerson::IsCarryingDCObject()
+{
+    if (!IsCarrying())
+        return false;
+    int type = GetObjectFromID(GetObjectSlotOutOfLine(0)->mObjectID)->GetDef()[5];
+    bool result = false;
+    if (type >= 0x23 && type <= 0x25)
+        result = true;
+    return result;
+}
+
+// Tree 0x189 anywhere on the Sim's stack means the Sim is dying; it also marks the Sim's
+// neighbour as a ghost.
+bool cXPerson::IsPersonDying()
+{
+    for (int i = mStack.GetStackSize() - 1; i >= 0; i--) {
+        if (mStack.GetNthFrame(i)->GetTreeID() == 0x189) {
+            GetNeighbor()->SetIsGhost(true);
+            return true;
+        }
+    }
+    return false;
+}
