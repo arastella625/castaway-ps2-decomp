@@ -1,18 +1,6 @@
 #include "game/simulator/core/ObjSelector.h"
 
-// Wii: ObjectFolder::GetTreeTable, which loads a selector's tree table.
-// Wii: ObjectTypeAttrBlock, the type attributes shared by every object of one type.
-struct ObjectTypeAttrBlock {
-    u32 field_0x0;
-    int mNumAttr;  // 0x04  Wii: GetNumAttr
-    s16 *mAttrs;   // 0x08
-};
-
-class ObjectFolder {
-public:
-    void GetTreeTable(ObjSelector *selector);
-    ObjectTypeAttrBlock *GetTypeAttrBlock(int id);
-};
+#include "game/simulator/objectdata/XObjLang.h"
 
 // The block is found by definition +0xB8, or by the GUID (+0x1C) when that's 0. A definition
 // with no block has no type attributes: the count is 0 and the array null.
@@ -47,4 +35,18 @@ TreeTab *ObjSelector::GetTreeTab()
     if (!mTreeTab)
         mFolder->GetTreeTable(this);
     return mTreeTab;
+}
+
+// Wii: GetMasterSelector, asked of the folder once and kept.
+ObjSelector *ObjSelector::GetMasterSelector()
+{
+    if (mMasterSelector == 0)
+        mMasterSelector = mFolder->GetMasterSelector(this);
+    return mMasterSelector;
+}
+
+// Wii: GetIsPerson, the definition's word 9 (the object type) being 2.
+int ObjSelector::GetIsPerson()
+{
+    return mDefinition[9] == 2;
 }

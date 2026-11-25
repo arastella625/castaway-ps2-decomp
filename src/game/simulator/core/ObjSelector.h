@@ -69,7 +69,9 @@ public:
     u32 GetSemiNamespaceID() const { return mSemiNamespaceID; }
     s16 *GetDefinition() const { return mDefinition; }
 
-    u8 pad_0x84[0x28];     // 0x84
+    u8 pad_0x84[0xc];      // 0x84
+    ObjSelector *mMasterSelector; // 0x90  Wii: GetMasterSelector, filled on first use
+    u8 pad_0x94[0x18];     // 0x94
     int mFlags;            // 0xac  bit 1: GetNeedsReset
     class CatalogResource *mCachedCatalogResource; // 0xb0  Wii: GetCachedSelectorCatalogResource
     u8 pad_0xb4[8];        // 0xb4

@@ -14,6 +14,7 @@ public:
 
     u32 c_str() const;
     u32 buffer();
+    void copy(const StringBuffer &other); // 0x262D98
 };
 
 #endif
