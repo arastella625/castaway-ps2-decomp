@@ -1599,3 +1599,6 @@
 0x00510480 scheme8
 0x005104A0 scheme16
 0x005104C0 scheme32
+0x001DF0F0 ReadToNextMark__11ReconBuffer
+0x001B76C8 ReconMark__11ReconBuffer
+0x00263FE0 Swizzle4__FPv

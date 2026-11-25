@@ -180,3 +180,103 @@ void ReconBuffer::Recon32(int *values, int count)
         }
     }
 }
+
+// Wii: ReconFloat, Recon32 on the floats' bit patterns.
+void ReconBuffer::ReconFloat(f32 *values, int count)
+{
+    if (mCompressed) {
+        if (field_0xc == 1 || field_0xc == 2) {
+            while (count-- > 0) {
+                int value = *(int *)values;
+                ReconCmprInt(&value, &scheme32);
+                values++;
+            }
+        } else {
+            while (count-- > 0) {
+                int value;
+                ReconCmprInt(&value, &scheme32);
+                *(int *)values = value;
+                values++;
+            }
+        }
+    } else if (field_0xc == 2) {
+        mPos += count * 4;
+    } else {
+        u8 *from;
+        u8 *to;
+        if (field_0xc == 0) {
+            to = (u8 *)values;
+            from = mBuffer + mPos;
+        } else {
+            to = mBuffer + mPos;
+            from = (u8 *)values;
+        }
+        while (count-- > 0) {
+            if (mSwap) {
+                to[0] = from[3];
+                to[1] = from[2];
+                to[2] = from[1];
+                to[3] = from[0];
+                from += 4;
+                to += 4;
+            } else {
+                *to++ = *from++;
+                *to++ = *from++;
+                *to++ = *from++;
+                *to++ = *from++;
+            }
+            mPos += 4;
+        }
+    }
+}
+
+void ReconBuffer::ReconInt(int *values, int count)
+{
+    Recon32(values, count);
+}
+
+void ReconBuffer::ReadToNextMark()
+{
+    if (mCompressed)
+        PadBits();
+    if (field_0xc == 0)
+        mPos = mNextMark;
+}
+
+// Wii: ReconMark. Writing, the mark before this one gets this one's offset and the next four
+// bytes start empty; reading, the four bytes here are where the next mark is. Either way the
+// four bytes are passed.
+void ReconBuffer::ReconMark()
+{
+    if (mCompressed)
+        PadBits();
+    if (field_0xc != 2) {
+        if (field_0xc == 1) {
+            if (mNextMark != 0) {
+                u8 *to = mBuffer + mNextMark;
+                to[0] = ((u8 *)&mPos)[0];
+                to[1] = ((u8 *)&mPos)[1];
+                to[2] = ((u8 *)&mPos)[2];
+                to[3] = ((u8 *)&mPos)[3];
+                if (mSwap)
+                    Swizzle4(to);
+            }
+            mNextMark = mPos;
+            u8 *mark = mBuffer + mPos;
+            mark[0] = 0;
+            mark[1] = 0;
+            mark[2] = 0;
+            mark[3] = 0;
+        } else {
+            u8 *from = &mBuffer[mPos];
+            u8 *to = (u8 *)&mNextMark;
+            *to++ = *from++;
+            *to++ = *from++;
+            *to++ = *from++;
+            *to++ = *from++;
+            if (mSwap)
+                Swizzle4(&mNextMark);
+        }
+    }
+    mPos += 4;
+}

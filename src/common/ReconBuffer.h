@@ -19,6 +19,9 @@ public:
     int mSwap;         // 0x10  set: each value's bytes are copied in reverse order
     u32 field_0x14;    // 0x14
     int mCompressed;   // 0x18  Wii: a byte at 0x12. Set: values go through ReconCmprInt.
+    u32 field_0x1c[3]; // 0x1c
+    int mBitCount;     // 0x28  Wii 0x20: PadBits clears it
+    int mNextMark;     // 0x2c  Wii 0x24: ReadToNextMark moves the read position here
 
     void Recon16(s16 *values, int count);
     void Recon32(int *values, int count);
@@ -28,9 +31,16 @@ public:
     inline void Recon8Inline(s8 *values, int count); // ReconBuffer.cpp
     void ReconBool(bool *value);
     void ReconCmprInt(int *value, Scheme *scheme); // 0x1B6CE8
+    void ReadToNextMark();                         // 0x1DF0F0
+    void ReconMark();                              // 0x1B76C8
+    // Wii: PadBits, inlined on PS2: the bits in hand are dropped.
+    void PadBits() { mBitCount = 0; }
     // The PS2 build inlines this.
     bool IsReading() { return field_0xc == 0; }
 };
+
+// Wii: Swizzle4, which reverses four bytes in place.
+void Swizzle4(void *p); // 0x263FE0
 
 // Wii: scheme8, scheme16 and scheme32, file statics of ReconBuffer's source. Declared extern
 // here so that the rebuild links the game's copies.
