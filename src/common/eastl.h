@@ -112,6 +112,55 @@ inline short *copy(short *first, short *last, short *result)
     return end + count;
 }
 
+// EASTL's list, only push_back so far (cSoundPlayer's queue, inlined in TryPlaySound). The
+// anchor node is the list's first member and the allocator follows it.
+struct ListNodeBase {
+    ListNodeBase *mpNext; // 0x00
+    ListNodeBase *mpPrev; // 0x04
+
+    void insert(ListNodeBase *next)
+    {
+        mpNext = next;
+        mpPrev = next->mpPrev;
+        next->mpPrev->mpNext = this;
+        next->mpPrev = this;
+    }
+};
+
+template <class T>
+struct ListNode : public ListNodeBase {
+    T mValue; // 0x08
+};
+
+template <class T, class Allocator>
+class list {
+public:
+    ListNodeBase mNode;    // 0x00
+    Allocator mAllocator;  // 0x08
+
+    ListNode<T> *DoAllocateNode()
+    {
+        return (ListNode<T> *)mAllocator.allocate(sizeof(ListNode<T>), 4, 0);
+    }
+    ListNode<T> *DoCreateNode(const T &value)
+    {
+        ListNode<T> *const node = DoAllocateNode();
+        ::new (&node->mValue) T(value);
+        return node;
+    }
+    void DoInsertValue(ListNodeBase *next, const T &value)
+    {
+        ListNode<T> *const node = DoCreateNode(value);
+        ((ListNodeBase *)node)->insert(next);
+    }
+    void push_back(const T &value) { DoInsertValue(&mNode, value); }
+};
+
+// Declared only: the game's instantiations stay external (sort<int *, bool (*)(int, int)>
+// is 0x244238, called by cXObject::TryFind5WorstMotives).
+template <class RandomAccessIterator, class Compare>
+void sort(RandomAccessIterator first, RandomAccessIterator last, Compare compare);
+
 template <class T, class Allocator>
 class vector {
 public:

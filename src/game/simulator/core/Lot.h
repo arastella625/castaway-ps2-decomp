@@ -45,6 +45,10 @@ public:
 extern RoomManager *gRoomManager; // 0x50A698
 inline RoomManager *GetRoomManager() { return gRoomManager; }
 
+// Wii: ECTRL_CMD, a controller command. Only 0 (none) has a name here; TryListenForInput maps
+// its input numbers 1 to 6 onto commands 5, 6, 1, 2, 3 and 4.
+enum ECTRL_CMD { ECTRL_CMD_NONE = 0 };
+
 // Wii: cSimulator. Reached through a global on PS2.
 class cSimulator {
 public:
@@ -64,6 +68,10 @@ public:
     PassiveInfluenceSystem *GetPassiveInfluenceSystem() { return mPassiveInfluence; }
     // Wii: RemoveAllForListener, the pending events an object was listening for.
     void RemoveAllForListener(u16 listenerID); // 0x1BF890
+    // Wii: AddListener and RemoveListener, an object listening for a controller command on
+    // behalf of a Sim (TryListenForInput).
+    int AddListener(u16 listenerID, u16 simID, ECTRL_CMD command, u16 input);     // 0x1BF5E0
+    void RemoveListener(u16 listenerID, u16 simID, ECTRL_CMD command, u16 input); // 0x1BF708
     void AddFunds(int amount) { SetFunds(mFunds + amount); }
 
     bool GetGlobalRef(s16 index, const s16 **ref)

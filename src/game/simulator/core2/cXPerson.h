@@ -197,8 +197,15 @@ public:
 // to keep the pointer at 0, where the game has it.
 class PersonAnimator : public PersonAnimatorVirtuals {
 public:
-    u8 pad_0x4[0x660];
+    u8 pad_0x4[0xc4];
+    f32 mDirection; // 0xc8  Wii +0xc0, set by setAnimationDirectionToPersonDirection
+    u8 pad_0xcc[0x598];
     u8 field_0x664; // 0x664  Routing_Waiting clears it (Wii +0x656)
+
+    // Wii: SAnimator2::getPersonDirection and setAnimationDirectionToPersonDirection; PS2
+    // inlines the second (TrySnapObject).
+    f32 getPersonDirection(); // 0x11D2B0
+    void setAnimationDirectionToPersonDirection() { mDirection = getPersonDirection(); }
 };
 
 // A Sim. The fields are the ones InterpValue reads.

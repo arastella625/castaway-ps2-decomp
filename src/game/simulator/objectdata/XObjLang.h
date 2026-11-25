@@ -86,6 +86,18 @@ public:
     ObjectDataBehaviorConstants *GetBehaviorConstants(s16 id);
     void *GetCacheItem(s16 id, void *cache, u32 type, int kind);
     StringSet *GetStringSet(s16 id) { return (StringSet *)GetCacheItem(id, (char *)this + 8, 0x6bc37bc5, 2); }
+    // Wii: GetSoundInfo, inlined on PS2 (TryPlaySound).
+    class SoundInfo *GetSoundInfo(s16 id)
+    {
+        return (class SoundInfo *)GetCacheItem(id, (char *)this + 0x20, 0x6bf17876, 1);
+    }
+};
+
+// Wii: SoundInfo, a sound resource of an object's namespace.
+class SoundInfo : public IConsoleUnknown {
+public:
+    u32 pad_0x4[0x12];
+    u32 mSoundEventID; // 0x4c  Wii: GetSoundEventID
 };
 
 // Wii: HashList<ObjSelector, int, 256>. A find moves what it finds to the front of its bucket.

@@ -96,6 +96,7 @@ public:
         return &mObject;
     }
     T *operator->() const { return mObject; }
+    operator T *() const { return mObject; }
     void operator=(T *object)
     {
         if (object == mObject)
