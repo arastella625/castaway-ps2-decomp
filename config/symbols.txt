@@ -1595,3 +1595,7 @@
 0x001E5630 __15RoomMapIteratorPv
 0x001E5688 __ml__C15RoomMapIterator
 0x001E5A68 __pp__15RoomMapIterator
+0x001B6CE8 ReconCmprInt__11ReconBufferPiP6Scheme
+0x00510480 scheme8
+0x005104A0 scheme16
+0x005104C0 scheme32

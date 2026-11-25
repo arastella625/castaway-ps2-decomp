@@ -3,21 +3,39 @@
 
 #include "common/types.h"
 
+// Wii: Scheme, how ReconCmprInt packs a value. Only its address is used here.
+struct Scheme;
+
 // Wii: ReconBuffer. Streams values in or out, depending on its mode. Only what the
 // decompiled code uses is declared so far.
 class ReconBuffer {
 public:
-    u8 field_0x0[0xc]; // 0x00
-    s32 field_0xc;     // 0x0c  zero while reading
+    u8 *mBuffer;       // 0x00  the bytes being read or written
+    u32 field_0x4;     // 0x04
+    int mPos;          // 0x08  the offset in mBuffer
+    // 0x0c: the mode. 0 reads into the values, 1 writes them out, 2 only counts the size
+    // (the uncompressed path just moves mPos on). Zero while reading.
+    s32 field_0xc;     // 0x0c
+    int mSwap;         // 0x10  set: each value's bytes are copied in reverse order
+    u32 field_0x14;    // 0x14
+    int mCompressed;   // 0x18  Wii: a byte at 0x12. Set: values go through ReconCmprInt.
 
     void Recon16(s16 *values, int count);
     void Recon32(int *values, int count);
     void ReconInt(int *values, int count); // 0x1DF0D0
     void ReconFloat(f32 *values, int count);
     void Recon8(s8 *values, int count);
+    inline void Recon8Inline(s8 *values, int count); // ReconBuffer.cpp
     void ReconBool(bool *value);
+    void ReconCmprInt(int *value, Scheme *scheme); // 0x1B6CE8
     // The PS2 build inlines this.
     bool IsReading() { return field_0xc == 0; }
 };
+
+// Wii: scheme8, scheme16 and scheme32, file statics of ReconBuffer's source. Declared extern
+// here so that the rebuild links the game's copies.
+extern Scheme scheme8;  // 0x510480
+extern Scheme scheme16; // 0x5104A0
+extern Scheme scheme32; // 0x5104C0
 
 #endif
