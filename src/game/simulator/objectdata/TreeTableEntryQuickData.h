@@ -2,23 +2,63 @@
 #define GAME_SIMULATOR_OBJECTDATA_TREETABLEENTRYQUICKDATA_H
 
 #include "common/types.h"
+#include "common/EGlobal.h"
+#include "game/simulator/objectdata/TreeTableAdQuickData.h"
 
 class BString2;
 class ITreeTableAd;
 
-// Whatever TreeTableEntryQuickData::field_0x4 points to. The name is ours.
-struct TreeTableEntryQuickData_0x4 {
-    s16 field_0x0; // 0x00
-    s16 field_0x2; // 0x02
-    u8 pad_0x4[0x4];
-    f32 field_0x8; // 0x08
-    u16 field_0xc; // 0x0c
+// Wii: TreeTableEntry, one interaction of an object's tree table. Each quick-data getter on
+// Wii is a branch to the TreeTableEntry method of the same name; PS2 inlines them.
+struct TreeTableEntry {
+    s16 field_0x0; // 0x00  Wii: GetCheckTreeID
+    s16 field_0x2; // 0x02  Wii: GetActionTreeID
+    TreeTableAd *mAds; // 0x04  Wii: a VECTOR<TreeTableAd>; only its first word is read here
+    f32 field_0x8; // 0x08  Wii: GetCustomAttenuationValue
+    u16 field_0xc; // 0x0c  Wii: GetAttenuation
     u8 pad_0xe[0x2];
-    u32 field_0x10; // 0x10
-    s16 field_0x14; // 0x14
-    s16 field_0x16; // 0x16
-    s16 field_0x18; // 0x18
-    s16 field_0x1a; // 0x1a
+    // Wii: GetFlags. Signed: every bit getter shifts it with sra. Bits: 0 visitors, 1 can
+    // join, 2 immediate, 3 allow consecutive, 4 ghosts, 5 large dogs, 6 not adults, 7 debug
+    // only, 8 auto first select, 9 visiting players, 10 ignore prefix tree, 11 must run,
+    // 12 custom activation, 13 cats, 14 small dogs, 15 in demo, 16 allow on self, 17 dynamic
+    // ads, 18 chimps, 19 boars (from the Wii getter names).
+    s32 field_0x10; // 0x10
+    s16 field_0x14; // 0x14  Wii: GetIndex
+    s16 field_0x16; // 0x16  Wii: GetAutonomyThreshold
+    s16 field_0x18; // 0x18  Wii: GetJoinIndex
+    s16 field_0x1a; // 0x1a  Wii: GetOrderIndex
+    ELocString mName; // 0x1c  a name starting with '!' marks a debug-only entry
+    // 0x20: activation, the subtile in bits 0-3 and 4-7, four 6-bit extents from bit 8. Read
+    // both ways in the game: GetActivationSubtile's lw and mask for bits 0-3 and lbu, dsrl
+    // for bits 4-7 come only from a u32 bitfield (masks on the word load a byte for both),
+    // and GetActivationExtents matches only as shifts and masks on the word (2 words off as
+    // bitfields).
+    struct ActivationBits {
+        u32 mSubtileX : 4;
+        u32 mSubtileY : 4;
+        u32 mExtents : 24;
+    };
+    union {
+        u32 field_0x20;
+        ActivationBits mActivation;
+    };
+
+    // Wii: TreeTableEntry::GetAttenuationValue, kept as a function on PS2.
+    f32 GetAttenuationValue(bool a) const; // 0x1E3C40
+
+    // Inlined on PS2, so the entry stays in a register and each store makes the word reload.
+    void GetActivationSubtile(u8 &x, u8 &y) const
+    {
+        x = mActivation.mSubtileX;
+        y = mActivation.mSubtileY;
+    }
+    void GetActivationExtents(u8 &a, u8 &b, u8 &c, u8 &d) const
+    {
+        a = (field_0x20 & 0x3f00) >> 8;
+        b = (field_0x20 >> 14) & 0x3f;
+        c = (field_0x20 >> 20) & 0x3f;
+        d = field_0x20 >> 26;
+    }
 };
 
 // Generated from the Wii symbol names and the PS2 code of each function. Only the functions
@@ -29,20 +69,48 @@ struct TreeTableEntryQuickData_0x4 {
 class TreeTableEntryQuickData {
 public:
     u8 pad_0x0[0x4];
-    TreeTableEntryQuickData_0x4 *field_0x4; // 0x04
+    TreeTableEntry *field_0x4; // 0x04
     u8 pad_0x8[0x10];
     s32 field_0x18; // 0x18
 
     s16 GetIndex() const;
+    const u16 *GetName() const;
     s16 GetOrderIndex() const;
+    int GetAvailableToVisitors() const;
+    int GetCanJoin() const;
+    int GetImmediate() const;
+    int GetAllowConsecutive() const;
+    int GetAvailableToGhosts() const;
+    int GetAvailableToAdults() const;
+    int GetAvailableToCats() const;
+    int GetAvailableToLargeDogs() const;
+    int GetAvailableToSmallDogs() const;
+    int GetAvailableToChimps() const;
+    int GetAvailableToBoars() const;
+    int GetAvailableInDemo() const;
+    int GetAllowOnSelf() const;
     s16 GetJoinIndex() const;
+    int GetDebugOnly() const;
+    int GetAutoFirstSelect() const;
+    int GetAvailableToVisitingPlayers() const;
+    int GetManualOnly() const;
     int CountAds() const;
+    int GetIgnorePrefixTree() const;
+    int GetMustRun() const;
+    int GetAllowDynamicAds() const;
+    s16 *GetRangeRef(int index);
+    s16 *GetMinRef(int index);
+    s16 *GetPersonalityVarRef(int index);
     s16 GetActionTreeID() const;
     s16 GetCheckTreeID() const;
     u16 GetAttenuation() const;
+    f32 GetAttenuationValue(bool a) const;
     f32 GetCustomAttenuationValue() const;
     s16 GetAutonomyThreshold() const;
     u32 GetFlags() const;
+    int GetUseCustomActivation() const;
+    void GetActivationSubtile(u8 &x, u8 &y) const;
+    void GetActivationExtents(u8 &a, u8 &b, u8 &c, u8 &d) const;
     void SetOrderIndex(int a);
     void SetAvailableToVisitors(bool a);
     void SetCanJoin(bool a);

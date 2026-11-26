@@ -55,7 +55,8 @@ class ObjectDataBehaviorTree : public IConsoleUnknown {
 public:
     virtual void GetDataID();
     virtual int LoadFromDataID(const ObjectDataID &id);
-    virtual void LoadFromIndex();
+    // Slot 5: the resource and IFF trees' LoadOnlyNameAndIDFromIndex pass both arguments on.
+    virtual int LoadFromIndex(u32 index, int a);
     virtual void SaveDataByID();
     virtual void GetResourceName();
     virtual void SetResourceName();
@@ -143,6 +144,8 @@ public:
 
     int GetNode(s16 treeID, s16 node, BehaviorNode *result);
     int GetNodeRef(s16 treeID, s16 node, BehaviorNode **result);
+    // Wii takes a short; ObjSelector's callers pass HasFunction's int unnarrowed.
+    int GetCumulativeTreeVersion(int treeID); // 0x1E8930
     // The game has GetNode as a function and also inlines it.
     int GetNodeInline(s16 treeID, s16 node, BehaviorNode *result)
     {

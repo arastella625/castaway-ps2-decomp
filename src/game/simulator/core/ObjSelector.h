@@ -66,10 +66,17 @@ public:
     u32 GetNamespaceID() const { return mNamespaceID; }
     // Wii: GetIsPerson, whether the definition is a Sim's.
     int GetIsPerson(); // 0x1DA268
+    int GetIsMultiTileSubObject(); // 0x1DA240
+    int GetInitTreeVersion();      // 0x1DA288
+    int GetMainTreeVersion();      // 0x1DA2F0
     u32 GetSemiNamespaceID() const { return mSemiNamespaceID; }
     s16 *GetDefinition() const { return mDefinition; }
 
-    u8 pad_0x84[0x28];     // 0x84
+    u8 pad_0x84[0xc];      // 0x84
+    ObjSelector *mMasterSelector; // 0x90  Wii: GetMasterSelector, filled on first use
+    u8 pad_0x94[0x10];     // 0x94
+    int mInitTreeVersion;  // 0xa4  Wii: GetInitTreeVersion, -1 until asked
+    int mMainTreeVersion;  // 0xa8  Wii: GetMainTreeVersion, -1 until asked
     int mFlags;            // 0xac  bit 1: GetNeedsReset
     class CatalogResource *mCachedCatalogResource; // 0xb0  Wii: GetCachedSelectorCatalogResource
     u8 pad_0xb4[8];        // 0xb4

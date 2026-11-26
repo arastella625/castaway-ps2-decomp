@@ -1,4 +1,5 @@
 #include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core2/RelMatrix.h"
 
 int Neighborhood::GetNumFamilies()
 {
@@ -26,3 +27,40 @@ Neighbor *Neighborhood::FindNeighborByID(int id)
     return mNeighbors[id - 1];
 }
 #endif
+
+// Wii: FindNeighborByGUID. 0 finds nothing; otherwise the first neighbour with the GUID,
+// though the loop runs to the end.
+Neighbor *Neighborhood::FindNeighborByGUID(int guid)
+{
+    if (guid == 0)
+        return 0;
+    Neighbor *found = 0;
+    for (Neighbor **it = mNeighbors.begin(); it != mNeighbors.end(); ++it) {
+        if (*it && (*it)->field_0x8 == guid && !found)
+            found = *it;
+    }
+    return found;
+}
+
+// Wii: FindNeighborByType, the first neighbour made from this selector.
+Neighbor *Neighborhood::FindNeighborByType(const ObjSelector *selector)
+{
+    Neighbor *found = 0;
+    for (Neighbor **it = mNeighbors.begin(); it != mNeighbors.end(); ++it) {
+        if (*it && (*it)->mSelector == selector && !found)
+            found = *it;
+    }
+    return found;
+}
+
+// Wii: RemoveNeighborRelationships. Every neighbour forgets this one, then this one's own
+// relationships are cleared (Neighbor::RemoveAllRelationships, inlined).
+void Neighborhood::RemoveNeighborRelationships(Neighbor *neighbor)
+{
+    s16 id = neighbor->GetID();
+    for (Neighbor **it = mNeighbors.begin(); it != mNeighbors.end(); ++it) {
+        if (*it)
+            (*it)->mRelations->RemoveRelationship(id);
+    }
+    neighbor->mRelations->RemoveAll();
+}

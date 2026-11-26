@@ -85,3 +85,31 @@ void TreeTableQuickData::AddRef()
 {
     field_0x20++;
 }
+
+s16 TreeTableQuickData::GetID() const
+{
+    if (!field_0x4)
+        return 0;
+    return field_0x4->mID;
+}
+
+int TreeTableQuickData::CountMotiveAds() const
+{
+    if (field_0x4)
+        return field_0x4->mNumMotiveAds;
+    return 0;
+}
+
+int TreeTableQuickData::CountEntries() const
+{
+    if (field_0x4)
+        return field_0x4->CountEntries();
+    return 0;
+}
+
+s16 TreeTableQuickData::GetPrefixCheckTreeID() const
+{
+    if (!field_0x4)
+        return 0;
+    return field_0x4->mPrefixCheckTreeID;
+}

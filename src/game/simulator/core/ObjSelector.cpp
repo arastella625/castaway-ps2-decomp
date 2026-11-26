@@ -1,18 +1,6 @@
 #include "game/simulator/core/ObjSelector.h"
 
-// Wii: ObjectFolder::GetTreeTable, which loads a selector's tree table.
-// Wii: ObjectTypeAttrBlock, the type attributes shared by every object of one type.
-struct ObjectTypeAttrBlock {
-    u32 field_0x0;
-    int mNumAttr;  // 0x04  Wii: GetNumAttr
-    s16 *mAttrs;   // 0x08
-};
-
-class ObjectFolder {
-public:
-    void GetTreeTable(ObjSelector *selector);
-    ObjectTypeAttrBlock *GetTypeAttrBlock(int id);
-};
+#include "game/simulator/objectdata/XObjLang.h"
 
 // The block is found by definition +0xB8, or by the GUID (+0x1C) when that's 0. A definition
 // with no block has no type attributes: the count is 0 and the array null.
@@ -47,4 +35,41 @@ TreeTab *ObjSelector::GetTreeTab()
     if (!mTreeTab)
         mFolder->GetTreeTable(this);
     return mTreeTab;
+}
+
+// Wii: GetMasterSelector, asked of the folder once and kept.
+ObjSelector *ObjSelector::GetMasterSelector()
+{
+    if (mMasterSelector == 0)
+        mMasterSelector = mFolder->GetMasterSelector(this);
+    return mMasterSelector;
+}
+
+// Wii: GetIsPerson, the definition's word 9 (the object type) being 2.
+int ObjSelector::GetIsPerson()
+{
+    return mDefinition[9] == 2;
+}
+
+// Wii: GetIsMultiTileSubObject: not single-tile (definition word 10) and not the master
+// object (word 11 is -1 for it).
+int ObjSelector::GetIsMultiTileSubObject()
+{
+    return mDefinition[10] != 0 && mDefinition[11] != -1;
+}
+
+// Wii: GetInitTreeVersion and GetMainTreeVersion, the cumulative version of the tree at entry
+// point 0 (init) or 1 (main), asked once and kept.
+int ObjSelector::GetInitTreeVersion()
+{
+    if (mInitTreeVersion == -1)
+        mInitTreeVersion = mBehavior->GetCumulativeTreeVersion(GetFnTable()->HasFunction(0));
+    return mInitTreeVersion;
+}
+
+int ObjSelector::GetMainTreeVersion()
+{
+    if (mMainTreeVersion == -1)
+        mMainTreeVersion = mBehavior->GetCumulativeTreeVersion(GetFnTable()->HasFunction(1));
+    return mMainTreeVersion;
 }

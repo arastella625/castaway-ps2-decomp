@@ -179,3 +179,148 @@ void TreeTableEntryQuickData::AddRef()
 {
     field_0x18++;
 }
+
+// The getters below are Wii TreeTableEntry methods, inlined on PS2.
+
+int TreeTableEntryQuickData::GetAvailableToVisitors() const
+{
+    return field_0x4->field_0x10 & 1;
+}
+
+int TreeTableEntryQuickData::GetCanJoin() const
+{
+    return (field_0x4->field_0x10 >> 1) & 1;
+}
+
+int TreeTableEntryQuickData::GetImmediate() const
+{
+    return (field_0x4->field_0x10 >> 2) & 1;
+}
+
+int TreeTableEntryQuickData::GetAllowConsecutive() const
+{
+    return (field_0x4->field_0x10 >> 3) & 1;
+}
+
+int TreeTableEntryQuickData::GetAvailableToGhosts() const
+{
+    return (field_0x4->field_0x10 >> 4) & 1;
+}
+
+// Bit 6 set means not for adults.
+int TreeTableEntryQuickData::GetAvailableToAdults() const
+{
+    return ((field_0x4->field_0x10 >> 6) ^ 1) & 1;
+}
+
+int TreeTableEntryQuickData::GetAvailableToCats() const
+{
+    return (field_0x4->field_0x10 >> 13) & 1;
+}
+
+int TreeTableEntryQuickData::GetAvailableToLargeDogs() const
+{
+    return (field_0x4->field_0x10 >> 5) & 1;
+}
+
+int TreeTableEntryQuickData::GetAvailableToSmallDogs() const
+{
+    return (field_0x4->field_0x10 >> 14) & 1;
+}
+
+int TreeTableEntryQuickData::GetAvailableToChimps() const
+{
+    return (field_0x4->field_0x10 >> 18) & 1;
+}
+
+int TreeTableEntryQuickData::GetAvailableToBoars() const
+{
+    return (field_0x4->field_0x10 >> 19) & 1;
+}
+
+int TreeTableEntryQuickData::GetAvailableInDemo() const
+{
+    return (field_0x4->field_0x10 >> 15) & 1;
+}
+
+int TreeTableEntryQuickData::GetAllowOnSelf() const
+{
+    return (field_0x4->field_0x10 >> 16) & 1;
+}
+
+int TreeTableEntryQuickData::GetDebugOnly() const
+{
+    return (field_0x4->field_0x10 & 0x80) || ((const u16 *)field_0x4->mName)[0] == '!';
+}
+
+int TreeTableEntryQuickData::GetAutoFirstSelect() const
+{
+    return (field_0x4->field_0x10 >> 8) & 1;
+}
+
+int TreeTableEntryQuickData::GetAvailableToVisitingPlayers() const
+{
+    return (field_0x4->field_0x10 >> 9) & 1;
+}
+
+// An autonomy threshold of 100 or more: the Sim never picks it alone.
+int TreeTableEntryQuickData::GetManualOnly() const
+{
+    return field_0x4->field_0x16 >= 100;
+}
+
+int TreeTableEntryQuickData::GetIgnorePrefixTree() const
+{
+    return (field_0x4->field_0x10 >> 10) & 1;
+}
+
+int TreeTableEntryQuickData::GetMustRun() const
+{
+    return (field_0x4->field_0x10 >> 11) & 1;
+}
+
+int TreeTableEntryQuickData::GetAllowDynamicAds() const
+{
+    return (field_0x4->field_0x10 >> 17) & 1;
+}
+
+s16 *TreeTableEntryQuickData::GetRangeRef(int index)
+{
+    return &field_0x4->mAds[index].field_0x4;
+}
+
+s16 *TreeTableEntryQuickData::GetMinRef(int index)
+{
+    return &field_0x4->mAds[index].field_0x2;
+}
+
+s16 *TreeTableEntryQuickData::GetPersonalityVarRef(int index)
+{
+    return &field_0x4->mAds[index].field_0x0;
+}
+
+f32 TreeTableEntryQuickData::GetAttenuationValue(bool a) const
+{
+    return field_0x4->GetAttenuationValue(a);
+}
+
+int TreeTableEntryQuickData::GetUseCustomActivation() const
+{
+    return (field_0x4->field_0x10 >> 12) & 1;
+}
+
+void TreeTableEntryQuickData::GetActivationSubtile(u8 &x, u8 &y) const
+{
+    field_0x4->GetActivationSubtile(x, y);
+}
+
+void TreeTableEntryQuickData::GetActivationExtents(u8 &a, u8 &b, u8 &c, u8 &d) const
+{
+    field_0x4->GetActivationExtents(a, b, c, d);
+}
+
+// Wii: TreeTableEntry::GetName through ELocString's const u16 * operator.
+const u16 *TreeTableEntryQuickData::GetName() const
+{
+    return field_0x4->mName;
+}

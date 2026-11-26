@@ -15,7 +15,10 @@ class ObjectModule {
 public:
     u32 pad_0x0[5];            // 0x0000
     int mRelationsDirty;       // 0x0014
-    u32 pad_0x18[4];           // 0x0018
+    // One word per object ID (from 1): the idle status in the low half (GetIdleStatus loads
+    // it with lh), SimFlag bits shifted up 16 in the high half. Wii's vector at 0x14; the
+    // name is ours.
+    eastl::vector<int, eastl::allocator> mSimFlags; // 0x0018
     cXObject *mFirst;          // 0x0028  the object list, linked through cXObject::mNext
     u32 pad_0x2c;              // 0x002c
     s16 mTileObjects[0x40][0x40]; // 0x0030
@@ -42,6 +45,7 @@ public:
     // 2 and 8 from UpdateSimFlags: variable 0x3C (Wii: SimIndependent) and CanChooseAutonomously.
     enum SimFlag { kSimFlagIndependent = 2, kSimFlagError = 4, kSimFlagAutonomous = 8 };
     void SetSimFlag(int id, SimFlag flag, bool set); // 0x255688
+    bool GetSimFlag(int id, SimFlag flag);           // 0x2556D0
     void CleanupPeople(cXObject *object);            // 0x255290  Wii's name; PS2 by PostLoad
     s16 MakeNewOutOfWorldObject(class ObjSelector *selector, s16 *a); // 0x2215D0
 
@@ -52,7 +56,17 @@ public:
             return 0;
         return mObjects[id - 1];
     }
-    void ClearIdleStatus(int id);
+    void ClearIdleStatus(int id);                         // 0x255588
+    void BroadcastMessage(const char *treeName, int param); // 0x255308
+    void UpdateWallAdjacencies();                         // 0x2553A8
+    void InvalidateAllRoutes();                           // 0x255410
+    bool IsSelectionSwitchingAllowed();                   // 0x2554B8
+    bool IsValidObject(const cXObject *object);           // 0x255508
+    void AdvanceSelectedPerson();                         // 0x255538
+    cXPerson *GetSelectedPerson();                        // 0x255560
+    void CreateNeighbor(class Neighbor *neighbor);        // 0x255818
+    int GetNumObjectsOutOfLine();                         // 0x255890  Wii: GetNumObjects
+    cXPerson *GetNextPerson(u16 id);                      // 0x2558D0
     void AddToKillQueue(s16 id, bool cleanupAll);
     int GetIdleStatus(int id);
     void SetIdleStatus(int id, int status);

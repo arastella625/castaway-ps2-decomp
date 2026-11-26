@@ -3,6 +3,8 @@
 
 #include "common/types.h"
 
+class ObjectDataID;
+
 // Generated from the Wii symbol names and the PS2 code of each function. Only the functions
 // decompiled so far are declared, as plain member functions: the base class, the vtable order
 // and the full layout are not known yet. Return types are guesses, and the fields are only
@@ -15,6 +17,9 @@ public:
 
     int GetDataSourceType() const;
     void AddRef();
+    int Release();
+    int GetFromDataID(const ObjectDataID &id);
+    int LoadOnlyNameAndIDFromIndex(u32 index, int a);
 };
 
 #endif

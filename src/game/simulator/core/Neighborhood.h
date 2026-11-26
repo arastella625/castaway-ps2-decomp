@@ -94,6 +94,8 @@ public:
     GoalAndUnlockData *GetGoalAndUnlockData() { return &mGoals; }
     Neighbor *FindNeighborByID(int id);
     Neighbor *FindNeighborByGUID(int guid); // 0x2515B8
+    Neighbor *FindNeighborByType(const ObjSelector *selector); // 0x251608
+    void RemoveNeighborRelationships(Neighbor *neighbor);       // 0x251648
     int RemoveFromFamily(Neighbor *neighbor, bool a); // GenericSimCall 6: 0 when it worked
     int AddToFamily(Neighbor *neighbor, Family *family); // 0x2055D8, 0 when it worked
     Family *MakeNewFamily(bool freePlay, int number);    // 0x205250, our name

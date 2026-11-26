@@ -429,6 +429,8 @@ public:
     f32 *GetMotiveRef(int index);
     static bool isValidPersonDataField(s16 index);
     static int TranslasteToNewPersonDataIndex(int index, bool toNew);
+    // Wii: InvalidateRoutes, called for each Sim by ObjectModule::InvalidateAllRoutes.
+    void InvalidateRoutes(); // 0x1DD5E0
 };
 
 #endif
