@@ -20,7 +20,36 @@ int QuickDataSoundInfo::LoadOnlyNameAndIDFromIndex(u32 a, int b)
     return 0;
 }
 
-void QuickDataSoundInfo::AddRef()
+int QuickDataSoundInfo::AddRef()
 {
-    field_0x58++;
+    return ++field_0x58;
+}
+
+int QuickDataSoundInfo::QueryInterface(u32 id, void **out)
+{
+    if (out == 0)
+        return 0;
+    switch (id) {
+    case 0x6bf17876:
+        AddRef();
+        *out = this;
+        return 1;
+    case 1:
+        AddRef();
+        *out = this;
+        return 1;
+    }
+    return 0;
+}
+
+int QuickDataSoundInfo::Release()
+{
+    if (--field_0x58 != 0)
+        return field_0x58;
+    delete this;
+    return 0;
+}
+
+QuickDataSoundInfo::~QuickDataSoundInfo()
+{
 }

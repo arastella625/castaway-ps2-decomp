@@ -14,6 +14,8 @@ public:
     f32 mBasicScore; // 0x84  Wii: BasicScore(), inlined here
 
     int IsOutside();
+    int GetPeopleCount();             // 0x1BA910
+    void SetOverheadLights(bool on);  // 0x1E0000
     f32 GetAmbientLight() const;
     int GetArea();
 };
@@ -24,6 +26,8 @@ public:
     f32 mOutsideScore; // 0x40
 
     static RoomManager *sRoomMgr;
+    // Wii: a static function returning sRoomMgr, inlined on PS2 (cXPerson::Place).
+    static RoomManager *GetRoomManager() { return sRoomMgr; }
 
     Room *GetRoom(u16 id);     // 0x1DFEA0
     void RoomScoreChanged(int id);
@@ -40,6 +44,9 @@ public:
     }
 };
 
+// Wii: VALIDROOMID. IDs from 0xFFFB up are not rooms.
+inline bool VALIDROOMID(u16 id) { return id <= 0xfffa; }
+
 // Wii: GetRoomManager, a function. PS2 keeps the manager in a global next to gFixedWorld
 // and pEORGlobals; InterpValue reads the static sRoomMgr instead.
 extern RoomManager *gRoomManager; // 0x50A698
@@ -50,9 +57,15 @@ inline RoomManager *GetRoomManager() { return gRoomManager; }
 enum ECTRL_CMD { ECTRL_CMD_NONE = 0 };
 
 // Wii: cSimulator. Reached through a global on PS2.
+class EController;
+
 class cSimulator {
 public:
-    u32 pad_0x0[0xe];  // 0x00
+    u32 pad_0x0[0xa];  // 0x00
+    int mListeningForInput; // 0x28  Wii: a byte at 0x24
+    u32 pad_0x2c;      // 0x2c
+    u32 mListenerFilter; // 0x30  the controller filter's handle, 0 for none (Wii 0x2c)
+    u32 pad_0x34;      // 0x34
     s16 mGlobals[0x30]; // 0x38  scope 6
     u32 pad_0x98;      // 0x98
     int mTicks;        // 0x9c  Wii: GetTicks
@@ -64,6 +77,9 @@ public:
     int mGameTime;     // 0xcc  Wii: GetCurrentGameTime, read as an int
 
     int GetPlayerCheatsValue();
+    static EController *GetPlayersController(); // 0x1E11D0
+    void StartListenerFilter();                 // 0x1E1118
+    void StopListenerFilter();                  // 0x1E1178
     void SetFunds(int funds); // 0x1E0E98
     PassiveInfluenceSystem *GetPassiveInfluenceSystem() { return mPassiveInfluence; }
     // Wii: RemoveAllForListener, the pending events an object was listening for.

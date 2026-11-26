@@ -10,7 +10,7 @@ int QuickDataSlotDescList::RemoveSlot(int a)
     return 0;
 }
 
-int QuickDataSlotDescList::GetStringSetID() const
+s16 QuickDataSlotDescList::GetStringSetID() const
 {
     return 0;
 }
@@ -34,7 +34,46 @@ int QuickDataSlotDescList::LoadOnlyNameAndIDFromIndex(u32 a, int b)
     return 0;
 }
 
-void QuickDataSlotDescList::AddRef()
+int QuickDataSlotDescList::AddRef()
 {
-    field_0x5c++;
+    return ++field_0x5c;
+}
+
+int QuickDataSlotDescList::GetNumSlots()
+{
+    return mSlots.size();
+}
+
+SlotDescriptor *QuickDataSlotDescList::GetSlot(int i)
+{
+    return &mSlots[i];
+}
+
+int QuickDataSlotDescList::QueryInterface(u32 id, void **out)
+{
+    if (out == 0)
+        return 0;
+    switch (id) {
+    case 0x2c030753:
+        AddRef();
+        *out = this;
+        return 1;
+    case 1:
+        AddRef();
+        *out = this;
+        return 1;
+    }
+    return 0;
+}
+
+int QuickDataSlotDescList::Release()
+{
+    if (--field_0x5c != 0)
+        return field_0x5c;
+    delete this;
+    return 0;
+}
+
+QuickDataSlotDescList::~QuickDataSlotDescList()
+{
 }

@@ -8,6 +8,8 @@
 // and the full layout are not known yet. Return types are guesses, and the fields are only
 // the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
 // vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
+enum SCID { };
+
 class iResFile {
 public:
     u8 pad_0x0[0x4];
@@ -15,6 +17,8 @@ public:
 
     s32 GetError();
     void SetError(int value);
+    // Wii: SCID, a class ID for the resource file family's own dynamic cast. 0x10 is iResFile.
+    iResFile *_dyncastimpl(SCID id);
 };
 
 #endif

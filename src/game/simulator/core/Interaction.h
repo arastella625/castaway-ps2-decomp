@@ -135,12 +135,19 @@ public:
     }
     Interaction(cXPerson *person, cXObject *object, int index, int priority);
     void SetIconObject(cXObject *object) { mIconObject = object; }
+    // The out-of-line copy (0x24D738) by a second name: cXPerson::RemoveAction calls it.
+    void SetIconObjectOutOfLine(cXObject *object);
+    // The constructor and destructor by second names (0x1F8FD8 and 0x24D488): cXPerson's unit calls
+    // both out of line where this header's inline destructor would be inlined.
+    void ConstructOutOfLine(cXPerson *person, cXObject *object, int index, int priority);
+    void DestroyOutOfLine(int flags);
     bool HasID() const { return field_0x30 != 0; } // Wii: HasID, inlined on PS2 (GenericSimCall 2)
     bool GetContinuation() const { return (mFlags >> 1) & 1; }
     bool GetHidden() const { return (mFlags >> 4) & 1; }
     bool GetPushToHead() const { return (mFlags >> 5) & 1; }
     bool GetCarryNameOver() const { return (mFlags >> 6) & 1; }
     bool GetMustRun() const { return (mFlags >> 10) & 1; }
+    int GetID() const { return field_0x30; } // Wii: GetID, inlined on PS2
     bool GetRunAsSub() const { return (mFlags >> 15) & 1; }
     int GetPriority() const { return field_0x28; }
     TreeTableEntry *GetEntry() const;
@@ -159,6 +166,7 @@ public:
     void SetContinuation(bool on) { SetFlag(2, on); }
     void SetPushToHead(bool on) { SetFlag(0x20, on); }
     void SetRunAsSub(bool on) { SetFlag(0x8000, on); }
+    void SetCancelled(bool on) { SetFlag(0x100, on); } // Wii: SetCancelled, inlined on PS2
     virtual ~Interaction()
     {
         if (mExtra)
@@ -171,6 +179,11 @@ public:
     u32 GetPerson() const;
     cXObject *GetStackObject() const { return mStackObject; }
     s32 GetTreeTabEntryIndex() const { return mTreeTabIndex; }
+};
+
+// Raw storage for an Interaction built and destroyed through the out-of-line names.
+struct InteractionStorage {
+    u32 words[0x10];
 };
 
 #endif
