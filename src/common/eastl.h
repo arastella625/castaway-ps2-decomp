@@ -248,6 +248,18 @@ public:
     void clear() { erase(mpBegin, mpEnd); }
 };
 
+// EASTL's stack: a container adaptor whose only member is the container (StateMachine's
+// status stack, Wii stack<StateMachineStatus *, vector<StateMachineStatus *>>).
+template <class T, class Container>
+class stack {
+public:
+    Container c; // 0x00
+
+    void push(const T &value) { c.push_back(value); }
+    void pop() { c.pop_back(); }
+    T &top() { return c.mpEnd[-1]; }
+};
+
 }  // namespace eastl
 
 #endif

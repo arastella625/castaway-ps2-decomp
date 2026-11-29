@@ -32,3 +32,8 @@
 0x004BB570 TokenItem                  game/simulator/core/TokenItem.h
 0x004BB230 ClothingItem               game/simulator/core/ClothingItem.h
 0x004BB350 OwnableItem                game/simulator/core/OwnableItem.h
+
+# The state machines. Each destructor stores its class's address (StateMachineState 0x26EAD8,
+# StateMachine 0x26EB40).
+0x004BF728 StateMachineState          game/statemachine/StateMachineState.h
+0x004BF6E0 StateMachine               game/statemachine/StateMachine.h

@@ -70,7 +70,9 @@ public:
     u32 pad_0x0[0x14];
     HUDTarget *mHudTarget;    // 0x50  Wii +0x44
     H2DTarget *mHud;          // 0x54
-    u32 pad_0x58[0x11];
+    u32 pad_0x58[8];
+    int mDrawTopmost;         // 0x78  Wii +0x66 (a byte); StateMachine::DrawTopmost tests it
+    u32 pad_0x7c[8];
     LoadInfo *mLoadInfo;      // 0x9c
     u32 pad_0xa0[2];
     int mInitialSimSelection; // 0xa8
