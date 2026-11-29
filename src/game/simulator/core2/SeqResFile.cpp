@@ -1,0 +1,40 @@
+#include "game/simulator/core2/SeqResFile.h"
+#include "game/simulator/objectdata/XObjLang.h"
+
+// BUG: each falls back on a virtual call of _dyncastimpl through the base, which lands on the
+// same override again, so an ID the class does not answer recurses until the stack runs out.
+// Both builds compile it as a call through vtable slot 1; the base's own body is never reached.
+
+iResFile *SeqResFile::_dyncastimpl(SCID id)
+{
+    if (id == 0xe)
+        return this;
+    return ((iResFile *)this)->_dyncastimpl(id);
+}
+
+iResFile *StdResFile::_dyncastimpl(SCID id)
+{
+    if (id == 0xd)
+        return this;
+    return ((SeqResFile *)this)->_dyncastimpl(id);
+}
+
+iResFile *ObjResFile::_dyncastimpl(SCID id)
+{
+    if (id == 0xc)
+        return this;
+    return ((SeqResFile *)this)->_dyncastimpl(id);
+}
+
+int ObjResFile::Open(const StringBuffer &name)
+{
+    int result = StdResFile::Open(name);
+    if (result == 0)
+        GetObjectFolder()->CreatingResFile(this);
+    return result;
+}
+
+ObjResFile::~ObjResFile()
+{
+    GetObjectFolder()->DeletingResFile(this);
+}

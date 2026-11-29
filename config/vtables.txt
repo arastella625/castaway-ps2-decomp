@@ -38,3 +38,4 @@
 0x004BD0D8 TreeTableQuickData         game/simulator/objectdata/TreeTableQuickData.h
 0x004BD6C0 SmartDataFactory           game/simulator/objectdata/SmartDataFactory.h
 0x004BD1F8 TreeTableEntryQuickData    game/simulator/objectdata/TreeTableEntryQuickData.h
+0x004B7B00 ObjResFile                 game/simulator/core2/SeqResFile.h
