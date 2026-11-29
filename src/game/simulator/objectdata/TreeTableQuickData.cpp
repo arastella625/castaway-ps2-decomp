@@ -188,3 +188,33 @@ int TreeTableQuickData::Release()
     delete this;
     return 0;
 }
+
+// The entry objects are made on first use and kept, one per entry of the loaded table.
+ITreeTableEntry *TreeTableQuickData::GetNthEntry(int n) const
+{
+    if (GetImplementation() == 0)
+        return 0;
+    if (n < 0 || n >= (int)mEntryCache.size())
+        return 0;
+    if ((TreeTableEntryQuickData *)mEntryCache[n] != 0)
+        return mEntryCache[n];
+    const TreeTableEntry *entry = GetImplementation()->GetNthEntry(n);
+    if (entry == 0)
+        return 0;
+    TreeTableEntryQuickData *quick = new TreeTableEntryQuickData(entry);
+    ((TreeTableQuickData *)this)->mEntryCache[n] = quick; // a cache: the lookup is const
+    return quick;
+}
+
+TreeTableQuickData::TreeTableQuickData()
+    : field_0x4(0), mEntryCache(eastl::allocator()), mID(0, 0), field_0x20(0)
+{
+}
+
+// The cached entries are released twice over: by clear, then by the vector's own destructor
+// over what is left, which is nothing.
+TreeTableQuickData::~TreeTableQuickData()
+{
+    field_0x4 = 0;
+    mEntryCache.clear();
+}

@@ -29,3 +29,11 @@ int TreeTable::GetIndexOfNthOrderedEntry(int n) const
         return (*this)[n].field_0x1a;
     return -1;
 }
+
+// Wii: TreeTable::GetNthEntry, null outside the table.
+const TreeTableEntry *TreeTable::GetNthEntry(int n) const
+{
+    if (n >= 0 && n < CountEntries())
+        return &(*this)[n];
+    return 0;
+}

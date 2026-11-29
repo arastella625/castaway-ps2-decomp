@@ -285,19 +285,19 @@ int TreeTableEntryQuickData::GetAllowDynamicAds() const
     return (field_0x4->field_0x10 >> 17) & 1;
 }
 
-s16 *TreeTableEntryQuickData::GetRangeRef(int index)
+const s16 &TreeTableEntryQuickData::GetRangeRef(int index) const
 {
-    return &field_0x4->mAds[index].field_0x4;
+    return field_0x4->mAds[index].field_0x4;
 }
 
-s16 *TreeTableEntryQuickData::GetMinRef(int index)
+const s16 &TreeTableEntryQuickData::GetMinRef(int index) const
 {
-    return &field_0x4->mAds[index].field_0x2;
+    return field_0x4->mAds[index].field_0x2;
 }
 
-s16 *TreeTableEntryQuickData::GetPersonalityVarRef(int index)
+const s16 &TreeTableEntryQuickData::GetPersonalityVarRef(int index) const
 {
-    return &field_0x4->mAds[index].field_0x0;
+    return field_0x4->mAds[index].field_0x0;
 }
 
 f32 TreeTableEntryQuickData::GetAttenuationValue(bool a) const
@@ -353,4 +353,10 @@ int TreeTableEntryQuickData::Release()
         return field_0x18;
     delete this;
     return 0;
+}
+
+TreeTableEntryQuickData::~TreeTableEntryQuickData()
+{
+    field_0x4 = 0;
+    mAdCache.clear();
 }

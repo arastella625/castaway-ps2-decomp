@@ -4,6 +4,8 @@
 #pragma interface
 
 #include "common/types.h"
+#include "common/eastl.h"
+#include "game/simulator/core/Behavior.h"
 #include "common/EGlobal.h"
 #include "game/simulator/objectdata/TreeTableAdQuickData.h"
 #include "game/simulator/core2/ITreeTableEntry.h"
@@ -73,8 +75,9 @@ struct TreeTableEntry {
 // 74); the interface ID is 0x6BF3222B.
 class TreeTableEntryQuickData : public ITreeTableEntry {
 public:
-    TreeTableEntry *field_0x4; // 0x04
-    u8 pad_0x8[0x10];
+    TreeTableEntry *field_0x4; // 0x04  cleared by the destructor
+    // The ad objects handed out so far (Wii: vector<ConsoleAutoRefCount<TreeTableAdQuickData>>).
+    eastl::vector<ConsoleAutoRefCount<TreeTableAdQuickData>, eastl::allocator> mAdCache; // 0x08
     s32 field_0x18; // 0x18
 
     s16 GetIndex() const;
@@ -102,9 +105,11 @@ public:
     int GetIgnorePrefixTree() const;
     int GetMustRun() const;
     int GetAllowDynamicAds() const;
-    s16 *GetRangeRef(int index);
-    s16 *GetMinRef(int index);
-    s16 *GetPersonalityVarRef(int index);
+    // const on Wii (CFi), as the interface has them.
+    const s16 &GetRangeRef(int index) const;
+    const s16 &GetMinRef(int index) const;
+    const s16 &GetPersonalityVarRef(int index) const;
+    const ITreeTableAd &GetAd(int i) const; // 0x25A180, not written
     s16 GetActionTreeID() const;
     s16 GetCheckTreeID() const;
     u32 GetAttenuation() const;
@@ -148,6 +153,7 @@ public:
     void SetUseCustomActivation(bool a);
     void SetActivationSubtile(u8 a, u8 b);
     void SetActivationExtents(u8 a, u8 b, u8 c, u8 d);
+    TreeTableEntryQuickData(const TreeTableEntry *entry); // 0x259EE8
     int QueryInterface(u32 id, void **out);
     int AddRef();
     int Release();

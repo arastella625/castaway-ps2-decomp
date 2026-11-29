@@ -195,6 +195,7 @@ public:
 
     unsigned int size() const { return mpEnd - mpBegin; }
     T &operator[](unsigned int index) { return mpBegin[index]; }
+    const T &operator[](unsigned int index) const { return mpBegin[index]; }
     T *begin() { return mpBegin; }
     T *end() { return mpEnd; }
 

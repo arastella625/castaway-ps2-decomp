@@ -33,6 +33,7 @@ struct TreeTable {
     int GetIndexOfResource(s16 id) const;           // 0x1E4028
     int GetIndexByTreeID(s16 tree, s16 index) const; // 0x1E40A0
     int GetIndexOfNthOrderedEntry(int n) const;      // 0x1E4118
+    const TreeTableEntry *GetNthEntry(int n) const;  // 0x1E3C08
 };
 
 // Wii: TreeTableQuickData, a tree table read from quick data. The virtual functions are in the
@@ -42,6 +43,7 @@ struct TreeTable {
 // interface ID is 0x6BF32230.
 class TreeTableQuickData : public IConsoleUnknown {
 public:
+    TreeTableQuickData();
     virtual int QueryInterface(u32 id, void **out);
     virtual int AddRef();
     virtual int Release();
@@ -80,7 +82,8 @@ public:
     virtual int Load(u32 file, s16 id);
 
     TreeTable *field_0x4; // 0x04  null until loaded; Wii: GetImplementation
-    u8 pad_0x8[0x10];
+    // The entry objects handed out so far, one per table entry, made on first use.
+    eastl::vector<ConsoleAutoRefCount<TreeTableEntryQuickData>, eastl::allocator> mEntryCache; // 0x08
     ObjectDataID mID;     // 0x18  Wii: GetDataID copies it out
     s32 field_0x20;       // 0x20  the reference count
 
