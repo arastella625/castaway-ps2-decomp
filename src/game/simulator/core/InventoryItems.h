@@ -53,7 +53,8 @@ public:
     virtual bool IsClothing();                        // 26
     virtual bool IsDye();                             // 27
     virtual bool IsDyable();                          // 28
-    virtual ~InventoryItem();                         // 29
+    // Inline: the subclasses' destructors store this class's vtable (0x4BCCB8) and nothing else.
+    virtual ~InventoryItem() {}                       // 29
     virtual void ClearAttributes();                   // 30
     virtual void SetupOwnershipInfo(cXObject *object); // 31
 };

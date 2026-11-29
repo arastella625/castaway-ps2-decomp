@@ -8,6 +8,7 @@ class Family;
 class ReconBuffer;
 class SimBodyPart;
 class cXObject;
+struct ClothingItemsRow;
 
 // Generated from the Wii symbol names and the PS2 code of each function. Only the functions
 // decompiled so far are declared, as plain member functions: the base class, the vtable order
@@ -75,6 +76,11 @@ public:
     u32 GetBodyPart() const { return bodyPart; }
     u8 GetClothingSetIndex() const { return clothingSetIndex; }
     void CopyFromSimBodyPart(SimBodyPart *part);
+    virtual ~ClothingItem(); // 0x24DC68
+    // Wii: the row for the ID at 0x0e, or 0. On PS2 it is out of line with the table lookup
+    // inlined.
+    const ClothingItemsRow *GetClothingItemLookup() const; // 0x1FB6B8
+    u32 GetCatalogToken() const;
 };
 
 // One row of the "ClothingItems" quickdata table, 0x10 bytes. The struct's name is ours.

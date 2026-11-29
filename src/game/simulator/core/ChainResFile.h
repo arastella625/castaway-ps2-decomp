@@ -21,6 +21,10 @@ class ChainResFile : public iResFile {
 public:
     ChainMemberFile mFiles[8]; // 0x10
 
+    // Declared first so that GCC 2.95 emits the vtable with this function, which src/ does not
+    // define yet: the game's vtable is then the one the destructor refers to. Overrides keep
+    // their base slots whatever their order here.
+    virtual void AddWithLanguage(Memory::HandleNode *node, int type, s16 id, const StringBuffer &name, char language, bool a); // 0x1ED2E0
     virtual ~ChainResFile();                                          // 0x247358
     virtual iResFile *_dyncastimpl(SCID id);                          // 0x246188
     virtual int CloseForReopen();                                     // 0x247658
@@ -48,7 +52,6 @@ public:
     virtual bool IsLittleEndian(Memory::HandleNode *node);            // 0x2480E8
     virtual void SetID(Memory::HandleNode *node, s16 id);             // 0x2484E8
     virtual void Add(Memory::HandleNode *node, int type, s16 id, const StringBuffer &name, bool a); // 0x2485D8
-    virtual void AddWithLanguage(Memory::HandleNode *node, int type, s16 id, const StringBuffer &name, char language, bool a); // 0x1ED2E0
     virtual void Write(Memory::HandleNode *node);                     // 0x1ED508
     virtual void Remove(Memory::HandleNode *node);                    // 0x1ED5E0
     virtual void SetInfo(Memory::HandleNode *node, s16 id, const StringBuffer &name, char language); // 0x248610

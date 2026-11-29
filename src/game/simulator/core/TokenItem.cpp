@@ -203,3 +203,7 @@ cXObject *TokenItem::MakeObject(Family *family, s16 a)
     field_0xa--;
     return object;
 }
+
+TokenItem::~TokenItem()
+{
+}

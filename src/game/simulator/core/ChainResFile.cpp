@@ -427,3 +427,8 @@ void ChainResFile::RemoveFile(const iResFile *file)
         }
     } while (found);
 }
+
+// The members' type vectors are freed, last first; iResFile's destructor does the rest.
+ChainResFile::~ChainResFile()
+{
+}
