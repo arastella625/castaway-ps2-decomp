@@ -55,6 +55,8 @@ public:
     ObjectDataID(const ObjectDataID &other);
     ObjectDataID &operator=(const ObjectDataID &other);
     bool operator==(const ObjectDataID &other) const;
+    u32 GetNamespaceID() const { return field_0x0; }
+    u16 GetResourceID() const { return field_0x4; }
     void SetNamespaceID(u32 id);
     void SetResourceID(u16 id);
 };

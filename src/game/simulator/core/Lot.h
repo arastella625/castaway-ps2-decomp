@@ -113,13 +113,18 @@ public:
     class PassiveInfluenceSystem *mPassiveInfluence; // 0xa8
     u32 pad_0xac[3];   // 0xac
     int mFunds;        // 0xb8  Wii: GetFunds
-    u32 pad_0xbc[4];   // 0xbc
+    u32 pad_0xbc[2];   // 0xbc
+    int field_0xc4;    // 0xc4  counted up by command 0x83 when its argument equals it (Wii 0xc0)
+    u32 pad_0xc8;      // 0xc8
     int mGameTime;     // 0xcc  Wii: GetCurrentGameTime, read as an int
 
     int GetPlayerCheatsValue();
     static EController *GetPlayersController(); // 0x1E11D0
     void StartListenerFilter();                 // 0x1E1118
     void StopListenerFilter();                  // 0x1E1178
+    void RemoveAllListeners();                  // 0x1BFA30
+    // Commands 0x83 and 0x87 return 1; any other returns 0.
+    int DoCommand(s16 command, int arg);         // 0x1E0890
     void SetFunds(int funds); // 0x1E0E98
     PassiveInfluenceSystem *GetPassiveInfluenceSystem() { return mPassiveInfluence; }
     // Wii: RemoveAllForListener, the pending events an object was listening for.

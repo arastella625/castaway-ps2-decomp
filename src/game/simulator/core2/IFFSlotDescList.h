@@ -7,6 +7,7 @@
 #include "common/eastl.h"
 #include "game/simulator/core/cXObject.h"
 #include "game/simulator/core2/ObjectDataSlotDescList.h"
+#include "game/simulator/objectdata/XObjLang.h"
 
 // Wii: IFFSlotDescList, a slot list read from an IFF file, kept in an eastl::vector.
 class IFFSlotDescList : public ObjectDataSlotDescList {
@@ -25,6 +26,14 @@ public:
     void SetStringSetID(int a);
     // Wii: the whole load; the slot list has no cheaper form.
     int LoadOnlyNameAndIDFromIndex(u32 index, int a);
+    // 1 when the slots were written to the namespace's file as an 'SLOT' resource.
+    int SaveDataByID(const ObjectDataID &id);
 };
+
+class iResFile;
+
+// Wii: ReconSaveVector<T>, writes a vector as one resource of a file (0x1E61D8 for slots).
+template <class T>
+int ReconSaveVector(eastl::vector<T, eastl::allocator> &v, iResFile *file, int type, s16 id, int a);
 
 #endif

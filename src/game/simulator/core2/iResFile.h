@@ -5,6 +5,7 @@
 
 #include "common/types.h"
 #include "game/simulator/utility/StringBuffer.h"
+#include "game/simulator/core2/ResFileData.h"
 
 namespace Memory { class HandleNode; }
 
@@ -25,12 +26,13 @@ class iResFile {
 public:
     u8 pad_0x0[0x4];
     s32 field_0x4; // 0x04  the last error (SetError)
-    u8 pad_0x8[0x4];
+    ResFileData *field_0x8; // 0x08  Wii: GetResFileData
 
     // Wii: iResFile::OpenFlags. Bit 0 creates a file that will not open, bit 1 deletes it first.
     enum OpenFlags { };
 
     s32 GetError();
+    ResFileData *GetResFileData() const { return field_0x8; }
     void SetError(int value);
     // Frees a resource's data once the file has let go of it.
     void Release(Memory::HandleNode *node);

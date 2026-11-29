@@ -20,6 +20,7 @@ public:
     void copy(const StringBuffer &other); // 0x262D98
     void copy(const char *text);          // 0x262CE8
     int length() const;                   // 0x262BB0, strlen of the text
+    void erase();                         // 0x262BD0, an empty string
 };
 
 #endif

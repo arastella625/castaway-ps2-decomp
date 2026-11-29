@@ -51,7 +51,7 @@ public:
     iResFile *_dyncastimpl(SCID id); // 0xE
     int Create(const StringBuffer &name);
     int Delete(const StringBuffer &name);
-    int Open(const StringBuffer &name);
+    int Open(const StringBuffer &name); // 0x1BE600, by EdithResFile::Open's call
     int Close();
     int GetFileName(StringBuffer &name);
     // 0x1E0490: StdResFile's and ObjResFile's destructors call it (the names list has it as
@@ -75,6 +75,12 @@ public:
     iResFile *_dyncastimpl(SCID id); // 0xC
     int Open(const StringBuffer &name);
     ~ObjResFile();
+};
+
+// Wii: EdithResFile, the editor's resource file.
+class EdithResFile : public SeqResFile {
+public:
+    int Open(const StringBuffer &name);
 };
 
 #endif

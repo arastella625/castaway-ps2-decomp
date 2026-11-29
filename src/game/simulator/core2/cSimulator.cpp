@@ -45,3 +45,19 @@ void cSimulator::StopListenerFilter()
         mListeningForInput = 0;
     }
 }
+
+int cSimulator::DoCommand(s16 command, int arg)
+{
+    switch (command) {
+    case 0x83:
+        if (field_0xc4 == arg)
+            field_0xc4++;
+        break;
+    case 0x87:
+        RemoveAllListeners();
+        break;
+    default:
+        return 0;
+    }
+    return 1;
+}

@@ -1,10 +1,6 @@
 #include "game/simulator/objectdata/TreeTableQuickData.h"
 #include "game/simulator/objectdata/TreeTableEntryQuickData.h"
-
-// Wii: FindRes<const TreeTableEntry>, a binary search of the entries by resource ID (the
-// entry's +0x14). Not written yet (0x1E6278).
-template <class T>
-T *FindRes(T *begin, T *end, int id);
+#include "game/simulator/core2/ResFileData.h"
 
 // Wii: TreeTable::GetIndexOfResource, through the entries' begin and end.
 int TreeTable::GetIndexOfResource(s16 id) const

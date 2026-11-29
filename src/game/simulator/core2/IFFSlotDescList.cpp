@@ -62,3 +62,9 @@ int IFFSlotDescList::LoadOnlyNameAndIDFromIndex(u32 index, int a)
 {
     return LoadFromIndex(index, a);
 }
+
+int IFFSlotDescList::SaveDataByID(const ObjectDataID &id)
+{
+    iResFile *file = GetObjectFolder()->GetFileByID(id.GetNamespaceID());
+    return ReconSaveVector(mSlots, file, 0x534c4f54, (s16)id.GetResourceID(), 0) == 0;
+}

@@ -1,4 +1,6 @@
 #include "game/simulator/core2/QuickDataSlotDescList.h"
+#include "game/simulator/core2/iResFile.h"
+#include "game/simulator/objectdata/XObjLang.h"
 
 int QuickDataSlotDescList::AddSlot(SlotDescriptor &a)
 {
@@ -41,12 +43,12 @@ int QuickDataSlotDescList::AddRef()
 
 int QuickDataSlotDescList::GetNumSlots()
 {
-    return mSlots.size();
+    return mSlotList.mSlots.size();
 }
 
 SlotDescriptor *QuickDataSlotDescList::GetSlot(int i)
 {
-    return &mSlots[i];
+    return &mSlotList.mSlots[i];
 }
 
 int QuickDataSlotDescList::QueryInterface(u32 id, void **out)
@@ -76,4 +78,17 @@ int QuickDataSlotDescList::Release()
 
 QuickDataSlotDescList::~QuickDataSlotDescList()
 {
+}
+
+bool QuickDataSlotDescList::LoadFromDataID(const ObjectDataID &id)
+{
+    mDataID = id;
+    ResFileData *data = GetObjectFolder()->GetFileByID(id.GetNamespaceID())->GetResFileData();
+    const SlotDescList *found =
+        FindRes<const SlotDescList>(data->mSlotLists.begin(), data->mSlotLists.end(), id.GetResourceID());
+    if (found) {
+        mSlotList = *found;
+        return 1;
+    }
+    return 0;
 }

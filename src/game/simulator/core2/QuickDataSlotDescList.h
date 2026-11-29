@@ -7,16 +7,17 @@
 #include "common/Vector.h"
 #include "game/simulator/core/cXObject.h"
 #include "game/simulator/core2/ObjectDataSlotDescList.h"
+#include "game/simulator/core2/ResFileData.h"
 
 // Wii: QuickDataSlotDescList, a slot list read from quick data: the slots are an array made
 // with new[], so the count sits in front of it (GetNumSlots).
 class QuickDataSlotDescList : public ObjectDataSlotDescList {
 public:
-    VECTOR<SlotDescriptor> mSlots; // 0x54
-    u8 pad_0x58[0x4];
+    SlotDescList mSlotList; // 0x54  copied from the file by LoadFromDataID
     s32 field_0x5c; // 0x5c  the reference count
 
     int QueryInterface(u32 id, void **out);
+    bool LoadFromDataID(const ObjectDataID &id);
     int AddRef();
     int Release();
     int LoadFromIndex(u32 a, int b);

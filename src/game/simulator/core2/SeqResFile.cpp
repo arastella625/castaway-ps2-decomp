@@ -38,3 +38,11 @@ ObjResFile::~ObjResFile()
 {
     GetObjectFolder()->DeletingResFile(this);
 }
+
+int EdithResFile::Open(const StringBuffer &name)
+{
+    int result = SeqResFile::Open(name);
+    if (result != 0)
+        return result;
+    return 0;
+}
