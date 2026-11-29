@@ -41,3 +41,6 @@
 
 # cXMTObject's destructor (0x250120) stores this address at +0x50.
 0x004BBD40 cXMTObject                 game/simulator/core/cXMTObject.h
+
+# EdithDialogPrimitive's destructor (0x248F50) stores this address at +0x90.
+0x004BBD10 EdithDialogPrimitive       game/simulator/core/EdithDialogPrimitive.h
