@@ -1,3 +1,4 @@
+#include "game/GameData.h"
 #include "game/simulator/core/cXMTObject.h"
 #include "game/simulator/core/ObjSelector.h"
 
@@ -155,3 +156,77 @@ void cXMTObject::Pickup()
         part->cXObject::Pickup();
 }
 #endif
+
+// Every part, and everything in its slots, runs the user-placement tree (entry point 11).
+void cXMTObject::UserPlace(const FTilePt &tile, int level, cXObject *object, int slot)
+{
+    cXObject::UserPlace(tile, level, object, slot);
+    for (cXMTObject *part = GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject()) {
+        part->RunTree(kObjEntryUserPlacement, 0, 0);
+        int count = part->CountObjectSlots();
+        for (int i = 0; i < count; i++) {
+            if (part->GetContainedObject(i))
+                part->GetContainedObject(i)->RunTree(kObjEntryUserPlacement, 0, 0);
+        }
+    }
+    if (IsDynamic())
+        MergeInPlace();
+}
+
+// The same with the user-pickup tree (entry point 12); a set argument takes a dynamic object
+// out of the dynamic list first.
+void cXMTObject::UserPickup(bool a)
+{
+    if (a && IsDynamic())
+        RemoveFromDynamic();
+    for (cXMTObject *part = GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject()) {
+        part->RunTree(kObjEntryUserPickup, 0, 0);
+        int count = part->CountObjectSlots();
+        for (int i = 0; i < count; i++) {
+            if (part->GetContainedObject(i))
+                part->GetContainedObject(i)->RunTree(kObjEntryUserPickup, 0, 0);
+        }
+    }
+    cXObject::UserPickup(false);
+}
+
+// A part other than the lead resets the whole object through the lead. Each part is reset,
+// the offsets are worked out again, and each part reruns its init tree; outside author mode a
+// set argument also makes it simulate once.
+void cXMTObject::Reset(bool a)
+{
+    if (mFirstPart) {
+        mFirstPart->Reset(a);
+        return;
+    }
+    cXMTObject *part;
+    for (part = this; part; part = part->mNextPart)
+        part->cXObject::Reset(a);
+    AssignOffsets();
+    for (part = this; part; part = part->mNextPart) {
+        part->RunTree(kObjEntryInit, 0, 0);
+        if (a && !_gd.IsAuthorMode())
+            part->Simulate(0);
+        part->UpdateSimFlags();
+    }
+}
+
+// Wii: GetAverageLocation, the mean of the parts' locations.
+FTilePt cXMTObject::GetAverageLocation() const
+{
+    FTilePt sum;
+    sum.mX = 0;
+    sum.mY = 0;
+    const cXMTObject *part = this;
+    if (mFirstPart)
+        part = mFirstPart;
+    int count = 0;
+    for (; part; part = part->mNextPart) {
+        FTilePt location = *(const FTilePt *)&part->mTileX;
+        sum += location;
+        count++;
+    }
+    sum.mX /= count;
+    sum.mY /= count;
+    return sum;
+}

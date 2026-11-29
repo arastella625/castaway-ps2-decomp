@@ -1855,3 +1855,7 @@
 0x00200B20 MergeInPlace__10cXMTObject
 0x0020ECD8 _$_8cXObject
 0x004BBD40 _vt$10cXMTObject
+0x002502F8 UserPlace__10cXMTObjectRC7FTilePtiP8cXObjecti
+0x002003A0 UserPickup__10cXMTObjectb
+0x002504F0 Reset__10cXMTObjectb
+0x00200D48 GetAverageLocation__C10cXMTObject
