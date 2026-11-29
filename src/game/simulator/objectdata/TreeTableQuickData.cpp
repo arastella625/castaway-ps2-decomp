@@ -1,4 +1,5 @@
 #include "game/simulator/objectdata/TreeTableQuickData.h"
+#include "game/simulator/objectdata/ObjectDataIDInline.h"
 
 int TreeTableQuickData::LoadFromIndex(u32 a, int b)
 {
@@ -81,9 +82,9 @@ int TreeTableQuickData::GetDataSourceType() const
     return 1;
 }
 
-void TreeTableQuickData::AddRef()
+int TreeTableQuickData::AddRef()
 {
-    field_0x20++;
+    return ++field_0x20;
 }
 
 s16 TreeTableQuickData::GetID() const
@@ -114,11 +115,10 @@ s16 TreeTableQuickData::GetPrefixCheckTreeID() const
     return field_0x4->mPrefixCheckTreeID;
 }
 
-// Wii calls ObjectDataID's copy constructor; PS2 has it inlined. g++'s named return value
-// writes it in place.
-ObjectDataID TreeTableQuickData::GetDataID() const return id
+// Wii calls ObjectDataID's copy constructor; in this unit it is inlined.
+ObjectDataID TreeTableQuickData::GetDataID() const
 {
-    id.CopyInline(mID);
+    return mID;
 }
 
 int TreeTableQuickData::Save()
@@ -131,3 +131,60 @@ int TreeTableQuickData::Save(u32 file, s16 id)
     return -45;
 }
 
+
+int TreeTableQuickData::Load(u32 file, s16 id)
+{
+    ObjectDataID dataID(file, id);
+    if (LoadFromDataID(dataID))
+        return 0;
+    return -50;
+}
+
+ITreeTableEntry *TreeTableQuickData::GetEntryByIndex(int index) const
+{
+    if (GetImplementation() == 0)
+        return 0;
+    int i = GetImplementation()->GetIndexOfResource(index);
+    return GetNthEntry(i);
+}
+
+ITreeTableEntry *TreeTableQuickData::GetEntryByTreeID(s16 tree, s16 index) const
+{
+    if (GetImplementation() == 0)
+        return 0;
+    int i = GetImplementation()->GetIndexByTreeID(tree, index);
+    return GetNthEntry(i);
+}
+
+ITreeTableEntry *TreeTableQuickData::GetNthOrderedEntry(int n) const
+{
+    if (GetImplementation() == 0)
+        return 0;
+    int i = GetImplementation()->GetIndexOfNthOrderedEntry(n);
+    return GetNthEntry(i);
+}
+
+int TreeTableQuickData::QueryInterface(u32 id, void **out)
+{
+    if (out == 0)
+        return 0;
+    switch (id) {
+    case 0x6bf32230:
+        AddRef();
+        *out = this;
+        return 1;
+    case 1:
+        AddRef();
+        *out = this;
+        return 1;
+    }
+    return 0;
+}
+
+int TreeTableQuickData::Release()
+{
+    if (--field_0x20 != 0)
+        return field_0x20;
+    delete this;
+    return 0;
+}

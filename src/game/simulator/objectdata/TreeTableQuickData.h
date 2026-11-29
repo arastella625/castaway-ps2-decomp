@@ -1,12 +1,14 @@
 #ifndef GAME_SIMULATOR_OBJECTDATA_TREETABLEQUICKDATA_H
 #define GAME_SIMULATOR_OBJECTDATA_TREETABLEQUICKDATA_H
 
+#pragma interface
+
 #include "common/types.h"
 #include "game/simulator/core/Behavior.h"
+#include "game/simulator/objectdata/TreeTableEntryQuickData.h"
 
 class ITreeTableEntry;
 class StringBuffer;
-struct TreeTableEntry;
 
 // Wii: TreeTable, the loaded table a TreeTableQuickData wraps. Its methods are inlined here.
 struct TreeTable {
@@ -21,47 +23,68 @@ struct TreeTable {
             return ((const int *)mEntries)[-1];
         return 0;
     }
+    // Wii: VECTOR<TreeTableEntry>'s begin, end and operator[].
+    const TreeTableEntry *begin() const { return mEntries; }
+    const TreeTableEntry *end() const { return mEntries + CountEntries(); }
+    const TreeTableEntry &operator[](int i) const { return mEntries[i]; }
+
+    // Wii: the entry index for a resource ID, a tree and index pair, or an order position;
+    // -1 when there is none. Out of line in core2's unit.
+    int GetIndexOfResource(s16 id) const;           // 0x1E4028
+    int GetIndexByTreeID(s16 tree, s16 index) const; // 0x1E40A0
+    int GetIndexOfNthOrderedEntry(int n) const;      // 0x1E4118
 };
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class TreeTableQuickData {
+// Wii: TreeTableQuickData, a tree table read from quick data. The virtual functions are in the
+// Wii vtable's order (PS2's vtable is 0x4BD0D8, which the constructor stores): Release deletes
+// through slot 32 and the entry lookups call slot 14, GetNthEntry const, as on Wii. The
+// non-const lookups and the editing functions are empty, since quick data is read-only. Its
+// interface ID is 0x6BF32230.
+class TreeTableQuickData : public IConsoleUnknown {
 public:
-    u8 pad_0x0[0x4];
-    TreeTable *field_0x4; // 0x04  null until loaded
-    u8 pad_0x8[0x10];
-    ObjectDataID mID; // 0x18  Wii: GetDataID copies it out
-    s32 field_0x20; // 0x20
-
-    s16 GetID() const;
-    int CountMotiveAds() const;
-    int CountEntries() const;
-    s16 GetPrefixCheckTreeID() const;
-    int LoadFromIndex(u32 a, int b);
-    int GetResourceName(StringBuffer &a) const;
-    int SetResourceName(const StringBuffer &a);
-    int LoadOnlyNameAndIDFromIndex(u32 a, int b);
-    void SwapEntries(int a, int b);
-    int GetNthEntry(int a);
-    int GetEntryByIndex(int a);
-    int GetNthOrderedEntry(int a);
-    void SetName(const StringBuffer &a);
-    bool AreOrderIndicesValid() const;
-    int GetIsTuned() const;
-    void SetIsTuned(bool a);
-    int AddEntry(s16 a, s16 b);
-    int RemoveEntry(const ITreeTableEntry *a);
-    void SetPrefixCheckTreeID(s16 a);
-    int SaveDataByID(const ObjectDataID &a);
-    int GetDataSourceType() const;
-    ObjectDataID GetDataID() const;
+    virtual int QueryInterface(u32 id, void **out);
+    virtual int AddRef();
+    virtual int Release();
+    virtual ObjectDataID GetDataID() const;
+    virtual int LoadFromDataID(const ObjectDataID &id);
+    virtual int LoadFromIndex(u32 a, int b);
+    virtual int SaveDataByID(const ObjectDataID &a);
+    virtual int GetResourceName(StringBuffer &a) const;
+    virtual int SetResourceName(const StringBuffer &a);
+    virtual int GetDataSourceType() const;
+    virtual int LoadOnlyNameAndIDFromIndex(u32 a, int b);
+    virtual s16 GetID() const;
+    virtual int CountMotiveAds() const;
+    virtual int CountEntries() const;
+    virtual ITreeTableEntry *GetNthEntry(int n) const;
+    virtual int GetNthEntry(int a);
+    virtual ITreeTableEntry *GetEntryByIndex(int index) const;
+    virtual int GetEntryByIndex(int a);
+    virtual ITreeTableEntry *GetEntryByTreeID(s16 tree, s16 index) const;
+    virtual ITreeTableEntry *GetNthOrderedEntry(int n) const;
+    virtual int GetNthOrderedEntry(int a);
+    virtual int AddEntry(s16 a, s16 b);
+    virtual int RemoveEntry(const ITreeTableEntry *a);
+    virtual s16 GetPrefixCheckTreeID() const;
+    virtual void SetPrefixCheckTreeID(s16 a);
+    virtual void SwapEntries(int a, int b);
+    virtual bool AreOrderIndicesValid() const;
+    virtual void SetName(const StringBuffer &a);
     // Both return -45: a quick-data table cannot be saved.
-    int Save();
-    int Save(u32 file, s16 id);
-    void AddRef();
+    virtual int Save(u32 file, s16 id);
+    virtual int Save();
+    virtual int GetIsTuned() const;
+    virtual void SetIsTuned(bool a);
+    virtual ~TreeTableQuickData();
+    // 0 when the table loaded, else -50.
+    virtual int Load(u32 file, s16 id);
+
+    TreeTable *field_0x4; // 0x04  null until loaded; Wii: GetImplementation
+    u8 pad_0x8[0x10];
+    ObjectDataID mID;     // 0x18  Wii: GetDataID copies it out
+    s32 field_0x20;       // 0x20  the reference count
+
+    const TreeTable *GetImplementation() const { return field_0x4; }
 };
 
 #endif

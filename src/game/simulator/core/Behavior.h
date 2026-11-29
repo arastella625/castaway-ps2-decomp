@@ -49,22 +49,14 @@ public:
     u32 field_0x0; // 0x00  Wii: SetNamespaceID
     u16 field_0x4; // 0x04  Wii: SetResourceID
 
+    // Declared so that classes holding an ID still get implicit constructors; never defined.
+    ObjectDataID();
     ObjectDataID(u32 resFile, u16 id);
     ObjectDataID(const ObjectDataID &other);
     ObjectDataID &operator=(const ObjectDataID &other);
     bool operator==(const ObjectDataID &other) const;
     void SetNamespaceID(u32 id);
     void SetResourceID(u16 id);
-
-    // Ours: objectdata's unit has the copy constructor inlined (TreeTableQuickData::GetDataID)
-    // where every other caller calls 0x25C5C8. These two give that code without changing the
-    // other callers; a default constructor is emitted nowhere while nothing else uses it.
-    ObjectDataID() {}
-    void CopyInline(const ObjectDataID &other)
-    {
-        field_0x0 = other.field_0x0;
-        field_0x4 = other.field_0x4;
-    }
 };
 
 // Wii: ObjectDataBehaviorTree, one loaded tree. Virtual functions are in Wii vtable order as far
