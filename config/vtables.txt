@@ -32,3 +32,5 @@
 0x004BB570 TokenItem                  game/simulator/core/TokenItem.h
 0x004BB230 ClothingItem               game/simulator/core/ClothingItem.h
 0x004BB350 OwnableItem                game/simulator/core/OwnableItem.h
+# Tree-table quick data (round 2, core2 objectdata): the destructor and constructor store these.
+0x004BD460 TreeTableAdQuickData       game/simulator/objectdata/TreeTableAdQuickData.h
