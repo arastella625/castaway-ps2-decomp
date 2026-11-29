@@ -52,3 +52,7 @@ void PlayerFamilyImpl::DoStream(ReconBuffer *buffer, int a)
     FamilyImpl::DoStream(buffer, a);
     buffer->Recon16(mStats, 25);
 }
+
+PlayerFamilyImpl::~PlayerFamilyImpl()
+{
+}

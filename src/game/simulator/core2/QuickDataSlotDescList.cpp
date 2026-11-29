@@ -92,3 +92,16 @@ bool QuickDataSlotDescList::LoadFromDataID(const ObjectDataID &id)
     }
     return 0;
 }
+
+// The index counts from 1.
+int QuickDataSlotDescList::LoadFromIndex(u32 file, int index)
+{
+    ResFileData *data = GetObjectFolder()->GetFileByID(file)->GetResFileData();
+    if (index < 1 || index > data->mSlotLists.size())
+        return 0;
+    mDataID.SetNamespaceID(file);
+    index--;
+    mDataID.SetResourceID(data->mSlotLists[index].mID);
+    mSlotList = data->mSlotLists[index];
+    return 1;
+}

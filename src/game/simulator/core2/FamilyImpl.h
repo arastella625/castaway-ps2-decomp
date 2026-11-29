@@ -1,7 +1,10 @@
 #ifndef GAME_SIMULATOR_CORE2_FAMILYIMPL_H
 #define GAME_SIMULATOR_CORE2_FAMILYIMPL_H
 
+#pragma interface
+
 #include "common/types.h"
+#include "game/simulator/core/Family.h"
 
 class ReconBuffer;
 
@@ -10,9 +13,11 @@ class ReconBuffer;
 // and the full layout are not known yet. Return types are guesses, and the fields are only
 // the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
 // vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class FamilyImpl {
+// Its vptr is Family's, at 0; the destructor (0x249260) is declared after Family's slots,
+// which is not yet its Wii slot.
+class FamilyImpl : public Family {
 public:
-    u8 pad_0x0[0x8];
+    u8 pad_0x4[0x4];
     s32 field_0x8; // 0x08
     s32 field_0xc; // 0x0c
     s32 field_0x10; // 0x10
@@ -25,13 +30,14 @@ public:
     s32 mFlags; // 0x38  1 phone, 2 baby, 4 just moved in, 8 freeplay, 0x10 finished CAS
     u8 mInventory[4]; // 0x3c  only its address is known: GetInventory returns it
 
+    virtual ~FamilyImpl(); // 0x249260
     s32 GetNumber();
     void SetNumber(int value);
     s32 GetHouseNumber();
     void SetHouseNumber(int value);
     s32 GetCreationOrder();
     void SetCreationOrder(int value);
-    u32 GetFunds();
+    int GetFunds();
     u32 GetPetPoints();
     s32 GetHouseValue();
     void SetHouseValue(int value);
@@ -51,7 +57,7 @@ public:
     void SetIsFreeplay(bool a);
     int GetHasFinishedCaf();
     void SetHasFinishedCaf(bool a);
-    void *GetInventory();
+    InventoryItems *GetInventory();
     void ClearFamily();                      // 0x249718
     void DoStream(ReconBuffer *buffer, int a); // 0x1EEBB0
 };

@@ -24,7 +24,7 @@ public:
     Memory::HandleNode *GetByName(int type, const StringBuffer &name, ResCallback callback);
     Memory::HandleNode *GetByIndex(int type, s16 index, ResCallback callback);
     Memory::HandleNode *GetByIDAndLanguage(int type, s16 id, char language, ResCallback callback);
-    int GetName(Memory::HandleNode *node, StringBuffer &name);
+    void GetName(Memory::HandleNode *node, StringBuffer &name);
     int GetResType(Memory::HandleNode *node);
     void GetID(Memory::HandleNode *node, s16 *id);
     int GetIndex(Memory::HandleNode *node, s16 *index);

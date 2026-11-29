@@ -57,7 +57,7 @@ public:
     virtual Memory::HandleNode *GetByName(int type, const StringBuffer &name, ResCallback callback);
     virtual Memory::HandleNode *GetByIndex(int type, s16 index, ResCallback callback);
     virtual Memory::HandleNode *GetByIDAndLanguage(int type, s16 id, char language, ResCallback callback);
-    virtual int GetName(Memory::HandleNode *node, StringBuffer &name);
+    virtual void GetName(Memory::HandleNode *node, StringBuffer &name); // void: IFFSlotDescList's vtable load
     virtual int GetResType(Memory::HandleNode *node);
     virtual void GetID(Memory::HandleNode *node, s16 *id); // void: GetLanguage's vtable load
     virtual int GetIndex(Memory::HandleNode *node, s16 *index);

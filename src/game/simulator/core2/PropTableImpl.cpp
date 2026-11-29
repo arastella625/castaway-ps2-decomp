@@ -1,4 +1,6 @@
 #include "game/simulator/core2/PropTableImpl.h"
+#include "game/simulator/core2/iResFile.h"
+#include "game/simulator/objectdata/XObjLang.h"
 
 s16 PropTableImpl::GetID()
 {
@@ -24,4 +26,16 @@ PropRef *PropTableImpl::GetEntry(int i)
 
 PropTableImpl::~PropTableImpl()
 {
+}
+
+// 0 when the namespace's file has the table, else -1.
+int PropTableImpl::Load(u32 file, s16 id)
+{
+    ResFileData *data = GetObjectFolder()->GetFileByID(file)->GetResFileData();
+    const PropRefTable *found = FindRes<const PropRefTable>(data->mPropTables.begin(), data->mPropTables.end(), id);
+    if (found) {
+        field_0x4 = found;
+        return 0;
+    }
+    return -1;
 }

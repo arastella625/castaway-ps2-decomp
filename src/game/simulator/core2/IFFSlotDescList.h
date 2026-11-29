@@ -28,11 +28,17 @@ public:
     int LoadOnlyNameAndIDFromIndex(u32 index, int a);
     // 1 when the slots were written to the namespace's file as an 'SLOT' resource.
     int SaveDataByID(const ObjectDataID &id);
+    bool LoadFromDataID(const ObjectDataID &id);
+    int LoadFromIndex(u32 file, int index);
 };
 
 class iResFile;
 
 // Wii: ReconSaveVector<T>, writes a vector as one resource of a file (0x1E61D8 for slots).
+// Wii: ReconLoadVector<T>, reads it back (0x1E60E0 for slots).
+template <class T>
+int ReconLoadVector(eastl::vector<T, eastl::allocator> &v, iResFile *file, int type, s16 id, int *a);
+
 template <class T>
 int ReconSaveVector(eastl::vector<T, eastl::allocator> &v, iResFile *file, int type, s16 id, int a);
 

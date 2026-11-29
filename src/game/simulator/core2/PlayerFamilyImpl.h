@@ -1,6 +1,8 @@
 #ifndef GAME_SIMULATOR_CORE2_PLAYERFAMILYIMPL_H
 #define GAME_SIMULATOR_CORE2_PLAYERFAMILYIMPL_H
 
+#pragma interface
+
 #include "common/types.h"
 #include "game/simulator/core2/FamilyImpl.h"
 
@@ -22,6 +24,8 @@ public:
     int GetStatRef(int index, const s16 **ref);
     void ClearFamily();
     void DoStream(ReconBuffer *buffer, int a);
+    // Empty: it stores its own vtable (0x4B6FA0), then FamilyImpl's destructor runs.
+    ~PlayerFamilyImpl();
 };
 
 #endif
