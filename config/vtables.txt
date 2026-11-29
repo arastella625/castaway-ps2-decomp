@@ -32,3 +32,6 @@
 0x004BB570 TokenItem                  game/simulator/core/TokenItem.h
 0x004BB230 ClothingItem               game/simulator/core/ClothingItem.h
 0x004BB350 OwnableItem                game/simulator/core/OwnableItem.h
+
+# GoalUnlock's destructor (0x24A7F8) stores this address.
+0x004BC0B0 GoalUnlock                 game/simulator/core/GoalUnlock.h

@@ -1,0 +1,186 @@
+#include "game/simulator/core/GoalUnlock.h"
+#include "common/ReconBuffer.h"
+
+// The status table's accessors. The bodies follow the Wii build, where GetUnlockIndex(int,
+// int, int) is a function; PS2 inlines it.
+
+GoalUnlock::~GoalUnlock()
+{
+}
+
+// Saves up to version 0x10 held 0x4E bytes, up to 0x7A the full table; both are read and then
+// cleared. Later saves keep the table unless the last byte, set when writing, is missing.
+void GoalUnlock::DoStream(ReconBuffer *buffer, int version)
+{
+    if (version <= 0x10) {
+        buffer->Recon8(mStatus, 0x4E);
+        ClearGoalsAndUnlocks();
+    } else if (version <= 0x7A) {
+        buffer->Recon8(mStatus, 0x80);
+        ClearGoalsAndUnlocks();
+    } else {
+        if (buffer->IsWriting())
+            mStatus[0x7F] = 1;
+        buffer->Recon8(mStatus, 0x80);
+        if (buffer->IsReading() && mStatus[0x7F] != 1)
+            ClearGoalsAndUnlocks();
+    }
+}
+
+int GoalUnlock::GetUnlockCount(UnlockType type)
+{
+    switch (type) {
+    case kBook:
+        return 6;
+    case kPage:
+        return 0x12;
+    case kGoal:
+        return 0x48;
+    }
+    return 0;
+}
+
+bool GoalUnlock::IsUsed(UnlockType type, s16 id)
+{
+    int index = GetUnlockIndex(type, id);
+    if (index == -1)
+        return false;
+    if (type == kMotive)
+        return true;
+    return mStatus[index] != -1;
+}
+
+bool GoalUnlock::IsUsed(int book, int page, int goal)
+{
+    int index = GetUnlockIndex(book, page, goal);
+    if (index == -1)
+        return false;
+    return mStatus[index] != -1;
+}
+
+bool GoalUnlock::IsLocked(UnlockType type, s16 id)
+{
+    int index = GetUnlockIndex(type, id);
+    if (index == -1)
+        return false;
+    if (type == kMotive) {
+        s16 bit = id % 8;
+        return (mStatus[index] & (u8)(1 << bit)) == 0;
+    }
+    return mStatus[index] == 0;
+}
+
+bool GoalUnlock::IsUnlocked(UnlockType type, s16 id)
+{
+    int index = GetUnlockIndex(type, id);
+    if (index == -1)
+        return false;
+    if (type == kMotive) {
+        s16 bit = id % 8;
+        return (mStatus[index] & (u8)(1 << bit)) != 0;
+    }
+    return mStatus[index] > 0;
+}
+
+bool GoalUnlock::IsUnlocked(int book, int page, int goal)
+{
+    int index = GetUnlockIndex(book, page, goal);
+    if (index == -1)
+        return false;
+    return mStatus[index] > 0;
+}
+
+bool GoalUnlock::IsCompleted(UnlockType type, s16 id)
+{
+    int index = GetUnlockIndex(type, id);
+    if (index == -1)
+        return false;
+    if (type == kMotive) {
+        s16 bit = id % 8;
+        u8 mask = 1 << bit;
+        u8 bits = mStatus[index];
+        return (bits & mask) != 0;
+    }
+    // The game compares the type with kGoal here and does the same on both sides; only a
+    // dead load of 2 in a branch-likely delay slot is left of the test.
+    if (type == kGoal)
+        return mStatus[index] == 3;
+    return mStatus[index] == 3;
+}
+
+// The game tests the goal's sign and does the same on both sides.
+bool GoalUnlock::IsCompleted(int book, int page, int goal)
+{
+    int index = GetUnlockIndex(book, page, goal);
+    if (index == -1)
+        return false;
+    if (goal >= 0)
+        return mStatus[index] == 3;
+    return mStatus[index] == 3;
+}
+
+s16 GoalUnlock::GetStatus(UnlockType type, s16 id)
+{
+    if (type == kMotive)
+        return IsCompleted(type, id) != 0;
+    int index = GetUnlockIndex(type, id);
+    if (index == -1)
+        return -1;
+    return mStatus[index];
+}
+
+void GoalUnlock::SetStatus(UnlockType type, s16 id, s16 status)
+{
+    if (type == kMotive) {
+        if (status == 1)
+            GrantUnlock(type, id);
+        return;
+    }
+    int index = GetUnlockIndex(type, id);
+    if (index != -1)
+        mStatus[index] = status;
+}
+
+// A motive gets its bit; a goal goes from unlocked to 2; anything else from locked to unlocked.
+void GoalUnlock::GrantUnlock(UnlockType type, s16 id)
+{
+    int index = GetUnlockIndex(type, id);
+    if (index == -1)
+        return;
+    if (type == kMotive) {
+        s16 mask = 1 << id % 8;
+        mStatus[index] |= mask;
+    } else if (type == kGoal) {
+        if (mStatus[index] == 1)
+            mStatus[index] = 2;
+    } else {
+        if (mStatus[index] == 0)
+            mStatus[index] = 1;
+    }
+}
+
+bool GoalUnlock::IsRecentlyUnlocked(UnlockType type, s16 id)
+{
+    return false;
+}
+
+void GoalUnlock::SetRecentlyUnlocked(UnlockType type, s16 id, bool recent)
+{
+}
+
+// Motive bits 8 to 15 are all set when nothing is locked.
+bool GoalUnlock::AreAnyMotivesLocked()
+{
+    return (u8)~mStatus[GetUnlockIndex(kMotive, 8)] != 0;
+}
+
+// The motive's bit number, -1 for a motive with no unlock.
+bool GoalUnlock::IsMotiveUnlocked(int motive)
+{
+    s16 bits[16] = { -1, -1, -1, -1, -1, 8, 9, 10, 12, 11, -1, -1, -1, 15, 14, 13 };
+    if (motive < 0 || motive >= 16)
+        return false;
+    if (bits[motive] == -1)
+        return false;
+    return IsUnlocked(kMotive, bits[motive]);
+}
