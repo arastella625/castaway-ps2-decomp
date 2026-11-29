@@ -72,3 +72,8 @@
 # The interactors (cursor modes). Interactor's inline destructor stores its address.
 0x004B1600 InteractorModule::Interactor game/interactor/Interactor.h
 0x004B0C58 InteractorModule::SocialModeInteractor game/interactor/SocialModeInteractor.h
+0x004B1448 InteractorModule::RayManipulator game/interactor/RayManipulator.h
+0x004B1170 InteractorModule::ObjectManipulator game/interactor/ObjectManipulator.h
+0x004B1250 InteractorModule::SimInteractor game/interactor/SimInteractor.h
+0x004B1338 InteractorModule::FloorPainter game/interactor/FloorPainter.h
+0x004B0D30 InteractorModule::WallManipulator game/interactor/WallManipulator.h

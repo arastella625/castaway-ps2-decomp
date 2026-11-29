@@ -1,20 +1,26 @@
 #ifndef GAME_INTERACTOR_RAYMANIPULATOR_H
 #define GAME_INTERACTOR_RAYMANIPULATOR_H
 
-#include "common/types.h"
+#pragma interface
 
-class EVec3;
+#include "game/interactor/Interactor.h"
 
 namespace InteractorModule {
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class RayManipulator {
+
+// Wii: RayManipulator, the base of the build-mode tools (object, wall and floor). It adds
+// UpdateObjectGrabOffset to Interactor's vtable. PS2 vtable 0x4B1448. Its fields are not
+// mapped yet; the padding runs to 0x190, ObjectManipulator's first known field, which is an
+// upper bound on the size.
+class RayManipulator : public Interactor {
 public:
-    void UpdateObjectGrabOffset(const EVec3 &a);
+    u8 pad_0x6c[0x124];
+
+    virtual ~RayManipulator();  // 0x16E5D8, not written yet
+    virtual void Update(float seconds);
+    virtual void GetInteractorInfo(InteractorInfo &info);
+    virtual void UpdateObjectGrabOffset(const EVec3 &a);
 };
+
 }
 
 #endif
