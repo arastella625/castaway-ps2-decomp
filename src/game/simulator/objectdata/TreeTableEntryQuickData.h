@@ -4,6 +4,7 @@
 #include "common/types.h"
 #include "common/EGlobal.h"
 #include "game/simulator/objectdata/TreeTableAdQuickData.h"
+#include "game/simulator/core2/ITreeTableEntry.h"
 
 class BString2;
 class ITreeTableAd;
@@ -137,6 +138,8 @@ public:
     void SetActionTreeID(s16 a);
     void SetCheckTreeID(s16 a);
     void SetCustomAttenuation(f32 a);
+    // Wii: empty; quick-data entries are read-only.
+    void SetAttenuation(ITreeTableEntry::Attenuation a);
     void SetAutonomyThreshold(s16 a);
     void SetName(const BString2 &a);
     void SetUseCustomActivation(bool a);

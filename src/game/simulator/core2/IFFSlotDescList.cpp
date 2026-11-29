@@ -57,3 +57,8 @@ int IFFSlotDescList::Release()
 IFFSlotDescList::~IFFSlotDescList()
 {
 }
+
+int IFFSlotDescList::LoadOnlyNameAndIDFromIndex(u32 index, int a)
+{
+    return LoadFromIndex(index, a);
+}

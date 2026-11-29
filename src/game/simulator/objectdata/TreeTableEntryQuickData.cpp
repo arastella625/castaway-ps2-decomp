@@ -324,3 +324,7 @@ const u16 *TreeTableEntryQuickData::GetName() const
 {
     return field_0x4->mName;
 }
+
+void TreeTableEntryQuickData::SetAttenuation(ITreeTableEntry::Attenuation a)
+{
+}

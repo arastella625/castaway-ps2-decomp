@@ -5,9 +5,9 @@
 
 #include "common/types.h"
 #include "game/simulator/core/Behavior.h"
+#include "game/simulator/utility/StringBuffer.h"
 
 class SlotDescriptor;
-class StringBuffer;
 
 // Wii: ObjectDataSlotDescList, an object's slot list (SLOT) as a resource: QuickDataSlotDescList
 // reads it from quick data, IFFSlotDescList from an IFF file. Its interface ID is 0x2C030753,
@@ -17,9 +17,9 @@ class StringBuffer;
 class ObjectDataSlotDescList : public IConsoleUnknown {
 public:
     u8 mResourceName[0x48]; // 0x04  a StringBuffer: GetResourceName and SetResourceName
-    u32 mDataID[2];         // 0x4c  an ObjectDataID: GetDataID copies it out
+    ObjectDataID mDataID;   // 0x4c  GetDataID copies it out
 
-    virtual void GetDataID() const;
+    virtual ObjectDataID GetDataID() const;
     virtual bool LoadFromDataID(const ObjectDataID &id); // bool: Load's test is xori 1
     virtual int LoadFromIndex(u32 index, int a);
     virtual int SaveDataByID(const ObjectDataID &id);

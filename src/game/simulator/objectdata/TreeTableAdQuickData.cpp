@@ -40,3 +40,8 @@ int TreeTableAdQuickData::GetMax() const
 {
     return field_0x4->GetMax();
 }
+
+TreeTableAdQuickData &TreeTableAdQuickData::operator=(const ITreeTableAd &other)
+{
+    return *this;
+}

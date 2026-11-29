@@ -23,6 +23,8 @@ public:
     SlotDescriptor *GetSlot(int i);
     s16 GetStringSetID() const;
     void SetStringSetID(int a);
+    // Wii: the whole load; the slot list has no cheaper form.
+    int LoadOnlyNameAndIDFromIndex(u32 index, int a);
 };
 
 #endif

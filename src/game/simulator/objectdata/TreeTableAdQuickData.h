@@ -3,6 +3,8 @@
 
 #include "common/types.h"
 
+class ITreeTableAd;
+
 // Wii: TreeTableAd, one advertisement of a tree-table entry, 8 bytes (GetRangeRef steps by 8).
 struct TreeTableAd {
     s16 field_0x0; // 0x00  Wii: GetPersonalityVarRef
@@ -34,6 +36,8 @@ public:
     void SetMax(int a);
     void SetRange(int a);
     void AddRef();
+    // Wii: an empty body that returns the object; quick-data ads are read-only.
+    TreeTableAdQuickData &operator=(const ITreeTableAd &other);
 };
 
 #endif
