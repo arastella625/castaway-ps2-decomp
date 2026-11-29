@@ -5,7 +5,7 @@ s16 TreeTableEntryQuickData::GetIndex() const
     return field_0x4->field_0x14;
 }
 
-s16 TreeTableEntryQuickData::GetOrderIndex() const
+int TreeTableEntryQuickData::GetOrderIndex() const
 {
     return field_0x4->field_0x1a;
 }
@@ -30,7 +30,7 @@ s16 TreeTableEntryQuickData::GetCheckTreeID() const
     return field_0x4->field_0x0;
 }
 
-u16 TreeTableEntryQuickData::GetAttenuation() const
+u32 TreeTableEntryQuickData::GetAttenuation() const
 {
     return field_0x4->field_0xc;
 }
@@ -45,7 +45,7 @@ s16 TreeTableEntryQuickData::GetAutonomyThreshold() const
     return field_0x4->field_0x16;
 }
 
-u32 TreeTableEntryQuickData::GetFlags() const
+int TreeTableEntryQuickData::GetFlags() const
 {
     return field_0x4->field_0x10;
 }
@@ -134,9 +134,10 @@ void TreeTableEntryQuickData::SetAllowDynamicAds(bool a)
 {
 }
 
-int TreeTableEntryQuickData::GetAd(int a)
+// Empty on Wii: quick-data ads cannot be edited, so there is no ad to hand out.
+ITreeTableAd &TreeTableEntryQuickData::GetAd(int a)
 {
-    return 0;
+    return *(ITreeTableAd *)0;
 }
 
 void TreeTableEntryQuickData::SetAd(int a, const ITreeTableAd &b)
@@ -175,9 +176,9 @@ void TreeTableEntryQuickData::SetActivationExtents(u8 a, u8 b, u8 c, u8 d)
 {
 }
 
-void TreeTableEntryQuickData::AddRef()
+int TreeTableEntryQuickData::AddRef()
 {
-    field_0x18++;
+    return ++field_0x18;
 }
 
 // The getters below are Wii TreeTableEntry methods, inlined on PS2.
@@ -320,11 +321,36 @@ void TreeTableEntryQuickData::GetActivationExtents(u8 &a, u8 &b, u8 &c, u8 &d) c
 }
 
 // Wii: TreeTableEntry::GetName through ELocString's const u16 * operator.
-const u16 *TreeTableEntryQuickData::GetName() const
+const char *TreeTableEntryQuickData::GetName() const
 {
-    return field_0x4->mName;
+    return (const char *)(const u16 *)field_0x4->mName;
 }
 
 void TreeTableEntryQuickData::SetAttenuation(ITreeTableEntry::Attenuation a)
 {
+}
+
+int TreeTableEntryQuickData::QueryInterface(u32 id, void **out)
+{
+    if (out == 0)
+        return 0;
+    switch (id) {
+    case 0x6bf3222b:
+        AddRef();
+        *out = this;
+        return 1;
+    case 1:
+        AddRef();
+        *out = this;
+        return 1;
+    }
+    return 0;
+}
+
+int TreeTableEntryQuickData::Release()
+{
+    if (--field_0x18 != 0)
+        return field_0x18;
+    delete this;
+    return 0;
 }

@@ -371,9 +371,9 @@ void TTabScratchEntry::SetCustomAttenuation(f32 value)
     field_0x108 = 0;
 }
 
-s16 TTabScratchEntry::GetFlags() const
+int TTabScratchEntry::GetFlags() const
 {
-    return field_0x110;
+    return (s16)field_0x110;
 }
 
 f32 TTabScratchEntry::GetAttenuationValue(bool visible) const

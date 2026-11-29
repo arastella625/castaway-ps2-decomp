@@ -92,7 +92,8 @@ public:
     virtual void SetActivationSubtile(u8 a, u8 b) = 0;
     virtual void GetActivationExtents(u8 &a, u8 &b, u8 &c, u8 &d) const = 0;
     virtual void SetActivationExtents(u8 a, u8 b, u8 c, u8 d) = 0;
-    virtual s16 GetFlags() const = 0;
+    // An int: the quick-data entry returns the whole word, the scratch entry its short.
+    virtual int GetFlags() const = 0;
 };
 
 #endif

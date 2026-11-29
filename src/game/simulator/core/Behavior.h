@@ -123,11 +123,10 @@ public:
     }
 };
 
-class ISmartDataFactory {
+// Wii: ISmartDataFactory. Slots 3 and 4 are Wii's two CreateObject overloads (the names here
+// are ours); SmartDataFactory adds SetDataProvider and its destructor (slots 5 and 6).
+class ISmartDataFactory : public IConsoleUnknown {
 public:
-    virtual void Slot1();
-    virtual void Slot2();
-    virtual void Slot3();
     virtual int GetData(u32 kind, const ObjectDataID &id, void *result);
     // The fifth entry: the same, by resource file alone (SlotLoader::Load). The name is ours.
     virtual int GetDataByResFile(u32 kind, u32 resFile, void *result);
