@@ -68,3 +68,7 @@
 0x004BEDE0 MUStatesTransitionSaveExistingGame game/statemachine/MUStatesTransitionSaveExistingGame.h
 0x004BED98 PreGameState               game/statemachine/PreGameState.h
 0x004BF770 UIObjectBase               game/statemachine/UIObjectBase.h
+
+# The interactors (cursor modes). Interactor's inline destructor stores its address.
+0x004B1600 InteractorModule::Interactor game/interactor/Interactor.h
+0x004B0C58 InteractorModule::SocialModeInteractor game/interactor/SocialModeInteractor.h
