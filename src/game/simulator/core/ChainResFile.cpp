@@ -256,3 +256,174 @@ void ChainResFile::Add(Memory::HandleNode *node, int type, s16 id, const StringB
 {
     AddWithLanguage(node, type, id, name, 0, a);
 }
+
+// The lookups that can find something leave -98 when none did.
+void *ChainResFile::GetByName(int type, const StringBuffer &name, void (*callback)(void *, int))
+{
+    SetError(0);
+    void *result = 0;
+    SetError(-98);
+    for (int i = 0; i < 8 && mFiles[i].mFile; i++) {
+        result = mFiles[i].mFile->GetByName(type, name, callback);
+        if (result)
+            break;
+        SetError(mFiles[i].mFile->GetError());
+    }
+    if (result)
+        SetError(0);
+    return result;
+}
+
+void *ChainResFile::GetByIDAndLanguage(int type, s16 id, char language, void (*callback)(void *, int))
+{
+    SetError(0);
+    void *result = 0;
+    SetError(-98);
+    for (int i = 0; i < 8 && mFiles[i].mFile; i++) {
+        result = mFiles[i].mFile->GetByIDAndLanguage(type, id, language, callback);
+        if (result)
+            break;
+        SetError(mFiles[i].mFile->GetError());
+    }
+    if (result)
+        SetError(0);
+    return result;
+}
+
+// The changes go to the first writable member that takes them.
+void ChainResFile::Write(Memory::HandleNode *node)
+{
+    SetError(0);
+    SetError(-99);
+    for (int i = 0; i < 8 && mFiles[i].mFile; i++) {
+        if (mFiles[i].mFile->Writable()) {
+            mFiles[i].mFile->Write(node);
+            SetError(mFiles[i].mFile->GetError());
+            if (!mFiles[i].mFile->GetError())
+                return;
+        }
+    }
+}
+
+void ChainResFile::Remove(Memory::HandleNode *node)
+{
+    SetError(0);
+    SetError(-99);
+    for (int i = 0; i < 8 && mFiles[i].mFile; i++) {
+        if (mFiles[i].mFile->Writable()) {
+            mFiles[i].mFile->Remove(node);
+            SetError(mFiles[i].mFile->GetError());
+            if (!mFiles[i].mFile->GetError())
+                return;
+        }
+    }
+}
+
+void ChainResFile::SetInfo(Memory::HandleNode *node, s16 id, const StringBuffer &name, char language)
+{
+    SetError(0);
+    SetError(-99);
+    for (int i = 0; i < 8 && mFiles[i].mFile; i++) {
+        if (mFiles[i].mFile->Writable()) {
+            mFiles[i].mFile->SetInfo(node, id, name, language);
+            SetError(mFiles[i].mFile->GetError());
+            if (!mFiles[i].mFile->GetError())
+                return;
+        }
+    }
+}
+
+// A writable member takes a type it lists, or, with mTypesExcluded, a type it does not list.
+#ifdef NON_MATCHING
+// 54 of 68 words line up (dr.ps1). The game walks the members with a pointer at each entry's
+// start and keeps a second copy of it in s0, and loads mTypesExcluded before the inner loop;
+// this keeps one pointer, at the vector (+4), with every field at -4/0/+0x10. Tried: indexing
+// mFiles[i], a reference and a pointer to mFiles[i] in the body, the Wii's break form, end()
+// read once, mpBegin/mpEnd directly (that one bases at +0 but loses the copy: 64 words).
+int ChainResFile::TypeWritable(u32 type)
+{
+    ChainMemberFile *member = mFiles;
+    for (int i = 0; i < 8 && member->mFile; i++, member++) {
+        bool found = false;
+        for (u32 *it = member->mTypes.begin(); it != member->mTypes.end(); it++) {
+            if (*it == type)
+                found = true;
+        }
+        if (found && !member->mTypesExcluded && member->mFile->Writable())
+            return 1;
+        if (!found && member->mTypesExcluded && member->mFile->Writable())
+            return 1;
+    }
+    return 0;
+}
+#endif
+
+// Wii: the index counts on through the members: each one's count is taken off until the index
+// falls inside one.
+void *ChainResFile::GetByIndex(int type, s16 index, void (*callback)(void *, int))
+{
+    SetError(0);
+    void *result = 0;
+    SetError(-98);
+    for (int i = 0; i < 8 && mFiles[i].mFile; i++) {
+        s16 count = mFiles[i].mFile->Count(type);
+        if (mFiles[i].mFile->GetError()) {
+            SetError(mFiles[i].mFile->GetError());
+            break;
+        }
+        if (index <= count) {
+            result = mFiles[i].mFile->GetByIndex(type, index, callback);
+            SetError(mFiles[i].mFile->GetError());
+            break;
+        }
+        index -= count;
+        if (index < 1)
+            break;
+    }
+    if (result)
+        SetError(0);
+    return result;
+}
+
+// The types of every member, each once, in the order found. The Wii passes the vector a named
+// allocator; on PS2 that constructor is empty, but the temporary keeps its 0x10 bytes of stack.
+int ChainResFile::CountTypes()
+{
+    SetError(0);
+    eastl::vector<int, eastl::allocator> types = eastl::vector<int, eastl::allocator>(eastl::allocator());
+    BuildTypeVector(types);
+    s16 count = types.size();
+    return count;
+}
+
+// index counts from 1.
+int ChainResFile::GetIndType(s16 index)
+{
+    SetError(0);
+    eastl::vector<int, eastl::allocator> types = eastl::vector<int, eastl::allocator>(eastl::allocator());
+    BuildTypeVector(types);
+    if (index > 0 && (int)types.size() >= index)
+        return types[index - 1];
+    return 0;
+}
+
+// The members after the removed one move up a place, and the last place is cleared.
+void ChainResFile::RemoveFile(const iResFile *file)
+{
+    bool found;
+    do {
+        found = false;
+        for (int i = 0; i < 8; i++) {
+            if (!found && mFiles[i].mFile == file) {
+                mFiles[i].mFile = 0;
+                found = true;
+            }
+            if (found) {
+                if (i < 7)
+                    mFiles[i] = mFiles[i + 1];
+                else
+                    mFiles[i].mFile = 0;
+            }
+        }
+    } while (found);
+}

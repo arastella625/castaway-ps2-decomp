@@ -1,16 +1,16 @@
 #ifndef GAME_SIMULATOR_CORE_CHAINRESFILE_H
 #define GAME_SIMULATOR_CORE_CHAINRESFILE_H
 
+#include "common/eastl.h"
 #include "common/types.h"
 #include "game/simulator/core2/iResFile.h"
 
-// Wii: ChainMemberFile, one file of the chain. Only the file pointer is read so far; the
-// destructor deletes an array at +4 (its end at +8).
+// Wii: ChainMemberFile, one file of the chain, with the resource types TypeWritable looks for.
+// The two field names after mFile are ours.
 struct ChainMemberFile {
-    iResFile *mFile; // 0x00
-    u32 field_0x4;   // 0x04
-    u32 field_0x8;   // 0x08
-    u8 pad_0xc[0xc]; // 0x0c
+    iResFile *mFile;                                // 0x00
+    eastl::vector<u32, eastl::allocator> mTypes;    // 0x04
+    bool mTypesExcluded; // 0x14  set: mTypes lists the types this file does not take
 };
 STATIC_ASSERT(ChainMemberFile_size, sizeof(ChainMemberFile) == 0x18);
 
@@ -54,7 +54,9 @@ public:
     virtual void SetInfo(Memory::HandleNode *node, s16 id, const StringBuffer &name, char language); // 0x248610
     virtual int TypeWritable(u32 type);                               // 0x1ED6B8, slot 35
 
+    void RemoveFile(const iResFile *file);  // 0x247420
     s16 CountFiles();                       // 0x2474F8
+    void BuildTypeVector(eastl::vector<int, eastl::allocator> &types); // 0x1ECED0
     iResFile *GetFile(s16 index);           // 0x247538
 };
 
