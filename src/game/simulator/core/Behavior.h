@@ -46,6 +46,7 @@ public:
     u32 field_0x4; // 0x04
 
     ObjectDataID(u32 resFile, u16 id);
+    ObjectDataID(const ObjectDataID &other); // 0x25C5C8, out of line on both builds
     bool operator==(const ObjectDataID &other) const;
 };
 
@@ -53,7 +54,7 @@ public:
 // as the interpreter reaches. The class is abstract; the resource and IFF forms derive from it.
 class ObjectDataBehaviorTree : public IConsoleUnknown {
 public:
-    virtual void GetDataID();
+    virtual ObjectDataID GetDataID() const; // slot 0, 0x25BE40: a copy of mID
     virtual int LoadFromDataID(const ObjectDataID &id);
     // Slot 5: the resource and IFF trees' LoadOnlyNameAndIDFromIndex pass both arguments on.
     virtual int LoadFromIndex(u32 index, int a);

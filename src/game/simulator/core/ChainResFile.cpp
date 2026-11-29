@@ -387,7 +387,7 @@ void *ChainResFile::GetByIndex(int type, s16 index, void (*callback)(void *, int
 
 // The types of every member, each once, in the order found. The Wii passes the vector a named
 // allocator; on PS2 that constructor is empty, but the temporary keeps its 0x10 bytes of stack.
-int ChainResFile::CountTypes()
+s16 ChainResFile::CountTypes()
 {
     SetError(0);
     eastl::vector<int, eastl::allocator> types = eastl::vector<int, eastl::allocator>(eastl::allocator());
@@ -431,4 +431,29 @@ void ChainResFile::RemoveFile(const iResFile *file)
 // The members' type vectors are freed, last first; iResFile's destructor does the rest.
 ChainResFile::~ChainResFile()
 {
+}
+
+// Wii: BuildTypeVector. Each member's types, asked for from the last index down, are added once.
+void ChainResFile::BuildTypeVector(eastl::vector<int, eastl::allocator> &types)
+{
+    for (int i = 0; i < 8 && mFiles[i].mFile; i++) {
+        s16 count = mFiles[i].mFile->CountTypes();
+        if (mFiles[i].mFile->GetError()) {
+            SetError(mFiles[i].mFile->GetError());
+            count = 0;
+        }
+        while (count) {
+            int type = mFiles[i].mFile->GetIndType(count);
+            bool found = false;
+            for (int *it = types.begin(); it != types.end(); it++) {
+                if (*it == type) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found)
+                types.push_back(type);
+            count--;
+        }
+    }
 }

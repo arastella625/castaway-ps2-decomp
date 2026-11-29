@@ -40,7 +40,7 @@ public:
     virtual int Writable() = 0;                                       // slot 9
     virtual void GetFileName(StringBuffer &name) = 0;                 // slot 10
     virtual int ValidFile() = 0;                                      // slot 11
-    virtual int CountTypes() = 0;                                     // slot 12
+    virtual s16 CountTypes() = 0;                                     // slot 12
     virtual int GetIndType(s16 index) = 0;                            // slot 13
     virtual s16 Count(int type) = 0;                                  // slot 14
     virtual void *GetByID(int type, s16 id, void (*callback)(void *, int)) = 0; // slot 15

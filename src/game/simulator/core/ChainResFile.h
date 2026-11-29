@@ -33,7 +33,7 @@ public:
     virtual void Update();                                            // 0x2477C8
     virtual int Writable();                                           // 0x2478C0
     virtual int ValidFile();                                          // 0x247940
-    virtual int CountTypes();                                         // 0x1ECE38
+    virtual s16 CountTypes();                                         // 0x1ECE38
     virtual int GetIndType(s16 index);                                // 0x1ED078
     virtual s16 Count(int type);                                      // 0x247AB8
     virtual void *GetByID(int type, s16 id, void (*callback)(void *, int)); // 0x247CB8
