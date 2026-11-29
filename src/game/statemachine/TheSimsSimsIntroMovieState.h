@@ -10,6 +10,10 @@
 // The destructor is written out: its only code is the base vtable store and the delete.
 class TheSimsSimsIntroMovieState : public StateMachineState {
 public:
+    u32 pad_0x1c;                // 0x1c  
+    int field_0x20;              // 0x20  Startup clears it (Wii: a byte at 0x20)
+    int mUIDisabled;             // 0x24  Shutdown turns UI update and draw back on when set (Wii: byte 0x21)
+
     virtual ~TheSimsSimsIntroMovieState();
     virtual void Startup();
     virtual void Shutdown();

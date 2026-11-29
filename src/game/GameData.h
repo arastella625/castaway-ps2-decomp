@@ -2,6 +2,7 @@
 #define GAME_GAMEDATA_H
 
 #include "common/types.h"
+#include "game/statemachine/UIObjectBase.h"
 
 class BString2;
 class ERShader;
@@ -58,6 +59,12 @@ public:
     int ApplyMotiveCurveArray(u32 namespaceID, s16 curves);        // 0x2C6B48
 };
 
+// Wii: EALTarget, the EA logo movie. A UI object: the EA movie state deletes it virtually.
+class EALTarget : public UIObjectBase {
+public:
+    int IsDone(); // 0x2EAC78
+};
+
 struct LoadInfo {
     u32 pad_0x0[4];
     int field_0x10; // 0x10  GenericSimCall 9 clears it
@@ -70,8 +77,11 @@ public:
     u32 pad_0x0[0x14];
     HUDTarget *mHudTarget;    // 0x50  Wii +0x44
     H2DTarget *mHud;          // 0x54
-    u32 pad_0x58[8];
-    int mDrawTopmost;         // 0x78  Wii +0x66 (a byte); StateMachine::DrawTopmost tests it
+    UIObjectBase *field_0x58; // 0x58  Wii +0x4C
+    UIObjectBase *mMainMenuUI; // 0x5c Wii +0x50; TheSimsMainMenuState::Shutdown deletes it
+    EALTarget *mEALTarget;    // 0x60  Wii +0x54; the EA logo movie
+    u32 pad_0x64[5];
+    int mDrawTopmost;        // 0x78  Wii +0x66 (a byte); StateMachine::DrawTopmost tests it
     u32 pad_0x7c[7];
     int mChangeHouseFlag;     // 0x98  Wii +0x6e (a byte); ChangeHouseDemolishHouse::Reset clears it
     LoadInfo *mLoadInfo;      // 0x9c
@@ -87,6 +97,8 @@ public:
     int GetSelectedFamily() const { return mSelectedFamily; }
     int IsAuthorMode() const { return mAuthorMode; }
     void SetInitialSimSelection(int id) { mInitialSimSelection = id; }
+    void SetBlackGraphicsBackgroundColor() const; // 0x349E38
+    void SetUglyGraphicsBackgroundColor() const;  // 0x349E80
 };
 extern GameData _gd;
 

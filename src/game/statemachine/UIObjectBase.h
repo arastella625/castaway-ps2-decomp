@@ -1,22 +1,28 @@
 #ifndef GAME_STATEMACHINE_UIOBJECTBASE_H
 #define GAME_STATEMACHINE_UIOBJECTBASE_H
 
+#pragma interface
+
 #include "common/types.h"
 
 class ERC;
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
+// Wii: UIObjectBase, the base of the UI wrappers the states own (Wrapper, the HUD targets).
+// No base class, so the vptr is last: 0x84 on PS2. Every state that frees one calls slot 1
+// through +0x84 with 3, a virtual delete. PS2 vtable 0x4BF770.
 class UIObjectBase {
 public:
-    void SetVariable(const char *a, const char *b);
-    int GetVariable(const char *a);
-    int GetLocalizable(const char *a);
-    void Update();
-    void Draw(ERC *a);
+    u8 pad_0x0[0x84];
+    // vptr                   0x84
+
+    // Inline: Wrapper's destructor (0x2717F0) ends with this vtable store. The out-of-line
+    // copy is 0x2721A8.
+    virtual ~UIObjectBase() {}
+    virtual void SetVariable(const char *a, const char *b);
+    virtual int GetVariable(const char *a);
+    virtual int GetLocalizable(const char *a);
+    virtual void Update();
+    virtual void Draw(ERC *a);
 };
 
 #endif

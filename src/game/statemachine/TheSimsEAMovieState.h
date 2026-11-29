@@ -10,6 +10,8 @@
 // The destructor is written out: its only code is the base vtable store and the delete.
 class TheSimsEAMovieState : public StateMachineState {
 public:
+    int mUIDisabled;             // 0x1c  Shutdown turns UI update and draw back on when set
+
     virtual ~TheSimsEAMovieState();
     virtual void Startup();
     virtual void Shutdown();

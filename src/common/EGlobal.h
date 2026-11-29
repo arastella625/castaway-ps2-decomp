@@ -23,7 +23,9 @@ public:
 // Wii: EGlobal and its instance _globals. Only what the decompiled code uses is declared.
 class EGlobal {
 public:
-    u8 field_0x0[0x174];       // 0x000
+    u8 field_0x0[0x154];       // 0x000
+    int mPlayerCheats;         // 0x154  Wii ClearPlayerCheats
+    u8 field_0x158[0x1c];      // 0x158
     class cXPerson *mPlayerPerson; // 0x174  Wii: the Sim InventoryItems::GetTribeInventory asks
     class EHouse *mHouse;      // 0x178
     u8 field_0x17c[0x2c];      // 0x17c
@@ -53,6 +55,11 @@ public:
     s16 mTransitioningNeighbor; // 0x4c8
 
     int GetTransitioningNeighborID() const { return mTransitioningNeighbor; }
+    // Wii: ClearPlayerCheats, SetUIUpdateEnable and SetUIDrawEnable, inlined on PS2. The two
+    // flags are globals, words on PS2 (bytes on Wii).
+    void ClearPlayerCheats() { mPlayerCheats = 0; }
+    void SetUIUpdateEnable(int enable) const;
+    void SetUIDrawEnable(int enable) const;
     void SetSelectedPerson(class cXPerson *person);
     ELocString GetNewUIString(const char *name, const char *a);
     class cXPerson *GetSelectedPerson() const; // 0x34ABB0, returns mPlayerPerson
@@ -65,6 +72,10 @@ public:
     int CheckForZeroExtentOverride(const class CTilePt &tile, const class cXObject *object) const; // 0x34B188
 };
 extern EGlobal _globals;
+extern int gbUpdateUI; // 0x492128
+extern int gbDrawUI;   // 0x492124
+inline void EGlobal::SetUIUpdateEnable(int enable) const { gbUpdateUI = enable; }
+inline void EGlobal::SetUIDrawEnable(int enable) const { gbDrawUI = enable; }
 
 // Wii: ewcsncpy__FPUsPCUsUl, strncpy for 16-bit characters.
 u16 *ewcsncpy(u16 *to, const u16 *from, unsigned long count);
