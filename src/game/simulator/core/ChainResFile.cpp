@@ -457,3 +457,48 @@ void ChainResFile::BuildTypeVector(eastl::vector<int, eastl::allocator> &types)
         }
     }
 }
+
+// Wii: AddWithLanguage. A resource already there under the ID and language is removed first
+// (detached and looked up again when it is the one being added). The first writable member
+// that takes the type gets it; -92 says a member refused the type, -94 that none took it.
+void ChainResFile::AddWithLanguage(Memory::HandleNode *node, int type, s16 id, const StringBuffer &name, char language, bool a)
+{
+    SetError(0);
+    Memory::HandleNode *existing = (Memory::HandleNode *)GetByIDAndLanguage(type, id, language, 0);
+    if (existing) {
+        if (existing == node) {
+            Detach(existing);
+            existing = (Memory::HandleNode *)GetByIDAndLanguage(type, id, language, 0);
+        }
+        Remove(existing);
+        if (GetError())
+            return;
+    }
+    SetError(-94);
+    for (int i = 0; i < 8 && mFiles[i].mFile; i++) {
+        bool takes = true;
+        bool found = false;
+        for (u32 *it = mFiles[i].mTypes.begin(); it != mFiles[i].mTypes.end(); it++) {
+            if (*it == type) {
+                found = true;
+                break;
+            }
+        }
+        if (mFiles[i].mTypesExcluded) {
+            if (found)
+                takes = false;
+        } else {
+            if (!found)
+                takes = false;
+        }
+        if (!takes) {
+            SetError(-92);
+            continue;
+        }
+        if (mFiles[i].mFile->Writable()) {
+            mFiles[i].mFile->AddWithLanguage(node, type, id, name, language, a);
+            SetError(mFiles[i].mFile->GetError());
+            return;
+        }
+    }
+}
