@@ -3,6 +3,13 @@
 
 #include "game/simulator/core/cXObject.h"
 
+// Wii: ObjDefinition, what cXObject's mDef points to. cXObject.h still reads mDef as s16 words;
+// only the call cXMTObject::Initialize makes is declared.
+class ObjDefinition {
+public:
+    void GetMultiTileOffsets(int *x, int *y) const; // 0x253278
+};
+
 // Wii: CardinalRotateCoords<T>. Turns (x, y) by a direction in eighths: 0 leaves it, 2 gives
 // (-y, x), 4 (-x, -y) and 6 (y, -x). Odd directions give (0, 0).
 template <class T>
@@ -40,6 +47,23 @@ public:
     int mPartPos[3];        // 0x144  x, y and the third coordinate of this part
     int mPartOffset[3];     // 0x150  AssignOffsets: from the first part, turned by its direction
 
+    // Declared first so that GCC 2.95 emits the vtable (0x4BBD40) with this function, which
+    // src/ does not define yet, and not with ReconType: the destructor refers to the game's
+    // copy. Overrides keep their base slots whatever their order here.
+    virtual int CanPlace(const FTilePt &tile, int level, cXObject *object, int slot); // 0x1FFDD8
+    virtual ~cXMTObject();                                  // 0x250120
+    virtual void Initialize();                              // 0x250168
+    virtual void PostLoad(int version, Globs::TransitionType type); // 0x2505F8
+    virtual void Pickup();                                  // 0x250260
+    // Overrides not written yet, declared for the vtable check.
+    virtual IBaseSimInstance *GetISimInstance();            // 0x1FF928
+    virtual void Reset(bool a);                             // 0x2504F0
+    virtual void Turn(int a);                               // 0x1FFA68
+    virtual void Place(const FTilePt &tile, int level, cXObject *object, int slot);        // 0x2000A0
+    virtual int UserCanPlace(const FTilePt &tile, int level, cXObject *object, int slot);  // 0x200290
+    virtual void UserPlace(const FTilePt &tile, int level, cXObject *object, int slot);    // 0x2502F8
+    virtual void UserPickup(bool a);                        // 0x2003A0
+    virtual void ReconStream(ReconBuffer *buffer, int a, bool b); // 0x2004D8
     virtual u32 ReconType();
     virtual void AssignOffsets();
     virtual FTilePt GetAverageLocation() const;
@@ -51,6 +75,9 @@ public:
     virtual void GetNumTiles(int &width, int &height);
     // Wii: IsDynamic, whether the object has entry point 8.
     int IsDynamic();
+    void RemoveFromChain();   // 0x2501E8, Wii order and body
+    void RemoveFromDynamic(); // 0x200818
+    void MergeInPlace();      // 0x200B20
 
     cXMTObject *GetFirstMultiTileObject() { return mFirstPart ? mFirstPart : this; }
     cXMTObject *GetNextMultiTileObject() { return mNextPart; }

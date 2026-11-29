@@ -38,3 +38,6 @@
 
 # ChainResFile's destructor (0x247358) stores this address at +0xC.
 0x004BBF60 ChainResFile               game/simulator/core/ChainResFile.h
+
+# cXMTObject's destructor (0x250120) stores this address at +0x50.
+0x004BBD40 cXMTObject                 game/simulator/core/cXMTObject.h

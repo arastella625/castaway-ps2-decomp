@@ -92,3 +92,66 @@ cXObject *cXMTObject::GetAnchorTile()
     }
     return 0;
 }
+
+cXMTObject::~cXMTObject()
+{
+    RemoveFromChain();
+}
+
+// Wii: RemoveFromChain. The lead part hands the chain to the next part; any other part is
+// unlinked from its lead's list.
+void cXMTObject::RemoveFromChain()
+{
+    if (!mFirstPart) {
+        cXMTObject *next = mNextPart;
+        for (cXMTObject *part = GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject())
+            part->mFirstPart = next;
+        if (next)
+            next->mFirstPart = 0;
+    } else {
+        cXMTObject **link = &mFirstPart;
+        while (*link) {
+            if (*link == this)
+                *link = mNextPart;
+            else
+                link = &(*link)->mNextPart;
+        }
+    }
+    mNextPart = 0;
+    mFirstPart = 0;
+}
+
+// The definition gives this part's place in the object; its word 0x38 is the third coordinate.
+void cXMTObject::Initialize()
+{
+    cXObject::Initialize();
+    ((const ObjDefinition *)GetDef())->GetMultiTileOffsets(&mPartPos[0], &mPartPos[1]);
+    mPartPos[2] = GetDef()[0x38];
+}
+
+// Saves before version 0x3A have no offsets.
+void cXMTObject::PostLoad(int version, Globs::TransitionType type)
+{
+    cXObject::PostLoad(version, type);
+    if (version < 0x3A)
+        AssignOffsets();
+    if (IsDynamic())
+        MergeInPlace();
+}
+
+// Every part runs its pick-up tree (entry point 10), then every part is picked up.
+#ifdef NON_MATCHING
+// The compiler gives the game's instructions, but the second loop ends in a reorder-mode branch
+// and tools/asm_filter.py refuses it, as with IsPartOfMe above: evidence for the filter question.
+void cXMTObject::Pickup()
+{
+    cXMTObject *first = GetFirstMultiTileObject();
+    if (IsDynamic())
+        RemoveFromDynamic();
+    cXMTObject *part;
+    for (part = first; part; part = part->GetNextMultiTileObject())
+        part->RunTree((ObjEntryPoint)10, 0, 0);
+    for (part = first; part; part = part->GetNextMultiTileObject())
+        part->cXObject::Pickup();
+}
+#endif
