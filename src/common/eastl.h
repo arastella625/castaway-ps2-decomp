@@ -247,6 +247,17 @@ public:
     }
 
     void clear() { erase(mpBegin, mpEnd); }
+
+    // Out of line: 0x25ACE0 for vector<ConsoleAutoRefCount<TreeTableAdQuickData> >.
+    void DoInsertValues(T *position, unsigned int n, const T &value);
+    // Grows with default values or erases the tail (TreeTableEntryQuickData's constructor).
+    void resize(unsigned int n)
+    {
+        if (n > size())
+            DoInsertValues(mpEnd, n - size(), T());
+        else
+            erase(mpBegin + n, mpEnd);
+    }
 };
 
 }  // namespace eastl

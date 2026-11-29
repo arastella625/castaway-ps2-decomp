@@ -360,3 +360,34 @@ TreeTableEntryQuickData::~TreeTableEntryQuickData()
     field_0x4 = 0;
     mAdCache.clear();
 }
+
+// The ad objects are made on first use and kept; an ad of all zeros shares ZERO_AD_QD. A
+// missing ad comes back as a null reference.
+const ITreeTableAd &TreeTableEntryQuickData::GetAd(int i) const
+{
+    TreeTableEntryQuickData *self = (TreeTableEntryQuickData *)this; // a cache: the lookup is const
+    if ((TreeTableAdQuickData *)mAdCache[i] != 0)
+        return *(TreeTableAdQuickData *)mAdCache[i];
+    const TreeTableAd *ad = field_0x4->GetAdByID(i);
+    if (ad == 0)
+        return *(ITreeTableAd *)0;
+    if (ad->field_0x2 == 0 && ad->field_0x0 == 0 && ad->field_0x4 == 0) {
+        self->mAdCache[i] = ZERO_AD_QD;
+        return *ZERO_AD_QD;
+    }
+    TreeTableAdQuickData *quick = new TreeTableAdQuickData(ad);
+    self->mAdCache[i] = quick;
+    return *quick;
+}
+
+// One cache slot per ad; the first entry made also makes ZERO_AD_QD, and keeps a reference.
+TreeTableEntryQuickData::TreeTableEntryQuickData(const TreeTableEntry *entry)
+    : field_0x4((TreeTableEntry *)entry), mAdCache(eastl::allocator()), field_0x18(0)
+{
+    if (entry)
+        mAdCache.resize(entry->CountAds());
+    if (ZERO_AD_QD == 0) {
+        ZERO_AD_QD = new TreeTableAdQuickData(&ZERO_AD);
+        ZERO_AD_QD->AddRef();
+    }
+}

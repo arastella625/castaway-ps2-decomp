@@ -37,3 +37,21 @@ int IFFBehaviorTree::GetFromDataID(const ObjectDataID &id)
 {
     return AsTree(this)->LoadFromDataID(id);
 }
+
+// The behaviour tree's interface ID, 0x2BEB2426, or 1; AddRef through the base's vtable.
+int IFFBehaviorTree::QueryInterface(u32 id, void **out)
+{
+    if (out == 0)
+        return 0;
+    switch (id) {
+    case 0x2beb2426:
+        AsTree(this)->AddRef();
+        *out = this;
+        return 1;
+    case 1:
+        AsTree(this)->AddRef();
+        *out = this;
+        return 1;
+    }
+    return 0;
+}

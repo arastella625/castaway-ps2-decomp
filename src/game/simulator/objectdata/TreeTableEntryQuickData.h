@@ -50,6 +50,10 @@ struct TreeTableEntry {
 
     // Wii: TreeTableEntry::GetAttenuationValue, kept as a function on PS2.
     f32 GetAttenuationValue(bool a) const; // 0x1E3C40
+    // Wii: TreeTableEntry::CountAds, a call there; inlined on PS2.
+    int CountAds() const { return 16; }
+    // Wii: TreeTableEntry::GetAdByID, the ad for one personality index, or null.
+    const TreeTableAd *GetAdByID(int i) const; // 0x25B858
 
     // Inlined on PS2, so the entry stays in a register and each store makes the word reload.
     void GetActivationSubtile(u8 &x, u8 &y) const
@@ -109,7 +113,11 @@ public:
     const s16 &GetRangeRef(int index) const;
     const s16 &GetMinRef(int index) const;
     const s16 &GetPersonalityVarRef(int index) const;
-    const ITreeTableAd &GetAd(int i) const; // 0x25A180, not written
+    const ITreeTableAd &GetAd(int i) const;
+    // Wii: ZERO_AD_QD, one shared ad for every ad whose three values are 0.
+    static TreeTableAdQuickData *ZERO_AD_QD;
+    // Wii: ZERO_AD, the all-zero ad ZERO_AD_QD wraps.
+    static TreeTableAd ZERO_AD;
     s16 GetActionTreeID() const;
     s16 GetCheckTreeID() const;
     u32 GetAttenuation() const;
