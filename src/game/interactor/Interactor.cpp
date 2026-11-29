@@ -1,4 +1,5 @@
 #include "game/interactor/Interactor.h"
+#include "game/interactor/CameraManager.h"
 
 void InteractorModule::Interactor::OnCommandPressed(InteractorInputManager::InteractorCommand command, float value)
 {
@@ -74,6 +75,15 @@ void InteractorModule::Interactor::ResetInputState()
     mAxis[0] = mAxis[1] = EVec2(0.0f);
     field_0x48 = 1;
     field_0x44 = 1;
+}
+
+// Wider when the camera is zoomed out: 0.35 to 1 with the zoom ratio, 0 with no camera.
+float InteractorModule::Interactor::GetSelectionRadius()
+{
+    ESimsCam *cam = CameraManager::GetSingleton()->GetCamera();
+    if (cam)
+        return BlendFloat(cam->GetCurZoomRatio(), 0.35f, 1.0f);
+    return 0.0f;
 }
 
 void InteractorModule::Interactor::UpdateObjectHighlights(EIObjectMan *man)

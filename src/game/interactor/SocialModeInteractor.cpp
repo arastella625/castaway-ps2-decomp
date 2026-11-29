@@ -1,4 +1,6 @@
 #include "game/interactor/SocialModeInteractor.h"
+#include "game/interactor/InteractorVisualizer.h"
+#include "common/EGlobal.h"
 #include "game/simulator/core/Interaction.h"
 
 InteractorModule::SocialModeInteractor::~SocialModeInteractor()
@@ -56,4 +58,13 @@ int InteractorModule::SocialModeInteractor::ChooseAction(Interaction *action)
     }
     mInteractionIndex = action->GetTreeTabEntryIndex();
     return 1;
+}
+
+// Wii: visualizer.PreDraw(*this), inlined on PS2: the player's draw entry gets the player and
+// the cursor position, then goes into the house's draw table.
+void InteractorModule::SocialModeInteractor::PreDraw(InteractorVisualizer &visualizer)
+{
+    visualizer.mOrderData[GetPlayerId()]->mPlayer = GetPlayerId();
+    visualizer.mOrderData[GetPlayerId()]->mPos = GetPos();
+    _globals.mHouse->InsertHouseObject(visualizer.mOrderData[GetPlayerId()]);
 }

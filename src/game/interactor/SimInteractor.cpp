@@ -1,5 +1,8 @@
 #include "game/interactor/SimInteractor.h"
+#include "game/interactor/InteractorVisualizer.h"
+#include "common/EGlobal.h"
 #include "game/interactor/InteractorManager.h"
+#include "game/interactor/CameraManager.h"
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/simulator/core/Interaction.h"
 #include "game/simulator/core2/cXPerson.h"
@@ -57,4 +60,27 @@ int InteractorModule::SimInteractor::ChooseAction(Interaction *action)
     if (action == 0 || action->GetPerson() == 0)
         return 0;
     return ((cXPerson *)action->GetPerson())->AddAction(action);
+}
+
+// Wii: Interactor::GetSelectionRadius (inlined on PS2), then 0 unless the field is set.
+float InteractorModule::SimInteractor::GetSelectionRadius()
+{
+    float radius;
+    ESimsCam *cam = CameraManager::GetSingleton()->GetCamera();
+    if (cam)
+        radius = BlendFloat(cam->GetCurZoomRatio(), 0.35f, 1.0f);
+    else
+        radius = 0.0f;
+    if (mActive == 0)
+        radius = 0.0f;
+    return radius;
+}
+
+// Wii: visualizer.PreDraw(*this), inlined on PS2: the player's draw entry gets the player and
+// the cursor position, then goes into the house's draw table.
+void InteractorModule::SimInteractor::PreDraw(InteractorVisualizer &visualizer)
+{
+    visualizer.mOrderData[GetPlayerId()]->mPlayer = GetPlayerId();
+    visualizer.mOrderData[GetPlayerId()]->mPos = GetPos();
+    _globals.mHouse->InsertHouseObject(visualizer.mOrderData[GetPlayerId()]);
 }

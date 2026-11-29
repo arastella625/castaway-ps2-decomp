@@ -72,6 +72,9 @@ public:
     virtual void PreDraw(InteractorVisualizer &visualizer) = 0;
     virtual void Draw(InteractorVisualizer &visualizer) = 0;
     virtual void SnapToPos(const EVec3 &pos);
+
+    u32 GetPlayerId() const { return mPlayer; }
+    EVec3 *GetPos() { return &mPos; }
 };
 
 // Wii: InteractorInfo, what GetInteractorInfo reports: the cursor's x and y, then the extents.

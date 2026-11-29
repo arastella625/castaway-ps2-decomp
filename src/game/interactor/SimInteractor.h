@@ -4,18 +4,7 @@
 #pragma interface
 
 #include "game/interactor/Interactor.h"
-
-// Wii: ESimsCam's static control parameters. ResetSnapTimer reads the float at +0x50, the
-// offset the Wii build uses, which puts the PS2 block at 0x51397C.
-struct ESimsCamControlParms {
-    u8 pad_0x0[0x50];
-    f32 mSnapTime;   // 0x50
-};
-
-class ESimsCam {
-public:
-    static ESimsCamControlParms s_newControlParms;
-};
+#include "game/interactor/CameraManager.h"
 
 namespace InteractorModule {
 
@@ -30,6 +19,8 @@ public:
     int field_0x198;         // 0x198  ImmediatelyCutCursorAndCameraToPos sets it
     u8 pad_0x19c[8];
     int mSnapped;            // 0x1a4  Wii byte +0x171; ResetSnapTimer clears it
+    u8 pad_0x1a8[0x78];
+    int mActive;             // 0x220  Wii +0x1EC; GetSelectionRadius is 0 while it is clear
 
     virtual ~SimInteractor();  // 0x17A698, not written yet
     virtual void OnCreate();
