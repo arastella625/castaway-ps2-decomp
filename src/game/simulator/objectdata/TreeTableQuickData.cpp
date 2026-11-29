@@ -113,3 +113,21 @@ s16 TreeTableQuickData::GetPrefixCheckTreeID() const
         return 0;
     return field_0x4->mPrefixCheckTreeID;
 }
+
+// Wii calls ObjectDataID's copy constructor; PS2 has it inlined. g++'s named return value
+// writes it in place.
+ObjectDataID TreeTableQuickData::GetDataID() const return id
+{
+    id.CopyInline(mID);
+}
+
+int TreeTableQuickData::Save()
+{
+    return -45;
+}
+
+int TreeTableQuickData::Save(u32 file, s16 id)
+{
+    return -45;
+}
+

@@ -2,9 +2,9 @@
 #define GAME_SIMULATOR_OBJECTDATA_TREETABLEQUICKDATA_H
 
 #include "common/types.h"
+#include "game/simulator/core/Behavior.h"
 
 class ITreeTableEntry;
-class ObjectDataID;
 class StringBuffer;
 struct TreeTableEntry;
 
@@ -32,7 +32,8 @@ class TreeTableQuickData {
 public:
     u8 pad_0x0[0x4];
     TreeTable *field_0x4; // 0x04  null until loaded
-    u8 pad_0x8[0x18];
+    u8 pad_0x8[0x10];
+    ObjectDataID mID; // 0x18  Wii: GetDataID copies it out
     s32 field_0x20; // 0x20
 
     s16 GetID() const;
@@ -56,6 +57,10 @@ public:
     void SetPrefixCheckTreeID(s16 a);
     int SaveDataByID(const ObjectDataID &a);
     int GetDataSourceType() const;
+    ObjectDataID GetDataID() const;
+    // Both return -45: a quick-data table cannot be saved.
+    int Save();
+    int Save(u32 file, s16 id);
     void AddRef();
 };
 

@@ -12,9 +12,11 @@ class StringBuffer {
 public:
     u32 field_0x0; // 0x00
 
-    u32 c_str() const;
+    const char *c_str() const;
     u32 buffer();
     void copy(const StringBuffer &other); // 0x262D98
+    void copy(const char *text);          // 0x262CE8
+    int length() const;                   // 0x262BB0, strlen of the text
 };
 
 #endif
