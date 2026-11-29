@@ -1,5 +1,9 @@
 #include "game/statemachine/TheSimsEAMovieState.h"
 
-void TheSimsEAMovieState::Draw(ERC *a)
+TheSimsEAMovieState::~TheSimsEAMovieState()
+{
+}
+
+void TheSimsEAMovieState::Draw(ERC *erc)
 {
 }

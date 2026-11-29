@@ -34,6 +34,11 @@ public:
     virtual void DrawTopmost(ERC *a);
 
     int GetStateId() const { return mStateId; }
+    // Defined in StateMachine.h, which has the owner's class.
+    StateMachine *GetStateMachine();
+    void OwnerSetNextState(int id, float seconds);
+    void OwnerCallState(int id);
+    void OwnerReturnFromState(int value);
 };
 
 #endif

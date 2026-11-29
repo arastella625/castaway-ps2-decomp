@@ -1,11 +1,6 @@
 #include "game/statemachine/StateMachine.h"
 #include "game/GameData.h"
 
-// The members' destructors are the whole body: the status stack's vector, then the states'.
-StateMachine::~StateMachine()
-{
-}
-
 void StateMachine::Startup()
 {
 }

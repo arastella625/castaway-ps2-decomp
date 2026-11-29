@@ -67,7 +67,9 @@ public:
     int mReturnVal;                    // 0x70  Wii GetReturnVal, ResetReturnVal
     int mEnabled;                      // 0x74  Wii IsEnabled, Enable, Disable
 
-    virtual ~StateMachine();
+    // Inline: the destructors of StateMachineFlow (0x26B728), MUStateMachine and the others
+    // repeat this body (the two vectors) instead of calling it. Its own copy is 0x26EB40.
+    virtual ~StateMachine() {}
     virtual void Startup();
     virtual void Shutdown();
     virtual void Reset();
@@ -83,10 +85,18 @@ public:
     void SetState(StateMachineState *state);
     void PushStatus();
     void PopStatus();
+    void DeleteAllStates();  // 0x264408, not written yet
 
     int IsEnabled() const { return mEnabled; }
     void ResetReturnVal() { mReturnVal = 0; }
 };
+
+// Wii: OwnerSetNextState, OwnerCallState, OwnerReturnFromState and GetStateMachine, all
+// inlined on PS2 (a load of mOwner, then the call).
+inline StateMachine *StateMachineState::GetStateMachine() { return mOwner; }
+inline void StateMachineState::OwnerSetNextState(int id, float seconds) { mOwner->SetNextState(id, seconds); }
+inline void StateMachineState::OwnerCallState(int id) { mOwner->CallState(id); }
+inline void StateMachineState::OwnerReturnFromState(int value) { mOwner->ReturnFromState(value); }
 
 // Wii: StateMachineManager, the list of running machines. One instance, made by Startup.
 class StateMachineManager {

@@ -37,3 +37,33 @@
 # StateMachine 0x26EB40).
 0x004BF728 StateMachineState          game/statemachine/StateMachineState.h
 0x004BF6E0 StateMachine               game/statemachine/StateMachine.h
+
+# The game states. Each vtable lists its destructor in slot 1; the classes come from the Wii
+# vtable whose overrides fall in the same slots.
+0x004BF5F8 StateMachineFlow           game/statemachine/StateMachineFlow.h
+0x004BF698 MUStateMachine             game/statemachine/MUStateMachine.h
+0x004BF060 LiveModeChangeHouseStateMachine game/statemachine/LiveModeChangeHouseStateMachine.h
+0x004BEC30 TheSimsStartScreenStateMachine game/statemachine/TheSimsStartScreenStateMachine.h
+0x004BF2A0 LoadingScreenStateMachine  game/statemachine/LoadingScreenStateMachine.h
+0x004BF328 TheSimsMainMenuState       game/statemachine/TheSimsMainMenuState.h
+0x004BECC0 PreGameSetupState          game/statemachine/PreGameSetupState.h
+0x004BEC78 NeighborhoodState          game/statemachine/NeighborhoodState.h
+0x004BF568 CreateASimBaseState        game/statemachine/CreateASimBaseState.h
+0x004BF4D8 TheSimsWiiNunchuckRequiredState game/statemachine/TheSimsWiiNunchuckRequiredState.h
+0x004BF490 TheSimsMemCardCheckState   game/statemachine/TheSimsMemCardCheckState.h
+0x004BF448 TheSimsEAMovieState        game/statemachine/TheSimsEAMovieState.h
+0x004BF400 TheSimsMaxisLogoState      game/statemachine/TheSimsMaxisLogoState.h
+0x004BF3B8 TheSimsSimsIntroMovieState game/statemachine/TheSimsSimsIntroMovieState.h
+0x004BF370 TheSimsEnterMainMenuState  game/statemachine/TheSimsEnterMainMenuState.h
+0x004BF258 LoadingScreenWaitingForLoadState game/statemachine/LoadingScreenWaitingForLoadState.h
+0x004BF210 LoadingScreenUpdateState   game/statemachine/LoadingScreenUpdateState.h
+0x004BF0A8 LiveModeInitState          game/statemachine/LiveModeInitState.h
+0x004BEFD8 ChangeHouseDemolishHouse   game/statemachine/ChangeHouseDemolishHouse.h
+0x004BEF90 ChangeHouseSaveHouse       game/statemachine/ChangeHouseSaveHouse.h
+0x004BEF48 ChangeHouseUnloadHouse     game/statemachine/ChangeHouseUnloadHouse.h
+0x004BEF00 ChangeHouseLoadHouse       game/statemachine/ChangeHouseLoadHouse.h
+0x004BEEB8 MUStatesProcessRequests    game/statemachine/MUStatesProcessRequests.h
+0x004BEE70 MUStatesLoadHouse          game/statemachine/MUStatesLoadHouse.h
+0x004BEE28 MUStatesTransitionAutoSaveExisting game/statemachine/MUStatesTransitionAutoSaveExisting.h
+0x004BEDE0 MUStatesTransitionSaveExistingGame game/statemachine/MUStatesTransitionSaveExistingGame.h
+0x004BED98 PreGameState               game/statemachine/PreGameState.h

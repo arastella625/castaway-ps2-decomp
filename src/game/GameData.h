@@ -72,7 +72,8 @@ public:
     H2DTarget *mHud;          // 0x54
     u32 pad_0x58[8];
     int mDrawTopmost;         // 0x78  Wii +0x66 (a byte); StateMachine::DrawTopmost tests it
-    u32 pad_0x7c[8];
+    u32 pad_0x7c[7];
+    int mChangeHouseFlag;     // 0x98  Wii +0x6e (a byte); ChangeHouseDemolishHouse::Reset clears it
     LoadInfo *mLoadInfo;      // 0x9c
     u32 pad_0xa0[2];
     int mInitialSimSelection; // 0xa8

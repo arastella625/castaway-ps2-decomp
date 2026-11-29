@@ -1,5 +1,9 @@
 #include "game/statemachine/TheSimsMainMenuState.h"
 
-void TheSimsMainMenuState::Draw(ERC *a)
+TheSimsMainMenuState::~TheSimsMainMenuState()
+{
+}
+
+void TheSimsMainMenuState::Draw(ERC *erc)
 {
 }
