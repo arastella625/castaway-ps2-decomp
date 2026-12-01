@@ -18,6 +18,9 @@ public:
     int GetDataSourceType() const;
     int SaveDataByID(const ObjectDataID &a);
     void AddRef();
+    int Release();
+    int QueryInterface(u32 id, void **out);
+    int LoadOnlyNameAndIDFromIndex(u32 index, int a);
 };
 
 #endif

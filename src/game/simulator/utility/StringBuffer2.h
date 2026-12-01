@@ -8,11 +8,27 @@
 // and the full layout are not known yet. Return types are guesses, and the fields are only
 // the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
 // vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
+//
+// Wii: StringBuffer2, a StringBuffer of 16-bit characters. The constructor (0x2631B0, which the
+// name list calls StackString2<256>'s) stores the text pointer at +0 and the capacity at +4.
 class StringBuffer2 {
 public:
-    u32 field_0x0; // 0x00
+    u16 *field_0x0; // 0x00
+    u32 mCapacity;  // 0x04
 
-    u32 c_str() const;
+    StringBuffer2(u16 *buffer, u32 capacity); // 0x2631B0
+    // UIObjectBase::makeMoneyString copies the result with ewcscpy.
+    const u16 *c_str() const;
+};
+
+// Wii: StackString2<N>, a StringBuffer2 over its own array of N characters. PS2 inlines the
+// constructor (UIObjectBase::makeMoneyString).
+template <int N>
+class StackString2 : public StringBuffer2 {
+public:
+    u16 mBuffer[N]; // 0x08
+
+    StackString2() : StringBuffer2(mBuffer, N) {}
 };
 
 #endif

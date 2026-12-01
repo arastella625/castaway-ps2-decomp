@@ -24,6 +24,7 @@ public:
 
     // The game frees through one out-of-line function that takes no size.
     void deallocate(void *block) { delete[] (char *)block; }
+    bool operator==(const allocator &other) const { return true; }
     // Wii: allocate_memory, which calls this with the size, the alignment and an offset.
     void *allocate(unsigned int size, unsigned int alignment, unsigned int offset);
     // EASTL 1.03.00's allocator::allocate(n, flags), inlined where it's used.
@@ -112,6 +113,63 @@ inline short *copy(short *first, short *last, short *result)
     return end + count;
 }
 
+// EASTL's list, only push_back so far (cSoundPlayer's queue, inlined in TryPlaySound). The
+// anchor node is the list's first member and the allocator follows it.
+struct ListNodeBase {
+    ListNodeBase *mpNext; // 0x00
+    ListNodeBase *mpPrev; // 0x04
+
+    void insert(ListNodeBase *next)
+    {
+        mpNext = next;
+        mpPrev = next->mpPrev;
+        next->mpPrev->mpNext = this;
+        next->mpPrev = this;
+    }
+};
+
+template <class T>
+struct ListNode : public ListNodeBase {
+    T mValue; // 0x08
+};
+
+template <class T, class Allocator>
+class list {
+public:
+    ListNodeBase mNode;    // 0x00
+    Allocator mAllocator;  // 0x08
+
+    ListNode<T> *DoAllocateNode()
+    {
+        return (ListNode<T> *)mAllocator.allocate(sizeof(ListNode<T>), 4, 0);
+    }
+    ListNode<T> *DoCreateNode(const T &value)
+    {
+        ListNode<T> *const node = DoAllocateNode();
+        ::new (&node->mValue) T(value);
+        return node;
+    }
+    void DoInsertValue(ListNodeBase *next, const T &value)
+    {
+        ListNode<T> *const node = DoCreateNode(value);
+        ((ListNodeBase *)node)->insert(next);
+    }
+    void push_back(const T &value) { DoInsertValue(&mNode, value); }
+};
+
+// Declared only: the game's instantiations stay external (sort<int *, bool (*)(int, int)>
+// is 0x244238, called by cXObject::TryFind5WorstMotives).
+template <class RandomAccessIterator, class Compare>
+void sort(RandomAccessIterator first, RandomAccessIterator last, Compare compare);
+
+template <class T>
+inline void swap(T &a, T &b)
+{
+    T temp(a);
+    a = b;
+    b = temp;
+}
+
 template <class T, class Allocator>
 class vector {
 public:
@@ -146,6 +204,7 @@ public:
 
     unsigned int size() const { return mpEnd - mpBegin; }
     T &operator[](unsigned int index) { return mpBegin[index]; }
+    const T &operator[](unsigned int index) const { return mpBegin[index]; }
     T *begin() { return mpBegin; }
     T *end() { return mpEnd; }
 
@@ -197,6 +256,45 @@ public:
     }
 
     void clear() { erase(mpBegin, mpEnd); }
+
+    // EASTL 1.03's swap. The allocators always compare equal, so the copying branch is dead,
+    // but this compiler still reserves its temporary's stack slot: the frame of a function
+    // that swaps with an empty vector has 0x30 bytes of locals (ERDataset::Deallocate).
+    void swap(vector &other)
+    {
+        if (mAllocator == other.mAllocator) {
+            eastl::swap(mpBegin, other.mpBegin);
+            eastl::swap(mpEnd, other.mpEnd);
+            eastl::swap(mpCapacity, other.mpCapacity);
+        } else {
+            const vector temp(*this);
+            *this = other;
+            other = temp;
+        }
+    }
+
+    // Out of line: 0x25ACE0 for vector<ConsoleAutoRefCount<TreeTableAdQuickData> >.
+    void DoInsertValues(T *position, unsigned int n, const T &value);
+    // Grows with default values or erases the tail (TreeTableEntryQuickData's constructor).
+    void resize(unsigned int n)
+    {
+        if (n > size())
+            DoInsertValues(mpEnd, n - size(), T());
+        else
+            erase(mpBegin + n, mpEnd);
+    }
+};
+
+// EASTL's stack: a container adaptor whose only member is the container (StateMachine's
+// status stack, Wii stack<StateMachineStatus *, vector<StateMachineStatus *>>).
+template <class T, class Container>
+class stack {
+public:
+    Container c; // 0x00
+
+    void push(const T &value) { c.push_back(value); }
+    void pop() { c.pop_back(); }
+    T &top() { return c.mpEnd[-1]; }
 };
 
 }  // namespace eastl

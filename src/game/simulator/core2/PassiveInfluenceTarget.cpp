@@ -9,3 +9,8 @@ int PassiveInfluenceTarget::GetType()
 {
     return 2;
 }
+
+PassiveInfluenceTileVector *PassiveInfluenceTarget::GetTileVector()
+{
+    return &mTileVector;
+}

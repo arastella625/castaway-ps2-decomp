@@ -1,0 +1,101 @@
+#include "game/ui/core/UIScreenManager.h"
+
+bool UIScreenManager::IsScreenManaged(UIScreenID id)
+{
+    return FindRecordIndexByID(id) != -1;
+}
+
+bool UIScreenManager::AddScreen(UIScreenID id, int param)
+{
+    bool result = false;
+    UIScreenRecord *record = 0;
+    for (int i = 0; !record && i < 24; i++) {
+        if (mRecords[i].mState == 0)
+            record = &mRecords[i];
+    }
+    if (record) {
+        record->mID = id;
+        record->mParam = param;
+        record->mState = 1;
+        result = true;
+    }
+    return result;
+}
+
+int UIScreenManager::FindRecordIndexByID(UIScreenID id) const
+{
+    return FindRecordIndexByIDInline(id);
+}
+
+// A string array, not a literal: strcpy from a literal is expanded inline, and the game calls it.
+static const char sBogus[] = "BOGUS";
+
+bool UIScreenManager::GetScreenFlashName(char *name, UIScreenID id)
+{
+    bool result = false;
+    const UIScreenData *data = FindDataByID(id);
+    if (data) {
+        if (data->mLayout == 0) {
+            if (data->mFlashName) {
+                strcpy(name, data->mFlashName);
+                result = true;
+            } else {
+                strcpy(name, sBogus);
+            }
+        } else {
+            const char **layout = data->mLayout;
+            bool end = false;
+            do {
+                if (strcmp(*layout, "<scid>") == 0) {
+                    strcpy(name, *++layout);
+                    result = true;
+                } else if (strcmp(*layout, "</scr>") == 0) {
+                    end = true;
+                }
+                layout++;
+            } while (!result && !end);
+        }
+    }
+    return result;
+}
+
+bool UIScreenManager::IsUIScreenUnloaded(UIScreenID id)
+{
+    bool result = false;
+    if (FindRecordIndexByIDInline(id) == -1)
+        result = true;
+    return result;
+}
+
+bool UIScreenManager::IsUIScreenMarkedForUnloading(UIScreenID id)
+{
+    bool result = false;
+    int index = FindRecordIndexByIDInline(id);
+    if (index != -1) {
+        UIScreenRecord *record = &mRecords[index];
+        if (record)
+            result = record->mState == 3;
+    }
+    return result;
+}
+
+void UIScreenManager::PopQueue(int index)
+{
+    for (int i = index; i < 7; i++)
+        mQueue[i] = mQueue[i + 1];
+    mQueue[7] = UISCREEN_NONE;
+}
+
+// BUG: the test reads mQueue[8], past the queue, before it checks the index.
+void UIScreenManager::Update()
+{
+    int i = 0;
+    while (mQueue[i] != UISCREEN_NONE && i < 8) {
+        if (!IsScreenManagedInline(mQueue[i])) {
+            LoadUIScreen(mQueue[i]);
+            PopQueue(i);
+        } else {
+            i++;
+        }
+    }
+}

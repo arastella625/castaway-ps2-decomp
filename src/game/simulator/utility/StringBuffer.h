@@ -12,8 +12,16 @@ class StringBuffer {
 public:
     u32 field_0x0; // 0x00
 
-    u32 c_str() const;
+    // Declared so that classes holding a StringBuffer keep implicit constructors; not defined.
+    StringBuffer();
+    StringBuffer(char *buffer, u32 capacity); // 0x262B80
+    const char *c_str() const;
     u32 buffer();
+    void copy(const StringBuffer &other); // 0x262D98
+    void append(const char *text, int count); // 0x262BE0, -1 for the whole string
+    void copy(const char *text);          // 0x262CE8
+    int length() const;                   // 0x262BB0, strlen of the text
+    void erase();                         // 0x262BD0, an empty string
 };
 
 #endif

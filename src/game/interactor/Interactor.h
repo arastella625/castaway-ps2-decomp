@@ -1,32 +1,96 @@
 #ifndef GAME_INTERACTOR_INTERACTOR_H
 #define GAME_INTERACTOR_INTERACTOR_H
 
+#pragma interface
+
 #include "common/types.h"
+#include "common/EVec2.h"
+#include "common/EVec3.h"
+#include "game/interactor/InteractorInputManager.h"
 
 class ESimsCam;
+class EIObjectMan;
 class Interaction;
 class cXObject;
 
 namespace InteractorModule {
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
+
+class InteractorInfo;
+class InteractorVisualizer;
+
+// Wii: Interactor, the base of the player's cursor modes (Sim, social, build manipulators).
+// No base class, so the vptr is last (0x68). Fields from the Wii constructor: up to 0x30
+// PS2 = Wii - 4; Wii's bytes at 0x30 and 0x31 are words on PS2, which brings the two back
+// in step at 0x34, and Wii's EVec2 at 0x44 does not exist on PS2 (so PS2 = Wii - 8 after it).
+// PS2 vtable 0x4B1600: the inline destructor stores it.
 class Interactor {
 public:
-    u8 pad_0x0[0x4];
-    ESimsCam *field_0x4; // 0x04
-    u8 pad_0x8[0x50];
-    u32 field_0x58; // 0x58
+    class OverlapData;
+    class InteractorParams;
 
-    void ResetIdleTime();
-    void ExecuteObjectActionMenu(cXObject *a);
-    void StopInObjectMenu();
-    int ChooseAction(Interaction *a);
-    void AttachCamera(ESimsCam *value);
-    ESimsCam *GetAttachedCamera();
+    u32 mPlayer;              // 0x00  OnStart copies it from the params; indexes the visualizer
+    ESimsCam *mCamera;        // 0x04  Wii AttachCamera, GetAttachedCamera
+    EVec3 mPos;               // 0x08
+    EVec3 mLastPos;           // 0x14
+    EVec3 mSnapPos;           // 0x20  Wii SnapToPos
+    int mSnapPending;         // 0x2c  SnapToPos sets it
+    int field_0x30;           // 0x30
+    EVec2 mAxis[2];           // 0x34  commands 7 and 8
+    int field_0x44;           // 0x44  ResetInputState sets it
+    int field_0x48;           // 0x48  ResetInputState sets it
+    int field_0x4c;           // 0x4c
+    EVec2 mExtents;           // 0x50  Wii SetExtents
+    f32 mIdleTime;            // 0x58  Wii ResetIdleTime
+    int field_0x5c;           // 0x5c
+    int field_0x60;           // 0x60
+    int field_0x64;           // 0x64
+    // vptr                      0x68
+
+    // Inline: the subclasses' destructors end with this vtable store. Copy at 0x175880.
+    virtual ~Interactor() {}
+    virtual void OnCreate() = 0;
+    virtual void OnDestroy() = 0;
+    virtual void OnStart(const InteractorParams *params) = 0;
+    virtual void OnStop() = 0;
+    virtual void Update(float seconds) = 0;
+    virtual void AttachCamera(ESimsCam *value);
+    virtual ESimsCam *GetAttachedCamera();
+    virtual void GetInteractorInfo(InteractorInfo &info);
+    virtual void SetExtents(const EVec2 &extents);
+    virtual void UpdateObjectHighlights(EIObjectMan *man);
+    virtual void OnCommandPressed(InteractorInputManager::InteractorCommand command, float value);
+    virtual void OnCommandReleased(InteractorInputManager::InteractorCommand command);
+    virtual void OnCommandUpdate(InteractorInputManager::InteractorCommand command, float value);
+    virtual void OnCommandRepeated(InteractorInputManager::InteractorCommand command, float value);
+    virtual void ResetInputState();
+    virtual void ResetIdleTime();
+    virtual float GetSelectionRadius();
+    virtual void UpdateOverlapIntersection(OverlapData *data);
+    virtual void ExecuteObjectActionMenu(cXObject *a);
+    virtual void StopInObjectMenu();
+    virtual int ChooseAction(Interaction *a);
+    virtual void PreDraw(InteractorVisualizer &visualizer) = 0;
+    virtual void Draw(InteractorVisualizer &visualizer) = 0;
+    virtual void SnapToPos(const EVec3 &pos);
+
+    u32 GetPlayerId() const { return mPlayer; }
+    EVec3 *GetPos() { return &mPos; }
 };
+
+// Wii: InteractorInfo, what GetInteractorInfo reports: the cursor's x and y, then the extents.
+class InteractorInfo {
+public:
+    f32 x;            // 0x00
+    f32 y;            // 0x04
+    EVec2 extents;    // 0x08
+};
+
 }
+
+// Wii: EIObjectMan::TurnOffAllHighlights(player).
+class EIObjectMan {
+public:
+    void TurnOffAllHighlights(u32 player); // 0x34D0D8
+};
 
 #endif

@@ -1,0 +1,31 @@
+#ifndef COMMON_EVEC4_H
+#define COMMON_EVEC4_H
+
+#include "common/types.h"
+#include "common/EVec3.h"
+
+// Wii: EVec4, four floats. Wii has the constructor from an EVec3 (w = 1) and a conversion
+// to EVec3& that the colour setters use.
+struct EVec4 {
+    f32 x, y, z, w;
+
+    EVec4() {}
+    // Wii: __ct__5EVec4FRC5EVec4. Written out, so a returned EVec4 is copied float by float
+    // (IconItem::GetColor).
+    EVec4(const EVec4 &other) : x(other.x), y(other.y), z(other.z), w(other.w) {}
+    EVec4(const EVec3 &v) : x(v.x), y(v.y), z(v.z), w(1.0f) {}
+    operator EVec3 &() const { return *(EVec3 *)this; }
+    // Wii: __as__5EVec4, a written-out copy. PS2 copies float by float through it
+    // (TextBaseItem::SetColor); the implicit one would copy as two doublewords.
+    EVec4 &operator=(const EVec4 &other)
+    {
+        x = other.x;
+        y = other.y;
+        z = other.z;
+        w = other.w;
+        return *this;
+    }
+};
+STATIC_ASSERT(EVec4_size, sizeof(EVec4) == 0x10);
+
+#endif

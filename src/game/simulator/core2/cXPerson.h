@@ -5,6 +5,7 @@
 #include "game/simulator/core/Interaction.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/cXObject.h"
+#include "game/simulator/core/Lot.h"
 
 class Neighbor;
 
@@ -86,6 +87,7 @@ public:
     u32 Count() const { return mTail - mHead; }
     Interaction *At(u32 index) { return &mActions[(mHead + index) % 12]; }
     bool IsVisibleAction(const Interaction &action) const;
+    void SetIconObject(cXObject *object, u32 index); // 0x1A6238
     int CountVisible()
     {
         s16 lastGroup = 0;
@@ -162,11 +164,11 @@ public:
     virtual void Slot1();
     virtual void Slot2();
     virtual void Slot3();
-    virtual void Slot4();
-    virtual void Slot5();
+    virtual void Reset();      // Wii SAnimator2 slot 4
+    virtual void ResetSuits(); // Wii SAnimator2 slot 5
     virtual void Slot6();
-    virtual void Slot7();
-    virtual void Slot8();
+    virtual void ForceLocation(); // Wii SAnimator2 slot 7
+    virtual long TryAnimate(StackElem *elem, const AnimateNewParam *param); // Wii SAnimator2 slot 8
     virtual void Slot9();
     virtual void Slot10();
     virtual void Slot11Offset(f32 x, f32 y, f32 direction);
@@ -191,14 +193,37 @@ public:
     virtual void Slot30();
     virtual void Slot31();
     virtual int PlayEffect(u32 a, u32 b);
+    virtual void SetIdleInitialized(bool a); // Wii SAnimator2 slot 33
+    virtual f32 GetRealDir();                // Wii SAnimator2 slot 34
+    virtual int SetAwareOfObject(cXObject *object);        // Wii SAnimator2 slot 35. Not void: the vtable load
+    // goes to v1, which a void virtual puts in v0 (cXPerson::SetAwareOfObject).
+    virtual int SetAwareOfObjectKilled(cXObject *object);  // Wii SAnimator2 slot 36
+    virtual int ClearAwareOfObject(cXObject *object);      // Wii SAnimator2 slot 37
 };
 
 // GCC 2.95 puts the vtable pointer after a class's own data, so the data goes in a derived class
 // to keep the pointer at 0, where the game has it.
 class PersonAnimator : public PersonAnimatorVirtuals {
 public:
-    u8 pad_0x4[0x660];
+    u8 pad_0x4[0xc4];
+    f32 mDirection; // 0xc8  Wii +0xc0: setAnimationDirectionToPersonDirection stores here
+    u8 pad_0xcc[0x598];
     u8 field_0x664; // 0x664  Routing_Waiting clears it (Wii +0x656)
+    u8 pad_0x665[0xf];
+    class CasSimDescription *mNonCostumedSimDescription; // 0x674  Wii +0x660
+
+    f32 getPersonDirection(); // 0x11D2B0
+    // Wii: a function, inlined on PS2 (cXPerson::Turn).
+    void setAnimationDirectionToPersonDirection() { mDirection = getPersonDirection(); }
+};
+
+// Wii: ObjectRecord, 12 bytes, pushed by GosubObjectTree: the object whose tree the Sim runs,
+// the Sim's stack depth then, and whether the action's icon was set to the object.
+// GetControllingObject reads the first word of the last one.
+struct ObjectRecord {
+    cXObject *mObject; // 0x0
+    int mStackSize;    // 0x4
+    int mSetIcon;      // 0x8  a bool stored as a word on PS2 (a byte on Wii)
 };
 
 // A Sim. The fields are the ones InterpValue reads.
@@ -208,9 +233,10 @@ public:
     f32 mMotives[16];         // 0x180  scope 0xe, read through GetMotive
     u32 pad_0x1c0[0x10];      // 0x1c0
     eastl::vector<MotiveInc, eastl::allocator> mMotiveIncs; // 0x200
-    u32 pad_0x210[3];         // 0x210
+    u32 pad_0x210[2];         // 0x210
+    int field_0x218;          // 0x218  Wii +0x214: Reset clears it
     ActionQueue mActionQueue; // 0x21c
-    u32 pad_0x528[4];         // 0x528
+    eastl::vector<ObjectRecord, eastl::allocator> mObjectRecords; // 0x528  Wii +0x524
     u32 field_0x538;          // 0x538  IsIdle clears bit 0 of it
     u32 pad_0x53c[3];         // 0x53c
     s16 mPersonData[0x24];    // 0x548  scopes 0x12, 0x13 and 0x30 to 0x33
@@ -220,7 +246,8 @@ public:
     u32 pad_0x5ac[9];         // 0x5ac
     eastl::vector<XRoute, eastl::allocator> mRoutes; // 0x5d0  the last is current
     cXObject *mIgnoredObject; // 0x5e0  Wii: IgnoringObject; XRoute::Construct clears it
-    u32 pad_0x5e4;            // 0x5e4
+    u16 mCurrentRoom;         // 0x5e4  Wii +0x5d8: UpdateCurrentRoom
+    u16 pad_0x5e6;            // 0x5e6
     int mInRoutingQueue;      // 0x5e8  Wii: a byte at +0x5DA
     u32 pad_0x5ec;            // 0x5ec
     PersonAnimator *mAnimator; // 0x5f0
@@ -236,6 +263,7 @@ public:
     long executeInterruptOnIdlePrimitve(StackElem *elem, s16 *counter, bool allow);
     long GotoRoutingSlot(cXObject *object, const RoutingSlot *slot, int &state);
     int IsModelLoaded();
+    bool IsPet(); // 0x1DD450, Wii's name
     int IsIdle();
     void SetCurrentActionText(const BString2 &text);
     int AddAction(Interaction *action);
@@ -330,6 +358,71 @@ public:
     u32 ReconType();
 
     s16 *GetPersonDataArray() { return mPersonData; }
+    void SetAwareOfObject(cXObject *object);
+    void SetAwareOfObjectKilled(cXObject *object);
+    void ClearAwareOfObject(cXObject *object);
+    cXObject *GetControllingObject();
+    // Wii: IsCarrying, inlined on PS2: something is in the Sim's first object slot.
+    bool IsCarrying() { return GetObjectSlotOutOfLine(0)->mObjectID != 0; }
+    bool IsCarryingDCObject();
+    bool IsPersonDying();
+    void Turn(int a);
+    void ForceLocation();
+    void PreSave();
+    int UserCanPickup();
+    void CalcArmorAgainstDamage(const Weather::DamageEvent &event, Weather::Armor &armor);
+    void Place(const FTilePt &tile, int level, cXObject *object, int slot);
+    // Wii: ClearIgnoringObject and CountActions, inlined on PS2. CountActions(false) leaves out
+    // a pending action.
+    void ClearIgnoringObject() { mIgnoredObject = 0; }
+    int CountActions(bool all)
+    {
+        int count = mActionQueue.Count();
+        if (!all && field_0x538)
+            count--;
+        return count;
+    }
+    Interaction *GetIndAction(int index, bool all); // 0x1DCB40
+    int RemoveAction(int id);                       // 0x1AE7C8
+    int CancelLastAction();
+    void LoadMotiveEffects();                       // 0x1A7238
+    void Reset(bool a);
+    int GosubObjectTree(cXObject *object, s16 *params, s16 treeID, bool setIcon);
+    void PostLoad(int a, Globs::TransitionType type);
+    void ApplyDamage(const Weather::DamageEvent &event, s16 scale);
+    void SetIdlePlayerSimAutonomous();
+    long TryElement(StackElem *elem, s16 opcode, XPrimParam *param);
+    // The Sim's own primitives, named from Wii's TryElement, whose cases are in the same order.
+    long TryChangeSuit(StackElem *elem, XPrimParam *param);          // 0x1AEC30, opcode 6
+    long TryGosubFoundAction(StackElem *elem);                       // 0x1A85E0, opcode 0x1E
+    long TryLookTowards(StackElem *elem, XPrimParam *param);         // 0x1A8770, opcode 0x16
+    long TryFindBestAction(StackElem *elem, XPrimParam *param);      // 0x1AF6B0, opcode 3
+    long TryIdleAnimate(StackElem *elem, XPrimParam *param);         // 0x1AF460, opcode 0x40
+    long TryTestInteractingWith(StackElem *elem, XPrimParam *param); // 0x1DCCA8, opcode 0x25
+    long TrySocialMode(StackElem *elem, XPrimParam *param);          // 0x1DCEB0, opcode 0x3E
+    long TryFollowSims(StackElem *elem, XPrimParam *param);          // 0x1A9228, opcode 0x47
+    // Wii: UpdateCurrentRoom. PS2 has it as a function (0x1DCCF0, which PostLoad calls) and
+    // inlined into Place, so the inline body has its own name. Leaving a room with nobody left
+    // in it turns its overhead lights off; entering one turns them on.
+    void UpdateCurrentRoom();
+    void UpdateCurrentRoomInline()
+    {
+        u16 room = GetRoom();
+        if (room != mCurrentRoom) {
+            RoomManager *manager = RoomManager::GetRoomManager();
+            Room *oldRoom = 0;
+            Room *newRoom = 0;
+            if (VALIDROOMID(mCurrentRoom))
+                oldRoom = manager->GetRoom(mCurrentRoom);
+            if (VALIDROOMID(room))
+                newRoom = manager->GetRoom(room);
+            mCurrentRoom = room;
+            if (oldRoom != 0 && oldRoom->GetPeopleCount() == 0)
+                oldRoom->SetOverheadLights(false);
+            if (newRoom != 0)
+                newRoom->SetOverheadLights(true);
+        }
+    }
     Neighbor *GetNeighbor() const { return mNeighbor; }
     s16 GetNeighborID() const { return mPersonData[12]; }
     void *GetSimDescription() { return mSelector->mSimDescription; }
@@ -337,6 +430,8 @@ public:
     f32 *GetMotiveRef(int index);
     static bool isValidPersonDataField(s16 index);
     static int TranslasteToNewPersonDataIndex(int index, bool toNew);
+    // Wii: InvalidateRoutes, called for each Sim by ObjectModule::InvalidateAllRoutes.
+    void InvalidateRoutes(); // 0x1DD5E0
 };
 
 #endif

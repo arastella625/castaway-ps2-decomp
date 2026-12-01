@@ -1,6 +1,8 @@
 #ifndef GAME_SIMULATOR_CORE2_RECONOBJECT_H
 #define GAME_SIMULATOR_CORE2_RECONOBJECT_H
 
+#pragma interface
+
 #include "common/types.h"
 
 class ReconBuffer;
@@ -10,10 +12,13 @@ class ReconBuffer;
 // and the full layout are not known yet. Return types are guesses, and the fields are only
 // the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
 // vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
+// Wii: ReconObject, the base of what a save streams. Its vtable (0x4B77F8) is the Wii one:
+// the destructor, DoStream, GetType. With no data the vptr is its only member.
 class ReconObject {
 public:
-    void DoStream(ReconBuffer *a, int b);
-    u32 GetType();
+    virtual ~ReconObject();
+    virtual void DoStream(ReconBuffer *a, int b);
+    virtual u32 GetType(); // 'Rcon'
 };
 
 #endif

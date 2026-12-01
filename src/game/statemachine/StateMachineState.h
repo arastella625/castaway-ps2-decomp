@@ -1,22 +1,44 @@
 #ifndef GAME_STATEMACHINE_STATEMACHINESTATE_H
 #define GAME_STATEMACHINE_STATEMACHINESTATE_H
 
+// The vtables stay external, so the rebuild links to the game's copies.
+#pragma interface
+
 #include "common/types.h"
 
 class ERC;
+class StateMachine;
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
+// Wii: StateMachineState, the base of every game state and of StateMachine itself. The class
+// has no base, so the vptr is its last member on PS2 (0x18) and its first on Wii: PS2 offset =
+// Wii offset - 4. Fields from the Wii constructor __ct__17StateMachineStateFii and accessors.
+// PS2 vtable 0x4BF728: the destructor stores it, and the slots are in config/vtables.txt.
 class StateMachineState {
 public:
-    void Startup();
-    void Shutdown();
-    void Reset();
-    void Draw(ERC *a);
-    void DrawTopmost(ERC *a);
+    int mStateId;          // 0x00  Wii GetStateId; first constructor argument
+    int mParam;            // 0x04  second constructor argument
+    StateMachine *mOwner;  // 0x08  Wii GetStateMachine; the Owner* calls go through it
+    int mStage;            // 0x0c  Wii GetStage, SetStage, NextStage; starts at -1
+    u32 mBaseCallFlags;    // 0x10  Wii ClearBaseCallFlag / CheckBaseCallFlag (debug only)
+    u8 mUpdateOnEnter;     // 0x14  starts at 1; StateMachine::Update tests it after a change
+    // vptr                   0x18
+
+    // Inline: every state's destructor ends with this vtable store and no call. The
+    // out-of-line copy (0x26EAD8) comes out with the vtable, in StateMachineState.cpp.
+    virtual ~StateMachineState() {}
+    virtual void Startup();
+    virtual void Shutdown();
+    virtual void Reset();
+    virtual void Update(float seconds);
+    virtual void Draw(ERC *a);
+    virtual void DrawTopmost(ERC *a);
+
+    int GetStateId() const { return mStateId; }
+    // Defined in StateMachine.h, which has the owner's class.
+    StateMachine *GetStateMachine();
+    void OwnerSetNextState(int id, float seconds);
+    void OwnerCallState(int id);
+    void OwnerReturnFromState(int value);
 };
 
 #endif

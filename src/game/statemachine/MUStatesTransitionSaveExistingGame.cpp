@@ -1,10 +1,14 @@
 #include "game/statemachine/MUStatesTransitionSaveExistingGame.h"
 
-void MUStatesTransitionSaveExistingGame::Reset()
+MUStatesTransitionSaveExistingGame::~MUStatesTransitionSaveExistingGame()
 {
-    field_0x1c = 0;
 }
 
-void MUStatesTransitionSaveExistingGame::Draw(ERC *a)
+void MUStatesTransitionSaveExistingGame::Reset()
+{
+    mStage2 = 0;
+}
+
+void MUStatesTransitionSaveExistingGame::Draw(ERC *erc)
 {
 }

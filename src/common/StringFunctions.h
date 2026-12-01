@@ -7,5 +7,17 @@ int Sprintf(char *buffer, const char *format, ...);
 // The C library's, at 0x47CA6C and 0x47CD78.
 extern "C" unsigned int strlen(const char *text);
 extern "C" char *strncpy(char *to, const char *from, unsigned int count);
+// The C library's, at 0x47C808, 0x47CBB0, 0x47C954 and 0x47C538.
+extern "C" int strcmp(const char *a, const char *b);
+extern "C" int strncmp(const char *a, const char *b, unsigned int count);
+extern "C" char *strcpy(char *to, const char *from);
+extern "C" char *strcat(char *to, const char *from);
+
+// Wii: AtoI__FPCc (base/core).
+int AtoI(const char *text); // 0x3E0188
+// The C library's, at 0x47DF10: lowers the string in place.
+extern "C" char *strlwr(char *text);
+// The C library's, at 0x47DE90: case-insensitive compare.
+extern "C" int stricmp(const char *a, const char *b);
 
 #endif

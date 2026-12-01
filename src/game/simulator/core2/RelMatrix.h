@@ -12,8 +12,10 @@ public:
     virtual void Slot2();
     virtual void Slot3();
     virtual void Slot4();
-    virtual void Slot5();
-    virtual void Slot6();
+    // Slots 5 and 6 from Neighborhood::RemoveNeighborRelationships: forget one neighbour, then
+    // the removed neighbour forgets everyone (Wii: Neighbor::RemoveAllRelationships). Names ours.
+    virtual void RemoveRelationship(s16 id); // slot 5
+    virtual void RemoveAll();                // slot 6
     virtual int GetRelationship(s16 id, int type); // slot 7: type 0 is ownership points
     virtual void SetRelationship(s16 id, int type, s16 value); // slot 8
     virtual void Slot9();

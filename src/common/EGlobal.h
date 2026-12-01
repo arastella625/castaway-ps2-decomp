@@ -2,6 +2,7 @@
 #define COMMON_EGLOBAL_H
 
 #include "common/types.h"
+#include "base/core/ewcs.h"
 
 class ERQuickdata;
 class FTilePt;
@@ -23,7 +24,11 @@ public:
 // Wii: EGlobal and its instance _globals. Only what the decompiled code uses is declared.
 class EGlobal {
 public:
-    u8 field_0x0[0x174];       // 0x000
+    u8 field_0x0[0x154];       // 0x000
+    int mPlayerCheats;         // 0x154  Wii ClearPlayerCheats
+    u8 field_0x158[0x14];      // 0x158
+    class AptViewer *mAptViewer; // 0x16c  the Flash player; UIObjectBase's filter helpers use it
+    u8 field_0x170[0x4];       // 0x170
     class cXPerson *mPlayerPerson; // 0x174  Wii: the Sim InventoryItems::GetTribeInventory asks
     class EHouse *mHouse;      // 0x178
     u8 field_0x17c[0x2c];      // 0x17c
@@ -53,9 +58,17 @@ public:
     s16 mTransitioningNeighbor; // 0x4c8
 
     int GetTransitioningNeighborID() const { return mTransitioningNeighbor; }
+    // Wii: ClearPlayerCheats, SetUIUpdateEnable and SetUIDrawEnable, inlined on PS2. The two
+    // flags are globals, words on PS2 (bytes on Wii).
+    void ClearPlayerCheats() { mPlayerCheats = 0; }
+    void SetUIUpdateEnable(int enable) const;
+    void SetUIDrawEnable(int enable) const;
     void SetSelectedPerson(class cXPerson *person);
     ELocString GetNewUIString(const char *name, const char *a);
+    ELocString HouseNameText(const char *name); // 0x34A4B8, Wii's name
+    ELocString GetPDAString(const char *name);  // 0x34A8F8, Wii's name
     class cXPerson *GetSelectedPerson() const; // 0x34ABB0, returns mPlayerPerson
+    void AdvanceSelectedPerson();              // 0x34ABC8  Wii's name, by ObjectModule's wrapper
     // Wii: GetCursorPosAsFtile, the player's cursor as a tile position.
     void GetCursorPosAsFtile(FTilePt &tile); // 0x32B438
     // Wii: AllocSpriteRenderer, called for each sprite slot an object gets.
@@ -64,8 +77,16 @@ public:
     int CheckForZeroExtentOverride(const class CTilePt &tile, const class cXObject *object) const; // 0x34B188
 };
 extern EGlobal _globals;
+extern int gbUpdateUI; // 0x492128
+extern int gbDrawUI;   // 0x492124
+inline void EGlobal::SetUIUpdateEnable(int enable) const { gbUpdateUI = enable; }
+inline void EGlobal::SetUIDrawEnable(int enable) const { gbDrawUI = enable; }
 
 // Wii: ewcsncpy__FPUsPCUsUl, strncpy for 16-bit characters.
 u16 *ewcsncpy(u16 *to, const u16 *from, unsigned long count);
+// Wii: GetHouseNameText, the string name of house number index (1-based, clamped).
+const char *GetHouseNameText(int index); // 0x347640
+
+// ewcscpy, ewcslen and ewcscat are in base/core/ewcs.h.
 
 #endif

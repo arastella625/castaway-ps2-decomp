@@ -2,6 +2,7 @@
 #define GAME_SIMULATOR_CORE2_PASSIVEINFLUENCEOBJECT_H
 
 #include "common/types.h"
+#include "game/simulator/core2/PassiveInfluenceTileVector.h"
 
 // Generated from the Wii symbol names and the PS2 code of each function. Only the functions
 // decompiled so far are declared, as plain member functions: the base class, the vtable order
@@ -12,9 +13,11 @@ class PassiveInfluenceObject {
 public:
     u8 pad_0x0[0x4];
     u32 field_0x4; // 0x04
+    PassiveInfluenceTileVector mTileVector; // 0x08  Wii: GetTileVector
 
     u32 GetObject();
     int GetType();
+    PassiveInfluenceTileVector *GetTileVector();
 };
 
 #endif

@@ -36,6 +36,20 @@ public:
     void SetToNull();                  // points data at m_null
     void MakeCopy(const char *text);   // allocates a copy; null or empty text gives m_null
     void Deallocate(char *characters); // frees the buffer unless it is m_null
+    void FreeBuffer(char *characters); // 0x3DE508: frees to the main heap
+    int GetLength() const;             // strlen
+    void Empty();                      // 0x3DE730: frees the buffer and points at m_null
+    EString &MakeUpper();
+    EString &MakeLower();
+
+    static char m_null[]; // 0x49FD48, the empty string every null EString points at
 };
+
+class EStream;
+class EFile;
+// Wii: the stream operators for strings (base/core).
+EStream &operator<<(EStream &stream, const EString &text); // 0x3DEAC0
+EStream &operator>>(EStream &stream, EString &text);       // 0x3DEB00
+EFile &operator>>(EFile &file, EString &text);             // 0x3D9C18
 
 #endif

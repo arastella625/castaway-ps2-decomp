@@ -1,28 +1,34 @@
 #ifndef GAME_UI_TARGETS_TSC5_UICATALOGITEMOBJECT_H
 #define GAME_UI_TARGETS_TSC5_UICATALOGITEMOBJECT_H
 
-#include "common/types.h"
+#pragma interface
 
-class InventoryItems;
+#include "common/types.h"
+#include "game/ui/targets/tsc5/UICatalogItemBase.h"
 
 namespace UISimulatorSupport {
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class UICatalogItemObject {
+// Wii: UICatalogItemObject, a catalog entry for a buyable object. PS2 vtable 0x4D3CE0.
+class UICatalogItemObject : public UICatalogItemBase {
 public:
-    u8 pad_0x0[0x8];
-    u32 field_0x8; // 0x08
+    ObjSelector *mSelector; // 0x08
 
-    u32 GetSelector();
-    bool IsEatFromInventory() const;
-    bool IsCultivatable() const;
-    bool IsClothing() const;
-    void AddToInventory(InventoryItems *a, int b) const;
-    bool IsRecentlyUnlocked() const;
-    void SetRecentlyUnlockedStatus(bool a);
+    virtual ~UICatalogItemObject();
+    virtual void GetName(u16 *name) const;
+    virtual void GetDesc(u16 *desc) const;
+    virtual int GetPrice() const;
+    virtual int GetUnlockLevel() const;
+    virtual int GetMotives(int *values, int *kinds) const;
+    virtual int Get3DShader(ObjectDefinition *a);
+    virtual ObjSelector *GetSelector();
+    virtual bool IsRecentlyUnlocked() const;
+    virtual bool IsEatFromInventory() const;
+    virtual bool IsPutInHand() const;
+    virtual bool IsCultivatable() const;
+    virtual bool IsClothing() const;
+    virtual bool CanAddToInventory(InventoryItems *inventory) const;
+    virtual void AddToInventory(InventoryItems *inventory) const;
+    virtual void AddToInventory(InventoryItems *inventory, int count) const;
+    virtual void SetRecentlyUnlockedStatus(bool a);
 };
 }
 
