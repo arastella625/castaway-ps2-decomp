@@ -113,6 +113,9 @@ public:
     int RemoveTokenItem(s16 id, s16 count);
     int RemoveClothingItem(s16 id);
     int AddOwnableItem(u32 guid);
+    // Wii: AddOwnableItem__14InventoryItemsFi. The out-of-line copy of the body above, which
+    // UICatalogItemObject::AddToInventory calls.
+    int AddOwnableItem(int guid); // 0x24E0D8
     static const struct ClothingItemsRow *GetClothingItemsRow(s16 id);
     void GimmeAllFood(s16 count);
     void GimmeAllResources(s16 count);

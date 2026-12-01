@@ -96,3 +96,11 @@
 0x004BD6C0 SmartDataFactory           game/simulator/objectdata/SmartDataFactory.h
 0x004BD1F8 TreeTableEntryQuickData    game/simulator/objectdata/TreeTableEntryQuickData.h
 0x004B7B00 ObjResFile                 game/simulator/core2/SeqResFile.h
+
+# The shop catalog entries. The subclass constructors (0x2EA180, 0x2EA390, 0x2EA668) store their
+# own; every subclass destructor stores the base's.
+0x004D4378 UISimulatorSupport::UICatalogItemBase game/ui/targets/tsc5/UICatalogItemBase.h
+0x004D3CE0 UISimulatorSupport::UICatalogItemObject game/ui/targets/tsc5/UICatalogItemObject.h
+0x004D3C28 UISimulatorSupport::UICatalogItemIngredient game/ui/targets/tsc5/UICatalogItemIngredient.h
+0x004D3B68 UISimulatorSupport::UICatalogItemInventoryToken game/ui/targets/tsc5/UICatalogItemInventoryToken.h
+0x004D3AA8 UISimulatorSupport::UICatalogItemClothing game/ui/targets/tsc5/UICatalogItemClothing.h

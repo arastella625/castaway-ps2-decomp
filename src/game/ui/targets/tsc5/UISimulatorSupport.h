@@ -1,0 +1,63 @@
+#ifndef GAME_UI_TARGETS_TSC5_UISIMULATORSUPPORT_H
+#define GAME_UI_TARGETS_TSC5_UISIMULATORSUPPORT_H
+
+#include "common/EGlobal.h"
+#include "common/types.h"
+#include "game/simulator/core/ObjSelector.h"
+
+class ObjectDefinition;
+
+// Wii: the free functions of namespace UISimulatorSupport that the catalog entries use. The Wii
+// keeps the small ones as functions; PS2 inlines them, so their bodies are here.
+namespace UISimulatorSupport {
+
+inline s16 *get_definition(ObjSelector *selector)
+{
+    return selector ? selector->GetDefinition() : 0;
+}
+
+// The selector's catalog name copied into name, or an empty string; 1 when there was one.
+inline int get_name(ObjSelector *selector, u16 *name)
+{
+    if (name == 0 || selector == 0)
+        return 0;
+    ObjSelector *master = selector->GetMasterSelector();
+    if (master == 0)
+        return 0;
+    ELocString string = master->GetSelectorCatalogName();
+    const u16 *characters = string;
+    if (characters)
+        ewcscpy(name, characters);
+    else
+        *name = 0;
+    return characters != 0;
+}
+
+inline int get_desc(ObjSelector *selector, u16 *desc)
+{
+    if (desc == 0 || selector == 0)
+        return 0;
+    ObjSelector *master = selector->GetMasterSelector();
+    if (master == 0)
+        return 0;
+    ELocString string = master->GetSelectorCatalogDescription();
+    const u16 *characters = string;
+    if (characters)
+        ewcscpy(desc, characters);
+    else
+        *desc = 0;
+    return 1;
+}
+
+// Fills values and kinds from the selector's catalog ratings, at most count of them.
+int get_motives(ObjSelector *selector, u32 count, int *values, int *kinds); // 0x2DB830
+int GetObjSelector3dDisplayInfo(ObjSelector *selector, ObjectDefinition *definition); // 0x2DBA90
+
+}
+
+// "<COLOR_FFFF0000>-missing-name-" and "-missing-description-" as 16-bit characters: what a
+// catalog entry shows when its token has no string. The names are ours.
+extern const u16 gCatalogMissingName[];        // 0x4D2DD0
+extern const u16 gCatalogMissingDescription[]; // 0x4D2E10
+
+#endif
