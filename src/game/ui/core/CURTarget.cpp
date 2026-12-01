@@ -135,6 +135,32 @@ void CURTarget::SetVisible(bool visible)
     _globals.mAptViewer->NewCallFunction2("cursorVisible", 0, 0, 1, args);
 }
 
+// Flash's cursor frame: "0"/"1" in state 0 by the highlight, fixed frames for states 1, 11
+// and 12, otherwise two frames per state, the second highlighted. Wii also sends the alpha.
+void CURTarget::UpdateFlashCursor()
+{
+    char text[16];
+    switch (mCursorState) {
+    case 0:
+        Sprintf(text, "%s", mHighlight ? "1" : "0");
+        break;
+    case 1:
+        Sprintf(text, "%s", "2");
+        break;
+    case 11:
+        Sprintf(text, "%s", "21");
+        break;
+    case 12:
+        Sprintf(text, "%s", "22");
+        break;
+    default:
+        Sprintf(text, "%d", mHighlight ? mCursorState * 2 : mCursorState * 2 - 1);
+        break;
+    }
+    const char *const args[] = { text };
+    _globals.mAptViewer->NewCallFunction2("cursorHilite", 0, 0, 1, args);
+}
+
 u32 CURTarget::GetCursorHighlight()
 {
     return mHighlight;
