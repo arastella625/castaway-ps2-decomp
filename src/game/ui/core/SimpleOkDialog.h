@@ -1,19 +1,20 @@
 #ifndef GAME_UI_CORE_SIMPLEOKDIALOG_H
 #define GAME_UI_CORE_SIMPLEOKDIALOG_H
 
+#pragma interface
+
 #include "common/types.h"
+#include "game/simulator/core/UIDialog.h"
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class SimpleOkDialog {
+// Wii: SimpleOkDialog, a UIDialog with one button. PS2 vtable 0x4C5408: its destructor
+// (0x279DF0) stores it at +0x90 and the slots are UIDialog's four.
+class SimpleOkDialog : public UIDialog {
 public:
-    u8 pad_0x0[0x94];
-    u32 field_0x94; // 0x94
+    // Cleared when a button is chosen. Wii keeps a byte at 0xa0, PS2 a word. Name ours.
+    int mOpen; // 0x94
 
-    void SelectionCallback(int a);
+    virtual ~SimpleOkDialog();                    // 0x279DF0
+    virtual void SelectionCallback(int selection); // 0x27A018
 };
 
 #endif

@@ -96,3 +96,8 @@
 0x004BD6C0 SmartDataFactory           game/simulator/objectdata/SmartDataFactory.h
 0x004BD1F8 TreeTableEntryQuickData    game/simulator/objectdata/TreeTableEntryQuickData.h
 0x004B7B00 ObjResFile                 game/simulator/core2/SeqResFile.h
+
+# ui core (round 3): each destructor stores its class's address at +0x90.
+0x004C5408 SimpleOkDialog             game/ui/core/SimpleOkDialog.h
+0x004C5438 HelpDialog                 game/ui/core/HelpDialog.h
+0x004C5318 CURTarget                  game/ui/core/CURTarget.h
