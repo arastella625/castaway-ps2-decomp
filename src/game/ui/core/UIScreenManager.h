@@ -19,12 +19,39 @@ struct UIScreenRecord {
     int mParam;     // 0x0c  AddScreen's second argument
 };
 
+// Wii: one entry of UIScreenManager::UIScreenDataTable, what is known about a screen: 20
+// bytes, ending with the ID 0x54. A screen has either a widget layout, whose "<scid>" value is
+// its Flash name, or the Flash name itself. Names ours.
+struct UIScreenData {
+    UIScreenID mID;        // 0x00
+    int field_0x4;         // 0x04
+    int field_0x8;         // 0x08
+    const char **mLayout;  // 0x0c  a widget screen layout (see WidgetScreenFormat)
+    const char *mFlashName; // 0x10
+};
+
 // Wii: UIScreenManager, the UI target that loads and unloads Flash screens. The fields from
 // +0x88 are PS2's; the vtable is not checked yet.
 class UIScreenManager : public UIObjectBase {
 public:
     UIScreenRecord mRecords[24]; // 0x88
     UIScreenID mQueue[8];        // 0x208  screens waiting to load; PopQueue removes one
+
+    static UIScreenData UIScreenDataTable[]; // 0x492958
+
+    // Wii keeps FindDataByID as a function; PS2 inlines it. Indexing the table, not walking a
+    // pointer, keeps the game's branch-likely assignment (GetScreenFlashName).
+    const UIScreenData *FindDataByID(UIScreenID id) const
+    {
+        const UIScreenData *found = 0;
+        int i = 0;
+        do {
+            if (UIScreenDataTable[i].mID == id)
+                found = &UIScreenDataTable[i];
+            i++;
+        } while (!found && UIScreenDataTable[i].mID != UISCREEN_END);
+        return found;
+    }
 
     bool IsScreenManaged(UIScreenID id);                   // 0x27EDB8
     bool AddScreen(UIScreenID id, int param);              // 0x27EED8
@@ -46,6 +73,7 @@ public:
             index = -1;
         return index;
     }
+    bool GetScreenFlashName(char *name, UIScreenID id);    // 0x27EF90, "BOGUS" when unnamed
     bool IsUIScreenUnloaded(UIScreenID id);                // 0x27F0C0
     bool IsUIScreenMarkedForUnloading(UIScreenID id);      // 0x27F110
     void PopQueue(int index);                              // 0x27F238

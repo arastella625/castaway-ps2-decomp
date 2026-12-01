@@ -27,6 +27,38 @@ int UIScreenManager::FindRecordIndexByID(UIScreenID id) const
     return FindRecordIndexByIDInline(id);
 }
 
+// A string array, not a literal: strcpy from a literal is expanded inline, and the game calls it.
+static const char sBogus[] = "BOGUS";
+
+bool UIScreenManager::GetScreenFlashName(char *name, UIScreenID id)
+{
+    bool result = false;
+    const UIScreenData *data = FindDataByID(id);
+    if (data) {
+        if (data->mLayout == 0) {
+            if (data->mFlashName) {
+                strcpy(name, data->mFlashName);
+                result = true;
+            } else {
+                strcpy(name, sBogus);
+            }
+        } else {
+            const char **layout = data->mLayout;
+            bool end = false;
+            do {
+                if (strcmp(*layout, "<scid>") == 0) {
+                    strcpy(name, *++layout);
+                    result = true;
+                } else if (strcmp(*layout, "</scr>") == 0) {
+                    end = true;
+                }
+                layout++;
+            } while (!result && !end);
+        }
+    }
+    return result;
+}
+
 bool UIScreenManager::IsUIScreenUnloaded(UIScreenID id)
 {
     bool result = false;
