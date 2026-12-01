@@ -137,3 +137,23 @@ void NghResFile::GetID(Memory::HandleNode *node, s16 *id)
 {
     *id = mCurrent->mID;
 }
+
+// Wii: GetByName. A neighbourhood file has no names.
+void *NghResFile::GetByName(int type, const StringBuffer &name, void (*callback)(void *, int))
+{
+    return 0;
+}
+
+// Wii: GetByIndex. The index counts from 1; the node found becomes the current one.
+void *NghResFile::GetByIndex(int type, s16 index, void (*callback)(void *, int))
+{
+    NghResNode *node = *FindListByResType(type);
+    for (s16 i = 1; node; i++) {
+        if (i == index) {
+            mCurrent = node;
+            return node->mData;
+        }
+        node = node->mNext;
+    }
+    return 0;
+}

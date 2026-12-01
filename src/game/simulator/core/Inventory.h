@@ -23,11 +23,20 @@ inline void GetTableOf(ERQuickdata *data, const char *name, const ERQTable **res
         *result = 0;
 }
 
+// What an Ingredient row's word at 0x08 points to: only the two shader symbols are known. The
+// struct's name and its fields' are ours, from GetLargeShaderSymbol and GetSmallShaderSymbol.
+struct IngredientShaders {
+    u32 pad_0x0[3];    // 0x00
+    u32 mSmallShader;  // 0x0c
+    u32 mLargeShader;  // 0x10
+};
+
 // One row of the "Ingredient" quickdata table, 0x44 bytes. The fields are scope 0x2a's columns.
 struct IngredientToken {
     s16 mID;        // 0x00
     s16 field_0x2;  // 0x02
-    u32 pad_0x4[2]; // 0x04
+    u32 pad_0x4;    // 0x04
+    const IngredientShaders *mShaders; // 0x08
     s16 field_0xc;  // 0x0c
     s16 pad_0xe;    // 0x0e
     s16 field_0x10; // 0x10
@@ -42,6 +51,10 @@ struct IngredientToken {
     s16 field_0x38; // 0x38
     s16 pad_0x3a;   // 0x3a
     u32 pad_0x3c[2]; // 0x3c
+
+    // Each falls back on the other size, then on the symbol 0x7515FCF3.
+    u32 GetLargeShaderSymbol() const; // 0x24F968
+    u32 GetSmallShaderSymbol() const; // 0x24F9A0
 };
 STATIC_ASSERT(IngredientToken_size, sizeof(IngredientToken) == 0x44);
 

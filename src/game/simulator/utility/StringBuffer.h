@@ -15,6 +15,8 @@ public:
     u32 c_str() const;
     u32 buffer();
     void copy(const StringBuffer &other); // 0x262D98
+    int length() const;                   // 0x262BB0
+    void append(const char *text, int count); // 0x262BE0, -1 for the whole string
 };
 
 #endif

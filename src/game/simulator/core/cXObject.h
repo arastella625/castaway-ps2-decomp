@@ -692,6 +692,9 @@ public:
     ObjectSlot *GetObjectSlotOutOfLine(int index);
     inline cXObject *GetObjectFromID(s16 id);
     s16 *GetDef() { return mDef; }
+    // Wii: overrideDialogReturnCode, the code a tree waiting on a dialog returns. The Wii's
+    // setter is inlined on PS2 (EdithDialogPrimitive::SelectionCallback).
+    static s16 overrideDialogReturnCode; // 0x4928A8
     ObjSelector *GetSelector() { return mSelector; }
     // Wii: GetBehavior, the selector's tree set.
     inline Behavior *GetBehavior(); // defined in cXObject.cpp

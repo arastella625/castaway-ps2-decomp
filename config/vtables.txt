@@ -77,3 +77,15 @@
 0x004B1250 InteractorModule::SimInteractor game/interactor/SimInteractor.h
 0x004B1338 InteractorModule::FloorPainter game/interactor/FloorPainter.h
 0x004B0D30 InteractorModule::WallManipulator game/interactor/WallManipulator.h
+
+# GoalUnlock's destructor (0x24A7F8) stores this address.
+0x004BC0B0 GoalUnlock                 game/simulator/core/GoalUnlock.h
+
+# ChainResFile's destructor (0x247358) stores this address at +0xC.
+0x004BBF60 ChainResFile               game/simulator/core/ChainResFile.h
+
+# cXMTObject's destructor (0x250120) stores this address at +0x50.
+0x004BBD40 cXMTObject                 game/simulator/core/cXMTObject.h
+
+# EdithDialogPrimitive's destructor (0x248F50) stores this address at +0x90.
+0x004BBD10 EdithDialogPrimitive       game/simulator/core/EdithDialogPrimitive.h

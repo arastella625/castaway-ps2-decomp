@@ -31,6 +31,8 @@ public:
     void GetFileName(StringBuffer &name);
     s16 Count(int type);
     void *GetByID(int type, s16 id, void (*callback)(void *, int));
+    void *GetByName(int type, const StringBuffer &name, void (*callback)(void *, int)); // 0x252890
+    void *GetByIndex(int type, s16 index, void (*callback)(void *, int)); // 0x252898
     void GetID(Memory::HandleNode *node, s16 *id);
     int Delete(const StringBuffer &a);
     int Open(const StringBuffer &a);
