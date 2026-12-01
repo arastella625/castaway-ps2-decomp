@@ -263,6 +263,7 @@ public:
     long executeInterruptOnIdlePrimitve(StackElem *elem, s16 *counter, bool allow);
     long GotoRoutingSlot(cXObject *object, const RoutingSlot *slot, int &state);
     int IsModelLoaded();
+    bool IsPet(); // 0x1DD450, Wii's name
     int IsIdle();
     void SetCurrentActionText(const BString2 &text);
     int AddAction(Interaction *action);

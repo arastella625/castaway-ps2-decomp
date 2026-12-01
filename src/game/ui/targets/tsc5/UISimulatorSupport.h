@@ -64,6 +64,13 @@ inline int get_desc(ObjSelector *selector, u16 *desc)
     return 1;
 }
 
+bool IsSkillCatalogRating(int rating);              // 0x2E8B20
+bool IsPlazaShopObject(u16 type, u16 category);    // 0x2E8B60
+bool IsPlazaShopCategory(u16 category);            // 0x2E8B98
+bool SelectedSimIsPet();                           // 0x2E8BA8
+int GetSimoleonsPerPetPoint();                     // 0x2E8C08, 5
+float GetPlazaSellBackRate();                      // 0x2E8C10, a half
+
 // Fills values and kinds from the selector's catalog ratings, at most count of them.
 int get_motives(ObjSelector *selector, u32 count, int *values, int *kinds); // 0x2DB830
 int GetObjSelector3dDisplayInfo(ObjSelector *selector, ObjectDefinition *definition); // 0x2DBA90

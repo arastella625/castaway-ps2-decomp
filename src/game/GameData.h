@@ -57,6 +57,13 @@ public:
     int AddHUDControl(s16 type, s16 instance, s16 &control) const; // 0x2E1D30
     int RemoveHUDControl(s16 instance, s16 control) const;         // 0x2E1D58
     int ApplyMotiveCurveArray(u32 namespaceID, s16 curves);        // 0x2C6B48
+    // The UI object virtuals pass straight to the player's (game/ui/targets/tsc5/HUDTarget.cpp).
+    void SetVariable(const char *name, const char *value);       // 0x2E1368
+    int GetVariable(const char *name);                           // 0x2E1388
+    int GetLocalizable(const char *name);                        // 0x2E13A8
+    void SetPlayerVariable(const char *name, const char *value); // 0x2C6288, Wii's name
+    int GetPlayerVariable(const char *name);                     // 0x2C6440, Wii's name
+    int GetPlayerLocalizable(const char *name);                  // 0x2C65E0, Wii's name
 };
 
 // Wii: EALTarget, the EA logo movie. A UI object: the EA movie state deletes it virtually.
