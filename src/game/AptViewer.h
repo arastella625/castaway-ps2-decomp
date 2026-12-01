@@ -20,4 +20,7 @@ public:
     void RemoveCmdFromAptButtonFilter(u32 id, ECTRL_CMD cmd); // 0x344E38
 };
 
+// Wii: SimsAptMalloc__FUl (game/unity), memory for strings a UI target hands to Flash.
+void *SimsAptMalloc(unsigned long size); // 0x344028
+
 #endif

@@ -101,3 +101,8 @@
 0x004C5408 SimpleOkDialog             game/ui/core/SimpleOkDialog.h
 0x004C5438 HelpDialog                 game/ui/core/HelpDialog.h
 0x004C5318 CURTarget                  game/ui/core/CURTarget.h
+# cas events (round 3): ResetCharacter's destructor stores its own; the other two are the
+# copies beside it holding their destructors and Log.
+0x004C7EE8 CasEventResetCharacter     game/ui/targets/cas/CasEventResetCharacter.h
+0x004C7EC8 CasEventStoreCharacter     game/ui/targets/cas/CasEventStoreCharacter.h
+0x004C7F08 CasEventSetMorphRegion     game/ui/targets/cas/CasEventSetMorphRegion.h

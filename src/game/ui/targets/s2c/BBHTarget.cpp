@@ -1,6 +1,91 @@
 #include "game/ui/targets/s2c/BBHTarget.h"
+#include "common/StringFunctions.h"
+#include "game/AptViewer.h"
+
+// Wii also reflows its widescreen widgets on "BBH_loaded" and "BBH_show_callback" and rumbles
+// on one more name; PS2 keeps only the flags, the hide and the icon animation.
+void BBHTarget::SetVariable(const char *name, const char *value)
+{
+    if (strcmp(name, "BBH_loaded") == 0) {
+        mLoaded = true;
+    } else if (strcmp("BBH_show_callback", name) == 0) {
+        field_0x90 = false;
+        mHUDActive = true;
+    } else if (strcmp("BBH_hide_callback", name) == 0) {
+        field_0x90 = false;
+        mReflow.ResetVisibility("BBH", false);
+        mHUDActive = false;
+    } else if (strncmp("BBH_icon_closed_", name, 0x10) == 0) {
+        ReflowIconAnimation(AtoI(name + 0x10), mMode, "open");
+    }
+}
+
+// A string array, not a literal: strcpy from a literal is expanded inline, and the game calls it.
+static const char sLoaded[] = "loaded";
+
+int BBHTarget::GetVariable(const char *name)
+{
+    char *result = (char *)SimsAptMalloc(0x20);
+    result[0] = 0;
+    if (strcmp("BBH_exists", name) == 0)
+        strcpy(result, sLoaded);
+    strlen(result);
+    return (int)result;
+}
+
+void BBHTarget::SetCurrentPrice(int a, int b, int c)
+{
+    if (!mLoaded)
+        return;
+    if (mPrice[0] == a && mPrice[1] == b && mPrice[2] == c)
+        return;
+    mPrice[0] = a;
+    mPrice[1] = b;
+    mPrice[2] = c;
+}
 
 u32 BBHTarget::IsBuildBuyHUDActive() const
 {
-    return field_0x8c;
+    return mHUDActive;
 }
+
+void BBHTarget::ShowBuildBuyHUD()
+{
+    AptViewer_CallFunction("hideBlackPoly", 0, 0, 0, 0);
+    mBlackPolyHidden = true;
+}
+
+void BBHTarget::HideBuildBuyHUD()
+{
+    AptViewer_CallFunction("showBlackPoly", 0, 0, 0, 0);
+    mBlackPolyHidden = false;
+}
+
+void BBHTarget::SetSellingPig(bool sellingPig)
+{
+    if (sellingPig != mSellingPig)
+        mSellingPig = sellingPig;
+}
+
+void BBHTarget::SetBBHMode(u32 mode)
+{
+    if (mode < 10)
+        mNextMode = mode;
+}
+
+#ifdef NON_MATCHING
+// 9 of 10 words: the game loads the mode into a0 (this is dead), keeps 6 in v1 and sets the
+// true result in the second branch's delay slot so both paths share one jr; every spelling
+// here loads into v1 and returns from two places. Tried: this switch, || with an early
+// return, || into a local, a switch into a local with a default, if/else into a local, and
+// `mMode != 3 && mMode != 6` (7 of 8).
+bool BBHTarget::ShowCloneToolCallout()
+{
+    switch (mMode) {
+    case 3:
+    case 6:
+        return false;
+    }
+    return true;
+}
+#endif
