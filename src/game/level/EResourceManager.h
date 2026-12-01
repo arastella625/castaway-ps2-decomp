@@ -6,6 +6,7 @@
 #include "common/types.h"
 #include "engine/manager/FreeResourceManager.h"
 #include "common/EString.h"
+#include "base/core/EThreadMutex.h"
 
 class EAHeap;
 class EResource;
@@ -23,7 +24,11 @@ EAHeap *ResourceHeap(); // 0x3BF780
 // Wii: EResourceMap, the manager's id-to-resource table. Only RemoveAll is declared.
 class EResourceMap {
 public:
-    u8 pad_0x0[0x14];
+    void *mData;    // 0x00  heap block; RemoveAll frees it
+    int field_0x4;  // 0x04
+    int field_0x8;  // 0x08
+    int field_0xc;  // 0x0C
+    int field_0x10; // 0x10
 
     void RemoveAll(); // 0x413438
 };
@@ -35,10 +40,12 @@ public:
     // Wii: DelRef's mode argument; EResource::DelRef passes 1.
     typedef int DelRefMode;
 
-    u8 pad_0x0[0x40];
+    EThreadMutex mMutex;       // 0x00  Wii 4 (after Wii's vptr)
     EString mName;             // 0x40  Wii 0x4C; Shutdown empties it
     int field_0x44;            // 0x44  Wii 0x50 (a byte there); Shutdown clears it
-    u8 pad_0x48[0xC];
+    int field_0x48;            // 0x48
+    EFile *mArchive;           // 0x4C  Wii 0x58; CloseArchiveFile destroys it
+    int field_0x50;            // 0x50
     FreeResourceManager mFree; // 0x54  Wii 0x60
     u8 pad_0xcf4[0x10];
     EResourceMap mMap;         // 0xD04  Wii 0xD14

@@ -36,6 +36,7 @@ public:
     void SetToNull();                  // points data at m_null
     void MakeCopy(const char *text);   // allocates a copy; null or empty text gives m_null
     void Deallocate(char *characters); // frees the buffer unless it is m_null
+    void FreeBuffer(char *characters); // 0x3DE508: frees to the main heap
     int GetLength() const;             // strlen
     void Empty();                      // 0x3DE730: frees the buffer and points at m_null
     EString &MakeUpper();

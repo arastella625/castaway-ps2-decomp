@@ -1,6 +1,7 @@
 #include "game/level/EResourceManager.h"
 #include "game/simulator/core2/TreeStack.h"
 #include "engine/resource/EResourceLoader.h"
+#include "base/core/EFileSystem.h"
 
 // The class is declared in game/level/EResourceManager.h, where the generated trivial slots
 // were first written; these are engine/manager code, as on Wii.
@@ -70,4 +71,27 @@ EResource *EResourceManager::AddRefAsync(const char *name)
 EResource *EResourceManager::AddRefAsync(u32 id)
 {
     return addRef(id, 0, 0, false);
+}
+// Wii: the file is taken under the lock and destroyed outside it.
+void EResourceManager::CloseArchiveFile()
+{
+    mMutex.Acquire(0xFFFFFFFF);
+    EFile *file = mArchive;
+    mArchive = 0;
+    mMutex.Release();
+    if (file) {
+        _eorFileSys.Destroy(file);
+    }
+}
+
+void EResourceMap::RemoveAll()
+{
+    if (mData) {
+        MainHeap()->Free(mData);
+    }
+    mData = 0;
+    field_0x4 = 0;
+    field_0x8 = 0;
+    field_0xc = 0;
+    field_0x10 = 0;
 }
