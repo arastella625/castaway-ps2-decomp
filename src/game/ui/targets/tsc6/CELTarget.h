@@ -10,7 +10,11 @@
 // vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
 class CELTarget {
 public:
+    u8 pad_0x0[0x88];
+    int mExists; // 0x88  Wii +0xA4, a byte: set once the movie asks CEL_exists. The name is ours.
+
     void SetVariable(const char *a, const char *b);
+    char *GetVariable(const char *name);
 };
 
 #endif

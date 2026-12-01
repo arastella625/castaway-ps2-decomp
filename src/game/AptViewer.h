@@ -4,18 +4,23 @@
 #include "common/types.h"
 #include "game/simulator/core/Lot.h"
 
-// Wii: AptViewer, the Flash player (game/unity on Wii); _globals.mAptViewer is the one
-// instance. Only what the UI code calls is declared, and the return types are guesses: the
-// UIObjectBase wrappers neither use nor change the result.
+class EController;
+
+// Wii: AptViewer, the Flash (Apt) player (game/unity on Wii) the UI targets drive;
+// _globals.mAptViewer is the one instance. Only what the UI code calls is declared, with Wii's
+// names. game/simulator/core2/cSimulator.cpp has its own view of the class from before this
+// header.
 class AptViewer {
 public:
+    EController *GetPlayersController() const; // 0x344EC8
     // The argument list must be `const char *const *`: CURTarget::UpdateFlashWithPosition builds
     // it as a `const char *const []`, which g++ copies twice on the stack.
     void NewCallFunction2(const char *a, char *b, const char *c, int d,
                           const char *const *e) const; // 0x344AE0
-    // Calls a Flash function with count arguments after the fourth; UIReflow passes the method
-    // name and the command. The return type is a guess.
-    void NewCallFunction(const char *a, char *b, const char *c, int count, ...); // 0x306610
+    // Calls the ActionScript function name with count string arguments after count; UIReflow
+    // passes the method name and the command. void: the callers reuse v0 straight after it
+    // (MODTarget::ShowMood, TIRTarget::TransitionIn).
+    void NewCallFunction(const char *name, char *result, const char *target, int count, ...); // 0x306610
     // A button filter limits which controller commands reach Flash. Push returns its id or 0.
     u32 PushAptButtonFilter(const char *name);                // 0x344D18
     void PopAptButtonFilter(u32 id);                          // 0x3078A8
@@ -28,8 +33,11 @@ extern AptViewer *_gpAptViewer; // 0x52570C
 
 // Wii: SimsAptMalloc__FUl (game/unity), memory for strings a UI target hands to Flash. The size is a
 // size_t: unsigned long on Wii, but a 32-bit unsigned int here, where long is 64 bits (a size
-// computed with sizeof is not zero-extended in FCMTarget::GetLocalizable).
+// computed with sizeof is not zero-extended in FCMTarget::GetLocalizable, and
+// MMUTarget::GetLotListItemName passes (length + 1) << 1 with no widening).
 void *SimsAptMalloc(unsigned int size); // 0x344028
 void SimsAptFreeFunc(void *memory);      // 0x344060
+// Wii: UTF8ToUCS2, length bytes of text into 16-bit characters at out.
+void UTF8ToUCS2(char *text, int length, u16 *out); // 0x3444A8
 
 #endif

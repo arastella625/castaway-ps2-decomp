@@ -3,8 +3,8 @@
 
 #pragma interface
 
-#include "common/types.h"
 #include "common/StringFunctions.h"
+#include "common/types.h"
 
 class ERC;
 

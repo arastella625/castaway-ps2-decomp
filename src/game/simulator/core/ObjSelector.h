@@ -88,6 +88,7 @@ public:
     int GetGUID() const;
     const class BString2 &GetUserLastName() const;    // 0x1DA068
     void SetUserLastName(const class BString2 &name); // 0x1DA0C8
+    void GetUserFullName(class BString2 &name);       // 0x1DA130, Wii's name
     bool compare(int guid) const { return guid == GetGUID(); }
     // Wii keeps this as a function; cXObject::PostLoad inlines it.
     int GetNeedsReset() const { return (mFlags >> 1) & 1; }
@@ -95,6 +96,10 @@ public:
     class TreeTab *GetTreeTab();
     int CountTypeAttributes();
     s16 *GetTypeAttributes();
+    // Wii's names: the master selector's catalog strings, through a virtual of what 0x19EDB0
+    // returns for it. The catalog entries read them with ELocString's operator.
+    class ELocString GetSelectorCatalogName();        // 0x1D9EA0
+    class ELocString GetSelectorCatalogDescription(); // 0x1D9EF8
 };
 
 #endif

@@ -55,6 +55,9 @@ struct IngredientToken {
     // Each falls back on the other size, then on the symbol 0x7515FCF3.
     u32 GetLargeShaderSymbol() const; // 0x24F968
     u32 GetSmallShaderSymbol() const; // 0x24F9A0
+    // Wii's names. The row's strings; 0 when it has none.
+    int GetName(class ELocString &name) const;        // 0x24F928
+    int GetDescription(class ELocString &desc) const; // 0x24F948
 };
 STATIC_ASSERT(IngredientToken_size, sizeof(IngredientToken) == 0x44);
 
@@ -112,6 +115,11 @@ struct InventoryTokens {
     s16 field_0x22; // 0x22
 
     int GetHarvestTool() const;
+    // Wii's names. The row's strings, 0 when it has none, and its shader symbols.
+    int GetName(class ELocString &name) const;        // 0x24F5A8
+    int GetDescription(class ELocString &desc) const; // 0x24F618
+    u32 GetLargeShaderSymbol(bool a) const;           // 0x1FC0C0
+    u32 GetSmallShaderSymbol(bool a) const;           // 0x1FC1A0
     // TokenItem's tests go through this: written as (mFlags & mask) != 0 in each, the compiler
     // turns a single-bit test into a shift, and the game has andi then sltu.
     bool HasFlag(u32 mask) const { return (mFlags & mask) != 0; }

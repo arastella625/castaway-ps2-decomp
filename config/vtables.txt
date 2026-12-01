@@ -111,3 +111,21 @@
 0x004CE0F0 R2LTarget                  game/ui/targets/s2c/R2LTarget.h
 0x004CE130 PRGTarget                  game/ui/targets/s2c/PRGTarget.h
 0x004C5468 UIScreenManager            game/ui/core/UIScreenManager.h
+
+# The shop catalog entries. The subclass constructors (0x2EA180, 0x2EA390, 0x2EA668) store their
+# own; every subclass destructor stores the base's.
+0x004D4378 UISimulatorSupport::UICatalogItemBase game/ui/targets/tsc5/UICatalogItemBase.h
+0x004D3CE0 UISimulatorSupport::UICatalogItemObject game/ui/targets/tsc5/UICatalogItemObject.h
+0x004D3C28 UISimulatorSupport::UICatalogItemIngredient game/ui/targets/tsc5/UICatalogItemIngredient.h
+0x004D3B68 UISimulatorSupport::UICatalogItemInventoryToken game/ui/targets/tsc5/UICatalogItemInventoryToken.h
+0x004D3AA8 UISimulatorSupport::UICatalogItemClothing game/ui/targets/tsc5/UICatalogItemClothing.h
+
+# The shop screen and the plaza shops; each shop's destructor stores its own vtable and
+# MSOTarget's HelpDialogCallback one (0x4D3840).
+0x004D3858 MSOTarget game/ui/targets/tsc5/MSOTarget.h
+0x004D37F0 PlazaStoreBakery game/ui/targets/tsc5/PlazaStore.h
+0x004D37A0 PlazaStoreToystore game/ui/targets/tsc5/PlazaStore.h
+0x004D3750 PlazaStoreEmporium game/ui/targets/tsc5/PlazaStore.h
+0x004D3700 PlazaStoreSmoothie game/ui/targets/tsc5/PlazaStore.h
+0x004D36B0 PlazaStoreIceCream game/ui/targets/tsc5/PlazaStore.h
+0x004D3660 PlazaStoreCoffee game/ui/targets/tsc5/PlazaStore.h

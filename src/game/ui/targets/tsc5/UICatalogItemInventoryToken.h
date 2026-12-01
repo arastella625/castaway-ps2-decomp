@@ -1,28 +1,40 @@
 #ifndef GAME_UI_TARGETS_TSC5_UICATALOGITEMINVENTORYTOKEN_H
 #define GAME_UI_TARGETS_TSC5_UICATALOGITEMINVENTORYTOKEN_H
 
-#include "common/types.h"
+#pragma interface
 
-class InventoryItems;
+#include "common/types.h"
+#include "game/ui/targets/tsc5/UICatalogItemBase.h"
+
+struct InventoryTokens;
 
 namespace UISimulatorSupport {
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class UICatalogItemInventoryToken {
+// Wii: UICatalogItemInventoryToken, a catalog entry for an inventory token. PS2 vtable
+// 0x4D3B68; slot 21 is its own.
+class UICatalogItemInventoryToken : public UICatalogItemBase {
 public:
-    u8 pad_0x0[0x8];
-    u32 field_0x8; // 0x08
+    const InventoryTokens *mToken; // 0x08
 
-    u32 GetInventoryToken();
-    bool IsClothing() const;
-    int GetPrice() const;
-    int GetUnlockLevel() const;
-    bool CanAddToInventory(InventoryItems *a) const;
-    bool IsRecentlyUnlocked() const;
-    void SetRecentlyUnlockedStatus(bool a);
+    UICatalogItemInventoryToken();
+    void Initialize(const InventoryTokens *token);
+
+    virtual ~UICatalogItemInventoryToken();
+    virtual void GetName(u16 *name) const;
+    virtual void GetDesc(u16 *desc) const;
+    virtual int GetPrice() const;
+    virtual int GetUnlockLevel() const;
+    virtual int GetMotives(int *values, int *kinds) const;
+    virtual int GetBigShader(u32 *shader);
+    virtual bool IsRecentlyUnlocked() const;
+    virtual bool IsEatFromInventory() const;
+    virtual bool IsPutInHand() const;
+    virtual bool IsCultivatable() const;
+    virtual bool IsClothing() const;
+    virtual bool CanAddToInventory(InventoryItems *inventory) const;
+    virtual void AddToInventory(InventoryItems *inventory) const;
+    virtual void AddToInventory(InventoryItems *inventory, int count) const;
+    virtual void SetRecentlyUnlockedStatus(bool a);
+    virtual const InventoryTokens *GetInventoryToken();
 };
 }
 

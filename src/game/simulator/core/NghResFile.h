@@ -56,6 +56,11 @@ public:
     void Write(Memory::HandleNode *a);
     void Remove(Memory::HandleNode *a);
     void SetInfo(Memory::HandleNode *a, s16 b, const StringBuffer &c, char d);
+
+    // Wii: GetNumHouses, static; PS2 inlines it as a read of this word. Unsigned: the lot
+    // list's index test is sltu (MMUTarget::GetLotListItemName). The variable's name is ours.
+    static u32 sNumHouses; // 0x4927BC
+    static u32 GetNumHouses() { return sNumHouses; }
 };
 
 #endif

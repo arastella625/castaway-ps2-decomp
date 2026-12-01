@@ -81,6 +81,7 @@ public:
     // inlined.
     const ClothingItemsRow *GetClothingItemLookup() const; // 0x1FB6B8
     u32 GetCatalogToken() const;
+    u32 GetSmallIconID(); // 0x24EC08, Wii's name
 };
 
 // One row of the "ClothingItems" quickdata table, 0x10 bytes. The struct's name is ours.

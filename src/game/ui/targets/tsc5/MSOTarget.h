@@ -1,16 +1,40 @@
 #ifndef GAME_UI_TARGETS_TSC5_MSOTARGET_H
 #define GAME_UI_TARGETS_TSC5_MSOTARGET_H
 
-#include "common/types.h"
+#pragma interface
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class MSOTarget {
+#include "common/EGlobal.h"
+#include "common/types.h"
+#include "game/statemachine/UIObjectBase.h"
+#include "game/ui/core/HelpDialogCallback.h"
+#include "game/ui/targets/tsc5/UISimulatorSupport.h"
+
+// Wii: MSOItemManager, the list of catalog entries a shop shows. Only what the shops call.
+class MSOItemManager {
 public:
-    void Update();
+    void Initialize(UISimulatorSupport::SelectorFilterFunctor *filter); // 0x2C9EA8
+};
+
+// Wii: MSOTarget, the shop screen; the plaza stores derive from it. UIObjectBase's vptr is at
+// 0x84 and HelpDialogCallback's at 0x88: the shops' destructors store both. PS2 vtable 0x4D3858,
+// constructor 0x2CA190, destructor 0x2CAD00. The fields are only the ones the decompiled code
+// touches.
+class MSOTarget : public UIObjectBase, public HelpDialogCallback {
+public:
+    u8 pad_0x8c[0xd8];           // 0x08c
+    MSOItemManager mItemManager; // 0x164
+
+    // Wii: m_ShopLevel, the plaza's shop level; the catalog filter takes it.
+    static s16 m_ShopLevel; // 0x499AB0
+
+    virtual ~MSOTarget(); // 0x2CAD00
+    virtual void SetVariable(const char *name, const char *value); // 0x2CAF40
+    virtual int GetVariable(const char *name);                     // 0x2CB208
+    virtual int GetLocalizable(const char *name);                  // 0x2CB590
+    virtual void Update();
+    virtual ELocString GetShopName();
+    virtual void InitializeItemManager();
+    virtual void onHelpDialogSelection(int selection);
 };
 
 #endif
