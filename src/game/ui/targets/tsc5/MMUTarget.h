@@ -7,6 +7,7 @@
 // member functions.
 class MMUTarget {
 public:
+    u16 *GetNGHListItemName(const char *item) const;
     u16 *GetLotListItemName(const char *item) const;
 };
 

@@ -65,6 +65,7 @@ public:
     void SetSelectedPerson(class cXPerson *person);
     ELocString GetNewUIString(const char *name, const char *a);
     ELocString HouseNameText(const char *name); // 0x34A4B8, Wii's name
+    ELocString GetPDAString(const char *name);  // 0x34A8F8, Wii's name
     class cXPerson *GetSelectedPerson() const; // 0x34ABB0, returns mPlayerPerson
     void AdvanceSelectedPerson();              // 0x34ABC8  Wii's name, by ObjectModule's wrapper
     // Wii: GetCursorPosAsFtile, the player's cursor as a tile position.
@@ -88,5 +89,6 @@ const char *GetHouseNameText(int index); // 0x347640
 // Wii: ewcscpy__FPUsPCUs and ewcslen__FPCUs, strcpy and strlen for 16-bit characters.
 u16 *ewcscpy(u16 *to, const u16 *from); // 0x3DFCA0
 unsigned int ewcslen(const u16 *s);     // 0x3DFC40
+u16 *ewcscat(u16 *to, const u16 *from); // 0x3DFE60
 
 #endif

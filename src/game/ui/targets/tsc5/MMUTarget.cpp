@@ -1,10 +1,30 @@
 #include "game/ui/targets/tsc5/MMUTarget.h"
 #include "common/EGlobal.h"
+#include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 #include "game/simulator/core/NghResFile.h"
 
 extern "C" int strncmp(const char *a, const char *b, unsigned int count); // 0x47CBB0
 int AtoI(const char *text);                                              // 0x3E0188, Wii's name
+int Sscanf(const char *text, const char *format, ...);                    // 0x3D6C98, Wii's name
+
+// Wii: NghFileNames, the neighbourhood files' names, 16 characters each.
+extern char NghFileNames[][16]; // 0x4999A0
+
+// "MMU_List_<n>" names neighbourhood file n; the result is a new Apt string.
+u16 *MMUTarget::GetNGHListItemName(const char *item) const
+{
+    int index = 0;
+    char name[0x100];
+    Sscanf(item, "MMU_List_%d", &index);
+    strcpy(name, NghFileNames[index]);
+    u16 *wide = (u16 *)SimsAptMalloc(0x2000);
+    UTF8ToUCS2(name, strlen(name) + 1, wide);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(wide) + 1) << 1);
+    ewcscpy(result, wide);
+    SimsAptFreeFunc(wide);
+    return result;
+}
 
 // "MMU_List_<n>" names house n + 1; the result is a new Apt string, empty past the last house.
 u16 *MMUTarget::GetLotListItemName(const char *item) const

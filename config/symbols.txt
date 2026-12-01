@@ -2293,3 +2293,12 @@
 0x003E0188 AtoI__FPCc
 0x004927BC _10NghResFile$sNumHouses
 0x002E29C0 GetLotListItemName__C9MMUTargetPCc
+0x0034A8F8 GetPDAString__7EGlobalPCc
+0x003DFE60 ewcscat__FPUsPCUs
+0x001DA130 GetUserFullName__11ObjSelectorR8BString2
+0x002E3EE8 GetOwnerInfo__15UIInventoryItemPUs
+0x00344060 SimsAptFreeFunc__FPv
+0x003444A8 UTF8ToUCS2__FPciPUs
+0x003D6C98 Sscanf__FPCcT0e
+0x004999A0 NghFileNames
+0x002E2910 GetNGHListItemName__C9MMUTargetPCc

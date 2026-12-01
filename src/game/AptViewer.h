@@ -22,5 +22,8 @@ extern AptViewer *_gpAptViewer; // 0x52570C
 // on the EE long is 64 bits, and MMUTarget::GetLotListItemName passes (length + 1) << 1 with no
 // widening.
 void *SimsAptMalloc(unsigned int size); // 0x344028
+void SimsAptFreeFunc(void *p);          // 0x344060
+// Wii: UTF8ToUCS2, length bytes of text into 16-bit characters at out.
+void UTF8ToUCS2(char *text, int length, u16 *out); // 0x3444A8
 
 #endif

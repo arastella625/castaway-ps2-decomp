@@ -88,6 +88,7 @@ public:
     int GetGUID() const;
     const class BString2 &GetUserLastName() const;    // 0x1DA068
     void SetUserLastName(const class BString2 &name); // 0x1DA0C8
+    void GetUserFullName(class BString2 &name);       // 0x1DA130, Wii's name
     bool compare(int guid) const { return guid == GetGUID(); }
     // Wii keeps this as a function; cXObject::PostLoad inlines it.
     int GetNeedsReset() const { return (mFlags >> 1) & 1; }
