@@ -3,6 +3,38 @@
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 
+// Wii: an entry is pushed with ref 0 and gets the next index (29 when the stack is full); a
+// known entry whose flag changes is cleared, and the top drops past cleared entries; one that
+// keeps its flag but is not on top is cleared and pushed again.
+int CURTarget::DoAddRemoveFromStack(bool visible, int ref, const char *name)
+{
+    int result = 0;
+    if (ref == 0) {
+        mStackIndex++;
+        if (mStackIndex < 30) {
+            mStack[mStackIndex].Set(mStackIndex, visible, name);
+            result = mStackIndex;
+        } else {
+            result = 29;
+        }
+    } else if (ref > 0) {
+        if (visible != mStack[ref].mVisible) {
+            mStack[ref].Reset();
+            if (ref == mStackIndex) {
+                while (mStackIndex > 0 && mStack[mStackIndex].mID == 0)
+                    mStackIndex--;
+            }
+            result = 0;
+        } else if (ref != mStackIndex) {
+            mStack[ref].Reset();
+            result = DoAddRemoveFromStack(visible, 0, name);
+        } else {
+            result = ref;
+        }
+    }
+    return result;
+}
+
 CURTarget::~CURTarget()
 {
 }
@@ -72,6 +104,20 @@ void CURTarget::UpdateFlashWithPosition(int x, int y)
     Sprintf(textY, "%d", y);
     const char *const args[] = { textX, textY };
     _globals.mAptViewer->NewCallFunction2("cursorSetPos", 0, 0, 2, args);
+}
+
+void CURTarget::AddVisibilityRef(int &ref, const char *name)
+{
+    ref = DoAddRemoveFromStack(true, ref, name);
+    SetVisible(mStack[mStackIndex].mVisible);
+    SetCursorHighlight(false);
+}
+
+void CURTarget::DelVisibilityRef(int &ref, const char *name)
+{
+    ref = DoAddRemoveFromStack(false, ref, name);
+    SetVisible(mStack[mStackIndex].mVisible);
+    SetCursorHighlight(false);
 }
 
 // Wii also tells the controller manager; PS2 only tells Flash.

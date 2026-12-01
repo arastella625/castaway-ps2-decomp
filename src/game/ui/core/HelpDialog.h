@@ -15,11 +15,11 @@ public:
 
 // Wii: HelpDialog, a titled UIDialog that reports to a HelpDialogCallback. PS2 vtable
 // 0x4C5438: its destructor (0x279E18) stores it at +0x90, and the slots are UIDialog's four.
-// Wii keeps the two flags as bytes at 0xa0 and 0xa1 and the callback at 0xa4; PS2 has words.
+// Wii keeps the two flags at 0xa0 and 0xa1 and the callback at 0xa4; bool is 4 bytes here.
 class HelpDialog : public UIDialog {
 public:
-    int mConfig;                   // 0x94  Wii ResetConfigVariables clears it. Name ours.
-    int mOpen;                     // 0x98  cleared when a button is chosen. Name ours.
+    bool mConfig;                  // 0x94  Wii ResetConfigVariables clears it. Name ours.
+    bool mOpen;                    // 0x98  cleared when a button is chosen. Name ours.
     HelpDialogCallback *mCallback; // 0x9c
 
     virtual ~HelpDialog();                         // 0x279E18

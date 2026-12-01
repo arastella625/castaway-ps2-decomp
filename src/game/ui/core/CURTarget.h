@@ -10,19 +10,30 @@
 // 12 bytes; CURTarget::AddVisibilityRef reads the flag of the current one. Names ours.
 struct CursorStackItem {
     int mID;           // 0x00
-    int mVisible;      // 0x04  a byte on Wii
+    bool mVisible;     // 0x04  bool is 4 bytes in this compiler, 1 on Wii
     const char *mName; // 0x08
 
-    CursorStackItem(); // 0x27F270
+    // The order of these three bodies is the evidence: an in-class body is compiled before
+    // the bodies below it, so the constructor calls Reset out of line (0x27F270, from
+    // CURTarget's constructor) and Reset calls Set out of line (0x27F298), while
+    // CURTarget::DoAddRemoveFromStack inlines both and Reset's call to Set stays a call.
+    CursorStackItem() { Reset(); }
+    void Reset() { Set(0, false, 0); }
+    void Set(int id, bool visible, const char *name)
+    {
+        mID = id;
+        mVisible = visible;
+        mName = name;
+    }
 };
 
 // Wii: CURTarget, the on-screen cursor, a singleton UI target. PS2 vtable 0x4C5318: the
 // constructor (0x278BF0) stores it, and the slots are UIObjectBase's with only the destructor
 // overridden. 0x224 bytes (Instance allocates it). The fields from +0x88 are Wii's from +0xA4
-// less 0x1C, except that PS2 has no cursor alpha (Wii +0xC8) and keeps the Wii bytes as words.
+// less 0x1C, except that PS2 has no cursor alpha (Wii +0xC8); its bools are 4 bytes, Wii 1.
 class CURTarget : public UIObjectBase {
 public:
-    int mVisible;      // 0x88  Wii 0xA4
+    bool mVisible;     // 0x88  Wii 0xA4
     // The cursor, in the Flash stage's 640 x 448 units: the constructor sets the bounds at
     // +0x9C to +0xA8 to x 0 to 0x280 and y 0 to 0x1C0, and ClampCursor keeps it inside them.
     int mX;            // 0x8c
@@ -34,8 +45,8 @@ public:
     int mMinY;         // 0xa4
     int mMaxY;         // 0xa8
     int mCursorState;  // 0xac  Wii 0xCC
-    int mHighlight;    // 0xb0  Wii 0xD0, a byte
-    int mClampEnabled; // 0xb4  Wii 0xD1, a byte; ClampCursor does nothing while it is 0. Name ours.
+    bool mHighlight;   // 0xb0  Wii 0xD0
+    bool mClampEnabled; // 0xb4  Wii 0xD1; ClampCursor does nothing while it is 0. Name ours.
     int mStackIndex;   // 0xb8  Wii 0xD4, the current entry of mStack. Name ours.
     CursorStackItem mStack[30]; // 0xbc
 
@@ -50,6 +61,10 @@ public:
     int ClampCursor();             // 0x2801F0, 1 when it moved the cursor
     void GetPosition(int &x, int &y);
     void UpdateFlashWithPosition(int x, int y); // 0x280308
+    // A visibility reference: ref is 0 for a new entry and comes back as the entry's index.
+    void AddVisibilityRef(int &ref, const char *name); // 0x2803B0
+    void DelVisibilityRef(int &ref, const char *name); // 0x280418
+    int DoAddRemoveFromStack(bool visible, int ref, const char *name); // 0x2790C8
     void SetVisible(bool visible);  // 0x280480
     u32 GetCursorHighlight();
     void SetCursorState(int state); // 0x280510  Wii's parameter is the enum CursorState
