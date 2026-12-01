@@ -25,7 +25,9 @@ class EGlobal {
 public:
     u8 field_0x0[0x154];       // 0x000
     int mPlayerCheats;         // 0x154  Wii ClearPlayerCheats
-    u8 field_0x158[0x1c];      // 0x158
+    u8 field_0x158[0x14];      // 0x158
+    class AptViewer *mAptViewer; // 0x16c  the Flash player; UIObjectBase's filter helpers use it
+    u8 field_0x170[0x4];       // 0x170
     class cXPerson *mPlayerPerson; // 0x174  Wii: the Sim InventoryItems::GetTribeInventory asks
     class EHouse *mHouse;      // 0x178
     u8 field_0x17c[0x2c];      // 0x17c
@@ -79,5 +81,7 @@ inline void EGlobal::SetUIDrawEnable(int enable) const { gbDrawUI = enable; }
 
 // Wii: ewcsncpy__FPUsPCUsUl, strncpy for 16-bit characters.
 u16 *ewcsncpy(u16 *to, const u16 *from, unsigned long count);
+// Wii: ewcscpy__FPUsPCUs, strcpy for 16-bit characters. The return type is a guess.
+u16 *ewcscpy(u16 *to, const u16 *from); // 0x3DFCA0
 
 #endif
