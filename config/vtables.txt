@@ -104,3 +104,13 @@
 0x004D3C28 UISimulatorSupport::UICatalogItemIngredient game/ui/targets/tsc5/UICatalogItemIngredient.h
 0x004D3B68 UISimulatorSupport::UICatalogItemInventoryToken game/ui/targets/tsc5/UICatalogItemInventoryToken.h
 0x004D3AA8 UISimulatorSupport::UICatalogItemClothing game/ui/targets/tsc5/UICatalogItemClothing.h
+
+# The shop screen and the plaza shops; each shop's destructor stores its own vtable and
+# MSOTarget's HelpDialogCallback one (0x4D3840).
+0x004D3858 MSOTarget game/ui/targets/tsc5/MSOTarget.h
+0x004D37F0 PlazaStoreBakery game/ui/targets/tsc5/PlazaStore.h
+0x004D37A0 PlazaStoreToystore game/ui/targets/tsc5/PlazaStore.h
+0x004D3750 PlazaStoreEmporium game/ui/targets/tsc5/PlazaStore.h
+0x004D3700 PlazaStoreSmoothie game/ui/targets/tsc5/PlazaStore.h
+0x004D36B0 PlazaStoreIceCream game/ui/targets/tsc5/PlazaStore.h
+0x004D3660 PlazaStoreCoffee game/ui/targets/tsc5/PlazaStore.h

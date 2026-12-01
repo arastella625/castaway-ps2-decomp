@@ -1,5 +1,9 @@
 #include "game/ui/targets/tsc5/PlazaStore.h"
 
+PlazaStoreBakery::~PlazaStoreBakery()
+{
+}
+
 ELocString PlazaStoreBakery::GetShopName()
 {
     return _globals.GetNewUIString("store_bakery", 0);
@@ -12,6 +16,10 @@ void PlazaStoreBakery::InitializeItemManager()
     filter.field_0x4 = 8;
     filter.mShopLevel = m_ShopLevel;
     mItemManager.Initialize(&filter);
+}
+
+PlazaStoreToystore::~PlazaStoreToystore()
+{
 }
 
 ELocString PlazaStoreToystore::GetShopName()
@@ -28,6 +36,10 @@ void PlazaStoreToystore::InitializeItemManager()
     mItemManager.Initialize(&filter);
 }
 
+PlazaStoreEmporium::~PlazaStoreEmporium()
+{
+}
+
 ELocString PlazaStoreEmporium::GetShopName()
 {
     return _globals.GetNewUIString("store_emporium", 0);
@@ -40,6 +52,10 @@ void PlazaStoreEmporium::InitializeItemManager()
     filter.field_0x4 = 8;
     filter.mShopLevel = m_ShopLevel;
     mItemManager.Initialize(&filter);
+}
+
+PlazaStoreSmoothie::~PlazaStoreSmoothie()
+{
 }
 
 ELocString PlazaStoreSmoothie::GetShopName()
@@ -56,6 +72,10 @@ void PlazaStoreSmoothie::InitializeItemManager()
     mItemManager.Initialize(&filter);
 }
 
+PlazaStoreIceCream::~PlazaStoreIceCream()
+{
+}
+
 ELocString PlazaStoreIceCream::GetShopName()
 {
     return _globals.GetNewUIString("cart_ice_cream", 0);
@@ -68,6 +88,10 @@ void PlazaStoreIceCream::InitializeItemManager()
     filter.field_0x4 = 8;
     filter.mShopLevel = m_ShopLevel;
     mItemManager.Initialize(&filter);
+}
+
+PlazaStoreCoffee::~PlazaStoreCoffee()
+{
 }
 
 ELocString PlazaStoreCoffee::GetShopName()
