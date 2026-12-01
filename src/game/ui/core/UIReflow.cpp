@@ -230,3 +230,75 @@ void UIReflow::Reflow_Id(const char *name)
     AddToBlock(sTagIdEnd);
 }
 
+// Wii's Reflow_X to Reflow_W only call Tween_X to Tween_W; PS2 has each body twice.
+void UIReflow::Tween_X(int value)
+{
+    char number[0x80];
+    AddToBlock(sTagX);
+    Sprintf(number, "%d", value);
+    AddToBlock(number);
+    AddToBlock(sTagXEnd);
+}
+
+void UIReflow::Tween_Y(int value)
+{
+    char number[0x80];
+    AddToBlock(sTagY);
+    Sprintf(number, "%d", value);
+    AddToBlock(number);
+    AddToBlock(sTagYEnd);
+}
+
+void UIReflow::Tween_H(u32 value)
+{
+    char number[0x80];
+    AddToBlock(sTagH);
+    Sprintf(number, "%d", value);
+    AddToBlock(number);
+    AddToBlock(sTagHEnd);
+}
+
+void UIReflow::Tween_W(u32 value)
+{
+    char number[0x80];
+    AddToBlock(sTagW);
+    Sprintf(number, "%d", value);
+    AddToBlock(number);
+    AddToBlock(sTagWEnd);
+}
+
+void UIReflow::Reflow_X(int value)
+{
+    char number[0x80];
+    AddToBlock(sTagX);
+    Sprintf(number, "%d", value);
+    AddToBlock(number);
+    AddToBlock(sTagXEnd);
+}
+
+void UIReflow::Reflow_Y(int value)
+{
+    char number[0x80];
+    AddToBlock(sTagY);
+    Sprintf(number, "%d", value);
+    AddToBlock(number);
+    AddToBlock(sTagYEnd);
+}
+
+void UIReflow::Reflow_H(u32 value)
+{
+    char number[0x80];
+    AddToBlock(sTagH);
+    Sprintf(number, "%d", value);
+    AddToBlock(number);
+    AddToBlock(sTagHEnd);
+}
+
+void UIReflow::Reflow_W(u32 value)
+{
+    char number[0x80];
+    AddToBlock(sTagW);
+    Sprintf(number, "%d", value);
+    AddToBlock(number);
+    AddToBlock(sTagWEnd);
+}
