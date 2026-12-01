@@ -13,6 +13,10 @@ class EAHeap {
 public:
     void *MallocWrapper(unsigned int size, int flags);
     void Free(void *block);
+    // Wii: MallocAlignedWrapper(size, alignment, offset, flags). The PS2 parameters are 32-bit:
+    // EResourceManager::Alloc truncates its 64-bit size to pass it.
+    void *MallocAlignedWrapper(unsigned int size, unsigned int alignment, unsigned int offset,
+                               int flags); // 0x3BFC60
 };
 EAHeap *MainHeap();
 

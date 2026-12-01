@@ -1,0 +1,34 @@
+#ifndef ENGINE_RESOURCE_ERTEXTURE_H
+#define ENGINE_RESOURCE_ERTEXTURE_H
+
+#pragma interface
+
+#include "common/types.h"
+#include "game/level/EResource.h"
+
+class EFile;
+
+// Wii: the renderer; ERTexture::IsSafeToDelete only tests it for null on PS2.
+extern void *_pRend; // 0x4A3F3C
+
+// Wii: ERTexture, a texture resource. Fields from the Wii constructor (one word after
+// EResource's). PS2 vtable 0x5051A0: the constructor (0x456030) and destructor (0x456080)
+// store it.
+class ERTexture : public EResource {
+public:
+    int mTexture; // 0x14  the renderer's handle; 0 when not uploaded
+
+    static ETypeInfo m_typeInfo; // 0x5B9610
+
+    virtual void SafeDelete();
+    virtual const ETypeInfo *GetTypeInfo() const;
+    virtual const char *GetTypeName() const;
+    virtual u32 GetTypeKey() const;
+    virtual u16 GetTypeVersion() const;
+    virtual ~ERTexture();                 // 0x456080
+    virtual void Load(EFile &file);       // 0x456228
+    virtual bool IsSafeToDelete();
+    virtual void Refresh(EFile *file);    // 0x456180
+};
+
+#endif

@@ -1,26 +1,55 @@
 #ifndef GAME_LEVEL_ERESOURCEMANAGER_H
 #define GAME_LEVEL_ERESOURCEMANAGER_H
 
+#pragma interface
+
 #include "common/types.h"
+#include "engine/manager/FreeResourceManager.h"
 
+class EAHeap;
 class EResource;
+class EArchiveFile;
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
+// Wii: ResourceHeap, the heap resources load into (EResourceManager::GetHeap returns it).
+// The name list's "AnimationHeap" for this address is a weaker match.
+EAHeap *ResourceHeap(); // 0x3BF780
+
+// Wii: EResourceManager, the base of the managers that load, cache and free one kind of
+// resource. Fields from the Wii constructor: a mutex at 4, a name at 0x4C, the
+// FreeResourceManager at 0x60 (PS2 0x54), a resource map at 0xD14. PS2 keeps the vptr after
+// the fields, at 0xD34, where every virtual call in these functions reads it.
+// PS2 vtable 0x4B2998 (slots 7 and 8, GetHeap and GetAllocationFlags, match the calls).
 class EResourceManager {
 public:
     // Wii: DelRef's mode argument; EResource::DelRef passes 1.
     typedef int DelRefMode;
 
-    int GetAllocationFlags() const;
-    bool CanCache();
+    u8 pad_0x0[0x54];
+    FreeResourceManager mFree; // 0x54  Wii 0x60
+    u8 pad_0xcf4[0x40];
+    // vptr                       0xD34
+
+    virtual ~EResourceManager();
+    virtual void Init(const char *name);                       // 0x40CDE0
+    virtual void Shutdown();                                   // 0x412288
+    virtual EResource *AddRefAsync(u32 id);                    // 0x4128A0
+    virtual EResource *AddRefAsync(const char *name);          // 0x412858
+    virtual EArchiveFile *GetArchiveFile();                    // 0x40D378
+    virtual EAHeap *GetHeap();
+    virtual int GetAllocationFlags() const;
+    virtual bool CanCache();
+    virtual bool CanCache(EResource *resource);                // 0x4104F0
+
     // Wii: EResource's destructor calls it on the owning manager.
     void ResourceDestructing(EResource *resource); // 0x412B00
     // Wii: EResource::DelRef hands owned resources here.
     void DelRef(EResource *resource, DelRefMode mode); // 0x40DFA0
+    int MakeSpace();
+    bool FreeOverFlowUnreferencedResources();
+    bool FreeUnreferencedResources();
+    u32 GetUnreferencedResourceCount();
+    void *Alloc(unsigned long size, unsigned int alignment);
+    void Free(void *block);
 };
 
 #endif
