@@ -24,6 +24,7 @@ public:
 
     // The game frees through one out-of-line function that takes no size.
     void deallocate(void *block) { delete[] (char *)block; }
+    bool operator==(const allocator &other) const { return true; }
     // Wii: allocate_memory, which calls this with the size, the alignment and an offset.
     void *allocate(unsigned int size, unsigned int alignment, unsigned int offset);
     // EASTL 1.03.00's allocator::allocate(n, flags), inlined where it's used.
@@ -161,6 +162,14 @@ public:
 template <class RandomAccessIterator, class Compare>
 void sort(RandomAccessIterator first, RandomAccessIterator last, Compare compare);
 
+template <class T>
+inline void swap(T &a, T &b)
+{
+    T temp(a);
+    a = b;
+    b = temp;
+}
+
 template <class T, class Allocator>
 class vector {
 public:
@@ -247,6 +256,22 @@ public:
     }
 
     void clear() { erase(mpBegin, mpEnd); }
+
+    // EASTL 1.03's swap. The allocators always compare equal, so the copying branch is dead,
+    // but this compiler still reserves its temporary's stack slot: the frame of a function
+    // that swaps with an empty vector has 0x30 bytes of locals (ERDataset::Deallocate).
+    void swap(vector &other)
+    {
+        if (mAllocator == other.mAllocator) {
+            eastl::swap(mpBegin, other.mpBegin);
+            eastl::swap(mpEnd, other.mpEnd);
+            eastl::swap(mpCapacity, other.mpCapacity);
+        } else {
+            const vector temp(*this);
+            *this = other;
+            other = temp;
+        }
+    }
 
     // Out of line: 0x25ACE0 for vector<ConsoleAutoRefCount<TreeTableAdQuickData> >.
     void DoInsertValues(T *position, unsigned int n, const T &value);

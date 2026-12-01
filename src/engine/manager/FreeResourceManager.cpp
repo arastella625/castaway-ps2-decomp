@@ -2,5 +2,10 @@
 
 u32 FreeResourceManager::GetUnreferencedResourceCount()
 {
-    return field_0xc9c;
+    return mUnreferencedCount;
+}
+
+int FreeResourceManager::MakeSpace(int size)
+{
+    return MakeSpaceExceptInThisHeap(0, size);
 }

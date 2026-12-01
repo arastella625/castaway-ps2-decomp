@@ -3,17 +3,20 @@
 
 #include "common/types.h"
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
+class EAHeap;
+
+// Wii: FreeResourceManager, the list of unreferenced resources a manager frees to make room.
+// Wii's constructor sets a mutex pointer at 0x1C and two words at 0xCA0 and 0xCA4; PS2 reads
+// the count 4 bytes earlier. Only the count is placed here.
 class FreeResourceManager {
 public:
     u8 pad_0x0[0xc9c];
-    u32 field_0xc9c; // 0xc9c
+    u32 mUnreferencedCount; // 0xC9C
 
     u32 GetUnreferencedResourceCount();
+    // Wii: frees unreferenced resources until `size` bytes are free, skipping those in `heap`.
+    int MakeSpaceExceptInThisHeap(EAHeap *heap, int size); // 0x40E418
+    int MakeSpace(int size);
 };
 
 #endif

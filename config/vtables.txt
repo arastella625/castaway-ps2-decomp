@@ -129,3 +129,24 @@
 0x004D3700 PlazaStoreSmoothie game/ui/targets/tsc5/PlazaStore.h
 0x004D36B0 PlazaStoreIceCream game/ui/targets/tsc5/PlazaStore.h
 0x004D3660 PlazaStoreCoffee game/ui/targets/tsc5/PlazaStore.h
+
+# Round 3, engine/base/misc: each destructor (or, for the empty-destructor subclasses, the
+# destructor's address in slot 1) proves these.
+0x004B49F0 PaneItem                   game/misc/PaneItem.h
+0x004B4640 TextBaseItem               game/misc/TextBaseItem.h
+0x004B4550 TextItem                   game/misc/TextItem.h
+0x004B4460 MenuItem                   game/misc/TextItem.h
+0x004B4370 ButtonItem                 game/misc/TextItem.h
+0x004B42C0 IconItem                   game/misc/IconItem.h
+0x00505C08 EResource                  game/level/EResource.h
+0x004B36E0 EStorable                  game/level/EStorable.h
+0x004B3E98 CTGFile                    game/misc/CTGFileImpl.h
+0x004B3DE0 CTGFileImpl                game/misc/CTGFileImpl.h
+0x00501E98 EResourceManager           game/level/EResourceManager.h
+0x005051A0 ERTexture                  engine/resource/ERTexture.h
+0x00505540 ERDataset                  engine/resource/ERDataset.h
+0x004FE410 FastAllocPool              base/core/FastAllocPool.h
+0x00501AB8 EDatasetManager            engine/manager/EDatasetManager.h
+0x005036A0 EAudioSampleManager        engine/manager/EAudioSampleManager.h
+0x004B4280 WrapperPaneBase            game/misc/WrapperPaneBase.h
+0x004B4240 DialogPaneBase             game/misc/WrapperPaneBase.h
