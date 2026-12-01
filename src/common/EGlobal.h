@@ -25,7 +25,9 @@ class EGlobal {
 public:
     u8 field_0x0[0x154];       // 0x000
     int mPlayerCheats;         // 0x154  Wii ClearPlayerCheats
-    u8 field_0x158[0x1c];      // 0x158
+    u8 field_0x158[0x14];      // 0x158
+    class AptViewer *mAptViewer; // 0x16c  the HUD movies' viewer (MODTarget, TIRTarget)
+    u8 field_0x170[4];         // 0x170
     class cXPerson *mPlayerPerson; // 0x174  Wii: the Sim InventoryItems::GetTribeInventory asks
     class EHouse *mHouse;      // 0x178
     u8 field_0x17c[0x2c];      // 0x17c
@@ -62,6 +64,7 @@ public:
     void SetUIDrawEnable(int enable) const;
     void SetSelectedPerson(class cXPerson *person);
     ELocString GetNewUIString(const char *name, const char *a);
+    ELocString HouseNameText(const char *name); // 0x34A4B8, Wii's name
     class cXPerson *GetSelectedPerson() const; // 0x34ABB0, returns mPlayerPerson
     void AdvanceSelectedPerson();              // 0x34ABC8  Wii's name, by ObjectModule's wrapper
     // Wii: GetCursorPosAsFtile, the player's cursor as a tile position.
@@ -79,6 +82,9 @@ inline void EGlobal::SetUIDrawEnable(int enable) const { gbDrawUI = enable; }
 
 // Wii: ewcsncpy__FPUsPCUsUl, strncpy for 16-bit characters.
 u16 *ewcsncpy(u16 *to, const u16 *from, unsigned long count);
+// Wii: GetHouseNameText, the string name of house number index (1-based, clamped).
+const char *GetHouseNameText(int index); // 0x347640
+
 // Wii: ewcscpy__FPUsPCUs and ewcslen__FPCUs, strcpy and strlen for 16-bit characters.
 u16 *ewcscpy(u16 *to, const u16 *from); // 0x3DFCA0
 unsigned long ewcslen(const u16 *s);    // 0x3DFC40

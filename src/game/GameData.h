@@ -22,6 +22,7 @@ public:
     int mHarvestCount; // 0x1cc  the movie's IMU_count, shown by imuShowCount
 
     void SetupHarvestCount(int count);
+    void SetBackdrop(bool on); // 0x2E04C8
 };
 
 // Wii: H2DTarget, the in-game HUD. Wii reaches it at _gd +0x48, PS2 at +0x54.
