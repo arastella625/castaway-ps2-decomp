@@ -107,3 +107,5 @@
 0x004B42C0 IconItem                   game/misc/IconItem.h
 0x00505C08 EResource                  game/level/EResource.h
 0x004B36E0 EStorable                  game/level/EStorable.h
+0x004B3E98 CTGFile                    game/misc/CTGFileImpl.h
+0x004B3DE0 CTGFileImpl                game/misc/CTGFileImpl.h
