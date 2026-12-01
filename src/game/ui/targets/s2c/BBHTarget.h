@@ -18,7 +18,7 @@ public:
     bool mBlackPolyHidden; // 0x94  ShowBuildBuyHUD sets it, HideBuildBuyHUD clears it
     int field_0x98;        // 0x98
     int mPrice[3];         // 0x9c  Wii SetCurrentPrice(int, int, int)
-    int field_0xa8;        // 0xa8
+    int mToolSet;          // 0xa8  Wii 0xB8, the first index of ToolStates. Name ours.
     bool mSellingPig;      // 0xac  Wii SetSellingPig(bool)
     int field_0xb0;        // 0xb0
     int mMode;             // 0xb4  Wii eBBHMode
@@ -35,8 +35,16 @@ public:
     void HideBuildBuyHUD();                    // 0x2B9788
     void SetSellingPig(bool sellingPig);       // 0x2B98B8
     void SetBBHMode(u32 mode);                 // 0x2B98D0, Wii's parameter is the enum eBBHMode
+    void ReflowIconsOpen();                    // 0x2B98E8
     void ReflowIconAnimation(int icon, int mode, char *animation); // 0x2B9A10
+    void UpdateCornerIcon();                   // 0x297B70
     bool ShowCloneToolCallout();               // 0x2B9AF0, false in modes 3 and 6
 };
+
+// Wii: the build/buy icon tables. ToolStates[set][mode][icon] is an index into
+// IconStateNames; SwfNameTable holds each of the five icons' Flash names.
+extern int ToolStates[][10][5];       // 0x4CE848
+extern const char *IconStateNames[];  // 0x499758
+extern const char *SwfNameTable[5];   // 0x4997C0
 
 #endif

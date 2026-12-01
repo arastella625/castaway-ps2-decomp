@@ -73,6 +73,42 @@ void BBHTarget::SetBBHMode(u32 mode)
         mNextMode = mode;
 }
 
+// A mode change closes the five icons in the old mode and shows the mode's callouts; otherwise
+// the icons open again in the current mode.
+void BBHTarget::ReflowIconsOpen()
+{
+    int i;
+    if (mMode != mNextMode) {
+        for (i = 0; i < 5; i++)
+            ReflowIconAnimation(i, mMode, "close");
+        mMode = mNextMode;
+        mReflow.ResetFontSizeOverride("BBH_mode", 0x10);
+        mReflow.ResetVisibility("BBH_callout_R2", ShowCloneToolCallout());
+        if (mMode == 2)
+            mReflow.ResetVisibility("BBH_callout_undo", true);
+        else
+            mReflow.ResetVisibility("BBH_callout_undo", false);
+    } else {
+        for (i = 0; i < 5; i++)
+            ReflowIconAnimation(i, mMode, "opened");
+    }
+    UpdateCornerIcon();
+}
+
+// The icon's animation is "<animation>_<state>", the state looked up for the tool set, the mode
+// and the icon.
+void BBHTarget::ReflowIconAnimation(int icon, int mode, char *animation)
+{
+    char name[0x40];
+    strcpy(name, animation);
+    strcat(name, "_");
+    strcat(name, IconStateNames[ToolStates[mToolSet][mode][icon]]);
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id(SwfNameTable[icon]);
+    mReflow.Reflow_SwfAnimation(name);
+    mReflow.SubmitReflowBlock();
+}
+
 #ifdef NON_MATCHING
 // 9 of 10 words: the game loads the mode into a0 (this is dead), keeps 6 in v1 and sets the
 // true result in the second branch's delay slot so both paths share one jr; every spelling

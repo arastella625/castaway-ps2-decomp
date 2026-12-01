@@ -110,3 +110,4 @@
 0x004CE2F0 ITBTarget                  game/ui/targets/s2c/ITBTarget.h
 0x004CE0F0 R2LTarget                  game/ui/targets/s2c/R2LTarget.h
 0x004CE130 PRGTarget                  game/ui/targets/s2c/PRGTarget.h
+0x004C5468 UIScreenManager            game/ui/core/UIScreenManager.h

@@ -85,3 +85,17 @@ void UIScreenManager::PopQueue(int index)
         mQueue[i] = mQueue[i + 1];
     mQueue[7] = UISCREEN_NONE;
 }
+
+// BUG: the test reads mQueue[8], past the queue, before it checks the index.
+void UIScreenManager::Update()
+{
+    int i = 0;
+    while (mQueue[i] != UISCREEN_NONE && i < 8) {
+        if (!IsScreenManagedInline(mQueue[i])) {
+            LoadUIScreen(mQueue[i]);
+            PopQueue(i);
+        } else {
+            i++;
+        }
+    }
+}

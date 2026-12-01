@@ -31,7 +31,7 @@ struct UIScreenData {
 };
 
 // Wii: UIScreenManager, the UI target that loads and unloads Flash screens. The fields from
-// +0x88 are PS2's; the vtable is not checked yet.
+// +0x88 are PS2's. PS2 vtable 0x4C5468: the destructor (0x27EC80) stores it at +0x84.
 class UIScreenManager : public UIObjectBase {
 public:
     UIScreenRecord mRecords[24]; // 0x88
@@ -54,6 +54,14 @@ public:
     }
 
     bool IsScreenManaged(UIScreenID id);                   // 0x27EDB8
+    // The same test, which Update inlines (Wii calls IsScreenManaged there).
+    bool IsScreenManagedInline(UIScreenID id)
+    {
+        bool managed = false;
+        if (FindRecordIndexByID(id) != -1)
+            managed = true;
+        return managed;
+    }
     bool AddScreen(UIScreenID id, int param);              // 0x27EED8
     int FindRecordIndexByID(UIScreenID id) const;          // 0x27EF40, -1 when not found
     // The same body, which the game inlines in the functions after FindRecordIndexByID's
@@ -77,6 +85,12 @@ public:
     bool IsUIScreenUnloaded(UIScreenID id);                // 0x27F0C0
     bool IsUIScreenMarkedForUnloading(UIScreenID id);      // 0x27F110
     void PopQueue(int index);                              // 0x27F238
+    bool LoadUIScreen(UIScreenID id);                      // 0x277070, the return type is a guess
+
+    virtual ~UIScreenManager();                                    // 0x27EC80
+    virtual void SetVariable(const char *name, const char *value); // 0x2778A0
+    // Loads the queued screens that are not loaded yet, in order.
+    virtual void Update();                                         // 0x27F180
 };
 
 #endif

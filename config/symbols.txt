@@ -2300,3 +2300,13 @@
 0x004C0B80 ValidTagsAndTests
 0x0027EF90 GetScreenFlashName__15UIScreenManagerPc10UIScreenID
 0x00492958 _15UIScreenManager$UIScreenDataTable
+0x004CE848 ToolStates
+0x00499758 IconStateNames
+0x004997C0 SwfNameTable
+0x002B98E8 ReflowIconsOpen__9BBHTarget
+0x00297B70 UpdateCornerIcon__9BBHTarget
+0x0027F180 Update__15UIScreenManager
+0x00277070 LoadUIScreen__15UIScreenManager10UIScreenID
+0x0027EC80 _$_15UIScreenManager
+0x004C5468 _vt$15UIScreenManager
+0x002778A0 SetVariable__15UIScreenManagerPCcT1
