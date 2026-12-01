@@ -109,6 +109,9 @@
 0x004B36E0 EStorable                  game/level/EStorable.h
 0x004B3E98 CTGFile                    game/misc/CTGFileImpl.h
 0x004B3DE0 CTGFileImpl                game/misc/CTGFileImpl.h
-0x004B2998 EResourceManager           game/level/EResourceManager.h
+0x00501E98 EResourceManager           game/level/EResourceManager.h
 0x005051A0 ERTexture                  engine/resource/ERTexture.h
 0x00505540 ERDataset                  engine/resource/ERDataset.h
+0x004FE410 FastAllocPool              base/core/FastAllocPool.h
+0x00501AB8 EDatasetManager            engine/manager/EDatasetManager.h
+0x005036A0 EAudioSampleManager        engine/manager/EAudioSampleManager.h

@@ -9,6 +9,7 @@
 class EAHeap;
 class EResource;
 class EArchiveFile;
+class EFile;
 
 // Wii: ResourceHeap, the heap resources load into (EResourceManager::GetHeap returns it).
 // The name list's "AnimationHeap" for this address is a weaker match.
@@ -18,7 +19,8 @@ EAHeap *ResourceHeap(); // 0x3BF780
 // resource. Fields from the Wii constructor: a mutex at 4, a name at 0x4C, the
 // FreeResourceManager at 0x60 (PS2 0x54), a resource map at 0xD14. PS2 keeps the vptr after
 // the fields, at 0xD34, where every virtual call in these functions reads it.
-// PS2 vtable 0x4B2998 (slots 7 and 8, GetHeap and GetAllocationFlags, match the calls).
+// PS2 vtable 0x501E98: the destructor (0x4121D8) stores it, and EDatasetManager's destructor
+// stores it again for its base. Slot 11 is pure.
 class EResourceManager {
 public:
     // Wii: DelRef's mode argument; EResource::DelRef passes 1.
@@ -39,12 +41,17 @@ public:
     virtual int GetAllocationFlags() const;
     virtual bool CanCache();
     virtual bool CanCache(EResource *resource);                // 0x4104F0
+    virtual EResource *AllocateAndLoadResource(EFile *file, u32 id, u32 flags) = 0;
 
     // Wii: EResource's destructor calls it on the owning manager.
     void ResourceDestructing(EResource *resource); // 0x412B00
     // Wii: EResource::DelRef hands owned resources here.
     void DelRef(EResource *resource, DelRefMode mode); // 0x40DFA0
     int MakeSpace();
+    EResource *GetRef(u32 id);                    // 0x40D9C0
+    EResource *PreloadResource(const char *name); // 0x4125D8
+    // Wii: the id of a resource name (a checksum; 0 for none).
+    static u32 CalcId(const char *name, bool a);  // 0x412B08
     bool FreeOverFlowUnreferencedResources();
     bool FreeUnreferencedResources();
     u32 GetUnreferencedResourceCount();

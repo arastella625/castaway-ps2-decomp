@@ -3,16 +3,22 @@
 
 #include "common/types.h"
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
+class EFile;
+
+// Wii: EDataHeader, the header a resource file starts with (ERTexture::Load reads one).
+// Fields from the Wii Clear; no vptr, so the offsets are the Wii's.
 class EDataHeader {
 public:
-    u32 field_0x0; // 0x00
+    char *mName;     // 0x00  heap-allocated; Clear frees it
+    int field_0x4;   // 0x04
+    int field_0x8;   // 0x08
+    u32 field_0xc;   // 0x0C  Clear sets all bits
+    u32 field_0x10;  // 0x10  ERTexture::Load keeps its low 24 bits
 
-    u32 GetName();
+    EDataHeader();
+    ~EDataHeader();
+    void Clear();
+    char *GetName();
 };
 
 #endif
