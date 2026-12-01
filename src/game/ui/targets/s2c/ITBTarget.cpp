@@ -7,7 +7,6 @@
 #include "game/ui/core/UIReflow.h"
 
 // Wii: ewcslen__FPCUs (base/core).
-int ewcslen(const u16 *text); // 0x3DFC40
 
 void ITBTarget::SetVariable(const char *name, const char *value)
 {

@@ -3,7 +3,6 @@
 
 extern "C" int strcmp(const char *a, const char *b);
 // Wii: ewcslen__FPCUs (base/core).
-int ewcslen(const u16 *text); // 0x3DFC40
 
 int UIDB::UIDBGetInt(const char *name)
 {

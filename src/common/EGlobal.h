@@ -2,6 +2,7 @@
 #define COMMON_EGLOBAL_H
 
 #include "common/types.h"
+#include "base/core/ewcs.h"
 
 class ERQuickdata;
 class FTilePt;
@@ -86,9 +87,6 @@ u16 *ewcsncpy(u16 *to, const u16 *from, unsigned long count);
 // Wii: GetHouseNameText, the string name of house number index (1-based, clamped).
 const char *GetHouseNameText(int index); // 0x347640
 
-// Wii: ewcscpy__FPUsPCUs and ewcslen__FPCUs, strcpy and strlen for 16-bit characters.
-u16 *ewcscpy(u16 *to, const u16 *from); // 0x3DFCA0
-unsigned int ewcslen(const u16 *s);     // 0x3DFC40
-u16 *ewcscat(u16 *to, const u16 *from); // 0x3DFE60
+// ewcscpy, ewcslen and ewcscat are in base/core/ewcs.h.
 
 #endif

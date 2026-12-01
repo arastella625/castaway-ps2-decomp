@@ -13,7 +13,7 @@ static inline int WideLength(const u16 *text)
     return length;
 }
 
-int ewcslen(const u16 *text)
+unsigned int ewcslen(const u16 *text)
 {
     int length = 0;
     while (*text) {

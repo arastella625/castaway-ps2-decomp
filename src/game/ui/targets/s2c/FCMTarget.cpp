@@ -5,7 +5,6 @@
 #include "game/ui/core/UIQDTarget.h"
 
 // Wii: ewcslen__FPCUs (base/core).
-int ewcslen(const u16 *text); // 0x3DFC40
 
 void FCMTarget::SetVariable(const char *name, const char *value)
 {

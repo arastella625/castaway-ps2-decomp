@@ -5,7 +5,9 @@
 
 // Wii base/core: the C string functions for the game's 16-bit characters. ewcsncpy is
 // declared in common/EGlobal.h, where its callers found it.
-int ewcslen(const u16 *text);
+// unsigned: MMUTarget::GetLotListItemName computes (ewcslen + 1) << 1 with no widening and no
+// reassociation into len * 2 + 2, which only a 32-bit unsigned result gives.
+unsigned int ewcslen(const u16 *text);
 int ewcscmp(const u16 *a, const u16 *b);
 u16 *ewcscpy(u16 *to, const u16 *from);
 int ewcsncmp(const u16 *a, const u16 *b, int count);
