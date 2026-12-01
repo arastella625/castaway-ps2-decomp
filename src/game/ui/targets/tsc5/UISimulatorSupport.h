@@ -11,6 +11,21 @@ class ObjectDefinition;
 // keeps the small ones as functions; PS2 inlines them, so their bodies are here.
 namespace UISimulatorSupport {
 
+// Wii: SelectorFilterFunctor, which catalog entries a shop lists. The Wii's two bools at 6 and 7
+// are words at 8 and 0xC here. The field names are ours: the plaza stores set the category
+// mask (1 bakery, 2 toy store, 4 emporium, 8 smoothie, 0x10 ice cream, 0x20 coffee), the shop
+// level and an 8 at 4.
+struct SelectorFilterFunctor {
+    s16 mCategories; // 0x00
+    s16 mShopLevel;  // 0x02  -1 for any
+    s16 field_0x4;   // 0x04
+    s16 pad_0x6;     // 0x06
+    int field_0x8;   // 0x08
+    int field_0xc;   // 0x0c
+
+    SelectorFilterFunctor();
+};
+
 inline s16 *get_definition(ObjSelector *selector)
 {
     return selector ? selector->GetDefinition() : 0;
