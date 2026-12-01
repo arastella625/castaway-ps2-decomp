@@ -10,6 +10,10 @@
 // vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
 class SVQTarget {
 public:
+    u8 pad_0x0[0x88];
+    int mExists; // 0x88  set once the movie asks SVQ_exists; the name is ours
+
+    char *GetVariable(const char *name);
     void SetVariable(const char *a, const char *b);
     void Update();
 };

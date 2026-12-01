@@ -8,6 +8,24 @@
 // own (0x4CFCB8): a static of each unity file in the original.
 static const char sLoaded[] = "loaded";
 
+// The movie reports its progress through these four.
+void TIRTarget::SetVariable(const char *name, const char *value)
+{
+    if (UIObjectBase::varcmp("TIR_TransInDone", name)) {
+        mTransInDone = 1;
+        mTransInProgress = 0;
+        mTransitioning = 0;
+    } else if (UIObjectBase::varcmp("TIR_TransOutDone", name)) {
+        mTransOutDone = 1;
+        mTransInProgress = 0;
+        mTransitioning = 0;
+    } else if (UIObjectBase::varcmp("TIR_TransInProgress", name)) {
+        mTransInProgress = 1;
+    } else if (UIObjectBase::varcmp("TIR_Loaded", name)) {
+        mLoaded = 1;
+    }
+}
+
 // TIR_exists tells the movie the target is loaded.
 char *TIRTarget::GetVariable(const char *name)
 {
@@ -23,7 +41,7 @@ void TIRTarget::TransitionIn()
 {
     if (mTransitioning == 0) {
         _globals.mAptViewer->NewCallFunction("tirTransitionIn", 0, 0, 0);
-        field_0xa0 = 0;
+        mTransInDone = 0;
         mTransitioning = 1;
     }
 }
@@ -32,7 +50,7 @@ void TIRTarget::TransitionOut()
 {
     if (mTransitioning == 0) {
         _globals.mAptViewer->NewCallFunction("tirTransitionOut", 0, 0, 0);
-        field_0xa4 = 0;
+        mTransOutDone = 0;
         mTransitioning = 1;
     }
 }

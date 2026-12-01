@@ -87,6 +87,6 @@ const char *GetHouseNameText(int index); // 0x347640
 
 // Wii: ewcscpy__FPUsPCUs and ewcslen__FPCUs, strcpy and strlen for 16-bit characters.
 u16 *ewcscpy(u16 *to, const u16 *from); // 0x3DFCA0
-unsigned long ewcslen(const u16 *s);    // 0x3DFC40
+unsigned int ewcslen(const u16 *s);     // 0x3DFC40
 
 #endif

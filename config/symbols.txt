@@ -2249,7 +2249,7 @@
 0x002C6440 GetPlayerVariable__9HUDTargetPCc
 0x002C65E0 GetPlayerLocalizable__9HUDTargetPCc
 0x00306610 NewCallFunction__9AptViewerPCcPcT1ie
-0x00344028 SimsAptMalloc__FUl
+0x00344028 SimsAptMalloc__FUi
 0x0034A4B8 HouseNameText__7EGlobalPCc
 0x00347640 GetHouseNameText__Fi
 0x002FB4B0 ShowMood__9MODTarget
@@ -2287,3 +2287,9 @@
 0x002CAF40 SetVariable__9MSOTargetPCcT1
 0x002CB208 GetVariable__9MSOTargetPCc
 0x002CB590 GetLocalizable__9MSOTargetPCc
+0x002FBB68 SetVariable__9TIRTargetPCcT1
+0x002E7FC8 GetVariable__9SVQTargetPCc
+0x0047CBB0 strncmp
+0x003E0188 AtoI__FPCc
+0x004927BC _10NghResFile$sNumHouses
+0x002E29C0 GetLotListItemName__C9MMUTargetPCc

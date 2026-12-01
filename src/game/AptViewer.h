@@ -18,7 +18,9 @@ public:
 
 extern AptViewer *_gpAptViewer; // 0x52570C
 
-// Wii: SimsAptMalloc, the allocator for strings handed to Apt.
-void *SimsAptMalloc(unsigned long size); // 0x344028
+// Wii: SimsAptMalloc(unsigned long), the allocator for strings handed to Apt. A 32-bit size:
+// on the EE long is 64 bits, and MMUTarget::GetLotListItemName passes (length + 1) << 1 with no
+// widening.
+void *SimsAptMalloc(unsigned int size); // 0x344028
 
 #endif
