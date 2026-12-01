@@ -1,7 +1,10 @@
 #include "game/level/EResourceManager.h"
+#include "game/level/EResource.h"
 #include "game/simulator/core2/TreeStack.h"
 #include "engine/resource/EResourceLoader.h"
 #include "base/core/EFileSystem.h"
+#include "common/StringFunctions.h"
+#include "game/cas/CasUtils.h"
 
 // The class is declared in game/level/EResourceManager.h, where the generated trivial slots
 // were first written; these are engine/manager code, as on Wii.
@@ -94,4 +97,29 @@ void EResourceMap::RemoveAll()
     field_0x8 = 0;
     field_0xc = 0;
     field_0x10 = 0;
+}
+// Wii: a resource's id is the checksum of its name; no name and "undefined" are 0.
+u32 EResourceManager::CalcId(const char *name, bool a)
+{
+    if (name == 0) {
+        return 0;
+    }
+    if (stricmp(name, "undefined") == 0) {
+        return 0;
+    }
+    return EChecksum::ComputeSymbol(name, 0);
+}
+
+// Wii: a resource that is mapped but has no references is not returned.
+EResource *EResourceManager::GetRef(u32 id)
+{
+    if (id == 0) {
+        return 0;
+    }
+    EMutexLock lock(&mMutex);
+    EResource *resource;
+    if (mMap.Find(id, &resource) && resource->GetRefCount() != 0) {
+        return resource;
+    }
+    return 0;
 }

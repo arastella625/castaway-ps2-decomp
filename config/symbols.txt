@@ -2315,3 +2315,8 @@
 0x005311B0 _eorFileSys
 0x003D8A10 SetAllocatorName__Q32EA9Allocator16GeneralAllocatorPCc
 0x003DE508 FreeBuffer__7EStringPc
+0x00505540 _vt$9ERDataset
+0x00450CC8 __9ERDataset
+0x0043DD10 Deallocate__9ERDataset
+0x0047DE90 stricmp
+0x00413300 Find__12EResourceMapUiPP9EResource

@@ -5,6 +5,7 @@
 
 #include "common/types.h"
 #include "game/level/EResource.h"
+#include "common/eastl.h"
 
 class EFile;
 
@@ -12,12 +13,18 @@ class EFile;
 // PS2 vtable 0x505540: the constructor (0x450CC8) and destructor (0x450D10) store it.
 class ERDataset : public EResource {
 public:
-    // Wii: eastl::vector<ERDataset::ResourceInfo>, 12-byte entries; the destructor walks it.
-    void *mInfoBegin; // 0x14
-    void *mInfoEnd;   // 0x18
-    void *mInfoCap;   // 0x1C
+    // Wii: ResourceInfo, one sub-resource; 12 bytes (the destructor steps by 0xC).
+    struct ResourceInfo {
+        u32 field_0x0;
+        u32 field_0x4;
+        u32 field_0x8;
+    };
+
+    eastl::vector<ResourceInfo, eastl::allocator> mResources; // 0x14
 
     static ETypeInfo m_typeInfo; // 0x5B94A8
+
+    ERDataset();
 
     virtual void SafeDelete();
     virtual const ETypeInfo *GetTypeInfo() const;
@@ -29,6 +36,8 @@ public:
     virtual void DelRefSubResources();       // 0x43DE88
     virtual void AddRefSubResources();       // 0x43DDA8
     virtual int TryIncrementSubResources();  // 0x43DFC0
+
+    void Deallocate();
 };
 
 #endif

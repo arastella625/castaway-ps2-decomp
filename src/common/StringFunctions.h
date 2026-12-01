@@ -9,5 +9,7 @@ extern "C" unsigned int strlen(const char *text);
 extern "C" char *strncpy(char *to, const char *from, unsigned int count);
 // The C library's, at 0x47DF10: lowers the string in place.
 extern "C" char *strlwr(char *text);
+// The C library's, at 0x47DE90: case-insensitive compare.
+extern "C" int stricmp(const char *a, const char *b);
 
 #endif

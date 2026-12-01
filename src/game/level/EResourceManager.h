@@ -31,6 +31,7 @@ public:
     int field_0x10; // 0x10
 
     void RemoveAll(); // 0x413438
+    bool Find(u32 id, EResource **resource); // 0x413300
 };
 
 // PS2 vtable 0x501E98: the destructor (0x4121D8) stores it, and EDatasetManager's destructor
