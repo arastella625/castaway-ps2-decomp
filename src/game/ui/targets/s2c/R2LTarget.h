@@ -1,16 +1,24 @@
 #ifndef GAME_UI_TARGETS_S2C_R2LTARGET_H
 #define GAME_UI_TARGETS_S2C_R2LTARGET_H
 
-#include "common/types.h"
+#pragma interface
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class R2LTarget {
+#include "common/types.h"
+#include "game/statemachine/UIObjectBase.h"
+
+// Wii: R2LTarget, a UI target (its strings say "R2L"). PS2 vtable 0x4CE0F0: the destructor
+// (0x2B6A40) stores it at +0x84, Draw is UIObjectBase's. Only the field GetVariable reads is
+// known: Wii 0xB0, PS2 0x94.
+class R2LTarget : public UIObjectBase {
 public:
-    void Update();
+    u8 pad_0x88[0xc];  // 0x88
+    int mTotalInventory; // 0x94  what Flash reads as "R2L_TotInv". Name ours.
+
+    virtual ~R2LTarget();                                          // 0x2B6A40
+    virtual void SetVariable(const char *name, const char *value); // 0x2B6C70
+    virtual int GetVariable(const char *name);                     // 0x2C0AF0, a char *
+    virtual int GetLocalizable(const char *name);                  // 0x2B6F40
+    virtual void Update();                                         // 0x2C0B98, empty
 };
 
 #endif

@@ -20,7 +20,10 @@ public:
     void RemoveCmdFromAptButtonFilter(u32 id, ECTRL_CMD cmd); // 0x344E38
 };
 
-// Wii: SimsAptMalloc__FUl (game/unity), memory for strings a UI target hands to Flash.
-void *SimsAptMalloc(unsigned long size); // 0x344028
+// Wii: SimsAptMalloc__FUl (game/unity), memory for strings a UI target hands to Flash. The size is a
+// size_t: unsigned long on Wii, but a 32-bit unsigned int here, where long is 64 bits (a size
+// computed with sizeof is not zero-extended in FCMTarget::GetLocalizable).
+void *SimsAptMalloc(unsigned int size); // 0x344028
+void SimsAptFreeFunc(void *memory);      // 0x344060
 
 #endif

@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "common/types.h"
+#include "common/StringFunctions.h"
 
 class ERC;
 
@@ -38,6 +39,10 @@ public:
                                        const char *const *e);       // 0x279D38
     static u32 get_blank_shader_id();                               // 0x279D80
     static int play_error_sound();                                  // 0x279D90
+
+    // Wii: varcmp, true when two variable names are equal. PS2 inlines it everywhere
+    // (FCMTarget::SetVariable).
+    static bool varcmp(const char *a, const char *b) { return strcmp(a, b) == 0; }
 };
 
 #endif

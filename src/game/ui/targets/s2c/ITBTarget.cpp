@@ -1,0 +1,60 @@
+#include "game/ui/targets/s2c/ITBTarget.h"
+#include "common/EGlobal.h"
+#include "common/StringFunctions.h"
+#include "game/AptViewer.h"
+#include "game/simulator/core/Interaction.h"
+#include "game/ui/core/UIQDTarget.h"
+#include "game/ui/core/UIReflow.h"
+
+// Wii: ewcslen__FPCUs (base/core).
+int ewcslen(const u16 *text); // 0x3DFC40
+
+void ITBTarget::SetVariable(const char *name, const char *value)
+{
+    if (strcmp("ITB_finish_text_callback", name) == 0) {
+        mTyping = false;
+    } else if (strcmp("ITB_show_text_callback", name) == 0) {
+        mState = 4;
+        UIReflow reflow;
+        reflow.OpenTweenBlock("ITB_text", 0x7d, 0, "NO_CALLBACK");
+        reflow.Tween_Alpha(0xff);
+        reflow.SubmitTweenBlock();
+    } else if (strcmp("ITB_show_bubble_callback", name) == 0) {
+        mState = 2;
+    } else if (strcmp("ITB_show_big_bubble_callback", name) == 0) {
+        mState = 3;
+    } else if (strcmp("ITB_hide_callback", name) == 0) {
+        mTyping = false;
+        mShown = false;
+    }
+}
+
+// A string array, not a literal: strcpy from a literal is expanded inline, and the game calls it.
+static const char sLoaded[] = "loaded";
+
+int ITBTarget::GetVariable(const char *name)
+{
+    char *result = (char *)SimsAptMalloc(0x20);
+    result[0] = 0;
+    if (strcmp("ITB_exists", name) == 0) {
+        mLoaded = true;
+        strcpy(result, sLoaded);
+    }
+    strlen(result);
+    return (int)result;
+}
+
+int ITBTarget::GetLocalizable(const char *name)
+{
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    text[0] = 0;
+    if (strcmp("ITB_text", name) == 0)
+        ewcscpy(text, mText->c_str());
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    SimsAptFreeFunc(text);
+    return (int)result;
+}
