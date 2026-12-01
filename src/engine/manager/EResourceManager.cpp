@@ -1,5 +1,6 @@
 #include "game/level/EResourceManager.h"
 #include "game/simulator/core2/TreeStack.h"
+#include "engine/resource/EResourceLoader.h"
 
 // The class is declared in game/level/EResourceManager.h, where the generated trivial slots
 // were first written; these are engine/manager code, as on Wii.
@@ -47,4 +48,26 @@ void EResourceManager::Free(void *block)
     if (block) {
         GetHeap()->Free(block);
     }
+}
+
+// Wii: forgets every resource, the name and the loader's registration.
+void EResourceManager::Shutdown()
+{
+    mMap.RemoveAll();
+    mName.Empty();
+    if (_pResLoader) {
+        _pResLoader->RemoveManager(this);
+    }
+    CloseArchiveFile();
+    field_0x44 = 0;
+}
+
+EResource *EResourceManager::AddRefAsync(const char *name)
+{
+    return addRef(CalcId(name, true), 0, 0, false);
+}
+
+EResource *EResourceManager::AddRefAsync(u32 id)
+{
+    return addRef(id, 0, 0, false);
 }

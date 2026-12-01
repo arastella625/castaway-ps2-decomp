@@ -1,4 +1,5 @@
 #include "engine/manager/EDatasetManager.h"
+#include "engine/resource/EResourceLoader.h"
 
 // Wii: this override checks m_loadEnabled; PS2's only forwards.
 EResource *EDatasetManager::AddRefAsync(u32 id)
@@ -55,4 +56,13 @@ EResource *EDatasetManager::GetRef(u32 id)
         return (EResource *)1;
     }
     return EResourceManager::GetRef(id);
+}
+
+// Wii: before an asynchronous load, the loader frees what nothing references.
+void EDatasetManager::AddRefAsyncIfNotLoaded(const char *name)
+{
+    if (!GetRef(name)) {
+        _pResLoader->FreeUnreferencedResources();
+        AddRefAsync(name);
+    }
 }

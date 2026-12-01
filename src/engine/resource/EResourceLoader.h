@@ -1,0 +1,46 @@
+#ifndef ENGINE_RESOURCE_ERESOURCELOADER_H
+#define ENGINE_RESOURCE_ERESOURCELOADER_H
+
+#include "common/types.h"
+
+class EResourceManager;
+class EFile;
+struct EResLoadCmdResult;
+
+// Wii: EResourceLoader, the interface of the background loader (EResourceLoaderImpl is the
+// one the game makes). The slots are Wii's order; the PS2 calls in EResourceManager::Shutdown
+// (slot 9) and EDatasetManager::AddRefAsyncIfNotLoaded (slot 24) land on the names here.
+class EResourceLoader {
+public:
+    virtual ~EResourceLoader();
+    virtual void Init() = 0;
+    virtual void Shutdown() = 0;
+    virtual void TerminateThread() = 0;
+    virtual bool IsCallingThread() = 0;
+    virtual void Update() = 0;
+    virtual void FlushCommandQueue() = 0;
+    virtual void AddManager(EResourceManager *manager) = 0;
+    virtual void RemoveManager(EResourceManager *manager) = 0;
+    virtual void Load(EResourceManager *manager, u32 id, EFile *file, u32 a, u32 b, bool c) = 0;
+    virtual void CollapseDelRef(EResourceManager *manager, u32 id) = 0;
+    virtual void Unload(EResourceManager *manager, u32 id) = 0;
+    virtual bool IsInQueue(EResourceManager *manager, u32 id) = 0;
+    virtual void ReadData(EFile *file, void *buffer, u32 size, u32 offset, bool a,
+                          EResLoadCmdResult *result) = 0;
+    virtual void ReadData(EResourceManager *manager, void *buffer, u32 size, u32 offset, bool a,
+                          EResLoadCmdResult *result) = 0;
+    virtual void WriteData(EFile *file, void *buffer, u32 size, u32 offset, bool a,
+                           EResLoadCmdResult *result) = 0;
+    virtual void GetQueueStats(int &a, int &b, int &c, int &d) = 0;
+    virtual int GetQueuedCommandCount() = 0;
+    virtual bool IsBusy() = 0;
+    virtual EResourceManager *FindResourceManager(const char *name) = 0;
+    virtual void OpenFiles() = 0;
+    virtual void CloseArchiveFile(EResourceManager *manager) = 0;
+    virtual void AddRefDelRefAllResources() = 0;
+    virtual void FreeUnreferencedResources() = 0;
+};
+
+extern EResourceLoader *_pResLoader; // 0x5A8674
+
+#endif

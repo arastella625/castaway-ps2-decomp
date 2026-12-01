@@ -5,6 +5,7 @@
 
 #include "common/types.h"
 #include "engine/manager/FreeResourceManager.h"
+#include "common/EString.h"
 
 class EAHeap;
 class EResource;
@@ -19,6 +20,14 @@ EAHeap *ResourceHeap(); // 0x3BF780
 // resource. Fields from the Wii constructor: a mutex at 4, a name at 0x4C, the
 // FreeResourceManager at 0x60 (PS2 0x54), a resource map at 0xD14. PS2 keeps the vptr after
 // the fields, at 0xD34, where every virtual call in these functions reads it.
+// Wii: EResourceMap, the manager's id-to-resource table. Only RemoveAll is declared.
+class EResourceMap {
+public:
+    u8 pad_0x0[0x14];
+
+    void RemoveAll(); // 0x413438
+};
+
 // PS2 vtable 0x501E98: the destructor (0x4121D8) stores it, and EDatasetManager's destructor
 // stores it again for its base. Slot 11 is pure.
 class EResourceManager {
@@ -26,9 +35,14 @@ public:
     // Wii: DelRef's mode argument; EResource::DelRef passes 1.
     typedef int DelRefMode;
 
-    u8 pad_0x0[0x54];
+    u8 pad_0x0[0x40];
+    EString mName;             // 0x40  Wii 0x4C; Shutdown empties it
+    int field_0x44;            // 0x44  Wii 0x50 (a byte there); Shutdown clears it
+    u8 pad_0x48[0xC];
     FreeResourceManager mFree; // 0x54  Wii 0x60
-    u8 pad_0xcf4[0x40];
+    u8 pad_0xcf4[0x10];
+    EResourceMap mMap;         // 0xD04  Wii 0xD14
+    u8 pad_0xd18[0x1C];
     // vptr                       0xD34
 
     virtual ~EResourceManager();
@@ -48,6 +62,9 @@ public:
     // Wii: EResource::DelRef hands owned resources here.
     void DelRef(EResource *resource, DelRefMode mode); // 0x40DFA0
     int MakeSpace();
+    void CloseArchiveFile(); // 0x4122F8
+    // Wii: addRef(id, file, size, sync), what the AddRef and AddRefAsync forms call.
+    EResource *addRef(u32 id, EFile *file, u32 size, bool sync); // 0x40DA70
     EResource *GetRef(u32 id);                    // 0x40D9C0
     EResource *PreloadResource(const char *name); // 0x4125D8
     // Wii: the id of a resource name (a checksum; 0 for none).

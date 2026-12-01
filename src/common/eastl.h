@@ -161,6 +161,14 @@ public:
 template <class RandomAccessIterator, class Compare>
 void sort(RandomAccessIterator first, RandomAccessIterator last, Compare compare);
 
+template <class T>
+inline void swap(T &a, T &b)
+{
+    T temp(a);
+    a = b;
+    b = temp;
+}
+
 template <class T, class Allocator>
 class vector {
 public:
@@ -247,6 +255,15 @@ public:
     }
 
     void clear() { erase(mpBegin, mpEnd); }
+
+    // EASTL swaps the three pointers when the allocators compare equal, which these always do
+    // (WrapperPaneBase::DeleteItemList frees its list by swapping with an empty one).
+    void swap(vector &other)
+    {
+        eastl::swap(mpBegin, other.mpBegin);
+        eastl::swap(mpEnd, other.mpEnd);
+        eastl::swap(mpCapacity, other.mpCapacity);
+    }
 
     // Out of line: 0x25ACE0 for vector<ConsoleAutoRefCount<TreeTableAdQuickData> >.
     void DoInsertValues(T *position, unsigned int n, const T &value);

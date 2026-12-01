@@ -115,3 +115,5 @@
 0x004FE410 FastAllocPool              base/core/FastAllocPool.h
 0x00501AB8 EDatasetManager            engine/manager/EDatasetManager.h
 0x005036A0 EAudioSampleManager        engine/manager/EAudioSampleManager.h
+0x004B4280 WrapperPaneBase            game/misc/WrapperPaneBase.h
+0x004B4240 DialogPaneBase             game/misc/WrapperPaneBase.h

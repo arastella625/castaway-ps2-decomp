@@ -31,6 +31,7 @@ public:
     EResource *GetRef(u32 id);
     EResource *GetRef(const char *name);
     void DelRef(EResource *resource, DelRefMode mode);
+    void AddRefAsyncIfNotLoaded(const char *name);
     void SetLoadProgress(f32 value);
 };
 
