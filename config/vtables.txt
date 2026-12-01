@@ -96,3 +96,14 @@
 0x004BD6C0 SmartDataFactory           game/simulator/objectdata/SmartDataFactory.h
 0x004BD1F8 TreeTableEntryQuickData    game/simulator/objectdata/TreeTableEntryQuickData.h
 0x004B7B00 ObjResFile                 game/simulator/core2/SeqResFile.h
+
+# Round 3, engine/base/misc: each destructor (or, for the empty-destructor subclasses, the
+# destructor's address in slot 1) proves these.
+0x004B49F0 PaneItem                   game/misc/PaneItem.h
+0x004B4640 TextBaseItem               game/misc/TextBaseItem.h
+0x004B4550 TextItem                   game/misc/TextItem.h
+0x004B4460 MenuItem                   game/misc/TextItem.h
+0x004B4370 ButtonItem                 game/misc/TextItem.h
+0x004B42C0 IconItem                   game/misc/IconItem.h
+0x00505C08 EResource                  game/level/EResource.h
+0x004B36E0 EStorable                  game/level/EStorable.h

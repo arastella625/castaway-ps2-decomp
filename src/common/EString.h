@@ -38,4 +38,11 @@ public:
     void Deallocate(char *characters); // frees the buffer unless it is m_null
 };
 
+class EStream;
+class EFile;
+// Wii: the stream operators for strings (base/core).
+EStream &operator<<(EStream &stream, const EString &text); // 0x3DEAC0
+EStream &operator>>(EStream &stream, EString &text);       // 0x3DEB00
+EFile &operator>>(EFile &file, EString &text);             // 0x3D9C18
+
 #endif
