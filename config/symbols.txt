@@ -2261,3 +2261,8 @@
 0x002EB1B0 GetVariable__9KBXTargetPCc
 0x002EB1F8 GetLocalizable__9KBXTargetPCc
 0x002E04C8 SetBackdrop__10ActionMenub
+0x0047C808 strcmp
+0x0047C954 strcpy
+0x002FC260 GetVariable__9CELTargetPCc
+0x002FBC20 GetVariable__9TIRTargetPCc
+0x002E9C60 GetVariable__Q218UISimulatorSupport18TutorialGUIManagerPCc

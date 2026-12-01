@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "common/StringFunctions.h"
 #include "common/types.h"
 
 class ERC;
@@ -23,6 +24,9 @@ public:
     virtual int GetLocalizable(const char *a);
     virtual void Update();
     virtual void Draw(ERC *a);
+
+    // Wii: varcmp, whether a movie's variable name is this one. Inlined on PS2 as strcmp.
+    static bool varcmp(const char *a, const char *b) { return strcmp(a, b) == 0; }
 };
 
 #endif

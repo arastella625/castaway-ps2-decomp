@@ -16,6 +16,7 @@ public:
 
     void TransitionIn();
     void TransitionOut();
+    char *GetVariable(const char *name);
 };
 
 #endif
