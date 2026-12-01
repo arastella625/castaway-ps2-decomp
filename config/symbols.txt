@@ -2254,3 +2254,17 @@
 0x00412C30 GetUnreferencedResourceCount__16EResourceManager
 0x00412C50 Alloc__16EResourceManagerUlUi
 0x00412CE0 Free__16EResourceManagerPv
+0x003DFC40 ewcslen__FPCUs
+0x003DFC70 ewcscmp__FPCUsT0
+0x003DFCA0 ewcscpy__FPUsPCUs
+0x003DFD30 ewcsncmp__FPCUsT0i
+0x003DFD70 ewcschr__FPCUsUs
+0x003DFDB0 ewcsstr__FPCUsT0
+0x003DFE60 ewcscat__FPUsPCUs
+0x003DFF48 CopyCharStrToWString__FPCcPUsUi
+0x003DFED0 IntToWString__FiPUsUii
+0x0047DF10 strlwr
+0x0049FD48 _7EString$m_null
+0x003DE6A8 GetLength__C7EString
+0x003DE6C8 MakeUpper__7EString
+0x003DE700 MakeLower__7EString

@@ -36,6 +36,11 @@ public:
     void SetToNull();                  // points data at m_null
     void MakeCopy(const char *text);   // allocates a copy; null or empty text gives m_null
     void Deallocate(char *characters); // frees the buffer unless it is m_null
+    int GetLength() const;             // strlen
+    EString &MakeUpper();
+    EString &MakeLower();
+
+    static char m_null[]; // 0x49FD48, the empty string every null EString points at
 };
 
 class EStream;
