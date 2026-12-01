@@ -18,7 +18,9 @@ class ObjectDataID;
 // Its interface ID is 0x6bf17876.
 class QuickDataSoundInfo : public IConsoleUnknown {
 public:
-    u8 pad_0x4[0x54];
+    u8 mResourceName[0x48]; // 0x04  a StringBuffer
+    u32 field_0x4c;         // 0x4c  the sound entry's second word
+    ObjectDataID mDataID;   // 0x50
     s32 field_0x58; // 0x58
 
     // Slots 3 to 11, in the Wii vtable's order, after IConsoleUnknown's three. Only the ones

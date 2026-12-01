@@ -1,9 +1,14 @@
 #ifndef GAME_SIMULATOR_OBJECTDATA_TREETABLEENTRYQUICKDATA_H
 #define GAME_SIMULATOR_OBJECTDATA_TREETABLEENTRYQUICKDATA_H
 
+#pragma interface
+
 #include "common/types.h"
+#include "common/eastl.h"
+#include "game/simulator/core/Behavior.h"
 #include "common/EGlobal.h"
 #include "game/simulator/objectdata/TreeTableAdQuickData.h"
+#include "game/simulator/core2/ITreeTableEntry.h"
 
 class BString2;
 class ITreeTableAd;
@@ -45,6 +50,10 @@ struct TreeTableEntry {
 
     // Wii: TreeTableEntry::GetAttenuationValue, kept as a function on PS2.
     f32 GetAttenuationValue(bool a) const; // 0x1E3C40
+    // Wii: TreeTableEntry::CountAds, a call there; inlined on PS2.
+    int CountAds() const { return 16; }
+    // Wii: TreeTableEntry::GetAdByID, the ad for one personality index, or null.
+    const TreeTableAd *GetAdByID(int i) const; // 0x25B858
 
     // Inlined on PS2, so the entry stays in a register and each store makes the word reload.
     void GetActivationSubtile(u8 &x, u8 &y) const
@@ -66,16 +75,18 @@ struct TreeTableEntry {
 // and the full layout are not known yet. Return types are guesses, and the fields are only
 // the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
 // vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class TreeTableEntryQuickData {
+// Its vtable is ITreeTableEntry's 74 slots and the destructor (Release deletes through slot
+// 74); the interface ID is 0x6BF3222B.
+class TreeTableEntryQuickData : public ITreeTableEntry {
 public:
-    u8 pad_0x0[0x4];
-    TreeTableEntry *field_0x4; // 0x04
-    u8 pad_0x8[0x10];
+    TreeTableEntry *field_0x4; // 0x04  cleared by the destructor
+    // The ad objects handed out so far (Wii: vector<ConsoleAutoRefCount<TreeTableAdQuickData>>).
+    eastl::vector<ConsoleAutoRefCount<TreeTableAdQuickData>, eastl::allocator> mAdCache; // 0x08
     s32 field_0x18; // 0x18
 
     s16 GetIndex() const;
-    const u16 *GetName() const;
-    s16 GetOrderIndex() const;
+    const char *GetName() const;
+    int GetOrderIndex() const;
     int GetAvailableToVisitors() const;
     int GetCanJoin() const;
     int GetImmediate() const;
@@ -98,16 +109,22 @@ public:
     int GetIgnorePrefixTree() const;
     int GetMustRun() const;
     int GetAllowDynamicAds() const;
-    s16 *GetRangeRef(int index);
-    s16 *GetMinRef(int index);
-    s16 *GetPersonalityVarRef(int index);
+    // const on Wii (CFi), as the interface has them.
+    const s16 &GetRangeRef(int index) const;
+    const s16 &GetMinRef(int index) const;
+    const s16 &GetPersonalityVarRef(int index) const;
+    const ITreeTableAd &GetAd(int i) const;
+    // Wii: ZERO_AD_QD, one shared ad for every ad whose three values are 0.
+    static TreeTableAdQuickData *ZERO_AD_QD;
+    // Wii: ZERO_AD, the all-zero ad ZERO_AD_QD wraps.
+    static TreeTableAd ZERO_AD;
     s16 GetActionTreeID() const;
     s16 GetCheckTreeID() const;
-    u16 GetAttenuation() const;
+    u32 GetAttenuation() const;
     f32 GetAttenuationValue(bool a) const;
     f32 GetCustomAttenuationValue() const;
     s16 GetAutonomyThreshold() const;
-    u32 GetFlags() const;
+    int GetFlags() const;
     int GetUseCustomActivation() const;
     void GetActivationSubtile(u8 &x, u8 &y) const;
     void GetActivationExtents(u8 &a, u8 &b, u8 &c, u8 &d) const;
@@ -132,17 +149,23 @@ public:
     void SetIgnorePrefixTree(bool a);
     void SetMustRun(bool a);
     void SetAllowDynamicAds(bool a);
-    int GetAd(int a);
+    ITreeTableAd &GetAd(int a);
     void SetAd(int a, const ITreeTableAd &b);
     void SetActionTreeID(s16 a);
     void SetCheckTreeID(s16 a);
     void SetCustomAttenuation(f32 a);
+    // Wii: empty; quick-data entries are read-only.
+    void SetAttenuation(ITreeTableEntry::Attenuation a);
     void SetAutonomyThreshold(s16 a);
     void SetName(const BString2 &a);
     void SetUseCustomActivation(bool a);
     void SetActivationSubtile(u8 a, u8 b);
     void SetActivationExtents(u8 a, u8 b, u8 c, u8 d);
-    void AddRef();
+    TreeTableEntryQuickData(const TreeTableEntry *entry); // 0x259EE8
+    int QueryInterface(u32 id, void **out);
+    int AddRef();
+    int Release();
+    virtual ~TreeTableEntryQuickData();
 };
 
 #endif

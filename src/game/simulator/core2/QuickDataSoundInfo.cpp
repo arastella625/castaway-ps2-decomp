@@ -1,4 +1,6 @@
 #include "game/simulator/core2/QuickDataSoundInfo.h"
+#include "game/simulator/core2/iResFile.h"
+#include "game/simulator/objectdata/XObjLang.h"
 
 int QuickDataSoundInfo::LoadFromIndex(u32 a, int b)
 {
@@ -52,4 +54,20 @@ int QuickDataSoundInfo::Release()
 
 QuickDataSoundInfo::~QuickDataSoundInfo()
 {
+}
+
+int QuickDataSoundInfo::LoadFromDataID(const ObjectDataID &id)
+{
+    mDataID = id;
+    ((StringBuffer *)mResourceName)->erase();
+    ResFileData *data = GetObjectFolder()->GetFileByID(id.GetNamespaceID())->GetResFileData();
+    if (data == 0)
+        return 0;
+    const SndInfo *found = FindRes<const SndInfo>(data->mSounds.begin(), data->mSounds.end(), id.GetResourceID());
+    if (found) {
+        field_0x4c = found->field_0x4;
+        return 1;
+    }
+    field_0x4c = 0;
+    return 0;
 }

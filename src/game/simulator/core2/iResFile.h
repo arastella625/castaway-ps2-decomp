@@ -1,34 +1,46 @@
 #ifndef GAME_SIMULATOR_CORE2_IRESFILE_H
 #define GAME_SIMULATOR_CORE2_IRESFILE_H
 
+#pragma interface
+
 #include "common/types.h"
+#include "game/simulator/utility/StringBuffer.h"
+#include "game/simulator/core2/ResFileData.h"
 
 namespace Memory { class HandleNode; }
-class StringBuffer;
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
+// Wii: SCID, a class ID for the resource file family's own dynamic cast. 0x10 is iResFile,
+// 0xE SeqResFile, 0xD StdResFile, 0xC ObjResFile.
 enum SCID { };
 
-// The virtual functions are in the order of ChainResFile's vtable (0x4BBF60) and NghResFile's
-// (0x4BC170): GCC 2.95 puts the vptr after the 0xC bytes of fields, at 0x0C. Slots that both
-// subclasses override are pure here; the five with an iResFile body are at 0x1DF988 (the
-// destructor), 0x1D89F0, 0x1DFC48, 0x1DFB88 and 0x1DFBB8. Return types of slots with no
-// decompiled body are guesses.
+// Wii: the callback a lookup passes on (PFPvi_v).
+typedef void (*ResCallback)(void *, int);
+
+// Wii: iResFile, the abstract resource file: ChainResFile derives from it, SeqResFile from that,
+// and StdResFile, ObjResFile and EdithResFile from SeqResFile. It has no polymorphic base, so
+// g++ puts the vptr after its fields, at +0xC, where every call through it reads. The virtual
+// functions are the Wii vtable's 36, in the order of ChainResFile's vtable (0x4BBF60) and
+// NghResFile's (0x4BC170). Slots both subclasses override are pure here; iResFile's own bodies
+// are the destructor (0x1DF988), _dyncastimpl (0x1D89F0), GetByIDAndLanguage (slot 18),
+// GetLanguage (23) and AddWithLanguage (31). Return types come from ChainResFile's matched
+// overrides; the lookups return the node (IFFSlotDescList's callers keep it as one).
 class iResFile {
 public:
     u32 field_0x0; // 0x00
-    s32 field_0x4; // 0x04  the error code
-    u32 field_0x8; // 0x08
+    s32 field_0x4; // 0x04  the last error (SetError)
+    ResFileData *field_0x8; // 0x08  Wii: GetResFileData
+
+    // Wii: iResFile::OpenFlags. Bit 0 creates a file that will not open, bit 1 deletes it first.
+    enum OpenFlags { };
 
     s32 GetError();
+    ResFileData *GetResFileData() const { return field_0x8; }
     void SetError(int value);
+    // Frees a resource's data once the file has let go of it.
+    void Release(Memory::HandleNode *node);
+    int Open(const StringBuffer &name, OpenFlags flags);
 
     virtual ~iResFile();                                              // slot 0
-    // Wii: SCID, a class ID for the resource file family's own dynamic cast. 0x10 is iResFile.
     virtual iResFile *_dyncastimpl(SCID id);                          // slot 1
     virtual int Create(const StringBuffer &name) = 0;                 // slot 2
     virtual int Delete(const StringBuffer &name) = 0;                 // slot 3
@@ -43,10 +55,10 @@ public:
     virtual s16 CountTypes() = 0;                                     // slot 12
     virtual int GetIndType(s16 index) = 0;                            // slot 13
     virtual s16 Count(int type) = 0;                                  // slot 14
-    virtual void *GetByID(int type, s16 id, void (*callback)(void *, int)) = 0; // slot 15
-    virtual void *GetByName(int type, const StringBuffer &name, void (*callback)(void *, int)) = 0; // slot 16
-    virtual void *GetByIndex(int type, s16 index, void (*callback)(void *, int)) = 0; // slot 17
-    virtual void *GetByIDAndLanguage(int type, s16 id, char language, void (*callback)(void *, int)); // slot 18
+    virtual Memory::HandleNode *GetByID(int type, s16 id, ResCallback callback) = 0; // slot 15
+    virtual Memory::HandleNode *GetByName(int type, const StringBuffer &name, ResCallback callback) = 0; // slot 16
+    virtual Memory::HandleNode *GetByIndex(int type, s16 index, ResCallback callback) = 0; // slot 17
+    virtual Memory::HandleNode *GetByIDAndLanguage(int type, s16 id, char language, ResCallback callback); // slot 18
     virtual void GetName(Memory::HandleNode *node, StringBuffer &name) = 0; // slot 19
     virtual int GetResType(Memory::HandleNode *node) = 0;             // slot 20
     virtual void GetID(Memory::HandleNode *node, s16 *id) = 0;        // slot 21
@@ -63,6 +75,7 @@ public:
     virtual void Write(Memory::HandleNode *node) = 0;                 // slot 32
     virtual void Remove(Memory::HandleNode *node) = 0;                // slot 33
     virtual void SetInfo(Memory::HandleNode *node, s16 id, const StringBuffer &name, char language) = 0; // slot 34
+    virtual int TypeWritable(u32 type) = 0;                           // slot 35
 };
 
 #endif

@@ -8,8 +8,8 @@
 
 class PropRef;
 
-// Whatever PropTableImpl::field_0x4 points to. The name is ours.
-struct PropTableImpl_0x4 {
+// Wii: PropRefTable, one property table in a loaded quick-data file, 8 bytes.
+struct PropRefTable {
     VECTOR<PropRef *> mEntries; // 0x00  Wii: VECTOR<PropRef *>
     s16 field_0x4; // 0x04
 };
@@ -33,7 +33,7 @@ public:
 
 class PropTableImpl : public PropTable {
 public:
-    PropTableImpl_0x4 *field_0x4; // 0x04
+    const PropRefTable *field_0x4; // 0x04  found by Load
 
     ~PropTableImpl();
     int Load(u32 a, s16 b);

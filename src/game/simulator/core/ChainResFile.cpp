@@ -121,7 +121,7 @@ s16 ChainResFile::Count(int type)
     return count;
 }
 
-void *ChainResFile::GetByID(int type, s16 id, void (*callback)(void *, int))
+Memory::HandleNode *ChainResFile::GetByID(int type, s16 id, ResCallback callback)
 {
     return GetByIDAndLanguage(type, id, 0, callback);
 }
@@ -258,10 +258,10 @@ void ChainResFile::Add(Memory::HandleNode *node, int type, s16 id, const StringB
 }
 
 // The lookups that can find something leave -98 when none did.
-void *ChainResFile::GetByName(int type, const StringBuffer &name, void (*callback)(void *, int))
+Memory::HandleNode *ChainResFile::GetByName(int type, const StringBuffer &name, ResCallback callback)
 {
     SetError(0);
-    void *result = 0;
+    Memory::HandleNode *result = 0;
     SetError(-98);
     for (int i = 0; i < 8 && mFiles[i].mFile; i++) {
         result = mFiles[i].mFile->GetByName(type, name, callback);
@@ -274,10 +274,10 @@ void *ChainResFile::GetByName(int type, const StringBuffer &name, void (*callbac
     return result;
 }
 
-void *ChainResFile::GetByIDAndLanguage(int type, s16 id, char language, void (*callback)(void *, int))
+Memory::HandleNode *ChainResFile::GetByIDAndLanguage(int type, s16 id, char language, ResCallback callback)
 {
     SetError(0);
-    void *result = 0;
+    Memory::HandleNode *result = 0;
     SetError(-98);
     for (int i = 0; i < 8 && mFiles[i].mFile; i++) {
         result = mFiles[i].mFile->GetByIDAndLanguage(type, id, language, callback);
@@ -360,10 +360,10 @@ int ChainResFile::TypeWritable(u32 type)
 
 // Wii: the index counts on through the members: each one's count is taken off until the index
 // falls inside one.
-void *ChainResFile::GetByIndex(int type, s16 index, void (*callback)(void *, int))
+Memory::HandleNode *ChainResFile::GetByIndex(int type, s16 index, ResCallback callback)
 {
     SetError(0);
-    void *result = 0;
+    Memory::HandleNode *result = 0;
     SetError(-98);
     for (int i = 0; i < 8 && mFiles[i].mFile; i++) {
         s16 count = mFiles[i].mFile->Count(type);

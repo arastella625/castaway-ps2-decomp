@@ -134,8 +134,16 @@ struct ObjectTypeAttrBlock {
 };
 
 // Wii: ObjectFolder, reached through a global on PS2.
+class iResFile;
+
 class ObjectFolder {
 public:
+    // Wii: told when an object resource file opens and closes (ObjResFile::Open and its
+    // destructor). Both are empty on PS2.
+    void CreatingResFile(iResFile *file); // 0x254AE8
+    void DeletingResFile(iResFile *file); // 0x254AF0
+    // Wii: the open resource file with this namespace ID (IFFSlotDescList::SaveDataByID).
+    iResFile *GetFileByID(u32 id);         // 0x21D8E8
     u32 pad_0x0[0x15];          // 0x000
     SelectorHashList mSelectors; // 0x054
     u32 pad_0x454[0x88];        // 0x454

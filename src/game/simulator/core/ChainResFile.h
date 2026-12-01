@@ -23,7 +23,7 @@ public:
 
     // Declared first so that GCC 2.95 emits the vtable with this function, which src/ builds only
     // under NON_MATCHING: the game's vtable is then the one the destructor refers to. It is the
-    // only new virtual, so it keeps slot 35; overrides keep their base slots whatever the order.
+    // last slot of iResFile (35); overrides keep their base slots whatever the order.
     virtual int TypeWritable(u32 type);                               // 0x1ED6B8, slot 35
     virtual ~ChainResFile();                                          // 0x247358
     virtual iResFile *_dyncastimpl(SCID id);                          // 0x246188
@@ -36,10 +36,10 @@ public:
     virtual s16 CountTypes();                                         // 0x1ECE38
     virtual int GetIndType(s16 index);                                // 0x1ED078
     virtual s16 Count(int type);                                      // 0x247AB8
-    virtual void *GetByID(int type, s16 id, void (*callback)(void *, int)); // 0x247CB8
-    virtual void *GetByName(int type, const StringBuffer &name, void (*callback)(void *, int)); // 0x247CF0
-    virtual void *GetByIndex(int type, s16 index, void (*callback)(void *, int)); // 0x1ED188
-    virtual void *GetByIDAndLanguage(int type, s16 id, char language, void (*callback)(void *, int)); // 0x247B88
+    virtual Memory::HandleNode *GetByID(int type, s16 id, ResCallback callback); // 0x247CB8
+    virtual Memory::HandleNode *GetByName(int type, const StringBuffer &name, ResCallback callback); // 0x247CF0
+    virtual Memory::HandleNode *GetByIndex(int type, s16 index, ResCallback callback); // 0x1ED188
+    virtual Memory::HandleNode *GetByIDAndLanguage(int type, s16 id, char language, ResCallback callback); // 0x247B88
     virtual void GetName(Memory::HandleNode *node, StringBuffer &name); // 0x247E10
     virtual int GetResType(Memory::HandleNode *node);                 // 0x247F00
     virtual void GetID(Memory::HandleNode *node, s16 *id);            // 0x247FF8

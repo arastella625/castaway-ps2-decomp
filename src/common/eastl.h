@@ -195,6 +195,7 @@ public:
 
     unsigned int size() const { return mpEnd - mpBegin; }
     T &operator[](unsigned int index) { return mpBegin[index]; }
+    const T &operator[](unsigned int index) const { return mpBegin[index]; }
     T *begin() { return mpBegin; }
     T *end() { return mpEnd; }
 
@@ -246,6 +247,17 @@ public:
     }
 
     void clear() { erase(mpBegin, mpEnd); }
+
+    // Out of line: 0x25ACE0 for vector<ConsoleAutoRefCount<TreeTableAdQuickData> >.
+    void DoInsertValues(T *position, unsigned int n, const T &value);
+    // Grows with default values or erases the tail (TreeTableEntryQuickData's constructor).
+    void resize(unsigned int n)
+    {
+        if (n > size())
+            DoInsertValues(mpEnd, n - size(), T());
+        else
+            erase(mpBegin + n, mpEnd);
+    }
 };
 
 // EASTL's stack: a container adaptor whose only member is the container (StateMachine's

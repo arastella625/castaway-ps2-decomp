@@ -89,3 +89,10 @@
 
 # EdithDialogPrimitive's destructor (0x248F50) stores this address at +0x90.
 0x004BBD10 EdithDialogPrimitive       game/simulator/core/EdithDialogPrimitive.h
+
+# Tree-table quick data (round 2, core2 objectdata): the destructor and constructor store these.
+0x004BD460 TreeTableAdQuickData       game/simulator/objectdata/TreeTableAdQuickData.h
+0x004BD0D8 TreeTableQuickData         game/simulator/objectdata/TreeTableQuickData.h
+0x004BD6C0 SmartDataFactory           game/simulator/objectdata/SmartDataFactory.h
+0x004BD1F8 TreeTableEntryQuickData    game/simulator/objectdata/TreeTableEntryQuickData.h
+0x004B7B00 ObjResFile                 game/simulator/core2/SeqResFile.h

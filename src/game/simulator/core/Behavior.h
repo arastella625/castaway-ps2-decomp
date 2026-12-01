@@ -4,6 +4,8 @@
 #include "common/eastl.h"
 #include "common/types.h"
 
+class StringBuffer;
+
 // One instruction of a tree, 12 bytes, as stored in a BHAV chunk. Field names are ours. The
 // offsets and meanings come from TreeSim::DoNodeAction and DoNodeActionPrimitive; tools/bhav.py
 // checks them against every tree on the disc.
@@ -40,14 +42,23 @@ public:
     virtual int Release();
 };
 
+// Wii: ObjectDataID, a resource's namespace (its file) and resource ID. Both builds copy the
+// short with lhu/sh (the copy constructor 0x25C5C8 and operator= 0x25C5E0), so +6 is padding.
 class ObjectDataID {
 public:
-    u32 field_0x0; // 0x00
-    u32 field_0x4; // 0x04
+    u32 field_0x0; // 0x00  Wii: SetNamespaceID
+    u16 field_0x4; // 0x04  Wii: SetResourceID
 
+    // Declared so that classes holding an ID still get implicit constructors; never defined.
+    ObjectDataID();
     ObjectDataID(u32 resFile, u16 id);
-    ObjectDataID(const ObjectDataID &other); // 0x25C5C8, out of line on both builds
+    ObjectDataID(const ObjectDataID &other);
+    ObjectDataID &operator=(const ObjectDataID &other);
     bool operator==(const ObjectDataID &other) const;
+    u32 GetNamespaceID() const { return field_0x0; }
+    u16 GetResourceID() const { return field_0x4; }
+    void SetNamespaceID(u32 id);
+    void SetResourceID(u16 id);
 };
 
 // Wii: ObjectDataBehaviorTree, one loaded tree. Virtual functions are in Wii vtable order as far
@@ -59,14 +70,15 @@ public:
     // Slot 5: the resource and IFF trees' LoadOnlyNameAndIDFromIndex pass both arguments on.
     virtual int LoadFromIndex(u32 index, int a);
     virtual void SaveDataByID();
-    virtual void GetResourceName();
-    virtual void SetResourceName();
+    virtual int GetResourceName(StringBuffer &name) const;
+    virtual int SetResourceName(const StringBuffer &name);
     virtual void GetDataSourceType();
     virtual void LoadOnlyNameAndIDFromIndex();
     virtual ~ObjectDataBehaviorTree();
     virtual int GetFromDataID(const ObjectDataID &id);
 
-    u8 pad_0x4[0x50];
+    u8 pad_0x4[0x8];
+    u8 mResourceName[0x48];  // 0x0c  a StringBuffer: GetResourceName and SetResourceName
     BehaviorHeader *mHeader; // 0x54
     ObjectDataID mID;        // 0x58
 
@@ -113,11 +125,10 @@ public:
     }
 };
 
-class ISmartDataFactory {
+// Wii: ISmartDataFactory. Slots 3 and 4 are Wii's two CreateObject overloads (the names here
+// are ours); SmartDataFactory adds SetDataProvider and its destructor (slots 5 and 6).
+class ISmartDataFactory : public IConsoleUnknown {
 public:
-    virtual void Slot1();
-    virtual void Slot2();
-    virtual void Slot3();
     virtual int GetData(u32 kind, const ObjectDataID &id, void *result);
     // The fifth entry: the same, by resource file alone (SlotLoader::Load). The name is ours.
     virtual int GetDataByResFile(u32 kind, u32 resFile, void *result);

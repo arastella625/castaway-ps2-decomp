@@ -31,12 +31,47 @@ void TreeTableAdQuickData::SetRange(int a)
 {
 }
 
-void TreeTableAdQuickData::AddRef()
+int TreeTableAdQuickData::AddRef()
 {
-    field_0x8++;
+    return ++field_0x8;
 }
 
 int TreeTableAdQuickData::GetMax() const
 {
     return field_0x4->GetMax();
+}
+
+ITreeTableAd &TreeTableAdQuickData::operator=(const ITreeTableAd &other)
+{
+    return *this;
+}
+
+int TreeTableAdQuickData::QueryInterface(u32 id, void **out)
+{
+    if (out == 0)
+        return 0;
+    switch (id) {
+    case 0x6bf32227:
+        AddRef();
+        *out = this;
+        return 1;
+    case 1:
+        AddRef();
+        *out = this;
+        return 1;
+    }
+    return 0;
+}
+
+int TreeTableAdQuickData::Release()
+{
+    if (--field_0x8 != 0)
+        return field_0x8;
+    delete this;
+    return 0;
+}
+
+TreeTableAdQuickData::~TreeTableAdQuickData()
+{
+    field_0x4 = 0;
 }

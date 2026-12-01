@@ -100,7 +100,7 @@ public:
     void SetActivationSubtile(u8 a, u8 b);
     void GetActivationExtents(u8 &a, u8 &b, u8 &c, u8 &d) const;
     void SetActivationExtents(u8 a, u8 b, u8 c, u8 d);
-    s16 GetFlags() const;
+    int GetFlags() const;
     virtual ~TTabScratchEntry();
 };
 

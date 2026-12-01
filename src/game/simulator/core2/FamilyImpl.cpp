@@ -30,7 +30,7 @@ void FamilyImpl::SetCreationOrder(int value)
     field_0x10 = value;
 }
 
-u32 FamilyImpl::GetFunds()
+int FamilyImpl::GetFunds()
 {
     return field_0x14;
 }
@@ -146,7 +146,7 @@ void FamilyImpl::SetHasFinishedCaf(bool a)
     }
 }
 
-void *FamilyImpl::GetInventory()
+InventoryItems *FamilyImpl::GetInventory()
 {
-    return mInventory;
+    return (InventoryItems *)mInventory;
 }
