@@ -45,6 +45,15 @@ static const char sTagSf[] = "<sf>";
 static const char sTagSfEnd[] = "</sf>";
 static const char sTagReEnd[] = "</re>";
 static const char sTagTwEnd[] = "</tw>";
+static const char sTagA[] = "<a>";
+static const char sTagAEnd[] = "</a>";
+static const char sTagCo[] = "<co>";
+static const char sTagCoEnd[] = "</co>";
+static const char sHexPrefix[] = "0x";
+static const char sTagR[] = "<r>";
+static const char sTagREnd[] = "</r>";
+static const char sTagGa[] = "<ga>";
+static const char sTagGaEnd[] = "</ga>";
 
 // Each Reset sends one command at once, and only while no block is open.
 void UIReflow::ResetSize(const char *name, int height, int width)
@@ -301,4 +310,85 @@ void UIReflow::Reflow_W(u32 value)
     Sprintf(number, "%d", value);
     AddToBlock(number);
     AddToBlock(sTagWEnd);
+}
+
+// Flash takes the alpha as a percentage.
+void UIReflow::Tween_Alpha(u32 alpha)
+{
+    char number[0x80];
+    AddToBlock(sTagA);
+    Sprintf(number, "%d", alpha * 100 / 255);
+    AddToBlock(number);
+    AddToBlock(sTagAEnd);
+}
+
+// The colour is 0xRRGGBBAA: the top three bytes go as hex, the low byte as the alpha.
+void UIReflow::Tween_ColorOverride(u32 color)
+{
+    char number[0x80];
+    u32 rgb = color >> 8;
+    u32 alpha = color & 0xff;
+    AddToBlock(sTagCo);
+    AddToBlock(sHexPrefix);
+    Sprintf(number, "%6.6x", rgb);
+    AddToBlock(number);
+    AddToBlock(sTagCoEnd);
+    Tween_Alpha(alpha);
+}
+
+void UIReflow::Tween_ColorOnlyOverride(u32 color)
+{
+    char number[0x80];
+    AddToBlock(sTagCo);
+    AddToBlock(sHexPrefix);
+    Sprintf(number, "%6.6x", color);
+    AddToBlock(number);
+    AddToBlock(sTagCoEnd);
+}
+
+void UIReflow::Reflow_Visibility(bool visible)
+{
+    char number[0x80];
+    AddToBlock(sTagV);
+    Sprintf(number, "%d", visible != 0);
+    AddToBlock(number);
+    AddToBlock(sTagVEnd);
+}
+
+#ifdef NON_MATCHING
+// 76 of 94 words, registers only: this build hoists the %hi of "%0.1f" into s0 at entry, so
+// this moves to s1 and every saved register after it shifts; the game sets a1 in each path.
+// The rotation goes to Sprintf in $f12 as a float (double is single precision here). Tried:
+// this, a (double) cast, the format in a local pointer, and `rotation + 0.0f`.
+void UIReflow::Reflow_Rotation(float rotation)
+{
+    char number[0x80];
+    AddToBlock(sTagR);
+    Sprintf(number, "%0.1f", rotation);
+    AddToBlock(number);
+    AddToBlock(sTagREnd);
+}
+#endif
+
+void UIReflow::Reflow_Action(const char *action)
+{
+    AddToBlock(sTagGa);
+    AddToBlock(action);
+    AddToBlock(sTagGaEnd);
+}
+
+void UIReflow::Reflow_FontSizeOverride(u32 size)
+{
+    char number[0x80];
+    AddToBlock(sTagFo);
+    Sprintf(number, "%d", size);
+    AddToBlock(number);
+    AddToBlock(sTagFoEnd);
+}
+
+void UIReflow::Reflow_SwfAnimation(const char *animation)
+{
+    AddToBlock(sTagSa);
+    AddToBlock(animation);
+    AddToBlock(sTagSaEnd);
 }
