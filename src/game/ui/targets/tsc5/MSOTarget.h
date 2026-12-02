@@ -21,12 +21,17 @@ public:
 // touches.
 class MSOTarget : public UIObjectBase, public HelpDialogCallback {
 public:
-    u8 pad_0x8c[0xd8];           // 0x08c
+    u8 pad_0x8c[0xcc];           // 0x08c
+    // The smoothie, ice cream and coffee shops set these to false and true; Wii bytes.
+    bool field_0x158;            // 0x158 Wii +0x170
+    bool field_0x15c;            // 0x15c Wii +0x171
+    int field_0x160;             // 0x160 Wii +0x174; the emporium sets it to 3, a word on both
     MSOItemManager mItemManager; // 0x164
 
     // Wii: m_ShopLevel, the plaza's shop level; the catalog filter takes it.
     static s16 m_ShopLevel; // 0x499AB0
 
+    MSOTarget();          // 0x2CA190
     virtual ~MSOTarget(); // 0x2CAD00
     virtual void SetVariable(const char *name, const char *value); // 0x2CAF40
     virtual int GetVariable(const char *name);                     // 0x2CB208
@@ -35,6 +40,8 @@ public:
     virtual ELocString GetShopName();
     virtual void InitializeItemManager();
     virtual void onHelpDialogSelection(int selection);
+
+    void UpdateSelectedItemInfo(); // 0x2CBB80
 };
 
 #endif

@@ -5,12 +5,10 @@
 #include "game/ui/core/UI2D.h"
 #include "game/ui/core/UIAUDIO.h"
 
-// UIObjectBase's fields that the tsc targets' inlines read, with those inlines (Wii: the
-// UIObjectBase members of the same names, which PS2 inlines). The targets here are still
-// plain classes, not UIObjectBase subclasses, so this struct stands in for the first 0x80
-// bytes of game/statemachine/UIObjectBase.h, whose vptr follows at 0x84. The struct's name
-// and the field names are ours; the Wii offsets are 4 more (after its vptr), and the flag
-// is a byte there.
+// The first 0x80 bytes of game/statemachine/UIObjectBase.h, with the same three inlines, for
+// the tsc targets that are still plain classes rather than UIObjectBase subclasses (NV5Target,
+// MODTarget). Once those classes derive from UIObjectBase, this struct goes. The name is ours;
+// keep the fields and bodies in step with UIObjectBase's.
 struct UIObjectBaseData {
     int mEnabled;           // 0x00  Wii +4
     u32 pad_0x4[6];

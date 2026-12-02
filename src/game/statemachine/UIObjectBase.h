@@ -5,6 +5,8 @@
 
 #include "common/StringFunctions.h"
 #include "common/types.h"
+#include "game/ui/core/UI2D.h"
+#include "game/ui/core/UIAUDIO.h"
 
 class ERC;
 
@@ -13,7 +15,16 @@ class ERC;
 // through +0x84 with 3, a virtual delete. PS2 vtable 0x4BF770.
 class UIObjectBase {
 public:
-    u8 pad_0x0[0x84];
+    // The fields the 2D and audio inlines read; the Wii's are 4 further on, after its vptr,
+    // and the flag is a byte there. Names ours.
+    int mEnabled;            // 0x00  Wii +4
+    u8 pad_0x4[0x18];
+    UI2D *m2D;               // 0x1c  Wii +0x20
+    u8 pad_0x20[4];
+    UIAUDIO *mAudio;         // 0x24  Wii +0x28
+    u8 pad_0x28[0x54];
+    const char *mBankName;   // 0x7c  Wii +0x94, passed to both singletons
+    u8 pad_0x80[4];
     // vptr                   0x84
 
     // Inline: Wrapper's destructor (0x2717F0) ends with this vtable store. The out-of-line
@@ -39,6 +50,27 @@ public:
                                        const char *const *e);       // 0x279D38
     static u32 get_blank_shader_id();                               // 0x279D80
     static int play_error_sound();                                  // 0x279D90
+
+    // Wii keeps these as functions; PS2 inlines them (the PlazaStore constructors,
+    // MODTarget::SetWarning, NV5Target::EnterToolMode). The return types are the Wii's.
+    int Install2DObject(const char *name, u32 shader, int a)
+    {
+        if (mEnabled && m2D)
+            return m2D->InstallEntry(name, shader, mBankName, a);
+        return 0;
+    }
+    int InstallAudio(const char *name, u32 sound)
+    {
+        if (mEnabled && mAudio)
+            return mAudio->InstallEntry(name, sound, mBankName);
+        return 0;
+    }
+    int UnInstallAudio(const char *name)
+    {
+        if (mEnabled && mAudio)
+            return mAudio->UnInstallEntry(name);
+        return 0;
+    }
 
     // Wii: varcmp, true when two variable names are equal. PS2 inlines it everywhere
     // (FCMTarget::SetVariable).
