@@ -1,4 +1,5 @@
 #include "game/GameData.h"
+#include "common/ReconBuffer.h"
 #include "game/simulator/core/cXMTObject.h"
 #include "game/simulator/core/ObjSelector.h"
 
@@ -231,6 +232,25 @@ FTilePt cXMTObject::GetAverageLocation() const
     return sum;
 }
 
+// After cXObject's own: the offset from the first part (the third word from version 0x3A),
+// the part's position (from 0x28), then the first part's ID. A read joins the part to it.
+void cXMTObject::ReconStream(ReconBuffer *buffer, int version, bool b)
+{
+    cXObject::ReconStream(buffer, version, b);
+    buffer->ReconInt(&mPartOffset[0], 1);
+    buffer->ReconInt(&mPartOffset[1], 1);
+    if (version >= 0x3a)
+        buffer->ReconInt(&mPartOffset[2], 1);
+    if (version >= 0x28) {
+        buffer->ReconInt(&mPartPos[0], 1);
+        buffer->ReconInt(&mPartPos[1], 1);
+        buffer->ReconInt(&mPartPos[2], 1);
+    }
+    s16 firstID = mFirstPart ? mFirstPart->GetID() : 0;
+    buffer->Recon16(&firstID, 1);
+    if (buffer->field_0xc == 0 && firstID != 0)
+        SetLeader(GetObjectFromID(firstID)->GetMTObject());
+}
 // Each part tests its own tile, found from the first part's: the tile and level given are
 // this part's, so the offset of this part comes off first.
 // NON_MATCHING: 6 of 68 words (dr.ps1): the -= loads the tile's x into v1 and y into v0, the

@@ -84,6 +84,18 @@ public:
 
     cXMTObject *GetFirstMultiTileObject() { return mFirstPart ? mFirstPart : this; }
     cXMTObject *GetNextMultiTileObject() { return mNextPart; }
+    // Wii: SetLeader, inlined on PS2 (ReconStream): joins the end of the leader's list.
+    void SetLeader(cXMTObject *leader)
+    {
+        mNextPart = 0;
+        mFirstPart = leader;
+        if (leader) {
+            cXMTObject **link = &leader->mNextPart;
+            while (*link)
+                link = &(*link)->mNextPart;
+            *link = this;
+        }
+    }
     // Wii: IsLeadObject, the part the others point at, or one with no first part.
     // The compare on the fall-through path and this on its left; written as one || the
     // whole caller changes.
