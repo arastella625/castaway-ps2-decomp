@@ -1,53 +1,57 @@
 #include "game/simulator/core2/FamilyImpl.h"
+#include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core/ObjSelector.h"
+#include "game/simulator/core2/cXPerson.h"
+#include "game/simulator/utility/StringBuffer2.h"
 
 s32 FamilyImpl::GetNumber()
 {
-    return field_0x8;
+    return mNumber;
 }
 
 void FamilyImpl::SetNumber(int value)
 {
-    field_0x8 = value;
+    mNumber = value;
 }
 
 s32 FamilyImpl::GetHouseNumber()
 {
-    return field_0xc;
+    return mHouseNumber;
 }
 
 void FamilyImpl::SetHouseNumber(int value)
 {
-    field_0xc = value;
+    mHouseNumber = value;
 }
 
 s32 FamilyImpl::GetCreationOrder()
 {
-    return field_0x10;
+    return mCreationOrder;
 }
 
 void FamilyImpl::SetCreationOrder(int value)
 {
-    field_0x10 = value;
+    mCreationOrder = value;
 }
 
 int FamilyImpl::GetFunds()
 {
-    return field_0x14;
+    return mFunds;
 }
 
 u32 FamilyImpl::GetPetPoints()
 {
-    return field_0x18;
+    return mPetPoints;
 }
 
 s32 FamilyImpl::GetHouseValue()
 {
-    return field_0x1c;
+    return mHouseValue;
 }
 
 void FamilyImpl::SetHouseValue(int value)
 {
-    field_0x1c = value;
+    mHouseValue = value;
 }
 
 int FamilyImpl::GetStatValue(int a) const
@@ -148,5 +152,92 @@ void FamilyImpl::SetHasFinishedCaf(bool a)
 
 InventoryItems *FamilyImpl::GetInventory()
 {
-    return (InventoryItems *)mInventory;
+    return &mInventory;
+}
+
+int FamilyImpl::GetResfileStorageId(s16 id)
+{
+    return id;
+}
+
+int FamilyImpl::CountMembers()
+{
+    return mMembers.size();
+}
+
+FamilyMember *FamilyImpl::GetIndexedMember(int index)
+{
+    if (index < 0 || index >= (int)mMembers.size())
+        return 0;
+    return &mMembers[index];
+}
+
+FamilyMember *FamilyImpl::GetMemberByGUID(int guid)
+{
+    for (FamilyMember *it = mMembers.begin(); it != mMembers.end(); it++) {
+        if (it->mGUID == guid)
+            return it;
+    }
+    return 0;
+}
+
+int FamilyImpl::TestMember(const cXPerson *person) const
+{
+    int guid = person->mSelector->GetGUID();
+    return TestMember(guid);
+}
+
+int FamilyImpl::TestMember(int guid) const
+{
+    for (const FamilyMember *it = mMembers.mpBegin; it != mMembers.mpEnd; it++) {
+        if (it->mGUID == guid)
+            return 1;
+    }
+    return 0;
+}
+
+void FamilyImpl::GetName(StringBuffer2 *name)
+{
+    name->copy(mName.c_str());
+}
+
+void FamilyImpl::SetName(const StringBuffer2 *name)
+{
+    mName.assign(name->c_str());
+}
+
+// Funds and pet points are capped at 999999.
+void FamilyImpl::SetFunds(int value)
+{
+    if (value <= 999999)
+        mFunds = value;
+    else
+        mFunds = 999999;
+}
+
+void FamilyImpl::SetPetPoints(int value)
+{
+    if (value <= 999999)
+        mPetPoints = value;
+    else
+        mPetPoints = 999999;
+}
+
+int FamilyImpl::GetNetWorth()
+{
+    return GetNeighborhood()->GetFamilyNetWorth(this);
+}
+
+int FamilyImpl::GetFriendCount()
+{
+    return GetNeighborhood()->GetFamilyFriendsCount(this);
+}
+
+// The name, "_" and the family number.
+void FamilyImpl::GetExportName(StringBuffer2 *name)
+{
+    static const u16 separator[] = {'_', 0};
+    GetName(name);
+    name->append(separator, -1);
+    name->appendNum(mNumber);
 }

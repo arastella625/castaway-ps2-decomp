@@ -19,6 +19,9 @@ public:
     StringBuffer2(u16 *buffer, u32 capacity); // 0x2631B0
     // UIObjectBase::makeMoneyString copies the result with ewcscpy.
     const u16 *c_str() const;
+    void copy(const u16 *text);              // 0x263318
+    void append(const u16 *text, int count); // 0x263210, -1 for the whole text
+    void appendNum(int value);               // 0x263578
 };
 
 // Wii: StackString2<N>, a StringBuffer2 over its own array of N characters. PS2 inlines the

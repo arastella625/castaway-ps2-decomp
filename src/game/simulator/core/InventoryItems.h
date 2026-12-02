@@ -69,6 +69,8 @@ public:
     s32 *mCollectedBits;                                   // 0x18
     int mCollectedWords;                                   // 0x1c
 
+    // 0x24DD98: FamilyImpl's destructor calls it on its member with the in-charge flag 2.
+    ~InventoryItems();
     static const struct InventoryTokens *GetTokenFromID(s16 id);
     static InventoryItems *GetTribeInventory();
     static InventoryItems *GetInventoryByNeighborID(s16 id); // 0x24DED8

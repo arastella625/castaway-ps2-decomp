@@ -150,3 +150,7 @@
 0x005036A0 EAudioSampleManager        engine/manager/EAudioSampleManager.h
 0x004B4280 WrapperPaneBase            game/misc/WrapperPaneBase.h
 0x004B4240 DialogPaneBase             game/misc/WrapperPaneBase.h
+# Round 4, simulator: FamilyImpl's destructor (0x249260) stores 0x4BB9C0, PlayerFamilyImpl's (0x1DE4A8)
+# stores 0x4B6FA0. The slot order is the Wii's __vt__10FamilyImpl.
+0x004BB9C0 FamilyImpl                 game/simulator/core2/FamilyImpl.h
+0x004B6FA0 PlayerFamilyImpl           game/simulator/core2/PlayerFamilyImpl.h

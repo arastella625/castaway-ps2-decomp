@@ -104,6 +104,8 @@ public:
     inline Family *MakeNewFreePlayFamily(int number);
     void SetNeighborhoodVar(int index, s16 value) { mVars[index] = value; }
     int GetNumFamilies();
+    int GetFamilyFriendsCount(Family *family); // 0x2519F0, Wii's name (FamilyImpl::GetFriendCount)
+    int GetFamilyNetWorth(Family *family);     // 0x251A28, Wii's name (FamilyImpl::GetNetWorth)
     Family *GetFamilyByIndex(int index);
 
     int *GetFamily(s16 id);
@@ -173,7 +175,7 @@ inline Family *Neighbor::GetFamilyInline()
     int count = GetNeighborhood()->GetNumFamilies();
     for (int i = 0; i < count; i++) {
         Family *family = GetNeighborhood()->GetFamilyByIndex(i);
-        if (family->slot12(field_0x8))
+        if (family->TestMember(field_0x8))
             return family;
     }
     return 0;
