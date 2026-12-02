@@ -87,6 +87,7 @@ public:
     ObjectFunctionTable *GetFnTable();
     int GetGUID() const;
     const class BString2 &GetUserLastName() const;    // 0x1DA068
+    void SetUserName(const class BString2 &name);     // 0x1D9FD8
     void SetUserLastName(const class BString2 &name); // 0x1DA0C8
     void GetUserFullName(class BString2 &name);       // 0x1DA130, Wii's name
     bool compare(int guid) const { return guid == GetGUID(); }

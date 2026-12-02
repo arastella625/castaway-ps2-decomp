@@ -1,9 +1,12 @@
 #include "game/ui/targets/tsc6/LSMTarget.h"
+#include "base/core/ewcs.h"
 #include "common/EGlobal.h"
 #include "game/AptViewer.h"
+#include "game/simulator/core/Interaction.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIAUDIO.h"
+#include "game/ui/core/UIQDTarget.h"
 
 // The game's copy is CELTarget's and TIRTarget's (0x4D4990); see TIRTarget.cpp.
 static const char sLoaded[] = "loaded";
@@ -19,6 +22,30 @@ char *LSMTarget::GetVariable(const char *name)
     }
     strlen(value);
     return value;
+}
+
+// The name of the lot under the cursor and the travel time to it.
+int LSMTarget::GetLocalizable(const char *name)
+{
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    text[0] = 0;
+    if (UIObjectBase::varcmp("LSM_island_name", name)) {
+        if (IsValidLot(mLot))
+            ewcscpy(text, GetLotName(mLot));
+    } else if (UIObjectBase::varcmp("LSM_travel_time", name)) {
+        if (IsValidLot(mLot)) {
+            BString2 message;
+            MakeTravelTimeMsg(message);
+            ewcscpy(text, message.c_str());
+        }
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    SimsAptFreeFunc(text);
+    return (int)result;
 }
 
 // The middle of the 640 x 448 stage, and the cursor shown in its normal state.

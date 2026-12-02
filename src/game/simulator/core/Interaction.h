@@ -14,6 +14,7 @@ public:
     u32 field_0x0;
 
     BString2();
+    BString2(const u16 *text); // 0x25EA20
     BString2(const BString2 &other);
     ~BString2();
     BString2 &operator=(const BString2 &other);

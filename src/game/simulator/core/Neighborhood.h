@@ -26,6 +26,8 @@ public:
     s16 CountRelationshipsOfType(int type, bool a) const;
     s16 *GetPersonDataArray() { return mPersonData; }
     s16 GetID() const { return mID; }
+    // Wii keeps it as a function; PS2 inlines it (KBXTarget::SetVariable).
+    ObjSelector *GetSelector() const { return mSelector; }
     // Wii: SetNeighborPersonData (0x251430) and GetNeighborPersonData, which PS2 inlines.
     void SetNeighborPersonData(int index, s16 value);
     s16 GetNeighborPersonData(int index) const { return mPersonData[index]; }

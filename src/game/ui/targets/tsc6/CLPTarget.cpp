@@ -1,8 +1,11 @@
 #include "game/ui/targets/tsc6/CLPTarget.h"
+#include "base/core/ewcs.h"
+#include "common/EGlobal.h"
 #include "common/StringFunctions.h"
 #include "common/eastl.h"
 #include "game/AptViewer.h"
 #include "game/statemachine/UIObjectBase.h"
+#include "game/ui/core/UIQDTarget.h"
 
 // Arrays, not literals, so that strcpy is called (see TIRTarget.cpp). The game's copies are
 // shared across the unity file: 0x4D4990, 0x4D49A0 and 0x4D49B8.
@@ -29,4 +32,27 @@ char *CLPTarget::GetVariable(const char *name)
         strcpy(value, sFalse);
     strlen(value);
     return value;
+}
+
+// The picker's titles from the PDA strings; the item title follows the selection. An unknown
+// name gives no string at all.
+int CLPTarget::GetLocalizable(const char *name)
+{
+    u16 text[0x1000];
+    memset(text, 0, sizeof(text));
+    if (UIObjectBase::varcmp("BBS_title", name)) {
+        ewcscpy(text, _globals.GetPDAString("header_clothing_plan"));
+    } else if (UIObjectBase::varcmp("BBS_item", name)) {
+        ewcscpy(text, _globals.GetPDAString(CLPIconDataTable[mSelection].mTitle));
+    } else if (UIObjectBase::varcmp("BBS_section0", name)) {
+        ewcscpy(text, _globals.GetPDAString("header_clothing_plan"));
+    } else {
+        return 0;
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    return (int)result;
 }
