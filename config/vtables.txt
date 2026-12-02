@@ -157,3 +157,4 @@
 0x004CE230 INGTarget                  game/ui/targets/s2c/INGTarget.h
 0x004CE330 MOTTarget                  game/ui/targets/s2c/MOTTarget.h
 0x004C54E8 UIRouter                   game/ui/core/UIRouter.h
+0x004CE650 G2DTarget                  game/ui/targets/s2c/G2DTarget.h

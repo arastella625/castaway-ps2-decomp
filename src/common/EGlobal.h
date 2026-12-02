@@ -49,7 +49,9 @@ public:
     ERQuickdata *mLevelQuickdata; // 0x1ac
     u8 field_0x1b0[0x20];      // 0x1b0
     class CameraDirector *mCameraDirector; // 0x1d0  GenericSimCall 0x2A
-    u8 field_0x1d4[0x1c];      // 0x1d4
+    u8 field_0x1d4[0xc];       // 0x1d4
+    class UIRouter *mRouter;   // 0x1e0  K2YTarget sends it "next" and "prev"
+    u8 field_0x1e4[0xc];       // 0x1e4
     class UIScreenManager *mScreenManager; // 0x1f0  INGTarget::Update
     u8 field_0x1f4[0x4];       // 0x1f4
     class OptionsRecon *mOptionsRecon; // 0x1f8  GenericSimCall 0x32
