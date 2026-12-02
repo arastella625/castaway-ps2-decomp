@@ -43,6 +43,8 @@ public:
     // A tween of the named object over a duration, with a callback name for Flash.
     void OpenTweenBlock(const char *name, u32 duration, u32 delay, const char *callback); // 0x275C98
     void Tween_Alpha(u32 alpha);                          // 0x276218
+    // Wii: Reflow_Alpha, on both builds a call of Tween_Alpha.
+    void Reflow_Alpha(u32 alpha);                         // 0x27E2A0
     void Tween_ColorOverride(u32 color);                  // 0x2763A0
     void Tween_ColorOnlyOverride(u32 color);              // 0x276588
     void Reflow_Visibility(bool visible);                 // 0x276758

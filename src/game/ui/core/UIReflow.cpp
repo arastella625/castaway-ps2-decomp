@@ -392,3 +392,8 @@ void UIReflow::Reflow_SwfAnimation(const char *animation)
     AddToBlock(animation);
     AddToBlock(sTagSaEnd);
 }
+
+void UIReflow::Reflow_Alpha(u32 alpha)
+{
+    Tween_Alpha(alpha);
+}
