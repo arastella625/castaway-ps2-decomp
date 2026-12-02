@@ -46,6 +46,7 @@ public:
     void Tween_ColorOverride(u32 color);                  // 0x2763A0
     void Tween_ColorOnlyOverride(u32 color);              // 0x276588
     void Reflow_Visibility(bool visible);                 // 0x276758
+    void Reflow_Alpha(u32 alpha);                         // 0x27E2A0, calls Tween_Alpha
     void Reflow_Rotation(float rotation);                 // 0x27E130
     void Reflow_Action(const char *action);               // 0x27E2C0
     void Reflow_FontSizeOverride(u32 size);               // 0x27E458
