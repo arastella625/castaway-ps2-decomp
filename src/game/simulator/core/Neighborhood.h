@@ -23,6 +23,7 @@ public:
     s16 mPersonData[0x31];  // 0x6c  scopes 0x34 to 0x39
 
     Family *GetFamily();
+    int GetGUID() const; // 0x250DE0, Wii's name (FamilyImpl::RemoveFamilyFromLot)
     s16 CountRelationshipsOfType(int type, bool a) const;
     s16 *GetPersonDataArray() { return mPersonData; }
     s16 GetID() const { return mID; }

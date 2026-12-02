@@ -80,7 +80,23 @@ public:
     int GetStatRef(int a, const s16 **b);
     s16 FindInstancedFamilyMember();
     bool ShouldSerializeMotives();
+
+    int LoadByResID(iResFile *file, int id, int *a); // 0x1EED20, Wii's name (LoadFamily)
 };
 STATIC_ASSERT(FamilyImpl_size, sizeof(FamilyImpl) == 0x5c);
+
+namespace eastl {
+// EASTL 1.03's erase(position) for a class type: the rest move down one at a time through the
+// generic copy loop (FamilyImpl::RemoveMember); vectors of pointers and shorts use memcpy.
+template <>
+inline FamilyMember *vector<FamilyMember, allocator>::erase(FamilyMember *position)
+{
+    FamilyMember *const next = position + 1;
+    if (next < mpEnd)
+        eastl::copy(next, mpEnd, position);
+    --mpEnd;
+    return position;
+}
+}
 
 #endif

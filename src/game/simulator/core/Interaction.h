@@ -21,6 +21,7 @@ public:
     BString2 &operator+=(const u16 *text);
     int length() const;
     void assign(const u16 *text);
+    void erase(u32 position, u32 count); // 0x25EC88 (FamilyImpl::LoadFamily clears with 0, -1)
     const u16 *c_str() const;
 };
 

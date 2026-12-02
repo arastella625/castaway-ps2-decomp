@@ -1,6 +1,8 @@
 #include "game/simulator/core2/FamilyImpl.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/ObjSelector.h"
+#include "game/simulator/core/ObjectModule.h"
+#include "game/simulator/core2/ReconObject.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "game/simulator/utility/StringBuffer2.h"
 
@@ -240,4 +242,103 @@ void FamilyImpl::GetExportName(StringBuffer2 *name)
     GetName(name);
     name->append(separator, -1);
     name->appendNum(mNumber);
+}
+FamilyImpl::~FamilyImpl()
+{
+}
+
+// Puts every member's Sim on the lot, after taking off any already there.
+// NON_MATCHING: 9 of 50 words (dr.ps1): begin and the index offset take v1 and v0 the other way
+// round at the loop's top and in the size test at its bottom, and the game's copy is one word
+// longer (alignment). mMembers[i] gives 26 words: it reloads begin at the top, where the game
+// reuses the bottom's load. Tried: mpBegin[i], begin()[i], mpBegin + i and i + mpBegin, a GUID
+// local, a Neighbor local, FamilyMember::GetGUID, i++ inside the index (9 each), an unsigned
+// index and mpEnd - mpBegin in the test (26 and 42).
+#ifdef NON_MATCHING
+void FamilyImpl::CreateFamilyInLot()
+{
+    RemoveFamilyFromLot();
+    ObjectModule *module = GetObjectModule();
+    for (int i = 0; i < (int)mMembers.size(); i++) {
+        module->CreateNeighbor(GetNeighborhood()->FindNeighborByGUID(mMembers.mpBegin[i].mGUID));
+    }
+}
+#endif
+
+void FamilyImpl::RemoveFamilyFromLot()
+{
+    ObjectModule *module = GetObjectModule();
+    for (int i = 0; i < (int)mMembers.size(); i++) {
+        Neighbor *neighbor = GetNeighborhood()->FindNeighborByGUID(mMembers[i].mGUID);
+        cXPerson *person = module->GetPersonByGUID(neighbor->GetGUID());
+        if (person)
+            module->KillObject(person->GetID());
+    }
+}
+
+void FamilyImpl::AddMember(int guid)
+{
+    for (FamilyMember *it = mMembers.begin(); it != mMembers.end(); it++) {
+        if (it->mGUID == guid)
+            return;
+    }
+    mMembers.push_back(FamilyMember(guid));
+}
+
+void FamilyImpl::RemoveMember(int guid)
+{
+    for (FamilyMember *it = mMembers.begin(); it != mMembers.end(); it++) {
+        if (it->mGUID == guid) {
+            mMembers.erase(it);
+            return;
+        }
+    }
+}
+
+// Removing a member shifts the rest, so the search starts again after each one.
+void FamilyImpl::RemoveAllMembers()
+{
+restart:
+    int count = CountMembers();
+    for (int i = 0; i < count; i++) {
+        FamilyMember *member = GetIndexedMember(i);
+        if (member) {
+            RemoveMember(member->mGUID);
+            goto restart;
+        }
+    }
+}
+
+// A negative ID clears the family.
+int FamilyImpl::LoadFamily(iResFile *file, int id)
+{
+    if (id >= 0) {
+        mNumber = id;
+        int a = 0;
+        return LoadByResID(file, GetResfileStorageId(id), &a);
+    }
+    mNumber = -1;
+    mName.erase(0, -1);
+    return 0;
+}
+
+// Stored as resource type 'FAMI'.
+int FamilyImpl::SaveFamily(iResFile *file, int a)
+{
+    if (mNumber == -1)
+        return 0;
+    return ReconSaveObject(this, file, 0x46414D49, GetResfileStorageId(mNumber), a) == 0;
+}
+
+// The ID of the first member whose Sim is on the lot, or 0.
+s16 FamilyImpl::FindInstancedFamilyMember()
+{
+    int count = CountMembers();
+    for (int i = 0; i < count; i++) {
+        int guid = GetIndexedMember(i)->mGUID;
+        cXObject *object = GetObjectModule()->GetObjectByGUID(guid);
+        if (object)
+            return object->GetID();
+    }
+    return 0;
 }

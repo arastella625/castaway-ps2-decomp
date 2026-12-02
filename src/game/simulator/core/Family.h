@@ -13,6 +13,10 @@ class iResFile;
 class FamilyMember {
 public:
     int mGUID; // 0x00  Wii: GetGUID
+
+    FamilyMember() {}
+    FamilyMember(int guid) : mGUID(guid) {} // Wii: __ct__12FamilyMemberFi (AddMember)
+    int GetGUID() const { return mGUID; }
 };
 
 // Wii: Family, the interface FamilyImpl implements. Its vtable (0x4BBB68) has the destructor
