@@ -150,3 +150,6 @@
 0x005036A0 EAudioSampleManager        engine/manager/EAudioSampleManager.h
 0x004B4280 WrapperPaneBase            game/misc/WrapperPaneBase.h
 0x004B4240 DialogPaneBase             game/misc/WrapperPaneBase.h
+0x004C53B0 UIAUDIOTarget              game/ui/core/UIAUDIOTarget.h
+0x004CE610 H2DTarget                  game/ui/targets/s2c/H2DTarget.h
+0x004CE5B8 AQUTarget                  game/ui/targets/s2c/AQUTarget.h

@@ -3,6 +3,7 @@
 
 #include "common/types.h"
 #include "game/statemachine/UIObjectBase.h"
+#include "game/ui/targets/s2c/H2DTarget.h"
 
 class BString2;
 class ERShader;
@@ -23,24 +24,6 @@ public:
 
     void SetupHarvestCount(int count);
     void SetBackdrop(bool on); // 0x2E04C8
-};
-
-// Wii: H2DTarget, the in-game HUD. Wii reaches it at _gd +0x48, PS2 at +0x54.
-class H2DTarget {
-public:
-    u32 pad_0x0[0x24];
-    ActionMenu *mActionMenu; // 0x90  Wii +0xAC
-    u32 pad_0x94[0x71];
-    int mGameOver;           // 0x258
-
-    // Wii: TriggerGameOver, inlined on PS2.
-    void TriggerGameOver() { mGameOver = 1; }
-    void RelationshipChangeOccured(int change);
-    int CountModelessDialogs();
-    void CleanupModelessDialogs();
-
-    void AddAction(const Interaction *action, const BString2 &name, u32 icon, ERShader *shader,
-                   u32 insertGUID) const;
 };
 
 // Wii: HUDTarget. GetHudTransitionTarget is inlined on PS2 (GenericSimCall 0x22).

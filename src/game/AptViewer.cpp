@@ -14,3 +14,8 @@ AptValue *loadVariablesNULL()
 {
     return AptValueFactory::CreateString("loadVariablesNULL");
 }
+
+bool GetAptAuxAsyncFlashLoadQueueEmpty()
+{
+    return bAptAuxAsyncFlashLoadQueueEmpty;
+}

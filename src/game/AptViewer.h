@@ -42,6 +42,14 @@ void *SimsAptMalloc(unsigned int size); // 0x344028
 void SimsAptFreeFunc(void *memory);      // 0x344060
 // Wii: UTF8ToUCS2, length bytes of text into 16-bit characters at out.
 void UTF8ToUCS2(char *text, int length, u16 *out); // 0x3444A8
+// Wii: UCS2ToUTF8__FPUsiPc, the reverse: length 16-bit characters into UTF-8 at out. The
+// return type is a guess.
+void UCS2ToUTF8(u16 *text, int length, char *out); // 0x302AF0
+
+// Wii: bAptAuxAsyncFlashLoadQueueEmpty and its getter: set while no Flash movie is waiting to
+// load (a word on PS2).
+extern bool bAptAuxAsyncFlashLoadQueueEmpty; // 0x49A704
+bool GetAptAuxAsyncFlashLoadQueueEmpty();     // 0x344010
 
 class AptValue;
 // Wii: loadVariables__FPCc and loadVariablesNULL__Fv, Flash's loadVariables callbacks. Both

@@ -3,6 +3,8 @@
 
 // Wii: Sprintf__FPcPCce, from base/core. The return type is a guess.
 int Sprintf(char *buffer, const char *format, ...);
+// Wii: Sscanf__FPCcT0e, from base/core. The return type is a guess.
+int Sscanf(const char *text, const char *format, ...); // 0x3D6C98
 
 // The C library's, at 0x47CA6C and 0x47CD78.
 extern "C" unsigned int strlen(const char *text);
