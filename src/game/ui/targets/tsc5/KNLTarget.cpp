@@ -1,8 +1,10 @@
 #include "game/ui/targets/tsc5/KNLTarget.h"
+#include "base/core/ewcs.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIAUDIO.h"
+#include "game/ui/core/UIQDTarget.h"
 
 // The game's copy is TutorialGUIManager's (0x4CFCB8); see TIRTarget.cpp.
 static const char sLoaded[] = "loaded";
@@ -79,4 +81,56 @@ void KNLTarget::HideKNLMenu_Begin()
     mReflow.SubmitTweenBlock();
     field_0xac = true;
     field_0xa4 = false;
+}
+
+// Sets the minus and plus arrows' animations: 0 off, 1 up, 2 down. With submit false the
+// caller has a reflow block open already.
+void KNLTarget::UpdateSwfArrowState(KNLArrowState left, KNLArrowState right, bool submit)
+{
+    if (submit)
+        mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("KNL_Minus");
+    switch (left) {
+    case 0:
+        mReflow.Reflow_SwfAnimation("off");
+        break;
+    case 1:
+        mReflow.Reflow_SwfAnimation("up");
+        break;
+    case 2:
+        mReflow.Reflow_SwfAnimation("down");
+        break;
+    }
+    mReflow.Reflow_Id("KNL_Plus");
+    switch (right) {
+    case 0:
+        mReflow.Reflow_SwfAnimation("off");
+        break;
+    case 1:
+        mReflow.Reflow_SwfAnimation("up");
+        break;
+    case 2:
+        mReflow.Reflow_SwfAnimation("down");
+        break;
+    }
+    if (submit)
+        mReflow.SubmitReflowBlock();
+}
+
+// Both numbers as money strings.
+int KNLTarget::GetLocalizable(const char *name)
+{
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    text[0] = 0;
+    if (UIObjectBase::varcmp("KNL_Simoleons", name))
+        UIObjectBase::makeMoneyString(PetPointsToSpend(), text, false);
+    else if (UIObjectBase::varcmp("KNL_DitchDays", name))
+        UIObjectBase::makeMoneyString(mDays, text, false);
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    SimsAptFreeFunc(text);
+    return (int)result;
 }

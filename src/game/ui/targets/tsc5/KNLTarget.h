@@ -29,10 +29,11 @@ public:
 
     int PetPointsToSpend();
     char *GetVariable(const char *name);
+    int GetLocalizable(const char *name); // 0x2E6388
     void Update();
     void ShowKNLMenu_Begin();
     void HideKNLMenu_Begin();
-    void UpdateSwfArrowState(KNLArrowState left, KNLArrowState right, bool a); // 0x2D2ED0
+    void UpdateSwfArrowState(KNLArrowState left, KNLArrowState right, bool submit); // 0x2D2ED0
 };
 
 #endif

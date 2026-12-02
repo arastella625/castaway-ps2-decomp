@@ -27,10 +27,11 @@ public:
 
     int SimoleonsToConvert();
     char *GetVariable(const char *name);
+    int GetLocalizable(const char *name); // 0x2E5A68
     void Update();
     void ShowPPCMenu_Begin();
     void HidePPCMenu_Begin();
-    void UpdateSwfArrowState(PPCArrowState left, PPCArrowState right, bool a); // 0x2D1CA8
+    void UpdateSwfArrowState(PPCArrowState left, PPCArrowState right, bool submit); // 0x2D1CA8
 };
 
 #endif
