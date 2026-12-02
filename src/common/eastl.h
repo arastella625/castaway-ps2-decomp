@@ -297,6 +297,47 @@ public:
     T &top() { return c.mpEnd[-1]; }
 };
 
+template <class T1, class T2>
+struct pair {
+    T1 first;
+    T2 second;
+};
+
+template <class T>
+struct less {
+};
+
+// EASTL 1.03's red-black tree node: right, left, parent, colour.
+struct rbtree_node_base {
+    rbtree_node_base *mpNodeRight;  // 0x00
+    rbtree_node_base *mpNodeLeft;   // 0x04
+    rbtree_node_base *mpNodeParent; // 0x08
+    char mColor;                    // 0x0c
+};
+
+template <class Value>
+struct rbtree_node : public rbtree_node_base {
+    Value mValue; // 0x10
+};
+
+// EASTL's map, so far only its layout and destructor (SmartDataFactory's map, 0x1C bytes).
+// The compare object comes first and takes a word, which puts the anchor's parent (the root)
+// at +0xC. The destructor frees the tree through DoNukeSubtree, which stays out of line
+// (0x25DC98 for SmartDataFactory's map).
+template <class Key, class T, class Compare, class Allocator>
+class map {
+public:
+    typedef rbtree_node<pair<const Key, T> > node_type;
+
+    Compare mCompare;         // 0x00
+    rbtree_node_base mAnchor; // 0x04  parent is the root
+    unsigned int mnSize;      // 0x14
+    Allocator mAllocator;     // 0x18
+
+    ~map() { DoNukeSubtree((node_type *)mAnchor.mpNodeParent); }
+    void DoNukeSubtree(node_type *node);
+};
+
 }  // namespace eastl
 
 #endif

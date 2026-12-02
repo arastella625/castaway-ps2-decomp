@@ -11,3 +11,8 @@ void EdithDialogPrimitive::SelectionCallback(int selection)
         mSelection = mNumButtons - 1;
     cXObject::overrideDialogReturnCode = 1;
 }
+
+// Empty: it stores its vtable and passes the delete flag on to UIDialog's destructor.
+EdithDialogPrimitive::~EdithDialogPrimitive()
+{
+}

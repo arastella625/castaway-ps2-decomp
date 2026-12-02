@@ -129,6 +129,8 @@ public:
 // are ours); SmartDataFactory adds SetDataProvider and its destructor (slots 5 and 6).
 class ISmartDataFactory : public IConsoleUnknown {
 public:
+    // Wii: ISmartDataFactory::tDataProvider, which source a kind of data comes from.
+    enum tDataProvider { };
     virtual int GetData(u32 kind, const ObjectDataID &id, void *result);
     // The fifth entry: the same, by resource file alone (SlotLoader::Load). The name is ours.
     virtual int GetDataByResFile(u32 kind, u32 resFile, void *result);
