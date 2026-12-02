@@ -41,7 +41,9 @@ public:
     // The game's string and house tables (HouseData, NewUIStrings, PDAStrings,
     // RelationshipTable, MemCardStrings); the name is ours.
     ERQuickdata *mGameQuickdata; // 0x198
-    u8 field_0x19c[0xc];       // 0x19c
+    // The sprite tables (SpriteIdToResIdNode); the name is ours.
+    ERQuickdata *mSpriteQuickdata; // 0x19c
+    u8 field_0x1a0[0x8];       // 0x1a0
     ERQuickdata *casQuickdata; // 0x1a8  the Create-a-Sim quickdata once it is loaded
     // The world's tables (WorldData, LevelLightingSequence); the name is ours.
     ERQuickdata *mLevelQuickdata; // 0x1ac
@@ -93,6 +95,8 @@ public:
     void AdvanceSelectedPerson();              // 0x34ABC8  Wii's name, by ObjectModule's wrapper
     // Wii: GetCursorPosAsFtile, the player's cursor as a tile position.
     void GetCursorPosAsFtile(FTilePt &tile); // 0x32B438
+    // Wii: ConvertSpriteIdToResId, the sprite table's row for a sprite id, or null.
+    const struct SpriteIdToResIdNode *ConvertSpriteIdToResId(u32 spriteId); // 0x34AE88
     // Wii: AllocSpriteRenderer, called for each sprite slot an object gets.
     void AllocSpriteRenderer(class cXObject *object); // 0x34AD90
     // Wii: CheckForZeroExtentOverride, whether something on the tile stops the object.

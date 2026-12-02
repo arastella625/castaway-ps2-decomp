@@ -2650,3 +2650,5 @@
 0x0034A7D0 GetWorldData__C7EGlobal
 0x0034A958 GetRelationshipTableRow__7EGlobalUi
 0x0034A9E8 GetMemCardString__7EGlobalPCc
+0x0034AE88 ConvertSpriteIdToResId__7EGlobalUi
+0x003515C0 FindRes__H1ZC19SpriteIdToResIdNode_PX01T0i_PX01
