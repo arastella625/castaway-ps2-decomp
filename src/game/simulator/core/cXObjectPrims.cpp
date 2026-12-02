@@ -2794,7 +2794,7 @@ long cXObject::TryGenericSimCall(StackElem *elem, XPrimParam *primParam)
         Family *to = neighborhood->GetFamilyInline(_gd.GetSelectedFamily());
         if (to && from) {
             result = 1;
-            GetSimulator()->AddFunds(from->GetFunds());
+            GetSimulator()->AddFunds(from->GetNetWorth());
             to->GetInventory()->MergeInventories(from->GetInventory());
         }
         break;
@@ -3134,7 +3134,7 @@ long cXObject::TryGenericSimCall(StackElem *elem, XPrimParam *primParam)
         s16 number = 1;
         while (number <= count) {
             Family *family = GetNeighborhood()->GetFamilyInline(number);
-            if (!family || !family->slot7())
+            if (!family || !family->CountMembers())
                 break;
             number++;
         }

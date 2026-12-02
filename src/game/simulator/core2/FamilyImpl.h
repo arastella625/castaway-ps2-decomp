@@ -3,34 +3,52 @@
 
 #pragma interface
 
+#include "common/eastl.h"
 #include "common/types.h"
 #include "game/simulator/core/Family.h"
+#include "game/simulator/core/Interaction.h"
+#include "game/simulator/core/InventoryItems.h"
 
 class ReconBuffer;
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-// Its vptr is Family's, at 0; the destructor (0x249260) is declared after Family's slots,
-// which is not yet its Wii slot.
+// Wii: FamilyImpl. Its vtable is 0x4BB9C0; every virtual is Family's, in Family's order (see
+// Family.h). The destructor (0x249260) destroys the inventory, the member list and the name,
+// which fixes their types; the members' names and the flag bits come from the Wii accessors.
 class FamilyImpl : public Family {
 public:
-    u8 pad_0x4[0x4];
-    s32 field_0x8; // 0x08
-    s32 field_0xc; // 0x0c
-    s32 field_0x10; // 0x10
-    u32 field_0x14; // 0x14
-    u32 field_0x18; // 0x18
-    s32 field_0x1c; // 0x1c
-    s32 mFriendCount; // 0x20
-    s32 mFriendCountDirty; // 0x24  SetFriendCount clears it
-    u8 pad_0x28[0x10];
+    BString2 mName;                                          // 0x04  GetName, SetName
+    s32 mNumber;                                             // 0x08  -1 when not loaded
+    s32 mHouseNumber;                                        // 0x0c  ClearFamily sets 0
+    s32 mCreationOrder;                                      // 0x10
+    s32 mFunds;                                              // 0x14  at most 999999
+    s32 mPetPoints;                                          // 0x18  at most 999999
+    s32 mHouseValue;                                         // 0x1c
+    s32 mFriendCount;                                        // 0x20
+    s32 mFriendCountDirty;                                   // 0x24  SetFriendCount clears it
+    eastl::vector<FamilyMember, eastl::allocator> mMembers;  // 0x28  by GUID
     s32 mFlags; // 0x38  1 phone, 2 baby, 4 just moved in, 8 freeplay, 0x10 finished CAS
-    u8 mInventory[4]; // 0x3c  only its address is known: GetInventory returns it
+    InventoryItems mInventory;                               // 0x3c
 
-    virtual ~FamilyImpl(); // 0x249260
+    virtual ~FamilyImpl();
+    void CreateFamilyInLot();
+    void RemoveFamilyFromLot();
+    void AddMember(int guid);
+    void RemoveMember(int guid);
+    void RemoveAllMembers();
+    int MyDoCommand(s16 a, int b);
+    int CountMembers();
+    FamilyMember *GetIndexedMember(int index);
+    int GetResfileStorageId(s16 id);
+    FamilyMember *GetMemberByGUID(int guid);
+    int TestMember(const cXPerson *person) const;
+    int TestMember(int guid) const;
+    int LoadFamily(iResFile *file, int id);
+    int SaveFamily(iResFile *file, int id);
+    void ClearFamily();
+    void DoStream(ReconBuffer *buffer, int a);
+    void GetName(StringBuffer2 *name);
+    void SetName(const StringBuffer2 *name);
+    void GetExportName(StringBuffer2 *name);
     s32 GetNumber();
     void SetNumber(int value);
     s32 GetHouseNumber();
@@ -38,28 +56,42 @@ public:
     s32 GetCreationOrder();
     void SetCreationOrder(int value);
     int GetFunds();
+    void SetFunds(int value);
     u32 GetPetPoints();
+    void SetPetPoints(int value);
     s32 GetHouseValue();
     void SetHouseValue(int value);
-    int GetStatValue(int a) const;
-    int GetStatRef(int a, const s16 * *b);
-    bool ShouldSerializeMotives();
-    int MyDoCommand(s16 a, int b);
+    int GetNetWorth();
+    int GetFriendCount();
     void SetFriendCount(int count);
     void SetFriendCountDirty(bool dirty);
-    int GetHasPhone();
     void SetHasPhone(bool a);
-    int GetHasBaby();
+    int GetHasPhone();
     void SetHasBaby(bool a);
-    int GetJustMovedIn();
+    int GetHasBaby();
     void SetJustMovedIn(bool a);
-    int GetIsFreeplay();
+    int GetJustMovedIn();
     void SetIsFreeplay(bool a);
-    int GetHasFinishedCaf();
+    int GetIsFreeplay();
     void SetHasFinishedCaf(bool a);
+    int GetHasFinishedCaf();
     InventoryItems *GetInventory();
-    void ClearFamily();                      // 0x249718
-    void DoStream(ReconBuffer *buffer, int a); // 0x1EEBB0
+    int GetStatValue(int a) const;
+    int GetStatRef(int a, const s16 **b);
+    s16 FindInstancedFamilyMember();
+    bool ShouldSerializeMotives();
+
+    int LoadByResID(iResFile *file, int id, int *a); // 0x1EED20, Wii's name (LoadFamily)
 };
+STATIC_ASSERT(FamilyImpl_size, sizeof(FamilyImpl) == 0x5c);
+
+namespace eastl {
+// A class type: see erase_by_copy.
+template <>
+inline FamilyMember *vector<FamilyMember, allocator>::erase(FamilyMember *position)
+{
+    return erase_by_copy(*this, position);
+}
+}
 
 #endif

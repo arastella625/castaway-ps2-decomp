@@ -14,7 +14,6 @@
 // It derives from FamilyImpl: ClearFamily and DoStream call FamilyImpl's first.
 class PlayerFamilyImpl : public FamilyImpl {
 public:
-    u8 pad_0x40[0x1c];
     s16 mStats[25]; // 0x5c  cleared by ClearFamily, streamed as 25 shorts
 
     bool ShouldSerializeMotives();

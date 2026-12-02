@@ -1,4 +1,5 @@
 #include "game/GameData.h"
+#include "common/ReconBuffer.h"
 #include "game/simulator/core/cXMTObject.h"
 #include "game/simulator/core/ObjSelector.h"
 
@@ -230,3 +231,93 @@ FTilePt cXMTObject::GetAverageLocation() const
     sum.mY /= count;
     return sum;
 }
+
+// After cXObject's own: the offset from the first part (the third word from version 0x3A),
+// the part's position (from 0x28), then the first part's ID. A read joins the part to it.
+void cXMTObject::ReconStream(ReconBuffer *buffer, int version, bool b)
+{
+    cXObject::ReconStream(buffer, version, b);
+    buffer->ReconInt(&mPartOffset[0], 1);
+    buffer->ReconInt(&mPartOffset[1], 1);
+    if (version >= 0x3a)
+        buffer->ReconInt(&mPartOffset[2], 1);
+    if (version >= 0x28) {
+        buffer->ReconInt(&mPartPos[0], 1);
+        buffer->ReconInt(&mPartPos[1], 1);
+        buffer->ReconInt(&mPartPos[2], 1);
+    }
+    s16 firstID = mFirstPart ? mFirstPart->GetID() : 0;
+    buffer->Recon16(&firstID, 1);
+    if (buffer->field_0xc == 0 && firstID != 0)
+        SetLeader(GetObjectFromID(firstID)->GetMTObject());
+}
+// Each part tests its own tile, found from the first part's: the tile and level given are
+// this part's, so the offset of this part comes off first.
+// NON_MATCHING: 6 of 68 words (dr.ps1): the -= loads the tile's x into v1 and y into v0, the
+// game the other way round; everything else matches. Tried: operator-= as -=, as x = x - y,
+// returning void, through locals, y first (8); the offset as a named FTilePt, subtracted field by
+// field, the level first (12), level = level - offset (6 each).
+#ifdef NON_MATCHING
+int cXMTObject::UserCanPlace(const FTilePt &tile, int level, cXObject *object, int slot)
+{
+    FTilePt where = tile;
+    if (this != GetFirstMultiTileObject()) {
+        where -= FTilePt(mPartOffset[0], mPartOffset[1]);
+        level -= mPartOffset[2];
+    }
+    for (cXMTObject *part = GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject()) {
+        FTilePt partTile = where;
+        partTile += FTilePt(part->mPartOffset[0], part->mPartOffset[1]);
+        if (!part->cXObject::UserCanPlace(partTile, level + part->mPartOffset[2], 0, 0))
+            return 0;
+    }
+    return 1;
+}
+#endif
+
+// The part with the Sim instance, when the object's own has none. A static object (not
+// dynamic, not GUID 0x437 or 0x439, no shared-instance flag) takes the first part's that has
+// one. With the flag (byte 9 of what definition word 0x60 points to) and a non-negative
+// definition word 8, it takes the first part whose word 8 has the same magnitude.
+// NON_MATCHING: 7 of 80 words (dr.ps1), all in the last loop: the instance takes a0 where the
+// game has v1, the equality's xor has its operands the other way round, and the loop's entry
+// branch is beql where the game has beqz. Tried: one instance variable for all three calls (24,
+// with extra moves), abs as if/negate (37), the equality as a bool, an int, inline in the if (26)
+// and with the group first (34).
+#ifdef NON_MATCHING
+IBaseSimInstance *cXMTObject::GetISimInstance()
+{
+    s16 *def = mDef;
+    int group = def[8];
+    int negative = (u32)group >> 31;
+    u8 *extra = *(u8 **)&def[0x60];
+    int shared;
+    if (extra)
+        shared = extra[9] != 0;
+    else
+        shared = 0;
+    IBaseSimInstance *own = TreeSim::GetISimInstance();
+    if (own)
+        return own;
+    if (!IsDynamic() && *(int *)&def[0xe] != 0x437 && *(int *)&def[0xe] != 0x439 && !shared) {
+        for (cXMTObject *part = GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject()) {
+            IBaseSimInstance *instance = part->TreeSim::GetISimInstance();
+            if (instance)
+                return instance;
+        }
+        return 0;
+    }
+    if (!shared)
+        return 0;
+    if (negative)
+        return 0;
+    for (cXMTObject *part = GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject()) {
+        IBaseSimInstance *instance = part->TreeSim::GetISimInstance();
+        int partGroup = part->mDef[8] >= 0 ? part->mDef[8] : -part->mDef[8];
+        bool same = partGroup == (group < 0 ? -group : group);
+        if (instance && same)
+            return instance;
+    }
+    return 0;
+}
+#endif

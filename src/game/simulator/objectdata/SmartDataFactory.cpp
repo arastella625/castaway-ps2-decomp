@@ -35,3 +35,7 @@ int SmartDataFactory::GetDataByResFile(u32 kind, u32 resFile, void *result)
 {
     return GetData(kind, ObjectDataID(resFile, 0), result);
 }
+
+SmartDataFactory::~SmartDataFactory()
+{
+}

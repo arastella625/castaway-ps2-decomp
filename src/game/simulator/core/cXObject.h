@@ -101,6 +101,14 @@ public:
         mY += other.mY;
         return *this;
     }
+    FTilePt &operator-=(const FTilePt &other)
+    {
+        mX -= other.mX;
+        mY -= other.mY;
+        return *this;
+    }
+    // Wii: FTilePt(int, int), whole tiles. Out of line (0x175800), even where cXMTObject uses it.
+    FTilePt(int x, int y);
 
     // Wii: FInt::Frac on each coordinate, the four fraction bits. 8 is the tile's centre.
     int FracX() const { return mX & 0xf; }

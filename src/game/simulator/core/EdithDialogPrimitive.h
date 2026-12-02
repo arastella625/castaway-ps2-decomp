@@ -1,6 +1,9 @@
 #ifndef GAME_SIMULATOR_CORE_EDITHDIALOGPRIMITIVE_H
 #define GAME_SIMULATOR_CORE_EDITHDIALOGPRIMITIVE_H
 
+// The vtable stays an external symbol, so the rebuild links the game's copy at 0x4BBD10.
+#pragma interface
+
 #include "common/types.h"
 #include "game/simulator/core/UIDialog.h"
 

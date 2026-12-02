@@ -24,4 +24,7 @@ public:
     void erase();                         // 0x262BD0, an empty string
 };
 
+// Wii's name; the path without its extension, then the extension (SeqResFile::GetFileName).
+void ExtractExtension(const StringBuffer &path, StringBuffer &name, StringBuffer &extension); // 0x260350
+
 #endif

@@ -321,7 +321,7 @@ inline int InventoryItems::AddOwnableItem(u32 guid)
 // first member, with the item's place as the parameter. Only ever inlined on PS2, in LoadItemInfo.
 inline void InventoryItems::RunOnRemoveTree(Family *family, cXObject *object, s16 index)
 {
-    FamilyMember *member = family->GetMember(0);
+    FamilyMember *member = family->GetIndexedMember(0);
     Neighbor *neighbor = GetNeighborhood()->FindNeighborByGUID(member->mGUID);
     s16 param = index;
     object->RunTree(kObjEntryOnRemove, neighbor->mID, &param);

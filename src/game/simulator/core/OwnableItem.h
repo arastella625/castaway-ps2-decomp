@@ -1,6 +1,9 @@
 #ifndef GAME_SIMULATOR_CORE_OWNABLEITEM_H
 #define GAME_SIMULATOR_CORE_OWNABLEITEM_H
 
+// The vtable stays an external symbol, so the rebuild links the game's copy at 0x4BB350.
+#pragma interface
+
 #include "common/types.h"
 #include "game/simulator/core/ObjectItem.h"
 
@@ -25,6 +28,7 @@ public:
 
     OwnableItem(cXObject *object);
     OwnableItem(u32 guid); // 0x24F428: ObjectItem(guid), then its own vtable and zeroed fields
+    ~OwnableItem();
     s8 GetCategory() const;
     // Its own in slots 4, 5 and 31 of its vtable, so these are the names.
     s16 GetOwnerID() const;

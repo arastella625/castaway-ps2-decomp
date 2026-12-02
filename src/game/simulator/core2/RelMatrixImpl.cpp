@@ -38,3 +38,72 @@ int RelMatrixImpl::GetValue(int key, int index)
 {
     return (*FindArrayInline(key))->mValues[index];
 }
+
+RelMatrixImpl::~RelMatrixImpl()
+{
+    Clear();
+}
+
+// Gives the other matrix a row of the same size for each key, then copies the values.
+void RelMatrixImpl::CopyTo(RelMatrix &other)
+{
+    for (RelArray **it = mArrays.begin(); it != mArrays.end(); ++it) {
+        RelArray *array = *it;
+        int size = array->mValues.size();
+        other.SetArraySize(array->mKey, size);
+        for (int i = 0; i < size; i++)
+            other.SetValue(array->mKey, i, array->mValues[i]);
+    }
+}
+
+// Creates the row when the key has none; a new value is 0.
+void RelMatrixImpl::SetArraySize(int key, int size)
+{
+    RelArray **it = FindArray(key);
+    if (it == mArrays.end()) {
+        CreateNewArray(key);
+        it = FindArray(key);
+    }
+    if (it == mArrays.end())
+        return;
+    eastl::vector<RelInt, eastl::allocator> &values = (*it)->mValues;
+    if (values.size() < (unsigned int)size) {
+        RelInt zero(0);
+        values.DoInsertValues(values.end(), size - values.size(), zero);
+    } else if (values.size() > (unsigned int)size) {
+        int excess = values.size() - size;
+        values.erase(values.end() - excess, values.end());
+    }
+}
+
+void RelMatrixImpl::RemoveArray(int key)
+{
+    for (RelArray **it = mArrays.begin(); it != mArrays.end(); ++it) {
+        if ((*it)->mKey == key) {
+            delete *it;
+            mArrays.erase(it);
+            return;
+        }
+    }
+}
+
+void RelMatrixImpl::Clear()
+{
+    while (mArrays.begin() != mArrays.end()) {
+        RelArray *array = mArrays.end()[-1];
+        mArrays.erase(mArrays.end() - 1);
+        delete array;
+    }
+}
+
+// Grows the row to hold the index first.
+void RelMatrixImpl::SetValue(int key, int index, int value)
+{
+    RelArray **it = FindArrayInline(key);
+    if (it == mArrays.end() || (unsigned int)index >= (*it)->mValues.size()) {
+        SetArraySize(key, index + 1);
+        it = FindArrayInline(key);
+    }
+    if (it && *it && index < (int)(*it)->mValues.size() && (*it)->mValues[index] != value)
+        (*it)->mValues[index] = value;
+}

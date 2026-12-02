@@ -72,7 +72,8 @@ public:
     u32 GetSemiNamespaceID() const { return mSemiNamespaceID; }
     s16 *GetDefinition() const { return mDefinition; }
 
-    u8 pad_0x84[0xc];      // 0x84
+    struct ResFileData *mResFileData; // 0x84  Wii: GetResFileData (CatalogResourceImpl::Load)
+    u8 pad_0x88[0x8];      // 0x88
     ObjSelector *mMasterSelector; // 0x90  Wii: GetMasterSelector, filled on first use
     u8 pad_0x94[0x10];     // 0x94
     int mInitTreeVersion;  // 0xa4  Wii: GetInitTreeVersion, -1 until asked

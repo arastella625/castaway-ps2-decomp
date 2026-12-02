@@ -297,6 +297,83 @@ public:
     T &top() { return c.mpEnd[-1]; }
 };
 
+// EASTL 1.03's vector::erase(position) for a class type: the rest move down one at a time
+// through the generic copy loop. vector::erase above is the pointer and short version, which
+// copies with memcpy; a vector of a class type specializes erase to call this
+// (FamilyImpl::RemoveMember, IFFSlotDescList::RemoveSlot).
+template <class T, class Allocator>
+inline T *erase_by_copy(vector<T, Allocator> &v, T *position)
+{
+    T *const next = position + 1;
+    if (next < v.mpEnd)
+        eastl::copy(next, v.mpEnd, position);
+    --v.mpEnd;
+    return position;
+}
+
+// EASTL 1.03's basic_string, so far only its layout and assignment from a C string
+// (ObjectDataObjDefinition's resource name). The length loop is inlined; assign(first, last)
+// stays out of line (0x25D9E0 for basic_string<char>).
+template <class T, class Allocator>
+class basic_string {
+public:
+    T *mpBegin;           // 0x00
+    T *mpEnd;             // 0x04
+    T *mpCapacity;        // 0x08
+    Allocator mAllocator; // 0x0c
+
+    static unsigned int CharStrlen(const T *p)
+    {
+        const T *current = p;
+        while (*current)
+            ++current;
+        return current - p;
+    }
+    basic_string &assign(const T *first, const T *last);
+    basic_string &operator=(const T *p) { return assign(p, p + CharStrlen(p)); }
+};
+
+template <class T1, class T2>
+struct pair {
+    T1 first;
+    T2 second;
+};
+
+template <class T>
+struct less {
+};
+
+// EASTL 1.03's red-black tree node: right, left, parent, colour.
+struct rbtree_node_base {
+    rbtree_node_base *mpNodeRight;  // 0x00
+    rbtree_node_base *mpNodeLeft;   // 0x04
+    rbtree_node_base *mpNodeParent; // 0x08
+    char mColor;                    // 0x0c
+};
+
+template <class Value>
+struct rbtree_node : public rbtree_node_base {
+    Value mValue; // 0x10
+};
+
+// EASTL's map, so far only its layout and destructor (SmartDataFactory's map, 0x1C bytes).
+// The compare object comes first and takes a word, which puts the anchor's parent (the root)
+// at +0xC. The destructor frees the tree through DoNukeSubtree, which stays out of line
+// (0x25DC98 for SmartDataFactory's map).
+template <class Key, class T, class Compare, class Allocator>
+class map {
+public:
+    typedef rbtree_node<pair<const Key, T> > node_type;
+
+    Compare mCompare;         // 0x00
+    rbtree_node_base mAnchor; // 0x04  parent is the root
+    unsigned int mnSize;      // 0x14
+    Allocator mAllocator;     // 0x18
+
+    ~map() { DoNukeSubtree((node_type *)mAnchor.mpNodeParent); }
+    void DoNukeSubtree(node_type *node);
+};
+
 }  // namespace eastl
 
 #endif

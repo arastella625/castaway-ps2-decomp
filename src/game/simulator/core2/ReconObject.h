@@ -7,6 +7,14 @@
 
 class ReconBuffer;
 
+class iResFile;
+
+// Wii: ReconSaveObject<T>(T *, iResFile *, int type, short id, int), which streams an object
+// into a resource; PS2 passes the ID as a full word. 0 is success (FamilyImpl::SaveFamily).
+// The FamilyImpl instance is 0x258030.
+template <class T>
+int ReconSaveObject(T *object, iResFile *file, int type, int id, int a);
+
 // Generated from the Wii symbol names and the PS2 code of each function. Only the functions
 // decompiled so far are declared, as plain member functions: the base class, the vtable order
 // and the full layout are not known yet. Return types are guesses, and the fields are only

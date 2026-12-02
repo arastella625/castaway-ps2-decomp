@@ -1,23 +1,42 @@
 #ifndef GAME_SIMULATOR_CORE_CATALOGRESOURCEIMPL_H
 #define GAME_SIMULATOR_CORE_CATALOGRESOURCEIMPL_H
 
+// The vtable stays an external symbol, so the rebuild links the game's copy at 0x4BBF28.
+#pragma interface
+
 #include "common/types.h"
+#include "common/EGlobal.h"
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class CatalogResourceImpl {
+class ObjSelector;
+
+// Wii: CatalogResource, an object's catalogue strings. Its vtable (0x4BCDC8) has the
+// destructor and then only __pure_virtual; the slot names are the Wii's __vt__19CatalogResourceImpl,
+// which lines up with the PS2 one (0x4BBF28, checked by tools/verify_vtables.py).
+class CatalogResource {
 public:
-    u8 pad_0x0[0x4];
-    u32 field_0x4; // 0x04
-    u32 field_0x8; // 0x08
-    u32 field_0xc; // 0x0c
+    // Inline: CatalogResourceImpl's destructor only stores this vtable.
+    virtual ~CatalogResource() {}
+    virtual int Load(ObjSelector *selector, s16 id, bool a) = 0;
+    virtual ELocString GetName() = 0;
+    virtual ELocString GetDescription() = 0;
+    virtual ELocString GetShortName() = 0;
+};
 
-    u32 GetName();
-    u32 GetDescription();
-    u32 GetShortName();
+// Wii: CatalogResourceImpl, the strings of one catalogue entry, copied from the object's
+// file (ResFileData::mCatalog). The constructor (0x247288) points all three at the same
+// empty string.
+class CatalogResourceImpl : public CatalogResource {
+public:
+    ELocString mName;        // 0x04
+    ELocString mDescription; // 0x08
+    ELocString mShortName;   // 0x0c
+
+    ~CatalogResourceImpl();
+    // 0 when the file has the entry, else -1. The bool is unused on PS2.
+    int Load(ObjSelector *selector, s16 id, bool a);
+    ELocString GetName();
+    ELocString GetDescription();
+    ELocString GetShortName();
 };
 
 #endif

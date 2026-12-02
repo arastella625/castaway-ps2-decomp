@@ -1,23 +1,24 @@
 #ifndef GAME_SIMULATOR_CORE2_PASSIVEINFLUENCETARGET_H
 #define GAME_SIMULATOR_CORE2_PASSIVEINFLUENCETARGET_H
 
+// The vtable stays an external symbol, so the rebuild links the game's copy at 0x4B7410.
+#pragma interface
+
 #include "common/types.h"
+#include "game/simulator/core2/PassiveInfluenceItem.h"
 #include "game/simulator/core2/PassiveInfluenceTileVector.h"
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class PassiveInfluenceTarget {
+// Wii: PassiveInfluenceTarget: an influence with its own tiles at +8; its destructor (0x1DB008)
+// also clears a list of (cXObject *, int) pairs.
+class PassiveInfluenceTarget : public PassiveInfluenceItem {
 public:
-    u8 pad_0x0[0x4];
-    u32 field_0x4; // 0x04
+    cXObject *mObject; // 0x04
     PassiveInfluenceTileVector mTileVector; // 0x08  Wii: GetTileVector
 
-    u32 GetObject();
+    cXObject *GetObject();
     int GetType();
     PassiveInfluenceTileVector *GetTileVector();
+    ~PassiveInfluenceTarget(); // not matched yet: the swap of its vectors
 };
 
 #endif

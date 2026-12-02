@@ -1,5 +1,6 @@
 #include "game/simulator/objectdata/ResourceBehaviorTree.h"
 #include "game/simulator/core/Behavior.h"
+#include "game/simulator/core2/TreeStack.h"
 
 int ResourceBehaviorTree::GetDataSourceType() const
 {
@@ -55,4 +56,22 @@ int ResourceBehaviorTree::QueryInterface(u32 id, void **out)
         return 1;
     }
     return 0;
+}
+
+void *ResourceBehaviorTree::operator new(unsigned int size)
+{
+    if (size == sizeof(ResourceBehaviorTree)) {
+        void *block = g_poolResourceBehaviorTree.Alloc();
+        if (block)
+            return block;
+    }
+    return MainHeap()->MallocWrapper(size, 0);
+}
+
+void ResourceBehaviorTree::operator delete(void *block)
+{
+    if (g_poolResourceBehaviorTree.Contains(block))
+        g_poolResourceBehaviorTree.Free(block);
+    else
+        MainHeap()->Free(block);
 }

@@ -1,8 +1,8 @@
 #include "game/simulator/core2/PassiveInfluenceTarget.h"
 
-u32 PassiveInfluenceTarget::GetObject()
+cXObject *PassiveInfluenceTarget::GetObject()
 {
-    return field_0x4;
+    return mObject;
 }
 
 int PassiveInfluenceTarget::GetType()

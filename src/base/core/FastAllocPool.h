@@ -23,6 +23,27 @@ public:
     virtual ~FastAllocPool();
 
     void Init(void *block, int size, int count);
+
+    // Wii: Alloc, Contains and Free, inlined on PS2 (ResourceBehaviorTree's operator new and
+    // delete). A block in use is marked 'USED' (0x44455355), a free one 'EERF'.
+    void *Alloc()
+    {
+        void *block = mFree;
+        if (block) {
+            mFree = ((void **)block)[1];
+            *(u32 *)block = 0x44455355;
+        }
+        return block;
+    }
+    bool Contains(void *block) const { return block >= mBlock && block <= mEnd; }
+    void Free(void *block)
+    {
+        if (block) {
+            *(u32 *)block = 0x45455246;
+            ((void **)block)[1] = mFree;
+            mFree = block;
+        }
+    }
 };
 
 #endif

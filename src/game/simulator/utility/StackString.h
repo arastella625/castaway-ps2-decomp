@@ -16,6 +16,8 @@ public:
     char mBuffer[N]; // 0x08
 
     StackString() : StringBuffer(mBuffer, N) {}
+    // Wii: StackString(const char *), the buffer constructor then append (inlined on PS2).
+    StackString(const char *text) : StringBuffer(mBuffer, N) { append(text, -1); }
 };
 
 #endif

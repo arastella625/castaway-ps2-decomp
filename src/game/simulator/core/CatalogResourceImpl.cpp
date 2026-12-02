@@ -1,16 +1,35 @@
 #include "game/simulator/core/CatalogResourceImpl.h"
+#include "game/simulator/core/ObjSelector.h"
+#include "game/simulator/core2/ResFileData.h"
 
-u32 CatalogResourceImpl::GetName()
+ELocString CatalogResourceImpl::GetName()
 {
-    return field_0x4;
+    return mName;
 }
 
-u32 CatalogResourceImpl::GetDescription()
+ELocString CatalogResourceImpl::GetDescription()
 {
-    return field_0x8;
+    return mDescription;
 }
 
-u32 CatalogResourceImpl::GetShortName()
+ELocString CatalogResourceImpl::GetShortName()
 {
-    return field_0xc;
+    return mShortName;
+}
+
+CatalogResourceImpl::~CatalogResourceImpl()
+{
+}
+
+int CatalogResourceImpl::Load(ObjSelector *selector, s16 id, bool a)
+{
+    ResFileData *data = selector->mResFileData;
+    const CatalogData *found = FindRes<const CatalogData>(data->mCatalog.begin(), data->mCatalog.end(), id);
+    if (found) {
+        mName = found->mName;
+        mDescription = found->mDescription;
+        mShortName = found->mShortName;
+        return 0;
+    }
+    return -1;
 }

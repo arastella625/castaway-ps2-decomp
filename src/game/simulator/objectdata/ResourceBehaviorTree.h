@@ -2,6 +2,7 @@
 #define GAME_SIMULATOR_OBJECTDATA_RESOURCEBEHAVIORTREE_H
 
 #include "common/types.h"
+#include "base/core/FastAllocPool.h"
 
 class ObjectDataID;
 
@@ -21,6 +22,13 @@ public:
     int Release();
     int QueryInterface(u32 id, void **out);
     int LoadOnlyNameAndIDFromIndex(u32 index, int a);
+
+    // Trees of this class's size come from g_poolResourceBehaviorTree, the rest from the heap.
+    static void *operator new(unsigned int size);
+    static void operator delete(void *block);
 };
+
+// Wii: g_poolResourceBehaviorTree, the pool the trees are allocated from.
+extern FastAllocPool g_poolResourceBehaviorTree;
 
 #endif

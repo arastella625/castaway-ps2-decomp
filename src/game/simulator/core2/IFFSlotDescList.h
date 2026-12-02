@@ -30,7 +30,18 @@ public:
     int SaveDataByID(const ObjectDataID &id);
     bool LoadFromDataID(const ObjectDataID &id);
     int LoadFromIndex(u32 file, int index);
+    int AddSlot(SlotDescriptor &slot);
+    int RemoveSlot(int index);
 };
+
+namespace eastl {
+// A class type: see erase_by_copy (IFFSlotDescList::RemoveSlot).
+template <>
+inline SlotDescriptor *vector<SlotDescriptor, allocator>::erase(SlotDescriptor *position)
+{
+    return erase_by_copy(*this, position);
+}
+}
 
 class iResFile;
 

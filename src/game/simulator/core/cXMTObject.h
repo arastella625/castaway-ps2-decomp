@@ -7,6 +7,9 @@
 // only the call cXMTObject::Initialize makes is declared.
 class ObjDefinition {
 public:
+    u8 pad_0x0[0xbc];
+    s16 mResourceID; // 0xbc  ObjectDataObjDefinition takes it as its resource ID
+
     void GetMultiTileOffsets(int *x, int *y) const; // 0x253278
 };
 
@@ -81,6 +84,18 @@ public:
 
     cXMTObject *GetFirstMultiTileObject() { return mFirstPart ? mFirstPart : this; }
     cXMTObject *GetNextMultiTileObject() { return mNextPart; }
+    // Wii: SetLeader, inlined on PS2 (ReconStream): joins the end of the leader's list.
+    void SetLeader(cXMTObject *leader)
+    {
+        mNextPart = 0;
+        mFirstPart = leader;
+        if (leader) {
+            cXMTObject **link = &leader->mNextPart;
+            while (*link)
+                link = &(*link)->mNextPart;
+            *link = this;
+        }
+    }
     // Wii: IsLeadObject, the part the others point at, or one with no first part.
     // The compare on the fall-through path and this on its left; written as one || the
     // whole caller changes.

@@ -158,3 +158,17 @@
 0x004CE330 MOTTarget                  game/ui/targets/s2c/MOTTarget.h
 0x004C54E8 UIRouter                   game/ui/core/UIRouter.h
 0x004CE650 G2DTarget                  game/ui/targets/s2c/G2DTarget.h
+
+# Round 4, simulator: FamilyImpl's destructor (0x249260) stores 0x4BB9C0, PlayerFamilyImpl's (0x1DE4A8)
+# stores 0x4B6FA0. The slot order is the Wii's __vt__10FamilyImpl.
+0x004BB9C0 FamilyImpl                 game/simulator/core2/FamilyImpl.h
+0x004B6FA0 PlayerFamilyImpl           game/simulator/core2/PlayerFamilyImpl.h
+# RelMatrixImpl's destructor (0x1DF828) stores 0x4B6EF0; the slot order is the Wii's.
+0x004B6EF0 RelMatrixImpl              game/simulator/core2/RelMatrixImpl.h
+# CatalogResourceImpl's constructor (0x247288) stores 0x4BBF28; the slot order is the Wii's.
+0x004BBF28 CatalogResourceImpl        game/simulator/core/CatalogResourceImpl.h
+# PassiveInfluenceObject's destructor (0x1DAEE0) stores 0x4B7440, then PassiveInfluenceItem's 0x4B8930.
+0x004B7440 PassiveInfluenceObject     game/simulator/core2/PassiveInfluenceObject.h
+0x004B74A0 PassiveInfluenceMovable    game/simulator/core2/PassiveInfluenceMovable.h
+0x004B73E0 PassiveInfluencePortal     game/simulator/core2/PassiveInfluencePortal.h
+0x004B7410 PassiveInfluenceTarget     game/simulator/core2/PassiveInfluenceTarget.h
