@@ -60,7 +60,7 @@ void Neighborhood::RemoveNeighborRelationships(Neighbor *neighbor)
     s16 id = neighbor->GetID();
     for (Neighbor **it = mNeighbors.begin(); it != mNeighbors.end(); ++it) {
         if (*it)
-            (*it)->mRelations->RemoveRelationship(id);
+            (*it)->mRelations->RemoveArray(id);
     }
-    neighbor->mRelations->RemoveAll();
+    neighbor->mRelations->Clear();
 }

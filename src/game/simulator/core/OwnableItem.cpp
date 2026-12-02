@@ -14,10 +14,10 @@ void OwnableItem::SetupOwnershipInfo(cXObject *object)
 {
     mOwners.clear();
     RelMatrix *relations = object->mRelMatrix;
-    for (int i = 0; i < relations->Count(); i++) {
+    for (int i = 0; i < relations->CountKeys(); i++) {
         OwnerInfo info;
-        info.mOwner = relations->GetIDByIndex(i);
-        info.mPoints = relations->GetRelationship(info.mOwner, 0);
+        info.mOwner = relations->GetNthKey(i);
+        info.mPoints = relations->GetValue(info.mOwner, 0);
         if (info.mPoints > 0)
             AddOwner(info);
     }
@@ -37,7 +37,7 @@ void OwnableItem::LoadItemInfo(cXObject *object, Family *family, s16 a)
     LoadItemInfoInline(object, family, a);
     RelMatrix *relations = object->mRelMatrix;
     for (OwnerInfo *i = mOwners.begin(); i != mOwners.end(); ++i)
-        relations->SetRelationship(i->mOwner, 0, i->mPoints);
+        relations->SetValue(i->mOwner, 0, i->mPoints);
 }
 
 // ObjectItem's fields, then the owners.

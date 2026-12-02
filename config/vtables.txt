@@ -154,3 +154,5 @@
 # stores 0x4B6FA0. The slot order is the Wii's __vt__10FamilyImpl.
 0x004BB9C0 FamilyImpl                 game/simulator/core2/FamilyImpl.h
 0x004B6FA0 PlayerFamilyImpl           game/simulator/core2/PlayerFamilyImpl.h
+# RelMatrixImpl's destructor (0x1DF828) stores 0x4B6EF0; the slot order is the Wii's.
+0x004B6EF0 RelMatrixImpl              game/simulator/core2/RelMatrixImpl.h
