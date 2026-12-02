@@ -7,6 +7,9 @@
 // only the call cXMTObject::Initialize makes is declared.
 class ObjDefinition {
 public:
+    u8 pad_0x0[0xbc];
+    s16 mResourceID; // 0xbc  ObjectDataObjDefinition takes it as its resource ID
+
     void GetMultiTileOffsets(int *x, int *y) const; // 0x253278
 };
 

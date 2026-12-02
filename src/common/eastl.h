@@ -311,6 +311,28 @@ inline T *erase_by_copy(vector<T, Allocator> &v, T *position)
     return position;
 }
 
+// EASTL 1.03's basic_string, so far only its layout and assignment from a C string
+// (ObjectDataObjDefinition's resource name). The length loop is inlined; assign(first, last)
+// stays out of line (0x25D9E0 for basic_string<char>).
+template <class T, class Allocator>
+class basic_string {
+public:
+    T *mpBegin;           // 0x00
+    T *mpEnd;             // 0x04
+    T *mpCapacity;        // 0x08
+    Allocator mAllocator; // 0x0c
+
+    static unsigned int CharStrlen(const T *p)
+    {
+        const T *current = p;
+        while (*current)
+            ++current;
+        return current - p;
+    }
+    basic_string &assign(const T *first, const T *last);
+    basic_string &operator=(const T *p) { return assign(p, p + CharStrlen(p)); }
+};
+
 template <class T1, class T2>
 struct pair {
     T1 first;
