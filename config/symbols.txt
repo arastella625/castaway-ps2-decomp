@@ -2691,3 +2691,12 @@
 0x002BE660 GetVariable__9MOTTargetPCc
 0x002AB6B8 GetLocalizable__9MOTTargetPCc
 0x002AB808 Update__9MOTTarget
+0x0047E0A8 strstr
+0x004C54E8 _vt$8UIRouter
+0x0027E848 _$_8UIRouter
+0x0027E8B0 SetVariable__8UIRouterPCcT1
+0x002769B8 GetVariable__8UIRouterPCc
+0x002934A8 HideFlashUIScreen__9CAFTarget
+0x00293508 RefreshFlashUIScreen__9CAFTarget
+0x00293E70 HideFlashUIScreen__13CASTargetTSC6
+0x00293EA0 RefreshCurrentScreen__13CASTargetTSC6

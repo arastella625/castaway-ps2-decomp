@@ -19,6 +19,8 @@ extern "C" char *strcat(char *to, const char *from);
 int AtoI(const char *text); // 0x3E0188
 // The C library's, at 0x47DF10: lowers the string in place.
 extern "C" char *strlwr(char *text);
+// The C library's, at 0x47E0A8.
+extern "C" char *strstr(const char *text, const char *find);
 // The C library's, at 0x47DE90: case-insensitive compare.
 extern "C" int stricmp(const char *a, const char *b);
 
