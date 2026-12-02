@@ -11,6 +11,16 @@ class ObjectDefinition;
 // keeps the small ones as functions; PS2 inlines them, so their bodies are here.
 namespace UISimulatorSupport {
 
+// Wii: FireMarshall, the fire warnings of a crafting screen (KFTTarget +0x2EC). Only what
+// callers use is declared.
+class FireMarshall {
+public:
+    void LaunchWarnings(); // 0x2E94E8
+};
+
+// The red motive icons' shader IDs, by catalog rating (MODTarget::SetWarning).
+extern u32 RedMotiveShaderIDs[]; // 0x4D2B90
+
 // Wii: SelectorFilterFunctor, which catalog entries a shop lists. The Wii's two bools at 6 and 7
 // are words at 8 and 0xC here. The field names are ours: the plaza stores set the category
 // mask (1 bakery, 2 toy store, 4 emporium, 8 smoothie, 0x10 ice cream, 0x20 coffee), the shop

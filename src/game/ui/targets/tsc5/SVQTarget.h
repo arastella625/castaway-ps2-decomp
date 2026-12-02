@@ -14,6 +14,7 @@ public:
     int mExists; // 0x88  set once the movie asks SVQ_exists; the name is ours
 
     char *GetVariable(const char *name);
+    int GetLocalizable(const char *name); // 0x2E7F38
     void SetVariable(const char *a, const char *b);
     void Update();
 };

@@ -1,5 +1,13 @@
 #include "game/ui/targets/tsc5/PlazaStore.h"
 
+// Each shop fills its list, shows the first entry and sets its own title icon.
+PlazaStoreBakery::PlazaStoreBakery()
+{
+    InitializeItemManager();
+    UpdateSelectedItemInfo();
+    Install2DObject("CAT_TitleIcon", 0xF8DF1C30, 0);
+}
+
 PlazaStoreBakery::~PlazaStoreBakery()
 {
 }
@@ -16,6 +24,13 @@ void PlazaStoreBakery::InitializeItemManager()
     filter.field_0x4 = 8;
     filter.mShopLevel = m_ShopLevel;
     mItemManager.Initialize(&filter);
+}
+
+PlazaStoreToystore::PlazaStoreToystore()
+{
+    InitializeItemManager();
+    UpdateSelectedItemInfo();
+    Install2DObject("CAT_TitleIcon", 0x8221CC76, 0);
 }
 
 PlazaStoreToystore::~PlazaStoreToystore()
@@ -36,6 +51,14 @@ void PlazaStoreToystore::InitializeItemManager()
     mItemManager.Initialize(&filter);
 }
 
+PlazaStoreEmporium::PlazaStoreEmporium()
+{
+    field_0x160 = 3;
+    InitializeItemManager();
+    UpdateSelectedItemInfo();
+    Install2DObject("CAT_TitleIcon", 0xB7DD3E44, 0);
+}
+
 PlazaStoreEmporium::~PlazaStoreEmporium()
 {
 }
@@ -52,6 +75,15 @@ void PlazaStoreEmporium::InitializeItemManager()
     filter.field_0x4 = 8;
     filter.mShopLevel = m_ShopLevel;
     mItemManager.Initialize(&filter);
+}
+
+PlazaStoreSmoothie::PlazaStoreSmoothie()
+{
+    field_0x158 = false;
+    field_0x15c = true;
+    InitializeItemManager();
+    UpdateSelectedItemInfo();
+    Install2DObject("CAT_TitleIcon", 0x338C5622, 0);
 }
 
 PlazaStoreSmoothie::~PlazaStoreSmoothie()
@@ -72,6 +104,15 @@ void PlazaStoreSmoothie::InitializeItemManager()
     mItemManager.Initialize(&filter);
 }
 
+PlazaStoreIceCream::PlazaStoreIceCream()
+{
+    field_0x158 = false;
+    field_0x15c = true;
+    InitializeItemManager();
+    UpdateSelectedItemInfo();
+    Install2DObject("CAT_TitleIcon", 0x04EC5813, 0);
+}
+
 PlazaStoreIceCream::~PlazaStoreIceCream()
 {
 }
@@ -88,6 +129,15 @@ void PlazaStoreIceCream::InitializeItemManager()
     filter.field_0x4 = 8;
     filter.mShopLevel = m_ShopLevel;
     mItemManager.Initialize(&filter);
+}
+
+PlazaStoreCoffee::PlazaStoreCoffee()
+{
+    field_0x158 = false;
+    field_0x15c = true;
+    InitializeItemManager();
+    UpdateSelectedItemInfo();
+    Install2DObject("CAT_TitleIcon", 0x1FBFE098, 0);
 }
 
 PlazaStoreCoffee::~PlazaStoreCoffee()

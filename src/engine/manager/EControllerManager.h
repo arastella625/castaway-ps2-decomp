@@ -15,6 +15,10 @@ public:
 
     u32 GetPlayerControllerIndex();
     EController *GetController(int index);
+    EController *GetPlayerController(); // 0x4111C0
 };
+
+// Wii: _pCtrlMan, the one manager.
+extern EControllerManager *_pCtrlMan; // 0x4A0680
 
 #endif
