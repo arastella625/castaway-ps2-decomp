@@ -97,3 +97,17 @@ int IFFSlotDescList::LoadFromIndex(u32 file, int index)
     mDataID.SetResourceID(id);
     return ReconLoadVector(mSlots, resFile, 0x534c4f54, id, 0) == 0;
 }
+
+int IFFSlotDescList::AddSlot(SlotDescriptor &slot)
+{
+    mSlots.push_back(slot);
+    return 1;
+}
+
+int IFFSlotDescList::RemoveSlot(int index)
+{
+    if (index < 0 || index >= GetNumSlots())
+        return 0;
+    mSlots.erase(mSlots.begin() + index);
+    return 1;
+}

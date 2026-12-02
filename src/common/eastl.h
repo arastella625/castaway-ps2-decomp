@@ -297,6 +297,20 @@ public:
     T &top() { return c.mpEnd[-1]; }
 };
 
+// EASTL 1.03's vector::erase(position) for a class type: the rest move down one at a time
+// through the generic copy loop. vector::erase above is the pointer and short version, which
+// copies with memcpy; a vector of a class type specializes erase to call this
+// (FamilyImpl::RemoveMember, IFFSlotDescList::RemoveSlot).
+template <class T, class Allocator>
+inline T *erase_by_copy(vector<T, Allocator> &v, T *position)
+{
+    T *const next = position + 1;
+    if (next < v.mpEnd)
+        eastl::copy(next, v.mpEnd, position);
+    --v.mpEnd;
+    return position;
+}
+
 template <class T1, class T2>
 struct pair {
     T1 first;

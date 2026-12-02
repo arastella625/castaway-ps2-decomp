@@ -156,3 +156,5 @@
 0x004B6FA0 PlayerFamilyImpl           game/simulator/core2/PlayerFamilyImpl.h
 # RelMatrixImpl's destructor (0x1DF828) stores 0x4B6EF0; the slot order is the Wii's.
 0x004B6EF0 RelMatrixImpl              game/simulator/core2/RelMatrixImpl.h
+# CatalogResourceImpl's constructor (0x247288) stores 0x4BBF28; the slot order is the Wii's.
+0x004BBF28 CatalogResourceImpl        game/simulator/core/CatalogResourceImpl.h

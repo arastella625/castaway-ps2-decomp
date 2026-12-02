@@ -59,3 +59,7 @@ void OwnableItem::DoStream(ReconBuffer *buffer, int version)
         }
     }
 }
+
+OwnableItem::~OwnableItem()
+{
+}
