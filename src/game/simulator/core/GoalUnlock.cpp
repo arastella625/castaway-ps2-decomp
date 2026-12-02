@@ -1,5 +1,6 @@
 #include "game/simulator/core/GoalUnlock.h"
 #include "common/ReconBuffer.h"
+#include "game/simulator/core/Plan.h"
 
 // The status table's accessors. The bodies follow the Wii build, where GetUnlockIndex(int,
 // int, int) is a function; PS2 inlines it.
@@ -183,4 +184,57 @@ bool GoalUnlock::IsMotiveUnlocked(int motive)
     if (bits[motive] == -1)
         return false;
     return IsUnlocked(kMotive, bits[motive]);
+}
+
+// Book 0 is the miscellaneous goals. A book that is locked or already completed is skipped.
+s16 GoalUnlock::TryEvaluateGoals(s16 book)
+{
+    if (!PlanManager::GetInstance())
+        return 0;
+    if (book == 0)
+        return CheckMiscGoals();
+    int index = GetUnlockIndex(kBook, book);
+    if (index == -1)
+        return 0;
+    s8 status = mStatus[index];
+    if (status == 0)
+        return 0;
+    if (status == 3)
+        return 0;
+    switch (book) {
+    case 1:
+        return CheckBook1();
+    case 2:
+        return CheckBook2();
+    case 3:
+        return CheckBook3();
+    case 4:
+        return CheckBook4();
+    case 5:
+        return CheckBook5();
+    case 6:
+        return CheckBook6();
+    }
+    return 0;
+}
+
+// Harvesting some resources for the first time grants a goal; four resources share 0x143.
+void GoalUnlock::ResourceHarvested(s16 resource)
+{
+    if (resource == 0x7b)
+        GrantUnlock(kGoal, 0x3e9);
+    if (resource == 0x6f)
+        GrantUnlock(kGoal, 0x3ec);
+    if (resource == 0x9a)
+        GrantUnlock(kGoal, 0x3ea);
+    if (resource == 0x8f)
+        GrantUnlock(kGoal, 0x3eb);
+    if (resource == 0x99)
+        GrantUnlock(kGoal, 0x3ed);
+    if (resource == 0x12e)
+        GrantUnlock(kGoal, 0x19d);
+    if (resource == 0x12c)
+        GrantUnlock(kGoal, 0x141);
+    if (resource == 0xd9 || resource == 0x102 || resource == 0x10a || resource == 0x10e)
+        GrantUnlock(kGoal, 0x143);
 }

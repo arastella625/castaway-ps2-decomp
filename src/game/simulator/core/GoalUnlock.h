@@ -74,6 +74,14 @@ public:
     virtual ~GoalUnlock();                                 // 0x24A7F8, slot 21
 
     static int GetUnlockIndex(UnlockType type, s16 id); // 0x1EFB40
+    // TryEvaluateGoals returns what these return; the names are the Wii's.
+    s16 CheckBook1();     // 0x1F03D0
+    s16 CheckBook2();     // 0x1F0DF0
+    s16 CheckBook3();     // 0x1F1698
+    s16 CheckBook4();     // 0x1F1D90
+    s16 CheckBook5();     // 0x1F22D8
+    s16 CheckBook6();     // 0x1F2D90
+    s16 CheckMiscGoals(); // 0x1F36C8
     // Wii: GetUnlockIndex(int, int, int), inlined on PS2. -1 for a page or goal means the book
     // or the page itself.
     static int GetUnlockIndex(int book, int page, int goal)

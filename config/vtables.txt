@@ -158,3 +158,8 @@
 0x004B6EF0 RelMatrixImpl              game/simulator/core2/RelMatrixImpl.h
 # CatalogResourceImpl's constructor (0x247288) stores 0x4BBF28; the slot order is the Wii's.
 0x004BBF28 CatalogResourceImpl        game/simulator/core/CatalogResourceImpl.h
+# PassiveInfluenceObject's destructor (0x1DAEE0) stores 0x4B7440, then PassiveInfluenceItem's 0x4B8930.
+0x004B7440 PassiveInfluenceObject     game/simulator/core2/PassiveInfluenceObject.h
+0x004B74A0 PassiveInfluenceMovable    game/simulator/core2/PassiveInfluenceMovable.h
+0x004B73E0 PassiveInfluencePortal     game/simulator/core2/PassiveInfluencePortal.h
+0x004B7410 PassiveInfluenceTarget     game/simulator/core2/PassiveInfluenceTarget.h
