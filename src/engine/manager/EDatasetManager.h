@@ -35,4 +35,7 @@ public:
     void SetLoadProgress(f32 value);
 };
 
+// Wii: _datasetman, the one dataset manager.
+extern EDatasetManager _datasetman; // 0x588A40
+
 #endif

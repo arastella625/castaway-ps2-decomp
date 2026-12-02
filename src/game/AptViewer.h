@@ -21,6 +21,9 @@ public:
     // passes the method name and the command. void: the callers reuse v0 straight after it
     // (MODTarget::ShowMood, TIRTarget::TransitionIn).
     void NewCallFunction(const char *name, char *result, const char *target, int count, ...); // 0x306610
+    // The old form of NewCallFunction: on both builds an empty body that only spills the
+    // variable arguments (WrapperPaneBase still calls it).
+    void CallFunction(char *name, char *result, char *target, int count, ...) const; // 0x3065E8
     // A button filter limits which controller commands reach Flash. Push returns its id or 0.
     u32 PushAptButtonFilter(const char *name);                // 0x344D18
     void PopAptButtonFilter(u32 id);                          // 0x3078A8
@@ -39,5 +42,11 @@ void *SimsAptMalloc(unsigned int size); // 0x344028
 void SimsAptFreeFunc(void *memory);      // 0x344060
 // Wii: UTF8ToUCS2, length bytes of text into 16-bit characters at out.
 void UTF8ToUCS2(char *text, int length, u16 *out); // 0x3444A8
+
+class AptValue;
+// Wii: loadVariables__FPCc and loadVariablesNULL__Fv, Flash's loadVariables callbacks. Both
+// return a fixed string value; loadVariables ignores its argument.
+AptValue *loadVariables(const char *url); // 0x3440A0
+AptValue *loadVariablesNULL();            // 0x3440C0
 
 #endif

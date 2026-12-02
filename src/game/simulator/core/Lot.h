@@ -126,6 +126,7 @@ public:
     // Commands 0x83 and 0x87 return 1; any other returns 0.
     int DoCommand(s16 command, int arg);         // 0x1E0890
     void SetFunds(int funds); // 0x1E0E98
+    int GetFunds() const;     // 0x1E0E90, out of line in GetSimulatorFunds
     PassiveInfluenceSystem *GetPassiveInfluenceSystem() { return mPassiveInfluence; }
     // Wii: RemoveAllForListener, the pending events an object was listening for.
     void RemoveAllForListener(u16 listenerID); // 0x1BF890
