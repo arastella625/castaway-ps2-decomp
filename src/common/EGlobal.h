@@ -49,7 +49,9 @@ public:
     ERQuickdata *mLevelQuickdata; // 0x1ac
     u8 field_0x1b0[0x20];      // 0x1b0
     class CameraDirector *mCameraDirector; // 0x1d0  GenericSimCall 0x2A
-    u8 field_0x1d4[0x24];      // 0x1d4
+    u8 field_0x1d4[0x1c];      // 0x1d4
+    class UIScreenManager *mScreenManager; // 0x1f0  INGTarget::Update
+    u8 field_0x1f4[0x4];       // 0x1f4
     class OptionsRecon *mOptionsRecon; // 0x1f8  GenericSimCall 0x32
     u8 field_0x1fc[4];         // 0x1fc
     int mTransitionType;       // 0x200
@@ -105,6 +107,8 @@ public:
 extern EGlobal _globals;
 // Wii: _emptyString, what the string lookups return when there is no row.
 extern ELocString _emptyString; // 0x5294A8
+// Wii: _dt, the length of the last frame in seconds; timers count down by it.
+extern float _dt;      // 0x49FDC4
 extern int gbUpdateUI; // 0x492128
 extern int gbDrawUI;   // 0x492124
 inline void EGlobal::SetUIUpdateEnable(int enable) const { gbUpdateUI = enable; }

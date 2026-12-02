@@ -153,3 +153,6 @@
 0x004C53B0 UIAUDIOTarget              game/ui/core/UIAUDIOTarget.h
 0x004CE610 H2DTarget                  game/ui/targets/s2c/H2DTarget.h
 0x004CE5B8 AQUTarget                  game/ui/targets/s2c/AQUTarget.h
+0x004CE2B0 MDITarget                  game/ui/targets/s2c/MDITarget.h
+0x004CE230 INGTarget                  game/ui/targets/s2c/INGTarget.h
+0x004CE330 MOTTarget                  game/ui/targets/s2c/MOTTarget.h
