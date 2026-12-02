@@ -15,6 +15,7 @@ public:
 
     void NotifyInputHappened();
     s32 GetFramesPressed();
+    void Update(u32 filter); // 0x2E9388
 };
 }
 

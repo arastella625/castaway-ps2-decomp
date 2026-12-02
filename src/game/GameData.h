@@ -46,10 +46,13 @@ public:
 // Wii: HUDTarget. GetHudTransitionTarget is inlined on PS2 (GenericSimCall 0x22).
 class HUDTarget {
 public:
-    u32 pad_0x0[0x30];
+    u32 pad_0x0[0x2f];
+    u32 mButtonFilter;        // 0xbc  Wii +0xD4; the filter AttachControllers adds. Name ours.
     int mHudTransitionTarget; // 0xc0
 
     int GetHudTransitionTarget() const { return mHudTransitionTarget; }
+    void AttachControllers();  // 0x2E1298
+    void ReleaseControllers(); // 0x2E1310
     void GotoMainMenu(); // 0x2E1D88
     // Wii: ManageHUD(s16 instance, s16 operation, s16 player), the HUD-manage primitive's work.
     int ManageHUD(s16 instance, s16 operation, s16 player); // 0x2C6990

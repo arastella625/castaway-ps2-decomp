@@ -1,6 +1,8 @@
 #include "game/ui/targets/tsc5/SVQTarget.h"
+#include "base/core/ewcs.h"
 #include "game/AptViewer.h"
 #include "game/statemachine/UIObjectBase.h"
+#include "game/ui/core/UIQDTarget.h"
 
 // An array, not a literal, so that strcpy is called (see TutorialGUIManager.cpp).
 static const char sLoaded[] = "loaded";
@@ -24,4 +26,21 @@ char *SVQTarget::GetVariable(const char *name)
     }
     strlen(value);
     return value;
+}
+
+// Copies the first eight characters of the name and never uses them; the text is empty.
+int SVQTarget::GetLocalizable(const char *name)
+{
+    char key[0x100];
+    strncpy(key, name, 8);
+    key[8] = 0;
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    text[0] = 0;
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    SimsAptFreeFunc(text);
+    return (int)result;
 }
