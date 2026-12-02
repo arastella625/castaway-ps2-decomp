@@ -11,6 +11,7 @@ public:
     int mPetPoints; // 0xb8  Wii +0xC8; the name is ours
 
     int SimoleonsToConvert();
+    char *GetVariable(const char *name); // 0x2D1CA8
 };
 
 #endif

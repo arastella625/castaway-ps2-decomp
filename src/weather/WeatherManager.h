@@ -8,9 +8,13 @@
 // the decompiled functions use is declared.
 class WeatherManager {
 public:
-    u32 pad_0x0[0x11c];
+    u32 pad_0x0[0x32];
+    int mCloudLevel; // 0xc8
+    u32 pad_0xcc[0xe9];
     int mMoonPhase; // 0x470  Wii +0x46C
 
+    // Wii keeps it as a function in simulator/core; PS2 inlines it (MODTarget::GetIsCloudy).
+    int GetCloudLevel() const { return mCloudLevel; }
     // Wii keeps it as a function in tsc6; PS2 inlines it (MODTarget::UpdateMood).
     int GetMoonPhase() const { return mMoonPhase; }
 };

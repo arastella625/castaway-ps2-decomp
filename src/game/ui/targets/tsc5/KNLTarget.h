@@ -14,6 +14,7 @@ public:
     static int m_sCostPerKennelDay; // 0x499C68
 
     int PetPointsToSpend();
+    char *GetVariable(const char *name); // 0x2D2ED0
 };
 
 #endif

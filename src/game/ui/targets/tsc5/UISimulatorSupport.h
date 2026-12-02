@@ -11,6 +11,13 @@ class ObjectDefinition;
 // keeps the small ones as functions; PS2 inlines them, so their bodies are here.
 namespace UISimulatorSupport {
 
+// Wii: FireMarshall, the fire warnings of a crafting screen (KFTTarget +0x2EC). Only what
+// callers use is declared.
+class FireMarshall {
+public:
+    void LaunchWarnings(); // 0x2E94E8
+};
+
 // The red motive icons' shader IDs, by catalog rating (MODTarget::SetWarning).
 extern u32 RedMotiveShaderIDs[]; // 0x4D2B90
 

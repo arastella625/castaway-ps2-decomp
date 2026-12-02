@@ -11,6 +11,9 @@
 #include "game/ui/core/UIQDTarget.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 
+// The game's copy is CELTarget's and TIRTarget's (0x4D4990); see TIRTarget.cpp.
+static const char sLoaded[] = "loaded";
+
 // The game's empty string (0x4D45F0) is shared with other files of the unity build.
 static const u16 sEmpty[] = { 0 };
 
@@ -20,6 +23,33 @@ void MODTarget::SetVariable(const char *a, const char *b)
 
 void MODTarget::Update()
 {
+}
+
+// The panel's values as numbers for the movie. HUD_exists also tells it the target is loaded.
+char *MODTarget::GetVariable(const char *name)
+{
+    char *value = (char *)SimsAptMalloc(0x20);
+    value[0] = 0;
+    if (UIObjectBase::varcmp("HUD_meter", name)) {
+        int v = GetMeterDisplayValue();
+        Sprintf(value, "%d", v);
+    } else if (UIObjectBase::varcmp("HUD_tod", name)) {
+        int v = GetTimeOfDayDisplayValue();
+        Sprintf(value, "%d", v);
+    } else if (UIObjectBase::varcmp("HUD_cloudy", name)) {
+        // BUG: the "1" or "0" goes to %d, so the movie gets the string's address.
+        int cloudy = GetIsCloudy();
+        Sprintf(value, "%d", cloudy ? "1" : "0");
+    } else if (UIObjectBase::varcmp("HUD_moon", name)) {
+        int v = GetMoonDisplayValue();
+        Sprintf(value, "%d", v);
+    } else if (strcmp("HUD_exists", name) == 0) {
+        mExists = 1;
+        strcpy(value, sLoaded);
+        SetDpadIcons((eSidePanelIcon)0);
+    }
+    strlen(value);
+    return value;
 }
 
 void MODTarget::ShowMood()
@@ -100,16 +130,39 @@ int MODTarget::GetLocalizable(const char *name)
 }
 
 // The selected Sim's mood motive (index 3), from -100..100 to 0..100.
-inline int MODTarget::GetMeterDisplayValue()
+int MODTarget::GetMeterDisplayValue()
 {
     if (_globals.mPlayerPerson != 0)
         SetMeterValue((_globals.mPlayerPerson->GetMotive(3) + 100.0f) * 0.5f, false);
     return mMeterValue;
 }
 
-inline int MODTarget::GetMoonDisplayValue()
+inline int MODTarget::GetMeterDisplayValueInline()
+{
+    if (_globals.mPlayerPerson != 0)
+        SetMeterValue((_globals.mPlayerPerson->GetMotive(3) + 100.0f) * 0.5f, false);
+    return mMeterValue;
+}
+
+// Cloud levels 1 and 2 count as cloudy.
+int MODTarget::GetIsCloudy()
+{
+    int cloudy = 0;
+    int level = GetWeatherManager()->GetCloudLevel();
+    if (level != 0)
+        if (level >= 0)
+            if (level < 3)
+                cloudy = 1;
+    return cloudy;
+}
+
+int MODTarget::GetMoonDisplayValue()
 {
     return GetWeatherManager()->GetMoonPhase();
+}
+
+void MODTarget::SetDpadIcons(eSidePanelIcon icon)
+{
 }
 
 // The values UpdateMood last sent to the movie. Wii: UpdateMood's static locals lastTime,
@@ -133,7 +186,7 @@ void MODTarget::UpdateMood()
                 Sprintf(text, "%d", time);
                 _globals.mAptViewer->NewCallFunction("hudTod", 0, 0, 1, text);
             }
-            int meter = GetMeterDisplayValue();
+            int meter = GetMeterDisplayValueInline();
             if (meter != gModLastMeter) {
                 gModLastMeter = meter;
                 char text[8];
@@ -141,7 +194,7 @@ void MODTarget::UpdateMood()
                 _globals.mAptViewer->NewCallFunction("hudMeter", 0, 0, 1, text);
                 UIDB::UIDBSetInt("MoodMeter", meter);
             }
-            int moon = GetMoonDisplayValue();
+            int moon = GetMoonDisplayValueInline();
             if (moon != gModLastMoon) {
                 gModLastMoon = moon;
                 char text[8];
