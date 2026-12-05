@@ -5,6 +5,7 @@
 
 #include "game/statemachine/StateMachineState.h"
 #include "game/statemachine/StateMachine.h"
+#include "game/statemachine/LoadingScreenStateMachine.h"
 
 // Wii: LoadingScreenUpdateState. PS2 vtable 0x4BF210; the slots it overrides are the virtuals declared here.
 // The destructor is written out: its only code is the base vtable store and the delete.

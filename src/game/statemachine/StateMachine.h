@@ -88,6 +88,12 @@ public:
     void DeleteAllStates();  // 0x264408, not written yet
 
     int IsEnabled() const { return mEnabled; }
+    // Wii: GetCurStateId, inlined on PS2 (LoadingScreenStateMachine::IsIrisTransitionInComplete).
+    int GetCurStateId() const
+    {
+        StateMachineState *state = mStatus.GetCurState();
+        return state ? state->GetStateId() : -1;
+    }
     void ResetReturnVal() { mReturnVal = 0; }
 };
 
