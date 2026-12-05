@@ -186,3 +186,5 @@
 0x004D6238 LSMTarget                  game/ui/targets/tsc6/LSMTarget.h
 0x004D3260 KBXTarget                  game/ui/targets/tsc5/KBXTarget.h
 0x004D38A8 HelpDialogCallback         game/ui/core/HelpDialogCallback.h
+0x004D34A0 RSPTarget                  game/ui/targets/tsc5/RSPTarget.h
+0x004D3D98 UISimulatorSupport::TutorialGUIManager game/ui/targets/tsc5/TutorialGUIManager.h

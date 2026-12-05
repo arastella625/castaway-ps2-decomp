@@ -16,10 +16,11 @@ public:
 };
 
 // Wii: ActionMenu, the interaction menu (the Flash movie tsc5_interaction_menu). See
-// docs/formats/ui.md.
-class ActionMenu {
+// docs/formats/ui.md. A UIObjectBase: H2DTarget's destructor deletes it through the vtable.
+// PS2 vtable 0x4D3DD8 (its destructor, 0x2C1B50, stores it; not matched yet).
+class ActionMenu : public UIObjectBase {
 public:
-    u8 pad_0x0[0x1cc];
+    u8 pad_0x88[0x144];
     int mHarvestCount; // 0x1cc  the movie's IMU_count, shown by imuShowCount
 
     void SetupHarvestCount(int count);

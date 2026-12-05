@@ -2963,3 +2963,9 @@
 0x004D3260 _vt$9KBXTarget
 0x004D38A8 _vt$18HelpDialogCallback
 0x002E2BD0 onHelpDialogSelection__18HelpDialogCallbacki
+0x002D5130 _$_9RSPTarget
+0x004D34A0 _vt$9RSPTarget
+0x002D54B8 Update__9RSPTarget
+0x002E9B18 _$_Q218UISimulatorSupport18TutorialGUIManager
+0x004D3D98 _vt$Q218UISimulatorSupport18TutorialGUIManager
+0x004997EC _9H2DTarget.s_PauseCount
