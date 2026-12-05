@@ -25,6 +25,12 @@ public:
 // Release pass __FILE__, and the game keeps these strings.
 #define APT_SOURCE_DIR "D:/Sandboxes/cronus/Urbz2/ui_ehagen/src/target/external/apt/source/Apt/"
 
+// Wii: AptVirtualFunctionTable_Indices, the value type stored in AptValue's mVtblIndex.
+// Callers cast the number; the enumerators aren't named yet.
+enum AptVirtualFunctionTable_Indices {
+    AptVirtualFunctionTable_Indices_Unnamed
+};
+
 // Wii: AptValue (AptValue.cpp), every Flash value: numbers, strings, objects, movie clips.
 // PS2 vtable 0x4F13C8, stored by the destructor (0x3ACCC8). The vptr is at +0x8, after the
 // flag word and the allocation number, because g++ 2.95 puts it after the first class's

@@ -1,29 +1,29 @@
 #ifndef APTSCRIPTFUNCTIONBYTECODEBLOCK_H
 #define APTSCRIPTFUNCTIONBYTECODEBLOCK_H
 
-#include "common/types.h"
+#pragma interface
 
-class AptCIH;
-class AptValue;
+#include "AptScriptFunctionBase.h"
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class AptScriptFunctionByteCodeBlock {
+// Wii: AptScriptFunctionByteCodeBlock, a nameless block of bytecode run as a function (value
+// type 0x2D): it has no arguments and Duplicate returns nothing. PS2 vtable 0x4F5D40, stored
+// by the constructor (0x3B03B8) and the destructor (0x3B0D50); 0x48 bytes.
+class AptScriptFunctionByteCodeBlock : public AptScriptFunctionBase {
 public:
-    u8 pad_0x0[0x34];
-    u32 field_0x34; // 0x34
-    u32 field_0x38; // 0x38
-    u32 field_0x3c; // 0x3c
+    const unsigned char *mByteCode; // 0x34
+    int mByteCodeSize;              // 0x38
+    const char *mName;              // 0x3C
+    AptConstantPool mConstantPool;  // 0x40
 
-    u32 GetName() const;
-    int GetNumArguments();
-    u32 GetByteCodeBase();
-    u32 GetByteCodeSize();
-    void SetArgument(AptValue *a, int b);
-    int Duplicate(AptCIH *a);
+    AptScriptFunctionByteCodeBlock(const unsigned char *byteCode, int size, AptConstantPool pool, const char *name, AptCIH *cih, AptScriptFunctionBase *parent);
+    virtual ~AptScriptFunctionByteCodeBlock();
+    virtual AptScriptFunctionBase *Duplicate(AptCIH *cih);
+    virtual const char *GetName() const;
+    virtual int GetNumArguments();
+    virtual const unsigned char *GetByteCodeBase();
+    virtual int GetByteCodeSize();
+    virtual AptConstantPool GetConstantPool();
+    virtual void SetArgument(AptValue *value, int index);
 };
 
 #endif

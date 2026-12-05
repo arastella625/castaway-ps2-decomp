@@ -25,6 +25,9 @@ public:
 
     AptValue *Get__Proto__() const { return mProto; }
     AptValue *GetPrototype() const { return mPrototype; }
+    // Out of line on Wii (in AptScriptFunction.cpp); 0x3B0458, which the names list calls
+    // GetHashSize, is a different function.
+    int GetHashSize() { return mTableSize; }
 };
 
 #endif

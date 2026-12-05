@@ -13,6 +13,11 @@ class AptValueGC : public AptValue {
 public:
     virtual bool IsGarbageCollected() const;
 
+    static void *operator new(unsigned int size)
+    {
+        return gpGCPoolManager->AllocateAptValueGC(size);
+    }
+
     static void operator delete(void *block, unsigned int size)
     {
         gpGCPoolManager->DeallocateAptValueGC((AptValueGC *)block, size);

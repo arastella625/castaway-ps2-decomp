@@ -1,6 +1,6 @@
 #include "AptValue.h"
 #include "AptValueNoGC.h"
-#include "AptObject.h"
+#include "AptGlobal.h"
 #include "StringPool.h"
 
 // Is this movie clip on the prototype chain of MovieClip (string 0x5E) before it reaches

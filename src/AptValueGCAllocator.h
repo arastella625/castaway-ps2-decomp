@@ -17,6 +17,8 @@ public:
 // clears the block's allocated flag.
 class AptValueGC_PoolManager : public DOGMA_PoolManager {
 public:
+    // Sets the block's allocated flag after DOGMA_PoolManager::Allocate.
+    void *AllocateAptValueGC(unsigned int size); // 0x3ACFC8
     void DeallocateAptValueGC(AptValueGC *value, unsigned int size); // 0x3AD028
 };
 

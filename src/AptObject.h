@@ -30,14 +30,6 @@ public:
     int DoesImplementObject(AptValue *object) const;
 };
 
-// Wii: AptGlobal, the script's _global object. Only its inline lookup is declared.
-class AptGlobal : public AptObject {
-public:
-    AptValue *Lookup(const EAStringC *name) const { return mHash.Lookup(name); }
-};
-
-extern AptGlobal *gpGlobalGlobalObject; // 0x49F5CC
-
 // Wii: AptPrototype, the prototype object of a class, holding its super constructor at +0x20.
 // PS2 vtable 0x4F44C0, stored by the destructor (0x3AE010); 36 bytes.
 class AptPrototype : public AptValueWithHash {

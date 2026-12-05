@@ -1,16 +1,68 @@
 #ifndef APTSCRIPTFUNCTIONBASE_H
 #define APTSCRIPTFUNCTIONBASE_H
 
-#include "common/types.h"
+#pragma interface
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class AptScriptFunctionBase {
+#include "AptObject.h"
+#include "AptNativeHash.h"
+
+#define APTSCRIPTFUNCTION_CPP APT_SOURCE_DIR "AptObject/AptScriptFunction.cpp"
+
+class AptCIH;
+class AptFrameStack;
+
+// Wii: AptConstantPool, passed and returned by value: the count and the strings of an
+// ActionConstantPool. The two words are copied as one eight-byte value.
+struct AptConstantPool {
+    int mCount;    // 0x0
+    void *mItems;  // 0x4
+};
+
+// Wii: _AptScriptFunctionState, what SetupBeforeExecution saves for CleanupAfterExecution to
+// restore. The game's __PRETTY_FUNCTION__ strings name it AptScriptFunctionState.
+struct AptScriptFunctionState {
+    AptFrameStack *mFrameStack; // 0x0: the caller's spFrameStack
+    AptValue **mRegBlockBase;   // 0x4: the caller's register frame (AptScriptFunction2)
+};
+
+// Wii: AptScriptFunctionBase (AptScriptFunction.cpp), a function object made by
+// DefineFunction, DefineFunction2 or a bytecode block. PS2 vtable 0x4F5FC8; 0x34 bytes (the
+// destructor frees that much). The field names are the labels RegisterReferences passes.
+class AptScriptFunctionBase : public AptObject {
 public:
-    void PreDestroy();
+    AptCIH *mCIH;                // 0x24: "CIH"
+    AptCIH *mParentAnim;         // 0x28: "ParentAnim", the root clip, zombie-counted
+    AptFrameStack *mParentScope; // 0x2C: "ParentScope", the frame stack it closed over
+    unsigned short mScopeSize;   // 0x30: the hash size its last frame stack reached
+
+    AptScriptFunctionBase(AptVirtualFunctionTable_Indices type, AptScriptFunctionBase *parent, AptCIH *cih, bool newPrototype); // 0x3AF620
+    // For Duplicate: shares the original's scope and prototypes.
+    AptScriptFunctionBase(AptVirtualFunctionTable_Indices type, AptScriptFunctionBase *original, AptCIH *cih); // 0x3AF908
+
+    virtual void PreDestroy();
+    virtual void DestroyGCPointers();
+    virtual void RegisterReferences() const;
+    // The game's copy (0x3AFB50) stores AptObject's vtable, not this one: ~AptObject was
+    // inline there, and an out-of-line copy of an inline function is link-once, which the
+    // verifier cannot read. With ~AptObject out of line it can't be matched.
+    virtual ~AptScriptFunctionBase();
+    virtual AptScriptFunctionBase *Duplicate(AptCIH *cih) = 0;
+    virtual const char *GetName() const = 0;
+    virtual int GetNumArguments() = 0;
+    virtual const unsigned char *GetByteCodeBase() = 0;
+    virtual int GetByteCodeSize() = 0;
+    virtual AptConstantPool GetConstantPool() = 0;
+    virtual void SetupBeforeExecution(AptScriptFunctionState *state, AptValue *thisValue);
+    virtual void SetArgument(AptValue *value, int index) = 0;
+    virtual void CleanupAfterExecution(AptScriptFunctionState *state);
+    virtual void CreatingNestedFunction();
+
+    static AptValue *GetRegisterValue(int index);
+    static void SetRegisterValue(int index, AptValue *value);
+
+    static AptValue **spRegBlockCurrentFrameBase; // 0x49F5E4
+    static int snRegBlockCurrentFrameCount;       // 0x49F5E8
+    static AptFrameStack *spFrameStack;           // 0x49F5F0
 };
 
 #endif

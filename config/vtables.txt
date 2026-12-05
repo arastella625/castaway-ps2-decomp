@@ -179,3 +179,9 @@
 0x004F1230 AptNone                    AptValueNoGC.h
 0x004F4438 AptObject                  AptObject.h
 0x004F44C0 AptPrototype               AptObject.h
+# The script functions: the constructors store these (base 0x3AF620; 0x3AFBC0, 0x3AFC68 and
+# 0x3B03B8 for the subclasses), and the subclasses' destructors store theirs.
+0x004F5FC8 AptScriptFunctionBase      AptScriptFunctionBase.h
+0x004F5EF0 AptScriptFunction1         AptScriptFunction1.h
+0x004F5E18 AptScriptFunction2         AptScriptFunction2.h
+0x004F5D40 AptScriptFunctionByteCodeBlock AptScriptFunctionByteCodeBlock.h

@@ -1,29 +1,37 @@
 #ifndef APTSCRIPTFUNCTION1_H
 #define APTSCRIPTFUNCTION1_H
 
-#include "common/types.h"
+#pragma interface
 
-// Whatever AptScriptFunction1::field_0x34 points to. The name is ours.
-struct AptScriptFunction1_0x34 {
-    u32 field_0x0; // 0x00
-    u32 field_0x4; // 0x04
+#include "AptScriptFunctionBase.h"
+
+// Wii: AptAction_DefineFunction, the loaded form of an ActionDefineFunction record. Only the
+// fields the getters read.
+struct AptAction_DefineFunction {
+    const char *mName;             // 0x00
+    int mNumArguments;             // 0x04
     u8 pad_0x8[0x4];
-    u32 field_0xc; // 0x0c
+    int mByteCodeSize;             // 0x0C
+    AptConstantPool mConstantPool; // 0x10
+    unsigned char mByteCode[4];    // 0x18: the body follows the record
 };
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class AptScriptFunction1 {
+// Wii: AptScriptFunction1, a function from ActionDefineFunction (value type 0x2B). PS2 vtable
+// 0x4F5EF0, stored by both constructors and the destructor (0x3AFD10); 0x38 bytes.
+class AptScriptFunction1 : public AptScriptFunctionBase {
 public:
-    u8 pad_0x0[0x34];
-    AptScriptFunction1_0x34 *field_0x34; // 0x34
+    const AptAction_DefineFunction *mDefinition; // 0x34
 
-    u32 GetName() const;
-    u32 GetNumArguments();
-    u32 GetByteCodeSize();
+    AptScriptFunction1(AptScriptFunctionBase *parent, const AptAction_DefineFunction *definition, AptCIH *cih);
+    AptScriptFunction1(AptScriptFunction1 *other, AptCIH *cih);
+    virtual ~AptScriptFunction1();
+    virtual AptScriptFunctionBase *Duplicate(AptCIH *cih);
+    virtual const char *GetName() const;
+    virtual int GetNumArguments();
+    virtual const unsigned char *GetByteCodeBase();
+    virtual int GetByteCodeSize();
+    virtual AptConstantPool GetConstantPool();
+    virtual void SetArgument(AptValue *value, int index);
 };
 
 #endif
