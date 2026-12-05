@@ -2942,3 +2942,9 @@
 0x004CE520 _vt$9BBHTarget
 0x002971E8 GetLocalizable__9BBHTargetPCc
 0x002972E8 Update__9BBHTarget
+0x004997D8 _9G2DTarget$m_bInitComplete
+0x002BB2E8 PopAptButtonFilters__9G2DTarget
+0x002BB428 UnloadUI__9G2DTarget
+0x002E86B8 _$_17UIStringGenerator
+0x004997F8 _9INGTarget$s_RefrigeratorLevel
+0x004CE218 _vt$9INGTarget$18HelpDialogCallback
