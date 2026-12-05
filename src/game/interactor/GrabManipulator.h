@@ -12,7 +12,16 @@ namespace InteractorModule {
 // vtable 0x4B16D8 at +0x200.
 class GrabManipulator : public ObjectManipulator {
 public:
-    u8 mParams[0x14];        // 0x1f0  Wii GrabManipulatorParams at +0x1F8; vptr at +0x10
+    // Wii: GrabManipulatorParams (0x30 bytes on PS2, OnStart's block copy): two more Wii
+    // bytes, words here, and a position.
+    class GrabManipulatorParams : public ObjectManipulatorParams {
+    public:
+        int field_0x1c;      // 0x1c  Wii byte +0x19
+        int mHasPos;         // 0x20  Wii byte +0x1A; OnStart moves the cursor to mPos when set
+        EVec3 mPos;          // 0x24  Wii +0x1C
+    };
+
+    GrabManipulatorParams mParams; // 0x1f0  Wii +0x1F8; vptr at +0x200
 
     virtual void OnCreate();
     virtual void OnStart(const InteractorParams *params);

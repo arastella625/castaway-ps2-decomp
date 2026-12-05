@@ -42,7 +42,7 @@ public:
     EVec2 mExtents;           // 0x50  Wii SetExtents
     f32 mIdleTime;            // 0x58  Wii ResetIdleTime
     int field_0x5c;           // 0x5c
-    int field_0x60;           // 0x60
+    int mBaseCursorState;     // 0x60  Wii SetBaseCursorState (a CURTarget::CursorState)
     int field_0x64;           // 0x64
     // vptr                      0x68
 
@@ -74,6 +74,8 @@ public:
     virtual void SnapToPos(const EVec3 &pos);
 
     u32 GetPlayerId() const { return mPlayer; }
+    // Wii: SetBaseCursorState, inlined on PS2 (GrabManipulator::OnStart).
+    void SetBaseCursorState(int state) { mBaseCursorState = state; }
     EVec3 *GetPos() { return &mPos; }
 };
 

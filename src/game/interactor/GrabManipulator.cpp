@@ -9,6 +9,19 @@ void InteractorModule::GrabManipulator::OnCreate()
     InteractorManager::GetVisualizer()->CreateResources(*this);
 }
 
+// The params are copied whole: PS2's implicit assignment copies the 0x30 bytes and puts the
+// vptr word back.
+void InteractorModule::GrabManipulator::OnStart(const InteractorParams *params)
+{
+    mParams = *(const GrabManipulatorParams *)params;
+    mSessionName = "GrabManipulator";
+    ObjectManipulator::OnStart(params);
+    SetBaseCursorState(2);
+    if (mParams.mHasPos)
+        mPos = mParams.mPos;
+    mPlacement.Initialize();
+}
+
 // In blueprint mode the direction commands move the object twenty units a repeat.
 void InteractorModule::GrabManipulator::OnCommandRepeated(InteractorInputManager::InteractorCommand command, float value)
 {

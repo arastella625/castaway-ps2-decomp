@@ -209,6 +209,8 @@ public:
     // Wii: HasRoof, bit 3 of the tile's flags. Inlined into CalcArmorAgainstDamage.
     int HasRoof(const CTilePt &tile) const { return ((u8)GetFlags(tile) >> 3) & 1; }
     void SetFlags(const CTilePt &tile, s8 flags) { mFlags->mRows[tile.GetXOutOfLine()][tile.GetYOutOfLine()] = flags; }
+    // Wii's name; WallManipulator::OnStop calls it with no walls.
+    void DestroyWallUndoBuffer(class CWallArray *walls); // 0x1E4948
 };
 extern cFixedWorld *gFixedWorld;
 // Wii: CheckWallFlags, whether the walls at a tile suit an object's facing and wall flags.

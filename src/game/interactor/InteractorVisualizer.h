@@ -38,6 +38,7 @@ public:
     eastl::vector<EOrderTableData, eastl::allocator> mOrderTable; // 0x6c
 
     void AddModel(u32 id); // 0x1510C8
+    void RemoveShader(u32 id); // 0x151968  Wii's name, from WallManipulator::OnStop
 
     // Wii: GetOrderTableData(index), inlined on PS2 (ObjectManipulator::PreDraw).
     EOrderTableData *GetOrderTableData(u32 index)

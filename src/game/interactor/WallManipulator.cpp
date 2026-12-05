@@ -3,6 +3,8 @@
 #include "game/interactor/InteractorManager.h"
 #include "common/EGlobal.h"
 #include "game/interactor/BlueprintInteractor.h"
+#include "game/ui/core/CURTarget.h"
+#include "game/simulator/core/FixedWorld.h"
 
 // Wii: GetSingleton()->GetVisualizer()->CreateResources(*this), then the extents.
 void InteractorModule::WallManipulator::OnCreate()
@@ -26,6 +28,24 @@ void InteractorModule::WallManipulator::PreDraw(InteractorVisualizer &visualizer
     visualizer.mOrderData[id]->mPlayer = id;
     visualizer.mOrderData[id]->mPos = GetAnchorDrawPos();
     _globals.mHouse->InsertHouseObject(visualizer.mOrderData[id]);
+}
+
+// Wii: ClearCameraFilter and CloseSession are calls; PS2 inlines both. The shader id is the
+// one OnStart adds when field_0x220 is set.
+void InteractorModule::WallManipulator::OnStop()
+{
+    if (BlueprintInteractor::m_blueprintMode)
+        SetBlueprintModeInteractorChanging();
+    ClearCameraFilterInline(mPlayer);
+    InteractorManager::GetInputManager()->CloseSession(mPlayer);
+    if (field_0x220) {
+        InteractorResourceSet *set = InteractorManager::GetVisualizer()->GetInteractorResourceSet(this);
+        if (set)
+            set->RemoveShader(0x9B0C648D);
+    }
+    CURTarget::Instance()->DelVisibilityRef(field_0x64, "WallManipulator::OnStop");
+    if (GetFixedWorld())
+        GetFixedWorld()->DestroyWallUndoBuffer(0);
 }
 
 EVec3 *InteractorModule::WallManipulator::GetAnchorDrawPos()
