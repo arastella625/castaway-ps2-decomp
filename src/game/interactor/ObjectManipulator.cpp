@@ -1,7 +1,28 @@
 #include "game/interactor/ObjectManipulator.h"
 #include "game/interactor/InteractorManager.h"
+#include "game/ui/core/CURTarget.h"
 #include "game/interactor/InteractorVisualizer.h"
 #include "common/EGlobal.h"
+
+// Leaves blueprint mode if this tool entered it, then clears the camera filter, ends the input
+// session and drops the cursor reference.
+void InteractorModule::ObjectManipulator::OnStop()
+{
+    if (BlueprintInteractor::m_blueprintMode) {
+        SetBlueprintModeInteractorChanging();
+        if (field_0x1e4)
+            ExitBlueprintMode();
+    }
+    ClearCameraFilterInline(mPlayer);
+    InteractorManager::GetInputManager()->CloseSession(mPlayer);
+    if (field_0x64)
+        CURTarget::Instance()->DelVisibilityRef(field_0x64, "ObjectManipulator::OnStop");
+}
+
+// Destroys the placement object, then RayManipulator's part.
+InteractorModule::ObjectManipulator::~ObjectManipulator()
+{
+}
 
 // Wii: visualizer.PreDraw(*this), inlined on PS2: the first draw entry of this interactor's
 // resource set gets the player and goes into the house's draw table.

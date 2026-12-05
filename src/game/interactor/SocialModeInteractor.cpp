@@ -4,6 +4,8 @@
 #include "game/simulator/core/Interaction.h"
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
+#include "game/interactor/InteractorManager.h"
+#include "game/GameData.h"
 
 InteractorModule::SocialModeInteractor::~SocialModeInteractor()
 {
@@ -35,6 +37,17 @@ void InteractorModule::SocialModeInteractor::OnStart(const InteractorParams *par
     controller->RemoveCmdFromFilter(mFilter0, 9);
     mFilter1 = controller->AddFilter(0, "Social Mode: internal ctrl filter", 100);
     ResetInputState();
+}
+
+// Closes the HUD's menu, drops both filters and ends the player's input session.
+void InteractorModule::SocialModeInteractor::OnStop()
+{
+    if (_gd.mHudTarget)
+        _gd.mHudTarget->CloseMenu(false);
+    EController *controller = _pCtrlMan->GetController(_pCtrlMan->GetPlayerControllerIndex());
+    controller->RemoveFilter(mFilter1);
+    controller->RemoveFilter(mFilter0);
+    InteractorManager::GetInputManager()->CloseSession(mPlayer);
 }
 
 void InteractorModule::SocialModeInteractor::GetInteractorInfo(InteractorModule::InteractorInfo &a)

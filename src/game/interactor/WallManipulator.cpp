@@ -37,7 +37,8 @@ EVec3 *InteractorModule::WallManipulator::GetAnchorDrawPos()
 // NON_MATCHING: 4 of 8 words. The game branches (andi, bnez with li 2 in the delay slot,
 // move 0); every spelling tried compiles to the branch-free (flags >> 6) & 2: if/return,
 // !test first, ternary, local, switch, bitfield, bool local, an inline IsBuyMode() ? 2 : 0,
-// short, char and enum returns. Only a float return keeps the branch.
+// short, char and enum returns; round 5 added a long return and the Wii's nested IsBuyMode()
+// test as a constant inline (both still folded). Only a float return keeps the branch.
 #ifdef NON_MATCHING
 int InteractorModule::WallManipulator::GetTexGenMode()
 {

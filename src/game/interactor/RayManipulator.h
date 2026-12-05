@@ -3,7 +3,7 @@
 
 #pragma interface
 
-#include "game/interactor/Interactor.h"
+#include "game/interactor/BlueprintInteractor.h"
 
 namespace InteractorModule {
 
@@ -11,9 +11,9 @@ namespace InteractorModule {
 // UpdateObjectGrabOffset to Interactor's vtable. PS2 vtable 0x4B1448. Its fields are not
 // mapped yet; the padding runs to 0x190, ObjectManipulator's first known field, which is an
 // upper bound on the size.
-class RayManipulator : public Interactor {
+class RayManipulator : public BlueprintInteractor {
 public:
-    u8 pad_0x6c[0x120];
+    u8 pad_0x70[0x11c];
     // Wii +0x1A4: the name the subclasses' OnStart give InteractorInputManager::OpenSession
     // ("Interactor-Placemode"); their OnCreate or OnStart set it.
     const char *mSessionName; // 0x18c

@@ -4,6 +4,7 @@
 #include "common/types.h"
 #include "common/eastl.h"
 #include "game/interactor/Interactor.h"
+#include "game/interactor/CameraManager.h"
 
 namespace InteractorModule {
 
@@ -51,10 +52,32 @@ public:
     static InteractorVisualizer *GetVisualizer() { return s_pVisualizer; }
     // The out-of-line copy (0x178020), which FloorPainter's OnCreate and OnDestroy call.
     static InteractorVisualizer *GetVisualizerOutOfLine();
+    // Wii: GetInputManager. Inlined in SocialModeInteractor::OnStop; FloorPainter::OnStop calls
+    // the out-of-line copy (0x178010).
+    static InteractorInputManager *GetInputManager() { return s_pInputManager; }
+    static InteractorInputManager *GetInputManagerOutOfLine();
 
     static InteractorManager *s_pInteractorManager; // 0x491FDC
+    static InteractorInputManager *s_pInputManager; // 0x491FE0
     static InteractorVisualizer *s_pVisualizer;     // 0x491FE4
 };
+
+inline int ClearCameraFilterInline(int player)
+{
+    if (!InteractorManager::GetInputManager()->GetSessionData(player))
+        return 0;
+    ESimsCam *camera = CameraManager::GetSingleton()->GetCamera();
+    if (camera) {
+        camera->ClearControllerFilterId();
+        return 1;
+    }
+    return 0;
+}
+
+// Wii: ClearCameraFilter(int), a free function in the namespace: clears the camera's
+// controller filter when the player has an input session; 1 if it did. FloorPainter::OnStop
+// calls the out-of-line copy (0x178640), ObjectManipulator::OnStop inlines it.
+int ClearCameraFilter(int player);
 
 }
 

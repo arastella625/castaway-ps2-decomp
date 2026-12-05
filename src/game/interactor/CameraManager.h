@@ -16,6 +16,7 @@ class ESimsCam {
 public:
     float GetCurZoomRatio() const; // 0x308258, 0 to 1
     void ForceTarget(const EVec3 &pos); // 0x345CB8
+    int ClearControllerFilterId();      // 0x3460E0  clears the word at +0x6E4, returns 1
 
     static ESimsCamControlParms s_newControlParms;
 };

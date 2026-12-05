@@ -2,6 +2,16 @@
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/interactor/FloorPainter.h"
 
+int InteractorModule::ClearCameraFilter(int player)
+{
+    return ClearCameraFilterInline(player);
+}
+
+InteractorModule::InteractorInputManager *InteractorModule::InteractorManager::GetInputManagerOutOfLine()
+{
+    return s_pInputManager;
+}
+
 InteractorModule::InteractorVisualizer *InteractorModule::InteractorManager::GetVisualizerOutOfLine()
 {
     return s_pVisualizer;
