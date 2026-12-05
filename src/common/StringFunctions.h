@@ -15,6 +15,9 @@ extern "C" int strncmp(const char *a, const char *b, unsigned int count);
 extern "C" char *strcpy(char *to, const char *from);
 extern "C" char *strcat(char *to, const char *from);
 
+// The C library's, at 0x47D128.
+extern "C" int atoi(const char *text);
+
 // Wii: AtoI__FPCc (base/core).
 int AtoI(const char *text); // 0x3E0188
 // The C library's, at 0x47DF10: lowers the string in place.

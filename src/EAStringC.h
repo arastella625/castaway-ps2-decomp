@@ -48,7 +48,19 @@ public:
     EAStringC(const char *text); // 0x3B5168
     ~EAStringC() { DecreaseInternalRefCount(mData); }
 
+    // Takes the other's buffer: count it first, then let go of ours (AptArray::toString).
+    EAStringC &operator=(const EAStringC &other)
+    {
+        other.mData->mRefCount++;
+        DecreaseInternalRefCount(mData);
+        mData = other.mData;
+        return *this;
+    }
+    EAStringC &operator+=(const EAStringC &other); // 0x3B37D8
+    EAStringC &operator+=(const char *text);       // 0x3B38C0
+
     const char *GetBuffer() const { return mData->mText; }
+    const char *c_str() const { return mData->mText; }
     int operator==(const char *text) const { return strcmp(GetBuffer(), text) == 0; }
     // The same test, which the game calls out of line (AptPrototype::objectMemberLookup).
     int Equal(const char *text) const; // 0x3AE148

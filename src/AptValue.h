@@ -106,6 +106,8 @@ inline void AptValueVector::PushValue(AptValue *value)
 extern int gVftTrackThisType;            // 0x49F5C0
 extern AptValue *gpTrackThisObject;      // 0x49F5C4
 extern AptValueVector *gpValuesToRelease; // 0x49DF74
+// The script's undefined, an AptNone.
+extern AptValue *gpUndefinedValue;       // 0x52ABEC
 extern AptValue *gpObjRegistrationFunc;  // 0x52AC08
 
 #endif
