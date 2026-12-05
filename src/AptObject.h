@@ -1,0 +1,58 @@
+#ifndef APTOBJECT_H
+#define APTOBJECT_H
+
+#pragma interface
+
+#include "AptValueWithHash.h"
+
+class AptArray;
+
+// Wii: AptObject (AptObject.cpp), a script object. PS2 vtable 0x4F4438, stored by the
+// destructor (0x3AE0D8) and by AptArray's implicit one; 36 bytes. The word at +0x20 holds the
+// number of interfaces it implements in its low byte (SetImplementedObjects stores a byte),
+// the has-class flag at bit 8 and the Wii's getInMainInst flag at bit 9.
+class AptObject : public AptValueWithHash {
+public:
+    unsigned int mNumImplementedObjects : 8; // 0x20, bits 0-7
+    unsigned int mHasClass : 1;              // bit 8
+    unsigned int mInMainInst : 1;            // bit 9
+    unsigned int mObjectFlags : 22;          // bits 10-31, not read yet
+
+    virtual int getHasClass() const;
+    virtual void setHasClass(int hasClass);
+    virtual AptValue *objectMemberLookup(AptValue *context, const EAStringC *name) const;
+    virtual void DestroyGCPointers();
+    virtual void RegisterReferences() const;
+    virtual ~AptObject();
+
+    void SetImplementedObjects(AptArray *interfaces, int count);
+    AptArray *GetImplementedObjects(int *count) const;
+    int DoesImplementObject(AptValue *object) const;
+};
+
+// Wii: AptGlobal, the script's _global object. Only its inline lookup is declared.
+class AptGlobal : public AptObject {
+public:
+    AptValue *Lookup(const EAStringC *name) const { return mHash.Lookup(name); }
+};
+
+extern AptGlobal *gpGlobalGlobalObject; // 0x49F5CC
+
+// Wii: AptPrototype, the prototype object of a class, holding its super constructor at +0x20.
+// PS2 vtable 0x4F44C0, stored by the destructor (0x3AE010); 36 bytes.
+class AptPrototype : public AptValueWithHash {
+public:
+    AptValue *mSuperConstructor; // 0x20
+
+    virtual AptValue *objectMemberLookup(AptValue *context, const EAStringC *name) const;
+    virtual int objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value);
+    virtual void DestroyGCPointers();
+    virtual void RegisterReferences() const;
+    virtual ~AptPrototype();
+
+    // Inline on Wii; the game keeps out-of-line copies and calls them.
+    AptValue *GetSuperConstructor() const;
+    void SetSuperConstructor(AptValue *value);
+};
+
+#endif

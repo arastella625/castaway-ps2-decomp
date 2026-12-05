@@ -1,16 +1,22 @@
 #ifndef APTVALUEGC_H
 #define APTVALUEGC_H
 
-#include "common/types.h"
+#pragma interface
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class AptValueGC {
+#include "AptValue.h"
+#include "AptValueGCAllocator.h"
+
+// Wii: AptValueGC, a value the garbage collector tracks, allocated from the GC pool. Its
+// destructor is implicit: the game's destructors of its subclasses call ~AptValue directly
+// and store no AptValueGC vtable.
+class AptValueGC : public AptValue {
 public:
-    bool IsGarbageCollected() const;
+    virtual bool IsGarbageCollected() const;
+
+    static void operator delete(void *block, unsigned int size)
+    {
+        gpGCPoolManager->DeallocateAptValueGC((AptValueGC *)block, size);
+    }
 };
 
 #endif

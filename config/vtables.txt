@@ -172,3 +172,10 @@
 0x004B74A0 PassiveInfluenceMovable    game/simulator/core2/PassiveInfluenceMovable.h
 0x004B73E0 PassiveInfluencePortal     game/simulator/core2/PassiveInfluencePortal.h
 0x004B7410 PassiveInfluenceTarget     game/simulator/core2/PassiveInfluenceTarget.h
+
+# Round 5, Apt: each class's destructor stores its vtable (AptValue 0x3ACCC8, AptNone 0x3AC988,
+# AptObject 0x3AE0D8, AptPrototype 0x3AE010). The slot order is the Wii's.
+0x004F13C8 AptValue                   AptValue.h
+0x004F1230 AptNone                    AptValueNoGC.h
+0x004F4438 AptObject                  AptObject.h
+0x004F44C0 AptPrototype               AptObject.h

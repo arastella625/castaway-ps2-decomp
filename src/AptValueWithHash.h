@@ -1,16 +1,21 @@
 #ifndef APTVALUEWITHHASH_H
 #define APTVALUEWITHHASH_H
 
-#include "common/types.h"
+#pragma interface
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class AptValueWithHash {
+#include "AptValueGC.h"
+#include "AptNativeHash.h"
+
+// Wii: AptValueWithHash, a garbage-collected value with named members. 32 bytes. Its
+// destructor (0x3AC8F8) is implicit: it stores no vtable, so it is not written here.
+class AptValueWithHash : public AptValueGC {
 public:
-    int ContainsNativeHashVirtual() const;
+    AptNativeHash mHash; // 0xC
+
+    virtual AptNativeHash *GetNativeHashVirtual();
+    virtual int ContainsNativeHashVirtual() const;
+    virtual void DestroyGCPointers();
+    virtual void RegisterReferences() const;
 };
 
 #endif

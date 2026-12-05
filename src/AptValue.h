@@ -1,25 +1,111 @@
 #ifndef APTVALUE_H
 #define APTVALUE_H
 
+#pragma interface
+
 #include "common/types.h"
+#include "EAStringC.h"
 
-class EAStringC;
+class AptArray;
+class AptNativeHash;
+class AptValue;
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
+// Wii: AptValueVector, the values whose last Release waits for the end of the frame.
+class AptValueVector {
+public:
+    int mCapacity;      // 0x0
+    int mCount;         // 0x4
+    AptValue **mValues; // 0x8
+
+    int IsVectorFull() const { return !(mCount < mCapacity); }
+    void PushValue(AptValue *value);
+};
+
+// Where Apt's runtime files were on the build machine: the debug arguments of AddRef and
+// Release pass __FILE__, and the game keeps these strings.
+#define APT_SOURCE_DIR "D:/Sandboxes/cronus/Urbz2/ui_ehagen/src/target/external/apt/source/Apt/"
+
+// Wii: AptValue (AptValue.cpp), every Flash value: numbers, strings, objects, movie clips.
+// PS2 vtable 0x4F13C8, stored by the destructor (0x3ACCC8). The vptr is at +0x8, after the
+// flag word and the allocation number, because g++ 2.95 puts it after the first class's
+// fields; on Wii it is at +0. The Wii reads the flag word with big-endian bit numbers, and
+// each field sits at the same bit numbers counted from the other end, so the PS2 order below
+// is the Wii's PowerPC bit order read as little-endian (AddRef, Release, the constructors).
 class AptValue {
 public:
-    int GetNativeHashVirtual();
-    int ContainsNativeHashVirtual() const;
-    int getHasClass() const;
-    void setHasClass(int a);
-    int objectMemberLookup(AptValue *a, const EAStringC *b) const;
-    int objectMemberSet(AptValue *a, const EAStringC *b, AptValue *c);
-    void PreDestroy();
-    void DestroyGCPointers();
+    // The one-bit flags are signed: Release tests them with sra, not srl.
+    int mFlag0 : 1;                         // bit 0
+    int mGCMark : 1;                        // bit 1, Wii setGCMark
+    int mReleaseAtEnd : 1;                  // bit 2, Wii IsReleaseAtEnd
+    int mFlag3 : 1;                         // bit 3
+    int mIsDefined : 1;                     // bit 4, Wii setIsDefined
+    int mAllowDelayedDeletion : 1;          // bit 5
+    unsigned int mRefCount : 12;            // bits 6-17, saturating at 0xFFF
+    unsigned int mGCRoot : 6;               // bits 18-23, Wii setGCRoot
+    int mMaxRefCountHit : 1;                // bit 24: the count reached 0xFFF, so never free
+    unsigned int mVtblIndex : 7;            // bits 25-31: the AptVirtualFunctionTable_Indices type
+    int mAllocationNumber;                  // 0x4, from snCurrentAllocationNumber
+
+    // The Wii's out-of-line accessors, all inlined on PS2.
+    unsigned int getVtblIndex() const { return mVtblIndex; }
+    unsigned int getRefCount() const { return mRefCount; }
+    void SetMaxRefCountHit(bool hit) { mMaxRefCountHit = hit; }
+    bool GetMaxRefCountHit() { return mMaxRefCountHit; }
+    void setRefCount(unsigned int count)
+    {
+        if (count > 0xfff) {
+            SetMaxRefCountHit(true);
+            count = 0xfff;
+        }
+        mRefCount = count;
+    }
+    bool GetAllowDelayedDeletion() { return mAllowDelayedDeletion; }
+    bool IsReleaseAtEnd() { return mReleaseAtEnd; }
+    void SetReleaseAtEnd() { mReleaseAtEnd = 1; }
+    void ClearReleaseAtEnd() { mReleaseAtEnd = 0; }
+
+    // Wii c_array: the value as an array, unchecked.
+    AptArray *c_array() const { return (AptArray *)this; }
+
+    void toString(EAStringC &out) const; // 0x3A8AC8
+    int isMCInParentChain() const;
+    int CanCreateScriptObject() const;
+
+    virtual void AddRef(const char *function, const char *file, int line);
+    virtual void Release(const char *function, const char *file, int line);
+    virtual void ForceDelete();
+    virtual AptNativeHash *GetNativeHashVirtual();
+    virtual int ContainsNativeHashVirtual() const;
+    virtual int getHasClass() const;
+    virtual void setHasClass(int hasClass);
+    virtual AptValue *objectMemberLookup(AptValue *context, const EAStringC *name) const;
+    virtual int objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value);
+    virtual void DeleteThis();
+    virtual void PreDestroy();
+    virtual void DestroyGCPointers();
+    virtual bool IsGarbageCollected() const = 0;
+    virtual void RegisterReferences() const = 0;
+    virtual ~AptValue();
+
+    // While set, Release keeps garbage-collected values whose count reaches 0 (Wii lbz, PS2 lw).
+    static bool sbSuspendRefcountDeletions; // 0x49F5A8
+    // Called by RegisterReferences for each pointer a value holds.
+    static void (*sReferenceRegistrationCb)(const AptValue *owner, AptValue *value, const char *name); // 0x49F5AC
 };
+
+inline void AptValueVector::PushValue(AptValue *value)
+{
+    if (mCount >= mCapacity) {
+        value->ClearReleaseAtEnd();
+        return;
+    }
+    mValues[mCount++] = value;
+}
+
+// Debug tracing: AddRef and Release print values of this type, or this one object.
+extern int gVftTrackThisType;            // 0x49F5C0
+extern AptValue *gpTrackThisObject;      // 0x49F5C4
+extern AptValueVector *gpValuesToRelease; // 0x49DF74
+extern AptValue *gpObjRegistrationFunc;  // 0x52AC08
 
 #endif
