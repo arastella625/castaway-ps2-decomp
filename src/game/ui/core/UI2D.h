@@ -9,6 +9,7 @@ class UI2D {
 public:
     // Return type from the Wii's UIObjectBase::Install2DObject, which returns its result.
     int InstallEntry(const char *name, u32 shader, const char *bank, int a); // 0x27A1D0
+    void UnInstallAllEntries(const char *bank);                              // 0x27A488
 };
 
 #endif

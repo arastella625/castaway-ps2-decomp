@@ -172,3 +172,4 @@
 0x004B74A0 PassiveInfluenceMovable    game/simulator/core2/PassiveInfluenceMovable.h
 0x004B73E0 PassiveInfluencePortal     game/simulator/core2/PassiveInfluencePortal.h
 0x004B7410 PassiveInfluenceTarget     game/simulator/core2/PassiveInfluenceTarget.h
+0x004D3560 PPCTarget                  game/ui/targets/tsc5/PPCTarget.h
