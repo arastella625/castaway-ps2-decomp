@@ -2,6 +2,7 @@
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/interactor/InteractorManager.h"
 #include "common/EGlobal.h"
+#include "game/interactor/BlueprintInteractor.h"
 
 // Wii: GetSingleton()->GetVisualizer()->CreateResources(*this), then the extents.
 void InteractorModule::WallManipulator::OnCreate()
@@ -88,6 +89,29 @@ void InteractorModule::WallManipulator::OnCommandReleased(InteractorInputManager
         break;
     case 3:
         mFlags &= ~0x10;
+        break;
+    }
+}
+
+// In blueprint mode the direction commands move the cursor twenty units a repeat.
+void InteractorModule::WallManipulator::OnCommandRepeated(InteractorInputManager::InteractorCommand command, float value)
+{
+    switch (command) {
+    case 9:
+        if (BlueprintInteractor::m_blueprintMode)
+            mAxis[0].y = 20.0f;
+        break;
+    case 10:
+        if (BlueprintInteractor::m_blueprintMode)
+            mAxis[0].y = -20.0f;
+        break;
+    case 11:
+        if (BlueprintInteractor::m_blueprintMode)
+            mAxis[0].x = -20.0f;
+        break;
+    case 12:
+        if (BlueprintInteractor::m_blueprintMode)
+            mAxis[0].x = 20.0f;
         break;
     }
 }

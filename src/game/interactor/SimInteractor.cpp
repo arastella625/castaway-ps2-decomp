@@ -6,6 +6,7 @@
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/simulator/core/Interaction.h"
 #include "game/simulator/core2/cXPerson.h"
+#include "game/GameData.h"
 
 // Wii: CreateResources(SimInteractor &), a resource set with the cursor's model.
 inline int InteractorModule::InteractorVisualizer::CreateResources(SimInteractor &s)
@@ -112,4 +113,27 @@ void InteractorModule::SimInteractor::ImmediatelyCutCursorAndCameraToPos(const E
     field_0x198 = 1;
     mPos = pos;
     mCamera->ForceTarget(pos);
+}
+
+// Holding command 0x12 opens the HUD's Sim switcher once. The Wii build also skips it in
+// social mode, which PS2 does not have here.
+void InteractorModule::SimInteractor::OnCommandRepeated(InteractorInputManager::InteractorCommand command, float value)
+{
+    if (mSimSwitcherOpen && command == 0x14)
+        return;
+    if (!_globals.mPlayerPerson)
+        return;
+    if (command != 0x12)
+        return;
+    if (mRepeatDelay >= 10)
+        return;
+    mRepeatDelay = 10;
+    if (mSimSwitcherOpen)
+        return;
+    if (!_globals.mPlayerPerson)
+        return;
+    if (!_gd.mHud)
+        return;
+    mSimSwitcherOpen = 1;
+    _gd.mHud->ActivateSimSwitcher();
 }

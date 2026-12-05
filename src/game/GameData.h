@@ -37,6 +37,7 @@ public:
     void AttachControllers();  // 0x2E1298
     void ReleaseControllers(); // 0x2E1310
     void GotoMainMenu(); // 0x2E1D88
+    void CloseMenu(bool a); // 0x2E1BC0; DirectInteractor::SetAutonomous passes false
     // Wii: ManageHUD(s16 instance, s16 operation, s16 player), the HUD-manage primitive's work.
     int ManageHUD(s16 instance, s16 operation, s16 player); // 0x2C6990
     // Wii: AddHUDControl, RemoveHUDControl and ApplyMotiveCurveArray, the HUD add-item

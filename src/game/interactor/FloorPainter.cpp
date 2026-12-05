@@ -1,6 +1,7 @@
 #include "game/interactor/FloorPainter.h"
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/interactor/InteractorManager.h"
+#include "game/interactor/BlueprintInteractor.h"
 
 // Wii: GetSingleton()->GetVisualizer()->DestroyResources(*this). Here both calls stay out of
 // line, unlike the other interactors' (the Wii unity file has this code before them).
@@ -36,6 +37,29 @@ void InteractorModule::FloorPainter::OnCommandUpdate(InteractorInputManager::Int
         break;
     case 16:
         mAxis[1].y = value;
+        break;
+    }
+}
+
+// In blueprint mode the direction commands move the cursor twenty units a repeat.
+void InteractorModule::FloorPainter::OnCommandRepeated(InteractorInputManager::InteractorCommand command, float value)
+{
+    switch (command) {
+    case 9:
+        if (BlueprintInteractor::m_blueprintMode)
+            mAxis[0].y = 20.0f;
+        break;
+    case 10:
+        if (BlueprintInteractor::m_blueprintMode)
+            mAxis[0].y = -20.0f;
+        break;
+    case 11:
+        if (BlueprintInteractor::m_blueprintMode)
+            mAxis[0].x = -20.0f;
+        break;
+    case 12:
+        if (BlueprintInteractor::m_blueprintMode)
+            mAxis[0].x = 20.0f;
         break;
     }
 }

@@ -13,6 +13,34 @@ void InteractorModule::InteractorVisualizer::DestroyResources(FloorPainter &p)
     DestroyResourceSet(p);
 }
 
+// Wii: each vector gets a named allocator, a temporary that takes 16 bytes of the frame.
+InteractorModule::InteractorManager::InteractorManager()
+    : field_0x0(0),
+      mInteractors(eastl::allocator("InteractorManager")),
+      mActive(eastl::allocator("InteractorManager")),
+      mPending(eastl::allocator("InteractorManager")),
+      field_0x3c(0),
+      mInfos(eastl::allocator("InteractorManager"))
+{
+}
+
+InteractorModule::InteractorManager *InteractorModule::InteractorManager::GetSingleton()
+{
+    if (!s_pInteractorManager)
+        s_pInteractorManager = new InteractorManager;
+    return s_pInteractorManager;
+}
+
+InteractorModule::Interactor *InteractorModule::InteractorManager::GetPlayerInteractor(int id, int type)
+{
+    if (IsValidPlayerId(id)) {
+        ActiveInteractor &active = mActive[id];
+        if (type == -1 || active.mType == type)
+            return active.mInteractor;
+    }
+    return 0;
+}
+
 // An id that is not valid reads player 0's info.
 const InteractorModule::InteractorInfo &InteractorModule::InteractorManager::GetPlayerInteractorInfo(int id) const
 {

@@ -22,6 +22,9 @@ public:
     int mSnapped;            // 0x1a4  Wii byte +0x171; ResetSnapTimer clears it
     u8 pad_0x1a8[0x78];
     int mActive;             // 0x220  Wii +0x1EC; GetSelectionRadius is 0 while it is clear
+    u8 pad_0x224[0x14];
+    int mSimSwitcherOpen;    // 0x238  Wii byte +0x204; set when command 0x12 opens the switcher
+    int mRepeatDelay;        // 0x23c  Wii +0x208; command 0x12's repeat sets it to 10
 
     virtual ~SimInteractor();  // 0x17A698, not written yet
     virtual void OnCreate();

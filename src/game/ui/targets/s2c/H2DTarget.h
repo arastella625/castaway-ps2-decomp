@@ -32,6 +32,7 @@ public:
     void RelationshipChangeOccured(int change);
     int CountModelessDialogs();
     void CleanupModelessDialogs();
+    void ActivateSimSwitcher(); // 0x2BBCB0; SimInteractor::OnCommandRepeated
 
     void AddAction(const Interaction *action, const BString2 &name, u32 icon, ERShader *shader,
                    u32 insertGUID) const;
