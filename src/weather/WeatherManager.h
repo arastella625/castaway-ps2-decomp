@@ -17,6 +17,8 @@ public:
     int GetCloudLevel() const { return mCloudLevel; }
     // Wii keeps it as a function in tsc6; PS2 inlines it (MODTarget::UpdateMood).
     int GetMoonPhase() const { return mMoonPhase; }
+    // Wii's name; CreateASimBaseState::Reset calls it at the same place.
+    void Suspend(); // 0x353140
 };
 
 // Wii: GetWeatherManager__Fv (game/animation), inlined on PS2.

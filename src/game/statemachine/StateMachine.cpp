@@ -89,6 +89,27 @@ void StateMachine::PopStatus()
     delete status;
 }
 
+#ifdef NON_MATCHING
+// 14 of 61 words by verify.py, 60 of 61 aligned by dr.ps1: only one alignment nop moves. The
+// game pads before the label after the delete loop (0x264484), we pad before the empty
+// DoDestroyValues loop of the swapped-out vector. The same nop parks
+// WrapperPaneBase::DeleteItemList and ERDataset::Deallocate, which use the same swap idiom, so
+// the cause is probably in eastl.h's ~vector or DoDestroyValues, not here. Tried: this, the
+// loop inside do { } while (0) (18 words, the prologue reorders), a named temporary.
+// Wii: SetNextState(0, 0) and begin/end are calls there; the swap with an empty vector
+// that has a named allocator frees the storage (the name is gone on PS2).
+void StateMachine::DeleteAllStates()
+{
+    mStatus.ShutdownCurState();
+    mStatus.SetNextState(0, 0.0f);
+    for (StateMachineState **it = mStates.begin(); it != mStates.end(); ++it) {
+        delete *it;
+        *it = 0;
+    }
+    (eastl::vector<StateMachineState *, eastl::allocator>(eastl::allocator("StateMachine"))).swap(mStates);
+}
+#endif
+
 void StateMachineStatus::StatusReset()
 {
     mCurState = 0;

@@ -2,6 +2,8 @@
 #include "game/interactor/InteractorVisualizer.h"
 #include "common/EGlobal.h"
 #include "game/simulator/core/Interaction.h"
+#include "engine/manager/EControllerManager.h"
+#include "engine/utility/EController.h"
 
 InteractorModule::SocialModeInteractor::~SocialModeInteractor()
 {
@@ -14,6 +16,25 @@ void InteractorModule::SocialModeInteractor::OnCreate()
 
 void InteractorModule::SocialModeInteractor::OnDestroy()
 {
+}
+
+void InteractorModule::SocialModeInteractor::ResetChosenAction()
+{
+    mInteractionIndex = -1;
+}
+
+// The external filter passes everything but the right stick and the d-pad's left and right
+// (button 0x800 and command 9 taken out again); the internal one starts empty.
+void InteractorModule::SocialModeInteractor::OnStart(const InteractorParams *params)
+{
+    mPlayer = params->mPlayer;
+    ResetChosenAction();
+    EController *controller = _pCtrlMan->GetController(_pCtrlMan->GetPlayerControllerIndex());
+    mFilter0 = controller->AddFilter(0xFF0F5FF3, "Social Mode: external ctrl filter EXCLUDING right analog stick and DPAD left,right", 100);
+    controller->RemoveBtnFromFilter(mFilter0, 0x800);
+    controller->RemoveCmdFromFilter(mFilter0, 9);
+    mFilter1 = controller->AddFilter(0, "Social Mode: internal ctrl filter", 100);
+    ResetInputState();
 }
 
 void InteractorModule::SocialModeInteractor::GetInteractorInfo(InteractorModule::InteractorInfo &a)

@@ -115,6 +115,34 @@ void InteractorModule::SimInteractor::ImmediatelyCutCursorAndCameraToPos(const E
     mCamera->ForceTarget(pos);
 }
 
+// Releasing a direction stops that axis; releasing 0x12 closes the Sim switcher. The Wii
+// build also clears two more axes for commands 0x1D and 0x1E, which PS2 does not have.
+void InteractorModule::SimInteractor::OnCommandReleased(InteractorInputManager::InteractorCommand command)
+{
+    if (command == 0) {
+        field_0x30 = 0;
+        if (mActive == 2)
+            mActive = 1;
+        ResetSnapTimer();
+    } else if (command == 1) {
+        field_0x194 = 0;
+    } else if (command == 7) {
+        mAxis[0].x = 0.0f;
+    } else if (command == 8) {
+        mAxis[0].y = 0.0f;
+    } else if (command == 15) {
+        mAxis[1].x = 0.0f;
+    } else if (command == 16) {
+        mAxis[1].y = 0.0f;
+    } else if (command == 0x12) {
+        if (mSimSwitcherOpen && _gd.mHud) {
+            mSimSwitcherOpen = 0;
+            mRepeatDelay = 0;
+            _gd.mHud->DeactivateSimSwitcher();
+        }
+    }
+}
+
 // Holding command 0x12 opens the HUD's Sim switcher once. The Wii build also skips it in
 // social mode, which PS2 does not have here.
 void InteractorModule::SimInteractor::OnCommandRepeated(InteractorInputManager::InteractorCommand command, float value)

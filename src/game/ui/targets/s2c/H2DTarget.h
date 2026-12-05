@@ -33,6 +33,7 @@ public:
     int CountModelessDialogs();
     void CleanupModelessDialogs();
     void ActivateSimSwitcher(); // 0x2BBCB0; SimInteractor::OnCommandRepeated
+    void DeactivateSimSwitcher(); // 0x2BBCD8; SimInteractor::OnCommandReleased
 
     void AddAction(const Interaction *action, const BString2 &name, u32 icon, ERShader *shader,
                    u32 insertGUID) const;

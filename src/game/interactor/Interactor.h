@@ -77,6 +77,20 @@ public:
     EVec3 *GetPos() { return &mPos; }
 };
 
+// Wii: Interactor::InteractorParams, what OnStart gets. Wii's assignment copies the four words
+// after its vptr; PS2's vptr is last, so the copy keeps the word at 0x10 (GrabManipulator's
+// OnStart restores it after the block copy of its derived params).
+class Interactor::InteractorParams {
+public:
+    int field_0x0;   // 0x00  Wii +0x04
+    u32 mPlayer;     // 0x04  Wii +0x08; OnStart copies it to Interactor::mPlayer
+    int field_0x8;   // 0x08
+    int field_0xc;   // 0x0c
+    // vptr             0x10
+
+    virtual ~InteractorParams() {}
+};
+
 // Wii: InteractorInfo, what GetInteractorInfo reports: the cursor's x and y, then the extents.
 class InteractorInfo {
 public:

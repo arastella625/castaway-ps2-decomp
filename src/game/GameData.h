@@ -94,6 +94,10 @@ public:
     void SetInitialSimSelection(int id) { mInitialSimSelection = id; }
     void SetBlackGraphicsBackgroundColor() const; // 0x349E38
     void SetUglyGraphicsBackgroundColor() const;  // 0x349E80
+    // Wii's name; CreateASimBaseState::Reset calls it at the same place, with (0, 8).
+    void StageInitTiming(const float *timing, int count) const; // 0x328A40
+    // Wii's name; InLevelCreateASimState::Reset calls it at the same place.
+    void PrepareSimData(int neighborId, int a); // 0x326530
 };
 extern GameData _gd;
 

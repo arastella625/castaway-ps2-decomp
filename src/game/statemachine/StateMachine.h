@@ -85,7 +85,7 @@ public:
     void SetState(StateMachineState *state);
     void PushStatus();
     void PopStatus();
-    void DeleteAllStates();  // 0x264408, not written yet
+    void DeleteAllStates();  // 0x264408, parked (one alignment nop)
 
     int IsEnabled() const { return mEnabled; }
     // Wii: GetCurStateId, inlined on PS2 (LoadingScreenStateMachine::IsIrisTransitionInComplete).
@@ -103,6 +103,7 @@ inline StateMachine *StateMachineState::GetStateMachine() { return mOwner; }
 inline void StateMachineState::OwnerSetNextState(int id, float seconds) { mOwner->SetNextState(id, seconds); }
 inline void StateMachineState::OwnerCallState(int id) { mOwner->CallState(id); }
 inline void StateMachineState::OwnerReturnFromState(int value) { mOwner->ReturnFromState(value); }
+inline void StateMachineState::OwnerResetReturnVal() { mOwner->ResetReturnVal(); }
 
 // Wii: StateMachineManager, the list of running machines. One instance, made by Startup.
 class StateMachineManager {
