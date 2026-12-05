@@ -57,6 +57,7 @@ public:
     // out-of-line copies, as in the game.
     unsigned int getVtblIndex() const; // 0x3ACD28
     int isUndefined() const;           // 0x3ACE70
+    void setGCRoot(unsigned int root);
     unsigned int getRefCount() const { return mRefCount; }
     void SetMaxRefCountHit(bool hit) { mMaxRefCountHit = hit; }
     bool GetMaxRefCountHit() { return mMaxRefCountHit; }

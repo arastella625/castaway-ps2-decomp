@@ -187,3 +187,5 @@
 0x004F5D40 AptScriptFunctionByteCodeBlock AptScriptFunctionByteCodeBlock.h
 # AptCIH's destructor (0x389AD8) stores its vtable.
 0x004E34C0 AptCIH                     AptCIH.h
+# AptFrameStack's destructor (0x3B0E50) stores its vtable.
+0x004F60A0 AptFrameStack              AptFrameStack.h

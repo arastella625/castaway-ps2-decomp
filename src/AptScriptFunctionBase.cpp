@@ -61,3 +61,23 @@ void AptScriptFunctionBase::SetRegisterValue(int index, AptValue *value)
     value->AddRef(__PRETTY_FUNCTION__, APTSCRIPTFUNCTION_CPP, 0x2d9);
     old->Release(__PRETTY_FUNCTION__, APTSCRIPTFUNCTION_CPP, 0x2da);
 }
+
+#define APTFRAMESTACK_H_FILE APT_SOURCE_DIR "AptFrameStack.h"
+
+void AptFrameStack::DestroyGCPointers()
+{
+    if (mParent)
+        mParent->Release(__PRETTY_FUNCTION__, APTFRAMESTACK_H_FILE, 0x85);
+    AptValueWithHash::DestroyGCPointers();
+}
+
+void AptFrameStack::RegisterReferences() const
+{
+    if (mParent)
+        sReferenceRegistrationCb(this, mParent, "ParentScope");
+    AptValueWithHash::RegisterReferences();
+}
+
+AptFrameStack::~AptFrameStack()
+{
+}
