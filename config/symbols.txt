@@ -2948,3 +2948,12 @@
 0x002E86B8 _$_17UIStringGenerator
 0x004997F8 _9INGTarget$s_RefrigeratorLevel
 0x004CE218 _vt$9INGTarget$18HelpDialogCallback
+0x002C4618 _$_15CHouseSelectMap
+0x002F7EA0 _$_9MMSTarget
+0x004D6178 _vt$9MMSTarget
+0x002A0268 ReleasePause__9H2DTargetb
+0x002ED948 _$_9GOLTarget
+0x004D62C0 _vt$9GOLTarget
+0x002EDAC8 GetVariable__9GOLTargetPCc
+0x002EDC78 GetLocalizable__9GOLTargetPCc
+0x002F9B88 SetVariable__9GOLTargetPCcT1

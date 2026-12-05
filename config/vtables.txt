@@ -181,3 +181,5 @@
 0x004D61B8 TIRTarget                  game/ui/targets/tsc6/TIRTarget.h
 0x004D6138 CELTarget                  game/ui/targets/tsc6/CELTarget.h
 0x004CE520 BBHTarget                  game/ui/targets/s2c/BBHTarget.h
+0x004D6178 MMSTarget                  game/ui/targets/tsc6/MMSTarget.h
+0x004D62C0 GOLTarget                  game/ui/targets/tsc6/GOLTarget.h

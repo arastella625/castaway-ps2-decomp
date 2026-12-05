@@ -16,6 +16,9 @@ class Interaction;
 // 0x4CE610: GetLocalizable is UIObjectBase's. Only the fields other code reads are known.
 class H2DTarget : public UIObjectBase {
 public:
+    // Wii: ReleasePause, static. GOLTarget's destructor calls it with true; H2DTarget's calls it
+    // with false while the pause count at 0x4997EC is not 0.
+    static void ReleasePause(bool a); // 0x2A0268
     u8 pad_0x88[0x8];
     ActionMenu *mActionMenu; // 0x90  Wii +0xAC
     u32 pad_0x94[0x71];
