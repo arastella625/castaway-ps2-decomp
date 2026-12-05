@@ -7,9 +7,12 @@
 #include "game/statemachine/UIObjectBase.h"
 
 // Wii: PRGTarget, a UI target (its strings say "PRG"). PS2 vtable 0x4CE130: the destructor
-// (0x2B5CB0) stores it at +0x84; Update and Draw are UIObjectBase's. Fields not known yet.
+// (0x2B5CB0) stores it at +0x84; Update and Draw are UIObjectBase's. Names ours.
 class PRGTarget : public UIObjectBase {
 public:
+    bool mLoaded;  // 0x88  Wii 0xA4, a byte: the destructor unloads the screen only when set
+    u32 mFilter;   // 0x8c  Wii 0xA8, a button filter id
+
     virtual ~PRGTarget();                                          // 0x2B5CB0
     virtual void SetVariable(const char *name, const char *value); // 0x2C0678
     virtual int GetVariable(const char *name);                     // 0x2C0710

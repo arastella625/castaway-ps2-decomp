@@ -180,3 +180,4 @@
 0x004D61F8 MODTarget                  game/ui/targets/tsc6/MODTarget.h
 0x004D61B8 TIRTarget                  game/ui/targets/tsc6/TIRTarget.h
 0x004D6138 CELTarget                  game/ui/targets/tsc6/CELTarget.h
+0x004CE520 BBHTarget                  game/ui/targets/s2c/BBHTarget.h

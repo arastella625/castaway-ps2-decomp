@@ -2938,3 +2938,7 @@
 0x002F6C78 SetVariable__9PLNTargetPCcT1
 0x002F6FA8 GetVariable__9PLNTargetPCc
 0x002FB838 Update__9PLNTarget
+0x00297068 _$_9BBHTarget
+0x004CE520 _vt$9BBHTarget
+0x002971E8 GetLocalizable__9BBHTargetPCc
+0x002972E8 Update__9BBHTarget

@@ -23,11 +23,14 @@ public:
     int field_0xb0;        // 0xb0
     int mMode;             // 0xb4  Wii eBBHMode
     int mNextMode;         // 0xb8  SetBBHMode stores it; modes are 0 to 9
-    int field_0xbc;        // 0xbc
+    UIObjectBase *mChild;  // 0xbc  Wii 0xC8, a target the destructor deletes. Name ours.
     UIReflow mReflow;      // 0xc0
 
+    virtual ~BBHTarget();                                          // 0x297068
     virtual void SetVariable(const char *name, const char *value); // 0x2B9428
     virtual int GetVariable(const char *name);                     // 0x2B9508, returns a char *
+    virtual int GetLocalizable(const char *name);                  // 0x2971E8, a u16 *
+    virtual void Update();                                         // 0x2972E8
 
     void SetCurrentPrice(int a, int b, int c); // 0x2B9570
     u32 IsBuildBuyHUDActive() const;

@@ -3,8 +3,16 @@
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 #include "game/ui/core/UIQDTarget.h"
+#include "common/EGlobal.h"
+#include "game/ui/core/UIScreenManager.h"
 
 // Wii: ewcslen__FPCUs (base/core).
+
+FCMTarget::~FCMTarget()
+{
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x3f);
+    UIObjectBaseClean();
+}
 
 void FCMTarget::SetVariable(const char *name, const char *value)
 {
