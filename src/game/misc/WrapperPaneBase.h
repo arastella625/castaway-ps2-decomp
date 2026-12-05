@@ -37,6 +37,14 @@ public:
     virtual void DrawItems(ERC *rc, bool beforeApt);
 
     bool IsDrawEnabled() { return mFlags & 1; }
+    // Wii: EnableDraw and SetAlpha, inlined on PS2 (TheSimsWiiNunchuckRequiredState::Reset).
+    void EnableDraw()
+    {
+        mFlags |= 1;
+        ShowEnabledButtons();
+    }
+    void SetAlpha(f32 alpha) { mAlpha = alpha; }
+    void ShowEnabledButtons(); // 0x19A1C0
     void DeleteItemList();
 };
 

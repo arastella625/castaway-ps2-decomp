@@ -13,6 +13,8 @@ class EController;
 class AptViewer {
 public:
     EController *GetPlayersController() const; // 0x344EC8
+    // Stores the flag at +0x3A0 and returns the old one.
+    int AllowControllerReading(bool allow); // 0x345080
     // The argument list must be `const char *const *`: CURTarget::UpdateFlashWithPosition builds
     // it as a `const char *const []`, which g++ copies twice on the stack.
     void NewCallFunction2(const char *a, char *b, const char *c, int d,

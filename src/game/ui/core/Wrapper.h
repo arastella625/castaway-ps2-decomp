@@ -8,6 +8,7 @@ class Wrapper : public UIObjectBase {
 public:
     // Wii: WrapperShutdown; the logo and nunchuck states call it before deleting theirs.
     void WrapperShutdown(); // 0x19A590
+    void WrapperReset();    // 0x19CDE0; TheSimsWiiNunchuckRequiredState::Reset
 
     // Wii: the defaults the text items' Startups read (game/misc). PS2 inlines the getters.
     static class ERFont *s_pDefaultFont;  // 0x50A6BC

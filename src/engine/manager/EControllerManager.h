@@ -16,6 +16,9 @@ public:
     u32 GetPlayerControllerIndex();
     EController *GetController(int index);
     EController *GetPlayerController(); // 0x4111C0
+    // Wii names, in the Wii's order: 0x411170 stores the index and a mapped flag, 0x411180
+    // clears the flag, 0x411188 returns it.
+    void MapPlayerToController(u32 index); // 0x411170
 };
 
 // Wii: _pCtrlMan, the one manager.
