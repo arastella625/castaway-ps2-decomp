@@ -8,6 +8,7 @@
 #include "game/simulator/core/cXObject.h"
 #include "game/statemachine/StateMachineFlow.h"
 #include "game/statemachine/UIObjectBase.h"
+#include "game/ui/core/CURTarget.h"
 
 // The game's empty string (0x4CF898) is shared with other files of the unity build.
 static const u16 sEmpty[] = { 0 };
@@ -48,15 +49,25 @@ void KBXTarget::DestroyKeyboard()
 }
 
 // An empty string for Apt, whatever the name. The length is taken and dropped, as on the Wii.
-char *KBXTarget::GetVariable(const char *name)
+int KBXTarget::GetVariable(const char *name)
 {
     char *value = (char *)SimsAptMalloc(0x80);
     memset(value, 0, 0x80);
     strlen(value);
-    return value;
+    return (int)value;
 }
 
 // Clears a 0x2000-byte buffer it never uses, as on the Wii.
+KBXTarget::~KBXTarget()
+{
+    UIObjectBaseClean();
+    UIObjectBase::popAptButtonFilter(mFilter);
+    delete mChild;
+    mChild = 0;
+    CURTarget::Instance()->AddVisibilityRef(mCursorRef, "KBXTarget::~KBXTarget");
+    m_spNeighbor = 0;
+}
+
 int KBXTarget::GetLocalizable(const char *name)
 {
     u16 buffer[0x1000];

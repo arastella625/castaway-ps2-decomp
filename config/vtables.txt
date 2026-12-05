@@ -183,3 +183,6 @@
 0x004CE520 BBHTarget                  game/ui/targets/s2c/BBHTarget.h
 0x004D6178 MMSTarget                  game/ui/targets/tsc6/MMSTarget.h
 0x004D62C0 GOLTarget                  game/ui/targets/tsc6/GOLTarget.h
+0x004D6238 LSMTarget                  game/ui/targets/tsc6/LSMTarget.h
+0x004D3260 KBXTarget                  game/ui/targets/tsc5/KBXTarget.h
+0x004D38A8 HelpDialogCallback         game/ui/core/HelpDialogCallback.h

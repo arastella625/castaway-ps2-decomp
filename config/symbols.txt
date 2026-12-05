@@ -2957,3 +2957,9 @@
 0x002EDAC8 GetVariable__9GOLTargetPCc
 0x002EDC78 GetLocalizable__9GOLTargetPCc
 0x002F9B88 SetVariable__9GOLTargetPCcT1
+0x002F39A0 _$_9LSMTarget
+0x004D6238 _vt$9LSMTarget
+0x002DE790 _$_9KBXTarget
+0x004D3260 _vt$9KBXTarget
+0x004D38A8 _vt$18HelpDialogCallback
+0x002E2BD0 onHelpDialogSelection__18HelpDialogCallbacki

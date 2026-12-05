@@ -5,13 +5,7 @@
 
 #include "common/types.h"
 #include "game/simulator/core/UIDialog.h"
-
-// Wii: HelpDialogCallback, what a help dialog tells when a button is chosen. No fields, so
-// the vptr is at 0; HelpDialog::SelectionCallback calls slot 0. The Wii body is empty.
-class HelpDialogCallback {
-public:
-    virtual void onHelpDialogSelection(int selection);
-};
+#include "game/ui/core/HelpDialogCallback.h"
 
 // Wii: HelpDialog, a titled UIDialog that reports to a HelpDialogCallback. PS2 vtable
 // 0x4C5438: its destructor (0x279E18) stores it at +0x90, and the slots are UIDialog's four.
