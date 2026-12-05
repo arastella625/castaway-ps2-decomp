@@ -9,6 +9,7 @@
 #include "game/statemachine/StateMachineFlow.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/CURTarget.h"
+#include "game/ui/core/UIAMBIENT.h"
 
 // The game's empty string (0x4CF898) is shared with other files of the unity build.
 static const u16 sEmpty[] = { 0 };
@@ -73,4 +74,10 @@ int KBXTarget::GetLocalizable(const char *name)
     u16 buffer[0x1000];
     memset(buffer, 0, sizeof(buffer));
     return 0;
+}
+
+// The keyboard screen keeps the front end's ambient sounds going.
+void KBXTarget::Update()
+{
+    UIAMBIENT::Instance()->UpdateAmbientSounds();
 }

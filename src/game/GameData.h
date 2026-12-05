@@ -74,7 +74,7 @@ public:
     int mSelectedFamily;      // 0xac  Wii: GetSelectedFamily
     u32 pad_0xb0[2];
     bool mG2DShown;           // 0xb8  Wii +0x8C, a byte; G2DTarget's destructor clears it. Name ours.
-    u32 pad_0xbc;
+    int field_0xbc;           // 0xbc  Wii +0x90; CLPTarget::Update acts only when it is 1 or 2
     int mAuthorMode;          // 0xc0  Wii: IsAuthorMode
     int mBuildBuyMode;        // 0xc4  Wii: IsBuildBuyMode
     Player mPlayer;           // 0xc8

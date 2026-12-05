@@ -2968,7 +2968,7 @@
 0x002D54B8 Update__9RSPTarget
 0x002E9B18 _$_Q218UISimulatorSupport18TutorialGUIManager
 0x004D3D98 _vt$Q218UISimulatorSupport18TutorialGUIManager
-0x004997EC _9H2DTarget.s_PauseCount
+0x004997EC _9H2DTarget$s_PauseCount
 0x002C1B50 _$_10ActionMenu
 0x004D3DD8 _vt$10ActionMenu
 0x002E0000 _$_Q210ActionMenu8MenuItem
@@ -2994,3 +2994,7 @@
 0x002D9280 GetVariable__9SWSTargetPCc
 0x002D94A0 GetLocalizable__9SWSTargetPCc
 0x002D9630 Update__9SWSTarget
+0x002EB220 Update__9KBXTarget
+0x00273158 __9UIAMBIENT
+0x0027ACD0 UpdateAmbientSounds__9UIAMBIENT
+0x00492928 _9UIAMBIENT$s_pInstance

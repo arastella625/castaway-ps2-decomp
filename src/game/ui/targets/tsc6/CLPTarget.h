@@ -23,6 +23,8 @@ class CLPTarget : public UIObjectBase {
 public:
     u32 mFilter;    // 0x88  a button filter id; the destructor pops it. Name ours.
     int mSelection; // 0x8c  Wii +0xA8, the entry the grid starts on. Name ours.
+    UIObjectBase *mChild; // 0x90  Wii +0xAC, deleted when the picker closes. Name ours.
+    int mClosing;   // 0x94  Wii +0xB0, how the picker closed; 1 accepts. Name ours.
 
     static CLPIconData CLPIconDataTable[]; // 0x4D4718
 

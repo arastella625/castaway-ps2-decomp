@@ -30,7 +30,7 @@ public:
     void DestroyKeyboard();                                // 0x2EB2E8
     virtual int GetVariable(const char *name);    // a char *
     virtual int GetLocalizable(const char *name); // a u16 *
-    virtual void Update();
+    virtual void Update();                        // 0x2EB220
 };
 
 #endif

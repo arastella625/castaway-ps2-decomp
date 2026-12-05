@@ -21,6 +21,8 @@ class PLNTarget : public UIObjectBase {
 public:
     u32 mFilter;    // 0x88  a button filter id; the destructor pops it. Name ours.
     int mSelection; // 0x8c  Wii +0xA8. Name ours.
+    UIObjectBase *mChild; // 0x90  deleted when the picker closes, as in CLPTarget. Name ours.
+    int mClosing;   // 0x94  how the picker closed; 1 accepts. Name ours.
 
     static PLNIconData PLNIconDataTable[]; // 0x4D5CC8
 

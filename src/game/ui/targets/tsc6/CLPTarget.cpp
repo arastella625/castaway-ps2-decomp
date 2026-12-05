@@ -1,4 +1,8 @@
 #include "game/ui/targets/tsc6/CLPTarget.h"
+#include "game/GameData.h"
+#include "game/simulator/core/cXObject.h"
+#include "game/statemachine/StateMachineFlow.h"
+#include "game/ui/targets/s2c/H2DTarget.h"
 #include "base/core/ewcs.h"
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
@@ -67,4 +71,23 @@ int CLPTarget::GetLocalizable(const char *name)
     u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
     ewcscpy(result, text);
     return (int)result;
+}
+
+// Wii first moves the WiiMote cursor; PS2 has no pointer. When the picker has closed: delete
+// the child, and on an accept in mode 1 or 2 answer the waiting tree with 1, release the
+// pause and request flow state 10. Wii's SetOverrideDialogReturnCode is inlined here.
+void CLPTarget::Update()
+{
+    if (mClosing) {
+        delete mChild;
+        mChild = 0;
+        if (_gd.field_0xbc == 1 || _gd.field_0xbc == 2) {
+            if (mClosing == 1) {
+                cXObject::overrideDialogReturnCode = 1;
+                H2DTarget::ReleasePause(false);
+                StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)10);
+            }
+        }
+        mClosing = 0;
+    }
 }
