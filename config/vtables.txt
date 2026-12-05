@@ -173,3 +173,10 @@
 0x004B73E0 PassiveInfluencePortal     game/simulator/core2/PassiveInfluencePortal.h
 0x004B7410 PassiveInfluenceTarget     game/simulator/core2/PassiveInfluenceTarget.h
 0x004D3560 PPCTarget                  game/ui/targets/tsc5/PPCTarget.h
+0x004D3520 KNLTarget                  game/ui/targets/tsc5/KNLTarget.h
+0x004D6340 CLPTarget                  game/ui/targets/tsc6/CLPTarget.h
+0x004D6380 PLNTarget                  game/ui/targets/tsc6/PLNTarget.h
+0x004D3388 SVQTarget                  game/ui/targets/tsc5/SVQTarget.h
+0x004D61F8 MODTarget                  game/ui/targets/tsc6/MODTarget.h
+0x004D61B8 TIRTarget                  game/ui/targets/tsc6/TIRTarget.h
+0x004D6138 CELTarget                  game/ui/targets/tsc6/CELTarget.h

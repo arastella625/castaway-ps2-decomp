@@ -4,10 +4,22 @@
 #include "common/StringFunctions.h"
 #include "common/eastl.h"
 #include "game/AptViewer.h"
+#include "common/EGlobal.h"
+#include "game/ui/core/CURTarget.h"
+#include "game/ui/core/UIScreenManager.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIQDTarget.h"
 
 // The picker's titles from the PDA strings, as in CLPTarget. An unknown name gives no string.
+// As CLPTarget's: the same screen (0x30).
+PLNTarget::~PLNTarget()
+{
+    UIObjectBaseClean();
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x30);
+    UIObjectBase::popAptButtonFilter(mFilter);
+    CURTarget::Instance()->AddVisibilityRef(mCursorRef, "PLNTarget::~PLNTarget");
+}
+
 int PLNTarget::GetLocalizable(const char *name)
 {
     u16 text[0x1000];

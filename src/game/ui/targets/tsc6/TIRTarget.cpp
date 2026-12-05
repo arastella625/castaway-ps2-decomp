@@ -2,6 +2,7 @@
 #include "common/EGlobal.h"
 #include "game/AptViewer.h"
 #include "game/statemachine/UIObjectBase.h"
+#include "game/ui/core/UIScreenManager.h"
 
 // An array, not a literal: g++ expands strcpy of a string literal inline, and the game calls
 // strcpy. CELTarget and TIRTarget share one copy (0x4D4990), this file's TutorialGUIManager its
@@ -27,14 +28,24 @@ void TIRTarget::SetVariable(const char *name, const char *value)
 }
 
 // TIR_exists tells the movie the target is loaded.
-char *TIRTarget::GetVariable(const char *name)
+int TIRTarget::GetVariable(const char *name)
 {
     char *value = (char *)SimsAptMalloc(0x20);
     value[0] = 0;
     if (UIObjectBase::varcmp("TIR_exists", name))
         strcpy(value, sLoaded);
     strlen(value);
-    return value;
+    return (int)value;
+}
+
+// Unloads the screen (0x50) only if it is loaded and not already on its way out.
+TIRTarget::~TIRTarget()
+{
+    UIScreenManager *manager = _globals.mScreenManager;
+    if (manager->IsScreenManaged((UIScreenID)0x50) &&
+        !manager->IsUIScreenMarkedForUnloading((UIScreenID)0x50))
+        manager->UnloadUIScreen((UIScreenID)0x50);
+    UIObjectBaseClean();
 }
 
 void TIRTarget::TransitionIn()

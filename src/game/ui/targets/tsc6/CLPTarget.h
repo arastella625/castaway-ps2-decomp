@@ -1,11 +1,14 @@
 #ifndef GAME_UI_TARGETS_TSC6_CLPTARGET_H
 #define GAME_UI_TARGETS_TSC6_CLPTARGET_H
 
-#include "common/types.h"
+#pragma interface
 
-// Wii: CLPTarget, the clothing picker (its movie's variables are BBS_). Only the functions
-// decompiled so far are declared, as plain member functions; the fields are only the ones
-// they touch.
+#include "common/types.h"
+#include "game/statemachine/UIObjectBase.h"
+
+// Wii: CLPTarget, the clothing picker (its movie's variables are BBS_). PS2 vtable 0x4D6340:
+// the destructor stores it; Draw is UIObjectBase's. The fields are only the ones the functions
+// decompiled so far touch.
 // One entry of CLPTarget::CLPIconDataTable, 16 bytes. The first word looks like a shader hash
 // and the names are PDA string names (header_hats first). The struct name and the field names
 // are ours.
@@ -16,15 +19,18 @@ struct CLPIconData {
     u32 field_0xc;           // 0xc
 };
 
-class CLPTarget {
+class CLPTarget : public UIObjectBase {
 public:
-    u32 pad_0x0[0x23];
+    u32 mFilter;    // 0x88  a button filter id; the destructor pops it. Name ours.
     int mSelection; // 0x8c  Wii +0xA8, the entry the grid starts on. Name ours.
 
     static CLPIconData CLPIconDataTable[]; // 0x4D4718
 
-    char *GetVariable(const char *name); // 0x2EBEC8
-    int GetLocalizable(const char *name); // 0x2EC018
+    virtual ~CLPTarget(); // 0x2EBB08
+    virtual void SetVariable(const char *name, const char *value); // 0x2EBC78
+    virtual int GetVariable(const char *name);    // 0x2EBEC8, a char *
+    virtual int GetLocalizable(const char *name); // 0x2EC018
+    virtual void Update();                        // 0x2F9570
 };
 
 #endif

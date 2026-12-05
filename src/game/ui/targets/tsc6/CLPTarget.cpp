@@ -4,6 +4,9 @@
 #include "common/StringFunctions.h"
 #include "common/eastl.h"
 #include "game/AptViewer.h"
+#include "common/EGlobal.h"
+#include "game/ui/core/CURTarget.h"
+#include "game/ui/core/UIScreenManager.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIQDTarget.h"
 
@@ -14,7 +17,7 @@ static const char sTrue[] = "1";
 static const char sFalse[] = "0";
 
 // The grid's layout for the movie. PS2 drops the Wii's grid reset after BBS_iniSelect.
-char *CLPTarget::GetVariable(const char *name)
+int CLPTarget::GetVariable(const char *name)
 {
     char *value = (char *)SimsAptMalloc(0x80);
     memset(value, 0, 0x80);
@@ -31,11 +34,20 @@ char *CLPTarget::GetVariable(const char *name)
     else if (UIObjectBase::varcmp("BBS_OpenAsChild", name))
         strcpy(value, sFalse);
     strlen(value);
-    return value;
+    return (int)value;
 }
 
 // The picker's titles from the PDA strings; the item title follows the selection. An unknown
 // name gives no string at all.
+// The base's tables go first here, then the screen (0x30), the filter and the cursor.
+CLPTarget::~CLPTarget()
+{
+    UIObjectBaseClean();
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x30);
+    UIObjectBase::popAptButtonFilter(mFilter);
+    CURTarget::Instance()->AddVisibilityRef(mCursorRef, "CLPTarget::~CLPTarget");
+}
+
 int CLPTarget::GetLocalizable(const char *name)
 {
     u16 text[0x1000];

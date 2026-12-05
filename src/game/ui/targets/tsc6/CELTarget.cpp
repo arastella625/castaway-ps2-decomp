@@ -1,6 +1,18 @@
 #include "game/ui/targets/tsc6/CELTarget.h"
 #include "game/AptViewer.h"
+#include "common/EGlobal.h"
 #include "game/statemachine/UIObjectBase.h"
+#include "game/ui/core/UIScreenManager.h"
+
+// As TIRTarget's, for screen 0x51.
+CELTarget::~CELTarget()
+{
+    UIScreenManager *manager = _globals.mScreenManager;
+    if (manager->IsScreenManaged((UIScreenID)0x51) &&
+        !manager->IsUIScreenMarkedForUnloading((UIScreenID)0x51))
+        manager->UnloadUIScreen((UIScreenID)0x51);
+    UIObjectBaseClean();
+}
 
 void CELTarget::SetVariable(const char *a, const char *b)
 {
@@ -12,7 +24,7 @@ void CELTarget::SetVariable(const char *a, const char *b)
 static const char sLoaded[] = "loaded";
 
 // The movie asks CEL_exists to learn the target is loaded; other names get an empty string.
-char *CELTarget::GetVariable(const char *name)
+int CELTarget::GetVariable(const char *name)
 {
     char *value = (char *)SimsAptMalloc(0x20);
     value[0] = 0;
@@ -21,5 +33,5 @@ char *CELTarget::GetVariable(const char *name)
         mExists = 1;
     }
     strlen(value);
-    return value;
+    return (int)value;
 }

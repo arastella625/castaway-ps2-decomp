@@ -9,6 +9,7 @@
 #include "weather/WeatherManager.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIQDTarget.h"
+#include "game/ui/core/UIScreenManager.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 
 // The game's copy is CELTarget's and TIRTarget's (0x4D4990); see TIRTarget.cpp.
@@ -26,7 +27,7 @@ void MODTarget::Update()
 }
 
 // The panel's values as numbers for the movie. HUD_exists also tells it the target is loaded.
-char *MODTarget::GetVariable(const char *name)
+int MODTarget::GetVariable(const char *name)
 {
     char *value = (char *)SimsAptMalloc(0x20);
     value[0] = 0;
@@ -49,7 +50,13 @@ char *MODTarget::GetVariable(const char *name)
         SetDpadIcons((eSidePanelIcon)0);
     }
     strlen(value);
-    return value;
+    return (int)value;
+}
+
+MODTarget::~MODTarget()
+{
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x3a);
+    UIObjectBaseClean();
 }
 
 void MODTarget::ShowMood()

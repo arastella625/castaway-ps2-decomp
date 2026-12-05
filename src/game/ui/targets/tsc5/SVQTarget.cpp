@@ -16,7 +16,7 @@ void SVQTarget::Update()
 }
 
 
-char *SVQTarget::GetVariable(const char *name)
+int SVQTarget::GetVariable(const char *name)
 {
     char *value = (char *)SimsAptMalloc(0x20);
     value[0] = 0;
@@ -25,10 +25,19 @@ char *SVQTarget::GetVariable(const char *name)
         strcpy(value, sLoaded);
     }
     strlen(value);
-    return value;
+    return (int)value;
 }
 
 // Copies the first eight characters of the name and never uses them; the text is empty.
+SVQTarget::~SVQTarget()
+{
+    if (mFilter != 0) {
+        UIObjectBase::popAptButtonFilter(mFilter);
+        mFilter = 0;
+    }
+    UIObjectBaseClean();
+}
+
 int SVQTarget::GetLocalizable(const char *name)
 {
     char key[0x100];
