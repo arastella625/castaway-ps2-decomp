@@ -5,11 +5,16 @@
 
 #include "game/interactor/RayManipulator.h"
 
+class FloorTile;
+
 namespace InteractorModule {
 
 // Wii: FloorPainter, the floor-tile tool. PS2 vtable 0x4B1338.
 class FloorPainter : public RayManipulator {
 public:
+    u8 pad_0x190[0x54];
+    FloorTile **mTiles;      // 0x1e4  Wii +0x1F8; one per floor in the floor set, OnCreate
+
     virtual ~FloorPainter();  // 0x1767C8, not written yet
     virtual void OnCreate();
     virtual void OnDestroy();

@@ -1,6 +1,16 @@
 #include "game/interactor/ObjectManipulator.h"
 #include "game/interactor/InteractorManager.h"
 #include "game/interactor/InteractorVisualizer.h"
+#include "common/EGlobal.h"
+
+// Wii: visualizer.PreDraw(*this), inlined on PS2: the first draw entry of this interactor's
+// resource set gets the player and goes into the house's draw table.
+void InteractorModule::ObjectManipulator::PreDraw(InteractorVisualizer &visualizer)
+{
+    EOrderTableData *data = visualizer.GetInteractorResourceSet(this)->GetOrderTableData(0);
+    data->mPlayer = GetPlayerId();
+    _globals.mHouse->InsertHouseObject(data);
+}
 
 // Wii: GetSingleton()->GetVisualizer()->CreateResources(*this).
 void InteractorModule::ObjectManipulator::OnCreate()

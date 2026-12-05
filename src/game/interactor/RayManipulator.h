@@ -13,7 +13,10 @@ namespace InteractorModule {
 // upper bound on the size.
 class RayManipulator : public Interactor {
 public:
-    u8 pad_0x6c[0x124];
+    u8 pad_0x6c[0x120];
+    // Wii +0x1A4: the name the subclasses' OnStart give InteractorInputManager::OpenSession
+    // ("Interactor-Placemode"); their OnCreate or OnStart set it.
+    const char *mSessionName; // 0x18c
 
     virtual ~RayManipulator();  // 0x16E5D8, not written yet
     virtual void Update(float seconds);

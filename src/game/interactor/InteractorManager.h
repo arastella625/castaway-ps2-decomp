@@ -21,6 +21,8 @@ public:
 
     // Wii: GetVisualizer. The PS2 callers read the static without GetSingleton.
     static InteractorVisualizer *GetVisualizer() { return s_pVisualizer; }
+    // The out-of-line copy (0x178020), which FloorPainter's OnCreate and OnDestroy call.
+    static InteractorVisualizer *GetVisualizerOutOfLine();
 
     static InteractorManager *s_pInteractorManager; // 0x491FDC
     static InteractorVisualizer *s_pVisualizer;     // 0x491FE4

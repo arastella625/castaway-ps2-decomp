@@ -77,6 +77,9 @@
 0x004B1250 InteractorModule::SimInteractor game/interactor/SimInteractor.h
 0x004B1338 InteractorModule::FloorPainter game/interactor/FloorPainter.h
 0x004B0D30 InteractorModule::WallManipulator game/interactor/WallManipulator.h
+0x004B1060 InteractorModule::GrabManipulator game/interactor/GrabManipulator.h
+0x004B0F50 InteractorModule::PlaceManipulator game/interactor/PlaceManipulator.h
+0x004B0A38 InteractorModule::HutPlaceManipulator game/interactor/HutPlaceManipulator.h
 
 # GoalUnlock's destructor (0x24A7F8) stores this address.
 0x004BC0B0 GoalUnlock                 game/simulator/core/GoalUnlock.h

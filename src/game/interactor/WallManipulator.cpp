@@ -1,5 +1,36 @@
 #include "game/interactor/WallManipulator.h"
 #include "game/interactor/InteractorVisualizer.h"
+#include "game/interactor/InteractorManager.h"
+#include "common/EGlobal.h"
+
+// Wii: GetSingleton()->GetVisualizer()->CreateResources(*this), then the extents.
+void InteractorModule::WallManipulator::OnCreate()
+{
+    InteractorManager::GetVisualizer()->CreateResources(*this);
+    mExtents.x = 0.5f;
+    mExtents.y = 3.0f;
+}
+
+// Wii: DestroyResources(WallManipulator &); PS2 calls the shared DestroyResourceSet.
+void InteractorModule::WallManipulator::OnDestroy()
+{
+    InteractorManager::GetVisualizer()->DestroyResourceSet(*this);
+}
+
+// Wii: visualizer.PreDraw(*this), inlined on PS2: the player's draw entry gets the player and
+// the wall anchor's position, then goes into the house's draw table.
+void InteractorModule::WallManipulator::PreDraw(InteractorVisualizer &visualizer)
+{
+    u32 id = GetPlayerId();
+    visualizer.mOrderData[id]->mPlayer = id;
+    visualizer.mOrderData[id]->mPos = GetAnchorDrawPos();
+    _globals.mHouse->InsertHouseObject(visualizer.mOrderData[id]);
+}
+
+EVec3 *InteractorModule::WallManipulator::GetAnchorDrawPos()
+{
+    return &mAnchorDrawPos;
+}
 
 // Wii: mode 2 only in buy mode (IsBuyMode); PS2 has no such test.
 // NON_MATCHING: 4 of 8 words. The game branches (andi, bnez with li 2 in the delay slot,
@@ -18,4 +49,45 @@ int InteractorModule::WallManipulator::GetTexGenMode()
 void InteractorModule::WallManipulator::Draw(InteractorVisualizer &visualizer)
 {
     visualizer.Draw(*this);
+}
+
+// The Wii build also takes commands 0x1D and 0x1E.
+void InteractorModule::WallManipulator::OnCommandUpdate(InteractorInputManager::InteractorCommand command, float value)
+{
+    switch (command) {
+    case 7:
+        mAxis[0].x = value;
+        break;
+    case 8:
+        mAxis[0].y = value;
+        break;
+    case 15:
+        mAxis[1].x = value;
+        break;
+    case 16:
+        mAxis[1].y = value;
+        break;
+    }
+}
+
+// Command 3's release clears flag 0x10. The Wii build also clears commands 0x1D and 0x1E.
+void InteractorModule::WallManipulator::OnCommandReleased(InteractorInputManager::InteractorCommand command)
+{
+    switch (command) {
+    case 7:
+        mAxis[0].x = 0.0f;
+        break;
+    case 8:
+        mAxis[0].y = 0.0f;
+        break;
+    case 15:
+        mAxis[1].x = 0.0f;
+        break;
+    case 16:
+        mAxis[1].y = 0.0f;
+        break;
+    case 3:
+        mFlags &= ~0x10;
+        break;
+    }
 }

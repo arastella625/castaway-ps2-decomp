@@ -2,6 +2,7 @@
 #define GAME_INTERACTOR_CAMERAMANAGER_H
 
 #include "common/types.h"
+#include "common/EVec3.h"
 
 // Wii: ESimsCam's static control parameters. SimInteractor::ResetSnapTimer reads the float
 // at +0x50, the offset the Wii build uses, which puts the PS2 block at 0x51397C.
@@ -14,6 +15,7 @@ struct ESimsCamControlParms {
 class ESimsCam {
 public:
     float GetCurZoomRatio() const; // 0x308258, 0 to 1
+    void ForceTarget(const EVec3 &pos); // 0x345CB8
 
     static ESimsCamControlParms s_newControlParms;
 };

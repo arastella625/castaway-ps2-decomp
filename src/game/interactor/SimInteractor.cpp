@@ -7,6 +7,22 @@
 #include "game/simulator/core/Interaction.h"
 #include "game/simulator/core2/cXPerson.h"
 
+// Wii: CreateResources(SimInteractor &), a resource set with the cursor's model.
+inline int InteractorModule::InteractorVisualizer::CreateResources(SimInteractor &s)
+{
+    InteractorResourceSet *set = CreateResourceSet(s);
+    if (!set)
+        return 0;
+    set->AddModel(0x13187659);
+    return 1;
+}
+
+// Wii: GetSingleton()->GetVisualizer()->CreateResources(*this), inlined on PS2.
+void InteractorModule::SimInteractor::OnCreate()
+{
+    InteractorManager::GetVisualizer()->CreateResources(*this);
+}
+
 void InteractorModule::SimInteractor::OnDestroy()
 {
     InteractorManager::GetVisualizer()->DestroyResourceSet(*this);
@@ -83,4 +99,17 @@ void InteractorModule::SimInteractor::PreDraw(InteractorVisualizer &visualizer)
     visualizer.mOrderData[GetPlayerId()]->mPlayer = GetPlayerId();
     visualizer.mOrderData[GetPlayerId()]->mPos = GetPos();
     _globals.mHouse->InsertHouseObject(visualizer.mOrderData[GetPlayerId()]);
+}
+
+// The beam grows with mBeamTime from half a second on, between 0.01 and 1.
+float InteractorModule::SimInteractor::GetBeamScale()
+{
+    return eastl::max(0.01f, eastl::min(1.0f, mBeamTime - 0.5f));
+}
+
+void InteractorModule::SimInteractor::ImmediatelyCutCursorAndCameraToPos(const EVec3 &pos)
+{
+    field_0x198 = 1;
+    mPos = pos;
+    mCamera->ForceTarget(pos);
 }
