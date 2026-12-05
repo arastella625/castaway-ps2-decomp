@@ -4,6 +4,7 @@
 #include "common/types.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
+#include "game/ui/targets/tsc5/ActionMenu.h"
 
 class BString2;
 class ERShader;
@@ -13,18 +14,6 @@ class Neighbor;
 class Player {
 public:
     Neighbor *GetPrimaryNeighbor();
-};
-
-// Wii: ActionMenu, the interaction menu (the Flash movie tsc5_interaction_menu). See
-// docs/formats/ui.md. A UIObjectBase: H2DTarget's destructor deletes it through the vtable.
-// PS2 vtable 0x4D3DD8 (its destructor, 0x2C1B50, stores it; not matched yet).
-class ActionMenu : public UIObjectBase {
-public:
-    u8 pad_0x88[0x144];
-    int mHarvestCount; // 0x1cc  the movie's IMU_count, shown by imuShowCount
-
-    void SetupHarvestCount(int count);
-    void SetBackdrop(bool on); // 0x2E04C8
 };
 
 // Wii: HUDTarget. GetHudTransitionTarget is inlined on PS2 (GenericSimCall 0x22).
