@@ -15,7 +15,7 @@ public:
     void *mTable;         // 0x4
     AptValue *mProto;     // 0x8: Wii Get__Proto__
     AptValue *mPrototype; // 0xC: Wii GetPrototype
-    int mCount;           // 0x10
+    int mEventHandlers;   // 0x10: a mask of the clip events with handlers
 
     ~AptNativeHash();                                       // 0x3A2478
     void DestroyGCPointers();                               // 0x3A2580
@@ -28,6 +28,8 @@ public:
     // Out of line on Wii (in AptScriptFunction.cpp); 0x3B0458, which the names list calls
     // GetHashSize, is a different function.
     int GetHashSize() { return mTableSize; }
+    void SetEventHandler(int events) { mEventHandlers |= events; }
+    void RemoveEventHandler(int events) { mEventHandlers &= ~events; }
 };
 
 #endif

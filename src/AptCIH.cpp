@@ -1,0 +1,111 @@
+#include "AptCIH.h"
+#include "Apt.h"
+#include "AptNativeHash.h"
+#include "_Apt.h"
+
+#define APTCIH_CPP APT_SOURCE_DIR "AptCIH.cpp"
+
+void AptCIH::PreDestroy()
+{
+    if (mCharacterInst && mCharacterInst != APT_FREED_CHARACTER_INST)
+        mCharacterInst->PreDestroy();
+    // The Wii then calls AptValue::PreDestroy, which is empty; the game has no call, so it was
+    // inline there (its out-of-line copy is matched in AptValue.cpp).
+}
+
+void AptCIH::DestroyGCPointers()
+{
+    if (mCharacterInst && mCharacterInst != APT_FREED_CHARACTER_INST)
+        mCharacterInst->DestroyGCPointers();
+    if (mParent)
+        mParent->Release(__PRETTY_FUNCTION__, APTCIH_CPP, 0xd0);
+    mParent = 0;
+    // AptValue::DestroyGCPointers, empty and inlined, as in PreDestroy.
+}
+
+// A level's root clip has no members of its own; a freed character has none either.
+AptNativeHash *AptCIH::getNativeHash() const
+{
+    if (isLevelInst())
+        return 0;
+    if (mCharacterInst && mCharacterInst != APT_FREED_CHARACTER_INST)
+        return mCharacterInst->GetNativeHash();
+    return 0;
+}
+
+AptNativeHash *AptCIH::GetNativeHashVirtual()
+{
+    return getNativeHash();
+}
+
+int AptCIH::ContainsNativeHashVirtual() const
+{
+    return getNativeHash() != 0;
+}
+
+AptValue *AptCIH::objectMemberLookup(AptValue *context, const EAStringC *name) const
+{
+    return AptCharacterInst::objectMemberLookup(context, name);
+}
+
+int AptCIH::objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value)
+{
+    return AptCharacterInst::objectMemberSet(context, name, value);
+}
+
+// A zombie clip (removed but still referenced) keeps its last reference.
+void AptCIH::Release(const char *function, const char *file, int line)
+{
+    unsigned int count = getRefCount();
+    if (getZombieState() != 1 || count != 1)
+        AptValue::Release(function, file, line);
+}
+
+// The nearest enclosing movie clip, or the level.
+AptCIH *AptCIH::getRootAnimation()
+{
+    AptCIH *cih = this;
+    while (!cih->isAnimationInst(false) && !cih->isLevelInst())
+        cih = cih->mParent;
+    return cih;
+}
+
+void AptCIH::decZombieCount()
+{
+    if (--mZombieCount == 0)
+        AptUpdateZombieVector(false);
+}
+
+void AptCIH::setHasClass(int hasClass)
+{
+    mHasClass = hasClass != 0;
+}
+
+int AptCIH::getHasClass() const
+{
+    return mHasClass;
+}
+
+void AptCIH::RegisterReferences() const
+{
+    AptNativeHash *hash = getNativeHash();
+    if (mParent)
+        sReferenceRegistrationCb(this, mParent, "Parent");
+    if (hash)
+        hash->RegisterReferences(this);
+    if (isSpriteInstBase(false)) {
+        AptSpriteInstBase *sprite = getSpriteInstBase();
+        if (sprite)
+            sprite->mDisplayList.getState()->RegisterReferences(this);
+    }
+}
+
+void AptCIH::SetEventHandler(int events)
+{
+    GetNativeHashVirtual()->SetEventHandler(events);
+}
+
+void AptCIH::RemoveEventHandler(int events)
+{
+    GetNativeHashVirtual()->RemoveEventHandler(events);
+}

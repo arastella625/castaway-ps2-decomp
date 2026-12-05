@@ -2,6 +2,7 @@
 #include "AptValueNoGC.h"
 #include "AptGlobal.h"
 #include "StringPool.h"
+#include "_Apt.h"
 
 // Is this movie clip on the prototype chain of MovieClip (string 0x5E) before it reaches
 // Object's prototype (string 0x64)? Copied from the Wii, which names both through StringPool.

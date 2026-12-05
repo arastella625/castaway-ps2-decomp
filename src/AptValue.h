@@ -53,7 +53,10 @@ public:
     int mAllocationNumber;                  // 0x4, from snCurrentAllocationNumber
 
     // The Wii's out-of-line accessors, all inlined on PS2.
-    unsigned int getVtblIndex() const { return mVtblIndex; }
+    // Bodies in _Apt.h, after the class headers: AptCIH's in-class inlines call the
+    // out-of-line copies, as in the game.
+    unsigned int getVtblIndex() const; // 0x3ACD28
+    int isUndefined() const;           // 0x3ACE70
     unsigned int getRefCount() const { return mRefCount; }
     void SetMaxRefCountHit(bool hit) { mMaxRefCountHit = hit; }
     bool GetMaxRefCountHit() { return mMaxRefCountHit; }
