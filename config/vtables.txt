@@ -189,3 +189,6 @@
 0x004D34A0 RSPTarget                  game/ui/targets/tsc5/RSPTarget.h
 0x004D3D98 UISimulatorSupport::TutorialGUIManager game/ui/targets/tsc5/TutorialGUIManager.h
 0x004D3DD8 ActionMenu                 game/ui/targets/tsc5/ActionMenu.h
+0x004D60F8 EndGameCreditsManager      game/ui/targets/tsc6/EndGameCreditsManager.h
+0x004D34E0 PAZTarget                  game/ui/targets/tsc5/PAZTarget.h
+0x004D33C8 SWSTarget                  game/ui/targets/tsc5/SWSTarget.h
