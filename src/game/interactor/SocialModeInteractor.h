@@ -30,6 +30,8 @@ public:
     virtual int ChooseAction(Interaction *a);
     virtual void PreDraw(InteractorVisualizer &a);
     virtual void Draw(InteractorVisualizer &a);
+
+    void ResetChosenAction(); // 0x17AF28
 };
 
 }

@@ -5,6 +5,7 @@
 
 #include "game/statemachine/StateMachineState.h"
 #include "game/statemachine/StateMachine.h"
+#include "game/cas/Fader.h"
 
 class Wrapper;
 class WrapperPaneBase;
@@ -15,6 +16,7 @@ class TheSimsWiiNunchuckRequiredState : public StateMachineState {
 public:
     Wrapper * mWrapper;          // 0x1c  the movie; Shutdown shuts it down and deletes it
     WrapperPaneBase * mPane;     // 0x20  Reset shows its buttons
+    Fader mFader;                // 0x24
 
     virtual ~TheSimsWiiNunchuckRequiredState();
     virtual void Startup();

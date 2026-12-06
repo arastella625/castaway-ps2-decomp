@@ -79,9 +79,10 @@ public:
     u32 AddFilter(u32 buttonMask, const char *name, int priority); // 0x462CF0
     void RemoveFilter(u32 handle);                        // 0x462E08
     void AddCmdToFilter(u32 handle, u32 cmd);             // 0x462EE8
-    void RemoveCmdFromFilter(u32 handle, u32 cmd);
+    // Wii's names; SocialModeInteractor::OnStart calls both at the same places.
+    void RemoveCmdFromFilter(u32 handle, u32 cmd);        // 0x462F38
     void AddBtnToFilter(u32 handle, u32 buttons);
-    void RemoveBtnFromFilter(u32 handle, u32 buttons);
+    void RemoveBtnFromFilter(u32 handle, u32 buttons);    // 0x462FD0
     u32 GetCmdButtonMask(u32 cmd);
     int GetFilterIndex(u32 handle);
     u32 GetBtnDownMask(u32 handle);                       // 0x4631D0

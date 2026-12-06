@@ -105,6 +105,8 @@ public:
     void AllocSpriteRenderer(class cXObject *object); // 0x34AD90
     // Wii: CheckForZeroExtentOverride, whether something on the tile stops the object.
     int CheckForZeroExtentOverride(const class CTilePt &tile, const class cXObject *object) const; // 0x34B188
+    // Wii: TraceStallTimer, empty on both (a profiling marker with a label).
+    void TraceStallTimer(char *label); // 0x34B3F0
 };
 extern EGlobal _globals;
 // Wii: _emptyString, what the string lookups return when there is no row.

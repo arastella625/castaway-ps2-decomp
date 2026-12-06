@@ -37,6 +37,25 @@ public:
     virtual void DrawItems(ERC *rc, bool beforeApt);
 
     bool IsDrawEnabled() { return mFlags & 1; }
+    // Wii: EnableDraw and SetAlpha, inlined on PS2 (TheSimsWiiNunchuckRequiredState::Reset).
+    void EnableDraw()
+    {
+        mFlags |= 1;
+        ShowEnabledButtons();
+    }
+    void SetAlpha(f32 alpha) { mAlpha = alpha; }
+    void ShowEnabledButtons(); // 0x19A1C0
+    // Wii: SetItemText and the rest take an item type and an index; the SetTextItem forms
+    // (type 0) are inlined on PS2 (TheSimsMaxisLogoState::Reset). The ints are the Wii's
+    // ItemType and ItemStyle (both typedefs of int in game/misc).
+    void SetItemText(int type, int index, const u16 *text);   // 0x19CAE8
+    void SetItemFontSize(int type, int index, f32 size);      // 0x19CB78
+    void SetItemStyle(int type, int index, int style);    // 0x19CBF8
+    void SetItemPos(int type, int index, EVec2 &pos);         // 0x19CC50
+    void SetTextItemText(int index, const u16 *text) { SetItemText(0, index, text); }
+    void SetTextItemFontSize(int index, f32 size) { SetItemFontSize(0, index, size); }
+    void SetTextItemStyle(int index, int style) { SetItemStyle(0, index, style); }
+    void SetTextItemPos(int index, EVec2 &pos) { SetItemPos(0, index, pos); }
     void DeleteItemList();
 };
 

@@ -6,6 +6,23 @@
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/simulator/core/Interaction.h"
 #include "game/simulator/core2/cXPerson.h"
+#include "game/GameData.h"
+
+// Wii: CreateResources(SimInteractor &), a resource set with the cursor's model.
+inline int InteractorModule::InteractorVisualizer::CreateResources(SimInteractor &s)
+{
+    InteractorResourceSet *set = CreateResourceSet(s);
+    if (!set)
+        return 0;
+    set->AddModel(0x13187659);
+    return 1;
+}
+
+// Wii: GetSingleton()->GetVisualizer()->CreateResources(*this), inlined on PS2.
+void InteractorModule::SimInteractor::OnCreate()
+{
+    InteractorManager::GetVisualizer()->CreateResources(*this);
+}
 
 void InteractorModule::SimInteractor::OnDestroy()
 {
@@ -83,4 +100,68 @@ void InteractorModule::SimInteractor::PreDraw(InteractorVisualizer &visualizer)
     visualizer.mOrderData[GetPlayerId()]->mPlayer = GetPlayerId();
     visualizer.mOrderData[GetPlayerId()]->mPos = GetPos();
     _globals.mHouse->InsertHouseObject(visualizer.mOrderData[GetPlayerId()]);
+}
+
+// The beam grows with mBeamTime from half a second on, between 0.01 and 1.
+float InteractorModule::SimInteractor::GetBeamScale()
+{
+    return eastl::max(0.01f, eastl::min(1.0f, mBeamTime - 0.5f));
+}
+
+void InteractorModule::SimInteractor::ImmediatelyCutCursorAndCameraToPos(const EVec3 &pos)
+{
+    field_0x198 = 1;
+    mPos = pos;
+    mCamera->ForceTarget(pos);
+}
+
+// Releasing a direction stops that axis; releasing 0x12 closes the Sim switcher. The Wii
+// build also clears two more axes for commands 0x1D and 0x1E, which PS2 does not have.
+void InteractorModule::SimInteractor::OnCommandReleased(InteractorInputManager::InteractorCommand command)
+{
+    if (command == 0) {
+        field_0x30 = 0;
+        if (mActive == 2)
+            mActive = 1;
+        ResetSnapTimer();
+    } else if (command == 1) {
+        field_0x194 = 0;
+    } else if (command == 7) {
+        mAxis[0].x = 0.0f;
+    } else if (command == 8) {
+        mAxis[0].y = 0.0f;
+    } else if (command == 15) {
+        mAxis[1].x = 0.0f;
+    } else if (command == 16) {
+        mAxis[1].y = 0.0f;
+    } else if (command == 0x12) {
+        if (mSimSwitcherOpen && _gd.mHud) {
+            mSimSwitcherOpen = 0;
+            mRepeatDelay = 0;
+            _gd.mHud->DeactivateSimSwitcher();
+        }
+    }
+}
+
+// Holding command 0x12 opens the HUD's Sim switcher once. The Wii build also skips it in
+// social mode, which PS2 does not have here.
+void InteractorModule::SimInteractor::OnCommandRepeated(InteractorInputManager::InteractorCommand command, float value)
+{
+    if (mSimSwitcherOpen && command == 0x14)
+        return;
+    if (!_globals.mPlayerPerson)
+        return;
+    if (command != 0x12)
+        return;
+    if (mRepeatDelay >= 10)
+        return;
+    mRepeatDelay = 10;
+    if (mSimSwitcherOpen)
+        return;
+    if (!_globals.mPlayerPerson)
+        return;
+    if (!_gd.mHud)
+        return;
+    mSimSwitcherOpen = 1;
+    _gd.mHud->ActivateSimSwitcher();
 }

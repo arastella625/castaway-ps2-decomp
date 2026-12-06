@@ -69,6 +69,8 @@ public:
     void ResourceDestructing(EResource *resource); // 0x412B00
     // Wii: EResource::DelRef hands owned resources here.
     void DelRef(EResource *resource, DelRefMode mode); // 0x40DFA0
+    // Wii: EDatasetManager::DelRef(id, mode); PS2 calls this one (NeighborhoodState::Shutdown).
+    void DelRef(u32 id, DelRefMode mode); // 0x40DD78
     int MakeSpace();
     void CloseArchiveFile(); // 0x4122F8
     // Wii: addRef(id, file, size, sync), what the AddRef and AddRefAsync forms call.

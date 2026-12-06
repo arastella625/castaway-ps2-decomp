@@ -13,7 +13,8 @@ namespace InteractorModule {
 // Wii's by more than a constant (Wii 0x164 -> 0x190, 0x171 -> 0x1A4).
 class SimInteractor : public Interactor {
 public:
-    u8 pad_0x6c[0x124];
+    u8 pad_0x6c[0x120];
+    f32 mBeamTime;           // 0x18c  Wii +0x160; GetBeamScale
     f32 mSnapTimer;          // 0x190  Wii +0x164; ResetSnapTimer
     int field_0x194;         // 0x194  ResetInputState and command 1's release clear it
     int field_0x198;         // 0x198  ImmediatelyCutCursorAndCameraToPos sets it
@@ -21,6 +22,9 @@ public:
     int mSnapped;            // 0x1a4  Wii byte +0x171; ResetSnapTimer clears it
     u8 pad_0x1a8[0x78];
     int mActive;             // 0x220  Wii +0x1EC; GetSelectionRadius is 0 while it is clear
+    u8 pad_0x224[0x14];
+    int mSimSwitcherOpen;    // 0x238  Wii byte +0x204; set when command 0x12 opens the switcher
+    int mRepeatDelay;        // 0x23c  Wii +0x208; command 0x12's repeat sets it to 10
 
     virtual ~SimInteractor();  // 0x17A698, not written yet
     virtual void OnCreate();
@@ -42,6 +46,8 @@ public:
     virtual void Draw(InteractorVisualizer &visualizer);
     virtual float GetBeamScale();
     virtual void ResetSnapTimer();
+
+    void ImmediatelyCutCursorAndCameraToPos(const EVec3 &pos);
 };
 
 }

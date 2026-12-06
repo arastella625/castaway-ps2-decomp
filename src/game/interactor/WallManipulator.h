@@ -10,8 +10,12 @@ namespace InteractorModule {
 // Wii: WallManipulator, the wall tool. PS2 vtable 0x4B0D30.
 class WallManipulator : public RayManipulator {
 public:
-    u8 pad_0x190[0x60];
+    u8 pad_0x190[0x8];
+    EVec3 mAnchorDrawPos;    // 0x198  Wii GetAnchorDrawPos
+    u8 pad_0x1a4[0x4c];
     u32 mFlags;              // 0x1f0  Wii +0x208; bit 0x80 picks texgen mode 2
+    u8 pad_0x1f4[0x2c];
+    int field_0x220;         // 0x220  Wii byte +0x238; OnStop removes the wall shader when set
 
     virtual ~WallManipulator();  // 0x165348, not written yet
     virtual void OnCreate();
@@ -27,6 +31,7 @@ public:
     virtual void Draw(InteractorVisualizer &visualizer);
 
     int GetTexGenMode();
+    EVec3 *GetAnchorDrawPos();  // 0x17B400; out of line, so PreDraw calls it
 };
 
 }

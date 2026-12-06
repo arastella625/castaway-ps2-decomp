@@ -37,6 +37,7 @@ public:
     void AttachControllers();  // 0x2E1298
     void ReleaseControllers(); // 0x2E1310
     void GotoMainMenu(); // 0x2E1D88
+    void CloseMenu(bool a); // 0x2E1BC0; DirectInteractor::SetAutonomous passes false
     // Wii: ManageHUD(s16 instance, s16 operation, s16 player), the HUD-manage primitive's work.
     int ManageHUD(s16 instance, s16 operation, s16 player); // 0x2C6990
     // Wii: AddHUDControl, RemoveHUDControl and ApplyMotiveCurveArray, the HUD add-item
@@ -93,6 +94,10 @@ public:
     void SetInitialSimSelection(int id) { mInitialSimSelection = id; }
     void SetBlackGraphicsBackgroundColor() const; // 0x349E38
     void SetUglyGraphicsBackgroundColor() const;  // 0x349E80
+    // Wii's name; CreateASimBaseState::Reset calls it at the same place, with (0, 8).
+    void StageInitTiming(const float *timing, int count) const; // 0x328A40
+    // Wii's name; InLevelCreateASimState::Reset calls it at the same place.
+    void PrepareSimData(int neighborId, int a); // 0x326530
 };
 extern GameData _gd;
 

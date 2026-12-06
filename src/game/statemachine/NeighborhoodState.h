@@ -6,8 +6,13 @@
 #include "game/statemachine/StateMachineFlow.h"
 
 // Wii: NeighborhoodState. PS2 vtable 0x4BEC78; the slots it overrides are the virtuals declared here.
+class UIObjectBase;
+
 class NeighborhoodState : public StateMachineFlow {
 public:
+    UIObjectBase *field_0x78; // 0x78  Shutdown deletes it
+    int field_0x7c;           // 0x7c  Wii byte; Startup sets it
+
     virtual void Startup();
     virtual void Shutdown();
     virtual void Reset();

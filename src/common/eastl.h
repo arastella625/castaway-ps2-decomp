@@ -34,6 +34,20 @@ public:
     }
 };
 
+// EASTL 1.03.00's min and max, which return a reference to one of their arguments; PS2 keeps
+// the temporaries on the stack (SimInteractor::GetBeamScale).
+template <class T>
+inline const T &min(const T &a, const T &b)
+{
+    return (b < a) ? b : a;
+}
+
+template <class T>
+inline const T &max(const T &a, const T &b)
+{
+    return (a < b) ? b : a;
+}
+
 template <class T, class U>
 inline void construct_copy(T *place, const U &value)
 {
