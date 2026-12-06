@@ -3,9 +3,39 @@
 
 #include "common/types.h"
 
-// Wii: EControllerData, a pad's state for one frame. Only what callers use is declared.
+// A stick or pressure pair; Clear zeroes y before x.
+struct EControllerAxis {
+    f32 x;
+    f32 y;
+};
+
+// Wii: EControllerData, a pad's state for one frame. Offsets from Clear, which writes every
+// field placed here. Two of everything from 0x28: one per analog stick. The Wii keeps bytes at
+// 0x68-0x6B and floats after them, so only the PS2 shape is placed for 0x68-0x77.
 class EControllerData {
 public:
+    u32 field_0x0;               // 0x00
+    u32 field_0x4;               // 0x04
+    u32 field_0x8;               // 0x08
+    u32 field_0xc;               // 0x0C
+    u32 mHeldA;                  // 0x10  ~0 after a clear that drops held buttons, else 0
+    u32 mHeldB;                  // 0x14  as 0x10
+    u32 field_0x18;              // 0x18
+    u32 field_0x1c;              // 0x1C
+    u32 field_0x20;              // 0x20
+    u32 field_0x24;              // 0x24
+    EControllerAxis mAxisA[2];   // 0x28
+    EControllerAxis mAxisB[2];   // 0x38
+    EControllerAxis mAxisC[2];   // 0x48
+    EControllerAxis mAxisD[2];   // 0x58
+    struct {
+        u32 a;
+        u32 b;
+    } mStickState[2];            // 0x68
+    u32 field_0x78;              // 0x78
+    u32 mBitsA;                  // 0x7C  cleared one bit at a time
+    u32 mBitsB;                  // 0x80
+
     void Clear(bool keepHeld); // 0x458CF0
 };
 

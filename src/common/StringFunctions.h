@@ -18,6 +18,8 @@ extern "C" char *strcat(char *to, const char *from);
 // The C library's, at 0x47D128.
 extern "C" int atoi(const char *text);
 extern "C" void *bsearch(const void *key, const void *base, unsigned int count, unsigned int size, int (*compare)(const void *, const void *)); // 0x47D150
+// PS2 kernel: FlushCache(0) writes the data cache back (syscall 0x64).
+extern "C" void FlushCache(int operation); // 0x4827E0
 
 // Wii: AtoI__FPCc (base/core).
 int AtoI(const char *text); // 0x3E0188

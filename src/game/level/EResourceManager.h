@@ -75,6 +75,11 @@ public:
     EResource *addRef(u32 id, EFile *file, u32 size, bool sync); // 0x40DA70
     EResource *GetRef(u32 id);                    // 0x40D9C0
     void AddRef(EResource *resource);             // 0x4128D0
+    // Wii: AddRef(id, file, a). symbols.txt also names 0x4127D8 EQuickdataManager::AddRef,
+    // the same function reached through the quickdata manager.
+    EResource *AddRef(u32 id, EFile *file, int a); // 0x4127D8
+    // Wii: takes a reference only if the resource is already loaded; 0 when it is not.
+    bool TryIncrementResource(u32 id, EResource **resource); // 0x40DBC0
     EResource *PreloadResource(const char *name); // 0x4125D8
     // Wii: the id of a resource name (a checksum; 0 for none).
     static u32 CalcId(const char *name, bool a);  // 0x412B08
