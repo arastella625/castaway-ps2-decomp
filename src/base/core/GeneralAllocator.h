@@ -27,6 +27,7 @@ public:
     void *Malloc(u32 size, int flags);                           // 0x3D8718
     void *MallocAligned(u32 size, u32 alignment, u32 offset, int flags); // 0x3D87F0
     void *Calloc(u32 count, u32 size, int flags);                // 0x3D8890
+    void Free(void *block);                                      // 0x3D8790
     void SetAllocatorName(const char *name);
 };
 

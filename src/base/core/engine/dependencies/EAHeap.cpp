@@ -124,6 +124,23 @@ void *EAHeap::Calloc(u32 count, u32 size, int flags)
     return 0;
 }
 
+// A block from a protected pool goes back to its pool under the pool's lock; any other goes
+// to whichever heap holds its address.
+void EAHeap::Free(void *block)
+{
+    if (block) {
+        ProtectedAllocPool *pool = s_protectedPoolManager->FindPoolForBlock(block);
+        if (pool) {
+            EMutexLock lock(&pool->mMutex);
+            pool->Free(block);
+        } else {
+            EAHeap *heap = FindHeapForAddress(block);
+            if (heap)
+                heap->GeneralAllocator::Free(block);
+        }
+    }
+}
+
 void EAHeap::Compact()
 {
     PPMMutexAutoLock lock(mMutex);

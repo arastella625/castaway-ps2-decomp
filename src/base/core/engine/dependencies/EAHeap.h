@@ -2,6 +2,8 @@
 #define BASE_CORE_ENGINE_DEPENDENCIES_EAHEAP_H
 
 #include "base/core/GeneralAllocator.h"
+#include "base/core/FastAllocPool.h"
+#include "base/core/EThreadMutex.h"
 
 // Wii: PPMMutexLock and PPMMutexUnlock, the platform mutex calls the heaps use.
 void PPMMutexLock(void *mutex);   // 0x3D8428
@@ -25,12 +27,23 @@ public:
     }
 };
 
-class ProtectedAllocPool;
+// Wii: ProtectedAllocPool, a FastAllocPool with a lock (+0x1C, after FastAllocPool's vptr; the
+// Wii has it at 0x1C too). EAHeap::Free takes the lock and then calls 0x3DDC70, which has
+// FastAllocPool::Free's body but is a real call on PS2, so it is declared here out of line
+// (our placement: the Wii inlines it and no PS2 name list places the address).
+class ProtectedAllocPool : public FastAllocPool {
+public:
+    EThreadMutex mMutex; // 0x1C
+
+    ProtectedAllocPool(char *name, void *block, int size, int count);
+    void Free(void *block); // 0x3DDC70
+};
 
 // Wii: AllocPoolManager<ProtectedAllocPool>, the small-block pools tried before a heap.
 template <class Pool> class AllocPoolManager {
 public:
     void *AttemptPoolAlloc(unsigned int size, unsigned int alignment);
+    Pool *FindPoolForBlock(void *block);
 };
 
 // Wii: EAHeap, a named GeneralAllocator that falls back to up to two other heaps before
@@ -55,6 +68,8 @@ public:
     void *CallocWrapper(u32 count, u32 size, int flags);
     void *Calloc(u32 count, u32 size, int flags);
     void WarnHeapFull(u32 size); // 0x3BDF20
+    void Free(void *block);
+    EAHeap *FindHeapForAddress(const void *address) const; // 0x3C00E0
     void Compact();
     void Clear();
 
