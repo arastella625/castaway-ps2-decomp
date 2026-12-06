@@ -4,6 +4,7 @@
 #include "common/types.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
+#include "game/ui/targets/tsc5/ActionMenu.h"
 
 class BString2;
 class ERShader;
@@ -13,17 +14,6 @@ class Neighbor;
 class Player {
 public:
     Neighbor *GetPrimaryNeighbor();
-};
-
-// Wii: ActionMenu, the interaction menu (the Flash movie tsc5_interaction_menu). See
-// docs/formats/ui.md.
-class ActionMenu {
-public:
-    u8 pad_0x0[0x1cc];
-    int mHarvestCount; // 0x1cc  the movie's IMU_count, shown by imuShowCount
-
-    void SetupHarvestCount(int count);
-    void SetBackdrop(bool on); // 0x2E04C8
 };
 
 // Wii: HUDTarget. GetHudTransitionTarget is inlined on PS2 (GenericSimCall 0x22).
@@ -83,7 +73,9 @@ public:
     u32 pad_0xa0[2];
     int mInitialSimSelection; // 0xa8
     int mSelectedFamily;      // 0xac  Wii: GetSelectedFamily
-    u32 pad_0xb0[4];
+    u32 pad_0xb0[2];
+    bool mG2DShown;           // 0xb8  Wii +0x8C, a byte; G2DTarget's destructor clears it. Name ours.
+    int field_0xbc;           // 0xbc  Wii +0x90; CLPTarget::Update acts only when it is 1 or 2
     int mAuthorMode;          // 0xc0  Wii: IsAuthorMode
     int mBuildBuyMode;        // 0xc4  Wii: IsBuildBuyMode
     Player mPlayer;           // 0xc8

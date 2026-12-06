@@ -7,25 +7,41 @@
 #include "common/types.h"
 #include "game/ui/core/UI2D.h"
 #include "game/ui/core/UIAUDIO.h"
+#include "game/ui/core/UITables.h"
 
 class ERC;
 
 // Wii: UIObjectBase, the base of the UI wrappers the states own (Wrapper, the HUD targets).
-// No base class, so the vptr is last: 0x84 on PS2. Every state that frees one calls slot 1
-// through +0x84 with 3, a virtual delete. PS2 vtable 0x4BF770.
+// No base class, so the vptr is last: 0x84 on PS2, and the object is 0x88 bytes. Every state
+// that frees one calls slot 1 through +0x84 with 3, a virtual delete. PS2 vtable 0x4BF770.
+//
+// The fields are the Wii constructor's and UIObjectBaseClean's. Up to +0x28 a PS2 offset is
+// the Wii's less 4 (Wii's vptr is first); the five functors are 0x10 bytes here and 0x14 on
+// Wii, so from +0x78 it is the Wii's less 0x18; and PS2 has no EVec2 (Wii +0x98). CURTarget's
+// constructor (0x278BF0) zeroes the same words, and the targets' destructors pass +0x80 to
+// CURTarget::AddVisibilityRef (G2DTarget::UnloadUI, PPCTarget). Names ours where the Wii
+// gives no call to name them by.
 class UIObjectBase {
 public:
-    // The fields the 2D and audio inlines read; the Wii's are 4 further on, after its vptr,
-    // and the flag is a byte there. Names ours.
-    int mEnabled;            // 0x00  Wii +4
-    u8 pad_0x4[0x18];
-    UI2D *m2D;               // 0x1c  Wii +0x20
-    u8 pad_0x20[4];
-    UIAUDIO *mAudio;         // 0x24  Wii +0x28
-    u8 pad_0x28[0x54];
-    const char *mBankName;   // 0x7c  Wii +0x94, passed to both singletons
-    u8 pad_0x80[4];
-    // vptr                   0x84
+    int mEnabled;                              // 0x00  Wii +4, a byte; Clean does nothing while 0
+    GetVariableCommandTable *mGetVariableTable;       // 0x04  Wii +8
+    SetVariableCommandTable *mSetVariableTable;       // 0x08  Wii +0xC
+    GetLocalizableCommandTable *mGetLocalizableTable; // 0x0c  Wii +0x10
+    UIUpdateTable *mUpdateTable;               // 0x10  Wii +0x14
+    UIDrawTable *mDrawTable;                   // 0x14  Wii +0x18
+    UIUserDrawCBTable *mUserDrawTable;         // 0x18  Wii +0x1C
+    UI2D *m2D;                                 // 0x1c  Wii +0x20
+    UI3D *m3D;                                 // 0x20  Wii +0x24
+    UIAUDIO *mAudio;                           // 0x24  Wii +0x28
+    CBFunctor1wRet<const char *, char *> mGetVariableFunctor;     // 0x28  Wii +0x2C
+    CBFunctor2<const char *, const char *> mSetVariableFunctor;   // 0x38  Wii +0x40
+    CBFunctor1wRet<const char *, u16 *> mGetLocalizableFunctor;   // 0x48  Wii +0x54
+    CBFunctor0 mUpdateFunctor;                 // 0x58  Wii +0x68
+    CBFunctor1<ERC *> mDrawFunctor;            // 0x68  Wii +0x7C
+    int field_0x78;                            // 0x78  Wii +0x90, zeroed by the constructor
+    const char *mBankName;                     // 0x7c  Wii +0x94, passed to the singletons
+    int mCursorRef;                            // 0x80  Wii +0xA0, a CURTarget visibility reference
+    // vptr                                       0x84
 
     // Inline: Wrapper's destructor (0x2717F0) ends with this vtable store. The out-of-line
     // copy is 0x2721A8.
@@ -70,6 +86,29 @@ public:
         if (mEnabled && mAudio)
             return mAudio->UnInstallEntry(name);
         return 0;
+    }
+
+    // Wii: UIObjectBaseClean (ui/core), which every target's destructor calls first thing after
+    // unloading its screen. PS2 inlines it (PPCTarget::~PPCTarget).
+    void UIObjectBaseClean()
+    {
+        if (mEnabled) {
+            mGetVariableTable->UnInstallAllCommands(mGetVariableFunctor);
+            mSetVariableTable->UnInstallAllCommands(mSetVariableFunctor);
+            mGetLocalizableTable->UnInstallAllCommands(mGetLocalizableFunctor);
+            if (mUpdateFunctor)
+                mUpdateTable->UnInstallEntry(mUpdateFunctor);
+            if (mDrawFunctor)
+                mDrawTable->UnInstallEntry(mDrawFunctor);
+            if (mUserDrawTable)
+                mUserDrawTable->UnInstallAllName(mBankName);
+            if (m2D)
+                m2D->UnInstallAllEntries(mBankName);
+            if (m3D)
+                m3D->UnInstallAllEntries(mBankName);
+            if (mAudio)
+                mAudio->UnInstallAllEntries(mBankName);
+        }
     }
 
     // Wii: varcmp, true when two variable names are equal. PS2 inlines it everywhere

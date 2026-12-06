@@ -1,6 +1,19 @@
 #include "game/ui/targets/s2c/MOTTarget.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
+#include "common/EGlobal.h"
+#include "game/ui/core/UIScreenManager.h"
+
+// Moves the panel off screen (x 900) before unloading it.
+MOTTarget::~MOTTarget()
+{
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("MOT");
+    mReflow.Reflow_X(900);
+    mReflow.SubmitReflowBlock();
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x3b);
+    UIObjectBaseClean();
+}
 
 void MOTTarget::SetVariable(const char *name, const char *value)
 {

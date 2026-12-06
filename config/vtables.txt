@@ -177,6 +177,26 @@
 0x004B74A0 PassiveInfluenceMovable    game/simulator/core2/PassiveInfluenceMovable.h
 0x004B73E0 PassiveInfluencePortal     game/simulator/core2/PassiveInfluencePortal.h
 0x004B7410 PassiveInfluenceTarget     game/simulator/core2/PassiveInfluenceTarget.h
+0x004D3560 PPCTarget                  game/ui/targets/tsc5/PPCTarget.h
+0x004D3520 KNLTarget                  game/ui/targets/tsc5/KNLTarget.h
+0x004D6340 CLPTarget                  game/ui/targets/tsc6/CLPTarget.h
+0x004D6380 PLNTarget                  game/ui/targets/tsc6/PLNTarget.h
+0x004D3388 SVQTarget                  game/ui/targets/tsc5/SVQTarget.h
+0x004D61F8 MODTarget                  game/ui/targets/tsc6/MODTarget.h
+0x004D61B8 TIRTarget                  game/ui/targets/tsc6/TIRTarget.h
+0x004D6138 CELTarget                  game/ui/targets/tsc6/CELTarget.h
+0x004CE520 BBHTarget                  game/ui/targets/s2c/BBHTarget.h
+0x004D6178 MMSTarget                  game/ui/targets/tsc6/MMSTarget.h
+0x004D62C0 GOLTarget                  game/ui/targets/tsc6/GOLTarget.h
+0x004D6238 LSMTarget                  game/ui/targets/tsc6/LSMTarget.h
+0x004D3260 KBXTarget                  game/ui/targets/tsc5/KBXTarget.h
+0x004D38A8 HelpDialogCallback         game/ui/core/HelpDialogCallback.h
+0x004D34A0 RSPTarget                  game/ui/targets/tsc5/RSPTarget.h
+0x004D3D98 UISimulatorSupport::TutorialGUIManager game/ui/targets/tsc5/TutorialGUIManager.h
+0x004D3DD8 ActionMenu                 game/ui/targets/tsc5/ActionMenu.h
+0x004D60F8 EndGameCreditsManager      game/ui/targets/tsc6/EndGameCreditsManager.h
+0x004D34E0 PAZTarget                  game/ui/targets/tsc5/PAZTarget.h
+0x004D33C8 SWSTarget                  game/ui/targets/tsc5/SWSTarget.h
 
 # Round 5, Apt: each class's destructor stores its vtable (AptValue 0x3ACCC8, AptNone 0x3AC988,
 # AptObject 0x3AE0D8, AptPrototype 0x3AE010). The slot order is the Wii's.

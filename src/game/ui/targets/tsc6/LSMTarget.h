@@ -1,21 +1,32 @@
 #ifndef GAME_UI_TARGETS_TSC6_LSMTARGET_H
 #define GAME_UI_TARGETS_TSC6_LSMTARGET_H
 
+#pragma interface
+
 #include "common/types.h"
+#include "game/statemachine/UIObjectBase.h"
+#include "game/ui/core/UIReflow.h"
+#include "game/ui/targets/tsc5/UIStringGenerator.h"
 
 class BString2;
 
-// Wii: LSMTarget, the lot selection map. Only the functions decompiled so far are declared, as
-// plain member functions; the fields are only the ones they touch.
-class LSMTarget {
+// Wii: LSMTarget, the lot selection map. PS2 vtable 0x4D6238: the destructor (0x2F39A0)
+// stores it; Draw is UIObjectBase's. The fields are Wii's less 0x1C; the destructor's string
+// still says NGHTarget. Names ours.
+class LSMTarget : public UIObjectBase {
 public:
-    u32 pad_0x0[0x20];
-    int mCursorRef; // 0x80  Wii +0xA0, the cursor's visibility reference
-    u32 pad_0x84[0x27];
+    u32 mFilter;            // 0x88  Wii 0xA4, the Apt viewer's button filter id
+    char *mLotData[27];     // 0x8c  Wii 0xA8, freed with plain deletes
+    UIReflow mReflow;       // 0xf8  Wii 0x114
+    UIStringGenerator field_0x110; // 0x110  Wii 0x12C
+    UIStringGenerator field_0x118; // 0x118  Wii 0x134
     int mLot;       // 0x120 Wii +0x13C, the lot under the cursor. Name ours.
 
-    char *GetVariable(const char *name);     // 0x2FAA18
-    int GetLocalizable(const char *name);    // 0x2F40A8
+    virtual ~LSMTarget();                                          // 0x2F39A0
+    virtual void SetVariable(const char *name, const char *value);
+    virtual int GetVariable(const char *name);     // 0x2FAA18, a char *
+    virtual int GetLocalizable(const char *name);  // 0x2F40A8, a u16 *
+    virtual void Update();
     void MakeTravelTimeMsg(BString2 &text);  // 0x2F5210
     int IsValidLot(int lot);                 // 0x2FADF0
     void ResetCursor();                  // 0x2FAAB8

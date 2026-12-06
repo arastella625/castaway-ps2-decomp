@@ -5,8 +5,20 @@
 #include "game/simulator/core/Interaction.h"
 #include "game/ui/core/UIQDTarget.h"
 #include "game/ui/core/UIReflow.h"
+#include "common/EGlobal.h"
+#include "game/ui/core/UIScreenManager.h"
 
 // Wii: ewcslen__FPCUs (base/core).
+
+ITBTarget::~ITBTarget()
+{
+    if (mText) {
+        delete mText;
+        mText = 0;
+    }
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x40);
+    UIObjectBaseClean();
+}
 
 void ITBTarget::SetVariable(const char *name, const char *value)
 {

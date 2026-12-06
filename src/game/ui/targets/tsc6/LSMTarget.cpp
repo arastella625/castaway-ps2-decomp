@@ -7,12 +7,13 @@
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIAUDIO.h"
 #include "game/ui/core/UIQDTarget.h"
+#include "game/ui/core/UIScreenManager.h"
 
 // The game's copy is CELTarget's and TIRTarget's (0x4D4990); see TIRTarget.cpp.
 static const char sLoaded[] = "loaded";
 
 // LSM_exists tells the movie the target is loaded, with a sound.
-char *LSMTarget::GetVariable(const char *name)
+int LSMTarget::GetVariable(const char *name)
 {
     char *value = (char *)SimsAptMalloc(0x20);
     value[0] = 0;
@@ -21,10 +22,22 @@ char *LSMTarget::GetVariable(const char *name)
         strcpy(value, sLoaded);
     }
     strlen(value);
-    return value;
+    return (int)value;
 }
 
 // The name of the lot under the cursor and the travel time to it.
+// Puts the cursor back in the middle of the screen and frees the lot data.
+LSMTarget::~LSMTarget()
+{
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "NGHTarget::~NGHTarget");
+    CURTarget::Instance()->SetPosition(0x140, 0xe0);
+    for (int i = 0; i < 27; i++)
+        delete mLotData[i];
+    _globals.mAptViewer->PopAptButtonFilter(mFilter);
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x4f);
+    UIObjectBaseClean();
+}
+
 int LSMTarget::GetLocalizable(const char *name)
 {
     u16 *text = (u16 *)SimsAptMalloc(0x2000);

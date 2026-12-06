@@ -14,6 +14,7 @@ public:
     // Return types from the Wii's UIObjectBase::InstallAudio, which returns their result.
     int InstallEntry(const char *name, u32 sound, const char *bank); // 0x27ADE8
     int UnInstallEntry(const char *name);                            // 0x27AF60
+    void UnInstallAllEntries(const char *bank);                      // 0x27B058
 
     static UIAUDIO *s_pInstance; // 0x49292C
 

@@ -4,7 +4,10 @@
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 #include "game/statemachine/UIObjectBase.h"
+#include "common/EGlobal.h"
+#include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIAUDIO.h"
+#include "game/ui/core/UIScreenManager.h"
 #include "game/ui/core/UIQDTarget.h"
 
 // The game's copy is TutorialGUIManager's (0x4CFCB8); see TIRTarget.cpp.
@@ -16,7 +19,7 @@ int PPCTarget::SimoleonsToConvert()
 }
 
 // The movie's layout numbers: the panel type and the box sizes.
-char *PPCTarget::GetVariable(const char *name)
+int PPCTarget::GetVariable(const char *name)
 {
     char *value = (char *)SimsAptMalloc(0x20);
     value[0] = 0;
@@ -33,7 +36,7 @@ char *PPCTarget::GetVariable(const char *name)
     else if (UIObjectBase::varcmp("PPC_swf_boxHeight3", name))
         Sprintf(value, "%i", 0x80);
     strlen(value);
-    return value;
+    return (int)value;
 }
 
 // Opens or closes the menu when the two flags disagree, then runs the spinner; with no input
@@ -117,6 +120,14 @@ void PPCTarget::UpdateSwfArrowState(PPCArrowState left, PPCArrowState right, boo
     }
     if (submit)
         mReflow.SubmitReflowBlock();
+}
+
+// Unloads the screen (0x45), lets go of the base's tables, and gives back its cursor reference.
+PPCTarget::~PPCTarget()
+{
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x45);
+    UIObjectBaseClean();
+    CURTarget::Instance()->AddVisibilityRef(mCursorRef, "ATM Exit (PPCTarget::~PPCTarget)");
 }
 
 // Both numbers as money strings.

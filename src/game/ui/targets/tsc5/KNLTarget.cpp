@@ -2,6 +2,9 @@
 #include "base/core/ewcs.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
+#include "common/EGlobal.h"
+#include "game/ui/core/CURTarget.h"
+#include "game/ui/core/UIScreenManager.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIAUDIO.h"
 #include "game/ui/core/UIQDTarget.h"
@@ -15,7 +18,7 @@ int KNLTarget::PetPointsToSpend()
 }
 
 // The movie's layout numbers, the same as PPCTarget's.
-char *KNLTarget::GetVariable(const char *name)
+int KNLTarget::GetVariable(const char *name)
 {
     char *value = (char *)SimsAptMalloc(0x20);
     value[0] = 0;
@@ -32,7 +35,7 @@ char *KNLTarget::GetVariable(const char *name)
     else if (UIObjectBase::varcmp("KNL_swf_boxHeight3", name))
         Sprintf(value, "%i", 0x80);
     strlen(value);
-    return value;
+    return (int)value;
 }
 
 // PPCTarget::Update's logic, with an else between the show and the hide.
@@ -118,6 +121,14 @@ void KNLTarget::UpdateSwfArrowState(KNLArrowState left, KNLArrowState right, boo
 }
 
 // Both numbers as money strings.
+// Unloads the screen (0x46), lets go of the base's tables, and gives back its cursor reference.
+KNLTarget::~KNLTarget()
+{
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x46);
+    UIObjectBaseClean();
+    CURTarget::Instance()->AddVisibilityRef(mCursorRef, "Pet Kennel Exit (KNLTarget::~KNLTarget)");
+}
+
 int KNLTarget::GetLocalizable(const char *name)
 {
     u16 *text = (u16 *)SimsAptMalloc(0x2000);

@@ -1,17 +1,19 @@
 #ifndef GAME_UI_TARGETS_TSC5_PPCTARGET_H
 #define GAME_UI_TARGETS_TSC5_PPCTARGET_H
 
+#pragma interface
+
 #include "common/types.h"
+#include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIReflow.h"
 #include "game/ui/targets/tsc5/NumericalInputSpinner.h"
 
-// Wii: PPCTarget, the pet point converter. Only the functions decompiled so far are declared,
-// as plain member functions; the fields are only the ones they touch.
-class PPCTarget {
+// Wii: PPCTarget, the pet point converter. PS2 vtable 0x4D3560: the destructor (0x2D1970)
+// stores it; Draw is UIObjectBase's. Only the fields the functions decompiled so far touch.
+class PPCTarget : public UIObjectBase {
 public:
     enum PPCArrowState { };
 
-    u8 pad_0x0[0x88];
     UIReflow mReflow; // 0x88  Wii +0xA4
     // Wii bytes at +0xBC to +0xBF. Update shows the menu when field_0xa8 is set and
     // field_0xa4 is not, and hides it the other way round. Names ours.
@@ -26,9 +28,11 @@ public:
     UISimulatorSupport::NumericalInputSpinner mSpinner; // 0xc0  Wii +0xD0
 
     int SimoleonsToConvert();
-    char *GetVariable(const char *name);
-    int GetLocalizable(const char *name); // 0x2E5A68
-    void Update();
+    virtual ~PPCTarget();                                          // 0x2D1970
+    virtual void SetVariable(const char *name, const char *value);
+    virtual int GetVariable(const char *name);    // a char *
+    virtual int GetLocalizable(const char *name); // 0x2E5A68, a u16 *
+    virtual void Update();
     void ShowPPCMenu_Begin();
     void HidePPCMenu_Begin();
     void UpdateSwfArrowState(PPCArrowState left, PPCArrowState right, bool submit); // 0x2D1CA8

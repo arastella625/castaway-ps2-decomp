@@ -1,15 +1,16 @@
 #ifndef GAME_UI_TARGETS_TSC6_MODTARGET_H
 #define GAME_UI_TARGETS_TSC6_MODTARGET_H
 
+#pragma interface
+
 #include "common/types.h"
-#include "game/ui/targets/tsc5/UIObjectBaseData.h"
+#include "game/statemachine/UIObjectBase.h"
 #include "weather/WeatherManager.h"
 
-// Wii: MODTarget, the HUD's mood panel. Only the functions decompiled so far are declared, as
-// plain member functions; the fields are only the ones they touch.
-class MODTarget : public UIObjectBaseData {
+// Wii: MODTarget, the HUD's mood panel. PS2 vtable 0x4D61F8: the destructor stores it; Draw is
+// UIObjectBase's. The fields are only the ones the functions decompiled so far touch.
+class MODTarget : public UIObjectBase {
 public:
-    u32 pad_0x80[2];  // 0x84 is UIObjectBase's vptr
     int mExists;      // 0x88  Wii +0xA4; set when the movie asks HUD_exists. Name ours.
     int mMoodShown;   // 0x8c  Wii +0xA5, a byte; the name is ours
     u32 pad_0x90[3];
@@ -21,9 +22,10 @@ public:
 
     enum eSidePanelIcon { };
 
-    void SetVariable(const char *a, const char *b);
-    char *GetVariable(const char *name);   // 0x2F5B68
-    void Update();
+    virtual ~MODTarget();                  // 0x2F5A18
+    virtual void SetVariable(const char *a, const char *b);
+    virtual int GetVariable(const char *name); // 0x2F5B68, a char *
+    virtual void Update();
     void ShowMood();
     void HideMood();
     int MapBarToCatalogRating(int bar);
@@ -40,7 +42,7 @@ public:
     void SetDpadIcons(eSidePanelIcon icon); // 0x2FB5C8, empty
     void SetMeterValue(f32 value, bool a); // 0x2FB390
     void SetWarning(int bar);              // 0x2F61F8
-    int GetLocalizable(const char *name);  // 0x2FB238
+    virtual int GetLocalizable(const char *name); // 0x2FB238, a u16 *
 };
 
 #endif

@@ -1,9 +1,19 @@
 #include "game/ui/targets/s2c/BBHTarget.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
+#include "common/EGlobal.h"
+#include "game/ui/core/UIScreenManager.h"
 
 // Wii also reflows its widescreen widgets on "BBH_loaded" and "BBH_show_callback" and rumbles
 // on one more name; PS2 keeps only the flags, the hide and the icon animation.
+BBHTarget::~BBHTarget()
+{
+    delete mChild;
+    mChild = 0;
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x2e);
+    UIObjectBaseClean();
+}
+
 void BBHTarget::SetVariable(const char *name, const char *value)
 {
     if (strcmp(name, "BBH_loaded") == 0) {

@@ -7,13 +7,18 @@
 // own (0x4CFCB8): a static of each unity file in the original.
 static const char sLoaded[] = "loaded";
 
+UISimulatorSupport::TutorialGUIManager::~TutorialGUIManager()
+{
+    UIObjectBaseClean();
+}
+
 // TUH_exists tells the movie the target is loaded.
-char *UISimulatorSupport::TutorialGUIManager::GetVariable(const char *name)
+int UISimulatorSupport::TutorialGUIManager::GetVariable(const char *name)
 {
     char *value = (char *)SimsAptMalloc(0x20);
     value[0] = 0;
     if (UIObjectBase::varcmp("TUH_exists", name))
         strcpy(value, sLoaded);
     strlen(value);
-    return value;
+    return (int)value;
 }

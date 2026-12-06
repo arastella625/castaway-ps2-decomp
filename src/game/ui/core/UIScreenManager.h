@@ -86,6 +86,8 @@ public:
     bool IsUIScreenMarkedForUnloading(UIScreenID id);      // 0x27F110
     void PopQueue(int index);                              // 0x27F238
     bool LoadUIScreen(UIScreenID id);                      // 0x277070, the return type is a guess
+    // The targets' destructors call it first. Wii returns a flag (1 unless it unloaded).
+    bool UnloadUIScreen(UIScreenID id);                    // 0x277398
 
     virtual ~UIScreenManager();                                    // 0x27EC80
     virtual void SetVariable(const char *name, const char *value); // 0x2778A0

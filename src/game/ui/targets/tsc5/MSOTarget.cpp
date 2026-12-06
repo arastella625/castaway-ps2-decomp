@@ -4,6 +4,11 @@ void MSOTarget::onHelpDialogSelection(int selection)
 {
 }
 
+// The base class's own slot, emitted among the tsc5 targets. Empty on Wii too.
+void HelpDialogCallback::onHelpDialogSelection(int selection)
+{
+}
+
 void MSOTarget::Update()
 {
 }

@@ -1,7 +1,10 @@
 #ifndef GAME_UI_TARGETS_TSC6_PLNTARGET_H
 #define GAME_UI_TARGETS_TSC6_PLNTARGET_H
 
+#pragma interface
+
 #include "common/types.h"
+#include "game/statemachine/UIObjectBase.h"
 
 // One entry of PLNTarget::PLNIconDataTable, 0x18 bytes. As in CLPTarget's table, the first
 // word looks like a shader hash and the second is a PDA string name. Names ours.
@@ -11,17 +14,23 @@ struct PLNIconData {
     u32 field_0x8[4];    // 0x08
 };
 
-// Wii: PLNTarget, the plans picker (its movie's variables are BBS_, as in CLPTarget). Only the
-// functions decompiled so far are declared, as plain member functions; the fields are only the
-// ones they touch.
-class PLNTarget {
+// Wii: PLNTarget, the plans picker (its movie's variables are BBS_, as in CLPTarget). PS2
+// vtable 0x4D6380: the destructor stores it; Draw is UIObjectBase's. The fields are only the
+// ones the functions decompiled so far touch.
+class PLNTarget : public UIObjectBase {
 public:
-    u32 pad_0x0[0x23];
+    u32 mFilter;    // 0x88  a button filter id; the destructor pops it. Name ours.
     int mSelection; // 0x8c  Wii +0xA8. Name ours.
+    UIObjectBase *mChild; // 0x90  deleted when the picker closes, as in CLPTarget. Name ours.
+    int mClosing;   // 0x94  how the picker closed; 1 accepts. Name ours.
 
     static PLNIconData PLNIconDataTable[]; // 0x4D5CC8
 
-    int GetLocalizable(const char *name); // 0x2F7238
+    virtual ~PLNTarget(); // 0x2F6B08
+    virtual void SetVariable(const char *name, const char *value); // 0x2F6C78
+    virtual int GetVariable(const char *name);    // 0x2F6FA8, a char *
+    virtual int GetLocalizable(const char *name); // 0x2F7238
+    virtual void Update();                        // 0x2FB838
 };
 
 #endif
