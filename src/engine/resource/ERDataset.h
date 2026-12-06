@@ -37,7 +37,11 @@ public:
     virtual void AddRefSubResources();       // 0x43DDA8
     virtual int TryIncrementSubResources();  // 0x43DFC0
 
+    // Wii: the progress callback the dataset manager hands to Load.
+    typedef bool (*LoadCallback)(u32, u32, void *, int);
+
     void Deallocate();
+    bool Load(EFile *file, u32 id, LoadCallback callback, void *context, int arg); // 0x43E0B8
 };
 
 #endif

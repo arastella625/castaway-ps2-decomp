@@ -7,6 +7,7 @@
 #include "game/level/EResource.h"
 
 class EFile;
+class ETexture;
 
 // Wii: the renderer; ERTexture::IsSafeToDelete only tests it for null on PS2.
 extern void *_pRend; // 0x4A3F3C
@@ -16,7 +17,7 @@ extern void *_pRend; // 0x4A3F3C
 // store it.
 class ERTexture : public EResource {
 public:
-    int mTexture; // 0x14  the renderer's handle; 0 when not uploaded
+    ETexture *mTexture; // 0x14  the graphics device's texture; 0 when not uploaded
 
     static ETypeInfo m_typeInfo; // 0x5B9610
 
@@ -29,6 +30,10 @@ public:
     virtual void Load(EFile &file);       // 0x456228
     virtual bool IsSafeToDelete();
     virtual void Refresh(EFile *file);    // 0x456180
+
+    void Attach(ETexture *texture);       // 0x456100
+    void Deallocate();                    // 0x456138
+    void LoadFromFile(EFile *file);       // 0x449B80
 };
 
 #endif

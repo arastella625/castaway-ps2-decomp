@@ -5,6 +5,7 @@
 
 #include "common/types.h"
 #include "game/level/EResourceManager.h"
+#include "engine/resource/ERDataset.h"
 
 class EFile;
 class EResource;
@@ -14,9 +15,10 @@ class EResource;
 // value. PS2 vtable 0x501AB8 (AddRefAsync(u32) in slot 4, AllocateAndLoadResource in 11).
 class EDatasetManager : public EResourceManager {
 public:
-    int field_0xd38;      // 0xD38  AllocateAndLoadResource passes these three to ERDataset::Load
-    int field_0xd3c;      // 0xD3C
-    int field_0xd40;      // 0xD40
+    // AllocateAndLoadResource passes these three to ERDataset::Load (Wii 0xD44-0xD4C).
+    ERDataset::LoadCallback mLoadCallback; // 0xD38
+    void *mLoadContext;   // 0xD3C
+    int mLoadArg;         // 0xD40
     f32 mLoadProgress;    // 0xD44  SetLoadProgress
 
     static int m_loadEnabled; // 0x49FE5C

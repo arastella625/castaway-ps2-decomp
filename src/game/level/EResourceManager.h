@@ -74,6 +74,7 @@ public:
     // Wii: addRef(id, file, size, sync), what the AddRef and AddRefAsync forms call.
     EResource *addRef(u32 id, EFile *file, u32 size, bool sync); // 0x40DA70
     EResource *GetRef(u32 id);                    // 0x40D9C0
+    void AddRef(EResource *resource);             // 0x4128D0
     EResource *PreloadResource(const char *name); // 0x4125D8
     // Wii: the id of a resource name (a checksum; 0 for none).
     static u32 CalcId(const char *name, bool a);  // 0x412B08

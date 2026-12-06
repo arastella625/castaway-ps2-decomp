@@ -58,6 +58,15 @@ EResource *EDatasetManager::GetRef(u32 id)
     return EResourceManager::GetRef(id);
 }
 
+// Wii tests the new block for null before constructing; PS2's operator new is not checked.
+EResource *EDatasetManager::AllocateAndLoadResource(EFile *file, u32 id, u32 flags)
+{
+    ERDataset *dataset = new ERDataset;
+    dataset->field_0x8 = flags;
+    dataset->Load(file, id, mLoadCallback, mLoadContext, mLoadArg);
+    return dataset;
+}
+
 // Wii: before an asynchronous load, the loader frees what nothing references.
 void EDatasetManager::AddRefAsyncIfNotLoaded(const char *name)
 {

@@ -19,6 +19,7 @@ public:
     ~EDataHeader();
     void Clear();
     char *GetName();
+    bool Read(EFile &file, u32 key, u32 minVersion, u32 maxVersion); // 0x3C5DA8
 };
 
 #endif

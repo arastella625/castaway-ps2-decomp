@@ -75,6 +75,13 @@ EResource *EResourceManager::AddRefAsync(u32 id)
 {
     return addRef(id, 0, 0, false);
 }
+// Wii: counts one more reference under the manager's lock.
+void EResourceManager::AddRef(EResource *resource)
+{
+    EMutexLock lock(&mMutex);
+    resource->mRefCount++;
+}
+
 // Wii: the file is taken under the lock and destroyed outside it.
 void EResourceManager::CloseArchiveFile()
 {
