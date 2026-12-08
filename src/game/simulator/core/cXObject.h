@@ -37,6 +37,8 @@ enum ObjEntryPoint {
     kObjEntryCleanup = 3,        // Cleanup: having it replaces the pickup-and-reset
     kObjEntryPickup = 0xa,       // Pickup
     kObjEntryLoad = 2,           // PostLoad, with the transition type as the parameter
+    kObjEntryQueueSkipped = 4,   // TS2's queue-skipped entry: cXPerson::ActionSkipped runs it
+                                 // on the skipped action's stack object
     kObjEntryUserPlacement = 0xb, // UserPlace
     kObjEntryUserPickup = 0xc,   // UserPickup
     kObjEntryAllowIntersection = 5, // TestIntersection runs it both ways; either may allow it

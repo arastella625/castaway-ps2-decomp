@@ -1439,3 +1439,88 @@ long cXPerson::TryElement(StackElem *elem, s16 opcode, XPrimParam *param)
     }
     return result;
 }
+
+// The Sim's out-of-line inlines, in the game's order (0x1DCA20 to 0x1DD5E0).
+
+// What GetCurrentAction returns with nothing queued; Wii's name. Built elsewhere.
+extern Interaction s_emptyCurrentInteraction;
+
+XRoute *cXPerson::GetCurrentRoute()
+{
+    eastl::vector<XRoute, eastl::allocator> &routes = mRoutes;
+    if (routes.empty())
+        return 0;
+    return routes.mpEnd - 1;
+}
+
+f32 cXPerson::GetMotive(int index)
+{
+    return mMotives[index];
+}
+
+f32 *cXPerson::GetMotiveRef(int index)
+{
+    return &mMotives[index];
+}
+
+// A pending action is left out unless all is set.
+Interaction *cXPerson::GetIndAction(int index, bool all)
+{
+    if (!all && field_0x538)
+        index++;
+    if (index < 0 || (u32)index >= mActionQueue.Count())
+        return 0;
+    return mActionQueue.At(index);
+}
+
+Interaction *cXPerson::GetCurrentAction()
+{
+    if (!field_0x538)
+        return &s_emptyCurrentInteraction;
+    return mActionQueue.At(0);
+}
+
+// Primitive 0x25: whether the object in the frame is one whose tree the Sim is running.
+long cXPerson::TryTestInteractingWith(StackElem *elem, XPrimParam *param)
+{
+    s16 id = elem->mStackObject;
+    for (ObjectRecord *record = mObjectRecords.begin(); record != mObjectRecords.end(); record++) {
+        if (record->mObject->GetID() == id)
+            return 1;
+    }
+    return 0;
+}
+
+// The action leaves the queue, and its object runs its queue-skipped tree.
+//
+// NON_MATCHING: 31 of 42 words, the same length. The game reads the queue's tail inside the
+// search loop and keeps tail - head for the bottom test, with the queue's address copied to a2;
+// here the tail is read at the bottom. Tried: the loop as written, a reference or pointer to the
+// queue, the compare either way round, an if around a do-while (48 words), and a Peek with its
+// own bounds check (48 and 55 words).
+#ifdef NON_MATCHING
+void cXPerson::ActionSkipped(const Interaction &action)
+{
+    cXObject *object = action.GetStackObjectOutOfLine();
+    for (u32 i = 0; i < mActionQueue.Count(); i++) {
+        if (&action == mActionQueue.At(i)) {
+            mActionQueue.Remove(i);
+            break;
+        }
+    }
+    if (object)
+        object->RunTree(kObjEntryQueueSkipped, GetID(), 0);
+}
+#endif
+
+void cXPerson::SetNeighbor(Neighbor *neighbor)
+{
+    mNeighbor = neighbor;
+    GetMotives()->InitDecayRates();
+}
+
+// Motive 11 below -30.
+bool cXPerson::IsSleeping()
+{
+    return mMotives[11] < -30.0f;
+}

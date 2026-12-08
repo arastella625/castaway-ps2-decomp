@@ -88,6 +88,7 @@ public:
     Interaction *At(u32 index) { return &mActions[(mHead + index) % 12]; }
     bool IsVisibleAction(const Interaction &action) const;
     void SetIconObject(cXObject *object, u32 index); // 0x1A6238
+    bool Remove(u32 index);                          // 0x1A69B0, Wii: Queue::Remove
     int CountVisible()
     {
         s16 lastGroup = 0;
@@ -224,6 +225,12 @@ struct ObjectRecord {
     cXObject *mObject; // 0x0
     int mStackSize;    // 0x4
     int mSetIcon;      // 0x8  a bool stored as a word on PS2 (a byte on Wii)
+};
+
+// Wii: Motives, the object at +0x13C (Wii +0x138) that holds the motive values at its +0x44.
+class Motives {
+public:
+    void InitDecayRates(); // 0x1FEF80
 };
 
 // A Sim. The fields are the ones InterpValue reads.
@@ -432,6 +439,17 @@ public:
     static int TranslasteToNewPersonDataIndex(int index, bool toNew);
     // Wii: InvalidateRoutes, called for each Sim by ObjectModule::InvalidateAllRoutes.
     void InvalidateRoutes(); // 0x1DD5E0
+    Motives *GetMotives() { return (Motives *)pad_0x13c; }
+    void SetNeighbor(Neighbor *neighbor); // 0x1DD3D8
+    bool IsSleeping();                    // 0x1DD3F8
+    bool IsDog();                         // 0x1DD4D0
+    bool IsCat();                         // 0x1DD4F8
+    bool IsMale();                        // 0x1DD550
+    bool IsFemale();                      // 0x1DD590
+    bool IsAdult();                       // 0x1DD5D8
+    ServiceNPCData *GetServiceNPC() { return mSelector->mServiceNPC; }
+    // IsMale's body, defined in cXPerson.cpp: IsFemale inlines it.
+    inline bool IsMaleInline();
 };
 
 #endif

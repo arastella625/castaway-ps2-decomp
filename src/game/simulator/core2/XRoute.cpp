@@ -161,3 +161,9 @@ void eastl::vector<XRoute, eastl::allocator>::DoInsertValue(XRoute *position, co
         mpCapacity = newData + newSize;
     }
 }
+
+// Out of line in the game, where the other vectors' empty is inlined.
+bool eastl::vector<XRoute, eastl::allocator>::empty() const
+{
+    return mpBegin == mpEnd;
+}

@@ -180,6 +180,8 @@ public:
     Interaction &operator=(const Interaction &other);
     u32 GetPerson() const;
     cXObject *GetStackObject() const { return mStackObject; }
+    // The out-of-line copy (0x24D720) by a second name: cXPerson::ActionSkipped calls it.
+    cXObject *GetStackObjectOutOfLine() const;
     s32 GetTreeTabEntryIndex() const { return mTreeTabIndex; }
 };
 
