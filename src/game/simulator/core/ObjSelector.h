@@ -102,6 +102,8 @@ public:
     // Wii keeps this as a function; cXObject::PostLoad inlines it.
     int GetNeedsReset() const { return (mFlags >> 1) & 1; }
     ObjSelector *GetMasterSelector();
+    inline ObjSelector *GetMasterSelectorInline(); // ObjSelector.cpp; most callers inline it
+    class CatalogResource *GetSelectorCatalogResource(); // 0x19EDB0
     class TreeTab *GetTreeTab();
     int CountTypeAttributes();
     s16 *GetTypeAttributes();
