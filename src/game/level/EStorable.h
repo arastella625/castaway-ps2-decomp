@@ -20,6 +20,8 @@ struct ETypeInfo {
 // at 0 on PS2 too. PS2 vtable 0x4B36E0: EResource's destructor stores it at its end.
 class EStorable {
 public:
+    static ETypeInfo m_typeInfo; // 0x5B80F8
+
     virtual void SafeDelete();                           // 0x191330
     virtual const ETypeInfo *GetTypeInfo() const;        // 0x191368
     virtual const char *GetTypeName() const;             // 0x191378

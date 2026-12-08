@@ -11,6 +11,9 @@ class ObjectDefinition;
 // keeps the small ones as functions; PS2 inlines them, so their bodies are here.
 namespace UISimulatorSupport {
 
+// Plays a UI sound through UIAUDIO's instance, made on first use; 1 when it had one.
+int play_sound(u32 sound); // 0x2E90C0
+
 // Wii: FireMarshall, the fire warnings of a crafting screen (KFTTarget +0x2EC). Only what
 // callers use is declared.
 class FireMarshall {

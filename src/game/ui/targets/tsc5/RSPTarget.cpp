@@ -2,6 +2,7 @@
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 #include "common/EGlobal.h"
+#include "game/ui/core/UIQDTarget.h"
 #include "game/ui/core/UIScreenManager.h"
 
 // The game's copy is TutorialGUIManager's (0x4CFCB8); see TIRTarget.cpp.
@@ -30,4 +31,45 @@ RSPTarget::~RSPTarget()
     }
     _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x3e);
     UIObjectBaseClean();
+}
+
+static const u16 sSpace[] = { ' ', 0 };
+static const u16 sUnderscore[] = { '_', 0 };
+
+// RSP_rel<n> is entry n's number; RSP_pu<n> its two strings joined by '_'. Past the list, a
+// space.
+int RSPTarget::GetLocalizable(const char *name)
+{
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    text[0] = 0;
+    if (strncmp("RSP_rel", name, 7) == 0) {
+        int index = 0;
+        Sscanf(name, "RSP_rel%d", &index);
+        if (mEntries != 0 && index < mNumEntries) {
+            char number[16];
+            RSPEntry *entry = &mEntries[index];
+            Sprintf(number, "%d", entry->field_0xc);
+            UTF8ToUCS2(number, strlen(number) + 1, text);
+        } else {
+            ewcscpy(text, sSpace);
+        }
+    } else if (strncmp("RSP_pu", name, 6) == 0) {
+        int index = 0;
+        Sscanf(name, "RSP_pu%d", &index);
+        if (mEntries != 0 && index < mNumEntries) {
+            RSPEntry *entry = &mEntries[index];
+            ewcscpy(text, entry->field_0x18.c_str());
+            ewcscat(text, sUnderscore);
+            ewcscat(text, entry->field_0x1c.c_str());
+        } else {
+            ewcscpy(text, sSpace);
+        }
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    SimsAptFreeFunc(text);
+    return (int)result;
 }

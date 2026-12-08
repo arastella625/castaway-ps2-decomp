@@ -11,8 +11,12 @@ class ERShader;
 class Interaction;
 class Neighbor;
 
+// Wii: Player, at GameData +0x98 there (GetPlayer) and +0xC8 here. Its size is not known; the
+// copyright flags follow it 0xC bytes later on both builds.
 class Player {
 public:
+    u32 pad_0x0[3];
+
     Neighbor *GetPrimaryNeighbor();
 };
 
@@ -50,16 +54,25 @@ public:
     int IsDone(); // 0x2EAC78
 };
 
+// Probably the Wii's ELiveMode (GameData +0x70 there): ChangeHouseDemolishHouse::Update calls
+// SetDontDraw(true) on it where the Wii does.
 struct LoadInfo {
     u32 pad_0x0[4];
     int field_0x10; // 0x10  GenericSimCall 9 clears it
+    u32 pad_0x14[5];
+    int mDontDraw;  // 0x28  Wii +0x19, a byte
+
+    void SetDontDraw(bool dontDraw) { mDontDraw = dontDraw; }
 };
 
 // Wii: GameData and its instance _gd. Only what the decompiled code uses is declared.
 // game/cas/CasUtils.h has its own view of the same object.
 class GameData {
 public:
-    u32 pad_0x0[0x14];
+    // Wii: SetGameState(GameData::GameState), inlined on PS2 as a store to _gd + 0;
+    // PreGameState::Reset sets 3.
+    int mGameState;           // 0x00
+    u32 pad_0x4[0x13];
     HUDTarget *mHudTarget;    // 0x50  Wii +0x44
     H2DTarget *mHud;          // 0x54
     UIObjectBase *field_0x58; // 0x58  Wii +0x4C
@@ -67,7 +80,12 @@ public:
     EALTarget *mEALTarget;    // 0x60  Wii +0x54; the EA logo movie
     u32 pad_0x64[5];
     int mDrawTopmost;        // 0x78  Wii +0x66 (a byte); StateMachine::DrawTopmost tests it
-    u32 pad_0x7c[7];
+    // Wii: SetInLevel(bool), inlined on PS2: InLevelBaseState::Reset sets it, Shutdown clears it.
+    int mInLevel;             // 0x7c  Wii +0x67, a byte
+    // Wii +0x68, a byte: InLevelBaseState::Draw draws the game states while it is set, and
+    // LiveModeChangeHouseStateMachine::Reset clears it. Name ours.
+    int mDrawGameStates;      // 0x80
+    u32 pad_0x84[5];
     int mChangeHouseFlag;     // 0x98  Wii +0x6e (a byte); ChangeHouseDemolishHouse::Reset clears it
     LoadInfo *mLoadInfo;      // 0x9c
     u32 pad_0xa0[2];
@@ -78,12 +96,18 @@ public:
     int field_0xbc;           // 0xbc  Wii +0x90; CLPTarget::Update acts only when it is 1 or 2
     int mAuthorMode;          // 0xc0  Wii: IsAuthorMode
     int mBuildBuyMode;        // 0xc4  Wii: IsBuildBuyMode
-    Player mPlayer;           // 0xc8
+    Player mPlayer;           // 0xc8  Wii +0x98
+    // Wii +0xA4: CopyrightFadeIn, inlined on PS2 (StartScreenStartState::Startup), clears
+    // bits 1 to 3 and sets bit 0. Name ours.
+    u32 mCopyrightFlags;      // 0xd4
 
     Player *GetPlayer() { return &mPlayer; }
     int GetSelectedFamily() const { return mSelectedFamily; }
     int IsAuthorMode() const { return mAuthorMode; }
     void SetInitialSimSelection(int id) { mInitialSimSelection = id; }
+    void CopyrightFadeIn() { mCopyrightFlags = (mCopyrightFlags & ~0xE) | 1; }
+    // Wii's name: the shader id of the Sims 2 logo for the current language.
+    u32 GetLocalizedSims2Logo() const; // 0x349CB8
     void SetBlackGraphicsBackgroundColor() const; // 0x349E38
     void SetUglyGraphicsBackgroundColor() const;  // 0x349E80
     // Wii's name; CreateASimBaseState::Reset calls it at the same place, with (0, 8).

@@ -1,5 +1,6 @@
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core2/RelMatrix.h"
+#include "game/simulator/core2/FamilyImpl.h"
 
 int Neighborhood::GetNumFamilies()
 {
@@ -63,4 +64,54 @@ void Neighborhood::RemoveNeighborRelationships(Neighbor *neighbor)
             (*it)->mRelations->RemoveArray(id);
     }
     neighbor->mRelations->Clear();
+}
+int Neighbor::GetGUID() const
+{
+    return field_0x8;
+}
+
+void Neighbor::SetNeighborPersonData(int index, s16 value)
+{
+    mPersonData[index] = value;
+}
+
+int Neighbor::GetSimType() const
+{
+    return GetSimTypeInline();
+}
+
+bool Neighbor::IsPet() const
+{
+    int type = GetSimTypeInline();
+    return type >= 2 && type <= 4;
+}
+
+bool Neighbor::IsDog() const
+{
+    int type = GetSimTypeInline();
+    return type == 3 || type == 4;
+}
+
+bool Neighbor::IsCat() const
+{
+    return GetSimTypeInline() == 2;
+}
+
+bool Neighbor::IsChimp() const
+{
+    return GetSimTypeInline() == 1;
+}
+
+bool Neighbor::IsBoar() const
+{
+    return GetSimTypeInline() == 5;
+}
+
+// Wii: GetFamilyFriendsCount, the family's friend count, recounted first when it is stale.
+int Neighborhood::GetFamilyFriendsCount(Family *family)
+{
+    FamilyImpl *impl = (FamilyImpl *)family;
+    if (impl->mFriendCountDirty)
+        UpdateFamilyFriendsCount(family);
+    return impl->mFriendCount;
 }

@@ -11,6 +11,7 @@
 class MUStatesLoadHouse : public StateMachineState {
 public:
     int mStage2;                 // 0x1c  Reset clears it
+    f32 mTimer;                  // 0x20  Wii +0x20: counts down 0.01 s before the load
 
     virtual ~MUStatesLoadHouse();
     virtual void Reset();

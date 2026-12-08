@@ -31,6 +31,23 @@ public:
         return false;
     }
     cXPerson *&Peek(u32 index) { return mItems[(mHead + index) % 24]; }
+    bool Dequeue(cXPerson *&person)
+    {
+        if (mHead < mTail) {
+            person = mItems[mHead % 24];
+            mHead++;
+            return true;
+        }
+        return false;
+    }
+    bool Contains(cXPerson *const &person) const
+    {
+        for (u32 i = mHead; i < mTail; i++) {
+            if (mItems[i % 24] == person)
+                return true;
+        }
+        return false;
+    }
 };
 
 // Wii: RouteGoal, one place a route may end, 16 bytes. Its fields aren't named yet.
@@ -88,6 +105,7 @@ public:
     Interaction *At(u32 index) { return &mActions[(mHead + index) % 12]; }
     bool IsVisibleAction(const Interaction &action) const;
     void SetIconObject(cXObject *object, u32 index); // 0x1A6238
+    bool Remove(u32 index);                          // 0x1A69B0, Wii: Queue::Remove
     int CountVisible()
     {
         s16 lastGroup = 0;
@@ -226,6 +244,12 @@ struct ObjectRecord {
     int mSetIcon;      // 0x8  a bool stored as a word on PS2 (a byte on Wii)
 };
 
+// Wii: Motives, the object at +0x13C (Wii +0x138) that holds the motive values at its +0x44.
+class Motives {
+public:
+    void InitDecayRates(); // 0x1FEF80
+};
+
 // A Sim. The fields are the ones InterpValue reads.
 class cXPerson : public cXObject {
 public:
@@ -316,7 +340,7 @@ public:
     int AskOthersToMove(XRoute *route);
     RoutingState Routing_WaitingForPersonToMove(bool &done, TreeReturnCode &code);
     TreeReturnCode InitRoute(XRoute *route);
-    static void PopFromRoutingQueue(cXPerson *person);
+    static bool PopFromRoutingQueue(cXPerson *person); // 0x1A9F08
     static RoutingQueue s_RoutingQueue;
     static int s_nNumRoutedThisFrame;
     static bool IsRoutingQueueEmpty() { return s_RoutingQueue.mTail == s_RoutingQueue.mHead; }
@@ -352,6 +376,7 @@ public:
     class CasSimDescription *GetNonCostumedSimDescription(); // 0x1DD8C0
     Interaction *GetCurrentAction();
     void ActionSkipped(const Interaction &action);
+    void SetCurrentAction(const Interaction &action); // 0x1DD1D0, Wii's name
     u32 GetPendingAction() const { return field_0x538 ? 1 : 0; }
 
 
@@ -384,6 +409,7 @@ public:
     }
     Interaction *GetIndAction(int index, bool all); // 0x1DCB40
     int RemoveAction(int id);                       // 0x1AE7C8
+    bool CancelAllButLastActions();                 // 0x1DCAB8, Wii's name
     int CancelLastAction();
     void LoadMotiveEffects();                       // 0x1A7238
     void Reset(bool a);
@@ -427,11 +453,23 @@ public:
     s16 GetNeighborID() const { return mPersonData[12]; }
     void *GetSimDescription() { return mSelector->mSimDescription; }
     f32 GetMotive(int index);
+    void SetMotive(int index, f32 value); // 0x1DCA88, Wii's name
     f32 *GetMotiveRef(int index);
     static bool isValidPersonDataField(s16 index);
     static int TranslasteToNewPersonDataIndex(int index, bool toNew);
     // Wii: InvalidateRoutes, called for each Sim by ObjectModule::InvalidateAllRoutes.
     void InvalidateRoutes(); // 0x1DD5E0
+    Motives *GetMotives() { return (Motives *)pad_0x13c; }
+    void SetNeighbor(Neighbor *neighbor); // 0x1DD3D8
+    bool IsSleeping();                    // 0x1DD3F8
+    bool IsDog();                         // 0x1DD4D0
+    bool IsCat();                         // 0x1DD4F8
+    bool IsMale();                        // 0x1DD550
+    bool IsFemale();                      // 0x1DD590
+    bool IsAdult();                       // 0x1DD5D8
+    ServiceNPCData *GetServiceNPC() { return mSelector->mServiceNPC; }
+    // IsMale's body, defined in cXPerson.cpp: IsFemale inlines it.
+    inline bool IsMaleInline();
 };
 
 #endif

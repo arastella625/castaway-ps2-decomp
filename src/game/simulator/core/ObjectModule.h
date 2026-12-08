@@ -123,6 +123,8 @@ public:
     }
     // The same as a function, which Cleanup calls. Defined in cXObject.cpp.
     bool SetTutorialObjectOutOfLine(cXObject *object); // 0x255478
+    // Wii: KillAllObjects; ChangeHouseDemolishHouse::Update calls it where the Wii does.
+    void KillAllObjects(); // 0x2224E0
 };
 
 extern ObjectModule *gObjectModule;

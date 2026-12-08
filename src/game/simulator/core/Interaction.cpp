@@ -3,6 +3,11 @@
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/cXObject.h"
 
+cXObject *Interaction::GetStackObjectOutOfLine() const
+{
+    return mStackObject;
+}
+
 u32 Interaction::GetPerson() const
 {
     return field_0x8;

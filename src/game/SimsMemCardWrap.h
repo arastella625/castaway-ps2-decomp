@@ -1,0 +1,35 @@
+#ifndef GAME_SIMSMEMCARDWRAP_H
+#define GAME_SIMSMEMCARDWRAP_H
+
+#include "common/types.h"
+
+// Wii: MemoryDevice_t and MemorySaveNum_t, the two halves of a save location.
+// MUStatesTransitionSaveExistingGame passes 0x1BC and 0x14D; SaveGame treats device 0x1BC
+// as the memory card cache.
+enum MemoryDevice_t { MEMORY_DEVICE_0 };
+enum MemorySaveNum_t { MEMORY_SAVE_NUM_0 };
+
+// Wii: MemoryDevicePort_t. The constructor is a function on Wii and two stores on PS2.
+struct MemoryDevicePort_t {
+    MemoryDevice_t mDevice;   // 0x00
+    MemorySaveNum_t mSaveNum; // 0x04
+
+    MemoryDevicePort_t(MemoryDevice_t device, MemorySaveNum_t saveNum)
+    {
+        mDevice = device;
+        mSaveNum = saveNum;
+    }
+};
+
+// Wii: SimsMemCardWrap, the game's save and load calls (game/unity).
+class SimsMemCardWrap {
+public:
+    // 0x33C7A8: no name in the list, but the body is the Wii's: it tests the port's device
+    // against 0x1BC, checks author mode (the word at _gd+0xC0) and the flag before
+    // HoodManager::ResetToPristine, then saves to the memory card cache.
+    static int SaveGame(const MemoryDevicePort_t &port, bool a);
+    // Wii: LoadHouse(int), called with the current lot (MUStatesLoadHouse::Update).
+    static int LoadHouse(int lot); // 0x34F598
+};
+
+#endif

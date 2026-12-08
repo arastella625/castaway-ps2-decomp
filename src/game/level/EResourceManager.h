@@ -41,8 +41,16 @@ public:
     // Wii: DelRef's mode argument; EResource::DelRef passes 1.
     typedef int DelRefMode;
 
-    EThreadMutex mMutex;       // 0x00  Wii 4 (after Wii's vptr)
-    EString mName;             // 0x40  Wii 0x4C; Shutdown empties it
+    EThreadMutex mMutex;       // 0x00  Wii 4 (after Wii's vptr); 0x38 bytes here, 0x40 on Wii
+    // Init stores its argument here first, on both builds (PS2 0x40CDE0, Wii +0x44), and
+    // CalcPath builds the path from it.
+    const char *mName;         // 0x38  Wii 0x44
+    // Init sets it from the name: 1 "shaders", 2 "textures", and on through its strcmp
+    // chain, along with the map's capacity for that kind (Wii +0x48, the same chain).
+    int mKind;                 // 0x3C  Wii 0x48
+    // CalcPath: "DATA/" + the name cut to 8 characters + ".arc", in upper case (the Wii
+    // body is the same). Shutdown empties it.
+    EString mPath;             // 0x40  Wii 0x4C
     int field_0x44;            // 0x44  Wii 0x50 (a byte there); Shutdown clears it
     int field_0x48;            // 0x48
     EFile *mArchive;           // 0x4C  Wii 0x58; CloseArchiveFile destroys it
@@ -71,8 +79,11 @@ public:
     void DelRef(EResource *resource, DelRefMode mode); // 0x40DFA0
     // Wii: EDatasetManager::DelRef(id, mode); PS2 calls this one (NeighborhoodState::Shutdown).
     void DelRef(u32 id, DelRefMode mode); // 0x40DD78
+    // Wii: DelRefAsync(id, mode); StartScreenStartState::Shutdown calls it where the Wii does.
+    void DelRefAsync(u32 id, DelRefMode mode); // 0x40DE70
     int MakeSpace();
     void CloseArchiveFile(); // 0x4122F8
+    void CalcPath();         // 0x40D290
     // Wii: addRef(id, file, size, sync), what the AddRef and AddRefAsync forms call.
     EResource *addRef(u32 id, EFile *file, u32 size, bool sync); // 0x40DA70
     EResource *GetRef(u32 id);                    // 0x40D9C0

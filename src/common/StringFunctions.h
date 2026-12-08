@@ -5,6 +5,8 @@
 int Sprintf(char *buffer, const char *format, ...);
 // Wii: Sscanf__FPCcT0e, from base/core. The return type is a guess.
 int Sscanf(const char *text, const char *format, ...); // 0x3D6C98
+// Wii: Snprintf__FPcUlPCce, from base/core (Ul is 64 bits on the EE). The return type is a guess.
+int Snprintf(char *buffer, unsigned int size, const char *format, ...); // 0x3D6A70
 
 // The C library's, at 0x47CA6C and 0x47CD78.
 extern "C" unsigned int strlen(const char *text);

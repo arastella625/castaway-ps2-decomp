@@ -21,6 +21,8 @@ public:
     BString2 &operator=(const u16 *text);
     BString2 &operator+=(const u16 *text);
     int length() const;
+    // Wii: compare__8BString2CFPCUsUl, 0 when equal. 0x261EB8.
+    int compare(const u16 *text, unsigned int count) const;
     void assign(const u16 *text);
     void erase(u32 position, u32 count); // 0x25EC88 (FamilyImpl::LoadFamily clears with 0, -1)
     const u16 *c_str() const;
@@ -79,7 +81,7 @@ public:
     virtual void Slot47();
     virtual void Slot48();
     virtual void Slot49();
-    virtual void Slot50();
+    virtual s16 GetActionTreeID(); // ITreeTableEntry slot 50 (cXPerson::TryGosubFoundAction)
     virtual void Slot51();
     virtual void Slot52();
     virtual void Slot53();
@@ -146,6 +148,7 @@ public:
     bool HasID() const { return field_0x30 != 0; } // Wii: HasID, inlined on PS2 (GenericSimCall 2)
     bool GetContinuation() const { return (mFlags >> 1) & 1; }
     bool GetHidden() const { return (mFlags >> 4) & 1; }
+    bool GetCancelled() const { return (mFlags >> 8) & 1; } // Wii: GetCancelled (cXPerson::ShouldInterrupt)
     bool GetPushToHead() const { return (mFlags >> 5) & 1; }
     bool GetCarryNameOver() const { return (mFlags >> 6) & 1; }
     bool GetMustRun() const { return (mFlags >> 10) & 1; }
@@ -180,6 +183,9 @@ public:
     Interaction &operator=(const Interaction &other);
     u32 GetPerson() const;
     cXObject *GetStackObject() const { return mStackObject; }
+    void SetStackVars(s16 *vars); // 0x24D4F0, Wii's name
+    // The out-of-line copy (0x24D720) by a second name: cXPerson::ActionSkipped calls it.
+    cXObject *GetStackObjectOutOfLine() const;
     s32 GetTreeTabEntryIndex() const { return mTreeTabIndex; }
 };
 
