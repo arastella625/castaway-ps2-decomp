@@ -136,3 +136,20 @@ int AptCIH::HasEvent(int events)
         result = 1;
     return result;
 }
+// The game's square root is a bare sqrt.s. GCC's own sqrtf builtin adds a NaN test and a
+// fallback call to sqrtf, so the original must have used inline assembly like this.
+static inline float AptSqrt(float x)
+{
+    float result;
+    __asm__("sqrt.s %0,%1" : "=f"(result) : "f"(x));
+    return result;
+}
+
+// Wii: the length of the matrix's first column. With b and c both zero it returns a as it
+// is, sign and all.
+float AptCIH::GetVectorLength(const AptMatrix *matrix)
+{
+    if (matrix->b == 0.0f && matrix->c == 0.0f)
+        return matrix->a;
+    return AptSqrt(matrix->a * matrix->a + matrix->b * matrix->b);
+}

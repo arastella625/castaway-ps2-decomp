@@ -2,15 +2,18 @@
 #define ENGINE_MANAGER_FREERESOURCEMANAGER_H
 
 #include "common/types.h"
+#include "base/core/EThreadMutex.h"
 
 class EAHeap;
 
 // Wii: FreeResourceManager, the list of unreferenced resources a manager frees to make room.
 // Wii's constructor sets a mutex pointer at 0x1C and two words at 0xCA0 and 0xCA4; PS2 reads
-// the count 4 bytes earlier. Only the count is placed here.
+// the count 4 bytes earlier. EResourceManager's destructor runs ~EMutex on the first 0x18
+// bytes, so the class starts with a mutex; the destructor is implicit.
 class FreeResourceManager {
 public:
-    u8 pad_0x0[0xc9c];
+    EMutex mMutex; // 0x00
+    u8 pad_0x18[0xc84];
     u32 mUnreferencedCount; // 0xC9C
 
     u32 GetUnreferencedResourceCount();

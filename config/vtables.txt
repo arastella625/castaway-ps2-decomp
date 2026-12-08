@@ -232,3 +232,6 @@
 0x004FF5D8 EApp                       engine/core/EApp.h
 # AptStringObject's destructor (0x37B2C0) stores its vtable.
 0x004DF6A0 AptStringObject            AptString.h
+# EMutex and EThreadMutex: their destructors (0x3DC908, 0x3DC4C0) store them.
+0x004FE500 EMutex                     base/core/EThreadMutex.h
+0x004FE4C0 EThreadMutex               base/core/EThreadMutex.h

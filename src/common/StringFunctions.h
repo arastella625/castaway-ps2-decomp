@@ -3,6 +3,7 @@
 
 // Wii: Sprintf__FPcPCce, from base/core. The return type is a guess.
 int Sprintf(char *buffer, const char *format, ...);
+int Printf(const char *format, ...); // 0x3D68C0  formats into a 512-byte buffer
 // Wii: Sscanf__FPCcT0e, from base/core. The return type is a guess.
 int Sscanf(const char *text, const char *format, ...); // 0x3D6C98
 // Wii: Snprintf__FPcUlPCce, from base/core (Ul is 64 bits on the EE). The return type is a guess.

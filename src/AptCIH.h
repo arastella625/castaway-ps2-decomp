@@ -19,6 +19,12 @@ struct AptRect {
     float y2; // 0xC
 };
 
+// Wii: AptMatrix, a 2D transform: a b c d, then the translation.
+struct AptMatrix {
+    float a, b, c, d; // 0x0
+    float tx, ty;     // 0x10
+};
+
 class AptRenderingContext;
 // Wii: gpRenderingContext, the context bounding boxes are measured in.
 extern AptRenderingContext *gpRenderingContext; // 0x52ABFC
@@ -95,6 +101,8 @@ public:
     void decZombieCount(); // 0x38D120
     void _getBoundingRect(AptRenderingContext *context, AptRect *rect); // 0x38AFB8
     void getBoundingRect(AptRect *rect);                                 // 0x38B190
+    // The name list has GetCosAngle here; the body is the Wii's GetVectorLength.
+    static float GetVectorLength(const AptMatrix *matrix);               // 0x38D3D8
     // Wii: whether the clip has an action, its prototype a handler, or it a handler for any of
     // the events.
     int HasEvent(int events); // 0x38C7D0
