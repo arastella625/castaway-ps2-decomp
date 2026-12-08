@@ -46,6 +46,33 @@ struct ObjFnData {
     u8 pad_0x4[0x8c];
 };
 
+// Wii: WStringSet, the wide-character string set's table entry, 12 bytes. Only its ID is known.
+struct WStringSet {
+    u8 pad_0x0[0x8];
+    s16 mID;        // 0x08  what FindRes looks for
+    u8 pad_0xa[0x2];
+};
+
+// Wii: BehaviorConstants, one constants table of a loaded quick-data file, 16 bytes. Only its
+// ID is known.
+struct BehaviorConstants {
+    int mID;        // 0x00  what FindRes looks for
+    u8 pad_0x4[0xc];
+};
+
+// Wii: AnimRefTable, 8 bytes. Only its ID is known.
+struct AnimRefTable {
+    u8 pad_0x0[0x4];
+    s16 mID;        // 0x04  what FindRes looks for
+    u8 pad_0x6[0x2];
+};
+
+// Wii: FloatConstantsData, 8 bytes. Only its ID is known.
+struct FloatConstantsData {
+    u8 pad_0x0[0x4];
+    int mID;        // 0x04  what FindRes looks for
+};
+
 // Ours: what iResFile::GetResFileData returns for a quick-data file, as far as the loads read
 // it. The tables are sorted by resource ID for FindRes.
 struct ResFileData {
@@ -64,7 +91,8 @@ struct ResFileData {
 };
 
 // Wii: FindRes<const T>, a search of a sorted table by resource ID; null when it is not there.
-// The copies are in core2/FindRes.cpp, with their addresses.
+// Twelve copies, by element size and key matched to the Wii's twelve (core2/FindRes.cpp has
+// them, with their addresses).
 template <class T>
 T *FindRes(T *begin, T *end, int id);
 

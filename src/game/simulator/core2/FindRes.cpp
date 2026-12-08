@@ -1,14 +1,17 @@
 #include "game/simulator/core2/ResFileData.h"
 #include "game/simulator/core2/PropTableImpl.h"
 #include "game/simulator/objectdata/TreeTableEntryQuickData.h"
+#include "game/simulator/objectdata/TreeTableQuickData.h"
 
 // Wii: FindRes<const T>, one binary search per table type, each emitted in the unit that
 // first uses it. Written as specializations here, in one place, because the template has no
 // body in the header; each table keys on its own ID field. The PS2 copies are named from the
-// Wii's by element size and key, and by where their callers sit:
+// Wii's twelve by element size and key, and by where their callers sit:
 //   core2       0x1E5E98 ObjFnData, 0x1E5F80 PropRefTable, 0x1E5FF0 AStringSet,
 //               0x1E6070 SlotDescList, 0x1E6208 SndInfo, 0x1E6278 TreeTableEntry
-//   core        0x257FA0 CatalogData
+//   core        0x257F30 AnimRefTable, 0x257FA0 CatalogData, 0x258098 FloatConstantsData
+//   objectdata  0x25DAD0 TreeTable, 0x25DBB0 BehaviorConstants
+//   utility     0x2641A8 WStringSet
 // The same shape as the sprite table's in EGlobal.cpp: the Wii's recursion is a loop on PS2.
 #define FIND_RES_BODY(T, KEY)                                                                  \
     int count = end - begin;                                                                   \
@@ -69,3 +72,32 @@ const CatalogData *FindRes(const CatalogData *begin, const CatalogData *end, int
     FIND_RES_BODY(CatalogData, mID)
 }
 
+template <>
+const AnimRefTable *FindRes(const AnimRefTable *begin, const AnimRefTable *end, int id)
+{
+    FIND_RES_BODY(AnimRefTable, mID)
+}
+
+template <>
+const FloatConstantsData *FindRes(const FloatConstantsData *begin, const FloatConstantsData *end, int id)
+{
+    FIND_RES_BODY(FloatConstantsData, mID)
+}
+
+template <>
+const TreeTable *FindRes(const TreeTable *begin, const TreeTable *end, int id)
+{
+    FIND_RES_BODY(TreeTable, mID)
+}
+
+template <>
+const BehaviorConstants *FindRes(const BehaviorConstants *begin, const BehaviorConstants *end, int id)
+{
+    FIND_RES_BODY(BehaviorConstants, mID)
+}
+
+template <>
+const WStringSet *FindRes(const WStringSet *begin, const WStringSet *end, int id)
+{
+    FIND_RES_BODY(WStringSet, mID)
+}
