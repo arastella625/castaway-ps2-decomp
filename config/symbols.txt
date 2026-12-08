@@ -3317,3 +3317,4 @@
 0x002513D0 IsCat__C8Neighbor
 0x002513E0 IsChimp__C8Neighbor
 0x002513F0 IsBoar__C8Neighbor
+0x002457B0 GetObjectFromIDOutOfLine__8cXObjects

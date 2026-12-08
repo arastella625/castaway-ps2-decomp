@@ -701,6 +701,8 @@ public:
     // game has calling it (cXPerson::IsCarryingDCObject).
     ObjectSlot *GetObjectSlotOutOfLine(int index);
     inline cXObject *GetObjectFromID(s16 id);
+    // The out-of-line copy (0x2457B0) by a second name.
+    cXObject *GetObjectFromIDOutOfLine(s16 id);
     s16 *GetDef() { return mDef; }
     // Wii: overrideDialogReturnCode, the code a tree waiting on a dialog returns. The Wii's
     // setter is inlined on PS2 (EdithDialogPrimitive::SelectionCallback).

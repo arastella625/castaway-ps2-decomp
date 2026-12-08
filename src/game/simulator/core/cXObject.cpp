@@ -1901,3 +1901,51 @@ long cXObject::TryKillSounds(StackElem *elem, KillSoundsParam *param)
     GetSoundPlayer()->QuietBySourceID(id);
     return 1;
 }
+
+// The game's out-of-line copies of small accessors that are inline elsewhere.
+
+// 0x245700. Wii: GetDef.
+s16 *cXObject::GetDefOutOfLine()
+{
+    return mDef;
+}
+
+// 0x245708. Wii: GetType.
+s16 cXObject::GetTypeOutOfLine() const
+{
+    return GetType();
+}
+
+// 0x2457B0. Wii: GetObjectFromID.
+cXObject *cXObject::GetObjectFromIDOutOfLine(s16 id)
+{
+    return GetObjectFromID(id);
+}
+
+// 0x2535B0. Wii: IsInWorld.
+int cXObject::IsInWorldOutOfLine() const
+{
+    return IsInWorld();
+}
+
+// 0x2537D0. Wii: GetObjectSlot. The slot index in its own local puts the +1 in the branch's
+// delay slot as the game has it; GetObjectSlot's inline body is 3 words off here.
+ObjectSlot *cXObject::GetObjectSlotOutOfLine(int index)
+{
+    if (index < 0 || index >= CountObjectSlots())
+        return 0;
+    int slot = index + 1;
+    return &mObjectSlots[slot];
+}
+
+// 0x253C68. Wii: GetWasPlacedByPlayer, bit 0x4000 of variable 8.
+bool cXObject::GetWasPlacedByPlayer() const
+{
+    return ((u16)mVars[8] >> 14) & 1;
+}
+
+// 0x253EC8. Wii: SetLevel.
+void cXObject::SetLevel(int level)
+{
+    mLevel = level;
+}
