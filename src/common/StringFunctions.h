@@ -31,5 +31,8 @@ extern "C" char *strlwr(char *text);
 extern "C" char *strstr(const char *text, const char *find);
 // The C library's, at 0x47DE90: case-insensitive compare.
 extern "C" int stricmp(const char *a, const char *b);
+// The C library's, at 0x47C668 and 0x47E058.
+extern "C" char *strchr(const char *text, int c);
+extern "C" char *strrchr(const char *text, int c);
 
 #endif

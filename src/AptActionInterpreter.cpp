@@ -43,3 +43,19 @@ void AptActionInterpreter::valueToObject(AptValue *scope, AptValue *context, Apt
     }
 }
 #endif
+
+// Wii: these two are in _Apt.h.
+void AptStringObject::setString(AptString *string)
+{
+    string->AddRef(__PRETTY_FUNCTION__, APT_SOURCE_DIR "_Apt.h", 0x14f);
+    mString = string;
+}
+
+// A String object has its string's members first, then its own.
+AptValue *AptStringObject::objectMemberLookup(AptValue *context, const EAStringC *name) const
+{
+    AptValue *member = mString->objectMemberLookup(context, name);
+    if (member)
+        return member;
+    return AptObject::objectMemberLookup(context, name);
+}

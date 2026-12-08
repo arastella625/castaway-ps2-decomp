@@ -95,6 +95,9 @@ public:
     void decZombieCount(); // 0x38D120
     void _getBoundingRect(AptRenderingContext *context, AptRect *rect); // 0x38AFB8
     void getBoundingRect(AptRect *rect);                                 // 0x38B190
+    // Wii: whether the clip has an action, its prototype a handler, or it a handler for any of
+    // the events.
+    int HasEvent(int events); // 0x38C7D0
 };
 
 #endif

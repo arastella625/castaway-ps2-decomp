@@ -230,3 +230,5 @@
 0x004BEBE8 StartScreenStartState      game/statemachine/StartScreenStartState.h
 # area engine (round 7): EApp's constructor (0x3E3F00) and destructor (0x3E3F68) store it at +0x20.
 0x004FF5D8 EApp                       engine/core/EApp.h
+# AptStringObject's destructor (0x37B2C0) stores its vtable.
+0x004DF6A0 AptStringObject            AptString.h

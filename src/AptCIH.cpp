@@ -125,3 +125,14 @@ void AptCIH::getBoundingRect(AptRect *rect)
         rect->y1 = 0.0f;
     }
 }
+
+int AptCIH::HasEvent(int events)
+{
+    AptNativeHash *hash = GetNativeHashVirtual();
+    int result = 0;
+    if (getSpriteInstBase()->HasClipAction(events)
+        || (hash->Get__Proto__() && hash->Get__Proto__()->GetNativeHashVirtual()->HasEventHandler(events))
+        || hash->HasEventHandler(events))
+        result = 1;
+    return result;
+}

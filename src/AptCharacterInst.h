@@ -44,8 +44,15 @@ public:
 // AptCIH::getSpriteInstBase returns for those kinds.
 class AptSpriteInstBase : public AptCharacterInst {
 public:
-    u8 pad_0x18[0xC];
+    u8 pad_0x18[0x4];
+    // The clip events this sprite has actions for, in the low 24 bits (the Wii's top 24).
+    int mClipActions : 24;       // 0x1C
+    int mFlags0x1c : 8;
+    u8 pad_0x20[0x4];
     AptDisplayList mDisplayList; // 0x24
+
+    // Wii: AptCharacterSpriteInstBase::HasClipAction, out of line there.
+    int HasClipAction(int events) const { return mClipActions & events; }
 };
 
 #endif
