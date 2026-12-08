@@ -24,11 +24,30 @@ public:
 
     // Wii: m_pSingletonPtr, cleared by the destructor.
     static O2TTarget *m_pSingletonPtr; // 0x499830
+    // The options as they were when the screen opened, so Restore can undo the player's
+    // changes. Wii's statics, in the Wii's order; the flags are words here (bytes on Wii).
+    static u8 m_CurrentSFXVolume;      // 0x499834
+    static u8 m_CurrentMusicVolume;    // 0x499835
+    static u8 m_CurrentAmbientVolume;  // 0x499836
+    static u8 m_CurrentVoiceVolume;    // 0x499837
+    static bool m_bRumbleOn;           // 0x499838
+    static bool m_bCameraRotateDC;     // 0x49983C
+    static bool m_bCameraRotate;       // 0x499840
+    static bool m_bFreeWill;           // 0x499844
+    static bool m_bFreeWillClassic;    // 0x499848
+    static u8 m_DelayInitiateFreeWill; // 0x49984C
 
     virtual ~O2TTarget();                                          // 0x2ACEB0
     virtual void SetVariable(const char *name, const char *value); // 0x2AD0F8
     virtual int GetVariable(const char *name);                     // 0x2AD6F8, a char *
     virtual int GetLocalizable(const char *name);                  // 0x2ADBF0, a u16 *
+
+    static void RememberAudioOptions(); // 0x2BEF88
+    static void RememberGameOptions();  // 0x2BEFC8
+    static void RestoreGameOptions();   // 0x2BF020
+    // Flash commands; the first argument is the command's name.
+    void StartScreenWizard(const char *a, const char *b); // 0x2BF2E0
+    void ExitScreenWizard(const char *a, const char *b);  // 0x2BF370
 };
 
 #endif

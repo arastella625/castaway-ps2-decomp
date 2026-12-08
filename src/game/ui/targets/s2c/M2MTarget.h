@@ -9,6 +9,19 @@
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIReflow.h"
 
+// Wii: MemoryDevicePort_t, a memory card device and slot; 0xFF in either means none chosen.
+// Wii's Reset stores 0xFF in both. Only M2MTarget uses it on PS2 so far.
+struct MemoryDevicePort_t {
+    int mDevice; // 0x0
+    int mSlot;   // 0x4
+
+    void Reset()
+    {
+        mDevice = 0xff;
+        mSlot = 0xff;
+    }
+};
+
 // What M2MTarget owns at +0x124 and deletes through its vtable. The vptr is at +8, so it has
 // two words of its own first; Wii creates it elsewhere and its type is not known. Name ours.
 class M2MOwnedObject {
@@ -26,11 +39,11 @@ public:
 // array and less 0x10 from +0x1A0 (Wii's UIDialog is 0xA0 bytes, PS2's 0x94). Names ours.
 class M2MTarget : public UIObjectBase, public UIDialog {
 public:
-    u8 pad_0x11c[0x8];
+    MemoryDevicePort_t mPort;    // 0x11c  Wii 0x144
     M2MOwnedObject *field_0x124; // 0x124  Wii 0x14C, deleted by UnloadDialog and the destructor
     int field_0x128;             // 0x128  Wii 0x150: DialogClosedCallback's case 1 returns to
                                  //        the failure destination
-    u8 pad_0x12c[0x4];
+    int field_0x12c;             // 0x12c  Wii 0x154, the state OnSaveLoadFailed goes back to
     UIReflow mReflow;            // 0x130  Wii 0x158
     u8 pad_0x148[0x4];
     BString2 field_0x14c;        // 0x14c  Wii 0x174
@@ -39,6 +52,9 @@ public:
     int field_0x1a0;             // 0x1a0  Wii 0x1B0: the dialog is unloaded unless it is 5
     u8 pad_0x1a4[0x4];
     u32 mFilter;                 // 0x1a8  Wii 0x1B8, the button filter PopButtonFilters pops
+    u8 pad_0x1ac[0x8];
+    bool field_0x1b4;            // 0x1b4  Wii 0x1BE, a byte there; set when OnCancel leaves
+                                 //        the device list
 
     virtual ~M2MTarget();                                          // 0x2A6EE8
     virtual void SetVariable(const char *name, const char *value); // 0x2A7538
@@ -50,7 +66,12 @@ public:
     virtual void ZeroInputCallback();            // 0x2BD5C8, empty
     virtual void DialogClosedCallback();         // 0x2BD5D0
 
+    void OnCancel();                 // 0x2BD600
+    void OnSlotSelectItemSelected(int item, MemoryDevicePort_t &port) const; // 0x2BD798
+    void OnSaveLoadFailed(bool retry); // 0x2BD698
+    int GetDevice() const;           // 0x2BD7E0, a MemoryDevice_t on Wii
     void ReturnFailureDestination(); // 0x2BD8C8
+    void HideWidget();               // 0x2BD978
     void UnloadDialog();             // 0x2BDB98
     void PopButtonFilters();         // 0x2BDC80
 };

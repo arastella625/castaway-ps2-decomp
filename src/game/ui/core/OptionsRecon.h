@@ -1,0 +1,27 @@
+#ifndef GAME_UI_CORE_OPTIONSRECON_H
+#define GAME_UI_CORE_OPTIONSRECON_H
+
+#include "common/types.h"
+
+// Wii: OptionsRecon, the saved game options, at EGlobal::mOptionsRecon (PS2 +0x1F8, Wii
+// +0x1FC). Only the fields O2TTarget's Remember and Restore functions copy are declared: they
+// pair each field with a named O2TTarget static, which names it. The Wii keeps the flags as
+// bytes; PS2 has words for them and bytes for the volumes. GenericSimCall 0x32 declares its own
+// copy with only GetIsMusicGenreEnabled, in cXObjectPrims.cpp.
+class OptionsRecon {
+public:
+    bool mFreeWill;              // 0x00  Wii 0x0
+    bool mFreeWillClassic;       // 0x04  Wii 0x1
+    bool mRumbleOn;              // 0x08  Wii 0x2
+    u8 pad_0xc[0x10];
+    bool mCameraRotate;          // 0x1c  Wii 0x7
+    u8 mSFXVolume;               // 0x20  Wii 0x8
+    u8 mMusicVolume;             // 0x21  Wii 0x9
+    u8 pad_0x22[0x6];
+    bool mCameraRotateDC;        // 0x28  Wii 0xD
+    u8 mVoiceVolume;             // 0x2c  Wii 0xE
+    u8 mAmbientVolume;           // 0x2d  Wii 0xF
+    u8 mDelayInitiateFreeWill;   // 0x2e  Wii 0x10
+};
+
+#endif
