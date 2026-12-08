@@ -17,3 +17,21 @@ ObjectTypeAttrBlock *ObjectFolder::GetTypeAttrBlock(int guid)
     }
     return 0;
 }
+
+// 0x254590. Wii: GetSelectorByGUID, the hash lookup that moves a found selector to the front
+// of its bucket. Through GetSelectorByGUIDInline, one inline deeper, the bucket address and the
+// key's stack store swap (2 words).
+ObjSelector *ObjectFolder::GetSelectorByGUID(int guid)
+{
+    return mSelectors.findItem(guid);
+}
+
+// Wii: CreatingResFile and DeletingResFile, empty on PS2 (SeqResFile's constructor and
+// destructor call them).
+void ObjectFolder::CreatingResFile(iResFile *file)
+{
+}
+
+void ObjectFolder::DeletingResFile(iResFile *file)
+{
+}

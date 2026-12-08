@@ -217,6 +217,8 @@ public:
     }
 
     unsigned int size() const { return mpEnd - mpBegin; }
+    // Out of line: 0x1E5F68 for vector<XRoute> (cXPerson::GetCurrentRoute).
+    bool empty() const;
     T &operator[](unsigned int index) { return mpBegin[index]; }
     const T &operator[](unsigned int index) const { return mpBegin[index]; }
     T *begin() { return mpBegin; }

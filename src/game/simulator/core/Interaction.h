@@ -79,7 +79,7 @@ public:
     virtual void Slot47();
     virtual void Slot48();
     virtual void Slot49();
-    virtual void Slot50();
+    virtual s16 GetActionTreeID(); // ITreeTableEntry slot 50 (cXPerson::TryGosubFoundAction)
     virtual void Slot51();
     virtual void Slot52();
     virtual void Slot53();
@@ -146,6 +146,7 @@ public:
     bool HasID() const { return field_0x30 != 0; } // Wii: HasID, inlined on PS2 (GenericSimCall 2)
     bool GetContinuation() const { return (mFlags >> 1) & 1; }
     bool GetHidden() const { return (mFlags >> 4) & 1; }
+    bool GetCancelled() const { return (mFlags >> 8) & 1; } // Wii: GetCancelled (cXPerson::ShouldInterrupt)
     bool GetPushToHead() const { return (mFlags >> 5) & 1; }
     bool GetCarryNameOver() const { return (mFlags >> 6) & 1; }
     bool GetMustRun() const { return (mFlags >> 10) & 1; }
@@ -180,6 +181,9 @@ public:
     Interaction &operator=(const Interaction &other);
     u32 GetPerson() const;
     cXObject *GetStackObject() const { return mStackObject; }
+    void SetStackVars(s16 *vars); // 0x24D4F0, Wii's name
+    // The out-of-line copy (0x24D720) by a second name: cXPerson::ActionSkipped calls it.
+    cXObject *GetStackObjectOutOfLine() const;
     s32 GetTreeTabEntryIndex() const { return mTreeTabIndex; }
 };
 

@@ -37,6 +37,8 @@ enum ObjEntryPoint {
     kObjEntryCleanup = 3,        // Cleanup: having it replaces the pickup-and-reset
     kObjEntryPickup = 0xa,       // Pickup
     kObjEntryLoad = 2,           // PostLoad, with the transition type as the parameter
+    kObjEntryQueueSkipped = 4,   // TS2's queue-skipped entry: cXPerson::ActionSkipped runs it
+                                 // on the skipped action's stack object
     kObjEntryUserPlacement = 0xb, // UserPlace
     kObjEntryUserPickup = 0xc,   // UserPickup
     kObjEntryAllowIntersection = 5, // TestIntersection runs it both ways; either may allow it
@@ -699,6 +701,8 @@ public:
     // game has calling it (cXPerson::IsCarryingDCObject).
     ObjectSlot *GetObjectSlotOutOfLine(int index);
     inline cXObject *GetObjectFromID(s16 id);
+    // The out-of-line copy (0x2457B0) by a second name.
+    cXObject *GetObjectFromIDOutOfLine(s16 id);
     s16 *GetDef() { return mDef; }
     // Wii: overrideDialogReturnCode, the code a tree waiting on a dialog returns. The Wii's
     // setter is inlined on PS2 (EdithDialogPrimitive::SelectionCallback).
