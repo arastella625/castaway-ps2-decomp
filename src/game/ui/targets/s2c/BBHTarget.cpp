@@ -67,8 +67,7 @@ void BBHTarget::ShowBuildBuyHUD()
 
 void BBHTarget::HideBuildBuyHUD()
 {
-    AptViewer_CallFunction("showBlackPoly", 0, 0, 0, 0);
-    mBlackPolyHidden = false;
+    HideBuildBuyHUDInline();
 }
 
 void BBHTarget::SetSellingPig(bool sellingPig)

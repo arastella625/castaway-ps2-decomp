@@ -37,6 +37,12 @@ public:
     u32 IsBuildBuyHUDActive() const;
     void ShowBuildBuyHUD();                    // 0x2B9740
     void HideBuildBuyHUD();                    // 0x2B9788
+    // Inline where PCTTarget calls it; the out-of-line copy calls this.
+    void HideBuildBuyHUDInline()
+    {
+        AptViewer_CallFunction("showBlackPoly", 0, 0, 0, 0);
+        mBlackPolyHidden = false;
+    }
     void SetSellingPig(bool sellingPig);       // 0x2B98B8
     void SetBBHMode(u32 mode);                 // 0x2B98D0, Wii's parameter is the enum eBBHMode
     void ReflowIconsOpen();                    // 0x2B98E8
