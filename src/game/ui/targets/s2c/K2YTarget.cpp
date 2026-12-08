@@ -1,5 +1,6 @@
 #include "game/ui/targets/s2c/K2YTarget.h"
 #include "common/EGlobal.h"
+#include "game/simulator/core/Interaction.h"
 #include "game/AptViewer.h"
 #include "common/StringFunctions.h"
 #include "game/ui/core/UIAUDIO.h"
@@ -65,7 +66,8 @@ static const char sOne[] = "1";
 static const char sThree[] = "3";
 static const char sFour[] = "4";
 
-// Wii: lbl_805D5CF0, the wide string K2Y_space appends.
+// Wii: lbl_805D5CEC and lbl_805D5CF0. K2Y_space appends the second.
+static const u16 sBlank[] = { ' ', 0 };
 static const u16 sSpace[] = { '_', 0 };
 
 // Each entry's typed text goes to where the caller reads it.
@@ -229,4 +231,81 @@ int K2YTarget::GetLocalizable(const char *name)
 unsigned int K2YTarget::GetCurrentMaxLength()
 {
     return mEntries[mCurrentEntry].mMaxLength;
+}
+static const char sKeyPrefix[] = "k2y_";
+static const u16 sLess[] = { '<', 0 };
+static const u16 sGreater[] = { '>', 0 };
+static const u16 sDollar[] = { '$', 0 };
+
+// One bit per key of the row and column's twelve, key 11 first: set when the key's UI
+// string k2y_<row><column><key> is one character and not a space, '_', '<', '>' or '$'.
+int K2YTarget::GetKeybits(int row, int column)
+{
+    char prefix[0x20];
+    char number[0x20];
+    char key[0x20];
+    int bits = 0;
+    strcpy(prefix, sKeyPrefix);
+    Snprintf(number, 0x20, "%1d", row);
+    number[0x1f] = 0;
+    strcat(prefix, number);
+    Snprintf(number, 0x20, "%1d", column);
+    number[0x1f] = 0;
+    strcat(prefix, number);
+    BString2 text;
+    for (int i = 11; i >= 0; i--) {
+        strcpy(key, prefix);
+        Snprintf(number, 0x20, "%2.2d", i);
+        number[0x1f] = 0;
+        strcat(key, number);
+        text = _globals.GetNewUIString(key, 0);
+        bits <<= 1;
+        if (text.length() == 1 && text.compare(sSpace, 0) && text.compare(sBlank, 0) &&
+            text.compare(sLess, 0) && text.compare(sGreater, 0) && text.compare(sDollar, 0))
+            bits |= 1;
+    }
+    return bits;
+}
+// At most ten entries. The first gets the caller's maximum length, the others maximum 2. The
+// Wii also takes the cursor here; PS2 has none.
+void K2YTarget::StartUp(KeyboardWorkOrder *orders, int count, K2Y_INPUT_MAXIMUM maximum)
+{
+    if (count < 1)
+        return;
+    if (count > 10)
+        count = 10;
+    CleanupEntry();
+    mNumEntries = count;
+    mMode = 0;
+    mCurrentEntry = 0;
+    mEntries = new KeyboardInputItem[count];
+    for (int i = 0; i < count; i++) {
+        if (i == 0)
+            mEntries[i].mMaxLength = CalculateMaxLengthFromEnum(maximum);
+        else
+            mEntries[i].mMaxLength = CalculateMaxLengthFromEnum((K2Y_INPUT_MAXIMUM)2);
+        char *name = orders[i].mName;
+        mEntries[i].field_0x0 = (char *)SimsAptMalloc(strlen(name) + 1);
+        strcpy(mEntries[i].field_0x0, name);
+        mEntries[i].field_0x4 = (u16 *)SimsAptMalloc(0x28);
+        if (ewcslen(orders[i].mText) < 0x13)
+            ewcscpy(mEntries[i].field_0x4, orders[i].mText);
+        else
+            ewcscpy(mEntries[i].field_0x4, EmptyString);
+        mEntries[i].field_0x8 = orders[i].mResult;
+    }
+    m_currentEntryPtr = mEntries[0].field_0x4;
+    if (!mScreenLoaded) {
+        _globals.mScreenManager->LoadUIScreen((UIScreenID)0x17);
+        UISimulatorSupport::play_sound(0x649e20f6);
+        mScreenLoaded = true;
+    }
+    mActive = true;
+}
+
+u16 *K2YTarget::GetCurrentEntry()
+{
+    if (m_currentEntryPtr)
+        return m_currentEntryPtr;
+    return EmptyString;
 }

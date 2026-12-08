@@ -14,7 +14,9 @@
 // UIDialog is 0xA0 bytes, PS2's 0x94); PS2 has no WiiMoteToGridInteractor. Names ours.
 class O2TTarget : public UIObjectBase {
 public:
-    u8 pad_0x88[0x20];
+    u32 pad_0x88;
+    int mTab;            // 0x8c  the options tab: 0 audio, 1 music, 2 other
+    u8 pad_0x90[0x18];
     UIDialog field_0xa8;       // 0xa8   Wii 0xC4
     UIDialog field_0x13c;      // 0x13c  Wii 0x164
     u32 mFilter;               // 0x1d0  Wii 0x204, the button filter the destructor pops
