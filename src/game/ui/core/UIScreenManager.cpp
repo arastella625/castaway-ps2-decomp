@@ -1,4 +1,5 @@
 #include "game/ui/core/UIScreenManager.h"
+#include "game/AptViewer.h"
 
 bool UIScreenManager::IsScreenManaged(UIScreenID id)
 {
@@ -98,4 +99,23 @@ void UIScreenManager::Update()
             i++;
         }
     }
+}
+
+// Tells Flash to suspend every screen in state 1, marking them 2 with a new group number.
+// The loop runs down on PS2 (the index is not used), up on the Wii.
+int UIScreenManager::SuspendAllActiveScreens()
+{
+    int result = 0;
+    m_groupNumber++;
+    for (int i = 0; i < 24; i++) {
+        if (mRecords[i].mState == 1) {
+            char name[32];
+            mRecords[i].mState = 2;
+            mRecords[i].mGroup = m_groupNumber;
+            GetScreenFlashName(name, mRecords[i].mID);
+            _gpAptViewer->NewCallFunction("cmdProc", 0, 0, 2, "SuspendScreen", name);
+            result = m_groupNumber;
+        }
+    }
+    return result;
 }

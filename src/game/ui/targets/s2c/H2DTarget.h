@@ -38,7 +38,9 @@ public:
     UIObjectBase *field_0xac; // 0xac
     UIObjectBase *field_0xb0; // 0xb0
     UIObjectBase *field_0xb4; // 0xb4  Wii +0xD0
-    u32 pad_0xb8[6];
+    u32 pad_0xb8[4];
+    bool mRewardMomentClosed; // 0xc8  Wii +0xE1, a byte: RewardMomentDialogClosed sets it
+    u32 pad_0xcc;
     u32 mFilter;              // 0xd0  Wii +0xEC, the Apt viewer's button filter id
     u32 pad_0xd4[7];
     UISimulatorSupport::TutorialGUIManager mTutorial; // 0xf0  Wii +0x104
@@ -55,6 +57,8 @@ public:
 
     // Wii: TriggerGameOver, inlined on PS2.
     void TriggerGameOver() { mGameOver = 1; }
+    // Wii: RewardMomentDialogClosed, inlined on PS2 (RMDTarget::UnloadDialog).
+    void RewardMomentDialogClosed() { mRewardMomentClosed = true; }
     void RelationshipChangeOccured(int change);
     int CountModelessDialogs();
     void CleanupModelessDialogs();

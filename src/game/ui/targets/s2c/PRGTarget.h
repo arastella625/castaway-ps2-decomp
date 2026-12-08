@@ -12,6 +12,8 @@ class PRGTarget : public UIObjectBase {
 public:
     bool mLoaded;  // 0x88  Wii 0xA4, a byte: the destructor unloads the screen only when set
     u32 mFilter;   // 0x8c  Wii 0xA8, a button filter id
+    int field_0x90; // 0x90  Wii 0xAC: 2 for a pet when Flash asks "PRG_Sections", else 0
+    int field_0x94; // 0x94  Wii 0xB0: 1 for a pet, else 0
 
     virtual ~PRGTarget();                                          // 0x2B5CB0
     virtual void SetVariable(const char *name, const char *value); // 0x2C0678

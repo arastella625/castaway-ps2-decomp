@@ -15,7 +15,7 @@ enum UIScreenID { UISCREEN_NONE = 0, UISCREEN_END = 0x54 };
 struct UIScreenRecord {
     UIScreenID mID; // 0x00
     int mState;     // 0x04  0 free, 1 added by AddScreen, 2 loading, 3 marked for unloading
-    int field_0x8;  // 0x08
+    int mGroup;     // 0x08  UIScreenManager::m_groupNumber when the screen was suspended
     int mParam;     // 0x0c  AddScreen's second argument
 };
 
@@ -38,6 +38,8 @@ public:
     UIScreenID mQueue[8];        // 0x208  screens waiting to load; PopQueue removes one
 
     static UIScreenData UIScreenDataTable[]; // 0x492958
+    // Wii: m_groupNumber, counted up by each SuspendAllActiveScreens.
+    static int m_groupNumber; // 0x492F34
 
     // Wii keeps FindDataByID as a function; PS2 inlines it. Indexing the table, not walking a
     // pointer, keeps the game's branch-likely assignment (GetScreenFlashName).
@@ -81,7 +83,12 @@ public:
             index = -1;
         return index;
     }
+    int SuspendAllActiveScreens();                         // 0x27EDE0, the new group or 0
     bool GetScreenFlashName(char *name, UIScreenID id);    // 0x27EF90, "BOGUS" when unnamed
+    // Wii: SetHandlesInput, tells the screen's Flash movie whether it takes input (Apt call
+    // with three strings). The names list calls 0x2776C8 GetScreenFlashName, which PS2
+    // inlines into it.
+    bool SetHandlesInput(UIScreenID id, bool handles);    // 0x2776C8
     bool IsUIScreenUnloaded(UIScreenID id);                // 0x27F0C0
     bool IsUIScreenMarkedForUnloading(UIScreenID id);      // 0x27F110
     void PopQueue(int index);                              // 0x27F238
