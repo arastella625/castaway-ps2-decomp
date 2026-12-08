@@ -6,6 +6,7 @@
 
 class ERQuickdata;
 class FTilePt;
+template <class T> struct VECTOR;
 struct RelationshipTable;
 namespace Level {
 struct LevelData;
@@ -37,7 +38,10 @@ public:
     u8 field_0x170[0x4];       // 0x170
     class cXPerson *mPlayerPerson; // 0x174  Wii: the Sim InventoryItems::GetTribeInventory asks
     class EHouse *mHouse;      // 0x178
-    u8 field_0x17c[0x1c];      // 0x17c
+    u8 field_0x17c[0x8];       // 0x17c
+    // Wii: GetFloorSet, the floor tiles FloorPainter offers (FloorPainter::OnCreate).
+    VECTOR<class FloorTile *> *mFloorSet; // 0x184
+    u8 field_0x188[0x10];      // 0x188
     // The game's string and house tables (HouseData, NewUIStrings, PDAStrings,
     // RelationshipTable, MemCardStrings); the name is ours.
     ERQuickdata *mGameQuickdata; // 0x198

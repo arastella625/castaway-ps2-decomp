@@ -1,5 +1,10 @@
 #include "game/statemachine/DummyMode.h"
 
+// Wii: calls EGameState's destructor and operator delete; PS2 inlines both.
+DummyMode::~DummyMode()
+{
+}
+
 void DummyMode::Init(int a)
 {
 }
