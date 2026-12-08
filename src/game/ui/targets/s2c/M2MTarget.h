@@ -45,16 +45,20 @@ public:
                                  //        the failure destination
     int field_0x12c;             // 0x12c  Wii 0x154, the state OnSaveLoadFailed goes back to
     UIReflow mReflow;            // 0x130  Wii 0x158
-    u8 pad_0x148[0x4];
+    bool mLoaded;                // 0x148  Wii 0x170, set by M2M_loaded
     BString2 field_0x14c;        // 0x14c  Wii 0x174
     BString2 field_0x150[8];     // 0x150  Wii 0x178, one destructor loop
-    u8 pad_0x170[0x30];
+    u8 pad_0x170[0x28];
+    int field_0x198;               // 0x198  Wii 0x1A8, M2M_swf_boxHeight1 (32 more; -1 when negative)
+    int field_0x19c;               // 0x19c  Wii 0x1AC, M2M_swf_boxHeight3
     int field_0x1a0;             // 0x1a0  Wii 0x1B0: the dialog is unloaded unless it is 5
     u8 pad_0x1a4[0x4];
     u32 mFilter;                 // 0x1a8  Wii 0x1B8, the button filter PopButtonFilters pops
     u8 pad_0x1ac[0x8];
     bool field_0x1b4;            // 0x1b4  Wii 0x1BE, a byte there; set when OnCancel leaves
                                  //        the device list
+    u32 pad_0x1b8;
+    int mSelection;              // 0x1bc  Wii 0x1C4, the list item the X button picks
 
     virtual ~M2MTarget();                                          // 0x2A6EE8
     virtual void SetVariable(const char *name, const char *value); // 0x2A7538
@@ -67,6 +71,10 @@ public:
     virtual void DialogClosedCallback();         // 0x2BD5D0
 
     void OnCancel();                 // 0x2BD600
+    int IsItemEnabled(int item);     // 0x2BDA00
+    void UpdateSelection(int step);  // 0x2A91F0, -1 for up and 1 for down
+    void GetItemTextDeviceSelect(int item, u16 *text);   // 0x2A84F8
+    void GetItemTextSaveGameSelect(int item, u16 *text); // 0x2A8628
     void OnSlotSelectItemSelected(int item, MemoryDevicePort_t &port) const; // 0x2BD798
     void OnSaveLoadFailed(bool retry); // 0x2BD698
     int GetDevice() const;           // 0x2BD7E0, a MemoryDevice_t on Wii

@@ -18,27 +18,35 @@ public:
     class KeyboardInputItem {
     public:
         char *field_0x0; // 0x0  from SimsAptMalloc
-        char *field_0x4; // 0x4  from SimsAptMalloc
-        u8 pad_0x8[0x8];
+        u16 *field_0x4;  // 0x4  from SimsAptMalloc: the text being typed (m_currentEntryPtr)
+        u16 *field_0x8;  // 0x8  where CommitEntry copies it
+        unsigned int mMaxLength; // 0xc  in characters (GetCurrentMaxLength)
 
         ~KeyboardInputItem() {}
     };
 
-    u32 pad_0x90;
+    int mMode;                   // 0x90  Wii 0xAC: GetVariable's K2Y_mode, 0 to 2
     KeyboardInputItem *mEntries; // 0x94  Wii 0xB0
     int mNumEntries;             // 0x98  Wii 0xB4
-    u32 pad_0x9c[2];
+    int mCurrentEntry;           // 0x9c  Wii 0xB8: index into mEntries
+    bool mActive;                // 0xa0  Wii 0xBC: GetLocalizable answers only while set
     bool mScreenLoaded;          // 0xa4  Wii 0xBD: the keyboard screen (0x17) is up
     char *mRouterString;         // 0xa8  Wii 0xC0, from SimsAptMalloc
 
-    // Wii: m_currentEntryPtr, cleared with the entries.
-    static KeyboardInputItem *m_currentEntryPtr; // 0x499800
+    // Wii: m_currentEntryPtr, the text being typed (GetVariable takes its ewcslen); cleared with
+    // the entries.
+    static u16 *m_currentEntryPtr; // 0x499800
 
     virtual ~K2YTarget();                                          // 0x2A53D8
     virtual void SetVariable(const char *name, const char *value); // 0x2A5688
     virtual int GetVariable(const char *name);                     // 0x2A5A18, a char *
     virtual int GetLocalizable(const char *name);                  // 0x2A5CB8, a u16 *
 
+    int GetKeybits(int a, int b);        // 0x2A5E40
+    unsigned int GetCurrentMaxLength(); // 0x2BD220
+    void CommitEntry();                // PS2 inlines it in SetVariable
+    void InvokeRouterAcceptCommand();  // PS2 inlines it in SetVariable
+    void InvokeRouterCancelCommand();  // PS2 inlines it in SetVariable
     void CleanupEntry();        // 0x2A5568
     void CleanupRouterString(); // 0x2BD0B0
 };

@@ -1,5 +1,9 @@
 #include "game/ui/targets/s2c/M2MTarget.h"
 #include "common/EGlobal.h"
+#include "common/StringFunctions.h"
+#include "game/AptViewer.h"
+#include "game/UIDB.h"
+#include "game/ui/core/UIQDTarget.h"
 #include "game/simulator/core/UIDialogInline.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIScreenManager.h"
@@ -134,5 +138,97 @@ void M2MTarget::OnSaveLoadFailed(bool retry)
             field_0x128 = 0xa;
         field_0x1a0 = 1;
         break;
+    }
+}
+
+// The game's strcpy copies from an array, so the call stays a call.
+static const char sLoaded[] = "loaded";
+
+// The Flash movie's layout: a fixed box width and type, and three box heights.
+int M2MTarget::GetVariable(const char *name)
+{
+    char *text = (char *)SimsAptMalloc(0x80);
+    text[0] = 0;
+    if (UIObjectBase::varcmp("M2M_exists", name)) {
+        strcpy(text, sLoaded);
+    } else if (UIObjectBase::varcmp("M2M_swf_boxWidth", name)) {
+        Sprintf(text, "%i", 0x1b0);
+    } else if (UIObjectBase::varcmp("M2M_swf_Type", name)) {
+        Sprintf(text, "%i", 2);
+    } else if (UIObjectBase::varcmp("M2M_swf_boxHeight1", name)) {
+        if (field_0x198 < 0)
+            Sprintf(text, "%i", -1);
+        else
+            Sprintf(text, "%i", (int)((float)field_0x198 + 32.0f));
+    } else if (UIObjectBase::varcmp("M2M_swf_boxHeight2", name)) {
+        Sprintf(text, "%i", 0);
+    } else if (UIObjectBase::varcmp("M2M_swf_boxHeight3", name)) {
+        Sprintf(text, "%i", field_0x19c);
+    }
+    strlen(text);
+    return (int)text;
+}
+static const u16 sEmpty[] = { 0 };
+
+// The body names the step: choosing a card, then a saved game, for a save (state 0x10) or a
+// load (0xA). M2M_item_text<n> fills in the list's item n for the same step.
+int M2MTarget::GetLocalizable(const char *name)
+{
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    text[0] = 0;
+    if (field_0x1a0 == 0) {
+        ewcscpy(text, sEmpty);
+    } else if (UIObjectBase::varcmp("M2M_body_text", name)) {
+        switch (field_0x128) {
+        case 0x10:
+            if (mPort.mDevice == 0xff)
+                field_0x14c = _globals.GetMemCardString("ps2_savegame_cardselect_body");
+            else if (mPort.mSlot == 0xff)
+                field_0x14c = _globals.GetMemCardString("ps2_savegame_gameselect_body");
+            break;
+        case 0xa:
+            if (mPort.mDevice == 0xff)
+                field_0x14c = _globals.GetMemCardString("ps2_loadgame_cardselect_body");
+            else if (mPort.mSlot == 0xff)
+                field_0x14c = _globals.GetMemCardString("ps2_loadgame_gameselect_body");
+            break;
+        }
+        ewcscpy(text, field_0x14c.c_str());
+    } else if (strncmp("M2M_item_text", name, 13) == 0) {
+        int item = name[13] - '0';
+        if (mPort.mDevice == 0xff)
+            GetItemTextDeviceSelect(item, text);
+        else if (mPort.mSlot == 0xff)
+            GetItemTextSaveGameSelect(item, text);
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    SimsAptFreeFunc(text);
+    return (int)result;
+}
+// The buttons act only while the list is up (state 2). Select does nothing on PS2.
+void M2MTarget::SetVariable(const char *name, const char *value)
+{
+    if (UIObjectBase::varcmp("M2M_loaded", name)) {
+        mLoaded = true;
+    } else if (UIObjectBase::varcmp("M2M_X_BUTTON", name)) {
+        if (IsItemEnabled(mSelection) && field_0x1a0 == 2) {
+            OnSlotSelectItemSelected(mSelection, mPort);
+            UIDB::UIDBSetInt("SelectedSaveGame", mPort.mDevice);
+            HideWidget();
+        }
+    } else if (UIObjectBase::varcmp("M2M_DPAD_UP", name)) {
+        if (field_0x1a0 == 2)
+            UpdateSelection(-1);
+    } else if (UIObjectBase::varcmp("M2M_DPAD_DOWN", name)) {
+        if (field_0x1a0 == 2)
+            UpdateSelection(1);
+    } else if (UIObjectBase::varcmp("M2M_SELECT_BUTTON", name)) {
+    } else if (UIObjectBase::varcmp("M2M_CANCEL_BUTTON", name)) {
+        if (field_0x1a0 == 2)
+            OnCancel();
     }
 }
