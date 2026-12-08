@@ -39,6 +39,44 @@ void MMUTarget::OnNewGameDialogClose(int selection)
         mSlideshow->UnpauseSlideshow();
 }
 
+int MMUTarget::ShouldShowNewGameDialog()
+{
+    return 1;
+}
+
+void MMUTarget::OnCancelKeyPressed(const char *name, const char *value)
+{
+}
+
+void MMUTarget::OnSquareKeyPressed(const char *name, const char *value)
+{
+}
+
+void MMUTarget::OnButtonChange(const char *value)
+{
+    int choice = AtoI(value);
+    mPreviousChoice = mChoice;
+    mChoice = choice;
+    update_icons();
+}
+
+void MMUTarget::RemoveKeyboard()
+{
+    delete mKeyboard;
+    mKeyboard = 0;
+}
+
+int MMUTarget::update_icons()
+{
+    if (mChoice < 0)
+        return 0;
+    return mChoice < 3;
+}
+
+void MMUTarget::Draw(ERC *rc)
+{
+}
+
 u16 *MMUTarget::GetListItemName(const char *item)
 {
     if (mListMode == 1)

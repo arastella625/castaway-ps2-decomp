@@ -1,19 +1,36 @@
 #ifndef GAME_UI_TARGETS_TSC5_MMUTARGET_H
 #define GAME_UI_TARGETS_TSC5_MMUTARGET_H
 
-#include "common/types.h"
+#pragma interface
 
+#include "common/types.h"
+#include "game/statemachine/UIObjectBase.h"
+
+class CRDTarget;
 class MMSTarget;
 
-// Wii: MMUTarget, the main menu. Only the functions decompiled so far are declared, as plain
-// member functions; the fields sit where a UIObjectBase subclass has them (Wii offsets less
-// 0x1C, less 0x20 past the Wii's extra functor).
-class MMUTarget {
+// Wii: MMUTarget, the main menu. PS2 vtable 0x4D38C0: the destructor (0x2C9488) stores it, and
+// its slots are the Wii's six in the Wii's order. Wii offsets are 0x1C more up to +0x9C and
+// 0x18 to 0x20 more after; only the fields the decompiled functions touch are named.
+class MMUTarget : public UIObjectBase {
 public:
-    u8 pad_0x0[0x8c];
+    u32 pad_0x88;
     int mListMode;          // 0x8c  Wii +0xA8: 1 lists neighbourhood files, 2 houses. Name ours.
-    u8 pad_0x90[0xc4];
+    u32 pad_0x90[3];
+    int mChoice;            // 0x9c  Wii +0xB8, the highlighted button (GetCurrentMainScreenChoice)
+    int mPreviousChoice;    // 0xa0  Wii +0xBC
+    CRDTarget *mCredits;    // 0xa4  Wii +0xC0, the credits screen button 1 opens. Name ours.
+    u32 pad_0xa8[0x27];
+    UIObjectBase *mKeyboard; // 0x144 Wii +0x16C, deleted by RemoveKeyboard. Name ours.
+    u32 pad_0x148[3];
     MMSTarget *mSlideshow;  // 0x154  Wii +0x174, the island map behind the menu. Name ours.
+
+    virtual ~MMUTarget();                                          // 0x2C9488
+    virtual void SetVariable(const char *name, const char *value); // 0x2C9670
+    virtual int GetVariable(const char *name);                     // 0x2C9828
+    virtual int GetLocalizable(const char *name);                  // 0x2C9980
+    virtual void Update();                                         // 0x2E27C0
+    virtual void Draw(ERC *rc);                                    // 0x2E2840
 
     u16 *GetNGHListItemName(const char *item) const; // 0x2E2910
     u16 *GetLotListItemName(const char *item) const; // 0x2E29C0
@@ -23,6 +40,15 @@ public:
     void LaunchSavedGame();                          // 0x2E28A0
     void LaunchNewGame();                            // 0x2C9B30
     void OnNewGameDialogClose(int selection);        // 0x2E2B70
+    int ShouldShowNewGameDialog();                   // 0x2E2BA8
+    // SetVariable's handlers, by its strings: MMU_CANCEL_BUTTON, MMU_SQUARE_BUTTON,
+    // MMU_Highlight and K2Y_done. Both key handlers are empty, as on the Wii.
+    void OnCancelKeyPressed(const char *name, const char *value); // 0x2E2A90
+    void OnSquareKeyPressed(const char *name, const char *value); // 0x2E2A98
+    void OnButtonChange(const char *value);          // 0x2E25C0
+    void RemoveKeyboard();                           // 0x2E2AA8
+    // Wii's name. PS2 only tests the choice: 1 for buttons 0 to 2.
+    int update_icons();                              // 0x2E2BB0
 };
 
 #endif
