@@ -199,7 +199,225 @@ void TTabScratchEntry::SetActivationExtents(u8 a, u8 b, u8 c, u8 d)
 {
 }
 
-void TTabScratchEntry::AddRef()
+int TTabScratchEntry::AddRef()
 {
-    field_0x118++;
+    return ++field_0x118;
+}
+
+void TTabScratchEntry::SetAvailableToVisitors(bool a)
+{
+    field_0x110 &= ~0x1;
+    if (a) {
+        field_0x110 |= 0x1;
+    }
+}
+
+void TTabScratchEntry::SetCanJoin(bool a)
+{
+    field_0x110 &= ~0x2;
+    if (a) {
+        field_0x110 |= 0x2;
+    }
+}
+
+void TTabScratchEntry::SetImmediate(bool a)
+{
+    field_0x110 &= ~0x4;
+    if (a) {
+        field_0x110 |= 0x4;
+    }
+}
+
+void TTabScratchEntry::SetAllowConsecutive(bool a)
+{
+    field_0x110 &= ~0x8;
+    if (a) {
+        field_0x110 |= 0x8;
+    }
+}
+
+void TTabScratchEntry::SetAvailableToGhosts(bool a)
+{
+    field_0x110 &= ~0x10;
+    if (a) {
+        field_0x110 |= 0x10;
+    }
+}
+
+int TTabScratchEntry::GetAvailableToAdults() const
+{
+    return !((field_0x110 >> 6) & 1);
+}
+
+void TTabScratchEntry::SetAvailableToAdults(bool a)
+{
+    field_0x110 &= ~0x40;
+    if (!a) {
+        field_0x110 |= 0x40;
+    }
+}
+
+void TTabScratchEntry::SetAvailableToCats(bool a)
+{
+    field_0x110 &= ~0x2000;
+    if (a) {
+        field_0x110 |= 0x2000;
+    }
+}
+
+void TTabScratchEntry::SetAvailableToLargeDogs(bool a)
+{
+    field_0x110 &= ~0x20;
+    if (a) {
+        field_0x110 |= 0x20;
+    }
+}
+
+void TTabScratchEntry::SetAvailableToSmallDogs(bool a)
+{
+    field_0x110 &= ~0x4000;
+    if (a) {
+        field_0x110 |= 0x4000;
+    }
+}
+
+void TTabScratchEntry::SetAvailableInDemo(bool a)
+{
+    field_0x110 &= ~0x8000;
+    if (a) {
+        field_0x110 |= 0x8000;
+    }
+}
+
+void TTabScratchEntry::SetJoinIndex(int value)
+{
+    field_0x116 = value;
+}
+
+void TTabScratchEntry::SetDebugOnly(bool a)
+{
+    field_0x110 &= ~0x80;
+    if (a) {
+        field_0x110 |= 0x80;
+    }
+}
+
+void TTabScratchEntry::SetAutoFirstSelect(bool a)
+{
+    field_0x110 &= ~0x100;
+    if (a) {
+        field_0x110 |= 0x100;
+    }
+}
+
+void TTabScratchEntry::SetAvailableToVisitingPlayers(bool a)
+{
+    field_0x110 &= ~0x200;
+    if (a) {
+        field_0x110 |= 0x200;
+    }
+}
+
+void TTabScratchEntry::SetIgnorePrefixTree(bool a)
+{
+    field_0x110 &= ~0x400;
+    if (a) {
+        field_0x110 |= 0x400;
+    }
+}
+
+void TTabScratchEntry::SetMustRun(bool a)
+{
+    field_0x110 &= ~0x800;
+    if (a) {
+        field_0x110 |= 0x800;
+    }
+}
+
+// A tree at or above autonomy 100 never runs autonomously.
+int TTabScratchEntry::GetManualOnly() const
+{
+    return field_0x114 >= 100;
+}
+
+const s16 &TTabScratchEntry::GetRangeRef(int i) const
+{
+    return mAds[i].field_0x8;
+}
+
+const s16 &TTabScratchEntry::GetMinRef(int i) const
+{
+    return mAds[i].field_0x6;
+}
+
+const s16 &TTabScratchEntry::GetPersonalityVarRef(int i) const
+{
+    return mAds[i].field_0x4;
+}
+
+const ITreeTableAd &TTabScratchEntry::GetAd(int i) const
+{
+    return mAds[i];
+}
+
+ITreeTableAd &TTabScratchEntry::GetAd(int i)
+{
+    return mAds[i];
+}
+
+void TTabScratchEntry::SetCustomAttenuation(f32 value)
+{
+    field_0x10c = value;
+    field_0x108 = 0;
+}
+
+int TTabScratchEntry::GetFlags() const
+{
+    return (s16)field_0x110;
+}
+
+f32 TTabScratchEntry::GetAttenuationValue(bool visible) const
+{
+    return CalculateAttenuationValue(visible, field_0x108, field_0x10c);
+}
+
+// Through the ad's virtual operator=.
+void TTabScratchEntry::SetAd(int i, const ITreeTableAd &ad)
+{
+    (ITreeTableAd &)mAds[i] = ad;
+}
+
+void TTabScratchEntry::SetAttenuation(Attenuation value)
+{
+    field_0x108 = value;
+}
+
+int TTabScratchEntry::QueryInterface(u32 id, void **out)
+{
+    if (out == 0)
+        return 0;
+    switch (id) {
+    case 0x6bf3222b:
+        AddRef();
+        *out = this;
+        return 1;
+    case 1:
+        AddRef();
+        *out = this;
+        return 1;
+    }
+    return 0;
+}
+
+int TTabScratchEntry::Release()
+{
+    if (--field_0x118 != 0)
+        return field_0x118;
+    delete this;
+    return 0;
+}
+
+// Empty: the compiler destroys the sixteen ads, last first, through their virtual destructor.
+TTabScratchEntry::~TTabScratchEntry()
+{
 }

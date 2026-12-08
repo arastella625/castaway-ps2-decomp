@@ -1,0 +1,83 @@
+#include "game/ui/targets/tsc5/KBXTarget.h"
+#include "common/StringFunctions.h"
+#include "common/eastl.h"
+#include "game/AptViewer.h"
+#include "game/simulator/core/Interaction.h"
+#include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core/ObjSelector.h"
+#include "game/simulator/core/cXObject.h"
+#include "game/statemachine/StateMachineFlow.h"
+#include "game/statemachine/UIObjectBase.h"
+#include "game/ui/core/CURTarget.h"
+#include "game/ui/core/UIAMBIENT.h"
+
+// The game's empty string (0x4CF898) is shared with other files of the unity build.
+static const u16 sEmpty[] = { 0 };
+
+// K2Y_done closes the keyboard; with "next" the typed text becomes the Sim's first name and the
+// last name is cleared.
+void KBXTarget::SetVariable(const char *name, const char *value)
+{
+    if (UIObjectBase::varcmp("K2Y_done", name)) {
+        DestroyKeyboard();
+        if (UIObjectBase::varcmp("next", value)) {
+            if (m_spNeighbor != 0) {
+                m_spNeighbor->GetSelector()->SetUserName(BString2(mText));
+                m_spNeighbor->GetSelector()->SetUserLastName(BString2(sEmpty));
+            }
+            EndDialog(true);
+        } else {
+            EndDialog(false);
+        }
+    }
+}
+
+// The tree that opened the keyboard gets 1 when a name was accepted, then the flow goes back
+// to state 10.
+void KBXTarget::EndDialog(bool accepted)
+{
+    // Wii: SetOverrideDialogReturnCode(accepted != 0), inlined. A 64-bit code set to 1 over
+    // a 0 gives the game's li 1; movz; the ternary, an int and an if/else all branch.
+    long code = 0;
+    if (accepted)
+        code = 1;
+    cXObject::overrideDialogReturnCode = code;
+    StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)10);
+}
+
+void KBXTarget::DestroyKeyboard()
+{
+}
+
+// An empty string for Apt, whatever the name. The length is taken and dropped, as on the Wii.
+int KBXTarget::GetVariable(const char *name)
+{
+    char *value = (char *)SimsAptMalloc(0x80);
+    memset(value, 0, 0x80);
+    strlen(value);
+    return (int)value;
+}
+
+// Clears a 0x2000-byte buffer it never uses, as on the Wii.
+KBXTarget::~KBXTarget()
+{
+    UIObjectBaseClean();
+    UIObjectBase::popAptButtonFilter(mFilter);
+    delete mChild;
+    mChild = 0;
+    CURTarget::Instance()->AddVisibilityRef(mCursorRef, "KBXTarget::~KBXTarget");
+    m_spNeighbor = 0;
+}
+
+int KBXTarget::GetLocalizable(const char *name)
+{
+    u16 buffer[0x1000];
+    memset(buffer, 0, sizeof(buffer));
+    return 0;
+}
+
+// The keyboard screen keeps the front end's ambient sounds going.
+void KBXTarget::Update()
+{
+    UIAMBIENT::Instance()->UpdateAmbientSounds();
+}

@@ -1,16 +1,20 @@
 #ifndef GAME_STATEMACHINE_MUSTATESTRANSITIONAUTOSAVEEXISTING_H
 #define GAME_STATEMACHINE_MUSTATESTRANSITIONAUTOSAVEEXISTING_H
 
-#include "common/types.h"
+#pragma interface
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class MUStatesTransitionAutoSaveExisting {
+#include "game/statemachine/StateMachineState.h"
+#include "game/statemachine/StateMachine.h"
+
+// Wii: MUStatesTransitionAutoSaveExisting. PS2 vtable 0x4BEE28; the slots it overrides are the virtuals declared here.
+// The destructor is written out: its only code is the base vtable store and the delete.
+class MUStatesTransitionAutoSaveExisting : public StateMachineState {
 public:
-    void Reset();
+    int mSaveCalled;             // 0x1c  Update sets 1 when it calls the save state (3)
+
+    virtual ~MUStatesTransitionAutoSaveExisting();
+    virtual void Reset();
+    virtual void Update(float seconds);
 };
 
 #endif

@@ -1,5 +1,83 @@
 #include "AptScriptFunctionBase.h"
+#include "AptCIH.h"
+#include "AptFrameStack.h"
 
 void AptScriptFunctionBase::PreDestroy()
+{
+}
+
+void AptScriptFunctionBase::RegisterReferences() const
+{
+    AptObject::RegisterReferences();
+    if (mParentScope)
+        sReferenceRegistrationCb(this, mParentScope, "ParentScope");
+    if (mCIH)
+        sReferenceRegistrationCb(this, mCIH, "CIH");
+    if (mParentAnim)
+        sReferenceRegistrationCb(this, mParentAnim, "ParentAnim");
+}
+
+void AptScriptFunctionBase::DestroyGCPointers()
+{
+    if (mParentScope)
+        mParentScope->Release(__PRETTY_FUNCTION__, APTSCRIPTFUNCTION_CPP, 0x23e);
+    mParentScope = 0;
+    mCIH->Release(__PRETTY_FUNCTION__, APTSCRIPTFUNCTION_CPP, 0x240);
+    mCIH = 0;
+    mParentAnim->decZombieCount();
+    mParentAnim->Release(__PRETTY_FUNCTION__, APTSCRIPTFUNCTION_CPP, 0x24e);
+    mParentAnim = 0;
+    AptObject::DestroyGCPointers();
+}
+
+// A call starts with no local scope; CleanupAfterExecution puts the caller's back.
+void AptScriptFunctionBase::SetupBeforeExecution(AptScriptFunctionState *state, AptValue *thisValue)
+{
+    state->mFrameStack = spFrameStack;
+    spFrameStack = 0;
+}
+
+void AptScriptFunctionBase::CleanupAfterExecution(AptScriptFunctionState *state)
+{
+    if (spFrameStack) {
+        // Remembered so the next call's frame stack starts at the size this one needed.
+        mScopeSize = spFrameStack->GetNativeHashVirtual()->GetHashSize();
+        spFrameStack->Release(__PRETTY_FUNCTION__, APTSCRIPTFUNCTION_CPP, 0x290);
+    }
+    spFrameStack = state->mFrameStack;
+}
+
+AptValue *AptScriptFunctionBase::GetRegisterValue(int index)
+{
+    return spRegBlockCurrentFrameBase[index];
+}
+
+void AptScriptFunctionBase::SetRegisterValue(int index, AptValue *value)
+{
+    if (index + 1 > snRegBlockCurrentFrameCount)
+        snRegBlockCurrentFrameCount = index + 1;
+    AptValue *old = spRegBlockCurrentFrameBase[index];
+    spRegBlockCurrentFrameBase[index] = value;
+    value->AddRef(__PRETTY_FUNCTION__, APTSCRIPTFUNCTION_CPP, 0x2d9);
+    old->Release(__PRETTY_FUNCTION__, APTSCRIPTFUNCTION_CPP, 0x2da);
+}
+
+#define APTFRAMESTACK_H_FILE APT_SOURCE_DIR "AptFrameStack.h"
+
+void AptFrameStack::DestroyGCPointers()
+{
+    if (mParent)
+        mParent->Release(__PRETTY_FUNCTION__, APTFRAMESTACK_H_FILE, 0x85);
+    AptValueWithHash::DestroyGCPointers();
+}
+
+void AptFrameStack::RegisterReferences() const
+{
+    if (mParent)
+        sReferenceRegistrationCb(this, mParent, "ParentScope");
+    AptValueWithHash::RegisterReferences();
+}
+
+AptFrameStack::~AptFrameStack()
 {
 }

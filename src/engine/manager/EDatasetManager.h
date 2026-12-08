@@ -1,22 +1,43 @@
 #ifndef ENGINE_MANAGER_EDATASETMANAGER_H
 #define ENGINE_MANAGER_EDATASETMANAGER_H
 
-#include "common/types.h"
+#pragma interface
 
+#include "common/types.h"
+#include "game/level/EResourceManager.h"
+#include "engine/resource/ERDataset.h"
+
+class EFile;
 class EResource;
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class EDatasetManager {
+// Wii: EDatasetManager, the resource manager for datasets. While loading is disabled
+// (m_loadEnabled clear) its lookups return 1 instead of a resource, and DelRef ignores that
+// value. PS2 vtable 0x501AB8 (AddRefAsync(u32) in slot 4, AllocateAndLoadResource in 11).
+class EDatasetManager : public EResourceManager {
 public:
-    u8 pad_0x0[0xd44];
-    f32 field_0xd44; // 0xd44
+    // AllocateAndLoadResource passes these three to ERDataset::Load (Wii 0xD44-0xD4C).
+    ERDataset::LoadCallback mLoadCallback; // 0xD38
+    void *mLoadContext;   // 0xD3C
+    int mLoadArg;         // 0xD40
+    f32 mLoadProgress;    // 0xD44  SetLoadProgress
 
-    bool CanCache(EResource *a);
+    static int m_loadEnabled; // 0x49FE5C
+
+    virtual ~EDatasetManager();                                // 0x4112E8
+    virtual EResource *AddRefAsync(u32 id);
+    virtual EResource *AddRefAsync(const char *name);
+    virtual bool CanCache(EResource *resource);
+    virtual EResource *AllocateAndLoadResource(EFile *file, u32 id, u32 flags); // 0x4114F8
+
+    EResource *PreloadResource(const char *name);
+    EResource *GetRef(u32 id);
+    EResource *GetRef(const char *name);
+    void DelRef(EResource *resource, DelRefMode mode);
+    void AddRefAsyncIfNotLoaded(const char *name);
     void SetLoadProgress(f32 value);
 };
+
+// Wii: _datasetman, the one dataset manager.
+extern EDatasetManager _datasetman; // 0x588A40
 
 #endif

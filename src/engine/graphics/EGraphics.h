@@ -1,0 +1,47 @@
+#ifndef ENGINE_GRAPHICS_EGRAPHICS_H
+#define ENGINE_GRAPHICS_EGRAPHICS_H
+
+#include "common/types.h"
+
+class ETexture;
+class EDL;
+class ERC;
+class ETextureDef;
+
+// Wii: EGraphics, the platform graphics device; _pGfx points at the one instance. Only the
+// virtual order is placed, from the Wii vtable (__vt__9EGraphics). ERTexture proves two slots on
+// PS2: Refresh calls slot 7 (Flush, +0x40) and Deallocate slot 25 (Destroy(ETexture*), +0xD0),
+// the same indices as the Wii. The slots between keep their Wii names with simplified arguments.
+class EGraphics {
+public:
+    virtual ~EGraphics();
+    virtual void ManagedStartup();
+    virtual void ManagedShutdown();
+    virtual void Init();
+    virtual void Shutdown();
+    virtual void BeginFrame();
+    virtual void EndFrame();
+    virtual void Flush();                         // slot 7
+    virtual void SetBackgroundColor();
+    virtual void GetBackgroundColor();
+    virtual void GetShadowMapTexture();
+    virtual void GetShadowMapRenderSurface();
+    virtual void FrameBufferClearFlag();
+    virtual void FrameBufferClearRequestFlag();
+    virtual void GetOutputRect();
+    virtual void GetScissorRect();
+    virtual void DrawCensorRects(ERC *rc);
+    virtual void Open();
+    virtual void Close(ERC *rc);
+    virtual void GetFrameBufferTexture(int index);
+    virtual void GetDepthBufferTexture();
+    virtual void Execute(EDL *dl, bool wait);
+    virtual void Destroy(EDL *dl);
+    virtual bool NeedFlushToDestroy(EDL *dl);
+    virtual ETexture *CreateTexture(const ETextureDef &def);
+    virtual void Destroy(ETexture *texture);      // slot 25
+};
+
+extern EGraphics *_pGfx; // 0x4A0728
+
+#endif

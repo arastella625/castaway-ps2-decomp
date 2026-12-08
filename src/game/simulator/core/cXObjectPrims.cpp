@@ -3,6 +3,7 @@
 #include "game/GameData.h"
 #include "game/UIDB.h"
 #include "game/simulator/core/PassiveInfluenceSystem.h"
+#include "game/simulator/core/SoundPlayer.h"
 
 #include "common/EGlobal.h"
 #include "common/EVec3.h"
@@ -2208,6 +2209,27 @@ long cXObject::TryLotTransition(StackElem *elem, XPrimParam *primParam)
 }
 #endif
 
+// Outside the parked block below: TrySyncAudio inlines both too.
+inline s16 cXObject::GetValueFromShortOwnerCombo(u8 code)
+{
+    s16 scope;
+    s16 data;
+    s16 value;
+    GetShortComboValue(code, &scope, &data);
+    InterpValue(scope, data, 0, 0, &value, 0);
+    return value;
+}
+
+inline void cXObject::SetValueInShortOwnerCombo(u8 code, s16 value)
+{
+    s16 scope;
+    s16 data;
+    const s16 *ref = 0;
+    GetShortComboValue(code, &scope, &data);
+    InterpValue(scope, data, &ref, 0, 0, 0);
+    InterpWriteValue(scope, data, &ref, value);
+}
+
 // Not matched: 2 of 2,020 words, with the logic complete and every register the game's. The game
 // loads the neighbour that FindNeighborByID finds into v0 and copies it to s4 (TryLotTransition
 // parks on the same copy of its lead), and the alignment nop after the error block that follows
@@ -2242,25 +2264,6 @@ public:
     bool GetFromInstanceID() const { return (mFlags >> 7) & 1; }
 };
 
-inline s16 cXObject::GetValueFromShortOwnerCombo(u8 code)
-{
-    s16 scope;
-    s16 data;
-    s16 value;
-    GetShortComboValue(code, &scope, &data);
-    InterpValue(scope, data, 0, 0, &value, 0);
-    return value;
-}
-
-inline void cXObject::SetValueInShortOwnerCombo(u8 code, s16 value)
-{
-    s16 scope;
-    s16 data;
-    const s16 *ref = 0;
-    GetShortComboValue(code, &scope, &data);
-    InterpValue(scope, data, &ref, 0, 0, 0);
-    InterpWriteValue(scope, data, &ref, value);
-}
 
 // The result of an add or a remove. Written as an if/else so that a call's result becomes a
 // movz on the 64-bit result and an inlined constant folds to a plain store; `call() != 0`
@@ -2795,7 +2798,7 @@ long cXObject::TryGenericSimCall(StackElem *elem, XPrimParam *primParam)
         Family *to = neighborhood->GetFamilyInline(_gd.GetSelectedFamily());
         if (to && from) {
             result = 1;
-            GetSimulator()->AddFunds(from->GetFunds());
+            GetSimulator()->AddFunds(from->GetNetWorth());
             to->GetInventory()->MergeInventories(from->GetInventory());
         }
         break;
@@ -3135,7 +3138,7 @@ long cXObject::TryGenericSimCall(StackElem *elem, XPrimParam *primParam)
         s16 number = 1;
         while (number <= count) {
             Family *family = GetNeighborhood()->GetFamilyInline(number);
-            if (!family || !family->slot7())
+            if (!family || !family->CountMembers())
                 break;
             number++;
         }
@@ -3564,3 +3567,515 @@ long cXObject::TryUserEvent(StackElem *elem, XPrimParam *primParam)
         ParseUIString(text, elem, 0, 0, false);
     return 2;
 }
+
+// Wii: sCurMotiveTabToSort, the motives _MotiveLessThan compares while a sort runs.
+extern f32 *sCurMotiveTabToSort; // 0x4928AC
+
+// 0x255B00. Wii: _MotiveLessThan. Orders motive indices by the motive's value, lowest first.
+bool _MotiveLessThan(int a, int b)
+{
+    return sCurMotiveTabToSort[a] < sCurMotiveTabToSort[b];
+}
+
+// The operands of the five worst motives primitive: whose motives.
+class Find5WorstMotivesParam {
+public:
+    u16 pad_0x0[2];
+    u16 mWho; // 0x04  0 me, 1 the current frame's stack object, 2 nobody (an error)
+};
+
+// 0x228D10. Wii: TryFind5WorstMotives. Sorts eight motives of a Sim by value and puts the
+// five lowest motive indices in temps 0 to 4. The last of the eight depends on the Sim type.
+long cXObject::TryFind5WorstMotives(StackElem *elem, XPrimParam *primParam)
+{
+    Find5WorstMotivesParam *param = (Find5WorstMotivesParam *)primParam;
+    u16 who = param->mWho; // read before the array's copy, as in the game
+    int motives[8] = {5, 6, 7, 8, 9, 14, 15, 13};
+    cXPerson *person;
+    switch (who) {
+    case 0:
+    default:
+        person = GetPerson();
+        break;
+    case 1:
+        person = GetObjectFromID(GetCurElem()->mStackObject)->GetPerson();
+        break;
+    case 2:
+        person = 0;
+        break;
+    }
+    // As the do/while check: a plain if lets CSE carry "type == 2" past the branch, and the
+    // sim-type switch's case 2 then keeps the type in a saved register.
+    OBJECT_ERROR_CHECK(person && person->GetType() == 2, 10);
+    switch (person->GetSimType()) {
+    case 2:
+        motives[7] = 10;
+        break;
+    case 3:
+    case 4:
+        motives[7] = 12;
+        break;
+    }
+    sCurMotiveTabToSort = person->GetMotiveRef(0);
+    eastl::sort(motives, motives + 8, _MotiveLessThan);
+    for (int i = 0; i < 5; i++)
+        mTemps[i] = motives[i];
+    return 1;
+}
+
+// The operands of the drop onto primitive: two slot numbers, each a literal (owner 0) or a
+// parameter of the current tree.
+class DropOntoParam {
+public:
+    s16 mSlotOwner; // 0x00
+    s16 mSlotData;  // 0x02  my slot that holds the object to drop
+    s16 mDestOwner; // 0x04
+    s16 mDestData;  // 0x06  the stack object's slot it goes into
+};
+
+// 0x22B770. Wii: TryDropOnto. Places the object in one of my slots into a slot of the stack
+// object, if that object can take it there: true when placed, false when not or when the
+// slot is empty.
+long cXObject::TryDropOnto(StackElem *elem, XPrimParam *primParam)
+{
+    DropOntoParam *param = (DropOntoParam *)primParam;
+    s16 slotIndex;
+    if (param->mSlotOwner == 0) {
+        slotIndex = param->mSlotData;
+    } else {
+        TREE_CHECK(this, param->mSlotData >= 0 && param->mSlotData < elem->mNumParams, 8, return -1);
+        slotIndex = elem->GetParams()[param->mSlotData];
+    }
+    s16 destSlot;
+    if (param->mDestOwner == 0) {
+        destSlot = param->mDestData;
+    } else {
+        TREE_CHECK(this, param->mDestData >= 0 && param->mDestData < elem->mNumParams, 8, return -1);
+        destSlot = elem->GetParams()[param->mDestData];
+    }
+    ObjectSlot *slot = GetObjectSlot(slotIndex);
+    OBJECT_ERROR_CHECK(slot, 0x1b);
+    cXObject *stack = GetObjectFromID(elem->mStackObject);
+    OBJECT_ERROR_CHECK(stack, 0x15);
+    if (!slot->mObjectID)
+        return 0;
+    cXObject *object = GetObjectFromID(slot->mObjectID);
+    FTilePt tile;
+    tile.Set(-1, -1);
+    if (object->CanPlace(tile, 1, stack, destSlot)) {
+        object->Place(tile, 1, stack, destSlot);
+        return 1;
+    }
+    return 0;
+}
+
+// The operands of the HUD add-item primitive.
+class HUDAddRemoveItemParam {
+public:
+    s16 mInstanceData; // 0x00  the HUD instance
+    u8 mInstanceOwner; // 0x02
+    u8 mControlType;   // 0x03
+    s16 mControlData;  // 0x04  the control; written back after an add
+    u8 mControlOwner;  // 0x06
+    u8 mAction;        // 0x07  0 add, 1 remove, 3 apply motive curves; 2 and 4 to 7 do nothing
+};
+
+// 0x239E50. Wii: TryHUDAddItem. Adds or removes a HUD control, or applies the stack
+// object's motive curve array (temp 0) to the HUD. False with no HUD or when the HUD call
+// fails.
+long cXObject::TryHUDAddItem(StackElem *elem, XPrimParam *primParam)
+{
+    HUDAddRemoveItemParam *param = (HUDAddRemoveItemParam *)primParam;
+    if (_gd.mHudTarget == 0)
+        return 0;
+    s16 instance;
+    if (InterpValue(param->mInstanceOwner, param->mInstanceData, 0, 0, &instance, 0) == -1)
+        return 0;
+    s16 control = 0;
+    const s16 *ref;
+    if (InterpValue(param->mControlOwner, param->mControlData, &ref, 0, &control, 0) == -1)
+        return 0;
+    switch (param->mAction) {
+    case 0:
+        OBJECT_ERROR_CHECK(ref, 0x13);
+        if (!_gd.mHudTarget->AddHUDControl(param->mControlType, instance, control))
+            return 0;
+        if (ref)
+            InterpWriteValue(param->mControlOwner, param->mControlData, &ref, control);
+        break;
+    case 1:
+        if (!_gd.mHudTarget->RemoveHUDControl(instance, control))
+            return 0;
+        break;
+    case 2:
+        break;
+    case 3: {
+        OBJECT_ERROR_CHECK(control == 5, 0x4a);
+        cXObject *stack = GetObjectFromID(elem->mStackObject);
+        OBJECT_ERROR_CHECK(stack, 0x15);
+        u32 ns = stack->mSelector->mBehavior->GetNamespaceIDInline();
+        if (!_gd.mHudTarget->ApplyMotiveCurveArray(ns, GetTemp0()))
+            return 0;
+        break;
+    }
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+        break;
+    default:
+        TREE_ERROR(0x14);
+        return -1;
+    }
+    return 1;
+}
+
+// The operands of the grab primitive.
+class GrabParam {
+public:
+    u8 mFlags; // 0x00  bit 0 parenting prop bone; 2 or more is an uninitialised operand
+
+    bool IsInitialized() const { return mFlags < 2; }
+    bool GetParentingPropBone() const { return mFlags & 1; }
+};
+
+// 0x230ED0. Wii: TryGrab. Puts the stack object into my slot 0 if it can go there. For a
+// Sim, the held object's sim instance and those of everything stacked in its slot 0 get
+// flag bits 0xC0, and 0x100 too for a parenting prop bone. False if it can't be placed.
+long cXObject::TryGrab(StackElem *elem, XPrimParam *primParam)
+{
+    GrabParam *param = (GrabParam *)primParam;
+    cXObject *object = GetObjectFromID(elem->mStackObject);
+    if (object && object->CanPlace(GetLocationRef(), mLevel, this, 0)) {
+        object->Place(GetLocationRef(), mLevel, this, 0);
+        if (mESimPerson) {
+            IBaseSimInstance *instance = object->mISimInstance;
+            if (instance) {
+                instance->SetFlags(instance->GetFlags() | 0xc0);
+                if (param->IsInitialized() && param->GetParentingPropBone())
+                    instance->SetFlags(instance->GetFlags() | 0x100);
+                instance->ApplyFlags();
+                cXObject *contained = object->GetContainedObject(0);
+                while (contained) {
+                    IBaseSimInstance *other = contained->mISimInstance;
+                    if (other) {
+                        other->SetFlags(instance->GetFlags() | 0xc0);
+                        if (param->IsInitialized() && param->GetParentingPropBone())
+                            other->SetFlags(instance->GetFlags() | 0x100);
+                        other->ApplyFlags();
+                    }
+                    contained = contained->GetContainedObject(0);
+                }
+            }
+        }
+        return 1;
+    }
+    return 0;
+}
+
+// The operands of the direction-to primitive. The game copies all eight bytes to the stack.
+class DirectionToParam {
+public:
+    s16 mResultData;  // 0x00  where the direction is written
+    u16 mResultOwner; // 0x02
+    u8 mFlags;        // 0x04  bit 0: the "from" object is the operand below, else temp 0xB of
+                      //       my variables (scope 3)
+    u8 mFromOwner;    // 0x05
+    u16 mFromData;    // 0x06
+
+    s16 GetFromOwner() const
+    {
+        if (mFlags & 1)
+            return mFromOwner;
+        return 3;
+    }
+    u16 GetFromData() const
+    {
+        if (mFlags & 1)
+            return mFromData;
+        return 0xb;
+    }
+};
+
+// 0x233420. Wii: TryDirectionTo. Writes the direction, 0 to 7 by eighths, from an object to
+// the stack object.
+long cXObject::TryDirectionTo(StackElem *elem, XPrimParam *primParam)
+{
+    DirectionToParam param = *(DirectionToParam *)primParam;
+    const s16 *ref;
+    if (InterpValue(param.mResultOwner, param.mResultData, &ref, 0, 0, 0) == -1)
+        return -1;
+    s16 id;
+    if (InterpValue(param.GetFromOwner(), param.GetFromData(), 0, 0, &id, 0) == -1)
+        return -1;
+    cXObject *from = GetObjectFromID(id);
+    OBJECT_ERROR_CHECK(from, 0x17);
+    cXObject *stack = GetObjectFromID(elem->mStackObject);
+    OBJECT_ERROR_CHECK(stack, 0x15);
+    s16 dir = from->GetLocationRef().GetApproximateDirection(stack->GetLocationRef());
+    s16 value = (s16)(dir + 8) % 8;
+    InterpWriteValue(param.mResultOwner, param.mResultData, &ref, value);
+    return 1;
+}
+
+// The operands of the play sound primitive.
+class PlaySoundParam {
+public:
+    s16 mSound; // 0x00
+    s16 pad_0x2;
+    u8 mFlags;  // 0x04  0xFF: I am the source. Else bit 1 the stack object is the source,
+                //       bit 7 the sound is temp 0; bit 0, looped, is not read on PS2
+
+    bool GetUseSoundInTemp0() const { return mFlags >> 7; }
+    bool GetUseStackObjAsSource() const { return (mFlags >> 1) & 1; }
+};
+
+// 0x234CF8. Wii: TryPlaySound. Plays a sound of my tree's namespace, or of the global one,
+// from me or the stack object. True on every path.
+// Not matched: 7 of 165 words differ, all inside the inlined cSoundPlayer::PlayBySource.
+// The game loads _pClockMan into a2 (hi part in v1) before the SoundEventInfo constructor's
+// three zero stores, and here the load comes after them (hi part in v0); and the list
+// insert's second load of the anchor's mpPrev goes to v1 in the game, a0 here. Tried: the
+// namespace ID in a local first (matched the start), the conversion operator for both
+// tests (matched the single load of the pointer), EASTL's push_back, DoInsertValue,
+// DoCreateNode and DoAllocateNode layers, source stored before the event ID (9 words), and
+// a constructor that assigns in its body (no change). The logic is complete.
+#ifdef NON_MATCHING
+long cXObject::TryPlaySound(StackElem *elem, PlaySoundParam *param)
+{
+    s16 sound = param->mSound;
+    if (param->GetUseSoundInTemp0())
+        sound = mTemps[0];
+    s16 source;
+    if (param->mFlags == 0xff)
+        source = mID;
+    else if (param->GetUseStackObjAsSource())
+        source = elem->mStackObject;
+    else
+        source = mID;
+    u32 ns = elem->mBehavior->GetNamespaceIDInline();
+    ConsoleAutoRefCount<SoundInfo> info;
+    info = GetObjectFolder()->GetNamespaceSelector(ns)->GetSoundInfo(sound);
+    if (!info)
+        info = GetObjectFolder()->GetNamespaceSelector(sGlobNamespaceID)->GetSoundInfo(sound);
+    if (!info)
+        return 1;
+    GetSoundPlayer()->PlayBySource(info->mSoundEventID, source, -400, 0);
+    return 1;
+}
+#endif
+
+// The operands of the snap object primitive.
+class SnapObjectParam {
+public:
+    s16 mObjectData; // 0x00  the object to snap
+    u8 mObjectOwner; // 0x02
+    u8 pad_0x3;
+    s16 mTargetData; // 0x04  the object it snaps to
+    u8 mTargetOwner; // 0x06
+    u8 mSlot;        // 0x07  an operand code (GetShortComboValue): the target's slot
+};
+
+// 0x22B9C0. Wii: TrySnapObject. Puts an object into a slot of another, without the placement
+// test when the target is a Sim with nothing in slot 0. A Sim snapped this way is then
+// moved to the slot's offset from the target and turned to face the slot's direction.
+long cXObject::TrySnapObject(StackElem *elem, XPrimParam *primParam)
+{
+    SnapObjectParam *param = (SnapObjectParam *)primParam;
+    s16 objectID = -1;
+    s16 targetID = -1;
+    s16 scope;
+    s16 data;
+    s16 slotIndex = -1;
+    if (InterpValue(param->mObjectOwner, param->mObjectData, 0, 0, &objectID, 0) == -1)
+        return -1;
+    if (InterpValue(param->mTargetOwner, param->mTargetData, 0, 0, &targetID, 0) == -1)
+        return -1;
+    GetShortComboValueOutOfLine(param->mSlot, &scope, &data);
+    if (InterpValue(scope, data, 0, 0, &slotIndex, 0) == -1)
+        return -1;
+    cXObject *object = GetObjectFromID(objectID);
+    OBJECT_ERROR_CHECK(object, 0x33);
+    cXObject *target = GetObjectFromID(targetID);
+    OBJECT_ERROR_CHECK(target, 0xc);
+    ObjectSlot *slot = target->GetObjectSlot(slotIndex);
+    OBJECT_ERROR_CHECK(slot, 0x1b);
+    FTilePt tile;
+    tile.Set(-1, -1);
+    bool force = false;
+    cXPerson *person = target->GetPerson();
+    if (person && !person->GetObjectSlot(0)->mObjectID)
+        force = true;
+    long result;
+    if (force || object->CanPlace(tile, 1, target, slotIndex)) {
+        object->Place(tile, 1, target, slotIndex);
+        result = 1;
+    } else {
+        result = 0;
+    }
+    cXPerson *me = object->GetPerson();
+    if (result == 1 && me) {
+        FTilePt location = target->GetLocationRef();
+        int level = target->mLevel;
+        // The facing in its own local: inside the expression the call is evaluated first and
+        // the game loads the facing before it.
+        int facing = slot->field_0x14;
+        int direction = (facing + target->GetData(1) + 8) % 8;
+        location.mX += (int)slot->mXOffset;
+        location.mY += (int)slot->mYOffset;
+        me->SetLocation(location, level);
+        me->SetData(1, direction);
+        me->mAnimator->Slot6();
+        me->mAnimator->setAnimationDirectionToPersonDirection();
+    }
+    return result;
+}
+
+// Wii: SyncAudio, the singleton behind the sync audio primitive (0x3B8 bytes on PS2).
+class SyncAudio {
+public:
+    u8 pad_0x0[0x3b8];
+
+    SyncAudio(); // 0x100100
+    static SyncAudio *s_pInstance; // 0x491E80
+    static SyncAudio *Instance()
+    {
+        if (!s_pInstance)
+            s_pInstance = new SyncAudio();
+        return s_pInstance;
+    }
+    long TrySyncAudio(s16 channel, int sample, s16 value, s16 &out); // 0x100B20
+    int GetErrorCode(); // 0x1024E8
+};
+
+// The operands of the sync audio primitive.
+class SyncAudioParam {
+public:
+    int mSample;   // 0x00  the sample, unless bit 0 of +7 takes it from temps 0 and 1
+    s8 mChannel;   // 0x04  0 writes the result value back through +5
+    u8 mValueOut;  // 0x05  an operand code (GetShortComboValue)
+    u8 mValueIn;   // 0x06  an operand code
+    u8 mFlags;     // 0x07
+
+    bool GetUseSampleFromTemps() const { return mFlags & 1; }
+};
+
+// 0x23CC68. Wii: TrySyncAudio. Hands the operands to SyncAudio and returns what it returns;
+// on -1 the tree stops with SyncAudio's error code.
+// Not matched: 2 of 219 words, swapped. Before the Error call the game sets a1 (the code,
+// sra) and then a0 (this, in the jalr's delay slot); here a0 comes first and the sra fills
+// the delay slot. What got the rest: SyncAudio::TrySyncAudio returning long (an int result
+// let CSE reuse its register for the inlined combo's `code == 1`), the sample built in three
+// statements (it ranks above the value then), and the error block's do/while (the padding
+// after it). Tried for the last two words: (s16) on the code, a TreeSim cast and this-> on
+// the calls, and GetErrorCode returning s16 (76 words) or long (89). Logic complete.
+#ifdef NON_MATCHING
+long cXObject::TrySyncAudio(StackElem *elem, XPrimParam *primParam)
+{
+    SyncAudioParam *param = (SyncAudioParam *)primParam;
+    s8 channel = param->mChannel;
+    int sample = param->mSample;
+    s16 value = GetValueFromShortOwnerCombo(param->mValueIn);
+    s16 out = GetValueFromShortOwnerCombo(param->mValueOut);
+    if (param->GetUseSampleFromTemps()) {
+        sample = mTemps[0];
+        sample <<= 16;
+        sample |= (u16)mTemps[1];
+    }
+    SyncAudio *audio = SyncAudio::Instance();
+    long result = audio->TrySyncAudio(channel, sample, value, out);
+    if (result == -1) {
+        do {
+            g_bTreeAssert = 1;
+            SetError(audio->GetErrorCode());
+            Error(audio->GetErrorCode());
+        } while (0);
+        return -1;
+    }
+    if (param->mChannel == 0 && result == 1)
+        SetValueInShortOwnerCombo(param->mValueOut, out);
+    return result;
+}
+#endif
+
+// The operands of the listen for input primitive.
+class ListenForInputParam {
+public:
+    s16 mListenerData; // 0x00  the object that listens
+    s16 mSimData;      // 0x02  the Sim it listens for
+    u8 mSimOwner;      // 0x04
+    u8 mListenerOwner; // 0x05
+    u8 mFlags;         // 0x06  bit 0 turn off this event, bit 1 turn off all of them
+    u8 mInputIndex;    // 0x07  1 to 6
+
+    bool GetFlagTurnOffThisEvent() const { return mFlags & 1; }
+    bool GetFlagTurnOffAllEvents() const { return (mFlags >> 1) & 1; }
+    u8 GetInputIndex() const { return mInputIndex; }
+    ECTRL_CMD GetCommand()
+    {
+        switch (mInputIndex) {
+        case 1:
+            return (ECTRL_CMD)5;
+        case 2:
+            return (ECTRL_CMD)6;
+        case 3:
+            return (ECTRL_CMD)1;
+        case 4:
+            return (ECTRL_CMD)2;
+        case 5:
+            return (ECTRL_CMD)3;
+        case 6:
+            return (ECTRL_CMD)4;
+        default:
+            return ECTRL_CMD_NONE;
+        }
+    }
+};
+
+// 0x23C960. Wii: TryListenForInput. Makes an object (which needs tree entry point 0x21) listen
+// for a controller input on behalf of a Sim, or stops it listening for one input or for all.
+// False only when adding fails.
+// Not matched: 180 of 190 words line up (the verifier counts 159, since the first gap shifts
+// the rest). Left: the first error block keeps its own tail where the game jumps to the
+// shared one, the listener object stays in v0 where the game copies it to a1 (so the game
+// can put g_bTreeAssert's 1 in the branch's delay slot), and two padding nops. Tried:
+// OBJECT_ERROR_CHECK on the first InterpValue (the -1 then ranks first, every saved register
+// moves), the error as an if around TREE_ERROR_LOOP (this one: listener s2, sim s3, -1 s4
+// as in the game), the same for the object test (192 words), and the selector through the
+// GetSelector inline (no change). Logic complete.
+#ifdef NON_MATCHING
+long cXObject::TryListenForInput(StackElem *elem, XPrimParam *primParam)
+{
+    ListenForInputParam *param = (ListenForInputParam *)primParam;
+    const s16 *ref = 0;
+    long result = 1;
+    if (InterpValue(param->mListenerOwner, param->mListenerData, &ref, 0, 0, 0) == -1) {
+        TREE_ERROR_LOOP(0x17);
+        return -1;
+    }
+    s16 listener = *ref;
+    cXObject *object = GetObjectFromID(listener);
+    OBJECT_ERROR_CHECK(object, 0x17);
+    if (!(u16)object->mSelector->GetFnTable()->HasFunction(0x21)) {
+        TREE_ERROR(0x64);
+        return -1;
+    }
+    s16 sim = 0;
+    if (!param->GetFlagTurnOffAllEvents()) {
+        OBJECT_ERROR_CHECK(InterpValue(param->mSimOwner, param->mSimData, &ref, 0, 0, 0) != -1, 0x1c);
+        OBJECT_ERROR_CHECK(ref, 0x1c);
+        sim = *ref;
+        cXObject *simObject = GetObjectFromID(sim);
+        OBJECT_ERROR_CHECK(simObject && simObject->GetPerson(), 0x1c);
+    }
+    if (param->GetFlagTurnOffThisEvent()) {
+        GetSimulator()->RemoveListener(listener, sim, param->GetCommand(), param->GetInputIndex());
+    } else if (param->GetFlagTurnOffAllEvents()) {
+        GetSimulator()->RemoveAllForListener(listener);
+    } else {
+        if (!GetSimulator()->AddListener(listener, sim, param->GetCommand(), param->GetInputIndex()))
+            result = 0;
+    }
+    return result;
+}
+#endif

@@ -101,6 +101,14 @@ public:
         mY += other.mY;
         return *this;
     }
+    FTilePt &operator-=(const FTilePt &other)
+    {
+        mX -= other.mX;
+        mY -= other.mY;
+        return *this;
+    }
+    // Wii: FTilePt(int, int), whole tiles. Out of line (0x175800), even where cXMTObject uses it.
+    FTilePt(int x, int y);
 
     // Wii: FInt::Frac on each coordinate, the four fraction bits. 8 is the tile's centre.
     int FracX() const { return mX & 0xf; }
@@ -687,8 +695,14 @@ public:
     }
     int CountObjectSlots() { return mObjectSlots.size() - 1; }
     inline ObjectSlot *GetObjectSlot(int index);
+    // The out-of-line copy (0x2537D0) by a second name, for callers outside this class that the
+    // game has calling it (cXPerson::IsCarryingDCObject).
+    ObjectSlot *GetObjectSlotOutOfLine(int index);
     inline cXObject *GetObjectFromID(s16 id);
     s16 *GetDef() { return mDef; }
+    // Wii: overrideDialogReturnCode, the code a tree waiting on a dialog returns. The Wii's
+    // setter is inlined on PS2 (EdithDialogPrimitive::SelectionCallback).
+    static s16 overrideDialogReturnCode; // 0x4928A8
     ObjSelector *GetSelector() { return mSelector; }
     // Wii: GetBehavior, the selector's tree set.
     inline Behavior *GetBehavior(); // defined in cXObject.cpp

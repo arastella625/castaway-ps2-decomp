@@ -23,11 +23,20 @@ inline void GetTableOf(ERQuickdata *data, const char *name, const ERQTable **res
         *result = 0;
 }
 
+// What an Ingredient row's word at 0x08 points to: only the two shader symbols are known. The
+// struct's name and its fields' are ours, from GetLargeShaderSymbol and GetSmallShaderSymbol.
+struct IngredientShaders {
+    u32 pad_0x0[3];    // 0x00
+    u32 mSmallShader;  // 0x0c
+    u32 mLargeShader;  // 0x10
+};
+
 // One row of the "Ingredient" quickdata table, 0x44 bytes. The fields are scope 0x2a's columns.
 struct IngredientToken {
     s16 mID;        // 0x00
     s16 field_0x2;  // 0x02
-    u32 pad_0x4[2]; // 0x04
+    u32 pad_0x4;    // 0x04
+    const IngredientShaders *mShaders; // 0x08
     s16 field_0xc;  // 0x0c
     s16 pad_0xe;    // 0x0e
     s16 field_0x10; // 0x10
@@ -42,6 +51,13 @@ struct IngredientToken {
     s16 field_0x38; // 0x38
     s16 pad_0x3a;   // 0x3a
     u32 pad_0x3c[2]; // 0x3c
+
+    // Each falls back on the other size, then on the symbol 0x7515FCF3.
+    u32 GetLargeShaderSymbol() const; // 0x24F968
+    u32 GetSmallShaderSymbol() const; // 0x24F9A0
+    // Wii's names. The row's strings; 0 when it has none.
+    int GetName(class ELocString &name) const;        // 0x24F928
+    int GetDescription(class ELocString &desc) const; // 0x24F948
 };
 STATIC_ASSERT(IngredientToken_size, sizeof(IngredientToken) == 0x44);
 
@@ -99,6 +115,11 @@ struct InventoryTokens {
     s16 field_0x22; // 0x22
 
     int GetHarvestTool() const;
+    // Wii's names. The row's strings, 0 when it has none, and its shader symbols.
+    int GetName(class ELocString &name) const;        // 0x24F5A8
+    int GetDescription(class ELocString &desc) const; // 0x24F618
+    u32 GetLargeShaderSymbol(bool a) const;           // 0x1FC0C0
+    u32 GetSmallShaderSymbol(bool a) const;           // 0x1FC1A0
     // TokenItem's tests go through this: written as (mFlags & mask) != 0 in each, the compiler
     // turns a single-bit test into a shift, and the game has andi then sltu.
     bool HasFlag(u32 mask) const { return (mFlags & mask) != 0; }
@@ -300,7 +321,7 @@ inline int InventoryItems::AddOwnableItem(u32 guid)
 // first member, with the item's place as the parameter. Only ever inlined on PS2, in LoadItemInfo.
 inline void InventoryItems::RunOnRemoveTree(Family *family, cXObject *object, s16 index)
 {
-    FamilyMember *member = family->GetMember(0);
+    FamilyMember *member = family->GetIndexedMember(0);
     Neighbor *neighbor = GetNeighborhood()->FindNeighborByGUID(member->mGUID);
     s16 param = index;
     object->RunTree(kObjEntryOnRemove, neighbor->mID, &param);

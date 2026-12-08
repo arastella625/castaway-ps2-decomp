@@ -1,16 +1,58 @@
 #ifndef GAME_SIMULATOR_CORE2_RELMATRIXIMPL_H
 #define GAME_SIMULATOR_CORE2_RELMATRIXIMPL_H
 
-#include "common/types.h"
+// The vtable stays an external symbol, so the rebuild links the game's copy at 0x4B6EF0.
+#pragma interface
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class RelMatrixImpl {
+#include "common/types.h"
+#include "common/eastl.h"
+#include "game/simulator/core2/RelMatrix.h"
+
+// Wii: RelInt, one relationship value. A class: SetArraySize builds its 0 through the constructor's
+// this pointer, which makes the compiler reload the row's bounds after the store.
+class RelInt {
 public:
+    int mValue; // 0x00
+
+    RelInt() {}
+    RelInt(int value) : mValue(value) {} // Wii: __ct__6RelIntFi
+    operator int() const { return mValue; }
+};
+
+// Wii: RelArray, one key's row: the values, then the key.
+struct RelArray {
+    eastl::vector<RelInt, eastl::allocator> mValues; // 0x00
+    int mKey;                                        // 0x10
+};
+
+// Wii: RelMatrixImpl. Its vtable is 0x4B6EF0; the virtuals are RelMatrix's.
+class RelMatrixImpl : public RelMatrix {
+public:
+    eastl::vector<RelArray *, eastl::allocator> mArrays; // 0x04
+
+    ~RelMatrixImpl();
     int Init();
+    void CopyTo(RelMatrix &other);
+    int GetArraySize(int key);
+    void SetArraySize(int key, int size);
+    void RemoveArray(int key);
+    void Clear();
+    int GetValue(int key, int index);
+    void SetValue(int key, int index, int value);
+    void DoStream(ReconBuffer *buffer, int version); // 0x1B8418
+    int CountKeys();
+    int GetNthKey(int n);
+
+    RelArray **FindArray(int key); // 0x1DF730, the out-of-line copy
+    // FindArray as GetValue inlines it.
+    RelArray **FindArrayInline(int key)
+    {
+        RelArray **it = mArrays.begin();
+        while (it != mArrays.end() && (*it)->mKey != key)
+            ++it;
+        return it;
+    }
+    void CreateNewArray(int key); // 0x1DF6A8, Wii's name (SetArraySize)
 };
 
 #endif

@@ -1,0 +1,24 @@
+#ifndef APTFRAMESTACK_H
+#define APTFRAMESTACK_H
+
+#pragma interface
+
+#include "AptValueWithHash.h"
+
+// Wii: AptFrameStack (AptActionInterpreter.cpp), a function's local scope chain. The Wii
+// vtable has AptValueWithHash's hash slots and its own DestroyGCPointers, RegisterReferences
+// and destructor. Only what callers use is declared. PS2 vtable 0x4F60A0; 0x24 bytes.
+//
+// The game passes AptFrameStack.h as the file of its virtuals, so they were inline there; their
+// copies sit in AptScriptFunction.cpp's code (0x3B0DB0 to 0x3B0E50), and are written out of
+// line in AptScriptFunctionBase.cpp to be emitted the same way.
+class AptFrameStack : public AptValueWithHash {
+public:
+    AptFrameStack *mParent; // 0x20: "ParentScope"
+
+    virtual void DestroyGCPointers();
+    virtual void RegisterReferences() const;
+    virtual ~AptFrameStack();
+};
+
+#endif

@@ -1,0 +1,43 @@
+#ifndef GAME_UI_TARGETS_TSC5_KNLTARGET_H
+#define GAME_UI_TARGETS_TSC5_KNLTARGET_H
+
+#pragma interface
+
+#include "common/types.h"
+#include "game/statemachine/UIObjectBase.h"
+#include "game/ui/core/UIReflow.h"
+#include "game/ui/targets/tsc5/NumericalInputSpinner.h"
+
+// Wii: KNLTarget, the pet kennel screen. PS2 vtable 0x4D3520: the destructor stores it; Draw is
+// UIObjectBase's. The fields are only the ones the functions decompiled so far touch.
+class KNLTarget : public UIObjectBase {
+public:
+    enum KNLArrowState { };
+
+    UIReflow mReflow; // 0x88  Wii +0xA4
+    // As in PPCTarget: Wii bytes at +0xBC to +0xBF. Names ours.
+    bool field_0xa0;  // 0xa0
+    bool field_0xa4;  // 0xa4
+    bool field_0xa8;  // 0xa8
+    bool field_0xac;  // 0xac
+    u32 pad_0xb0[2];
+    u32 mFilter;      // 0xb8  Wii +0xC8, the button filter the open menu pushes. Name ours.
+    int mDays;        // 0xbc  Wii +0xCC; the name is ours
+    int field_0xc0;   // 0xc0  Wii +0xD0
+    UISimulatorSupport::NumericalInputSpinner mSpinner; // 0xc4  Wii +0xD4
+
+    // Wii: m_sCostPerKennelDay, pet points per day.
+    static int m_sCostPerKennelDay; // 0x499C68
+
+    int PetPointsToSpend();
+    virtual ~KNLTarget(); // 0x2D2B58
+    virtual void SetVariable(const char *name, const char *value); // 0x2D2CD0
+    virtual int GetVariable(const char *name); // a char *
+    virtual int GetLocalizable(const char *name); // 0x2E6388
+    virtual void Update();
+    void ShowKNLMenu_Begin();
+    void HideKNLMenu_Begin();
+    void UpdateSwfArrowState(KNLArrowState left, KNLArrowState right, bool submit); // 0x2D2ED0
+};
+
+#endif

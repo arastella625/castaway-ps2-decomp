@@ -1,27 +1,39 @@
 #ifndef GAME_INTERACTOR_SOCIALMODEINTERACTOR_H
 #define GAME_INTERACTOR_SOCIALMODEINTERACTOR_H
 
-#include "common/types.h"
+#pragma interface
 
-namespace InteractorModule { class InteractorInfo; }
-namespace InteractorModule { class InteractorVisualizer; }
+#include "game/interactor/Interactor.h"
 
 namespace InteractorModule {
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class SocialModeInteractor {
-public:
-    u8 pad_0x0[0x6c];
-    s16 field_0x6c; // 0x6c
 
-    void OnCreate();
-    void OnDestroy();
-    void GetInteractorInfo(InteractorModule::InteractorInfo &a);
-    void Draw(InteractorModule::InteractorVisualizer &a);
+// Wii: SocialModeInteractor, the cursor while a social interaction menu is up. PS2 vtable
+// 0x4B0C58.
+class SocialModeInteractor : public Interactor {
+public:
+    s16 mInteractionIndex;  // 0x6c  ChooseAction: the chosen interaction's tree-table index, -2 for none
+    int mFilter0;           // 0x70  OnStart adds two controller filters
+    int mFilter1;           // 0x74
+
+    virtual ~SocialModeInteractor();
+    virtual void OnCreate();
+    virtual void OnDestroy();
+    virtual void OnStart(const InteractorParams *params);
+    virtual void OnStop();
+    virtual void Update(float seconds);
+    virtual void GetInteractorInfo(InteractorInfo &a);
+    virtual void OnCommandPressed(InteractorInputManager::InteractorCommand command, float value);
+    virtual void OnCommandReleased(InteractorInputManager::InteractorCommand command);
+    virtual void OnCommandUpdate(InteractorInputManager::InteractorCommand command, float value);
+    virtual void ResetInputState();
+    virtual float GetSelectionRadius();
+    virtual int ChooseAction(Interaction *a);
+    virtual void PreDraw(InteractorVisualizer &a);
+    virtual void Draw(InteractorVisualizer &a);
+
+    void ResetChosenAction(); // 0x17AF28
 };
+
 }
 
 #endif

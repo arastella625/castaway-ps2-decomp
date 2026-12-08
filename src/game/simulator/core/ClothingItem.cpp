@@ -198,3 +198,16 @@ bool ClothingItem::IsDyable()
         return true;
     return false;
 }
+
+ClothingItem::~ClothingItem()
+{
+}
+
+// Wii: GetCatalogToken. The row's last word, 0 for an item with no row.
+u32 ClothingItem::GetCatalogToken() const
+{
+    const ClothingItemsRow *row = GetClothingItemLookup();
+    if (!row)
+        return 0;
+    return row->field_0xc;
+}

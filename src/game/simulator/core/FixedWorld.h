@@ -103,11 +103,18 @@ public:
 // is one side of the tile.
 class TileWalls {
 public:
-    u32 pad_0x0[0x10];
+    u32 mSegments;        // 0x00  one bit per segment that has a wall or fence; 0x30 the diagonals
+    u32 pad_0x4[0xf];     // 0x04  styles from +8, a u16 per segment index (Wii GetStyle)
 
     TileWalls(const TileWalls &other);                    // 0x1E2AF0
     ~TileWalls();                                         // 0x1E2B20
     int HasWall(int segment) const;                       // 0x1E2B78
+    int HasWall() const;                                  // 0x1E2B90  any segment
+    // Wii: HasWallNotFence and HasFenceNotWall, with IsFenceStyle inlined.
+    bool HasWallNotFence(int segment) const;              // 0x1E2BA0
+    bool HasFenceNotWall(int segment) const;              // 0x1E2C08
+    // Wii: GetStyle(TileWallsSegment), a WallStyle.
+    int GetStyle(int segment) const;                      // 0x1E2E40
     // Wii: HasDiagonal, bits 0x30 of the first word.
     int HasDiagonal() const;                              // 0x1E2C70
     void Rotate(int quarterTurns);                        // 0x1C1B50
@@ -135,13 +142,45 @@ struct TileFlagGrid {
     u8 Get(const CTilePt &tile) const { return mRows[tile.GetXOutOfLine()][tile.GetYOutOfLine()]; }
 };
 
+// Wii: cArray<T> over _c2DArray, one T per tile, indexed by CTilePt. TileFlagGrid above is
+// the same layout for the flags; matched code depends on it, so it stays.
+template <class T> struct cArray {
+    u32 pad_0x0;
+    int mYSize;  // 0x04  Wii: _c2DArray::GetYSize (cFixedWorld::GetRoom reads it)
+    int mXSize;  // 0x08  Wii: _c2DArray::GetXSize
+    T **mRows;   // 0x0c  by x, then y
+
+    int GetXSize() const { return mXSize; }
+    int GetYSize() const { return mYSize; }
+    // Wii: operator()(const CTilePt &). Through GetX and GetY out of line, as every PS2 copy has.
+    T &operator()(const CTilePt &tile) { return mRows[tile.GetXOutOfLine()][tile.GetYOutOfLine()]; }
+};
+
+// Wii: TileWallStorage, 8 bytes per tile. Only the first byte is known: HasWalls tests it.
+struct TileWallStorage {
+    u8 mWalls;      // 0x00
+    u8 pad_0x1[7];
+};
+
+// Wii: FloorPattern, the floor on a tile. An int-sized enum: SetFloor compares and stores
+// the parameter without masking it.
+enum FloorPattern { kFloorNone = 0 };
+
 class cFixedWorld {
 public:
     u8 pad_0x0[0x10];
     int mXSize;           // 0x10  GetXSize
     int mYSize;           // 0x14  GetYSize
-    u8 pad_0x18[8];
+    cArray<u8> *mFloors;  // 0x18  Wii: GetFloor, SetFloor
+    cArray<u16> *mRooms;  // 0x1c  Wii: GetRoom, SetRoom; null before the rooms are built
     TileFlagGrid *mFlags; // 0x20
+    cArray<TileWallStorage> *mWalls; // 0x24  Wii: HasWalls, GetWallStorage
+
+    int GetMaxSize() const;                                    // 0x1E4388  always 0x40
+    FloorPattern SetFloor(const CTilePt &tile, FloorPattern floor); // 0x1E4480  returns the old one
+    void SetRoom(const CTilePt &tile, u16 room);               // 0x1E4610
+    int HasWalls(const CTilePt &tile);                         // 0x1E46F0
+    TileWallStorage *GetWallStorage(const CTilePt &tile);      // 0x1E4758
 
     int OutOfGrid(const CTilePt &tile) const;
     // Wii keeps it as a function; PS2 inlines it in UserCanPlace. The edge row and column
@@ -170,6 +209,8 @@ public:
     // Wii: HasRoof, bit 3 of the tile's flags. Inlined into CalcArmorAgainstDamage.
     int HasRoof(const CTilePt &tile) const { return ((u8)GetFlags(tile) >> 3) & 1; }
     void SetFlags(const CTilePt &tile, s8 flags) { mFlags->mRows[tile.GetXOutOfLine()][tile.GetYOutOfLine()] = flags; }
+    // Wii's name; WallManipulator::OnStop calls it with no walls.
+    void DestroyWallUndoBuffer(class CWallArray *walls); // 0x1E4948
 };
 extern cFixedWorld *gFixedWorld;
 // Wii: CheckWallFlags, whether the walls at a tile suit an object's facing and wall flags.

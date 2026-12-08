@@ -1,17 +1,95 @@
 #ifndef GAME_LEVEL_ERESOURCEMANAGER_H
 #define GAME_LEVEL_ERESOURCEMANAGER_H
 
-#include "common/types.h"
+#pragma interface
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
+#include "common/types.h"
+#include "engine/manager/FreeResourceManager.h"
+#include "common/EString.h"
+#include "base/core/EThreadMutex.h"
+
+class EAHeap;
+class EResource;
+class EArchiveFile;
+class EFile;
+
+// Wii: ResourceHeap, the heap resources load into (EResourceManager::GetHeap returns it).
+// The name list's "AnimationHeap" for this address is a weaker match.
+EAHeap *ResourceHeap(); // 0x3BF780
+
+// Wii: EResourceManager, the base of the managers that load, cache and free one kind of
+// resource. Fields from the Wii constructor: a mutex at 4, a name at 0x4C, the
+// FreeResourceManager at 0x60 (PS2 0x54), a resource map at 0xD14. PS2 keeps the vptr after
+// the fields, at 0xD34, where every virtual call in these functions reads it.
+// Wii: EResourceMap, the manager's id-to-resource table. Only RemoveAll is declared.
+class EResourceMap {
+public:
+    void *mData;    // 0x00  heap block; RemoveAll frees it
+    int field_0x4;  // 0x04
+    int field_0x8;  // 0x08
+    int field_0xc;  // 0x0C
+    int field_0x10; // 0x10
+
+    void RemoveAll(); // 0x413438
+    bool Find(u32 id, EResource **resource); // 0x413300
+};
+
+// PS2 vtable 0x501E98: the destructor (0x4121D8) stores it, and EDatasetManager's destructor
+// stores it again for its base. Slot 11 is pure.
 class EResourceManager {
 public:
-    int GetAllocationFlags() const;
-    bool CanCache();
+    // Wii: DelRef's mode argument; EResource::DelRef passes 1.
+    typedef int DelRefMode;
+
+    EThreadMutex mMutex;       // 0x00  Wii 4 (after Wii's vptr)
+    EString mName;             // 0x40  Wii 0x4C; Shutdown empties it
+    int field_0x44;            // 0x44  Wii 0x50 (a byte there); Shutdown clears it
+    int field_0x48;            // 0x48
+    EFile *mArchive;           // 0x4C  Wii 0x58; CloseArchiveFile destroys it
+    int field_0x50;            // 0x50
+    FreeResourceManager mFree; // 0x54  Wii 0x60
+    u8 pad_0xcf4[0x10];
+    EResourceMap mMap;         // 0xD04  Wii 0xD14
+    u8 pad_0xd18[0x1C];
+    // vptr                       0xD34
+
+    virtual ~EResourceManager();
+    virtual void Init(const char *name);                       // 0x40CDE0
+    virtual void Shutdown();                                   // 0x412288
+    virtual EResource *AddRefAsync(u32 id);                    // 0x4128A0
+    virtual EResource *AddRefAsync(const char *name);          // 0x412858
+    virtual EArchiveFile *GetArchiveFile();                    // 0x40D378
+    virtual EAHeap *GetHeap();
+    virtual int GetAllocationFlags() const;
+    virtual bool CanCache();
+    virtual bool CanCache(EResource *resource);                // 0x4104F0
+    virtual EResource *AllocateAndLoadResource(EFile *file, u32 id, u32 flags) = 0;
+
+    // Wii: EResource's destructor calls it on the owning manager.
+    void ResourceDestructing(EResource *resource); // 0x412B00
+    // Wii: EResource::DelRef hands owned resources here.
+    void DelRef(EResource *resource, DelRefMode mode); // 0x40DFA0
+    // Wii: EDatasetManager::DelRef(id, mode); PS2 calls this one (NeighborhoodState::Shutdown).
+    void DelRef(u32 id, DelRefMode mode); // 0x40DD78
+    int MakeSpace();
+    void CloseArchiveFile(); // 0x4122F8
+    // Wii: addRef(id, file, size, sync), what the AddRef and AddRefAsync forms call.
+    EResource *addRef(u32 id, EFile *file, u32 size, bool sync); // 0x40DA70
+    EResource *GetRef(u32 id);                    // 0x40D9C0
+    void AddRef(EResource *resource);             // 0x4128D0
+    // Wii: AddRef(id, file, a). symbols.txt also names 0x4127D8 EQuickdataManager::AddRef,
+    // the same function reached through the quickdata manager.
+    EResource *AddRef(u32 id, EFile *file, int a); // 0x4127D8
+    // Wii: takes a reference only if the resource is already loaded; 0 when it is not.
+    bool TryIncrementResource(u32 id, EResource **resource); // 0x40DBC0
+    EResource *PreloadResource(const char *name); // 0x4125D8
+    // Wii: the id of a resource name (a checksum; 0 for none).
+    static u32 CalcId(const char *name, bool a);  // 0x412B08
+    bool FreeOverFlowUnreferencedResources();
+    bool FreeUnreferencedResources();
+    u32 GetUnreferencedResourceCount();
+    void *Alloc(unsigned long size, unsigned int alignment);
+    void Free(void *block);
 };
 
 #endif

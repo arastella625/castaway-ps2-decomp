@@ -3,22 +3,29 @@
 
 #include "common/types.h"
 
-// Wii: RelMatrix, the relationship interface RelMatrixImpl implements. Only the slots
-// OwnableItem calls have names, from what it does with them; the others keep them in place.
+class ReconBuffer;
+
+// Wii: RelMatrix, the relationship interface RelMatrixImpl implements: a row of values for each
+// key (a neighbour or object ID). Its vtable (0x4B8960) has the destructor and then only
+// __pure_virtual. The slot names come from the Wii's __vt__13RelMatrixImpl, which lines up one
+// for one with the PS2 RelMatrixImpl vtable (0x4B6EF0, checked by tools/verify_vtables.py).
+// OwnableItem keeps ownership points as value 0 of each owner's row; Neighborhood removes a
+// neighbour's row from everyone, then clears the neighbour's own matrix.
 class RelMatrix {
 public:
-    virtual void Slot0();
-    virtual void Slot1();
-    virtual void Slot2();
-    virtual void Slot3();
-    virtual void Slot4();
-    virtual void Slot5();
-    virtual void Slot6();
-    virtual int GetRelationship(s16 id, int type); // slot 7: type 0 is ownership points
-    virtual void SetRelationship(s16 id, int type, s16 value); // slot 8
-    virtual void Slot9();
-    virtual int Count();                 // slot 10
-    virtual int GetIDByIndex(int index); // slot 11
+    // Inline: RelMatrixImpl's destructor only stores this vtable.
+    virtual ~RelMatrix() {}                                 // 0
+    virtual int Init();                                     // 1
+    virtual void CopyTo(RelMatrix &other);                  // 2
+    virtual int GetArraySize(int key);                      // 3
+    virtual void SetArraySize(int key, int size);           // 4
+    virtual void RemoveArray(int key);                      // 5
+    virtual void Clear();                                   // 6
+    virtual int GetValue(int key, int index);               // 7
+    virtual void SetValue(int key, int index, int value);   // 8
+    virtual void DoStream(ReconBuffer *buffer, int version); // 9  cXObject::ReconStream
+    virtual int CountKeys();                                // 10
+    virtual int GetNthKey(int n);                           // 11
 };
 
 #endif

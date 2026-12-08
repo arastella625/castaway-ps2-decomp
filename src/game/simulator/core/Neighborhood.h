@@ -23,9 +23,23 @@ public:
     s16 mPersonData[0x31];  // 0x6c  scopes 0x34 to 0x39
 
     Family *GetFamily();
+    int GetGUID() const; // 0x250DE0, Wii's name (FamilyImpl::RemoveFamilyFromLot)
     s16 CountRelationshipsOfType(int type, bool a) const;
     s16 *GetPersonDataArray() { return mPersonData; }
     s16 GetID() const { return mID; }
+    // Wii keeps it as a function; PS2 inlines it (KBXTarget::SetVariable).
+    ObjSelector *GetSelector() const { return mSelector; }
+    // Wii: SetNeighborPersonData (0x251430) and GetNeighborPersonData, which PS2 inlines.
+    void SetNeighborPersonData(int index, s16 value);
+    s16 GetNeighborPersonData(int index) const { return mPersonData[index]; }
+    // Wii: SetIsGhost(bool), inlined on PS2. Bit 2 of word 0x2A is the ghost flag IsGhost reads.
+    void SetIsGhost(bool ghost)
+    {
+        if (ghost)
+            SetNeighborPersonData(0x2a, GetNeighborPersonData(0x2a) | 4);
+        else
+            SetNeighborPersonData(0x2a, GetNeighborPersonData(0x2a) & ~4);
+    }
 
     // The game has this as a function (0x250DE8) and also inlines it in InterpValue. An inline
     // function's copy lands in a linkonce section, so the inline body has its own name.
@@ -83,6 +97,8 @@ public:
     GoalAndUnlockData *GetGoalAndUnlockData() { return &mGoals; }
     Neighbor *FindNeighborByID(int id);
     Neighbor *FindNeighborByGUID(int guid); // 0x2515B8
+    Neighbor *FindNeighborByType(const ObjSelector *selector); // 0x251608
+    void RemoveNeighborRelationships(Neighbor *neighbor);       // 0x251648
     int RemoveFromFamily(Neighbor *neighbor, bool a); // GenericSimCall 6: 0 when it worked
     int AddToFamily(Neighbor *neighbor, Family *family); // 0x2055D8, 0 when it worked
     Family *MakeNewFamily(bool freePlay, int number);    // 0x205250, our name
@@ -91,11 +107,14 @@ public:
     inline Family *MakeNewFreePlayFamily(int number);
     void SetNeighborhoodVar(int index, s16 value) { mVars[index] = value; }
     int GetNumFamilies();
+    int GetFamilyFriendsCount(Family *family); // 0x2519F0, Wii's name (FamilyImpl::GetFriendCount)
+    int GetFamilyNetWorth(Family *family);     // 0x251A28, Wii's name (FamilyImpl::GetNetWorth)
     Family *GetFamilyByIndex(int index);
 
     int *GetFamily(s16 id);
     Family *GetFamilyInline(int number); // Wii GetFamily(int), inlined in GenericSimCall 5
     void SavePersistentData(class cXPerson *person);
+    void LoadPersistentData(class cXPerson *person); // 0x204960
     int GetNumNeighborHouses() { return mHouses.size(); }
     int GetNeighborHouseByIndex(int index)
     {
@@ -142,6 +161,7 @@ public:
     static class House *pHouse;
     static class EGlobal *pEORGlobals; // 0x50A6A8  Wii: GetEORGlobals
     static class cSoundPlayer *pSound; // 0x50A694  Wii: GetSoundPlayer
+    static class WeatherManager *pWeatherManager; // 0x50A6A4  Wii: GetWeatherManager
 };
 
 class House {
@@ -159,7 +179,7 @@ inline Family *Neighbor::GetFamilyInline()
     int count = GetNeighborhood()->GetNumFamilies();
     for (int i = 0; i < count; i++) {
         Family *family = GetNeighborhood()->GetFamilyByIndex(i);
-        if (family->slot12(field_0x8))
+        if (family->TestMember(field_0x8))
             return family;
     }
     return 0;

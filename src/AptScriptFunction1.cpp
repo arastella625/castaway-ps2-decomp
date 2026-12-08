@@ -1,16 +1,54 @@
 #include "AptScriptFunction1.h"
 
-u32 AptScriptFunction1::GetName() const
+AptScriptFunction1::AptScriptFunction1(AptScriptFunctionBase *parent, const AptAction_DefineFunction *definition, AptCIH *cih)
+    : AptScriptFunctionBase((AptVirtualFunctionTable_Indices)0x2b, parent, cih, true)
 {
-    return field_0x34->field_0x0;
+    mDefinition = definition;
 }
 
-u32 AptScriptFunction1::GetNumArguments()
+AptScriptFunction1::AptScriptFunction1(AptScriptFunction1 *other, AptCIH *cih)
+    : AptScriptFunctionBase((AptVirtualFunctionTable_Indices)0x2b, other, cih)
 {
-    return field_0x34->field_0x4;
+    mDefinition = other->mDefinition;
 }
 
-u32 AptScriptFunction1::GetByteCodeSize()
+AptScriptFunction1::~AptScriptFunction1()
 {
-    return field_0x34->field_0xc;
+}
+
+const char *AptScriptFunction1::GetName() const
+{
+    return mDefinition->mName;
+}
+
+int AptScriptFunction1::GetNumArguments()
+{
+    return mDefinition->mNumArguments;
+}
+
+const unsigned char *AptScriptFunction1::GetByteCodeBase()
+{
+    return mDefinition->mByteCode;
+}
+
+int AptScriptFunction1::GetByteCodeSize()
+{
+    return mDefinition->mByteCodeSize;
+}
+
+// NON_MATCHING: 1 of 19 words (dr.ps1), and not from the source. The compiler writes the mask
+// as one macro, `dli $6,0xffffffff`; our assembler expands it to `addiu -1; dsrl32` and the
+// game's to `lui 0xffff; dsrl32`, the same value. An assembler habit like the loop padding
+// in AptArray::_reserve. Tried: the struct as unsigned, pointers, ints, shorts and an array;
+// the copy through a local, a pointer and field by field.
+#ifdef NON_MATCHING
+AptConstantPool AptScriptFunction1::GetConstantPool()
+{
+    return mDefinition->mConstantPool;
+}
+#endif
+
+AptScriptFunctionBase *AptScriptFunction1::Duplicate(AptCIH *cih)
+{
+    return new AptScriptFunction1(this, cih);
 }
