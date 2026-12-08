@@ -1,6 +1,8 @@
 #include "game/ui/targets/tsc5/SVQTarget.h"
 #include "base/core/ewcs.h"
 #include "game/AptViewer.h"
+#include "game/UIDB.h"
+#include "game/ui/targets/s2c/H2DTarget.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIQDTarget.h"
 
@@ -36,6 +38,82 @@ SVQTarget::~SVQTarget()
         mFilter = 0;
     }
     UIObjectBaseClean();
+}
+
+// Cancel on a dialog goes back to the one before it; on the confirmed quit it shuts the screen.
+void SVQTarget::OnCancelDialog()
+{
+    if (mDialogState == 4) {
+        Shutdown();
+    } else {
+        SpawnSaveQuitDialogBox(mDialogState);
+        mDialogState = 4;
+    }
+}
+
+// Selections 0 and 2 save first, to the memory card source 4 or 9 (UIDB's MEM_source);
+// 1 asks to quit without saving, 3 shuts the screen and any other closes it.
+void SVQTarget::OnSaveQuitDialogClose(int selection)
+{
+    if (selection == 0) {
+        UIDB::UIDBSetInt("MEM_source", 4);
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x1F);
+    } else if (selection == 1) {
+        SpawnSaveQuitDialogBox(3);
+        mDialogState = 0;
+    } else if (selection == 2) {
+        UIDB::UIDBSetInt("MEM_source", 9);
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x1F);
+    } else if (selection == 3) {
+        Shutdown();
+    } else {
+        UIObjectBase::AptViewer_CallFunction("O2T_GameSaveDone", 0, 0, 0, 0);
+    }
+}
+
+void SVQTarget::OnPetPlazaQuitDialogClose(int selection)
+{
+    if (selection == 1) {
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)1);
+        UIObjectBase::AptViewer_CallFunction("O2T_GameSaveDone", 0, 0, 0, 0);
+    } else {
+        Shutdown();
+    }
+}
+
+void SVQTarget::OnNeighborhoodDialogClose(int selection)
+{
+    if (selection == 1) {
+        H2DTarget::ReleasePause(true);
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x2A);
+        UIObjectBase::AptViewer_CallFunction("O2T_GameSaveDone", 0, 0, 0, 0);
+    } else {
+        Shutdown();
+    }
+}
+
+void SVQTarget::OnQuitConfirmDialogClose(int selection)
+{
+    if (selection == 1) {
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)1);
+    } else {
+        SpawnSaveQuitDialogBox(mDialogState);
+        mDialogState = 4;
+    }
+}
+
+void SVQTarget::OnDeathQuitConfirmDialogClose(int selection)
+{
+    if (selection == 1)
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)1);
+    else
+        Shutdown();
+}
+
+void SVQTarget::OnSaveGameComplete(bool success)
+{
+    UIObjectBase::AptViewer_CallFunction("O2T_GameSaveDone", 0, 0, 0, 0);
+    SpawnDialogsBegin();
 }
 
 int SVQTarget::GetLocalizable(const char *name)
