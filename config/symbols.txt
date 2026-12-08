@@ -3567,3 +3567,10 @@
 0x005B7EC0 _8ESimsApp$m_nameOfNgh
 0x001473F0 InitScratchpadTextures__14SkinCompositorUs
 0x00136350 Reset__14SkinCompositorUs
+0x00349B98 CopyrightDraw__8GameDataP3ERC
+0x00440560 SetSize__6ERFontffb
+0x004537F8 Select__6ERFontP3ERC
+0x00442670 DrawDs__6ERFontP3ERCPCUsRC5EVec211EFontAlignX11EFontAlignYP5EVec2ffb
+0x00515230 _WHITE
+0x00349D68 GetLocalizedEAMovie__C8GameData
+0x00500638 _iVideoMode

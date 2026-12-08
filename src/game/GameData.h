@@ -102,6 +102,9 @@ public:
     // Wii +0xA4: CopyrightFadeIn, inlined on PS2 (StartScreenStartState::Startup), clears
     // bits 1 to 3 and sets bit 0. Name ours.
     u32 mCopyrightFlags;      // 0xd4
+    // Wii +0xA8: CopyrightDraw draws the copyright line with it as the alpha, and only while
+    // it is above 0. Name ours.
+    f32 mCopyrightAlpha;      // 0xd8
 
     Player *GetPlayer() { return &mPlayer; }
     // Wii: GetPlayerCamera, inlined on PS2 (PlaceManipulator::OnStart).
@@ -110,8 +113,11 @@ public:
     int IsAuthorMode() const { return mAuthorMode; }
     void SetInitialSimSelection(int id) { mInitialSimSelection = id; }
     void CopyrightFadeIn() { mCopyrightFlags = (mCopyrightFlags & ~0xE) | 1; }
+    void CopyrightDraw(class ERC *erc); // 0x349B98
     // Wii's name: the shader id of the Sims 2 logo for the current language.
     u32 GetLocalizedSims2Logo() const; // 0x349CB8
+    // Wii's name: the EA logo movie's id for the current language and video mode.
+    u32 GetLocalizedEAMovie() const; // 0x349D68
     void SetBlackGraphicsBackgroundColor() const; // 0x349E38
     void SetUglyGraphicsBackgroundColor() const;  // 0x349E80
     // Wii's name; CreateASimBaseState::Reset calls it at the same place, with (0, 8).
@@ -120,5 +126,8 @@ public:
     void PrepareSimData(int neighborId, int a); // 0x326530
 };
 extern GameData _gd;
+
+// Wii: _iVideoMode; GetLocalizedEAMovie's default case tests it against 1.
+extern int _iVideoMode; // 0x500638
 
 #endif

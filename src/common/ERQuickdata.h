@@ -26,7 +26,12 @@ public:
 // Wii: EQuickdataManager and its global _quickdataman.
 class EQuickdataManager {
 public:
+    u8 pad_0x0[0xd38];
+    // Wii: GetCurrentLanguage, inlined on PS2 (GameData::GetLocalizedSims2Logo).
+    int mLanguage; // 0xd38
+
     ERQuickdata *AddRef(u32 id, EFile *file, int a);
+    int GetCurrentLanguage() const { return mLanguage; }
 };
 extern EQuickdataManager _quickdataman;
 

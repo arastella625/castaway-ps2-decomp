@@ -54,7 +54,10 @@ public:
     ERQuickdata *casQuickdata; // 0x1a8  the Create-a-Sim quickdata once it is loaded
     // The world's tables (WorldData, LevelLightingSequence); the name is ours.
     ERQuickdata *mLevelQuickdata; // 0x1ac
-    u8 field_0x1b0[0x20];      // 0x1b0
+    u8 field_0x1b0[0x8];       // 0x1b0
+    // Wii +0x1B8 too: the font GameData::CopyrightDraw draws the copyright line with.
+    class ERFont *mFont;       // 0x1b8
+    u8 field_0x1bc[0x14];      // 0x1bc
     class CameraDirector *mCameraDirector; // 0x1d0  GenericSimCall 0x2A
     u8 field_0x1d4[0xc];       // 0x1d4
     class UIRouter *mRouter;   // 0x1e0  KPKTarget sends it "next" and "prev"
