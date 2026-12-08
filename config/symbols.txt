@@ -3299,12 +3299,6 @@
 0x0027ACD0 UpdateAmbientSounds__9UIAMBIENT
 0x00492928 _9UIAMBIENT$s_pInstance
 # area simulator
-0x002513A8 GetSimType__C8Neighbor
-0x002513B0 IsPet__C8Neighbor
-0x002513C0 IsDog__C8Neighbor
-0x002513D0 IsCat__C8Neighbor
-0x002513E0 IsChimp__C8Neighbor
-0x002513F0 IsBoar__C8Neighbor
 0x001E5F68 empty__CQ25eastlt6vector2Z6XRouteZQ25eastl9allocator
 0x0024D720 GetStackObjectOutOfLine__C11Interaction
 0x00510440 s_emptyCurrentInteraction
@@ -3312,3 +3306,14 @@
 0x001FEF80 InitDecayRates__7Motives
 0x001DD3D8 SetNeighbor__8cXPersonP8Neighbor
 0x001DD3F8 IsSleeping__8cXPerson
+0x001DD4D0 IsDog__8cXPerson
+0x001DD4F8 IsCat__8cXPerson
+0x001DD550 IsMale__8cXPerson
+0x001DD590 IsFemale__8cXPerson
+0x001DD5D8 IsAdult__8cXPerson
+0x002513A8 GetSimType__C8Neighbor
+0x002513B0 IsPet__C8Neighbor
+0x002513C0 IsDog__C8Neighbor
+0x002513D0 IsCat__C8Neighbor
+0x002513E0 IsChimp__C8Neighbor
+0x002513F0 IsBoar__C8Neighbor

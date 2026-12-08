@@ -1524,3 +1524,84 @@ bool cXPerson::IsSleeping()
 {
     return mMotives[11] < -30.0f;
 }
+
+int cXPerson::GetSimType()
+{
+    if (GetNeighbor())
+        return GetNeighbor()->GetSimType();
+    return 0;
+}
+
+bool cXPerson::IsPet()
+{
+    if (GetNeighbor())
+        return GetNeighbor()->IsPet();
+    return 0;
+}
+
+bool cXPerson::IsBoar()
+{
+    if (GetSimDescription())
+        return 0;
+    if (GetServiceNPC()->mType == 5)
+        return 1;
+    if (GetNeighbor())
+        return GetNeighbor()->IsBoar();
+    return 0;
+}
+
+bool cXPerson::IsDog()
+{
+    if (GetNeighbor())
+        return GetNeighbor()->IsDog();
+    return 0;
+}
+
+bool cXPerson::IsCat()
+{
+    if (GetNeighbor())
+        return GetNeighbor()->IsCat();
+    return 0;
+}
+
+// Wii's body here is IsChild, which the Wii's IsChimp calls: a service NPC of type 1.
+bool cXPerson::IsChimp()
+{
+    if (GetSimDescription())
+        return 0;
+    return GetServiceNPC()->mType == 1;
+}
+
+inline bool cXPerson::IsMaleInline()
+{
+    if (GetSimDescription())
+        return ((CasSimDescription *)GetSimDescription())->GetFlag(0);
+    return GetServiceNPC()->mGender == 0;
+}
+
+// The same test as IsMaleInline, but the gender goes through an int local: written as the
+// inline, the service NPC's pointer and its word share one register.
+bool cXPerson::IsMale()
+{
+    if (GetSimDescription())
+        return ((CasSimDescription *)GetSimDescription())->GetFlag(0);
+    int gender = GetServiceNPC()->mGender;
+    return gender == 0;
+}
+
+bool cXPerson::IsFemale()
+{
+    return !IsMaleInline();
+}
+
+// Wii asks for the description and ignores it.
+bool cXPerson::IsAdult()
+{
+    return 1;
+}
+
+void cXPerson::InvalidateRoutes()
+{
+    for (XRoute *route = mRoutes.begin(); route != mRoutes.end(); route++)
+        route->mValid = 0;
+}
