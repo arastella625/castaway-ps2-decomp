@@ -27,7 +27,6 @@ public:
     // where the operator+ below inline into calls to it (EResourceManager::CalcPath).
     EString(const char *first, const char *second);
     ~EString() { Deallocate(data); }
-    EString &operator=(const char *text); // 0x3DE5E0
 
     EString &operator=(const char *text); // 0x3DE5E0
     // Wii keeps __as__7EStringFRC7EString; PS2 passes the other's characters to the
