@@ -35,7 +35,9 @@ struct CatalogData {
 struct ResFileData {
     u8 pad_0x0[0x8];
     VECTOR<PropRefTable> mPropTables; // 0x08
-    u8 pad_0xc[0xc];
+    // The id of the file's EREdithTreeSet resource (ResourceBehaviorTree::GetFromDataID).
+    u32 mTreeSetID;                   // 0x0c
+    u8 pad_0x10[0x8];
     VECTOR<SndInfo> mSounds;          // 0x18
     VECTOR<CatalogData> mCatalog;      // 0x1c  CatalogResourceImpl::Load
     u8 pad_0x20[0x8];

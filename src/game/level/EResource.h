@@ -47,6 +47,7 @@ public:
     virtual void DetachClone();
 
     void DelRef();
+    void AddRef(); // 0x452638  through the manager when it has one, else the count at +0xC
     int GetRefCount() const { return mRefCount; }
 };
 
