@@ -678,3 +678,20 @@ const char *SimBodyPart::GetCharacterType() const
     }
     return "";
 }
+
+// Wii: the item's GetStyleIndex, GetTextureIndex and GetDegradationState, inlined on PS2 as
+// reads of its bytes 0x15 to 0x17.
+void SimBodyPart::CopyFromClothingItem(ClothingItem *item)
+{
+    if (item) {
+        SetClothingSetIndex(item->GetClothingSetIndex());
+        styleIndex = item->field_0x15;
+        modelCodeIndex = CalculateModelCodeIndexFromStyleIndex(styleIndex);
+        modelIndex = CalculateModelIndexFromModelCodeIndexAndStyleIndex(modelCodeIndex, styleIndex);
+        textureIndex = item->field_0x16;
+        degradationState = item->field_0x17;
+        characterFlags.setFlag(0, item->IsMale());
+        Validate();
+        UpdateRelatedData();
+    }
+}

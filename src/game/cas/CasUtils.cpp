@@ -90,3 +90,13 @@ EString CasUtils::GetArchetypeCostumeName(Sim::eArchetype archetype)
     }
     return name;
 }
+
+// The game masks the location to a byte where it indexes; the cast gives that.
+u8 CasUtils::GetNumTattooTextures(bool male, Sim::eTattooLocation location)
+{
+    const CasSimTextureInfo *body = GetBodyData(male);
+    u8 count = 0;
+    if (body)
+        count = body->tattooTextures[(u8)location].size();
+    return count;
+}
