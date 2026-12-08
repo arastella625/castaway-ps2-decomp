@@ -15,9 +15,11 @@ class Neighbor;
 // copyright flags follow it 0xC bytes later on both builds.
 class Player {
 public:
-    u32 pad_0x0[3];
+    u32 pad_0x0[2];
+    class ESimsCam *mCamera; // 0x08  Wii GetCamera
 
     Neighbor *GetPrimaryNeighbor();
+    ESimsCam *GetCamera() { return mCamera; }
 };
 
 // Wii: HUDTarget. GetHudTransitionTarget is inlined on PS2 (GenericSimCall 0x22).
@@ -102,6 +104,8 @@ public:
     u32 mCopyrightFlags;      // 0xd4
 
     Player *GetPlayer() { return &mPlayer; }
+    // Wii: GetPlayerCamera, inlined on PS2 (PlaceManipulator::OnStart).
+    ESimsCam *GetPlayerCamera() { return mPlayer.GetCamera(); }
     int GetSelectedFamily() const { return mSelectedFamily; }
     int IsAuthorMode() const { return mAuthorMode; }
     void SetInitialSimSelection(int id) { mInitialSimSelection = id; }
