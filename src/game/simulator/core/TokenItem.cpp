@@ -102,15 +102,18 @@ void TokenItem::DecrementCount(s16 count)
     IncrementCount(-count);
 }
 
-// Not matched: 2 words longer than the game's 23. The game leaves GetIngredientManager's delay
-// slot empty and reloads mToken after the call; this build hoists that reload into the slot,
-// and its two `return 0` exits leave a jump from the call path to the epilogue where the game
-// falls through. Tried: the calls nested, a ternary, two early returns, the manager in a local.
+// Not matched: 1 word of 21, a branch distance. Every instruction is the game's, but the game's
+// null test (a beql with the 0 in its delay slot) jumps straight to the return, and this one to
+// the flag test after it, which then takes the same exit. The flag computed into a local first
+// came from decomp-permuter and fixed the reload of mToken after the call and the jump around
+// the epilogue. Tried as well: bool, char, s32 and u32 flags, HasFlag against the raw mask, if
+// and else assignments, an early return on the flag, one result variable.
 #ifdef NON_MATCHING
 // The ingredient row of a food token, or null.
 const IngredientToken *TokenItem::GetIngredientToken()
 {
-    if (mToken && mToken->HasFlag(4)) {
+    int isFood = mToken ? mToken->mFlags & 4 : 0;
+    if (isFood) {
         IngredientManager *manager = GetIngredientManager();
         return manager->FindIngredientToken(mToken->field_0xe);
     }

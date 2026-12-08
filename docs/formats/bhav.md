@@ -2122,7 +2122,7 @@ It returns 1 in every case but the error, so a port with no menus can return 1.
 
 ## Snap (opcode 0x2E)
 
-**Proven for the flow**, compared with PS2 call by call (`0x238B88`, helper `0x2396E0`). Not matched: it's 4,416 bytes with its helper, and `TrySnap` is written out in `cXObjectPrims.cpp`, parked at 610 of 726 words on one register choice. The helper isn't written. 115 uses.
+**Proven for the flow**, compared with PS2 call by call (`0x238B88`, helper `0x2396E0`). Not matched: it's 4,416 bytes with its helper, and `TrySnap` is written out in `cXObjectPrims.cpp`, parked at 131 of 725 words, at the game's length, most of them a register rotation (see the comment there). The helper isn't written. 115 uses.
 
 It moves me to a place relative to the stack object, which must exist or it's error 0x15.
 

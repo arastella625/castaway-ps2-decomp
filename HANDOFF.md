@@ -89,6 +89,23 @@ Creating functions at all vtable slot targets (`tools/CreateFunctionsAt.java`) a
 
 Names now total 2,173 of 13,231 functions (16.4%), including 650 in `game/simulator/core` and `core2`. The jump came from `tools/vtable_order.py`, which pairs tables by order and slot counts (940 names). To rebuild, loop `vtable_order.py`, `vtables.py --all-tiers`, `order_fill.py` and `match.py`, feeding each `castaway_ps2_names.csv` back in, until nothing new appears (5 rounds here). Still open: 2,955 of 4,538 vtable slot targets are unnamed, and Wii seems to combine multiple-inheritance tables that PS2 keeps separate, so those don't match on length.
 
+**Status, 2026-12-08, permuter rounds 2 and 3 (same branch):** still 1,072 functions match (100,736 bytes, 2.71% of the code), no new ones; `verify_vtables.py` confirms 1,268 slots and the rebuild matches. Round 2 ran the permuter 20 to 45 minutes on each of ten parked functions, and round 3 ran it again on two of them. Three parked bodies are closer now and keep the new shape:
+- `TokenItem::GetIngredientToken` (`0x24EE68`) is 1 word from matching, down from 2 words of length. The game's null test jumps straight to the return, and ours jumps to the flag test after it, which then exits the same way. Round 3 started from that form and found nothing better.
+- `cXPerson::Routing_WaitingForStand` (`0x1AABE0`) has 31 of 36 words lining up, up from 25.
+- `cXObject::TrySnap` (`0x238B88`) is now the game's length, 725 words, with 131 differing (it was 730), mostly a register rotation.
+
+No gain:
+- `Turn`: its best output lined up more registers in a longer function.
+- `GetBodyPartTypeInfoTable`: its best output deleted the lookup.
+- `FindNeighborByID` and `TryFamilyInventory`: no output better than base.
+- `GetValidClothingSetIndexes` and `DoNodeActionNormal`: no outputs at all.
+- `TestPlace`: it parses now, after the permuter setup learned temporaries such as `CTilePt(spec, 0)`, but base 505 never improved in 45 minutes.
+
+What the compiler does with source shape, from these rounds:
+- A flag computed into an `int` local before the `if`, as `mToken ? mToken->mFlags & 4 : 0`, keeps a member reload after a call where the game has one, and lets the call path fall through into the epilogue (`GetIngredientToken`). Written as `mToken && mToken->HasFlag(4)` in the `if`, the reload moved into the call's delay slot.
+- After an `lh`, GCC knows the value is sign-extended and drops a `(s16)` cast on it. The game has an `lh` followed by an `sll`/`sra` into a second register. A `u16` read keeps the extension but loads with `lhu`, so that pair still has no source shape (`Routing_WaitingForStand`). Short inline returns and short inline parameters don't bring it back either.
+- A `do { } while (0)` around a run of error checks can change a function's length, not only its registers (`TrySnap`, 5 words).
+
 **Status, 2026-12-07, permuter round over the parked near-misses (same branch):** 1,072 functions match (100,736 bytes, 2.71% of the code), 2 new, and `verify_vtables.py` confirms 1,268 slots. The permuter ran 15 to 25 minutes on each of six parked functions. None reached score 0, but two of the best outputs were the whole fix when tried in the source: `TryCompleteGoal` (`0x232018`, was 2 of 216 words, best score 25) and `TryMakeActionString` (`0x2284F8`, was 2 of 164, best score 95). So the best outputs are worth reading even when the score is not 0, with the verifier deciding. No gain: `TryCallNamedTree` (its 1-word delay-slot miss is unchanged; the permuter's own reprint of `u32 first, second;` as two declarations had rotated its registers, and its best output only undid that), `TryLotTransition` and `GetRequiredSegment` (no better output), `SimBodyPart::GetCharacterType` (its best output tests a different pointer). Not run: `TestPlace`, whose `CTilePt here(this, 0);` doesn't parse as C.
 
 What the compiler does with source shape, from this round:

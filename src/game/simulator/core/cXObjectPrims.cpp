@@ -1875,9 +1875,11 @@ long cXObject::TryCompleteGoal(StackElem *elem, CompleteGoalParam &param)
     return result;
 }
 
-// Not matched: 610 of 726 words. The flow and frame are the game's, but it keeps direction in a
-// saved register with other and level on the stack, and here other gets the register. Most of
-// the differing words follow from that.
+// Not matched: 131 of the game's 725 words differ, at the same length. The do { } while (0)
+// around the slot lookup (found by decomp-permuter) gives the game's length; without it ours is
+// 730. What is left is mostly a rotation: the game keeps param in $fp and direction in $s6, and
+// slotIndex and other one register up from here. Seen past the rotation, 651 words line up; the
+// rest is the order of the stores around GetData(1) and the stack slots of the matrix code.
 #ifdef NON_MATCHING
 void ObjectRotationTf(EMat4 *matrix, int direction);
 EVec3 IsoFracsToWorld(const f32 &x, const f32 &y, const f32 &z);
@@ -1940,37 +1942,40 @@ long cXObject::TrySnap(StackElem *elem, XPrimParam *primParam)
         direction = mVars[1];
     } else {
         RoutingSlot *slot;
-        if (param->mWhere == 0) {
-            if (param->mSlot < 0 || param->mSlot >= elem->mNumParams) {
-                OBJECT_ERROR_CHECK(false, 8);
+        // The block gives the game's length; found by decomp-permuter.
+        do {
+            if (param->mWhere == 0) {
+                if (param->mSlot < 0 || param->mSlot >= elem->mNumParams) {
+                    OBJECT_ERROR_CHECK(false, 8);
+                }
+                slotIndex = elem->GetParams()[param->mSlot];
+                if (slotIndex < 0 || (u32)slotIndex >= (u32)object->GetNumRoutingSlots()) {
+                    OBJECT_ERROR_CHECK(false, 0x1B);
+                }
+                slot = object->GetRoutingSlot(slotIndex);
+            } else if (param->mWhere == 3) {
+                slotIndex = param->mSlot;
+                if (slotIndex < 0 || (u32)slotIndex >= (u32)object->GetNumRoutingSlots()) {
+                    OBJECT_ERROR_CHECK(false, 0x1B);
+                }
+                slot = object->GetRoutingSlot(slotIndex);
+            } else {
+                OBJECT_ERROR_CHECK(param->mWhere == 4, 0x24);
+                slotIndex = param->mSlot;
+                if (slotIndex < 0 || (u32)slotIndex >= (u32)object->mModule->GetNumGlobalRoutingSlots()) {
+                    OBJECT_ERROR_CHECK(false, 0x1B);
+                }
+                slot = object->mModule->GetGlobalRoutingSlot(slotIndex);
             }
-            slotIndex = elem->GetParams()[param->mSlot];
-            if (slotIndex < 0 || (u32)slotIndex >= (u32)object->GetNumRoutingSlots()) {
-                OBJECT_ERROR_CHECK(false, 0x1B);
-            }
-            slot = object->GetRoutingSlot(slotIndex);
-        } else if (param->mWhere == 3) {
-            slotIndex = param->mSlot;
-            if (slotIndex < 0 || (u32)slotIndex >= (u32)object->GetNumRoutingSlots()) {
-                OBJECT_ERROR_CHECK(false, 0x1B);
-            }
-            slot = object->GetRoutingSlot(slotIndex);
-        } else {
-            OBJECT_ERROR_CHECK(param->mWhere == 4, 0x24);
-            slotIndex = param->mSlot;
-            if (slotIndex < 0 || (u32)slotIndex >= (u32)object->mModule->GetNumGlobalRoutingSlots()) {
-                OBJECT_ERROR_CHECK(false, 0x1B);
-            }
-            slot = object->mModule->GetGlobalRoutingSlot(slotIndex);
-        }
-        OBJECT_ERROR_CHECK(slot, 0x1B);
+            OBJECT_ERROR_CHECK(slot, 0x1B);
 
-        if (slot->SnapsToDirection()) {
-            u16 base = object->mVars[1];
-            direction = ((s16)base + slot->GetSnapDirection()) & 7;
-        } else {
-            direction = mVars[1];
-        }
+            if (slot->SnapsToDirection()) {
+                u16 base = object->mVars[1];
+                direction = ((s16)base + slot->GetSnapDirection()) & 7;
+            } else {
+                direction = mVars[1];
+            }
+        } while (0);
 
         if (slot->mSnapTarget >= 0) {
             ObjectSlot *objectSlot = object->GetObjectSlot(slot->mSnapTarget);
