@@ -1,5 +1,7 @@
 #include "game/simulator/core/FixedWorld.h"
 
+#include "common/EGlobal.h"
+
 // cFixedWorld: the lot's tile grids. In the Wii order, from OutOfGrid to GetWallStorage.
 
 // Wii: OutOfGrid. Unlike OutOfBounds, the edge row and column are in.
@@ -64,4 +66,13 @@ int cFixedWorld::HasWalls(const CTilePt &tile)
 TileWallStorage *cFixedWorld::GetWallStorage(const CTilePt &tile)
 {
     return &(*mWalls)(tile);
+}
+
+// Wii: MayEditTile. Anything goes while EGlobal 0x414 is set; otherwise not a tile with
+// flag bit 5.
+int cFixedWorld::MayEditTile(const CTilePt &tile) const
+{
+    if (Globs::pEORGlobals->field_0x414)
+        return 1;
+    return !((GetFlags(tile) >> 5) & 1);
 }

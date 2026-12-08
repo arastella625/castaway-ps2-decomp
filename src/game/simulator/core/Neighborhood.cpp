@@ -1,5 +1,6 @@
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core2/RelMatrix.h"
+#include "game/simulator/core2/FamilyImpl.h"
 
 int Neighborhood::GetNumFamilies()
 {
@@ -104,4 +105,13 @@ bool Neighbor::IsChimp() const
 bool Neighbor::IsBoar() const
 {
     return GetSimTypeInline() == 5;
+}
+
+// Wii: GetFamilyFriendsCount, the family's friend count, recounted first when it is stale.
+int Neighborhood::GetFamilyFriendsCount(Family *family)
+{
+    FamilyImpl *impl = (FamilyImpl *)family;
+    if (impl->mFriendCountDirty)
+        UpdateFamilyFriendsCount(family);
+    return impl->mFriendCount;
 }

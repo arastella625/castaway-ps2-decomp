@@ -118,6 +118,7 @@ public:
     void SetNeighborhoodVar(int index, s16 value) { mVars[index] = value; }
     int GetNumFamilies();
     int GetFamilyFriendsCount(Family *family); // 0x2519F0, Wii's name (FamilyImpl::GetFriendCount)
+    void UpdateFamilyFriendsCount(Family *family); // 0x205928, Wii's name
     int GetFamilyNetWorth(Family *family);     // 0x251A28, Wii's name (FamilyImpl::GetNetWorth)
     Family *GetFamilyByIndex(int index);
 

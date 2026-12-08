@@ -167,3 +167,9 @@ bool eastl::vector<XRoute, eastl::allocator>::empty() const
 {
     return mpBegin == mpEnd;
 }
+
+// Wii: GetRoutingSlot.
+RoutingSlot *XRoute::GetRoutingSlot()
+{
+    return &mSlot;
+}
