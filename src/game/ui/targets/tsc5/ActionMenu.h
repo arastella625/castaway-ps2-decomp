@@ -8,6 +8,7 @@
 #include "game/statemachine/UIObjectBase.h"
 
 class EResource;
+class cXObject;
 
 // Wii: ActionMenu, the interaction menu (the Flash movie tsc5_interaction_menu). See
 // docs/formats/ui.md. PS2 vtable 0x4D3DD8, which its destructor stores; H2DTarget's
@@ -22,10 +23,11 @@ public:
     // destructor (0x24D488), where Interaction.h's inline destructor would be inlined.
     struct MenuInteraction {
         u8 pad_0x0[0x40];
+        MenuInteraction();  // 0x24D338, Interaction's constructor by a second name
         ~MenuInteraction(); // 0x24D488, Interaction's destructor by a second name
     };
     struct MenuItem {
-        u32 field_0x0;
+        cXObject *mObject;       // 0x00  Wii +0 (IsObjectInMenu compares it). Name ours.
         MenuInteraction mInteraction; // 0x04  Wii +4
         BString2 mText;          // 0x44  Wii +0x44
         void *mAptString;        // 0x48  freed with SimsAptFreeFunc. Name ours.
@@ -35,8 +37,18 @@ public:
         MenuItem *mSubMenu;      // 0x58  Wii +0x58 (GetSubMenu)
         MenuItem *mNext;         // 0x5c  Wii +0x5C (GetNext)
 
+        MenuItem();              // 0x2DFFB0
         ~MenuItem();             // 0x2E0000
+        void AddSubItem(MenuItem *item);     // 0x2E0178
+        MenuItem *GetNthItem(int n);         // 0x2E01E0
+        int IsObjectInMenu(cXObject *object); // 0x2E0208
         void ClearMenu();        // 0x2E0280
+        // Wii: a real function; PS2 inlines it into AddSubItem.
+        void AddItem(MenuItem *item)
+        {
+            item->mNext = mNext;
+            mNext = item;
+        }
         MenuItem *GetNext();     // 0x2E0348
         MenuItem *GetSubMenu();  // 0x2E0350
         int GetMenuItemCount();  // 0x2E0358
@@ -83,6 +95,7 @@ public:
     void InitMenuStack();              // 0x2DFD30
     // Wii's name; TerminateMenu calls it where the Wii calls DoHide.
     void DoHide();                     // 0x2C3090
+    void DoRefresh(int a, int b);      // 0x2DFEF0  Wii's name ("imuRefresh")
     // Wii's name; VisibilityCallfunction calls it where the Wii calls UpdateIcon.
     void UpdateIcon();                 // 0x2C1D10
     // imuShow or imuRefresh with the three numbers, or imuHide; then the backdrop goes off.

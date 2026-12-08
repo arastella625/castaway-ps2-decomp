@@ -108,6 +108,20 @@ void ActionMenu::VisibilityCallfunction(bool show, int a, int b, int c, bool ref
     VisibilityCallfunctionInline(show, a, b, c, refresh);
 }
 
+void ActionMenu::DoRefresh(int a, int b)
+{
+    char first[16];
+    char second[16];
+    char third[16];
+    Sprintf(first, "%d", field_0x88);
+    char *p2 = second;
+    Sprintf(p2, "%d", a);
+    char *p3 = third;
+    Sprintf(p3, "%d", b);
+    _gpAptViewer->NewCallFunction("imuRefresh", 0, 0, 3, first, p2, p3);
+    field_0x164 = 0;
+}
+
 void ActionMenu::DoHide()
 {
     if (mShown) {
@@ -139,9 +153,53 @@ void ActionMenu::PushControllerButtonFilter(bool a)
     }
 }
 
+ActionMenu::MenuItem::MenuItem()
+{
+    mObject = 0;
+    mAptString = 0;
+    pad_0x4c = 0;
+    mIcon = 0;
+    pad_0x54 = 0;
+    mSubMenu = 0;
+    mNext = 0;
+}
+
 ActionMenu::MenuItem::~MenuItem()
 {
     ClearMenu();
+}
+
+void ActionMenu::MenuItem::AddSubItem(MenuItem *item)
+{
+    if (mSubMenu == 0) {
+        mSubMenu = item;
+        return;
+    }
+    MenuItem *last = mSubMenu;
+    while (last->GetNext())
+        last = last->GetNext();
+    last->AddItem(item);
+}
+
+ActionMenu::MenuItem *ActionMenu::MenuItem::GetNthItem(int n)
+{
+    MenuItem *item = this;
+    while (n) {
+        n--;
+        item = item->mNext;
+    }
+    return item;
+}
+
+int ActionMenu::MenuItem::IsObjectInMenu(cXObject *object)
+{
+    if (mObject == object)
+        return 1;
+    if (mNext && mNext->IsObjectInMenu(object))
+        return 1;
+    if (mSubMenu && mSubMenu->IsObjectInMenu(object))
+        return 1;
+    return 0;
 }
 
 void ActionMenu::MenuItem::ClearMenu()
