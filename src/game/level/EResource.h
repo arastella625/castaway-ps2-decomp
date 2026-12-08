@@ -28,6 +28,8 @@ public:
     void operator delete(void *block) { MainHeap()->Free(block); }
 
     EResource();
+    // Wii: an 8-byte function returning "N/A"; the PS2 GetInstName functions inline it.
+    const char *GetResName() const { return "N/A"; }
 
     virtual void SafeDelete();
     virtual const ETypeInfo *GetTypeInfo() const;

@@ -12,6 +12,7 @@ class ERenderSurfaceDef;
 class EMovie;
 class EShader;
 class EShaderDef;
+struct EVec3;
 
 // Wii: EGraphics, the platform graphics device; _pGfx points at the one instance. Only the
 // virtual order is placed, from the Wii vtable (__vt__9EGraphics). ERTexture proves two slots on
@@ -27,7 +28,8 @@ public:
     virtual void BeginFrame();
     virtual void EndFrame();
     virtual void Flush();                         // slot 7
-    virtual void SetBackgroundColor();
+    // Wii's arguments: GameData::SetBlackGraphicsBackgroundColor passes (EVec3(0), 0xFF, true).
+    virtual void SetBackgroundColor(const EVec3 &color, int alpha, bool a); // slot 8
     virtual void GetBackgroundColor();
     virtual void GetShadowMapTexture();
     virtual void GetShadowMapRenderSurface();
