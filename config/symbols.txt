@@ -3298,3 +3298,20 @@
 0x00273158 __9UIAMBIENT
 0x0027ACD0 UpdateAmbientSounds__9UIAMBIENT
 0x00492928 _9UIAMBIENT$s_pInstance
+# area game
+0x00270A30 Reset__12PreGameState
+0x005B80F8 _9EStorable$m_typeInfo
+0x00191330 SafeDelete__9EStorable
+0x00191368 GetTypeInfo__C9EStorable
+0x00191378 GetTypeName__C9EStorable
+0x00191388 GetTypeKey__C9EStorable
+0x00191398 GetTypeVersion__C9EStorable
+0x001913A8 _$_9EStorable
+0x0026F9A0 Reset__16InLevelBaseState
+0x00270108 Reset__31LiveModeChangeHouseStateMachine
+0x00346220 Reset__14CameraDirector
+0x0058E710 _shaderman
+0x0040DE70 DelRefAsync__16EResourceManagerUii
+0x00349CB8 GetLocalizedSims2Logo__C8GameData
+0x00270DE0 Startup__21StartScreenStartState
+0x00270EA0 Shutdown__21StartScreenStartState

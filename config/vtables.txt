@@ -214,3 +214,5 @@
 0x004E34C0 AptCIH                     AptCIH.h
 # AptFrameStack's destructor (0x3B0E50) stores its vtable.
 0x004F60A0 AptFrameStack              AptFrameStack.h
+0x004BF138 InLevelBaseState           game/statemachine/InLevelBaseState.h
+0x004BEBE8 StartScreenStartState      game/statemachine/StartScreenStartState.h
