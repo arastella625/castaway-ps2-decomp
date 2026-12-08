@@ -20,6 +20,17 @@ enum eTattooLocation { TATTOO_LOCATION_COUNT = 4 };
 enum eLatticeMorphRegion { LATTICE_MORPH_REGION_COUNT = 4 };
 enum eMorphTargetRegion { MORPH_TARGET_REGION_COUNT = 4 };
 enum eSimPartsMapLocation { SIM_PARTS_MAP_LOCATION_0 };
+// Wii: Sim::eArchetype. Named from CasUtils::GetArchetypeCostumeName, whose jump table maps
+// 0 to 6 onto these costume names in this order.
+enum eArchetype {
+    ARCHETYPE_RANGER = 0,
+    ARCHETYPE_TEACHER = 1,
+    ARCHETYPE_MECHANIC = 2,
+    ARCHETYPE_EXEC = 3,
+    ARCHETYPE_CHEF = 4,
+    ARCHETYPE_MUSICIAN = 5,
+    ARCHETYPE_DOCTOR = 6
+};
 }
 
 // One texture to blend into a composite map. FillInTextureBlendInfo writes every field.

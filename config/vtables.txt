@@ -226,3 +226,5 @@
 # CasListener's destructor (0x141A78) stores its vtable at +4; K2YTarget's (0x2A53D8) at +0x84.
 0x004AF338 CasListener                game/cas/CasListener.h
 0x004CE4A0 K2YTarget                  game/ui/targets/s2c/K2YTarget.h
+0x004BF138 InLevelBaseState           game/statemachine/InLevelBaseState.h
+0x004BEBE8 StartScreenStartState      game/statemachine/StartScreenStartState.h

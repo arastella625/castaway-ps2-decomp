@@ -79,6 +79,8 @@ public:
     void DelRef(EResource *resource, DelRefMode mode); // 0x40DFA0
     // Wii: EDatasetManager::DelRef(id, mode); PS2 calls this one (NeighborhoodState::Shutdown).
     void DelRef(u32 id, DelRefMode mode); // 0x40DD78
+    // Wii: DelRefAsync(id, mode); StartScreenStartState::Shutdown calls it where the Wii does.
+    void DelRefAsync(u32 id, DelRefMode mode); // 0x40DE70
     int MakeSpace();
     void CloseArchiveFile(); // 0x4122F8
     void CalcPath();         // 0x40D290

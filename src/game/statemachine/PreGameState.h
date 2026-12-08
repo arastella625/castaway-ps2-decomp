@@ -10,6 +10,8 @@
 // The destructor is written out: its only code is the base vtable store and the delete.
 class PreGameState : public StateMachineState {
 public:
+    int field_0x1c; // 0x1c  Wii +0x1c, the first word after the base; Reset clears it
+
     virtual ~PreGameState();
     virtual void Reset();
     virtual void Update(float seconds);

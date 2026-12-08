@@ -7,6 +7,7 @@
 #include "engine/manager/EDatasetManager.h"
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core2/ResFileData.h"
+#include "game/NewUIStrings.h"
 
 // The quickdata rows these lookups read, named after the Wii's templates (GetRow<HouseData>
 // and so on). Only the fields read here are known.
@@ -17,11 +18,6 @@ struct HouseData {
     u32 mGrassShaderId;  // 0x28
 };
 
-// The string tables' rows start with the text.
-struct NewUIStrings {
-    ELocString mText; // 0x00
-};
-
 struct PDAStrings {
     ELocString mText; // 0x00
 };
@@ -29,6 +25,18 @@ struct PDAStrings {
 struct MemCardStrings {
     ELocString mText; // 0x00
 };
+
+// Wii: GenderStrings, a row per "GS<nn>" name with two texts; GetGenderString returns the
+// first when its flag is set. Which gender each is was not checked.
+struct GenderStrings {
+    ELocString field_0x0; // 0x00
+    ELocString field_0x4; // 0x04
+};
+
+// The C library's character classes (0x509428), as its isdigit macro reads them: bit 2 is a
+// digit. The game indexes with the signed character.
+extern "C" const char _ctype_[];
+#define CTYPE_ISDIGIT(c) ((_ctype_ + 1)[(int)(c)] & 4)
 
 struct RelationshipTable {
     u32 mId;             // 0x00
@@ -144,6 +152,29 @@ ELocString EGlobal::GetNewUIString(const char *name, const char *text)
     if (row == 0)
         return _emptyString;
     return row->mText;
+}
+
+// Wii: the fallback is GetNewUIString("deprecated_string_message", 0), which PS2 inlines with
+// its unused 0x808-byte buffer; the Wii calls isdigit, which PS2 expands.
+ELocString EGlobal::GetGenderString(const char *name, bool a)
+{
+    ELocString fallback = _globals.GetNewUIStringInline("deprecated_string_message", 0);
+    if (name == 0 || strncmp("GS", name, 2) != 0 || strlen(name) != 4)
+        return fallback;
+    if (!CTYPE_ISDIGIT(name[2]) || !CTYPE_ISDIGIT(name[3]))
+        return fallback;
+    unsigned int number = 0;
+    Sscanf(name + 2, "%d", &number);
+    if (number >= 100)
+        return fallback;
+    const ERQTable *table = mGameQuickdata->GetTable("GenderStrings");
+    const GenderStrings *row = (const GenderStrings *)_globals.mGameQuickdata->GetRow(table, name);
+    if (row != 0) {
+        if (a)
+            return row->field_0x0;
+        return row->field_0x4;
+    }
+    return fallback;
 }
 
 ELocString EGlobal::GetPDAString(const char *name)

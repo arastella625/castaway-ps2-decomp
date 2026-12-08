@@ -10,13 +10,25 @@ class TIRTarget;
 
 class CLoadingScreen {
 public:
-    // Wii: CLoadingScreen::eLoadingScreenMode. ChangeHouseDemolishHouse starts mode 6.
+    // Wii: CLoadingScreen::eLoadingScreenMode. The names are ModeToText's debug strings;
+    // ChangeHouseDemolishHouse starts mode 6, "To Lot".
     enum eLoadingScreenMode {
-        LOADING_SCREEN_MODE_0 = 0
+        TO_MAIN = 0,
+        TO_MAIN_WITH_IRIS = 1,
+        TO_PRE_GAME = 2,
+        TO_CAS = 3,
+        TO_FREEPLAY = 4,
+        TO_CAF = 5,
+        TO_LOT = 6,
+        TO_LOT_WITH_IRIS = 7,
+        FROM_CAS = 8
     };
 
     void Update(float seconds);              // 0x338948
     void DrawTopmost(ERC *erc, float alpha); // 0x338AC8
+    // Neither reads an object: static on PS2 or not, the code is the same.
+    static const char *ModeToText(eLoadingScreenMode mode); // 0x34D510
+    static const u16 *GetLoadString();                      // 0x339258
 };
 
 // Wii: LssDummyPrintf, the loading screen's debug print; an empty body on both builds.

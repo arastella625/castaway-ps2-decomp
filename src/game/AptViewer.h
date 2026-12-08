@@ -12,6 +12,13 @@ class EController;
 // header.
 class AptViewer {
 public:
+    u8 pad_0x0[0x3a0];
+    int mAllowControllerReading; // 0x3a0  AllowControllerReading stores it
+    int mUseButtonFilters;       // 0x3a4  Wii: a byte at +0x3A4, SetUseButtonFilters
+
+    // Wii: a function; inlined on PS2 as a word store (LiveModeInitState::Reset).
+    void SetUseButtonFilters(bool use) { mUseButtonFilters = use; }
+
     EController *GetPlayersController() const; // 0x344EC8
     // Stores the flag at +0x3A0 and returns the old one.
     int AllowControllerReading(bool allow); // 0x345080
