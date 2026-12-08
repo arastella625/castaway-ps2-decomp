@@ -19,7 +19,9 @@ public:
     void *mStack;      // 0x0C  Wii 0x32C
     int mStackSize;    // 0x10  Wii 0x330
     bool mOwnsStack;   // 0x14  Wii 0x334: the stack came from MainHeap and is freed with it
-    bool field_0x18;   // 0x18  Wii 0x335
+    // Set once SetupStack has filled the stack with 0xDB (Wii 0x335), so it can be
+    // checked for use later; cleared with the stack.
+    bool mStackPainted; // 0x18
     const char *mName; // 0x1C  Wii 0x338; "" from the constructor
     // vptr               0x20
 
@@ -31,6 +33,12 @@ public:
     // DeallocateStack's body, which Destroy inlines on PS2.
     void DeallocateStackInline();
     bool IsCallingThread();          // 0x3E24E0
+    bool SetupStack(int size, void *stack);          // 0x3DF238
+    bool Create(int priority, int size, void *stack); // 0x3E2200
+    static void ThreadEntryPoint(void *thread);      // 0x3E22E8
+    // Wii: resumes the kernel thread. The PS2 body (0x3E23D0) first switches on the
+    // thread's status; the return type is unproven.
+    void Start();
     static int GetCurrentThreadId(); // 0x3E2580
 };
 
@@ -49,7 +57,7 @@ inline void EThread::DeallocateStackInline()
     }
     mStack = 0;
     mStackSize = 0;
-    field_0x18 = 0;
+    mStackPainted = 0;
 }
 
 #endif

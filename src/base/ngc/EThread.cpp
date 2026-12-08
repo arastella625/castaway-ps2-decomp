@@ -1,5 +1,7 @@
 #include "base/ngc/EThread.h"
 #include "base/ngc/EEKernel.h"
+#include "base/ngc/ESemaphore.h"
+#include "common/eastl.h"
 
 // Wii: unlinks the thread, then exits it if it is the caller, or kills and deletes it and
 // frees its stack. PS2 inlines DeallocateStack here.
@@ -39,7 +41,7 @@ EThread::EThread()
     mStack = 0;
     mStackSize = 0;
     mOwnsStack = 0;
-    field_0x18 = 0;
+    mStackPainted = 0;
 }
 
 EThread::~EThread()
@@ -63,3 +65,86 @@ int EThread::GetCurrentThreadId()
 {
     return GetThreadId();
 }
+
+// Wii: the given stack, or one from the main heap (64-byte aligned) that the thread then
+// owns; either way filled with 0xDB.
+bool EThread::SetupStack(int size, void *stack)
+{
+    DeallocateStack();
+    if (stack) {
+        mStack = stack;
+        mOwnsStack = 0;
+    } else {
+        mStack = MainHeap()->MallocAlignedWrapper(size, 0x40, 0, 0);
+        mStackPainted = 0;
+        if (!mStack)
+            return 0;
+        mOwnsStack = 1;
+    }
+    mStackSize = size;
+    memset(mStack, 0xDBDBDBDB, size);
+    mStackPainted = 1;
+    return 1;
+}
+
+// Wii: links the thread at the list's tail, then creates the kernel thread, which starts in
+// ThreadEntryPoint with this object.
+bool EThread::Create(int priority, int size, void *stack)
+{
+    if (!SetupStack(size, stack))
+        return 0;
+    EThreadList *list = &_threadList;
+    mPrev = list->mTail;
+    if (list->mTail)
+        list->mTail->mNext = this;
+    else
+        list->mHead = this;
+    mNext = 0;
+    list->mTail = this;
+
+    ThreadParam param;
+    param.entry = ThreadEntryPoint;
+    param.stack = mStack;
+    param.stackSize = mStackSize;
+    param.initPriority = priority;
+    param.gpReg = &_gp;
+    param.option = (unsigned int)this;
+    int id = CreateThread(&param);
+    if (id >= 0) {
+        mThreadId = id;
+        return 1;
+    }
+    DeallocateStackInline();
+    return 0;
+}
+
+void EThread::ThreadEntryPoint(void *thread)
+{
+    ((EThread *)thread)->Main();
+}
+
+#ifdef NON_MATCHING
+// ESemaphore::Create (0x3E1E38): 6 of 25 words differ (the game has 24). The game copies
+// count into a new register and overrides it with movn when maxCount is not -1; every
+// spelling tried either does that into maxCount's own register (the ternary in either
+// order, a local set to count and then overridden, a u32 compare: 19 words) or keeps a
+// move more (this one), and the order of the statements or of the SemaParam stores
+// changes nothing.
+bool ESemaphore::Create(int count, int maxCount)
+{
+    if (maxCount == -1)
+        maxCount = count;
+    mMaxCount = maxCount;
+    field_0xc = 0;
+    mCount = count;
+    SemaParam param;
+    param.initCount = 1;
+    param.maxCount = 2;
+    param.option = (unsigned int)this;
+    int id = CreateSema(&param);
+    if (id < 0)
+        return 0;
+    mSemaId = id;
+    return 1;
+}
+#endif

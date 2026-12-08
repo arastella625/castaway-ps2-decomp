@@ -3329,3 +3329,14 @@
 0x003DE5E0 __as__7EStringPCc
 0x003DE8B0 Left__C7EStringi
 0x003DE4D0 AllocBuffer__7EStringi
+0x003DF238 SetupStack__7EThreadiPv
+0x003E2200 Create__7EThreadiiPv
+0x003E22E8 ThreadEntryPoint__7EThreadPv
+0x00482360 CreateThread
+0x00512670 _gp
+0x00482560 CreateSema
+0x003DC5C0 Create__9EMsgQueuei
+0x003E1EA0 Destroy__10ESemaphore
+0x003E3C60 Init__14BackgroundImpl
+0x003E23D0 Start__7EThread
+0x003E1E38 Create__10ESemaphoreii
