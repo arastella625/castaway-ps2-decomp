@@ -13,3 +13,67 @@ void BackgroundImpl::Init()
     thread->Start();
     mInitialized = 1;
 }
+
+bool BackgroundImpl::IsCallingThread()
+{
+    return EThread::IsCallingThread();
+}
+
+void BackgroundImpl::Shutdown()
+{
+    Flush();
+    TerminateThread();
+    mCommands.Destroy();
+    mInitialized = 0;
+    _pBackground = 0;
+    EThread::Destroy();
+}
+
+void BackgroundImpl::TerminateThread()
+{
+    BackgroundCmd *command = new BackgroundCmd;
+    command->mType = 2;
+    SendCommand(command);
+}
+
+void BackgroundImpl::Update()
+{
+}
+
+void BackgroundImpl::ExecuteRoutine(void (*routine)())
+{
+    BackgroundCmd *command = new BackgroundCmd;
+    command->mType = 3;
+    command->mRoutine = (void *)routine;
+    SendCommand(command);
+}
+
+void BackgroundImpl::ExecuteArgRoutine(void (*routine)(void *), void *arg)
+{
+    BackgroundCmd *command = new BackgroundCmd;
+    command->mType = 4;
+    command->mRoutine = (void *)routine;
+    command->mArg = arg;
+    SendCommand(command);
+}
+
+void BackgroundImpl::SendCommand(BackgroundCmd *command)
+{
+    mCommands.Send((u32)command, 1);
+}
+
+// Wii: waits until the thread has run every command sent before this one, by sending one
+// that releases a semaphore. From the thread itself it returns at once.
+void BackgroundImpl::Flush()
+{
+    if (IsCallingThread())
+        return;
+    ESemaphore done;
+    done.Create(1, 0);
+    BackgroundCmd *command = new BackgroundCmd;
+    command->mType = 1;
+    command->mRoutine = &done;
+    mCommands.Send((u32)command, 1);
+    done.Acquire(0xFFFFFFFF);
+    done.Destroy();
+}

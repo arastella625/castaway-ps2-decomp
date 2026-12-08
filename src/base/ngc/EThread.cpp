@@ -123,6 +123,23 @@ void EThread::ThreadEntryPoint(void *thread)
     ((EThread *)thread)->Main();
 }
 
+ESemaphore::ESemaphore()
+{
+    mSemaId = -1;
+}
+
+ESemaphore::~ESemaphore()
+{
+    if (mSemaId >= 0)
+        Destroy();
+}
+
+void ESemaphore::Destroy()
+{
+    DeleteSema(mSemaId);
+    mSemaId = -1;
+}
+
 #ifdef NON_MATCHING
 // ESemaphore::Create (0x3E1E38): 6 of 25 words differ (the game has 24). The game copies
 // count into a new register and overrides it with movn when maxCount is not -1; every

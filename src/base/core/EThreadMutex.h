@@ -1,6 +1,8 @@
 #ifndef BASE_CORE_ETHREADMUTEX_H
 #define BASE_CORE_ETHREADMUTEX_H
 
+#pragma interface
+
 #include "common/types.h"
 
 // Wii: ESyncObject, the base of the engine's locks. It has no fields, so its vptr is at 0,
@@ -9,7 +11,8 @@
 // (EResourceManager::CloseArchiveFile).
 class ESyncObject {
 public:
-    virtual ~ESyncObject();
+    ESyncObject();          // 0x3DF198, out of line on PS2 (ESemaphore's constructor calls it)
+    virtual ~ESyncObject(); // 0x3DF1B0
     virtual bool Acquire(u32 timeout);
     virtual bool Release();
     virtual bool Release(u32 count, u32 *previous);

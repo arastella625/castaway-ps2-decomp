@@ -18,6 +18,9 @@ public:
     bool mOwnsBuffer;      // 0x38  Wii 0x40
 
     bool Create(int count); // 0x3DC5C0
+    void Destroy();         // 0x3DC6C0
+    // Wii: Send(message, wait); the return type is unproven.
+    bool Send(u32 message, bool wait); // 0x3DC718
 };
 
 #endif
