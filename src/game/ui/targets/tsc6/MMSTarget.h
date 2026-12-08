@@ -16,6 +16,9 @@ public:
     virtual ~MMSTarget(); // 0x2F7EA0
     virtual void Update();
     virtual void Draw(ERC *rc);
+
+    void PauseSlideshow();   // 0x2FBFD0
+    void UnpauseSlideshow(); // 0x2FBFE8, called by MMUTarget::OnStartGameComplete
 };
 
 #endif
