@@ -238,3 +238,50 @@ void GoalUnlock::ResourceHarvested(s16 resource)
     if (resource == 0xd9 || resource == 0x102 || resource == 0x10a || resource == 0x10e)
         GrantUnlock(kGoal, 0x143);
 }
+// Wii body. The ids are 1-based decimal: a book 1-6, a page 11-63 (book, page), a goal
+// 111-634 (book, page, goal); goals from 1000 up are the misc goals after the books'.
+// NON_MATCHING: 55 of 80 words align (dr.ps1). The book and page cases match; the rest is
+// `id` in a3 where the game has a2, which follows from the goal case: the game divides by
+// 100 first with both constants in v0/v1, keeps the goal raw until its check and reuses
+// the dead id register for it. Tried: raw 1-based checks (andi 0xffff on the short),
+// zero-based locals (this one), positive tests for the book, a raw goal (81 words), the
+// remainder in its own local, one combined test (82 words).
+#ifdef NON_MATCHING
+int GoalUnlock::GetUnlockIndex(UnlockType type, s16 id)
+{
+    switch (type) {
+    case kBook: {
+        int book = id - 1;
+        if (book >= 0 && book < 6)
+            return book;
+        return -1;
+    }
+    case kPage: {
+        int book = id / 10 - 1;
+        int page = id % 10;
+        if (book < 0 || book >= 6)
+            return -1;
+        if (page < 1 || page > 3)
+            return -1;
+        return 6 + book * 3 + (page - 1);
+    }
+    case kGoal: {
+        if (id >= 1000)
+            return id - 896;
+        int book = id / 100 - 1;
+        int page = id % 100 / 10 - 1;
+        int goal = id % 10 - 1;
+        if (book < 0 || book >= 6)
+            return -1;
+        if (page < 0 || page >= 3)
+            return -1;
+        if (goal < 0 || goal >= 4)
+            return -1;
+        return 0x18 + book * 12 + page * 4 + goal;
+    }
+    case kMotive:
+        return id / 8 + 0x60;
+    }
+    return -1;
+}
+#endif
