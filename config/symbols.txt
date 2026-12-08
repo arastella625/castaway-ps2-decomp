@@ -3298,3 +3298,29 @@
 0x00273158 __9UIAMBIENT
 0x0027ACD0 UpdateAmbientSounds__9UIAMBIENT
 0x00492928 _9UIAMBIENT$s_pInstance
+
+# area engine
+0x004332F8 GetDMARingMemoryUseInfo__10EPS2EngineP11HeapUseInfo
+0x00433368 GetDMARingHeapInfo__10EPS2EngineP8HeapInfo
+0x004333A8 GetTextureRingMemoryUseInfo__10EPS2EngineP11HeapUseInfo
+0x00433418 GetTextureRingHeapInfo__10EPS2EngineP8HeapInfo
+0x004A1B4C gDMARingStat0
+0x004A1B50 gDMARingStat1
+0x004A1B54 gDMARingStat2
+0x004A3F68 gTextureRingStat0
+0x004A3F6C gTextureRingStat1
+0x004A3F70 gTextureRingStat2
+0x00502AF8 gDMARingSize
+0x00502C60 gTextureRingSize
+0x003E2100 __7EThread
+0x003E2148 _$_7EThread
+0x003E0CD0 Destroy__7EThread
+0x003E21B0 DeallocateStack__7EThread
+0x003E24E0 IsCallingThread__7EThread
+0x003E2580 GetCurrentThreadId__7EThread
+0x00531210 _threadList
+0x00482370 DeleteThread
+0x004823A0 ExitDeleteThread
+0x004823B0 TerminateThread
+0x00482450 GetThreadId
+0x004FEE70 _vt$7EThread

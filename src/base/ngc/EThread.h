@@ -1,16 +1,55 @@
 #ifndef BASE_NGC_ETHREAD_H
 #define BASE_NGC_ETHREAD_H
 
-#include "common/types.h"
+#pragma interface
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
+#include "common/types.h"
+#include "base/core/engine/dependencies/EAHeap.h"
+
+// Wii: EThread, a kernel thread with its own stack, kept in the list _threadList. The Wii
+// object embeds an OSThread (0x320 bytes); the PS2 one keeps only the kernel's thread id.
+// Each field's Wii offset is given beside it, from the Wii constructor, Destroy and
+// DeallocateStack, whose PS2 bodies do the same things at these offsets. PS2 keeps the
+// vptr after the fields, at 0x20 (the constructor stores 0x4FEE70 there).
 class EThread {
 public:
-    void Main();
+    EThread *mPrev;    // 0x00  Wii 4
+    EThread *mNext;    // 0x04  Wii 8
+    int mThreadId;     // 0x08  Wii 0x328; -1 when no thread exists
+    void *mStack;      // 0x0C  Wii 0x32C
+    int mStackSize;    // 0x10  Wii 0x330
+    bool mOwnsStack;   // 0x14  Wii 0x334: the stack came from MainHeap and is freed with it
+    bool field_0x18;   // 0x18  Wii 0x335
+    const char *mName; // 0x1C  Wii 0x338; "" from the constructor
+    // vptr               0x20
+
+    EThread();                       // 0x3E2100
+    virtual ~EThread();              // 0x3E2148
+    virtual void Main();             // 0x3E0EA8
+    void Destroy();                  // 0x3E0CD0
+    void DeallocateStack();          // 0x3E21B0
+    // DeallocateStack's body, which Destroy inlines on PS2.
+    void DeallocateStackInline();
+    bool IsCallingThread();          // 0x3E24E0
+    static int GetCurrentThreadId(); // 0x3E2580
 };
+
+// Wii: _threadList, every EThread that has a kernel thread, newest at the head.
+struct EThreadList {
+    EThread *mHead; // 0x00
+    EThread *mTail; // 0x04
+};
+extern EThreadList _threadList; // 0x531210
+
+inline void EThread::DeallocateStackInline()
+{
+    if (mOwnsStack) {
+        MainHeap()->Free(mStack);
+        mOwnsStack = 0;
+    }
+    mStack = 0;
+    mStackSize = 0;
+    field_0x18 = 0;
+}
 
 #endif
