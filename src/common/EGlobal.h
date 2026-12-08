@@ -83,7 +83,7 @@ public:
     void SetUIDrawEnable(int enable) const;
     void SetSelectedPerson(class cXPerson *person);
     ELocString GetNewUIString(const char *name, const char *a);
-    // GetNewUIString's body, inline in game/EGlobal.cpp: GetGenderString inlines it there.
+    // GetNewUIString's body, defined inline in game/NewUIStrings.h for the callers that inline it.
     ELocString GetNewUIStringInline(const char *name, const char *a);
     // Wii's name: the text of a "GS<nn>" gender string, the first or second column by the flag;
     // the deprecated-string message when the name is not one.

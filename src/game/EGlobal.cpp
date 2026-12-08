@@ -7,6 +7,7 @@
 #include "engine/manager/EDatasetManager.h"
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core2/ResFileData.h"
+#include "game/NewUIStrings.h"
 
 // The quickdata rows these lookups read, named after the Wii's templates (GetRow<HouseData>
 // and so on). Only the fields read here are known.
@@ -15,11 +16,6 @@ struct HouseData {
     u8 pad_0x4[0x20];    // 0x04
     u32 mLevelId;        // 0x24
     u32 mGrassShaderId;  // 0x28
-};
-
-// The string tables' rows start with the text.
-struct NewUIStrings {
-    ELocString mText; // 0x00
 };
 
 struct PDAStrings {
@@ -156,31 +152,6 @@ ELocString EGlobal::GetNewUIString(const char *name, const char *text)
     if (row == 0)
         return _emptyString;
     return row->mText;
-}
-
-// The same body, for GetGenderString to inline: a wrapper around one copy changes
-// GetNewUIString's own code. Its last test is written the other way round: inlined, that is
-// the order that puts the game's blocks in place (row == 0 here leaves 9 words differing).
-inline ELocString EGlobal::GetNewUIStringInline(const char *name, const char *text)
-{
-    if (name == 0)
-        return _emptyString;
-    const ERQTable *table = mGameQuickdata->GetTable("NewUIStrings");
-    const NewUIStrings *row = (const NewUIStrings *)_globals.mGameQuickdata->GetRow(table, name);
-    if (row == 0 && text == 0) {
-        row = (const NewUIStrings *)_globals.mGameQuickdata->GetRow(table, "deprecated_string_message");
-    } else if (text != 0 && strlen(text) < 0x404) {
-        u16 buffer[0x404];
-        const u16 *characters = buffer;
-        CopyCharStrToWString(text, buffer, sizeof(buffer));
-        // BUG: the string returned points into this stack frame.
-        ELocString result;
-        result.entry = (const ELocEntry *)&characters;
-        return result;
-    }
-    if (row != 0)
-        return row->mText;
-    return _emptyString;
 }
 
 // Wii: the fallback is GetNewUIString("deprecated_string_message", 0), which PS2 inlines with

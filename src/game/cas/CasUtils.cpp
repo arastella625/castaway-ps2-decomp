@@ -64,3 +64,34 @@ Sim::BodyPartGeometryTSC6 *CasUtils::GetClothingSetData(int male, Character::eBo
         return 0;
     return &body->parts[dbIndex][setIndex];
 }
+
+// The Wii builds the string in the return slot. PS2 builds a local, so the copy constructor
+// copies it out and the destructor frees it; the source is the same either way.
+EString CasUtils::GetArchetypeCostumeName(Sim::eArchetype archetype)
+{
+    EString name("");
+    switch (archetype) {
+    case Sim::ARCHETYPE_RANGER:
+        name = "ranger";
+        break;
+    case Sim::ARCHETYPE_TEACHER:
+        name = "teacher";
+        break;
+    case Sim::ARCHETYPE_MECHANIC:
+        name = "mechanic";
+        break;
+    case Sim::ARCHETYPE_EXEC:
+        name = "exec";
+        break;
+    case Sim::ARCHETYPE_CHEF:
+        name = "chef";
+        break;
+    case Sim::ARCHETYPE_MUSICIAN:
+        name = "musician";
+        break;
+    case Sim::ARCHETYPE_DOCTOR:
+        name = "doctor";
+        break;
+    }
+    return name;
+}

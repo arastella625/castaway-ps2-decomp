@@ -24,6 +24,7 @@ public:
     // compiler only does that for a class that has one.
     EString(const EString &other) { MakeCopy(other); }
     ~EString() { Deallocate(data); }
+    EString &operator=(const char *text); // 0x3DE5E0
 
     // Out of line in the PS2 game, at 0x141AF0, although c_str is inlined.
     operator const char *() const;
