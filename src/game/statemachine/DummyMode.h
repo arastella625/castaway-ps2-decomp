@@ -1,21 +1,25 @@
 #ifndef GAME_STATEMACHINE_DUMMYMODE_H
 #define GAME_STATEMACHINE_DUMMYMODE_H
 
-#include "common/types.h"
+#pragma interface
 
-class ERC;
+#include "game/statemachine/EGameState.h"
+#include "base/core/engine/dependencies/EAHeap.h"
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class DummyMode {
+inline void EGameState::operator delete(void *p)
+{
+    MainHeap()->Free(p);
+}
+
+// Wii: DummyMode, an empty game mode. PS2 vtable 0x4BF2E8, whose slots are the virtuals
+// below in this order; PauseAllSounds is EGameState's.
+class DummyMode : public EGameState {
 public:
-    void Init(int a);
-    void Reset(int a);
-    void Update();
-    void Draw(ERC *a);
+    virtual ~DummyMode();
+    virtual void Init(int a);
+    virtual void Update();
+    virtual void Draw(ERC *a);
+    virtual void Reset(int a);
 };
 
 #endif

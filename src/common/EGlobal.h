@@ -6,6 +6,7 @@
 
 class ERQuickdata;
 class FTilePt;
+template <class T> struct VECTOR;
 struct RelationshipTable;
 namespace Level {
 struct LevelData;
@@ -32,12 +33,18 @@ class EGlobal {
 public:
     u8 field_0x0[0x154];       // 0x000
     int mPlayerCheats;         // 0x154  Wii ClearPlayerCheats
-    u8 field_0x158[0x14];      // 0x158
+    u8 field_0x158[0xc];       // 0x158
+    // ESimsApp::SetNghName sets it: 10 for Island02.ngh, 20 for Island03.ngh, else 0. Name ours.
+    int field_0x164;           // 0x164
+    u8 field_0x168[0x4];       // 0x168
     class AptViewer *mAptViewer; // 0x16c  the Flash player; UIObjectBase's filter helpers use it
     u8 field_0x170[0x4];       // 0x170
     class cXPerson *mPlayerPerson; // 0x174  Wii: the Sim InventoryItems::GetTribeInventory asks
     class EHouse *mHouse;      // 0x178
-    u8 field_0x17c[0x1c];      // 0x17c
+    u8 field_0x17c[0x8];       // 0x17c
+    // Wii: GetFloorSet, the floor tiles FloorPainter offers (FloorPainter::OnCreate).
+    VECTOR<class FloorTile *> *mFloorSet; // 0x184
+    u8 field_0x188[0x10];      // 0x188
     // The game's string and house tables (HouseData, NewUIStrings, PDAStrings,
     // RelationshipTable, MemCardStrings); the name is ours.
     ERQuickdata *mGameQuickdata; // 0x198
@@ -47,7 +54,10 @@ public:
     ERQuickdata *casQuickdata; // 0x1a8  the Create-a-Sim quickdata once it is loaded
     // The world's tables (WorldData, LevelLightingSequence); the name is ours.
     ERQuickdata *mLevelQuickdata; // 0x1ac
-    u8 field_0x1b0[0x20];      // 0x1b0
+    u8 field_0x1b0[0x8];       // 0x1b0
+    // Wii +0x1B8 too: the font GameData::CopyrightDraw draws the copyright line with.
+    class ERFont *mFont;       // 0x1b8
+    u8 field_0x1bc[0x14];      // 0x1bc
     class CameraDirector *mCameraDirector; // 0x1d0  GenericSimCall 0x2A
     u8 field_0x1d4[0xc];       // 0x1d4
     class UIRouter *mRouter;   // 0x1e0  KPKTarget sends it "next" and "prev"
@@ -168,6 +178,7 @@ public:
     // Wii: ClearPlayerCheats, SetUIUpdateEnable and SetUIDrawEnable, inlined on PS2. The two
     // flags are globals, words on PS2 (bytes on Wii).
     void ClearPlayerCheats() { mPlayerCheats = 0; }
+    bool IsPlayerCheatOn(int cheat) const; // 0x34B390, bit `cheat` of mPlayerCheats
     void SetUIUpdateEnable(int enable) const;
     void SetUIDrawEnable(int enable) const;
     void SetSelectedPerson(class cXPerson *person);
@@ -177,6 +188,8 @@ public:
     // Wii's name: the text of a "GS<nn>" gender string, the first or second column by the flag;
     // the deprecated-string message when the name is not one.
     ELocString GetGenderString(const char *name, bool a); // 0x32A890
+    // Wii's name: the text of a want or fear item, found by category and item id.
+    ELocString GetWantFearCategoryString(int category, int item); // 0x32AA20
     // The quickdata lookups, in the Wii's order, which PS2 keeps. A string lookup gives
     // _emptyString for a null name or a missing row.
     ELocString HouseNameText(const char *name); // 0x34A4B8, Wii's name

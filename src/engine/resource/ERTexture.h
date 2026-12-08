@@ -5,6 +5,7 @@
 
 #include "common/types.h"
 #include "game/level/EResource.h"
+#include "engine/manager/ETextureManager.h"
 
 class EFile;
 class ETexture;
@@ -20,6 +21,9 @@ public:
     ETexture *mTexture; // 0x14  the graphics device's texture; 0 when not uploaded
 
     static ETypeInfo m_typeInfo; // 0x5B9610
+
+    // Wii: textures are freed back to _textureman; the PS2 destructor calls it inline.
+    void operator delete(void *block) { _textureman.Free(block); }
 
     virtual void SafeDelete();
     virtual const ETypeInfo *GetTypeInfo() const;

@@ -6,14 +6,16 @@
 #include "common/EGlobal.h"
 
 class SlotDescriptor;
+class ObjDefinition;
 struct PropRefTable;
 
 // Wii: SlotDescList, one slot list in a loaded quick-data file, 8 bytes. Copied whole into
 // QuickDataSlotDescList (Wii's operator=; PS2 copies the 8 bytes with ldl/sdl).
 struct SlotDescList {
     VECTOR<SlotDescriptor> mSlots; // 0x00
-    u16 mID;                       // 0x04  the resource ID (LoadFromIndex sets it with lhu)
-    u8 pad_0x6[0x2];
+    // The resource ID, a word: FindRes compares it with lw; LoadFromIndex's lhu is GCC
+    // narrowing it for SetResourceID.
+    int mID;                       // 0x04
 };
 
 // Wii: SndInfo, one sound entry of a loaded quick-data file, 8 bytes.
@@ -30,12 +32,58 @@ struct CatalogData {
     ELocString mShortName;   // 0x0c
 };
 
+// Wii: AStringSet, one string set of a loaded quick-data file, 12 bytes. Only its ID is known.
+struct AStringSet {
+    u8 pad_0x0[0x8];
+    s16 mID;        // 0x08  what FindRes looks for
+    u8 pad_0xa[0x2];
+};
+
+// Wii: ObjFnData, one object-function table of a loaded quick-data file, 0x90 bytes. Only its
+// ID is known.
+struct ObjFnData {
+    int mID;        // 0x00  what FindRes looks for
+    u8 pad_0x4[0x8c];
+};
+
+// Wii: WStringSet, the wide-character string set's table entry, 12 bytes. Only its ID is known.
+struct WStringSet {
+    u8 pad_0x0[0x8];
+    s16 mID;        // 0x08  what FindRes looks for
+    u8 pad_0xa[0x2];
+};
+
+// Wii: BehaviorConstants, one constants table of a loaded quick-data file, 16 bytes. Only its
+// ID is known.
+struct BehaviorConstants {
+    int mID;        // 0x00  what FindRes looks for
+    u8 pad_0x4[0xc];
+};
+
+// Wii: AnimRefTable, 8 bytes. Only its ID is known.
+struct AnimRefTable {
+    u8 pad_0x0[0x4];
+    s16 mID;        // 0x04  what FindRes looks for
+    u8 pad_0x6[0x2];
+};
+
+// Wii: FloatConstantsData, 8 bytes. Only its ID is known.
+struct FloatConstantsData {
+    u8 pad_0x0[0x4];
+    int mID;        // 0x04  what FindRes looks for
+};
+
 // Ours: what iResFile::GetResFileData returns for a quick-data file, as far as the loads read
 // it. The tables are sorted by resource ID for FindRes.
 struct ResFileData {
-    u8 pad_0x0[0x8];
+    // The file's object definitions, sorted by resource ID (ObjectDataObjDefinition's
+    // LoadFromQDataByID searches them with FindResIndirect).
+    VECTOR<ObjDefinition *> mObjDefinitions; // 0x00
+    u8 pad_0x4[0x4];
     VECTOR<PropRefTable> mPropTables; // 0x08
-    u8 pad_0xc[0xc];
+    // The id of the file's EREdithTreeSet resource (ResourceBehaviorTree::GetFromDataID).
+    u32 mTreeSetID;                   // 0x0c
+    u8 pad_0x10[0x8];
     VECTOR<SndInfo> mSounds;          // 0x18
     VECTOR<CatalogData> mCatalog;      // 0x1c  CatalogResourceImpl::Load
     u8 pad_0x20[0x8];
@@ -43,9 +91,14 @@ struct ResFileData {
 };
 
 // Wii: FindRes<const T>, a search of a sorted table by resource ID; null when it is not there.
-// 0x1E5F80 for property tables, 0x1E6070 slot lists, 0x1E6208 sounds, 0x1E6278 tree-table
-// entries, 0x257FA0 catalogue entries.
+// Twelve copies, by element size and key matched to the Wii's twelve (core2/FindRes.cpp has
+// them, with their addresses).
 template <class T>
 T *FindRes(T *begin, T *end, int id);
+
+// Wii: FindResIndirect<T>, the same over a table of pointers, by the ID each one points at.
+// 0x25DC20 for object definitions.
+template <class T>
+const T *FindResIndirect(const T *begin, const T *end, int id);
 
 #endif

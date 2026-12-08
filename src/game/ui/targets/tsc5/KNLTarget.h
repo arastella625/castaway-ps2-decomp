@@ -37,6 +37,10 @@ public:
     virtual void Update();
     void ShowKNLMenu_Begin();
     void HideKNLMenu_Begin();
+    void RefreshLocalizables(); // 0x2E66E8
+    void CapDitchAmount();      // 0x2D3028
+    bool OnDpadLeft();          // 0x2E65A8
+    bool OnDpadRight();         // 0x2E6650
     void UpdateSwfArrowState(KNLArrowState left, KNLArrowState right, bool submit); // 0x2D2ED0
 };
 

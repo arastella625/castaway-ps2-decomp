@@ -1,5 +1,6 @@
 #include "game/ui/targets/s2c/O2TTarget.h"
 #include "common/EGlobal.h"
+#include "game/ui/targets/s2c/G2DTarget.h"
 #include "game/simulator/core/UIDialogInline.h"
 #include "common/StringFunctions.h"
 #include "game/ui/core/CURTarget.h"
@@ -108,4 +109,15 @@ int O2TTarget::GetLocalizable(const char *name)
     ewcscpy(result, text);
     SimsAptFreeFunc(text);
     return (int)result;
+}
+
+// Opens "option_help" unless another dialog, the help itself or screen 0x36 is already up.
+void O2TTarget::ShowHelp()
+{
+    UIScreenManager *screens = _globals.mScreenManager;
+    if (field_0x278 || field_0x94 || mHelpDialog.mOpen ||
+        screens->IsScreenManaged((UIScreenID)0x36) ||
+        _globals.mG2D->IsG2DActiveInline() || _globals.mG2D->IsG2DSpawnedInline())
+        return;
+    mHelpDialog.SpawnHelpDialog("option_help", 0, true, 0);
 }

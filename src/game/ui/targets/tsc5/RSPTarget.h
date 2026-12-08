@@ -22,17 +22,29 @@ struct RSPEntry {
 class RSPTarget : public UIObjectBase {
 public:
     int mExists;  // 0x88  Wii +0xA4, a byte; set when the movie asks RSP_exists. Name ours.
-    u32 pad_0x8c[4];
+    int mActive;  // 0x8c  Wii +0xA5, a byte: IsRelationshipSidePanelActive returns it
+    int mShown;   // 0x90  Wii +0xA6, a byte: Show sets it, Hide clears it. Name ours.
+    int mTextButtonPressed; // 0x94  Wii +0xA7, a byte: SetTextButtonPressed clears it
+    u32 pad_0x98;
     RSPEntry *mEntries; // 0x9c  an array from new[]; the destructor frees it
     u32 pad_0xa0;
     int mNumEntries;    // 0xa4  Wii +0xB4
-    u32 pad_0xa8[4];
+    int mDirty;         // 0xa8  Wii +0xB8, a byte: RelationshipChangeOccured sets it. Name ours.
+    float mRefreshTimer; // 0xac  Wii +0xBC, counts down to the next refresh. Name ours.
+    float mRefreshStep;  // 0xb0  Wii +0xC0. Name ours.
+    class cXPerson *mPlayer; // 0xb4  Wii +0xC4, _globals.mPlayerPerson when last refreshed
     int mHilite;  // 0xb8  Wii +0xC8, the highlighted entry. Name ours.
 
     virtual ~RSPTarget(); // 0x2D5130
     virtual int GetVariable(const char *name);    // 0x2E6EE0, a char *
     virtual int GetLocalizable(const char *name); // 0x2D52F0, a u16 *
     virtual void Update();                        // 0x2D54B8
+
+    void UpdateRelationshipSidePanel();    // 0x2D5618
+    void RefreshRelationships();           // 0x2D58E0
+    int IsRelationshipSidePanelActive();   // 0x2E6FB8
+    void SetTextButtonPressed(bool pressed); // 0x2E6FC0
+    void RelationshipChangeOccured();      // 0x2E6FE8  sic, Wii's spelling
 };
 
 #endif

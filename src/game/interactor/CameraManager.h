@@ -14,6 +14,11 @@ struct ESimsCamControlParms {
 // Wii: ESimsCam, the live-mode camera. Only what the interactors use is declared.
 class ESimsCam {
 public:
+    u8 pad_0x0[0x6fc];
+    EVec3 mTarget;                 // 0x6fc  Wii +0x700
+
+    // Wii: GetTarget, inlined on PS2 (PlaceManipulator::OnStart).
+    const EVec3 *GetTarget() const { return &mTarget; }
     float GetCurZoomRatio() const; // 0x308258, 0 to 1
     void ForceTarget(const EVec3 &pos); // 0x345CB8
     int ClearControllerFilterId();      // 0x3460E0  clears the word at +0x6E4, returns 1

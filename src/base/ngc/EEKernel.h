@@ -40,6 +40,10 @@ int TerminateThread(int thid);  // 0x4823B0, syscall 0x25
 int GetThreadId(void);          // 0x482450, syscall 0x2F
 int CreateSema(SemaParam *param); // 0x482560, syscall 0x40
 int DeleteSema(int semid);        // 0x482570, syscall 0x41
+// libkernel's DI and EI: interrupts off (waiting until the status register shows it) and
+// back on. Each returns whether interrupts were on before.
+int DI(void); // 0x4894F0
+int EI(void); // 0x489540
 }
 
 #endif

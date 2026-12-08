@@ -7,6 +7,7 @@
 #include "game/ui/targets/tsc6/KFTInteractorManager.h"
 
 class KFTRecord;
+class UIObjectBase;
 
 // Wii: KFTTarget, the crafting (kit) screen. Only the functions decompiled so far are
 // declared, as plain member functions; the fields are only the ones they touch. Wii offsets
@@ -20,8 +21,13 @@ public:
     u32 pad_0xfc[0x2a];
     KFTInteractorManager mInteractorManager;      // 0x1a4 Wii +0x1C8
     UISimulatorSupport::FireMarshall mFireMarshall; // 0x2ec Wii +0x324
+    u8 pad_after_marshall[0x39c - 0x2ec - sizeof(UISimulatorSupport::FireMarshall)];
+    UIObjectBase *mNotifyTarget;                  // 0x39c Wii +0x3CC, told KFTNotifyComplete. Name ours.
 
     void Update();                                // 0x2FA040
+    // Wii's name: SetVariable calls it twice. The tree that opened the screen gets the result
+    // only when GameData +0xBC is 3.
+    int end_dialog(bool accepted);                // 0x2FA070
     void UpdatedSelectedItemInfo();               // 0x2F19D0
     void VisibilityCallFunction(bool visible);    // 0x2FA0F0
     char *GetUnavailableList();                   // 0x2FA1A8

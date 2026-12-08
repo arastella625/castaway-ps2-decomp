@@ -168,6 +168,7 @@ public:
     BodyPartTypeInfo *GetBodyPartTypeInfo() const;
     const char *GetCharacterType() const;
     void Init(CasSimDescription *description);
+    void CopyFromClothingItem(ClothingItem *item); // 0x137118
     // Inlined wherever the degradation state is clamped. The name is ours.
     u8 NumDegradationStates() const
     {

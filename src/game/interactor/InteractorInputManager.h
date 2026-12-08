@@ -64,6 +64,8 @@ public:
     // Wii: CloseSession(int), inlined on PS2. Index first: mInstances[player] adds the begin
     // pointer first, one word off in SocialModeInteractor::OnStop.
     void CloseSession(int player) { (player + mInstances.begin())->CloseSession(); }
+    // The out-of-line copy (0x177850), which FloorPainter::OnStop calls.
+    void CloseSessionOutOfLine(int player);
 };
 
 }

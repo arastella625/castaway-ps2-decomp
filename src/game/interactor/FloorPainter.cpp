@@ -2,6 +2,11 @@
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/interactor/InteractorManager.h"
 #include "game/interactor/BlueprintInteractor.h"
+#include "game/interactor/InteractorInputManager.h"
+#include "game/simulator/core/FixedWorld.h"
+#include "game/ui/core/CURTarget.h"
+#include "common/EGlobal.h"
+#include "common/Vector.h"
 
 // Wii: GetSingleton()->GetVisualizer()->DestroyResources(*this). Here both calls stay out of
 // line, unlike the other interactors' (the Wii unity file has this code before them).
@@ -10,6 +15,32 @@ void InteractorModule::FloorPainter::OnDestroy()
     InteractorManager::GetVisualizerOutOfLine()->DestroyResources(*this);
     delete[] mTiles;
     mTiles = 0;
+}
+
+// One tile slot per floor in the floor set; OnDestroy frees them.
+void InteractorModule::FloorPainter::OnCreate()
+{
+    InteractorManager::GetVisualizerOutOfLine()->CreateResources(*this);
+    mExtents.x = 1.0f;
+    mExtents.y = 0.1f;
+    mTiles = new FloorTile *[_globals.mFloorSet->size()];
+}
+
+// The Wii body, with the input manager, the session close and the camera filter as real
+// calls, unlike WallManipulator::OnStop.
+void InteractorModule::FloorPainter::OnStop()
+{
+    if (GetFixedWorld())
+        GetFixedWorld()->DestroyFloorUndoBuffer();
+    if (BlueprintInteractor::m_blueprintMode)
+        SetBlueprintModeInteractorChanging();
+    ClearCameraFilter(mPlayer);
+    InteractorManager::GetInputManagerOutOfLine()->CloseSessionOutOfLine(mPlayer);
+    InteractorResourceSet *set = InteractorManager::GetVisualizerOutOfLine()->GetInteractorResourceSet(this);
+    if (set) {
+        set->RemoveShader(mShader->mShaderId);
+        CURTarget::Instance()->DelVisibilityRef(field_0x64, "FloorPainter::OnStop");
+    }
 }
 
 void InteractorModule::FloorPainter::PreDraw(InteractorVisualizer &visualizer)

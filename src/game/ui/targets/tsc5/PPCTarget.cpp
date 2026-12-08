@@ -11,6 +11,12 @@
 #include "game/ui/core/UIQDTarget.h"
 #include "game/simulator/core/cXObject.h"
 #include "game/statemachine/StateMachineFlow.h"
+#include "game/UIDB.h"
+#include "game/simulator/utility/StringBuffer2.h"
+
+// As in UIObjectBase.cpp: Wii's MoneyStringType and GetMoneyString (game/unity). Names ours.
+enum MoneyStringType { MONEY_STRING_0 = 0, MONEY_STRING_1 = 1, MONEY_STRING_2 = 2 };
+void GetMoneyString(int amount, StackString2<256> &out, MoneyStringType type); // 0x33EE38
 
 // The game's copy is TutorialGUIManager's (0x4CFCB8); see TIRTarget.cpp.
 static const char sLoaded[] = "loaded";
@@ -179,5 +185,101 @@ void PPCTarget::SetVariable(const char *name, const char *value)
     } else if (UIObjectBase::varcmp(name, "PPC_CANCEL")) {
         if (mMenuShown)
             HidePPCMenu();
+    }
+}
+
+// Wii: OnDpadUp to OnDpadRight. Up and down move the selection among three rows; left and
+// right step the pet points while the first row is selected.
+bool PPCTarget::OnDpadUp()
+{
+    if (!field_0xa4)
+        return false;
+    if (field_0xbc > 0)
+        UpdateSelectionState(field_0xbc - 1);
+    return true;
+}
+
+bool PPCTarget::OnDpadDown()
+{
+    if (!field_0xa4)
+        return false;
+    if (field_0xbc < 2)
+        UpdateSelectionState(field_0xbc + 1);
+    return true;
+}
+
+bool PPCTarget::OnDpadLeft()
+{
+    if (!field_0xa4)
+        return false;
+    if (!field_0xbc) {
+        UpdateSwfArrowState((PPCArrowState)2, (PPCArrowState)1, true);
+        mPetPoints -= mSpinner.GetFramesPressed() / 2 + 1;
+        mSpinner.NotifyInputHappened();
+        CapConversionAmount();
+        RefreshLocalizables();
+    }
+    return true;
+}
+
+// Right speeds up with the square of the frames held, where left steps linearly.
+bool PPCTarget::OnDpadRight()
+{
+    if (!field_0xa4)
+        return false;
+    if (!field_0xbc) {
+        UpdateSwfArrowState((PPCArrowState)1, (PPCArrowState)2, true);
+        int frames = mSpinner.GetFramesPressed();
+        mPetPoints += (int)(0.5f * frames + 1.01f + frames * (0.1f * frames));
+        mSpinner.NotifyInputHappened();
+        CapConversionAmount();
+        RefreshLocalizables();
+    }
+    return false;
+}
+
+// Wii: RefreshLocalizables, KNLTarget's with the Sim's funds and a third line. Inline under a
+// second name as well: CommitTransaction inlines it.
+inline void PPCTarget::RefreshLocalizablesInline()
+{
+    StackString2<256> text;
+    GetMoneyString(GetSimulatorFunds(), text, MONEY_STRING_1);
+    UIDB::UIDBSetString("simoleons", text.c_str());
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("PPC_Simoleons");
+    mReflow.Reflow_FontSizeOverride(12);
+    mReflow.Reflow_Id("PPC_PetpointsResultText");
+    mReflow.Reflow_FontSizeOverride(12);
+    mReflow.Reflow_Id("PPCPlayerMoney");
+    mReflow.Reflow_FontSizeOverride(12);
+    mReflow.SubmitReflowBlock();
+}
+
+// The body again rather than a call to the inline copy: through the call GCC makes the
+// string's buffer address with addiu where the game has ori (1 word).
+void PPCTarget::RefreshLocalizables()
+{
+    StackString2<256> text;
+    GetMoneyString(GetSimulatorFunds(), text, MONEY_STRING_1);
+    UIDB::UIDBSetString("simoleons", text.c_str());
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("PPC_Simoleons");
+    mReflow.Reflow_FontSizeOverride(12);
+    mReflow.Reflow_Id("PPC_PetpointsResultText");
+    mReflow.Reflow_FontSizeOverride(12);
+    mReflow.Reflow_Id("PPCPlayerMoney");
+    mReflow.Reflow_FontSizeOverride(12);
+    mReflow.SubmitReflowBlock();
+}
+
+// Wii: CommitTransaction, the pet points bought with the Sim's funds.
+void PPCTarget::CommitTransaction()
+{
+    if (mPetPoints > 0) {
+        UIDB::UIDBSetInt("DisableAnalogNavigation", 1);
+        // SimoleonsToConvert and RefreshLocalizables inlined.
+        SetSimulatorFunds(GetSimulatorFunds() - mPetPoints * UISimulatorSupport::GetSimoleonsPerPetPoint());
+        CapConversionAmount();
+        RefreshLocalizablesInline();
     }
 }

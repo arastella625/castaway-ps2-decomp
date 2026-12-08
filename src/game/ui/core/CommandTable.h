@@ -144,6 +144,9 @@ public:
 class GetLocalizableCommandTable {
 public:
     typedef CBFunctor1wRet<const char *, u16 *> Functor;
+    // ActionMenu::InstallGetLocalizationItems calls it through the Wii's inline
+    // UIObjectBase::InstallGetLocalizableCommand. The return type is not proven.
+    int InstallCommand(const char *name, Functor &functor); // 0x27BA38
     void UnInstallAllCommands(Functor &functor); // 0x27BB08
 };
 
