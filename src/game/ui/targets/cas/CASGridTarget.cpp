@@ -1,0 +1,32 @@
+#include "game/ui/targets/cas/CASGridTarget.h"
+#include "common/StringFunctions.h"
+#include "game/AptViewer.h"
+#include "game/ui/targets/cas/CasMediator.h"
+
+// The buffer has three bytes per grid item, at least three. "CGR_showKissCode", "CGR_NewInv"
+// and "CGR_UnavInv" are recognised and answered with an empty string.
+int CASGridTarget::GetVariable(const char *name)
+{
+    char *result = (char *)SimsAptMalloc((mTotalItems > 0 ? mTotalItems : 1) * 3);
+    result[0] = 0;
+    if (strcmp("CGR_firstSelect", name) == 0) {
+        Sprintf(result, "%d", ConvertCurUIFocusToCharDescriptionField(mMediator->GetEditSimDescription()));
+    } else if (strcmp("CGR_showKissCode", name) == 0) {
+    } else if (strcmp("CGR_TotInv", name) == 0) {
+        Sprintf(result, "%d", mTotalItems);
+    } else if (strcmp("CGR_NewInv", name) == 0) {
+    } else if (strcmp("CGR_UnavInv", name) == 0) {
+    }
+    strlen(result);
+    return (int)result;
+}
+
+int CASGridTarget::GetLocalizable(const char *name)
+{
+    return 0;
+}
+
+// Empty on PS2: the Wii tracks the pointer over the grid here.
+void CASGridTarget::Update()
+{
+}

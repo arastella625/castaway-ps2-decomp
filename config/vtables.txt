@@ -232,3 +232,5 @@
 0x004C7F90 CAFTarget                  game/ui/targets/cas/CAFTarget.h
 0x004CE4E0 CRDTarget                  game/ui/targets/s2c/CRDTarget.h
 0x004CE188 PCTTarget                  game/ui/targets/s2c/PCTTarget.h
+0x004C7DE0 CASArchetypeTarget         game/ui/targets/cas/CASArchetypeTarget.h
+0x004C7D38 CASGridTarget              game/ui/targets/cas/CASGridTarget.h

@@ -3,6 +3,8 @@
 
 #include "common/types.h"
 
+class CasSimDescription;
+
 // Wii: CasMediator, which passes Create-a-Sim events between the listeners. Only the mode is
 // declared: Wii's GetCasMode reads +0x30 (the vptr first there), PS2's inlined copies +0x2C
 // (CASTargetTSC6::IsViewingMirror, EnterCASEditMode). The Wii emits GetCasMode in the
@@ -13,6 +15,7 @@ public:
     int mCasMode; // 0x2c  3 is the mirror; 9 makes EnterCASEditMode open screen 6
 
     int GetCasMode() const { return mCasMode; }
+    CasSimDescription *GetEditSimDescription(); // 0x142EE8, 0 when no Sim is being edited
 };
 
 #endif
