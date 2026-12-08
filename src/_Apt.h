@@ -19,4 +19,24 @@ inline int AptValue::isUndefined() const
     return !mIsDefined;
 }
 
+// Types 0xC to 0x13 are the character instances.
+inline int AptValue::isCIH(bool evenIfUndefined) const
+{
+    int result = 0;
+    unsigned int type = getVtblIndex();
+    if (type >= 0xc && type <= 0x13 && (evenIfUndefined || !isUndefined()))
+        result = 1;
+    return result;
+}
+
+// A string (1) or a String object (0x2A).
+inline int AptValue::isString() const
+{
+    int result = 0;
+    unsigned int type = getVtblIndex();
+    if ((type == 1 || type == 0x2a) && !isUndefined())
+        result = 1;
+    return result;
+}
+
 #endif

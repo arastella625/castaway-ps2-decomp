@@ -228,3 +228,5 @@
 0x004CE4A0 K2YTarget                  game/ui/targets/s2c/K2YTarget.h
 0x004BF138 InLevelBaseState           game/statemachine/InLevelBaseState.h
 0x004BEBE8 StartScreenStartState      game/statemachine/StartScreenStartState.h
+# area engine (round 7): EApp's constructor (0x3E3F00) and destructor (0x3E3F68) store it at +0x20.
+0x004FF5D8 EApp                       engine/core/EApp.h

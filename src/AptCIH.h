@@ -10,6 +10,19 @@
 // A character instance's pointer after it was freed; the Wii tests for it everywhere.
 #define APT_FREED_CHARACTER_INST ((AptCharacterInst *)0xBAADF00D)
 
+// Wii: AptRect, a bounding box: the corners' x and y. GetProceduralProperty takes the width
+// as x2 - x1 and the height as y2 - y1.
+struct AptRect {
+    float x1; // 0x0
+    float y1; // 0x4
+    float x2; // 0x8
+    float y2; // 0xC
+};
+
+class AptRenderingContext;
+// Wii: gpRenderingContext, the context bounding boxes are measured in.
+extern AptRenderingContext *gpRenderingContext; // 0x52ABFC
+
 // Wii: AptCIH (AptCIH.cpp), a character instance: a placed movie clip, button or text field.
 // PS2 vtable 0x4E34C0, stored by the destructor (0x389AD8); 0x64 bytes. The Wii constructor
 // (0x3ACC28 on PS2, in Apt.cpp) sets the matrix and colour transform to identity.
@@ -80,6 +93,8 @@ public:
     void SetEventHandler(int events);
     void RemoveEventHandler(int events);
     void decZombieCount(); // 0x38D120
+    void _getBoundingRect(AptRenderingContext *context, AptRect *rect); // 0x38AFB8
+    void getBoundingRect(AptRect *rect);                                 // 0x38B190
 };
 
 #endif

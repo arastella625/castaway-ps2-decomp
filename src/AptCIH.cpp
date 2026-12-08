@@ -109,3 +109,19 @@ void AptCIH::RemoveEventHandler(int events)
 {
     GetNativeHashVirtual()->RemoveEventHandler(events);
 }
+// Wii: the box starts inside out, so anything _getBoundingRect adds replaces it; if nothing
+// did, the box is empty at the origin.
+void AptCIH::getBoundingRect(AptRect *rect)
+{
+    rect->x1 = 1e9f;
+    rect->x2 = -1e9f;
+    rect->y2 = -1e9f;
+    rect->y1 = 1e9f;
+    _getBoundingRect(gpRenderingContext, rect);
+    if (rect->x1 == 1e9f && rect->x2 == -1e9f && rect->y2 == -1e9f && rect->y1 == 1e9f) {
+        rect->x1 = 0.0f;
+        rect->x2 = 0.0f;
+        rect->y2 = 0.0f;
+        rect->y1 = 0.0f;
+    }
+}
