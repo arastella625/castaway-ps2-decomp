@@ -84,6 +84,8 @@ public:
 
     void toString(EAStringC &out) const; // 0x3A8AC8
     int isMCInParentChain() const;
+    // Wii: the child of this movie clip with that name, searching from start (0: the first).
+    AptValue *findChild(const EAStringC *name, AptValue *start); // 0x3ABD48
     int CanCreateScriptObject() const;
 
     virtual void AddRef(const char *function, const char *file, int line);
