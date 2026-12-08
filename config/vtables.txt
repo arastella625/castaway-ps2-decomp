@@ -219,3 +219,6 @@
 # area ui (round 6): each destructor stores its class's vtable at +0x84.
 0x004CE1D8 O2TTarget                  game/ui/targets/s2c/O2TTarget.h
 0x004CE3F8 M2MTarget                  game/ui/targets/s2c/M2MTarget.h
+# CasListener's destructor (0x141A78) stores its vtable at +4; K2YTarget's (0x2A53D8) at +0x84.
+0x004AF338 CasListener                game/cas/CasListener.h
+0x004CE4A0 K2YTarget                  game/ui/targets/s2c/K2YTarget.h
