@@ -30,6 +30,18 @@ struct MemCardStrings {
     ELocString mText; // 0x00
 };
 
+// Wii: GenderStrings, a row per "GS<nn>" name with two texts; GetGenderString returns the
+// first when its flag is set. Which gender each is was not checked.
+struct GenderStrings {
+    ELocString field_0x0; // 0x00
+    ELocString field_0x4; // 0x04
+};
+
+// The C library's character classes (0x509428), as its isdigit macro reads them: bit 2 is a
+// digit. The game indexes with the signed character.
+extern "C" const char _ctype_[];
+#define CTYPE_ISDIGIT(c) ((_ctype_ + 1)[(int)(c)] & 4)
+
 struct RelationshipTable {
     u32 mId;             // 0x00
     u8 pad_0x4[0x14];    // 0x04
@@ -144,6 +156,54 @@ ELocString EGlobal::GetNewUIString(const char *name, const char *text)
     if (row == 0)
         return _emptyString;
     return row->mText;
+}
+
+// The same body, for GetGenderString to inline: a wrapper around one copy changes
+// GetNewUIString's own code. Its last test is written the other way round: inlined, that is
+// the order that puts the game's blocks in place (row == 0 here leaves 9 words differing).
+inline ELocString EGlobal::GetNewUIStringInline(const char *name, const char *text)
+{
+    if (name == 0)
+        return _emptyString;
+    const ERQTable *table = mGameQuickdata->GetTable("NewUIStrings");
+    const NewUIStrings *row = (const NewUIStrings *)_globals.mGameQuickdata->GetRow(table, name);
+    if (row == 0 && text == 0) {
+        row = (const NewUIStrings *)_globals.mGameQuickdata->GetRow(table, "deprecated_string_message");
+    } else if (text != 0 && strlen(text) < 0x404) {
+        u16 buffer[0x404];
+        const u16 *characters = buffer;
+        CopyCharStrToWString(text, buffer, sizeof(buffer));
+        // BUG: the string returned points into this stack frame.
+        ELocString result;
+        result.entry = (const ELocEntry *)&characters;
+        return result;
+    }
+    if (row != 0)
+        return row->mText;
+    return _emptyString;
+}
+
+// Wii: the fallback is GetNewUIString("deprecated_string_message", 0), which PS2 inlines with
+// its unused 0x808-byte buffer; the Wii calls isdigit, which PS2 expands.
+ELocString EGlobal::GetGenderString(const char *name, bool a)
+{
+    ELocString fallback = _globals.GetNewUIStringInline("deprecated_string_message", 0);
+    if (name == 0 || strncmp("GS", name, 2) != 0 || strlen(name) != 4)
+        return fallback;
+    if (!CTYPE_ISDIGIT(name[2]) || !CTYPE_ISDIGIT(name[3]))
+        return fallback;
+    unsigned int number = 0;
+    Sscanf(name + 2, "%d", &number);
+    if (number >= 100)
+        return fallback;
+    const ERQTable *table = mGameQuickdata->GetTable("GenderStrings");
+    const GenderStrings *row = (const GenderStrings *)_globals.mGameQuickdata->GetRow(table, name);
+    if (row != 0) {
+        if (a)
+            return row->field_0x0;
+        return row->field_0x4;
+    }
+    return fallback;
 }
 
 ELocString EGlobal::GetPDAString(const char *name)

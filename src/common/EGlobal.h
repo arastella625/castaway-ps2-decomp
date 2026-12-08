@@ -83,6 +83,11 @@ public:
     void SetUIDrawEnable(int enable) const;
     void SetSelectedPerson(class cXPerson *person);
     ELocString GetNewUIString(const char *name, const char *a);
+    // GetNewUIString's body, inline in game/EGlobal.cpp: GetGenderString inlines it there.
+    ELocString GetNewUIStringInline(const char *name, const char *a);
+    // Wii's name: the text of a "GS<nn>" gender string, the first or second column by the flag;
+    // the deprecated-string message when the name is not one.
+    ELocString GetGenderString(const char *name, bool a); // 0x32A890
     // The quickdata lookups, in the Wii's order, which PS2 keeps. A string lookup gives
     // _emptyString for a null name or a missing row.
     ELocString HouseNameText(const char *name); // 0x34A4B8, Wii's name
