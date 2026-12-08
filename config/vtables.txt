@@ -214,3 +214,7 @@
 0x004E34C0 AptCIH                     AptCIH.h
 # AptFrameStack's destructor (0x3B0E50) stores its vtable.
 0x004F60A0 AptFrameStack              AptFrameStack.h
+0x004FEE70 EThread                    base/ngc/EThread.h
+# ESyncObject and ESemaphore: their constructors (0x3DF198, 0x3E1D90) store them.
+0x004FE540 ESyncObject                base/core/EThreadMutex.h
+0x004FEE90 ESemaphore                 base/ngc/ESemaphore.h

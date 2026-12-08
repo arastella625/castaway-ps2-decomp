@@ -1,0 +1,28 @@
+#include "base/core/EMsgQueue.h"
+#include "base/core/engine/dependencies/EAHeap.h"
+
+// Wii: the buffer and both semaphores, all three or none: on a failure the ones made are
+// undone.
+bool EMsgQueue::Create(int count)
+{
+    mBuffer = (u32 *)MainHeap()->MallocWrapper((count + 1) * 4, 0);
+    mOwnsBuffer = 1;
+    bool freeSlots = mFreeSlots.Create(count, count);
+    bool messages = mMessages.Create(count, 0);
+    if (mBuffer && freeSlots && messages) {
+        mCapacity = count + 1;
+        mHead = 0;
+        mTail = 0;
+        return 1;
+    }
+    if (mOwnsBuffer) {
+        MainHeap()->Free(mBuffer);
+        mBuffer = 0;
+        mOwnsBuffer = 0;
+    }
+    if (freeSlots)
+        mFreeSlots.Destroy();
+    if (messages)
+        mMessages.Destroy();
+    return 0;
+}

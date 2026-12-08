@@ -58,7 +58,7 @@ void EResourceManager::Free(void *block)
 void EResourceManager::Shutdown()
 {
     mMap.RemoveAll();
-    mName.Empty();
+    mPath.Empty();
     if (_pResLoader) {
         _pResLoader->RemoveManager(this);
     }
@@ -129,4 +129,15 @@ EResource *EResourceManager::GetRef(u32 id)
         return resource;
     }
     return 0;
+}
+// Wii: the archive path, "DATA/" + the name cut to eight characters + ".arc", upper case.
+void EResourceManager::CalcPath()
+{
+    mPath = mName;
+    if (mPath.GetLength() > 8)
+        mPath = mPath.Left(8);
+    EString prefix;
+    prefix = "DATA/";
+    mPath = prefix + mPath + ".arc";
+    mPath.MakeUpper();
 }

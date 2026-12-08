@@ -51,18 +51,107 @@ public:
     class CameraDirector *mCameraDirector; // 0x1d0  GenericSimCall 0x2A
     u8 field_0x1d4[0xc];       // 0x1d4
     class UIRouter *mRouter;   // 0x1e0  KPKTarget sends it "next" and "prev"
-    u8 field_0x1e4[0xc];       // 0x1e4
+    u8 field_0x1e4[0x8];       // 0x1e4
+    // O2TTarget::ShowHelp: Wii calls IsG2DActive and IsG2DSpawned on _globals+0x1EC, and
+    // PS2 reads the same two flags (+0x8C, +0x88) through the same offset.
+    class G2DTarget *mG2D;     // 0x1ec
     class UIScreenManager *mScreenManager; // 0x1f0  INGTarget::Update
     u8 field_0x1f4[0x4];       // 0x1f4
     class OptionsRecon *mOptionsRecon; // 0x1f8  GenericSimCall 0x32
     u8 field_0x1fc[4];         // 0x1fc
     int mTransitionType;       // 0x200
     int mPreviousLot;          // 0x204
-    u8 field_0x208[0x20c];     // 0x208
+    u8 field_0x208[0x14c];     // 0x208  also cheats BOOT2, VER, VMODE, TEXT_TEST_STRING
+    // From 0x354 the debug cheats. ECheats::Init (0x3119A8) builds one lookup per cheat with
+    // its name, a help string, a type and the address of its field in _globals; each name
+    // below is the cheat's own, in our spelling. Type 2 (all the bools) is the common one:
+    // Wii keeps those as bytes, PS2 as 4-byte bools. Type 3 is a byte, type 1 an
+    // int, type 8 the two "seconds" values (int or float, unproven).
+    int mCheatVersion;                  // 0x354  cheat_version, type 1
+    u8 field_0x358[0x4];                // 0x358
+    u8 mOverrideNghTutorialStage;       // 0x35c  override_ngh_tutorial_stage, type 3
+    u8 mOverrideNghTutorialHouse;       // 0x35d  override_ngh_tutorial_house, type 3
+    u8 field_0x35e[0x2];                // 0x35e
+    bool mEnableDisplayAnimNames;       // 0x360  enable_display_anim_names
+    bool mEnableAnimPreloadChecks;      // 0x364  enable_anim_preload_checks
+    bool mDontCheckSavegameVersion;     // 0x368  dont_check_savegame_version
+    bool mEnable3dWallFade;             // 0x36c  enable_3d_wall_fade
+    bool mDisplayPerformanceMetrics;    // 0x370  display_performance_metrics
+    bool mDisplayTextBoundaries;        // 0x374  display_text_boundaries
+    bool mDisplayMotiveValues;          // 0x378  display_motive_values
+    bool mDisableEdithDialogs;          // 0x37c  disable_edith_dialogs
+    bool mEnableModalDialogTimeout;     // 0x380  enable_modal_dialog_timeout
+    bool mDisableObjectHighlighting;    // 0x384  disable_object_highlighting
+    bool mEnableAllLotsOnMap;           // 0x388  enable_all_lots_on_map
+    bool mMuxWin32EmulatesXboxButtons;  // 0x38c  mux_win32_emulates_xbox_buttons
+    bool mMuxWin32EmulatesNgcButtons;   // 0x390  mux_win32_emulates_ngc_buttons
+    bool mMuxWin32EmulatesPs2AsiaButtons; // 0x394  mux_win32_emulates_ps2asia_buttons
+    bool mEnableFlashBoundingBoxes;     // 0x398  enable_flash_bounding_boxes
+    bool mEnableFlashDebugMessages;     // 0x39c  enable_flash_debug_messages
+    bool mEnableAptDebugger;            // 0x3a0  enable_apt_debugger
+    bool mEnableHddSupport;             // 0x3a4  enable_hdd_support
+    u8 mSkipToLot;                      // 0x3a8  skip_to_lot, type 3; 255 for none
+    u8 field_0x3a9[0x3];                // 0x3a9
+    bool mWantsAndFearsLogAutocapture;  // 0x3ac  wants_and_fears_log_autocapture
+    bool mEnableCharacterDiagnostics;   // 0x3b0  enable_character_diagnotics (sic)
+    bool mEnableBuildPastFireCode;      // 0x3b4  enable_build_past_fire_code
+    bool mSkipAssertWaitForButton;      // 0x3b8  skip_assert_waitforbutton
+    // ECheats::Init then stores its inverse into the options (OptionsRecon +8).
+    bool mDefaultVibrationOff;          // 0x3bc  default_vibration_off
+    bool mSequenceLots;                 // 0x3c0  sequence_lots
+    int mSequenceLotsMinSec;            // 0x3c4  sequence_lots_min_sec, type 8
+    int mSequenceLotsMaxSec;            // 0x3c8  sequence_lots_max_sec, type 8
+    bool mSequenceLotsFF;               // 0x3cc  sequence_lots_ff
+    bool mForceAutoSkinChange;          // 0x3d0  force_auto_skin_change
+    bool mShowMissingAssets;            // 0x3d4  show_missing_assets
+    bool mEnableOverride;               // 0x3d8  enable_override (the .r resource files)
+    bool mEnableAllInteractors;         // 0x3dc  enable_all_interactors
+    bool mDisablePetWantsBalloons;      // 0x3e0  disable_pet_wants_balloons
+    bool mEnablePlayerSelectablePets;   // 0x3e4  enable_player_selectable_pets
+    bool mDisablePassiveInfluence;      // 0x3e8  disable_passive_influence
+    bool mDisablePIMFJH;                // 0x3ec  disable_PI_MFJH
+    bool mDisablePIAllButMFJH;          // 0x3f0  disable_PI_AllButMFJH
+    bool mMotiveDeltaLogging;           // 0x3f4  motive_delta_logging
+    bool mEnableUnevenTerrain;          // 0x3f8  enable_uneven_terrain
+    bool mEnableIK;                     // 0x3fc  enable_ik
+    bool mDisableAdditionalRaycasting;  // 0x400  disable_additional_raycasting
+    bool mEnableMidlotFadeFlags;        // 0x404  enable_midlot_fade_flags
+    bool mEnableFreeItems;              // 0x408  enable_free_items
+    bool mShowSelectorNames;            // 0x40c  show_selector_names
+    bool mEnableClothingCatalog;        // 0x410  enable_clothing_catalog
+    // Cheat enable_all_objects_moveable (kept as int under its old name: code uses it).
     int field_0x414;           // 0x414  when set, UserCanDelete allows anything
-    u8 field_0x418[0x30];      // 0x418
+    u8 field_0x418[0x4];                // 0x418
+    bool mIgnoreDamage;                 // 0x41c  ignore_damage
+    u8 field_0x420[0x4];                // 0x420
+    // Read by M2MTarget::OnSaveLoadFailed and CHouseSelectMap (constructor, Update, Draw).
+    bool mEnableNewMainMenu;            // 0x424  enable_new_main_menu (the TSC6 main menu)
+    bool mEnableDefaultAsMale;          // 0x428  enable_default_as_male
+    bool mEnableSimNpcEditing;          // 0x42c  enable_sim_npc_editing
+    bool mEnableCasIconEditing;         // 0x430  enable_cas_icon_editing
+    bool mEnableCasExtraDebugInfo;      // 0x434  enable_cas_extra_debug_info
+    bool mEnableCasTweakUI;             // 0x438  enable_cas_tweak_ui
+    bool mDisableShowerCurtain;         // 0x43c  disable_shower_curtain
+    bool mEnableCas;                    // 0x440  enable_cas
+    bool mDisableSlideShow;             // 0x444  disable_slide_show
+    // Cheat display_game_assets_in_cas (kept as int under its old name: code uses it).
     int useGameStateTextures;  // 0x448  when set, texture ids are rehashed with "_GAME"
-    u8 field_0x44c[0x30];      // 0x44c
+    bool mEnableSound;                  // 0x44c  enable_sound
+    bool mForceSyncHeadRevisionQdata;   // 0x450  force_sync_head_revision_qdata
+    // TheSimsEAMovieState::Startup skips to state 5 when 0x454 or 0x45C is set (Wii bytes
+    // 0x3B0 and 0x3B2); the command-line options -nomovies and -test_NGC set 0x454 to 0x460.
+    bool mSkipStartupMovies;            // 0x454  skip_startup_movies
+    bool mSkipIntroMovie;               // 0x458  skip_intro_movie
+    bool mSkipMaxisLogo;                // 0x45c  skip_maxis_logo
+    bool mSkipStartScreen;              // 0x460  skip_start_screen
+    bool mSkipLotIntro;                 // 0x464  skip_lot_intro
+    bool mJuiceDisable;                 // 0x468  juice_disable
+    bool mShowFireCodeValues;           // 0x46c  show_fire_code_values
+    // Not a cheat. Stored by PreGameState::Update, M2MTarget::Update and
+    // CasSimDescription::ClearSim; read by ~Neighborhood and CreateASimBaseState::Reset,
+    // which passes it to GameData (0x326778). Meaning open.
+    int field_0x470;                    // 0x470
+    u8 field_0x474[0x8];                // 0x474
     // Set by cXObject::TransitionToNewHouse for the transition type given: Wii keeps them
     // as bytes at 0x3cc to 0x3d8, PS2 as words.
     int field_0x47c;           // 0x47c  type 3, and type 5

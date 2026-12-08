@@ -23,7 +23,18 @@ public:
     // The copy constructor is why the game returns EString through a hidden pointer: this
     // compiler only does that for a class that has one.
     EString(const EString &other) { MakeCopy(other); }
+    // Wii: __ct__7EStringFPCcPCc, the two strings joined. Out of line on PS2 (0x3DE3C8),
+    // where the operator+ below inline into calls to it (EResourceManager::CalcPath).
+    EString(const char *first, const char *second);
     ~EString() { Deallocate(data); }
+
+    EString &operator=(const char *text); // 0x3DE5E0
+    // Wii keeps __as__7EStringFRC7EString; PS2 passes the other's characters to the
+    // const char * form (CalcPath).
+    EString &operator=(const EString &other) { return *this = other.data; }
+    EString operator+(const EString &other) const { return EString(data, other.data); }
+    EString operator+(const char *text) const { return EString(data, text); }
+    EString Left(int count) const; // 0x3DE8B0
 
     // Out of line in the PS2 game, at 0x141AF0, although c_str is inlined.
     operator const char *() const;
@@ -37,6 +48,7 @@ public:
     void MakeCopy(const char *text);   // allocates a copy; null or empty text gives m_null
     void Deallocate(char *characters); // frees the buffer unless it is m_null
     void FreeBuffer(char *characters); // 0x3DE508: frees to the main heap
+    char *AllocBuffer(int size);       // 0x3DE4D0: from the main heap
     int GetLength() const;             // strlen
     void Empty();                      // 0x3DE730: frees the buffer and points at m_null
     EString &MakeUpper();
