@@ -6,7 +6,65 @@
 #include "common/types.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/HelpDialog.h"
+#include "game/simulator/core/Inventory.h"
 #include "game/ui/targets/tsc5/UIStringGenerator.h"
+
+// Wii: RefrigeratorIngredient, one slot of a fridge tab or the plate: 16 bytes on PS2. Only
+// the token is used; the rest is unread here. Both shader getters fall back on 0x9F93FF74.
+struct RefrigeratorIngredient {
+    IngredientToken *mToken; // 0x0
+    u32 pad_0x4[3];
+
+    // Wii keeps these as functions; PS2 inlines them (INGTarget::UpdateCurrentItemInfo,
+    // UpdatePlateShaders).
+    u32 GetLargeShader()
+    {
+        if (mToken && mToken->GetLargeShaderSymbol())
+            return mToken->GetLargeShaderSymbol();
+        return 0x9f93ff74;
+    }
+    u32 GetShader()
+    {
+        if (mToken && mToken->GetSmallShaderSymbol())
+            return mToken->GetSmallShaderSymbol();
+        return 0x9f93ff74;
+    }
+};
+
+// Wii: RefrigeratorTab, one tab of the fridge: 48 slots and their count, 0x308 bytes (from the
+// stride in RefrigeratorManager::GetItem).
+struct RefrigeratorTab {
+    RefrigeratorIngredient mItems[48]; // 0x000
+    int mCount;                        // 0x300
+    u32 pad_0x304;
+
+    RefrigeratorIngredient *GetItem(int i)
+    {
+        if (i >= mCount || i < 0)
+            return 0;
+        return &mItems[i];
+    }
+};
+
+// Wii: RefrigeratorManager, the fridge's nine tabs.
+struct RefrigeratorManager {
+    RefrigeratorTab mTabs[9]; // 0x000
+
+    RefrigeratorIngredient *GetItem(int tab, int i)
+    {
+        if (tab >= 9)
+            return 0;
+        return mTabs[tab].GetItem(i);
+    }
+};
+
+// Wii: PlateManager, the four ingredients on the plate. The first word is unread here.
+struct PlateManager {
+    u32 field_0x0;
+    RefrigeratorIngredient *mItems[4]; // 0x04
+
+    RefrigeratorIngredient *GetItem(int i) { return mItems[i]; }
+};
 
 // Wii: INGTarget, the ingredient (cooking) screen in s2c. PS2 vtable 0x4CE230: Draw is
 // UIObjectBase's. A HelpDialogCallback is its second base, whose vptr the destructor stores at
@@ -21,7 +79,13 @@ public:
     u32 pad_0xac[2];
     u32 mFilter;              // 0xb4  Wii 0xD0, the button filter the destructor pops
     HelpDialog mHelpDialog;   // 0xb8  Wii 0xD4
-    u8 pad_0x158[0x1b74];
+    u32 mHelpPage;      // 0x158  Wii 0x17C: which of the two help pages ShowHelpDialog opens
+    RefrigeratorManager mFridge; // 0x15c   Wii 0x180
+    PlateManager mPlate;         // 0x1ca4  Wii 0x1CC8
+    int mCurrentTab;             // 0x1cb8  Wii 0x1CDC
+    int mCurrentItem;            // 0x1cbc  Wii 0x1CE0
+    int mCurrentMix;             // 0x1cc0  Wii 0x1CE4, a plate slot
+    u32 pad_0x1cc4[2];
     f32 mDialogTimer;   // 0x1ccc  Wii 0x1CF0: counts down, then the dialog ends
     bool mDialogEnded;  // 0x1cd0  Wii 0x1CF4
     u32 pad_0x1cd4;
@@ -33,12 +97,29 @@ public:
     virtual int GetLocalizable(const char *name);                  // 0x2A2F38, a u16 *
     virtual void Update();                                         // 0x2BC448
 
-    virtual void onHelpDialogSelection(int selection); // 0x2BC738
+    // Reached through the HelpDialogCallback vtable, whose entry moves `this` back by 0x88.
+    virtual void onHelpDialogSelection(int selection); // 0x2BC740
+
+    void exit_ingredients_dialog_selection_callback(int selection); // 0x2BC7A0
+    void ShowHelpDialog();                                          // 0x2BC7D0
+    void SetFlashVisibilityState(bool visible);                     // 0x2BC838
 
     void EndDialog(bool a); // 0x2A3898
 
+    void UpdateCurrentItemInfo();                    // 0x2BC508
+    void UpdatePlateShaders();                       // 0x2BC5F8
+    RefrigeratorIngredient *GetCurrentIngredient();  // 0x2BC6D8
+    RefrigeratorIngredient *GetCurrentMixIngredient(); // 0x2BC720
+    // The same as GetCurrentIngredient, which UpdateCurrentItemInfo inlines.
+    RefrigeratorIngredient *GetCurrentIngredientInline()
+    {
+        return mFridge.GetItem(mCurrentTab, mCurrentItem);
+    }
+
     // Wii: SetRefrigeratorLevel, a static setter the destructor calls with 0; PS2 inlines it.
     static int s_RefrigeratorLevel; // 0x4997F8, name ours
+    // Wii: ING_HelpBodyIDs, the body string of each help page.
+    static const char *ING_HelpBodyIDs[2]; // 0x4CAFB8
     static void SetRefrigeratorLevel(int level) { s_RefrigeratorLevel = level; }
 };
 

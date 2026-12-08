@@ -82,6 +82,10 @@ public:
         return index;
     }
     bool GetScreenFlashName(char *name, UIScreenID id);    // 0x27EF90, "BOGUS" when unnamed
+    // Wii: SetHandlesInput, tells the screen's Flash movie whether it takes input (Apt call
+    // with three strings). The names list calls 0x2776C8 GetScreenFlashName, which PS2
+    // inlines into it.
+    bool SetHandlesInput(UIScreenID id, bool handles);    // 0x2776C8
     bool IsUIScreenUnloaded(UIScreenID id);                // 0x27F0C0
     bool IsUIScreenMarkedForUnloading(UIScreenID id);      // 0x27F110
     void PopQueue(int index);                              // 0x27F238
