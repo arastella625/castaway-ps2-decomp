@@ -3563,3 +3563,7 @@
 0x0034E4E0 SetState__8PlumbBobi
 0x0050A6B0 _8PlumbBob$s_pPlumbBob
 0x0032AA20 GetWantFearCategoryString__7EGlobalii
+0x00343C38 SetNghName__C8ESimsAppPCc
+0x005B7EC0 _8ESimsApp$m_nameOfNgh
+0x001473F0 InitScratchpadTextures__14SkinCompositorUs
+0x00136350 Reset__14SkinCompositorUs

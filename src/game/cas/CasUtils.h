@@ -4,6 +4,7 @@
 #include "game/simulator/core/Plan.h"
 #include "common/EGlobal.h"
 #include "common/ERQuickdata.h"
+#include "game/QuickdataTable.h"
 #include "common/types.h"
 #include "game/cas/CasSimDescription.h"
 #include "game/UIDB.h"
@@ -66,7 +67,8 @@ public:
     static const CasSimTypeInfo *GetBodyPartTypeInfoTable();
     static const CasSimTypeInfo *GetBodyPartTypeInfoTableInline()
     {
-        const ERQTable *table = GetQuickdata()->GetTable("Sim::BodyPartTypeInfoTableTSC6");
+        const ERQTable *table;
+        GetTableOut(GetQuickdata(), "Sim::BodyPartTypeInfoTableTSC6", &table);
         if (table == 0 || table->count == 0)
             return 0;
         return (const CasSimTypeInfo *)table->rows;

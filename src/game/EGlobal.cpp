@@ -2,6 +2,7 @@
 // declared in common/EGlobal.h.
 #include "common/EGlobal.h"
 #include "common/ERQuickdata.h"
+#include "game/QuickdataTable.h"
 #include "common/StringFunctions.h"
 #include "common/Vector.h"
 #include "engine/manager/EDatasetManager.h"
@@ -21,21 +22,6 @@ struct HouseData {
 struct PDAStrings {
     ELocString mText; // 0x00
 };
-
-// Wii: ERQuickdata::GetTable<T>(name, &out), inlined on PS2. The out-parameter is written on
-// both paths and the result is ignored: that leaves the game's second null test after the call
-// (GetWantFearCategoryString, GetRelationshipTableRow) and its second load of table->rows
-// (GetLevelData, GetHouseLightingSequence). A plain GetTable call matches neither.
-static inline bool GetTableOut(ERQuickdata *quickdata, const char *name, const ERQTable **out)
-{
-    const ERQTable *table = quickdata->GetTable(name);
-    if (table) {
-        *out = table;
-        return true;
-    }
-    *out = 0;
-    return false;
-}
 
 struct MemCardStrings {
     ELocString mText; // 0x00

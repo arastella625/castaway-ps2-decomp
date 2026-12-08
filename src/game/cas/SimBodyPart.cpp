@@ -662,11 +662,8 @@ EString SimBodyPart::GetIconTextureName() const
     return name;
 }
 
-#ifdef NON_MATCHING
-// Six of 53 words differ, all in the inlined CasUtils::GetBodyPartTypeInfoTable. The game
-// tests the table pointer and reads its count through one register, and reads the rows
-// through a copy; this uses one register for all three and comes out a word shorter.
-// Tried: early return, nested ifs, ?:, an inline wrapper, and a Wii-style out-parameter.
+// Parked rounds 4 to 6 at 6 of 53 words, all in the inlined GetBodyPartTypeInfoTable, whose
+// table now comes through GetTableOut (game/QuickdataTable.h).
 // A part that belongs to a sim asks the sim. One on its own looks its type up in the
 // quickdata: the table's first row holds one code per value of character flag 0.
 const char *SimBodyPart::GetCharacterType() const
@@ -681,4 +678,3 @@ const char *SimBodyPart::GetCharacterType() const
     }
     return "";
 }
-#endif
