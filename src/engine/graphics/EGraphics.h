@@ -7,6 +7,11 @@ class ETexture;
 class EDL;
 class ERC;
 class ETextureDef;
+class ERenderSurface;
+class ERenderSurfaceDef;
+class EMovie;
+class EShader;
+class EShaderDef;
 
 // Wii: EGraphics, the platform graphics device; _pGfx points at the one instance. Only the
 // virtual order is placed, from the Wii vtable (__vt__9EGraphics). ERTexture proves two slots on
@@ -40,6 +45,17 @@ public:
     virtual bool NeedFlushToDestroy(EDL *dl);
     virtual ETexture *CreateTexture(const ETextureDef &def);
     virtual void Destroy(ETexture *texture);      // slot 25
+    // Slots 26 to 35 from the Wii vtable; CRDTarget::EndCredits calls 28 (+0xE8) and 35 (+0x120).
+    virtual bool NeedFlushToDestroy(ETexture *texture);
+    virtual ERenderSurface *CreateRenderSurface(const ERenderSurfaceDef &def);
+    virtual void Destroy(ERenderSurface *surface); // slot 28
+    virtual bool NeedFlushToDestroy(ERenderSurface *surface);
+    virtual EMovie *CreateMovie();
+    virtual void Destroy(EMovie *movie);
+    virtual bool NeedFlushToDestroy(EMovie *movie);
+    virtual u32 GetLargestAvailableTextureMemoryBlock();
+    virtual EShader *CreateShader(EShaderDef &def);
+    virtual void Destroy(EShader *shader);         // slot 35
 };
 
 extern EGraphics *_pGfx; // 0x4A0728

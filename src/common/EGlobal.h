@@ -168,6 +168,7 @@ public:
     // Wii: ClearPlayerCheats, SetUIUpdateEnable and SetUIDrawEnable, inlined on PS2. The two
     // flags are globals, words on PS2 (bytes on Wii).
     void ClearPlayerCheats() { mPlayerCheats = 0; }
+    bool IsPlayerCheatOn(int cheat) const; // 0x34B390, bit `cheat` of mPlayerCheats
     void SetUIUpdateEnable(int enable) const;
     void SetUIDrawEnable(int enable) const;
     void SetSelectedPerson(class cXPerson *person);

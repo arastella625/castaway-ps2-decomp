@@ -50,6 +50,8 @@ public:
     void Reflow_Visibility(bool visible);                 // 0x276758
     void Reflow_Rotation(float rotation);                 // 0x27E130
     void Reflow_Action(const char *action);               // 0x27E2C0
+    void Reflow_ColorOverride(u32 color);                 // 0x27E418
+    void Reflow_ColorOnlyOverride(u32 color);             // 0x27E438
     void Reflow_FontSizeOverride(u32 size);               // 0x27E458
     void Reflow_SwfAnimation(const char *animation);      // 0x27E5C8
     void SubmitTweenBlock();                              // 0x27D190
