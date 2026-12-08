@@ -8,9 +8,19 @@
 
 class ERSoundEvent;
 
+// Wii: cSoundModeManager, the music and effects fades; cBoxX holds one at +0x24 (Wii +0x28).
+// PS2 keeps each fade's flag and length 0xC bytes further on than the Wii.
+class cSoundModeManager {
+public:
+    void FadeOutMusic(u32 frames); // 0x246F48
+    void FadeOutSFX(u32 frames);   // 0x246F58
+};
+
 // Wii: cBoxX, the sound mixer. Only the call Cleanup reaches is here.
 class cBoxX {
 public:
+    u8 pad_0x0[0x24];
+    cSoundModeManager mModeManager; // 0x24  ChangeHouseLoadHouse::Reset fades through it
     void Event(int type, int a, int sourceID, ERSoundEvent *event, f32 b, bool c); // 0x1EA458
 };
 
@@ -63,6 +73,9 @@ public:
     int field_0x8; // 0x08
     u32 pad_0xc[3];
     eastl::list<SoundEventInfo, eastl::allocator> mQueue; // 0x18  Wii +0x14
+
+    // Wii: SetGameMode(snd::eMode); ChangeHouseLoadHouse::Reset passes 3.
+    void SetGameMode(int mode); // 0x249FB8
 
     // Wii: QuietBySourceID, inlined on PS2: event 0x17 for the source.
     void QuietBySourceID(int sourceID)
