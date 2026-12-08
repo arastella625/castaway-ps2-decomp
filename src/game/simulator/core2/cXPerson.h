@@ -31,6 +31,23 @@ public:
         return false;
     }
     cXPerson *&Peek(u32 index) { return mItems[(mHead + index) % 24]; }
+    bool Dequeue(cXPerson *&person)
+    {
+        if (mHead < mTail) {
+            person = mItems[mHead % 24];
+            mHead++;
+            return true;
+        }
+        return false;
+    }
+    bool Contains(cXPerson *const &person) const
+    {
+        for (u32 i = mHead; i < mTail; i++) {
+            if (mItems[i % 24] == person)
+                return true;
+        }
+        return false;
+    }
 };
 
 // Wii: RouteGoal, one place a route may end, 16 bytes. Its fields aren't named yet.
@@ -323,7 +340,7 @@ public:
     int AskOthersToMove(XRoute *route);
     RoutingState Routing_WaitingForPersonToMove(bool &done, TreeReturnCode &code);
     TreeReturnCode InitRoute(XRoute *route);
-    static void PopFromRoutingQueue(cXPerson *person);
+    static bool PopFromRoutingQueue(cXPerson *person); // 0x1A9F08
     static RoutingQueue s_RoutingQueue;
     static int s_nNumRoutedThisFrame;
     static bool IsRoutingQueueEmpty() { return s_RoutingQueue.mTail == s_RoutingQueue.mHead; }
@@ -359,6 +376,7 @@ public:
     class CasSimDescription *GetNonCostumedSimDescription(); // 0x1DD8C0
     Interaction *GetCurrentAction();
     void ActionSkipped(const Interaction &action);
+    void SetCurrentAction(const Interaction &action); // 0x1DD1D0, Wii's name
     u32 GetPendingAction() const { return field_0x538 ? 1 : 0; }
 
 
@@ -391,6 +409,7 @@ public:
     }
     Interaction *GetIndAction(int index, bool all); // 0x1DCB40
     int RemoveAction(int id);                       // 0x1AE7C8
+    bool CancelAllButLastActions();                 // 0x1DCAB8, Wii's name
     int CancelLastAction();
     void LoadMotiveEffects();                       // 0x1A7238
     void Reset(bool a);
@@ -434,6 +453,7 @@ public:
     s16 GetNeighborID() const { return mPersonData[12]; }
     void *GetSimDescription() { return mSelector->mSimDescription; }
     f32 GetMotive(int index);
+    void SetMotive(int index, f32 value); // 0x1DCA88, Wii's name
     f32 *GetMotiveRef(int index);
     static bool isValidPersonDataField(s16 index);
     static int TranslasteToNewPersonDataIndex(int index, bool toNew);

@@ -64,9 +64,10 @@ STATIC_ASSERT(IngredientToken_size, sizeof(IngredientToken) == 0x44);
 // Wii: IngredientManager. It's made the first time it's asked for.
 class IngredientManager {
 public:
-    u32 pad_0x0[2];
+    u32 mIngredientCount; // 0x00  the "Ingredient" table's row count (constructor)
+    u32 mFoodResultCount; // 0x04  the "FoodResult" table's
 
-    IngredientManager();
+    IngredientManager(); // 0x1FC380
 
     // 0x24F898; the body under the second name is what InterpValue inlines.
     const IngredientToken *FindIngredientToken(s16 id) const;

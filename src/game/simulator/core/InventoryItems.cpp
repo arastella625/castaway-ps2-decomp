@@ -150,3 +150,15 @@ void InventoryItems::RunOnAddTree(Family *family, cXObject *object, s16 index)
     s16 param = index;
     object->RunTree(kObjEntryOnAdd, neighbor->mID, &param);
 }
+
+const InventoryTokens *InventoryItems::GetTokenFromIDOutOfLine(s16 id)
+{
+    return GetTokenFromID(id);
+}
+
+// The name list's FindClothingItemID at this address is wrong: the body is this lookup, rows of
+// 0x10 bytes with a signed ID at 0, in the "ClothingItems" table.
+const ClothingItemsRow *InventoryItems::GetClothingItemsRowOutOfLine(s16 id)
+{
+    return GetClothingItemsRow(id);
+}
