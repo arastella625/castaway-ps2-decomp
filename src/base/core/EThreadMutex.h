@@ -18,10 +18,10 @@ public:
 
 // Wii: EThreadMutex (through EMutex), a recursive lock. Called on a member object, its
 // functions are direct calls; through a pointer, virtual ones. The size is EResourceManager's
-// gap before its name.
+// gap before its name, which EResourceManager::Init stores at +0x38 (Wii's mutex is 0x40).
 class EThreadMutex : public ESyncObject {
 public:
-    u8 pad_0x4[0x3C];
+    u8 pad_0x4[0x34];
 
     virtual bool Acquire(u32 timeout); // 0x3DCA98, ~0 to wait forever
     virtual bool Release();            // 0x3DCB78

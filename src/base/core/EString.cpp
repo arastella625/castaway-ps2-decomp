@@ -77,3 +77,62 @@ void EString::Empty()
     }
     data = m_null;
 }
+// Wii: MakeCopy's body, then the old buffer freed as Deallocate does; PS2 inlines both.
+EString &EString::operator=(const char *text)
+{
+    char *old = data;
+    unsigned int length;
+    if (text) {
+        length = strlen(text);
+    } else {
+        length = 0;
+    }
+    if (length) {
+        unsigned int size = length + 1;
+        char *copy = (char *)MainHeap()->MallocWrapper(size, 0);
+        if (copy) {
+            memcpy(copy, text, size);
+            data = copy;
+            goto copied;
+        }
+    }
+    data = m_null;
+copied:
+    if (old != m_null) {
+        FreeBuffer(old);
+    }
+    return *this;
+}
+
+// The first count characters (all of them when count is longer, none when negative).
+EString EString::Left(int count) const
+{
+    count = count < 0 ? 0 : (count > (int)strlen(data) ? strlen(data) : count);
+    EString result(*this);
+    result.data[count] = 0;
+    return result;
+}
+
+char *EString::AllocBuffer(int size)
+{
+    return (char *)MainHeap()->MallocWrapper(size, 0);
+}
+
+// Wii: both strings copied into one buffer; empty when both are empty or the allocation
+// fails.
+EString::EString(const char *first, const char *second)
+{
+    unsigned int firstLength = first ? strlen(first) : 0;
+    unsigned int secondLength = second ? strlen(second) : 0;
+    unsigned int length = firstLength + secondLength;
+    if (length) {
+        char *copy = AllocBuffer(length + 1);
+        if (copy) {
+            memcpy(copy, first, firstLength);
+            memcpy(copy + firstLength, second, secondLength + 1);
+            data = copy;
+            return;
+        }
+    }
+    SetToNull();
+}

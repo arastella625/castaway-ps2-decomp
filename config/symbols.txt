@@ -3324,3 +3324,8 @@
 0x004823B0 TerminateThread
 0x00482450 GetThreadId
 0x004FEE70 _vt$7EThread
+0x0040D290 CalcPath__16EResourceManager
+0x003DE3C8 __7EStringPCcT1
+0x003DE5E0 __as__7EStringPCc
+0x003DE8B0 Left__C7EStringi
+0x003DE4D0 AllocBuffer__7EStringi
