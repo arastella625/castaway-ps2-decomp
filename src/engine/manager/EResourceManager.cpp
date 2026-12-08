@@ -1,3 +1,4 @@
+#include "base/core/EThreadMutexInline.h"
 #include "game/level/EResourceManager.h"
 #include "game/level/EResource.h"
 #include "game/simulator/core2/TreeStack.h"
@@ -8,6 +9,15 @@
 
 // The class is declared in game/level/EResourceManager.h, where the generated trivial slots
 // were first written; these are engine/manager code, as on Wii.
+
+// Wii: a manager still open is shut down first. The members follow: the id map's tree, the
+// resource map, the free list's mutex, the path and the lock (its destructor inlined).
+EResourceManager::~EResourceManager()
+{
+    if (field_0x44) {
+        EResourceManager::Shutdown();
+    }
+}
 
 // Wii: the hook a resource's destructor calls. Empty on PS2.
 void EResourceManager::ResourceDestructing(EResource *resource)

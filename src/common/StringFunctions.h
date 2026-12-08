@@ -3,6 +3,7 @@
 
 // Wii: Sprintf__FPcPCce, from base/core. The return type is a guess.
 int Sprintf(char *buffer, const char *format, ...);
+int Printf(const char *format, ...); // 0x3D68C0  formats into a 512-byte buffer
 // Wii: Sscanf__FPCcT0e, from base/core. The return type is a guess.
 int Sscanf(const char *text, const char *format, ...); // 0x3D6C98
 // Wii: Snprintf__FPcUlPCce, from base/core (Ul is 64 bits on the EE). The return type is a guess.
@@ -31,5 +32,8 @@ extern "C" char *strlwr(char *text);
 extern "C" char *strstr(const char *text, const char *find);
 // The C library's, at 0x47DE90: case-insensitive compare.
 extern "C" int stricmp(const char *a, const char *b);
+// The C library's, at 0x47C668 and 0x47E058.
+extern "C" char *strchr(const char *text, int c);
+extern "C" char *strrchr(const char *text, int c);
 
 #endif

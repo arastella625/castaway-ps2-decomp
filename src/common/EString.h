@@ -34,7 +34,10 @@ public:
     EString &operator=(const EString &other) { return *this = other.data; }
     EString operator+(const EString &other) const { return EString(data, other.data); }
     EString operator+(const char *text) const { return EString(data, text); }
+    EString &operator+=(const char *text); // 0x3DE970
     EString Left(int count) const; // 0x3DE8B0
+    // The name after the last '/' or ':', with backslashes read as slashes.
+    EString ExtractFilename() const; // 0x3DEBD8
 
     // Out of line in the PS2 game, at 0x141AF0, although c_str is inlined.
     operator const char *() const;
@@ -42,7 +45,7 @@ public:
 
     void Format(const char *format, ...);
     void MakeLegalSymbolName();
-    void Convert(int number);
+    EString &Convert(int number); // 0x3DE9E8: the number as decimal text
 
     void SetToNull();                  // points data at m_null
     void MakeCopy(const char *text);   // allocates a copy; null or empty text gives m_null

@@ -7,6 +7,7 @@
 #include "engine/manager/FreeResourceManager.h"
 #include "common/EString.h"
 #include "base/core/EThreadMutex.h"
+#include "common/eastl.h"
 
 class EAHeap;
 class EResource;
@@ -30,6 +31,7 @@ public:
     int field_0xc;  // 0x0C
     int field_0x10; // 0x10
 
+    ~EResourceMap();  // 0x4132B8
     void RemoveAll(); // 0x413438
     bool Find(u32 id, EResource **resource); // 0x413300
 };
@@ -58,7 +60,8 @@ public:
     FreeResourceManager mFree; // 0x54  Wii 0x60
     u8 pad_0xcf4[0x10];
     EResourceMap mMap;         // 0xD04  Wii 0xD14
-    u8 pad_0xd18[0x1C];
+    // Wii: an eastl::map<u32, u32> (its find is 0x4142B0); the destructor frees its tree.
+    eastl::map<u32, u32, eastl::less<u32>, eastl::allocator> mIdMap; // 0xD18  Wii 0xD28
     // vptr                       0xD34
 
     virtual ~EResourceManager();

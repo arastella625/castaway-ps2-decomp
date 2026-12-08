@@ -59,6 +59,11 @@ public:
 
     static AptValue *GetRegisterValue(int index);
     static void SetRegisterValue(int index, AptValue *value);
+    // Wii: opens an empty register frame above the current one, for a new execution.
+    // Returns the old frame's base, which the caller gives back to PopStaticData.
+    static void *PushStaticData(); // 0x3AF520
+    // Wii: releases the frame's registers and returns to the frame that started at base.
+    static void PopStaticData(void *base); // 0x3AF548
 
     static AptValue **spRegBlockCurrentFrameBase; // 0x49F5E4
     static int snRegBlockCurrentFrameCount;       // 0x49F5E8

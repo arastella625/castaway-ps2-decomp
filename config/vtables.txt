@@ -231,3 +231,10 @@
 0x004BD7F8 ObjectDataBehaviorTree     game/simulator/core/Behavior.h
 0x004BD780 ResourceBehaviorTree       game/simulator/objectdata/ResourceBehaviorTree.h
 0x004BD708 IFFBehaviorTree            game/simulator/objectdata/IFFBehaviorTree.h
+# area engine (round 7): EApp's constructor (0x3E3F00) and destructor (0x3E3F68) store it at +0x20.
+0x004FF5D8 EApp                       engine/core/EApp.h
+# AptStringObject's destructor (0x37B2C0) stores its vtable.
+0x004DF6A0 AptStringObject            AptString.h
+# EMutex and EThreadMutex: their destructors (0x3DC908, 0x3DC4C0) store them.
+0x004FE500 EMutex                     base/core/EThreadMutex.h
+0x004FE4C0 EThreadMutex               base/core/EThreadMutex.h
