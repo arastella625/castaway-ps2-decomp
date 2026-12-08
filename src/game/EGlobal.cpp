@@ -22,6 +22,21 @@ struct PDAStrings {
     ELocString mText; // 0x00
 };
 
+// Wii: ERQuickdata::GetTable<T>(name, &out), inlined on PS2. The out-parameter is written on
+// both paths and the result is ignored: that leaves the game's second null test after the call
+// (GetWantFearCategoryString, GetRelationshipTableRow) and its second load of table->rows
+// (GetLevelData, GetHouseLightingSequence). A plain GetTable call matches neither.
+static inline bool GetTableOut(ERQuickdata *quickdata, const char *name, const ERQTable **out)
+{
+    const ERQTable *table = quickdata->GetTable(name);
+    if (table) {
+        *out = table;
+        return true;
+    }
+    *out = 0;
+    return false;
+}
+
 struct MemCardStrings {
     ELocString mText; // 0x00
 };
@@ -89,18 +104,17 @@ u32 EGlobal::GetHouseGrassShaderId(const char *name)
     return row->mGrassShaderId;
 }
 
-// NON_MATCHING: 6 of 37 words (dr.ps1). The game keeps the table in v1 and loads table->rows
-// again for the element; this build keeps rows in v1 instead. Same cause as GetLevelData.
-#ifdef NON_MATCHING
+// The table comes through GetTableOut; with a plain GetTable the game's reload of
+// table->rows was 6 words off (parked rounds 4 to 6).
 // BUG: house - 1 == size passes the bounds test and reads past the end.
 const Level::LightingSequence *EGlobal::GetHouseLightingSequence(int house) const
 {
-    const ERQTable *table = _globals.mLevelQuickdata->GetTable("WorldData");
+    const ERQTable *table;
+    GetTableOut(_globals.mLevelQuickdata, "WorldData", &table);
     if (table->count < 1 || ((const Level::WorldData *)table->rows)->mLevels.size() < house - 1)
         return _globals.GetDefaultLightingSequence();
     return ((const Level::WorldData *)table->rows)->mLevels[house - 1].mLightingSequence;
 }
-#endif
 
 const Level::LightingSequence *EGlobal::GetDefaultLightingSequence() const
 {
@@ -110,18 +124,15 @@ const Level::LightingSequence *EGlobal::GetDefaultLightingSequence() const
     return 0;
 }
 
-// NON_MATCHING: 6 of 30 words (dr.ps1). The game reloads table->rows for the element where this
-// build reuses it. Tried: two ifs, an index local, >= with the return inside, a result local,
-// pointer arithmetic, > reversed, a ternary, a reference to the vector, data[] directly.
-#ifdef NON_MATCHING
+// As GetHouseLightingSequence: the table comes through GetTableOut (parked rounds 4 to 6).
 const Level::LevelData *EGlobal::GetLevelData(int house) const
 {
-    const ERQTable *table = _globals.mLevelQuickdata->GetTable("WorldData");
+    const ERQTable *table;
+    GetTableOut(_globals.mLevelQuickdata, "WorldData", &table);
     if (table->count < 1 || ((const Level::WorldData *)table->rows)->mLevels.size() < house - 1)
         return 0;
     return &((const Level::WorldData *)table->rows)->mLevels[house - 1];
 }
-#endif
 
 const Level::WorldData *EGlobal::GetWorldData() const
 {
@@ -152,6 +163,41 @@ ELocString EGlobal::GetNewUIString(const char *name, const char *text)
     if (row == 0)
         return _emptyString;
     return row->mText;
+}
+
+// Wii: WantCategory, a row per want category, and its WantItem list (12 bytes an item: the
+// loop steps 0xC). Only the fields GetWantFearCategoryString reads are named.
+struct WantItem {
+    u16 mId;          // 0x00
+    ELocString mText; // 0x04
+    u32 field_0x8;    // 0x08
+};
+
+struct WantCategory {
+    int mId;                 // 0x00
+    VECTOR<WantItem> mItems; // 0x04
+};
+
+// Searches the categories for the id, then that category's items; _emptyString if either
+// is missing.
+ELocString EGlobal::GetWantFearCategoryString(int category, int item)
+{
+    const ERQTable *table;
+    GetTableOut(mGameQuickdata, "WantCategory", &table);
+    if (table) {
+        const WantCategory *rows = (const WantCategory *)table->rows;
+        for (int i = 0; i < (int)table->count; i++) {
+            if (rows[i].mId == category) {
+                const VECTOR<WantItem> &items = rows[i].mItems;
+                for (int j = 0; j < items.size(); j++) {
+                    if (items[j].mId == item)
+                        return items[j].mText;
+                }
+                break;
+            }
+        }
+    }
+    return _emptyString;
 }
 
 // Wii: the fallback is GetNewUIString("deprecated_string_message", 0), which PS2 inlines with
@@ -188,26 +234,23 @@ ELocString EGlobal::GetPDAString(const char *name)
     return row->mText;
 }
 
-// NON_MATCHING: 4 of 34 words (dr.ps1). After GetTable the game tests the table for null twice
-// (beql to a block that tests it again), as if a templated out-parameter lookup were inlined.
-// Tried: a derived table type with static_cast, a copy through a second local, a ternary, and
-// an inline GetTable(name, &out) helper returning bool in three uses.
-#ifdef NON_MATCHING
+// The table is fetched through GetTableOut, whose out-parameter leaves the game's second
+// null test; parked until round 7 for want of it.
 const RelationshipTable *EGlobal::GetRelationshipTableRow(u32 id)
 {
     if (id == 0)
         return 0;
-    const ERQTable *table = mGameQuickdata->GetTable("RelationshipTable");
-    if (table == 0)
-        return 0;
-    const RelationshipTable *rows = (const RelationshipTable *)table->rows;
-    for (int i = 0; i < (int)table->count; i++) {
-        if (rows[i].mId == id)
-            return &rows[i];
+    const ERQTable *table;
+    GetTableOut(mGameQuickdata, "RelationshipTable", &table);
+    if (table) {
+        const RelationshipTable *rows = (const RelationshipTable *)table->rows;
+        for (int i = 0; i < (int)table->count; i++) {
+            if (rows[i].mId == id)
+                return &rows[i];
+        }
     }
     return 0;
 }
-#endif
 
 ELocString EGlobal::GetMemCardString(const char *name)
 {

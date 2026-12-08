@@ -8,6 +8,13 @@ public:
     // 0x34E330: tests the instance, calls Shutdown, destroys it and clears the pointer, as the
     // Wii's does; ChangeHouseDemolishHouse::Update calls it where the Wii calls ShutdownAll.
     static void ShutdownAll();
+
+    // Wii: GetPlumbob, inlined on PS2 (SimInteractor::OnStop).
+    static PlumbBob *GetPlumbob() { return s_pPlumbBob; }
+    // Wii: SetState(PlumbBob_MotionState); SimInteractor::OnStop passes 3.
+    void SetState(int state); // 0x34E4E0
+
+    static PlumbBob *s_pPlumbBob; // 0x50A6B0
 };
 
 #endif

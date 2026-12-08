@@ -7,6 +7,7 @@
 #include "game/simulator/core/Interaction.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "game/GameData.h"
+#include "game/PlumbBob.h"
 
 // Wii: CreateResources(SimInteractor &), a resource set with the cursor's model.
 inline int InteractorModule::InteractorVisualizer::CreateResources(SimInteractor &s)
@@ -164,4 +165,15 @@ void InteractorModule::SimInteractor::OnCommandRepeated(InteractorInputManager::
         return;
     mSimSwitcherOpen = 1;
     _gd.mHud->ActivateSimSwitcher();
+}
+
+// Marks the player's cursor as stopped in _globals' per-player bytes at +0x170 (the Wii
+// stores the same byte), closes the input session and sets the plumb-bob's motion state.
+void InteractorModule::SimInteractor::OnStop()
+{
+    _globals.field_0x170[mPlayer] = 1;
+    InteractorManager::GetInputManager()->CloseSession(mPlayer);
+    mPlumbBob = PlumbBob::GetPlumbob();
+    if (mPlumbBob)
+        mPlumbBob->SetState(3);
 }

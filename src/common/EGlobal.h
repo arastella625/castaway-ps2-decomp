@@ -181,6 +181,8 @@ public:
     // Wii's name: the text of a "GS<nn>" gender string, the first or second column by the flag;
     // the deprecated-string message when the name is not one.
     ELocString GetGenderString(const char *name, bool a); // 0x32A890
+    // Wii's name: the text of a want or fear item, found by category and item id.
+    ELocString GetWantFearCategoryString(int category, int item); // 0x32AA20
     // The quickdata lookups, in the Wii's order, which PS2 keeps. A string lookup gives
     // _emptyString for a null name or a missing row.
     ELocString HouseNameText(const char *name); // 0x34A4B8, Wii's name
