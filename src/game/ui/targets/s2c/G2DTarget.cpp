@@ -20,6 +20,23 @@ G2DTarget::~G2DTarget()
     UIObjectBaseClean();
 }
 
+// Tells Flash which button is selected, only for the buttons whose state changed.
+void G2DTarget::ReflowButtonSelection()
+{
+    mReflow.OpenReflowBlock();
+    bool selected[3];
+    for (int i = 0; i < 3; i++)
+        selected[i] = mSelection == i;
+    for (int i = 0; i < 3; i++) {
+        if (mButtonSelected[i] != selected[i]) {
+            mButtonSelected[i] = selected[i];
+            mReflow.Reflow_Id(G2D_buttonN_Table[i]);
+            mReflow.Reflow_Action(selected[i] ? "Select" : "Unselect");
+        }
+    }
+    mReflow.SubmitReflowBlock();
+}
+
 void G2DTarget::HideDialog()
 {
     if (mState != 3) {
@@ -27,9 +44,9 @@ void G2DTarget::HideDialog()
         return;
     }
     if (!field_0xc8)
-        field_0x138 = 0;
-    field_0x130 = 0;
-    field_0x134 = 0;
+        mDialogClosedCallback = 0;
+    mSelectionCallback = 0;
+    mZeroInputCallback = 0;
     mState = 4;
 }
 
@@ -67,4 +84,41 @@ void G2DTarget::UnloadUI()
 void G2DTarget::PushAptButtonFilters()
 {
     PushAptButtonFiltersForPlayer();
+}
+
+void G2DTarget::ExecuteSelectionCallback(int selection)
+{
+    if (mSelectionCallback) {
+        CBFunctor1<int> *callback = mSelectionCallback;
+        mSelectionCallback = 0;
+        (*callback)(selection);
+    }
+}
+
+void G2DTarget::ExecuteZeroInputCallback()
+{
+    if (mZeroInputCallback) {
+        CBFunctor0 *callback = mZeroInputCallback;
+        mZeroInputCallback = 0;
+        (*callback)();
+    }
+}
+
+void G2DTarget::ExecuteDialogClosedCallback()
+{
+    if (mDialogClosedCallback) {
+        if (field_0xc8) {
+            G2DDummyPrintf("G2DTarget::ExecuteDialogClosedCallback - executing callback\n");
+            CBFunctor0 *callback = mDialogClosedCallback;
+            mDialogClosedCallback = 0;
+            (*callback)();
+        } else {
+            G2DDummyPrintf("G2DTarget::ExecuteDialogClosedCallback - ignored, DialogClosedCallback "
+                           "is disabled\n");
+            mDialogClosedCallback = 0;
+        }
+    } else {
+        G2DDummyPrintf("G2DTarget::ExecuteDialogClosedCallback - ignored, DialogClosedCallback is "
+                       "null (taken/inactive)\n");
+    }
 }
