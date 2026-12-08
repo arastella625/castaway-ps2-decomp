@@ -856,9 +856,6 @@ long cXObject::TrySetMotiveDelta(StackElem *elem, XPrimParam *primParam)
     return 1;
 }
 
-#ifdef NON_MATCHING
-// 162 of the 164 words line up. The two that differ are swapped: the game stores 0 into the
-// AUTOPTR before calling DestroyInstance, and here that store is in the call's delay slot.
 // Primitive 0x32: the words a tree shows on a menu, or above a Sim.
 class MakeActionStringParam {
 public:
@@ -889,8 +886,13 @@ long cXObject::TryMakeActionString(StackElem *elem, XPrimParam *primParam)
     }
 
     AUTOPTR<StringSet> strings;
-    strings.CreateInstance();
-    strings->Load(elem->mBehavior->GetNamespaceIDInline(), param->mStringSet);
+    // The block is what puts the AUTOPTR's store of 0 before DestroyInstance, as the game has
+    // it, rather than in the call's delay slot; probably a macro in the original. Found by
+    // decomp-permuter.
+    do {
+        strings.CreateInstance();
+        strings->Load(elem->mBehavior->GetNamespaceIDInline(), param->mStringSet);
+    } while (0);
     s16 wanted = index;
     if (!(wanted >= 0 && strings->GetStringCount(-1) >= wanted)) {
         OBJECT_ERROR_CHECK(false, 0x62);
@@ -920,7 +922,6 @@ long cXObject::TryMakeActionString(StackElem *elem, XPrimParam *primParam)
     }
     return 1;
 }
-#endif
 
 // Included here, where these classes were defined before they moved, because defining
 // CTilePt's inlines earlier in this file changes TrySetToNext's register choices.
@@ -1775,9 +1776,6 @@ long cXObject::TryUpdate(StackElem *elem, XPrimParam *primParam)
     return 1;
 }
 
-// Not matched: 2 words of 216 differ. The game ends the "completed" arms with result = 1 and a
-// shared movn, and every form tried here gives sltiu, a store-flag instead.
-#ifdef NON_MATCHING
 class CompleteGoalParam {
 public:
     s16 mOperation; // 0x00  1 open, 2 satisfy, 3 complete
@@ -1844,7 +1842,9 @@ long cXObject::TryCompleteGoal(StackElem *elem, CompleteGoalParam &param)
         }
     }
 
-    int result = 0;
+    // A 64-bit result, like the return type: with int the "completed" arms become an sltiu
+    // store-flag instead of the game's result = 1 and shared movn. Found by decomp-permuter.
+    unsigned long result = 0;
     if (param.GetPutStatusInTemp0())
         mTemps[0] = status;
     if (param.GetReturnTrueIfCompleted()) {
@@ -1874,7 +1874,6 @@ long cXObject::TryCompleteGoal(StackElem *elem, CompleteGoalParam &param)
         result = 1;
     return result;
 }
-#endif
 
 // Not matched: 610 of 726 words. The flow and frame are the game's, but it keeps direction in a
 // saved register with other and level on the stack, and here other gets the register. Most of

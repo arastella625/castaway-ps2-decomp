@@ -2105,7 +2105,7 @@ NotifyStackObject ends the wait by setting the countdown to 0.
 
 ## MakeActionString (opcode 0x32)
 
-**Proven in all but two swapped words**: the C++ for `0x2284F8` is parked under `NON_MATCHING`, 162 of 164. 320 uses.
+**Proven**: `TryMakeActionString` (`0x2284F8`) matches the game byte for byte. 320 uses.
 
 | Operand | Meaning |
 |---|---|
@@ -2241,7 +2241,7 @@ So the number it returns is bits 16 to 47 of the 64-bit sum, not the new state. 
 
 ## CompleteGoal (opcode 0x38)
 
-**Proven for the logic, read from PS2 (`0x232018`) and checked on Wii. Not matched:** 2 words of 216 differ, and it's parked under `NON_MATCHING`.
+**Proven: `TryCompleteGoal` (`0x232018`) matches the game byte for byte**, and was checked on Wii.
 
 If `+6` has bit 0 or 1 set it's the old primitive, which does nothing and returns true. `+7` is the type: 0, 1 and 2 are goals and 4 is an unlock, and anything else is error 0x6E. The goal's number comes from scope `+5` and data `+2`. `+0` is the operation, and status comes from `GoalAndUnlockData`: -1 returns false.
 
