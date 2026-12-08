@@ -234,3 +234,4 @@
 0x004CE188 PCTTarget                  game/ui/targets/s2c/PCTTarget.h
 0x004C7DE0 CASArchetypeTarget         game/ui/targets/cas/CASArchetypeTarget.h
 0x004C7D38 CASGridTarget              game/ui/targets/cas/CASGridTarget.h
+0x004CE270 RMDTarget                  game/ui/targets/s2c/RMDTarget.h

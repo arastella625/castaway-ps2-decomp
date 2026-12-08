@@ -3619,3 +3619,9 @@
 0x002911A8 ConvertCurUIFocusToCharDescriptionField__13CASGridTargetP17CasSimDescription
 0x004C7D38 _vt$13CASGridTarget
 0x004C7CD0 _vt$13CASGridTarget$11CasListener
+0x002B8580 SetVariable__9RMDTargetPCcT1
+0x002C0E90 GetVariable__9RMDTargetPCc
+0x002C0F10 GetLocalizable__9RMDTargetPCc
+0x002C0FF8 Update__9RMDTarget
+0x002B8AC0 UnloadDialog__9RMDTarget
+0x004CE270 _vt$9RMDTarget
