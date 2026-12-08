@@ -3585,3 +3585,9 @@
 0x002931E8 FamilyHasOneSim__9CAFTarget
 0x00293288 ResetCharacterRotations__9CAFTarget
 0x00145410 GetSimDescription__11CasSimState
+0x002B9DF0 SetVariable__9CRDTargetPCcT1
+0x002B9ED0 GetVariable__9CRDTargetPCc
+0x002B9FB0 GetLocalizable__9CRDTargetPCc
+0x002BA030 Draw__9CRDTargetP3ERC
+0x002BA038 Update__9CRDTarget
+0x004CE4E0 _vt$9CRDTarget

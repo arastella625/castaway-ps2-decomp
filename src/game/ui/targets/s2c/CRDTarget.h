@@ -1,23 +1,27 @@
 #ifndef GAME_UI_TARGETS_S2C_CRDTARGET_H
 #define GAME_UI_TARGETS_S2C_CRDTARGET_H
 
+#pragma interface
+
 #include "common/types.h"
 #include "game/statemachine/UIObjectBase.h"
 
 class ETexture;
 class ERenderSurface;
 class EShader;
+class ERC;
 
-// Wii: CRDTarget, the credits screen in s2c ("CRD"). Its vtable is not found yet, so only the
-// plain members matched are declared. The Wii's byte flags are 4-byte bools here. Names ours.
+// Wii: CRDTarget, the credits screen in s2c ("CRD"). PS2 vtable 0x4CE4E0: the destructor
+// (0x2985B8) stores it at +0x84, and its slots after the destructor hold the strcmp chains on
+// "CRD_" names. The Wii's byte flags are 4-byte bools here. Names ours.
 class CRDTarget : public UIObjectBase {
 public:
-    u8 pad_0x88[0x4];
+    bool mExists;      // 0x88  set when Flash asks "CRD_exists"; Update does nothing before
     bool mShown;       // 0x8c  Wii 0xA5
     bool mTweening;    // 0x90  Wii 0xA6
     bool field_0x94;   // 0x94  Wii 0xA7, set by ShowCredits
-    int field_0x98;    // 0x98  Wii 0xA8, cleared by ShowPhoto
-    bool field_0x9c;   // 0x9c  Wii 0xAC, cleared by ShowCredits
+    int mPhotoFrame;   // 0x98  Wii 0xA8: frames since ShowPhoto; Update slides the photo over 3600
+    bool mPhotoShown;  // 0x9c  Wii 0xAC: Update toggles it when cheat 4 changes
     bool mEnded;       // 0xa0  Wii 0xB0, set by EndCredits
     int mState;        // 0xa4  Wii 0xB4: 0 before the scroll, 1 scrolling (StartCredits)
     f32 mStartTime;    // 0xa8  Wii 0xB8, _sysclock's seconds at StartCredits
@@ -29,6 +33,14 @@ public:
     u32 pad_0xcc[10];
     ETexture *mTexture; // 0xf4  Wii 0x104
     EShader *mShader;   // 0xf8  Wii 0x108
+    UIObjectBase *mOwner; // 0xfc  Wii 0x10C, told "CRD_Completed" when the screen has faded out
+
+    virtual ~CRDTarget();                                          // 0x2985B8
+    virtual void SetVariable(const char *name, const char *value); // 0x2B9DF0
+    virtual int GetVariable(const char *name);                     // 0x2B9ED0, a char *
+    virtual int GetLocalizable(const char *name);                  // 0x2B9FB0, a u16 *
+    virtual void Update();                                         // 0x2BA038
+    virtual void Draw(ERC *rc);                                    // 0x2BA030, empty
 
     void ShowCredits();     // 0x2BA170
     void HideCredits();     // 0x2BA290

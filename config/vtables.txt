@@ -230,3 +230,4 @@
 0x004BEBE8 StartScreenStartState      game/statemachine/StartScreenStartState.h
 0x004C8038 CASTargetTSC6              game/ui/targets/cas/CASTargetTSC6.h
 0x004C7F90 CAFTarget                  game/ui/targets/cas/CAFTarget.h
+0x004CE4E0 CRDTarget                  game/ui/targets/s2c/CRDTarget.h
