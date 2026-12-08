@@ -3591,3 +3591,11 @@
 0x002BA030 Draw__9CRDTargetP3ERC
 0x002BA038 Update__9CRDTarget
 0x004CE4E0 _vt$9CRDTarget
+0x002BB490 CheckPlayerInput__C9G2DTargetPCc
+0x002BB4A0 ServiceG2DShutdown__9G2DTarget
+0x002BB5B8 SpawnDialog__8UIDialog
+0x002BB5E0 HideDialog__8UIDialog
+0x002BF240 ShowHelp__9O2TTarget
+0x0029C9E0 SpawnDialog__9G2DTargetP8UIDialog
+0x002B95B8 ReflowToolNameGadget__9BBHTargetPUs
+0x00297798 GetOptionTextSize__9BBHTargetPUsG5EVec2T2f

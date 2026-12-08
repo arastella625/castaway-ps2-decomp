@@ -135,3 +135,13 @@ bool BBHTarget::ShowCloneToolCallout()
     return true;
 }
 #endif
+
+// Widens the tool name's background to the name's width plus 48.
+void BBHTarget::ReflowToolNameGadget(u16 *name)
+{
+    int width = (int)GetOptionTextSize(name, EVec2(0.0f, 0.0f), EVec2(640.0f, 488.0f), 16.0f).x;
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("BBH_toolname_background2");
+    mReflow.Reflow_W(width + 0x30);
+    mReflow.SubmitReflowBlock();
+}

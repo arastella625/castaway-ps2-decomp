@@ -8,13 +8,22 @@
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIReflow.h"
 
+class UIDialog;
+
+// Wii: G2DDummyPrintf, a printf that does nothing; G2DTarget's error messages go to it.
+void G2DDummyPrintf(const char *format, ...); // 0x2BAE68
+
 // Wii: G2DTarget, the game's dialog box in s2c ("G2D"). PS2 vtable 0x4CE650: Draw is
 // UIObjectBase's. The Wii's byte flags are 4-byte bools here. Names ours.
 class G2DTarget : public UIObjectBase {
 public:
     bool mSpawned;      // 0x88  Wii 0xA4: IsG2DSpawned
     bool mActive;       // 0x8c  Wii 0xA5: IsG2DActive
-    u8 pad_0x90[0x24];
+    u8 pad_0x90[0x10];
+    bool field_0xa0;    // 0xa0  Wii 0xB0: while set, ServiceG2DShutdown reports busy
+    u32 pad_0xa4;
+    int field_0xa8;     // 0xa8  Wii 0xB8: CheckPlayerInput is whether it is non-zero
+    u8 pad_0xac[0x8];
     int mSelection;     // 0xb4  Wii 0xC4: the highlighted button, 0 to 2
     u8 pad_0xb8[0x10];
     bool field_0xc8;    // 0xc8  Wii 0xCC: when clear, HideDialog drops the closed callback too
@@ -48,22 +57,47 @@ public:
 
     void ReflowButtonSelection();         // 0x2BB0F8
     void HideDialog();                    // 0x2BB1F8
+    // The s2c unity inlines these two into UIDialog::HideDialog and ServiceG2DShutdown and
+    // also keeps the out-of-line copies, which call them.
+    void HideDialogInline()
+    {
+        if (mState != 3) {
+            G2DDummyPrintf("G2DTarget::HideDialog - can only hide when dialog is visible");
+            return;
+        }
+        if (!field_0xc8)
+            mDialogClosedCallback = 0;
+        mSelectionCallback = 0;
+        mZeroInputCallback = 0;
+        mState = 4;
+    }
+    void HideDialogRunCallbacksInline()
+    {
+        if (mState != 3) {
+            G2DDummyPrintf("G2DTarget::HideDialogRunCallbacks - can only hide when dialog is not visible");
+            return;
+        }
+        mState = 4;
+    }
     void UnloadUI();                      // 0x2BB428
     void HideDialogRunCallbacks();        // 0x2BB248
     bool IsG2DActive() const;             // 0x2BB288
     bool IsG2DSpawned() const;            // 0x2BB290
+    // Inline in the s2c unity's callers (O2TTarget::ShowHelp); the Wii calls them.
+    bool IsG2DActiveInline() const { return mActive; }
+    bool IsG2DSpawnedInline() const { return mSpawned; }
     void PushAptButtonFilters();          // 0x2BB298
     void PushAptButtonFiltersForPlayer(); // 0x2BB2B8
     void PopAptButtonFilters();           // 0x2BB2E8
     void ExecuteSelectionCallback(int selection); // 0x2BB338
     void ExecuteZeroInputCallback();              // 0x2BB370
     void ExecuteDialogClosedCallback();           // 0x2BB3A8
+    void SpawnDialog(UIDialog *dialog);           // 0x29C9E0
+    bool CheckPlayerInput(const char *name) const; // 0x2BB490
+    bool ServiceG2DShutdown();                    // 0x2BB4A0
 };
 
 // Wii: G2D_buttonN_Table, the Flash names of the three buttons.
 extern const char *G2D_buttonN_Table[3]; // 0x4997E0
-
-// Wii: G2DDummyPrintf, a printf that does nothing; G2DTarget's error messages go to it.
-void G2DDummyPrintf(const char *format, ...); // 0x2BAE68
 
 #endif

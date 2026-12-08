@@ -1,5 +1,6 @@
 #include "game/ui/targets/s2c/G2DTarget.h"
 #include "common/EGlobal.h"
+#include "game/simulator/core/UIDialog.h"
 #include "game/GameData.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIScreenManager.h"
@@ -39,34 +40,22 @@ void G2DTarget::ReflowButtonSelection()
 
 void G2DTarget::HideDialog()
 {
-    if (mState != 3) {
-        G2DDummyPrintf("G2DTarget::HideDialog - can only hide when dialog is visible");
-        return;
-    }
-    if (!field_0xc8)
-        mDialogClosedCallback = 0;
-    mSelectionCallback = 0;
-    mZeroInputCallback = 0;
-    mState = 4;
+    HideDialogInline();
 }
 
 void G2DTarget::HideDialogRunCallbacks()
 {
-    if (mState != 3) {
-        G2DDummyPrintf("G2DTarget::HideDialogRunCallbacks - can only hide when dialog is not visible");
-        return;
-    }
-    mState = 4;
+    HideDialogRunCallbacksInline();
 }
 
 bool G2DTarget::IsG2DActive() const
 {
-    return mActive;
+    return IsG2DActiveInline();
 }
 
 bool G2DTarget::IsG2DSpawned() const
 {
-    return mSpawned;
+    return IsG2DSpawnedInline();
 }
 
 // From state 5 to 6. Wii skips the cursor call when a _globals byte (+0x3B7) is set and calls
@@ -121,4 +110,51 @@ void G2DTarget::ExecuteDialogClosedCallback()
         G2DDummyPrintf("G2DTarget::ExecuteDialogClosedCallback - ignored, DialogClosedCallback is "
                        "null (taken/inactive)\n");
     }
+}
+
+bool G2DTarget::CheckPlayerInput(const char *name) const
+{
+    return field_0xa8 != 0;
+}
+
+// True while the dialog is still on its way out: anything from spawned to unloading, or while
+// field_0xa0 holds it. A dialog still showing is hidden here first.
+bool G2DTarget::ServiceG2DShutdown()
+{
+    bool busy = false;
+    switch (mState) {
+    case 0:
+        busy = false;
+        break;
+    case 3:
+        HideDialogRunCallbacksInline();
+        busy = true;
+        break;
+    case 1:
+    case 2:
+    case 4:
+    case 5:
+    case 6:
+        busy = true;
+        break;
+    }
+    if (field_0xa0)
+        busy = true;
+    return busy;
+}
+
+// UIDialog's own two functions sit here in the game, between its destructor and the s2c code
+// after it: the s2c unity compiled them, with G2DTarget::HideDialog inline.
+void UIDialog::SpawnDialog()
+{
+    _globals.mG2D->SpawnDialog(this);
+}
+
+void UIDialog::HideDialog()
+{
+    field_0x2c.erase(0, (u32)-1);
+    field_0x34.erase(0, (u32)-1);
+    field_0x38.erase(0, (u32)-1);
+    field_0x3c.erase(0, (u32)-1);
+    _globals.mG2D->HideDialogInline();
 }
