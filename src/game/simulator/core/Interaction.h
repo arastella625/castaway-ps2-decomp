@@ -21,6 +21,8 @@ public:
     BString2 &operator=(const u16 *text);
     BString2 &operator+=(const u16 *text);
     int length() const;
+    // Wii: compare__8BString2CFPCUsUl, 0 when equal. 0x261EB8.
+    int compare(const u16 *text, unsigned int count) const;
     void assign(const u16 *text);
     void erase(u32 position, u32 count); // 0x25EC88 (FamilyImpl::LoadFamily clears with 0, -1)
     const u16 *c_str() const;

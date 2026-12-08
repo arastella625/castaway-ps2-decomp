@@ -1,0 +1,87 @@
+#ifndef GAME_UI_TARGETS_S2C_M2MTARGET_H
+#define GAME_UI_TARGETS_S2C_M2MTARGET_H
+
+#pragma interface
+
+#include "common/types.h"
+#include "game/simulator/core/Interaction.h"
+#include "game/simulator/core/UIDialog.h"
+#include "game/statemachine/UIObjectBase.h"
+#include "game/ui/core/UIReflow.h"
+
+// Wii: MemoryDevicePort_t, a memory card device and slot; 0xFF in either means none chosen.
+// Wii's Reset stores 0xFF in both. Only M2MTarget uses it on PS2 so far.
+struct MemoryDevicePort_t {
+    int mDevice; // 0x0
+    int mSlot;   // 0x4
+
+    void Reset()
+    {
+        mDevice = 0xff;
+        mSlot = 0xff;
+    }
+};
+
+// What M2MTarget owns at +0x124 and deletes through its vtable. The vptr is at +8, so it has
+// two words of its own first; Wii creates it elsewhere and its type is not known. Name ours.
+class M2MOwnedObject {
+public:
+    u32 field_0x0;
+    u32 field_0x4;
+    // vptr 0x08
+    virtual ~M2MOwnedObject();
+};
+
+// Wii: M2MTarget, the memory card save and load screen in s2c ("M2M"). PS2 vtable 0x4CE3F8:
+// the destructor (0x2A6EE8) stores it at +0x84, and the UIDialog second base's (0x4CE3C8) at
+// 0x88 + 0x90. Draw is UIObjectBase's. MemCardSaveLoad (destructor 0x2C3AD8) stores the same
+// two vptrs, so it derives from this class. The fields are Wii's less 0x28 up to the string
+// array and less 0x10 from +0x1A0 (Wii's UIDialog is 0xA0 bytes, PS2's 0x94). Names ours.
+class M2MTarget : public UIObjectBase, public UIDialog {
+public:
+    MemoryDevicePort_t mPort;    // 0x11c  Wii 0x144
+    M2MOwnedObject *field_0x124; // 0x124  Wii 0x14C, deleted by UnloadDialog and the destructor
+    int field_0x128;             // 0x128  Wii 0x150: DialogClosedCallback's case 1 returns to
+                                 //        the failure destination
+    int field_0x12c;             // 0x12c  Wii 0x154, the state OnSaveLoadFailed goes back to
+    UIReflow mReflow;            // 0x130  Wii 0x158
+    bool mLoaded;                // 0x148  Wii 0x170, set by M2M_loaded
+    BString2 field_0x14c;        // 0x14c  Wii 0x174
+    BString2 field_0x150[8];     // 0x150  Wii 0x178, one destructor loop
+    u8 pad_0x170[0x28];
+    int field_0x198;               // 0x198  Wii 0x1A8, M2M_swf_boxHeight1 (32 more; -1 when negative)
+    int field_0x19c;               // 0x19c  Wii 0x1AC, M2M_swf_boxHeight3
+    int field_0x1a0;             // 0x1a0  Wii 0x1B0: the dialog is unloaded unless it is 5
+    u8 pad_0x1a4[0x4];
+    u32 mFilter;                 // 0x1a8  Wii 0x1B8, the button filter PopButtonFilters pops
+    u8 pad_0x1ac[0x8];
+    bool field_0x1b4;            // 0x1b4  Wii 0x1BE, a byte there; set when OnCancel leaves
+                                 //        the device list
+    u32 pad_0x1b8;
+    int mSelection;              // 0x1bc  Wii 0x1C4, the list item the X button picks
+
+    virtual ~M2MTarget();                                          // 0x2A6EE8
+    virtual void SetVariable(const char *name, const char *value); // 0x2A7538
+    virtual int GetVariable(const char *name);                     // 0x2A7188, a char *
+    virtual int GetLocalizable(const char *name);                  // 0x2A7328, a u16 *
+    virtual void Update();                                         // 0x2A7698
+
+    virtual void SelectionCallback(int selection); // 0x2A7A08
+    virtual void ZeroInputCallback();            // 0x2BD5C8, empty
+    virtual void DialogClosedCallback();         // 0x2BD5D0
+
+    void OnCancel();                 // 0x2BD600
+    int IsItemEnabled(int item);     // 0x2BDA00
+    void UpdateSelection(int step);  // 0x2A91F0, -1 for up and 1 for down
+    void GetItemTextDeviceSelect(int item, u16 *text);   // 0x2A84F8
+    void GetItemTextSaveGameSelect(int item, u16 *text); // 0x2A8628
+    void OnSlotSelectItemSelected(int item, MemoryDevicePort_t &port) const; // 0x2BD798
+    void OnSaveLoadFailed(bool retry); // 0x2BD698
+    int GetDevice() const;           // 0x2BD7E0, a MemoryDevice_t on Wii
+    void ReturnFailureDestination(); // 0x2BD8C8
+    void HideWidget();               // 0x2BD978
+    void UnloadDialog();             // 0x2BDB98
+    void PopButtonFilters();         // 0x2BDC80
+};
+
+#endif

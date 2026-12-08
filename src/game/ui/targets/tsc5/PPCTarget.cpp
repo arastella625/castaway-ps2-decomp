@@ -9,6 +9,8 @@
 #include "game/ui/core/UIAUDIO.h"
 #include "game/ui/core/UIScreenManager.h"
 #include "game/ui/core/UIQDTarget.h"
+#include "game/simulator/core/cXObject.h"
+#include "game/statemachine/StateMachineFlow.h"
 
 // The game's copy is TutorialGUIManager's (0x4CFCB8); see TIRTarget.cpp.
 static const char sLoaded[] = "loaded";
@@ -146,4 +148,36 @@ int PPCTarget::GetLocalizable(const char *name)
     ewcscpy(result, text);
     SimsAptFreeFunc(text);
     return (int)result;
+}
+
+// The movie's callbacks compare the name first; the buttons compare it second. The hide
+// callback returns the dialog code 0 and asks for game state 10.
+void PPCTarget::SetVariable(const char *name, const char *value)
+{
+    if (UIObjectBase::varcmp("PPC_ready", name)) {
+        UpdateSwfArrowState((PPCArrowState)1, (PPCArrowState)1, true);
+    } else if (UIObjectBase::varcmp("PPC_loaded", name)) {
+        field_0xa0 = true;
+    } else if (UIObjectBase::varcmp("show_callback_PPC", name)) {
+        field_0xac = false;
+        mMenuShown = true;
+    } else if (UIObjectBase::varcmp("hide_callback_PPC", name)) {
+        field_0xac = false;
+        mReflow.ResetVisibility("PPC", false);
+        cXObject::overrideDialogReturnCode = 0;
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)10);
+    } else if (UIObjectBase::varcmp(name, "PPC_DPAD_UP")) {
+        OnDpadUp();
+    } else if (UIObjectBase::varcmp(name, "PPC_DPAD_DOWN")) {
+        OnDpadDown();
+    } else if (UIObjectBase::varcmp(name, "PPC_DPAD_LEFT")) {
+        OnDpadLeft();
+    } else if (UIObjectBase::varcmp(name, "PPC_DPAD_RIGHT")) {
+        OnDpadRight();
+    } else if (UIObjectBase::varcmp(name, "PPC_X")) {
+        OnSelect();
+    } else if (UIObjectBase::varcmp(name, "PPC_CANCEL")) {
+        if (mMenuShown)
+            HidePPCMenu();
+    }
 }

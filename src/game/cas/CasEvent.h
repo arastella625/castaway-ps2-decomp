@@ -12,7 +12,10 @@
 // CasEventResetCharacter calls it.
 class CasEvent {
 public:
-    int field_0x0; // 0x00
+    int field_0x0; // 0x00  the category; CasListener::HandleEvent switches on it
+
+    // Wii: GetCategory, inlined on PS2 (CasListener::HandleEvent).
+    int GetCategory() const { return field_0x0; }
 
     virtual ~CasEvent() = 0;
     virtual void Log() const = 0;
