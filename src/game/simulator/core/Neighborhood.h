@@ -24,6 +24,16 @@ public:
 
     Family *GetFamily();
     int GetGUID() const; // 0x250DE0, Wii's name (FamilyImpl::RemoveFamilyFromLot)
+    // Wii: GetSimType and the tests on it, in the Wii's order (0x2513A8 to 0x2513F0). Person
+    // data 0x2C: 1 chimp, 2 cat, 3 and 4 dogs, 5 boar.
+    int GetSimType() const;
+    // GetSimType's body: the tests below inline it.
+    int GetSimTypeInline() const { return mPersonData[0x2c]; }
+    bool IsPet() const;
+    bool IsDog() const;
+    bool IsCat() const;
+    bool IsChimp() const;
+    bool IsBoar() const;
     s16 CountRelationshipsOfType(int type, bool a) const;
     s16 *GetPersonDataArray() { return mPersonData; }
     s16 GetID() const { return mID; }

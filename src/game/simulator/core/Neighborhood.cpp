@@ -64,3 +64,44 @@ void Neighborhood::RemoveNeighborRelationships(Neighbor *neighbor)
     }
     neighbor->mRelations->Clear();
 }
+int Neighbor::GetGUID() const
+{
+    return field_0x8;
+}
+
+void Neighbor::SetNeighborPersonData(int index, s16 value)
+{
+    mPersonData[index] = value;
+}
+
+int Neighbor::GetSimType() const
+{
+    return GetSimTypeInline();
+}
+
+bool Neighbor::IsPet() const
+{
+    int type = GetSimTypeInline();
+    return type >= 2 && type <= 4;
+}
+
+bool Neighbor::IsDog() const
+{
+    int type = GetSimTypeInline();
+    return type == 3 || type == 4;
+}
+
+bool Neighbor::IsCat() const
+{
+    return GetSimTypeInline() == 2;
+}
+
+bool Neighbor::IsChimp() const
+{
+    return GetSimTypeInline() == 1;
+}
+
+bool Neighbor::IsBoar() const
+{
+    return GetSimTypeInline() == 5;
+}

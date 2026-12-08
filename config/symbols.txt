@@ -3298,3 +3298,10 @@
 0x00273158 __9UIAMBIENT
 0x0027ACD0 UpdateAmbientSounds__9UIAMBIENT
 0x00492928 _9UIAMBIENT$s_pInstance
+# area simulator
+0x002513A8 GetSimType__C8Neighbor
+0x002513B0 IsPet__C8Neighbor
+0x002513C0 IsDog__C8Neighbor
+0x002513D0 IsCat__C8Neighbor
+0x002513E0 IsChimp__C8Neighbor
+0x002513F0 IsBoar__C8Neighbor
