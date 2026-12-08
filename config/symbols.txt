@@ -3298,3 +3298,20 @@
 0x00273158 __9UIAMBIENT
 0x0027ACD0 UpdateAmbientSounds__9UIAMBIENT
 0x00492928 _9UIAMBIENT$s_pInstance
+
+# area ui
+0x002B8DA0 SelectionCallback__8UIDialogi
+0x004CE690 _vt$8UIDialog
+0x002C0BA8 onHelpDialogSelection__9R2LTargeti
+0x004CE0D8 _vt$9R2LTarget$18HelpDialogCallback
+0x002ACEB0 _$_9O2TTarget
+0x004CE1D8 _vt$9O2TTarget
+0x00499830 _9O2TTarget$m_pSingletonPtr
+0x002A6EE8 _$_9M2MTarget
+0x002BD5C8 ZeroInputCallback__9M2MTarget
+0x002BD5D0 DialogClosedCallback__9M2MTarget
+0x002BD8C8 ReturnFailureDestination__9M2MTarget
+0x002BDB98 UnloadDialog__9M2MTarget
+0x002BDC80 PopButtonFilters__9M2MTarget
+0x004CE3F8 _vt$9M2MTarget
+0x004CE3C8 _vt$9M2MTarget$8UIDialog

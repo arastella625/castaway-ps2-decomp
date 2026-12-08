@@ -1,0 +1,58 @@
+#ifndef GAME_UI_TARGETS_S2C_M2MTARGET_H
+#define GAME_UI_TARGETS_S2C_M2MTARGET_H
+
+#pragma interface
+
+#include "common/types.h"
+#include "game/simulator/core/Interaction.h"
+#include "game/simulator/core/UIDialog.h"
+#include "game/statemachine/UIObjectBase.h"
+#include "game/ui/core/UIReflow.h"
+
+// What M2MTarget owns at +0x124 and deletes through its vtable. The vptr is at +8, so it has
+// two words of its own first; Wii creates it elsewhere and its type is not known. Name ours.
+class M2MOwnedObject {
+public:
+    u32 field_0x0;
+    u32 field_0x4;
+    // vptr 0x08
+    virtual ~M2MOwnedObject();
+};
+
+// Wii: M2MTarget, the memory card save and load screen in s2c ("M2M"). PS2 vtable 0x4CE3F8:
+// the destructor (0x2A6EE8) stores it at +0x84, and the UIDialog second base's (0x4CE3C8) at
+// 0x88 + 0x90. Draw is UIObjectBase's. MemCardSaveLoad (destructor 0x2C3AD8) stores the same
+// two vptrs, so it derives from this class. The fields are Wii's less 0x28 up to the string
+// array and less 0x10 from +0x1A0 (Wii's UIDialog is 0xA0 bytes, PS2's 0x94). Names ours.
+class M2MTarget : public UIObjectBase, public UIDialog {
+public:
+    u8 pad_0x11c[0x8];
+    M2MOwnedObject *field_0x124; // 0x124  Wii 0x14C, deleted by UnloadDialog and the destructor
+    int field_0x128;             // 0x128  Wii 0x150: DialogClosedCallback's case 1 returns to
+                                 //        the failure destination
+    u8 pad_0x12c[0x4];
+    UIReflow mReflow;            // 0x130  Wii 0x158
+    u8 pad_0x148[0x4];
+    BString2 field_0x14c;        // 0x14c  Wii 0x174
+    BString2 field_0x150[8];     // 0x150  Wii 0x178, one destructor loop
+    u8 pad_0x170[0x30];
+    int field_0x1a0;             // 0x1a0  Wii 0x1B0: the dialog is unloaded unless it is 5
+    u8 pad_0x1a4[0x4];
+    u32 mFilter;                 // 0x1a8  Wii 0x1B8, the button filter PopButtonFilters pops
+
+    virtual ~M2MTarget();                                          // 0x2A6EE8
+    virtual void SetVariable(const char *name, const char *value); // 0x2A7538
+    virtual int GetVariable(const char *name);                     // 0x2A7188, a char *
+    virtual int GetLocalizable(const char *name);                  // 0x2A7328, a u16 *
+    virtual void Update();                                         // 0x2A7698
+
+    virtual void SelectionCallback(int selection); // 0x2A7A08
+    virtual void ZeroInputCallback();            // 0x2BD5C8, empty
+    virtual void DialogClosedCallback();         // 0x2BD5D0
+
+    void ReturnFailureDestination(); // 0x2BD8C8
+    void UnloadDialog();             // 0x2BDB98
+    void PopButtonFilters();         // 0x2BDC80
+};
+
+#endif

@@ -214,3 +214,8 @@
 0x004E34C0 AptCIH                     AptCIH.h
 # AptFrameStack's destructor (0x3B0E50) stores its vtable.
 0x004F60A0 AptFrameStack              AptFrameStack.h
+# UIDialog's destructor (0x2BB530) stores its vtable at +0x90.
+0x004CE690 UIDialog                   game/simulator/core/UIDialog.h
+# area ui (round 6): each destructor stores its class's vtable at +0x84.
+0x004CE1D8 O2TTarget                  game/ui/targets/s2c/O2TTarget.h
+0x004CE3F8 M2MTarget                  game/ui/targets/s2c/M2MTarget.h
