@@ -546,15 +546,27 @@ cXPerson::RoutingState cXPerson::Routing_NeedFailureFeedback(bool &done, TreeRet
 }
 
 #ifdef NON_MATCHING
-// Not matched: 25 of 36 words line up. The game's inlined IsIdling clears its flag before the
-// load and sign-extends the state again before comparing with 3; no form tried does both (an
-// int or bool flag, ||, a switch, GetIdleState as int or s16, a person data getter).
+// Not matched: 31 of 36 words line up (6 differ). The game loads the idle state with lh and
+// still sign-extends it into a second register before comparing with 3. Reading it as u16 and
+// comparing (s16)state with 3 is the only form found that keeps the extension, but it loads
+// with lhu. With an s16 or int read the compiler knows lh already extended and drops it (25 to
+// 28 of 36). Tried as well: IsIdling inline with GetIdleState as int, s16 or u16, the state as
+// an s16 parameter of an inline, one local or two reads, (s16)(u16) and & 0xFFFF casts. The
+// flag computed into a local before the if came from decomp-permuter.
 // Standing up: back to the start once the Sim is idle, else failure feedback with result 6.
 cXPerson::RoutingState cXPerson::Routing_WaitingForStand(bool &done, TreeReturnCode &code)
 {
     XRoute *route = GetCurrentRoute();
     SetPersonData(0x20, route->field_0x9c);
-    if (GetLastTransition() && IsIdling())
+    int transition = GetLastTransition();
+    int standing = 0;
+    if (transition) {
+        // IsIdling (state 0 or 3), written out.
+        u16 state = mPersonData[0];
+        if (state == 0 || (s16)state == 3)
+            standing = 1;
+    }
+    if (standing)
         return kRoutingInitial;
     route->mResult = 6;
     return kRoutingNeedFailureFeedback;
@@ -932,7 +944,7 @@ long cXPerson::GotoRoutingSlot(cXObject *object, const RoutingSlot *slot, int &s
         }
     } while (!done);
     if (code != 2)
-        field_0x5e0 = 0;
+        mIgnoredObject = 0;
     return code;
 }
 
