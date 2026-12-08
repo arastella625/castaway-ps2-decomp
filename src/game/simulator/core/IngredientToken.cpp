@@ -39,3 +39,30 @@ IngredientManager::IngredientManager()
         mFoodResultCount = results->count;
     }
 }
+
+bool IngredientManager::GetIngredientTypes(const IngredientType **out, u32 max) const
+{
+    if (out == 0 || max == 0)
+        return 0;
+    memset(out, 0, max * 4);
+    const ERQTable *rows;
+    GetTableOf(GetObjectFolder()->mDatabase, "IngredientType", &rows);
+    for (u32 i = 0; i < rows->count; i++) {
+        if (i >= max)
+            break;
+        out[i] = &((const IngredientType *)rows->rows)[i];
+    }
+    return 1;
+}
+
+bool IngredientManager::GetIngredientTokens(const IngredientToken **out, u32 max) const
+{
+    if (out == 0 || max == 0)
+        return 0;
+    memset(out, 0, max * 4);
+    const ERQTable *rows;
+    GetTableOf(GetObjectFolder()->mDatabase, "Ingredient", &rows);
+    for (u32 i = 0; i < rows->count && i < max; i++)
+        out[i] = &((const IngredientToken *)rows->rows)[i];
+    return max >= rows->count;
+}

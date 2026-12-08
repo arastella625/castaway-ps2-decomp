@@ -22,7 +22,7 @@ class NghResFile {
 public:
     u8 pad_0x0[0x14];
     StringBuffer mFileName;  // 0x14  Wii: GetFileName copies it out
-    u8 pad_0x18[0x128];
+    u8 pad_0x1c[0x124];
     NghResNode *mCurrent;    // 0x140  GetID reads it whatever the handle (Wii 0x43C)
 
     void reset();                               // 0x2083E8

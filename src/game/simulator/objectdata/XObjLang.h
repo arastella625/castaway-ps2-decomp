@@ -81,8 +81,15 @@ public:
 };
 
 // Wii: NamespaceSelector. What a namespace ID resolves to.
+class EREdithTreeSet;
+
 class NamespaceSelector {
 public:
+    u8 pad_0x0[0x48];
+    EREdithTreeSet *mTreeSet; // 0x48  the namespace's trees, a counted resource
+
+    EREdithTreeSet *GetTreeSetResource();             // 0x250800
+    void SetTreeSetResource(EREdithTreeSet *treeSet); // 0x250808
     ObjectDataBehaviorConstants *GetBehaviorConstants(s16 id);
     void *GetCacheItem(s16 id, void *cache, u32 type, int kind);
     StringSet *GetStringSet(s16 id) { return (StringSet *)GetCacheItem(id, (char *)this + 8, 0x6bc37bc5, 2); }

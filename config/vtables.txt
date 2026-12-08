@@ -228,3 +228,6 @@
 0x004CE4A0 K2YTarget                  game/ui/targets/s2c/K2YTarget.h
 0x004BF138 InLevelBaseState           game/statemachine/InLevelBaseState.h
 0x004BEBE8 StartScreenStartState      game/statemachine/StartScreenStartState.h
+0x004BD7F8 ObjectDataBehaviorTree     game/simulator/core/Behavior.h
+0x004BD780 ResourceBehaviorTree       game/simulator/objectdata/ResourceBehaviorTree.h
+0x004BD708 IFFBehaviorTree            game/simulator/objectdata/IFFBehaviorTree.h
