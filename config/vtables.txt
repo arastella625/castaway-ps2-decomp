@@ -182,6 +182,7 @@
 0x004D6340 CLPTarget                  game/ui/targets/tsc6/CLPTarget.h
 0x004D6380 PLNTarget                  game/ui/targets/tsc6/PLNTarget.h
 0x004D3388 SVQTarget                  game/ui/targets/tsc5/SVQTarget.h
+0x004D38C0 MMUTarget                  game/ui/targets/tsc5/MMUTarget.h
 0x004D61F8 MODTarget                  game/ui/targets/tsc6/MODTarget.h
 0x004D61B8 TIRTarget                  game/ui/targets/tsc6/TIRTarget.h
 0x004D6138 CELTarget                  game/ui/targets/tsc6/CELTarget.h

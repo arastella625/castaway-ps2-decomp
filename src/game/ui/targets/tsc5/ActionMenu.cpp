@@ -2,6 +2,8 @@
 #include "game/AptViewer.h"
 #include "common/EGlobal.h"
 #include "game/ui/core/UIScreenManager.h"
+#include "engine/utility/EController.h"
+#include "game/level/EResource.h"
 
 // GenericSimCall 0x11. Only a count of 1 to 9,998 is kept; Update shows it with imuShowCount
 // when it changes.
@@ -15,6 +17,231 @@ void ActionMenu::SetupHarvestCount(int count)
 void ActionMenu::SetBackdrop(bool on)
 {
     _gpAptViewer->NewCallFunction("imuSetBackdrop", 0, 0, 1, on ? "1" : "0");
+}
+
+// An array, not a literal, so that strcpy is called (see TutorialGUIManager.cpp).
+static const char sRowPrefix[] = "IMU_";
+
+void ActionMenu::InitMenuStack()
+{
+    mMenuStack[0] = &mRoot;
+    mSelectedItem[0] = 0;
+    for (u32 i = 1; i < 8; i++) {
+        mMenuStack[i] = 0;
+        mSelectedItem[i] = 0;
+    }
+    mMenuDepth = 0;
+    field_0x88 = 0;
+    field_0x8c = 0;
+}
+
+// Wii: UIObjectBase::InstallGetLocalizableCommand, inlined on PS2. Called with the name
+// evaluated first, it loads the name before the mEnabled test as the game does.
+static inline int InstallLocalizable(UIObjectBase *object, const char *name)
+{
+    if (object->mEnabled)
+        return object->mGetLocalizableTable->InstallCommand(name, object->mGetLocalizableFunctor);
+    return 0;
+}
+
+void ActionMenu::InstallGetLocalizationItems()
+{
+    char name[16];
+    char number[16];
+    int row = 0;
+    for (int i = 0; i < 12; i++) {
+        strcpy(name, sRowPrefix);
+        Sprintf(number, "%0.2d", row++);
+        strcat(name, number);
+        strcpy((char *)mAptStrings[i], name);
+        InstallLocalizable(this, (const char *)mAptStrings[i]);
+    }
+}
+
+void ActionMenu::UpdateGetLocalizationItems(int count)
+{
+    char name[16];
+    char number[16];
+    int row = count - 6;
+    if (row < 0)
+        row = 0;
+    for (int i = 0; i < 12; i++) {
+        strcpy(name, sRowPrefix);
+        Sprintf(number, "%0.2d", row++);
+        strcat(name, number);
+        strcpy((char *)mAptStrings[i], name);
+    }
+}
+
+inline void ActionMenu::VisibilityCallfunctionInline(bool show, int a, int b, int c, bool refresh)
+{
+    char first[16];
+    char second[16];
+    char third[16];
+    if (show) {
+        Sprintf(first, "%d", a);
+        // Each pointer named where it is first used: the game makes each address once, into
+        // a saved register, just before its Sprintf.
+        char *p2 = second;
+        Sprintf(p2, "%d", b);
+        char *p3 = third;
+        Sprintf(p3, "%d", c);
+        if (refresh) {
+            _gpAptViewer->NewCallFunction("imuRefresh", 0, 0, 3, first, "0", "0");
+        } else {
+            _gpAptViewer->NewCallFunction("imuShow", 0, 0, 3, p2, p3, first);
+            if (a > 2) {
+                field_0x8c = 1;
+                UpdateGetLocalizationItems(1);
+                UpdateIcon();
+                _gpAptViewer->NewCallFunction("imuRefresh", 0, 0, 3, first, "1", "0");
+            }
+        }
+    } else {
+        _gpAptViewer->NewCallFunction("imuHide", 0, 0, 0);
+    }
+    SetBackdrop(false);
+}
+
+void ActionMenu::VisibilityCallfunction(bool show, int a, int b, int c, bool refresh)
+{
+    VisibilityCallfunctionInline(show, a, b, c, refresh);
+}
+
+void ActionMenu::DoRefresh(int a, int b)
+{
+    char first[16];
+    char second[16];
+    char third[16];
+    Sprintf(first, "%d", field_0x88);
+    char *p2 = second;
+    Sprintf(p2, "%d", a);
+    char *p3 = third;
+    Sprintf(p3, "%d", b);
+    _gpAptViewer->NewCallFunction("imuRefresh", 0, 0, 3, first, p2, p3);
+    field_0x164 = 0;
+}
+
+void ActionMenu::DoHide()
+{
+    if (mShown) {
+        VisibilityCallfunctionInline(false, 1, 0, 0, false);
+        field_0x164 = 0;
+        PopControllerButtonFilter();
+        Install2DObject("IMU_icon", 0x9F93FF74, 0);
+    }
+}
+
+// The menu's own filter at priority 100: the commands 6, 5, 0x2F to 0x32 and 0xE, and 0xF
+// when asked. The Wii adds 6, 0x3F and 0xE.
+void ActionMenu::PushControllerButtonFilter(bool a)
+{
+    if (mControllerFilter == 0) {
+        EController *controller = _gpAptViewer->GetPlayersController();
+        if (controller) {
+            mControllerFilter = controller->AddFilter(0, "ActionMenu", 100);
+            controller->AddCmdToFilter(mControllerFilter, 6);
+            controller->AddCmdToFilter(mControllerFilter, 5);
+            controller->AddCmdToFilter(mControllerFilter, 0x2F);
+            controller->AddCmdToFilter(mControllerFilter, 0x30);
+            controller->AddCmdToFilter(mControllerFilter, 0x31);
+            controller->AddCmdToFilter(mControllerFilter, 0x32);
+            controller->AddCmdToFilter(mControllerFilter, 0xE);
+            if (a)
+                controller->AddCmdToFilter(mControllerFilter, 0xF);
+        }
+    }
+}
+
+ActionMenu::MenuItem::MenuItem()
+{
+    mObject = 0;
+    mAptString = 0;
+    pad_0x4c = 0;
+    mIcon = 0;
+    pad_0x54 = 0;
+    mSubMenu = 0;
+    mNext = 0;
+}
+
+ActionMenu::MenuItem::~MenuItem()
+{
+    ClearMenu();
+}
+
+void ActionMenu::MenuItem::AddSubItem(MenuItem *item)
+{
+    if (mSubMenu == 0) {
+        mSubMenu = item;
+        return;
+    }
+    MenuItem *last = mSubMenu;
+    while (last->GetNext())
+        last = last->GetNext();
+    last->AddItem(item);
+}
+
+ActionMenu::MenuItem *ActionMenu::MenuItem::GetNthItem(int n)
+{
+    MenuItem *item = this;
+    while (n) {
+        n--;
+        item = item->mNext;
+    }
+    return item;
+}
+
+int ActionMenu::MenuItem::IsObjectInMenu(cXObject *object)
+{
+    if (mObject == object)
+        return 1;
+    if (mNext && mNext->IsObjectInMenu(object))
+        return 1;
+    if (mSubMenu && mSubMenu->IsObjectInMenu(object))
+        return 1;
+    return 0;
+}
+
+void ActionMenu::MenuItem::ClearMenu()
+{
+    if (mAptString) {
+        SimsAptFreeFunc(mAptString);
+        mAptString = 0;
+    }
+    if (mNext) {
+        MenuItem *next = mNext;
+        next->Destroy();
+        operator delete(next);
+        mNext = 0;
+    }
+    if (mSubMenu) {
+        MenuItem *sub = mSubMenu;
+        sub->Destroy();
+        operator delete(sub);
+        mSubMenu = 0;
+    }
+    if (mIcon) {
+        mIcon->DelRef();
+        mIcon = 0;
+    }
+}
+
+ActionMenu::MenuItem *ActionMenu::MenuItem::GetNext()
+{
+    return mNext;
+}
+
+ActionMenu::MenuItem *ActionMenu::MenuItem::GetSubMenu()
+{
+    return mSubMenu;
+}
+
+int ActionMenu::MenuItem::GetMenuItemCount()
+{
+    int count = 1;
+    for (MenuItem *item = mNext; item; item = item->mNext)
+        count++;
+    return count;
 }
 
 // Wii's loop counts up; PS2 counts the same twelve down.

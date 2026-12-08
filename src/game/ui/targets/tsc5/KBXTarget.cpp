@@ -45,6 +45,18 @@ void KBXTarget::EndDialog(bool accepted)
     StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)10);
 }
 
+// A member-function pointer to it sits beside "cas_confirm_cancel" (0x4D3210). PS2 inlines
+// EndDialog(false) here.
+void KBXTarget::TryQuit_DialogSelectionCallback(int selection)
+{
+    if (selection == 1) {
+        LaunchKeyboard();
+    } else {
+        cXObject::overrideDialogReturnCode = 0;
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)10);
+    }
+}
+
 void KBXTarget::DestroyKeyboard()
 {
 }
