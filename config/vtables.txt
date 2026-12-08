@@ -228,3 +228,4 @@
 0x004CE4A0 K2YTarget                  game/ui/targets/s2c/K2YTarget.h
 0x004BF138 InLevelBaseState           game/statemachine/InLevelBaseState.h
 0x004BEBE8 StartScreenStartState      game/statemachine/StartScreenStartState.h
+0x004C8038 CASTargetTSC6              game/ui/targets/cas/CASTargetTSC6.h
