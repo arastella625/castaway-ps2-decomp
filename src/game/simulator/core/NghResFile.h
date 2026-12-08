@@ -61,6 +61,10 @@ public:
     // list's index test is sltu (MMUTarget::GetLotListItemName). The variable's name is ours.
     static u32 sNumHouses; // 0x4927BC
     static u32 GetNumHouses() { return sNumHouses; }
+    // Wii: s_nNumSimsPerFamily and GetNumSimsPerFamily, inlined the same way; unsigned, as
+    // the divu in CAFTarget::EnterSimSelectorMode shows.
+    static u32 s_nNumSimsPerFamily; // 0x4927C4
+    static u32 GetNumSimsPerFamily() { return s_nNumSimsPerFamily; }
 };
 
 #endif
