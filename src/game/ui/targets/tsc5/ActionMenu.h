@@ -7,22 +7,64 @@
 #include "game/simulator/core/Interaction.h"
 #include "game/statemachine/UIObjectBase.h"
 
+class EResource;
+
 // Wii: ActionMenu, the interaction menu (the Flash movie tsc5_interaction_menu). See
 // docs/formats/ui.md. PS2 vtable 0x4D3DD8, which its destructor stores; H2DTarget's
 // destructor deletes it through slot 1. Wii offsets are 0x1C more up to the menu item.
 class ActionMenu : public UIObjectBase {
 public:
-    // Wii: ActionMenu::MenuItem, a menu entry: an Interaction and a BString2 on Wii (0x60
-    // bytes there). The PS2 size is not proven; ours runs up to the filter.
+    // Wii: ActionMenu::MenuItem, a menu entry: an Interaction at +4 and a BString2 at +0x44,
+    // as its destructor frees them. 0x60 bytes as on the Wii: InitMenuStack stores the root's
+    // address in the stack that follows it at 0xF0.
+    //
+    // The Interaction is a stand-in type: the game destroys it out of line, at Interaction's
+    // destructor (0x24D488), where Interaction.h's inline destructor would be inlined.
+    struct MenuInteraction {
+        u8 pad_0x0[0x40];
+        ~MenuInteraction(); // 0x24D488, Interaction's destructor by a second name
+    };
     struct MenuItem {
-        u8 pad_0x0[0xcc];
-        ~MenuItem(); // 0x2E0000
+        u32 field_0x0;
+        MenuInteraction mInteraction; // 0x04  Wii +4
+        BString2 mText;          // 0x44  Wii +0x44
+        void *mAptString;        // 0x48  freed with SimsAptFreeFunc. Name ours.
+        u32 pad_0x4c;
+        EResource *mIcon;        // 0x50  a shader resource released with DelRef. Name ours.
+        u32 pad_0x54;
+        MenuItem *mSubMenu;      // 0x58  Wii +0x58 (GetSubMenu)
+        MenuItem *mNext;         // 0x5c  Wii +0x5C (GetNext)
+
+        ~MenuItem();             // 0x2E0000
+        void ClearMenu();        // 0x2E0280
+        MenuItem *GetNext();     // 0x2E0348
+        MenuItem *GetSubMenu();  // 0x2E0350
+        int GetMenuItemCount();  // 0x2E0358
+
+        // ~MenuItem's body, inlined where ClearMenu deletes the next item and the submenu
+        // while ActionMenu's destructor calls the out-of-line copy for the root.
+        void Destroy()
+        {
+            ClearMenu();
+            mText.~BString2();
+            mInteraction.~MenuInteraction();
+        }
     };
 
-    u32 pad_0x88[2];
+    int field_0x88;            // 0x88   Wii +0xA4, cleared by InitMenuStack
+    int field_0x8c;            // 0x8c   Wii +0xA8, cleared by InitMenuStack
     MenuItem mRoot;            // 0x90   Wii +0xAC
+    // Wii +0x10C and +0x12C: the open submenus, the root first, and the item selected in
+    // each. Names ours.
+    MenuItem *mMenuStack[8];   // 0xf0
+    u32 mSelectedItem[8];      // 0x110
+    u32 pad_0x130[8];
+    int mMenuDepth;            // 0x150  Wii +0x16C, the top of mMenuStack. Name ours.
+    u32 pad_0x154[2];
     u32 mControllerFilter;     // 0x15c  the EController filter PopControllerButtonFilter removes
-    u32 pad_0x160[5];
+    int mShown;                // 0x160  Wii +0x17C, a byte: DoHide acts only while set. Name ours.
+    int field_0x164;           // 0x164  Wii +0x17D, a byte; DoHide clears it
+    u32 pad_0x168[3];
     void *mAptStrings[12];     // 0x174  Wii +0x184, freed with SimsAptFreeFunc. Name ours.
     u32 pad_0x1a4[9];
     BString2 field_0x1c8;      // 0x1c8  Wii +0x1C4
@@ -38,6 +80,19 @@ public:
     void CloseMenu(bool a); // 0x2DFCA0; SequenceManager::StartSequence passes false
     void SetBackdrop(bool on);         // 0x2E04C8
     void PopControllerButtonFilter();  // 0x2E0478
+    void InitMenuStack();              // 0x2DFD30
+    // Wii's name; TerminateMenu calls it where the Wii calls DoHide.
+    void DoHide();                     // 0x2C3090
+    // Wii's name; VisibilityCallfunction calls it where the Wii calls UpdateIcon.
+    void UpdateIcon();                 // 0x2C1D10
+    // imuShow or imuRefresh with the three numbers, or imuHide; then the backdrop goes off.
+    // Inline as well: DoHide inlines it, leaving the three buffers in its frame.
+    void VisibilityCallfunction(bool show, int a, int b, int c, bool refresh); // 0x2DFB08
+    inline void VisibilityCallfunctionInline(bool show, int a, int b, int c, bool refresh);
+    void PushControllerButtonFilter(bool a); // 0x2E0388
+    // The twelve "IMU_<nn>" names of the movie's list rows, from row 0 or from count - 6.
+    void InstallGetLocalizationItems();          // 0x2DFD70
+    void UpdateGetLocalizationItems(int count);  // 0x2DFE40
 };
 
 #endif
