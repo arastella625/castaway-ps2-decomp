@@ -163,7 +163,7 @@ long cXObject::TryRandom(StackElem *elem, XPrimParam *primParam)
     return 1;
 }
 
-// Primitive 0x2f's parameter (Wii: BudgetParam).
+// Primitive 0x19's parameter (Wii: BudgetParam).
 class BudgetParam {
 public:
     u8 mType;   // 0x00  0 the lot's funds, 2 the aspiration points; the rest hold nothing
