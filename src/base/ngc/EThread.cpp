@@ -2,6 +2,18 @@
 #include "base/ngc/EEKernel.h"
 #include "base/ngc/ESemaphore.h"
 #include "common/eastl.h"
+#include "base/core/engine/dependencies/EAHeap.h"
+
+inline void EThread::DeallocateStackInline()
+{
+    if (mOwnsStack) {
+        MainHeap()->Free(mStack);
+        mOwnsStack = 0;
+    }
+    mStack = 0;
+    mStackSize = 0;
+    mStackPainted = 0;
+}
 
 // Wii: unlinks the thread, then exits it if it is the caller, or kills and deletes it and
 // frees its stack. PS2 inlines DeallocateStack here.

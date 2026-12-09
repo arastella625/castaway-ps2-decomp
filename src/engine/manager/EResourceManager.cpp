@@ -6,6 +6,17 @@
 #include "base/core/EFileSystem.h"
 #include "common/StringFunctions.h"
 #include "game/cas/CasUtils.h"
+#include "engine/core/EApp.h"
+#include "base/core/EFile.h"
+
+typedef eastl::map<u32, u32, eastl::less<u32>, eastl::allocator> IdMap;
+template <>
+eastl::rbtree_iterator<IdMap::value_type, IdMap::value_type *, IdMap::value_type &>::rbtree_iterator(
+    const node_type *node);
+template <>
+IdMap::value_type *
+eastl::rbtree_iterator<IdMap::value_type, IdMap::value_type *, IdMap::value_type &>::operator->() const;
+template <> IdMap::iterator IdMap::find(const u32 &key);
 
 // The class is declared in game/level/EResourceManager.h, where the generated trivial slots
 // were first written; these are engine/manager code, as on Wii.
@@ -150,4 +161,164 @@ void EResourceManager::CalcPath()
     prefix = "DATA/";
     mPath = prefix + mPath + ".arc";
     mPath.MakeUpper();
+}
+
+// Wii: an id the map renames is looked up under its new id; a resource already loaded gets
+// another reference (and the file skips its bytes), any other goes to the loader.
+EResource *EResourceManager::addRef(u32 id, EFile *file, u32 size, bool sync)
+{
+    if (_pApp)
+        _pApp->IsCallingThread();
+    _pResLoader->AreLoadsPaused();
+    if (!id)
+        return 0;
+    IdMap::iterator it = mIdMap.find(id);
+    if (it != mIdMap.end())
+        id = it->second;
+    EResource *resource = 0;
+    if (TryIncrementResource(id, &resource)) {
+        if (size && file)
+            file->Seek(size, (EFile::SeekType)1);
+    } else {
+        resource = _pResLoader->Load(this, id, file, 0, size, sync);
+    }
+    return resource;
+}
+
+// Wii: under the lock, the id goes through the id map and the resource, if loaded, loses a
+// reference.
+void EResourceManager::DelRef(u32 id, DelRefMode mode)
+{
+    EResource *resource = 0;
+    EMutexLock lock(&mMutex);
+    IdMap::iterator it = mIdMap.find(id);
+    if (it != mIdMap.end())
+        id = it->second;
+    mMap.Find(id, &resource);
+    if (!resource)
+        return;
+    DelRef(resource, mode);
+}
+
+// Wii: a load still queued is cancelled by the loader; otherwise a resource in use loses a
+// reference here, and any other id is handed to the loader to unload, after the lock.
+void EResourceManager::DelRefAsync(u32 id, DelRefMode mode)
+{
+    if (_pResLoader && _pResLoader->CollapseDelRef(this, id))
+        return;
+    {
+        EResource *resource = 0;
+        EMutexLock lock(&mMutex);
+        mMap.Find(id, &resource);
+        if (resource && resource->GetRefCount() && !resource->field_0xe) {
+            DelRef(resource, mode);
+            return;
+        }
+    }
+    _pResLoader->Unload(this, id);
+}
+
+bool EResourceManager::PreloadResource(u32 id)
+{
+    if (IsLoaded(id))
+        return true;
+    if (!_pResLoader->IsInQueue(this, id)) {
+        AddRefAsync(id);
+        _pResLoader->Unload(this, id);
+    }
+    return IsLoaded(id);
+}
+
+bool EResourceManager::PreloadResource(const char *name)
+{
+    u32 id = CalcId(name, true);
+    if (IsLoaded(id))
+        return true;
+    if (!_pResLoader->IsInQueue(this, id)) {
+        AddRefAsync(id);
+        _pResLoader->Unload(this, id);
+    }
+    return IsLoaded(id);
+}
+
+void EResourceManager::AddResource(EResource *resource, u32 id)
+{
+    AddResource(resource, id, false);
+}
+
+// Wii: empty in the release build.
+void EResourceManager::LogResourceLoad(EResource *resource)
+{
+}
+
+// Wii: a new resource is entered in the table and told its owner, id and flag; one already
+// there gains a reference instead. Init runs either way, under the lock.
+void EResourceManager::AddResource(EResource *resource, u32 id, bool flag)
+{
+    if (resource) {
+        EMutexLock lock(&mMutex);
+        if (!mMap.Insert(this, id, resource, mName)) {
+            EResource *found;
+            if (mMap.Find(id, &found))
+                resource->mRefCount++;
+        } else {
+            resource->mManager = this;
+            resource->field_0x8 = id;
+            resource->field_0x10_b = flag;
+        }
+        resource->Init();
+    }
+}
+
+EResource *EResourceManager::AddRef(u32 id, EFile *file, int a)
+{
+    return addRef(id, file, a, true);
+}
+
+EResource *EResourceManager::AddRef(const char *name, EFile *file, int a)
+{
+    return addRef(CalcId(name, true), file, a, true);
+}
+
+bool EResourceManager::IsLoaded(u32 id)
+{
+    EMutexLock lock(&mMutex);
+    return mMap.Find(id, 0);
+}
+
+// The id map's iterator and find. addRef calls the iterator's constructor and operator-> out
+// of line (0x4142A0, 0x414310) while find inlines the constructor: g++ 2.95 inlines only a body
+// it has already seen, so the bodies come after addRef and before find.
+template <>
+inline eastl::rbtree_iterator<IdMap::value_type, IdMap::value_type *, IdMap::value_type &>::rbtree_iterator(
+    const node_type *node)
+    : mpNode((node_type *)node)
+{
+}
+
+template <>
+inline IdMap::value_type *
+eastl::rbtree_iterator<IdMap::value_type, IdMap::value_type *, IdMap::value_type &>::operator->() const
+{
+    return &mpNode->mValue;
+}
+
+// EASTL's rbtree::find: the lowest node not less than the key, then a check that the key is
+// not less than it.
+template <>
+IdMap::iterator IdMap::find(const u32 &key)
+{
+    node_type *current = (node_type *)mAnchor.mpNodeParent;
+    eastl::rbtree_node_base *rangeEnd = &mAnchor;
+    while (current) {
+        if (!(current->mValue.first < key)) {
+            rangeEnd = current;
+            current = (node_type *)current->mpNodeLeft;
+        } else {
+            current = (node_type *)current->mpNodeRight;
+        }
+    }
+    if (rangeEnd != &mAnchor && !(key < ((node_type *)rangeEnd)->mValue.first))
+        return iterator((node_type *)rangeEnd);
+    return iterator((node_type *)&mAnchor);
 }

@@ -4,6 +4,7 @@
 #include "common/types.h"
 
 class EResourceManager;
+class EResource;
 class EFile;
 struct EResLoadCmdResult;
 
@@ -21,8 +22,8 @@ public:
     virtual void FlushCommandQueue() = 0;
     virtual void AddManager(EResourceManager *manager) = 0;
     virtual void RemoveManager(EResourceManager *manager) = 0;
-    virtual void Load(EResourceManager *manager, u32 id, EFile *file, u32 a, u32 b, bool c) = 0;
-    virtual void CollapseDelRef(EResourceManager *manager, u32 id) = 0;
+    virtual EResource *Load(EResourceManager *manager, u32 id, EFile *file, u32 a, u32 b, bool c) = 0;
+    virtual bool CollapseDelRef(EResourceManager *manager, u32 id) = 0;
     virtual void Unload(EResourceManager *manager, u32 id) = 0;
     virtual bool IsInQueue(EResourceManager *manager, u32 id) = 0;
     virtual void ReadData(EFile *file, void *buffer, u32 size, u32 offset, bool a,
@@ -39,6 +40,15 @@ public:
     virtual void CloseArchiveFile(EResourceManager *manager) = 0;
     virtual void AddRefDelRefAllResources() = 0;
     virtual void FreeUnreferencedResources() = 0;
+    virtual void FreeOverFlowUnreferencedResources() = 0;
+    virtual void FreeUnreferencedResources(const char *name) = 0;
+    virtual int GetUnreferencedResourceCount() = 0;
+    virtual int GetUnreferencedResourceCount(const char *name) = 0;
+    virtual void EnableReloads(bool enable) = 0;
+    virtual void PauseLoads() = 0;
+    virtual void UnPauseLoads() = 0;
+    // Slot 31; EResourceManager::addRef calls it and drops the answer, as the Wii does.
+    virtual bool AreLoadsPaused() = 0;
 };
 
 extern EResourceLoader *_pResLoader; // 0x5A8674

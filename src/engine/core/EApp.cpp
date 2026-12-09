@@ -1,4 +1,5 @@
 #include "engine/core/EApp.h"
+#include "base/core/engine/dependencies/EAHeap.h"
 #include "common/EString.h"
 
 // PS2 only: the "-mp" path from SetupPaths.
