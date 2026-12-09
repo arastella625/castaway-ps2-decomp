@@ -3,6 +3,7 @@
 #include "game/GameData.h"
 #include "game/simulator/core/Behavior.h"
 #include "game/simulator/core/Lot.h"
+#include "game/simulator/core2/ObjTestSim.h"
 
 #include "game/animation/SAnimator2.h"
 
@@ -270,8 +271,83 @@ int ActionQueue::Insert(const Interaction &action, u32 index)
     return 1;
 }
 
+inline void ActionQueue::RemoveActionFromHUD(int index)
+{
+    if (mHudOff)
+        return;
+    if (index >= (int)Count())
+        return;
+    Interaction *queued = At(index);
+    if (_gd.mHud)
+        _gd.mHud->RemoveAction(queued);
+}
+
+// The tail of Insert above, which PS2 inlines there too.
+inline void ActionQueue::AddActionToHUD(int index)
+{
+    GameData *gd = &_gd;
+    if (gd->mHud)
+        mHudOff = 0;
+    if (mHudOff)
+        return;
+    Interaction *queued = At(index);
+    if (!IsVisibleAction(*queued))
+        return;
+    ERShader *shader;
+    u32 icon = GetShaderForObject(queued->GetIconObject(), &shader);
+    if (!icon && !shader)
+        return;
+    u32 guid = FindVisualInsertGUID(index);
+    if (gd->mHud)
+        gd->mHud->AddAction(queued, queued->GetName(), icon, shader, guid);
+    if (shader)
+        shader->DelRef();
+}
+
+int ActionQueue::SetIconObject(cXObject *object, u32 index)
+{
+    if (index >= Count())
+        return 0;
+    Interaction *action = At(index);
+    if (action->GetIconObject() != object) {
+        action->SetIconObjectOutOfLine(object);
+        if (!IsVisibleAction(*action))
+            RemoveActionFromHUD(index);
+        else
+            AddActionToHUD(index);
+    }
+    return 1;
+}
+
 extern Interaction *sImmediateAction;
 extern cXPerson *sImmediatePerson;
+
+// An immediate action runs its tree to the end at once, at its own priority, if its test
+// passes and no other immediate action is running. A tree that leaves priority -100 clears it.
+int cXPerson::RunImmediateAction(Interaction *action)
+{
+    cXObject *object = action->GetStackObjectOutOfLine();
+    ObjTestSim test(this, object);
+    test.TestInteraction(action, false, true, true, 0);
+    if (!action->GetAvailable())
+        return 0;
+    if (sImmediateAction)
+        return 0;
+    sImmediateAction = action;
+    sImmediatePerson = this;
+    s16 priority = GetPersonData(0xe);
+    SetPersonData(0xe, action->GetPriority());
+    RunOneTickTree(object->mSelector->mBehavior, object->GetID(), action->field_0x38, action->field_0x18);
+    sImmediateAction = 0;
+    sImmediatePerson = 0;
+    if (GetPersonData(0xe) == -100)
+        SetPersonData(0xe, 0);
+    else
+        SetPersonData(0xe, priority);
+    if (!action->HasID())
+        action->SetUniqueID();
+    return 1;
+}
 
 int cXPerson::AddAction(Interaction *action)
 {

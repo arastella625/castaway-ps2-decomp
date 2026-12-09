@@ -106,7 +106,11 @@ public:
     Interaction *At(u32 index) { return &mActions[(mHead + index) % 12]; }
     // An int: the game hands back its flag without making it a bool first.
     int IsVisibleAction(const Interaction &action) const; // 0x1DC4D8
-    void SetIconObject(cXObject *object, u32 index); // 0x1A6238
+    // 1 when the index is in the queue. The HUD drops the action or shows its new icon.
+    int SetIconObject(cXObject *object, u32 index); // 0x1A6238
+    // Wii keeps these two as functions; PS2 inlines them in SetIconObject.
+    inline void RemoveActionFromHUD(int index);
+    inline void AddActionToHUD(int index);
     bool Remove(u32 index);                          // 0x1A69B0, Wii: Queue::Remove
     int CountVisible()
     {

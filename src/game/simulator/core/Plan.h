@@ -40,7 +40,7 @@ public:
     static int cheatIgnoreRequirements;
 
     static PlanManager *GetInstance();
-    Plan *GetPlanByID(s16 id);
+    Plan *GetPlanByID(s16 id); // 0x1B3E98
     Plan *GetPlanByGUID(int guid); // 0x1B3FF8
     int IsPlanUnlocked(s16 id);
     void ToggleAllPlansInUI();

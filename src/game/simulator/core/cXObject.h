@@ -534,6 +534,7 @@ public:
     s16 mNumIndexedData;       // 0x70
     s16 mTemps[8];             // 0x72  scope 8
     s16 GetTemp0() const { return mTemps[0]; }
+    void SetTemp(int index, s16 value) { mTemps[index] = value; } // Wii: SetTemp
     EdithVariableSet mVars;    // 0x84  scope 3 and 4
     ObjectModule *mModule;     // 0xb4
     cXObject *mNext;           // 0xb8  the next object in ObjectModule's list
