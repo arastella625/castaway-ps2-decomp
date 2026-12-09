@@ -3935,3 +3935,4 @@
 0x00195CA0 FreezeAnimation__15EMidLotInstance
 0x004AB068 _15CasSceneDefault$kSnapShotSamples
 0x0058BF40 _modelman
+0x0026C640 Update__21TheSimsMaxisLogoStatef

@@ -45,6 +45,7 @@ public:
         mSecondsBeforeNextState = seconds;
     }
     StateMachineState *GetCurState() const { return mCurState; }
+    float GetSecondsInCurState() const { return mSecondsInCurState; }
 };
 
 // Wii: StateMachine, a state that runs other states. Fields after the base keep the Wii's
@@ -78,6 +79,8 @@ public:
     virtual void DrawTopmost(ERC *a);
 
     void SetNextState(int id, float seconds);
+    // Wii: a function; inlined on PS2 (TheSimsMaxisLogoState::Update).
+    float GetTimeInState() const { return mStatus.GetSecondsInCurState(); }
     void CallState(int id);
     void ReturnFromState(int value);
     StateMachineState *FindStateById(int id);
