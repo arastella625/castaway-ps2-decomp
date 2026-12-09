@@ -3,18 +3,9 @@
 
 #pragma interface
 
+#include "engine/graphics/EWindow.h"
 #include "game/statemachine/StateMachine.h"
 #include "common/EVec2.h"
-
-// Wii: EWindow. Only what StartScreenVars::Shutdown proves: a virtual destructor reached
-// through a vptr at +0x9C, so 0x9C bytes of fields come first.
-class EWindow {
-public:
-    u8 pad_0x0[0x9c];
-    // vptr        0x9c
-
-    virtual ~EWindow();
-};
 
 // Wii: StartScreenVars, the start screen's timers; the global s_pVars points to the one
 // instance. PS2 inlines Update into the machine's Update.

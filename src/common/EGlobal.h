@@ -161,8 +161,8 @@ public:
     bool mJuiceDisable;                 // 0x468  juice_disable
     bool mShowFireCodeValues;           // 0x46c  show_fire_code_values
     // Not a cheat. Stored by PreGameState::Update, M2MTarget::Update and
-    // CasSimDescription::ClearSim; read by ~Neighborhood and CreateASimBaseState::Reset,
-    // which passes it to GameData (0x326778). Meaning open.
+    // CasSimDescription::ClearSim; read by ~Neighborhood and by
+    // PreGameCreateAFamilyState::Reset, which passes it to GameData (0x326778). Meaning open.
     int field_0x470;                    // 0x470
     u8 field_0x474[0x8];                // 0x474
     // Set by cXObject::TransitionToNewHouse for the transition type given: Wii keeps them

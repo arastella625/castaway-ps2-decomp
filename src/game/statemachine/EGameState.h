@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "base/core/engine/dependencies/EAHeap.h"
 #include "common/types.h"
 
 class ERC;
@@ -19,9 +20,7 @@ public:
     // vptr                   0x08
 
     // Wii: __dl__10EGameStateFPv, MainHeap()->Free(p). Inlined into both destructors on PS2.
-    // Defined in DummyMode.h: EAHeap.h can't be included here while
-    // simulator/core2/TreeStack.h still defines its own stand-in EAHeap.
-    inline void operator delete(void *p);
+    void operator delete(void *p) { MainHeap()->Free(p); }
 
     // Inline: DummyMode's destructor stores this vtable with no call.
     virtual ~EGameState() {}
