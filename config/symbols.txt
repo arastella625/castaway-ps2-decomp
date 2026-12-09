@@ -3904,3 +3904,9 @@
 0x002B83C0 _$_9RMDTarget
 0x00272FD8 UnInstallEntry__4UI3DPCc
 0x00297A18 GetCurrentToolName__9BBHTarget
+0x002BAE08 HideFireCodeMeter__9FCMTarget
+0x0029B320 ShowFireCodeMeter__9FCMTarget
+0x00297630 ReflowPriceWidgets__9BBHTarget
+0x002BAE10 GetFireCodeMeterLevel__9FCMTarget
+0x002BAE40 SetMeterHeight__9FCMTargeti
+0x003582F0 fptoui

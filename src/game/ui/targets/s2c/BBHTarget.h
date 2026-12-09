@@ -76,6 +76,7 @@ public:
     void SetCurrentShader(u32 shader);         // 0x2B9660
     void SetBBHMode(u32 mode);                 // 0x2B98D0, Wii's parameter is the enum eBBHMode
     void ReflowIconsOpen();                    // 0x2B98E8
+    void ReflowPriceWidgets();                 // 0x297630
     void ReflowIconAnimation(int icon, int mode, char *animation); // 0x2B9A10
     void UpdateCornerIcon();                   // 0x297B70
     bool ShowCloneToolCallout();               // 0x2B9AF0, false in modes 3 and 6

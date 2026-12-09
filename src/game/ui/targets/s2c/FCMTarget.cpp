@@ -82,3 +82,97 @@ void FCMTarget::Update()
         mTweening = true;
     }
 }
+
+// Update fades the meter out once this is clear (BBHTarget::Update calls it as the HUD hides).
+void FCMTarget::HideFireCodeMeter()
+{
+    mWantShown = false;
+}
+
+// Tweens the bar and its cap from the shown level to the target, six frames a level plus 33;
+// "tween_zenith_FCM" clears mZenith at the end. The fire fades in above level 96, out below.
+void FCMTarget::UpdateFireCodeMeter()
+{
+    if (!mShown)
+        return;
+    if (mWantShown)
+        SetMeterHeight(GetFireCodeMeterLevel());
+    int target = mTargetLevel;
+    int current = mLevel;
+    if (target != current && !mZenith) {
+        u32 height = (u32)((float)target * 0.01f * 53.0f);
+        int diff = current - target;
+        if (diff < 0)
+            diff = target - current;
+        int duration = diff * 6 + 0x21;
+        height += (height + 1) & 1;
+        u32 half = height >> 1;
+        int y = 0x68 - half;
+        mReflow.OpenTweenBlock("FCM_fullbar", duration, 0, "tween_zenith_FCM");
+        mReflow.Tween_H(height);
+        mReflow.Tween_Y(y);
+        mReflow.SubmitTweenBlock();
+        mReflow.OpenTweenBlock("FCM_cap", duration, 0, "NO_CALLBACK");
+        mReflow.Tween_Y(y - half - 11);
+        mReflow.SubmitTweenBlock();
+        mZenith = true;
+        mLevel = mTargetLevel;
+    }
+    if (mLevel > 0x60) {
+        if (!mFireTween2 && !mFireTween) {
+            mReflow.OpenTweenBlock("FCM_fire", 250, 0, "show_fire_tween_FCM");
+            mReflow.Tween_Alpha(0xff);
+            mReflow.SubmitTweenBlock();
+            mFireTween = true;
+        }
+    } else if (mFireTween2 && !mFireTween) {
+        mReflow.OpenTweenBlock("FCM_fire", 250, 0, "hide_fire_tween_FCM");
+        mReflow.Tween_Alpha(0);
+        mReflow.SubmitTweenBlock();
+        mFireTween = true;
+    }
+}
+
+// The bar is 53 units at level 100, its height rounded up to even and centred on y 0x68; the
+// cap sits on top and the fire shows above level 96. PS2 has no widescreen offset (Wii's X).
+// Wii divides by 100; the game multiplies by 0.01f, so the source does too.
+void FCMTarget::ShowFireCodeMeter()
+{
+    mLevel = GetFireCodeMeterLevel();
+    u32 height = (u32)((float)mLevel * 0.01f * 53.0f);
+    height += (height + 1) & 1;
+    u32 half = height >> 1;
+    int y = 0x68 - half;
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("FCM");
+    mReflow.Reflow_Visibility(true);
+    mReflow.Reflow_X(0);
+    mReflow.Reflow_Id("FCM_fullbar");
+    mReflow.Reflow_H(height);
+    mReflow.Reflow_Y(y);
+    mReflow.Reflow_Id("FCM_cap");
+    mReflow.Reflow_Y(y - half - 11);
+    mReflow.Reflow_Id("FCM_fire");
+    if (mLevel > 0x60) {
+        mReflow.Reflow_Alpha(0xff);
+        mFireTween2 = true;
+    } else {
+        mReflow.Reflow_Alpha(0);
+        mFireTween2 = false;
+    }
+    mReflow.SubmitReflowBlock();
+    mWantShown = true;
+}
+
+void FCMTarget::SetMeterHeight(int level)
+{
+    if (level < 0) {
+        mTargetLevel = 0;
+        return;
+    }
+    if (level > 100) {
+        mTargetLevel = 100;
+        return;
+    }
+    mTargetLevel = level;
+}

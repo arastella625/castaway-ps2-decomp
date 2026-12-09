@@ -205,3 +205,40 @@ void BBHTarget::ReflowToolNameGadget(u16 *name)
     mReflow.Reflow_W(width + 0x30);
     mReflow.SubmitReflowBlock();
 }
+
+// Fades the HUD in when it was asked for and is not up, or when the mode changed, and out when
+// it was put away; field_0x90 holds off the next change until the tween's callback.
+void BBHTarget::Update()
+{
+    if (!mLoaded || field_0x90)
+        return;
+    if ((mBlackPolyHidden && !mHUDActive) || mMode != mNextMode) {
+        mReflow.OpenReflowBlock();
+        mReflow.Reflow_Id("BBH");
+        mReflow.Reflow_Visibility(true);
+        mReflow.Reflow_Id("BBH_price");
+        mReflow.Reflow_FontSizeOverride(0xc);
+        if (mMode == 2) {
+            mReflow.Reflow_Id("BBH_callout_undo");
+            mReflow.Reflow_Visibility(true);
+        } else {
+            mReflow.Reflow_Id("BBH_callout_undo");
+            mReflow.Reflow_Visibility(false);
+        }
+        mReflow.SubmitReflowBlock();
+        mReflow.OpenTweenBlock("BBH", 100, 0, "BBH_show_callback");
+        mReflow.Tween_Alpha(0xff);
+        mReflow.SubmitTweenBlock();
+        mSellingPig = false;
+        field_0x90 = true;
+        mFireCodeMeter->ShowFireCodeMeter();
+        ReflowIconsOpen();
+        ReflowPriceWidgets();
+    } else if (!mBlackPolyHidden && mHUDActive) {
+        mReflow.OpenTweenBlock("BBH", 100, 0, "BBH_hide_callback");
+        mReflow.Tween_Alpha(0);
+        mReflow.SubmitTweenBlock();
+        field_0x90 = true;
+        mFireCodeMeter->HideFireCodeMeter();
+    }
+}
