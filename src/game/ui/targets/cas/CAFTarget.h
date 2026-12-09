@@ -6,6 +6,7 @@
 #include "common/BitFlags.h"
 #include "common/types.h"
 #include "game/cas/CasListener.h"
+#include "game/cas/CasSimDescription.h"
 #include "game/simulator/core/NghResFile.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/targets/cas/CasSimRenderer.h"
@@ -19,6 +20,10 @@ class CAFTarget : public UIObjectBase, public CasListener {
 public:
     // Wii: CAFTarget::eCAFMode; only the values used are known.
     enum eCAFMode { CAF_MODE_FIDGET = 2, CAF_MODE_GAME = 4 };
+    // Wii: CAFTarget::eCharacterTargetMode and eCAFTargetState, SetTargetState's arguments;
+    // the values are not known yet.
+    enum eCharacterTargetMode { CHARACTER_TARGET_MODE_0 = 0 };
+    enum eCAFTargetState { CAF_TARGET_STATE_0 = 0 };
 
     // 0x88 CasListener (the mediator at 0x88, its vptr at 0x8c)
     u8 pad_0x90[0x34];
@@ -55,6 +60,13 @@ public:
     void RefreshFlashUIScreen();      // 0x293508
     void SetCAFMode(eCAFMode mode);   // 0x293560
     void SetFidgetModeForAllSims(bool fidget); // 0x293598
+    void SetTargetState(Character::eSpecies species, eCharacterTargetMode mode,
+                        eCAFTargetState state, int a); // 0x2936B8
+    void SpawnOKDialog(const u16 *text, const u16 *title); // 0x285570
+    // The selected button: add, edit or delete a Sim, or finish the family.
+    void onButtonSelect(); // 0x283A08
+    // Wii: SetHandleInput, inlined on PS2: flag 13.
+    void SetHandleInput(bool handle) { mFlags.setFlag(13, handle); }
     // Draw's three parts, in the Wii's order of calls.
     void DrawRenderer(ERC *rc); // 0x2834D8
     void DrawTarget(ERC *rc);   // 0x283708

@@ -175,7 +175,7 @@ public:
     virtual u32 GetCompositeTextureID(const char *base, Sim::eSimPartsMapLocation location) const;
     virtual bool GetValidClothingSetIndexes(
         Character::eBodyPart part, eastl::vector<Sim::ClothingSetIndexInfo, eastl::allocator> &indexes);
-    virtual void GetValidTattooIndexes(
+    virtual int GetValidTattooIndexes(
         Sim::eTattooLocation location, eastl::vector<Sim::ClothingSetIndexInfo, eastl::allocator> &indexes);
     virtual void SwitchToFirstAvailableStyle(Character::eBodyPart part);
     virtual void AdjustToLegalStyle(Character::eBodyPart part);

@@ -141,6 +141,45 @@ static const char sLoaded[] = "loaded";
 static const char sHasSim[] = "hasSim";
 static const char sMax[] = "max";
 
+// Ignored while input is off. Cases 2 and 3 pick a Sim (when there is one); 4 adds a Sim; 5
+// and 7 finish the family, which needs at least one Sim.
+void CAFTarget::onButtonSelect()
+{
+    if (!mFlags[13])
+        return;
+    switch (mSelection) {
+    case 0:
+    case 8:
+    default:
+        break;
+    case 2:
+    case 3:
+        if (CountFamilyMembers() > 0) {
+            SetHandleInput(false);
+            EnterSimSelectorMode();
+        }
+        break;
+    case 4:
+        SetTargetState((Character::eSpecies)1, CHARACTER_TARGET_MODE_0, CAF_TARGET_STATE_0, 0);
+        SetCAFMode(CAF_MODE_FIDGET);
+        break;
+    case 5:
+    case 7:
+        if (FamilyHasOneSim()) {
+            if (CountFamilyMembers() > 1) {
+                mSelection = 8;
+                SetHandleInput(false);
+                EnterSimSelectorMode();
+            } else {
+                GotoGame();
+            }
+        } else {
+            SpawnOKDialog(_globals.GetNewUIString("cap_msg_minimum_sims", 0), (const u16 *)"");
+        }
+        break;
+    }
+}
+
 // "CAF_exists" also marks the screen as loaded and shown (flags 12 and 14); input is allowed
 // once flags 12 and 13 are both set.
 int CAFTarget::GetVariable(const char *name)

@@ -3,6 +3,8 @@
 #include "game/AptViewer.h"
 #include "common/EGlobal.h"
 #include "game/ui/core/UIScreenManager.h"
+#include "game/ui/core/UIQDTarget.h"
+#include "game/simulator/core2/cXPerson.h"
 
 // Moves the panel off screen (x 900) before unloading it.
 MOTTarget::~MOTTarget()
@@ -60,3 +62,37 @@ int MOTTarget::GetVariable(const char *name)
     strlen(result);
     return (int)result;
 }
+// The seventh icon's text names the player's bed by the Sim's type, as Wii does: 2 scratch,
+// 3 and 4 chew, anything else (and no player yet) room.
+int MOTTarget::GetLocalizable(const char *name)
+{
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    text[0] = 0;
+    if (strcmp("MOT_icon_text7", name) == 0) {
+        if (_globals.mPlayerPerson) {
+            switch (_globals.mPlayerPerson->GetSimType()) {
+            case 2:
+                ewcscpy(text, _globals.GetNewUIString("scratch", 0));
+                break;
+            case 3:
+            case 4:
+                ewcscpy(text, _globals.GetNewUIString("chew", 0));
+                break;
+            case 0:
+            default:
+                ewcscpy(text, _globals.GetNewUIString("room", 0));
+                break;
+            }
+        } else {
+            ewcscpy(text, _globals.GetNewUIString("room", 0));
+        }
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    SimsAptFreeFunc(text);
+    return (int)result;
+}
+
