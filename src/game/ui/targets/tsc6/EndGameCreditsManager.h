@@ -6,10 +6,14 @@
 #include "common/types.h"
 #include "game/statemachine/UIObjectBase.h"
 
+class CRDTarget;
+
 // Wii: EndGameCreditsManager, the end-of-game credits. PS2 vtable 0x4D60F8, which its
-// destructor stores. No fields of its own are known.
+// destructor stores.
 class EndGameCreditsManager : public UIObjectBase {
 public:
+    CRDTarget *mCredits; // 0x88  Wii +0xA4: the credits screen StartCredits makes. Name ours.
+
     virtual ~EndGameCreditsManager();                              // 0x2F8A00
     virtual void SetVariable(const char *name, const char *value); // 0x2FC548
     virtual int GetVariable(const char *a);                        // 0x2FC2E8

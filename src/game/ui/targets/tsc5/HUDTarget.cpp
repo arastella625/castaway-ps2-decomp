@@ -1,6 +1,53 @@
 #include "game/GameData.h"
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
+#include "common/StringFunctions.h"
+#include "game/AptViewer.h"
+#include "common/EGlobal.h"
+#include "game/simulator/core2/cXPerson.h"
+#include "game/simulator/core/Lot.h"
+#include "game/CameraDirector.h"
+#include "game/ui/targets/s2c/H2DTarget.h"
+#include "game/ui/targets/tsc5/ActionMenuInline.h"
+#include "game/UIDB.h"
+
+// Simulator core (Wii: GetJobHUDControlName(short)); the HUD control functions call it and
+// drop the result.
+const char *GetJobHUDControlName(s16 id); // 0x23D9C0
+
+// Wii: tutorialStage, a file static there (tutorialStage$42522), and tutorialLockTable, the
+// lock bits of each stage from -1, read by GetTutorialLocks(int stage). Bit 0 locks the HUD.
+extern int tutorialStage;           // 0x499994
+extern u32 tutorialLockTable[8];    // 0x4CFF08
+
+inline u32 GetTutorialLocks(int stage)
+{
+    u32 locks = 0;
+    int i = stage + 1;
+    if (i < 8)
+        locks = tutorialLockTable[i];
+    return locks;
+}
+
+inline void HUDTarget::ShowHUDInline()
+{
+    if (GetTutorialLocks(mTutorialStage) & 1)
+        return;
+    if (mHUDEnabled) {
+        UpdateClock();
+        if (!mHUDHidden)
+            _gpAptViewer->NewCallFunction("showHud", 0, 0, 0);
+    }
+}
+
+inline void HUDTarget::UpdateTutorialLocksInline()
+{
+    int stage = tutorialStage;
+    int changed = stage != mTutorialStage;
+    mTutorialStage = stage;
+    if (changed && stage == 1)
+        ShowHUDInline();
+}
 
 void HUDTarget::SetVariable(const char *name, const char *value)
 {
@@ -33,3 +80,217 @@ void HUDTarget::ReleaseControllers()
         mButtonFilter = 0;
     }
 }
+
+// Wii's bodies: the PS2 keeps only the name lookup, whose result is dropped.
+int HUDTarget::AddHUDControl(s16 type, s16 instance, s16 &control) const
+{
+    control = type;
+    GetJobHUDControlName(type);
+    return 1;
+}
+
+int HUDTarget::RemoveHUDControl(s16 instance, s16 control) const
+{
+    GetJobHUDControlName(control);
+    return 1;
+}
+
+void HUDTarget::CloseMenu(bool a)
+{
+    ActionMenu *menu = mHud->mActionMenu;
+    if (menu)
+        menu->CloseMenuInline(a);
+}
+
+// Wii's body: the movie's setHUDMode gets the parameter and the mode.
+int HUDTarget::RequestHUD(s16 mode, s16 subMode, s16 param)
+{
+    if (mHUDMode == mode && mHUDSubMode == subMode)
+        return 1;
+    if (mode)
+        mHUDParam = param;
+    else
+        mHUDParam = 0;
+    mHUDMode = mode;
+    mHUDSubMode = mHUDMode ? subMode : 0;
+    char paramText[16];
+    char modeText[16];
+    Sprintf(paramText, "%d", mHUDParam);
+    Sprintf(modeText, "%d", mHUDMode);
+    _gpAptViewer->NewCallFunction("setHUDMode", 0, 0, 2, paramText, modeText);
+    return 1;
+}
+
+void HUDTarget::OnPlayerHUDShow()
+{
+    mPlayerHUDState = 2;
+    UpdateActivePlayer(true);
+}
+
+void HUDTarget::OnPlayerHUDHide()
+{
+    mPlayerHUDState = 0;
+    InstallHUDIcons();
+}
+
+void HUDTarget::OnPlayerHUDHideStart()
+{
+    ActionMenu *menu = mHud->mActionMenu;
+    if (menu)
+        menu->CloseMenuInline(false);
+    if (!ShouldHUDBeVisible())
+        UpdateActivePlayer(false);
+    mPlayerHUDState = 1;
+}
+
+void HUDTarget::OnHUDShow() const
+{
+}
+
+void HUDTarget::OnHUDHideStart() const
+{
+}
+
+void HUDTarget::OnHUDHide()
+{
+}
+
+void HUDTarget::UpdateActivePlayer(bool attach) const
+{
+    cXPerson *person = _globals.mPlayerPerson;
+    if (person)
+        person->AttachToHUD(attach);
+}
+
+void HUDTarget::NotifyMenuRemoveObj(cXObject *object)
+{
+    ActionMenu *menu = mHud->mActionMenu;
+    if (menu && menu->IsObjectInMenu(object))
+        mHud->mActionMenu->CloseMenuInline(false);
+}
+
+void HUDTarget::NotifyLotEndOccured()
+{
+    if (mHud)
+        mHud->NotifyLotEndOccured();
+}
+
+void HUDTarget::NotifyLotStartOccured()
+{
+    if (mHud)
+        mHud->NotifyLotStartOccured();
+}
+
+// The Wii's bodies: IsMenuAvailable's answer is not used.
+void HUDTarget::CompleteMenu()
+{
+    if (mHud->mActionMenu) {
+        IsMenuAvailable();
+        mHud->mActionMenu->CompleteMenu();
+    }
+}
+
+int HUDTarget::ShowMenu(bool a)
+{
+    int shown = 0;
+    if (mHud->mActionMenu) {
+        IsMenuAvailable();
+        shown = mHud->mActionMenu->ShowMenu(a);
+    }
+    return shown;
+}
+
+void HUDTarget::Update()
+{
+    UpdateTutorialLocksInline();
+    if (--mClockTimer == 0) {
+        mClockTimer = 30;
+        UpdateClock();
+    }
+}
+
+static const u16 sPM[] = { 'p', 'm', 0 };
+static const u16 sAM[] = { 'a', 'm', 0 };
+
+// Simulator globals 5, 6 and 0 hold the minute, the second and the hour of the day.
+void HUDTarget::UpdateClock() const
+{
+    cSimulator *sim = GetSimulator();
+    if (sim) {
+        UIDB::UIDBSetInt("mins", sim->GetGlobal(5));
+        UIDB::UIDBSetInt("secs", sim->GetGlobal(6));
+        u32 hour = sim->GetGlobal(0);
+        UIDB::UIDBSetInt("hours24", hour);
+        if (hour >= 12)
+            UIDB::UIDBSetString("meridian", sPM);
+        else
+            UIDB::UIDBSetString("meridian", sAM);
+        if (hour > 12)
+            hour -= 12;
+        if (hour == 0)
+            hour = 12;
+        UIDB::UIDBSetInt("hours", hour);
+    }
+}
+
+// Wii's body: in a level with the game drawn, no letterboxed or HUD-less camera, none of the
+// two global holds, the HUD enabled and no transition pending. IsMenuAvailable inlines it.
+inline bool HUDTarget::ShouldHUDBeVisibleInline() const
+{
+    if (GetSimulator() && _gd.mDrawGameStates && _gd.mInLevel) {
+        CameraDirector *director = _globals.mCameraDirector;
+        if (director) {
+            if (director->IsInControl() && director->GetLetterBox())
+                return 0;
+            if (director->IsForceDisableHud())
+                return 0;
+        }
+        if (_globals.field_0x484 || _globals.field_0x480 || !mHUDEnabled)
+            return 0;
+        if (!mHudTransitionTarget)
+            return 1;
+    }
+    return 0;
+}
+
+#ifdef NON_MATCHING
+// 2 of 54 words differ: the last test loads mHudTransitionTarget into $v1 where the game uses
+// $v0 (`lw $v0, 0xc0($s0)`); everything else matches. The logic is proven: this same text, made
+// an inline defined after OnPlayerHUDHideStart's call, compiles to the game's bytes, but GCC
+// puts that copy in a weak .gnu.linkonce section after Update, not at 0x2E1508 in source order.
+// Returning through ShouldHUDBeVisibleInline costs 15 words ($v1 and a move). Tried: the
+// Wii's single if-chain (42), early returns (21), and for the last tests ||-chains, a
+// local, `== 0`, the accessor, `return !target`, a local copy of the field, and bool or int
+// returns, all 2 or more.
+bool HUDTarget::ShouldHUDBeVisible() const
+{
+    if (GetSimulator() && _gd.mDrawGameStates && _gd.mInLevel) {
+        CameraDirector *director = _globals.mCameraDirector;
+        if (director) {
+            if (director->IsInControl() && director->GetLetterBox())
+                return 0;
+            if (director->IsForceDisableHud())
+                return 0;
+        }
+        if (_globals.field_0x484 || _globals.field_0x480 || !mHUDEnabled)
+            return 0;
+        if (!mHudTransitionTarget)
+            return 1;
+    }
+    return 0;
+}
+#endif
+
+#ifdef NON_MATCHING
+// 11 of 76 words differ: the inlined ShouldHUDBeVisible builds its result in $v1 and copies it
+// to $a2, where the game builds it in $v0 (`move $a2, $v0`); branches and size are right. Tried:
+// early returns, `if (...) return ShouldHUDBeVisible();`, an int or bool `available` local
+// (both fold the inline's `return 0`s into it and keep it in $s2 over the call), a nested if,
+// int and bool returns on both functions, and a separate inline copy of the test.
+bool HUDTarget::IsMenuAvailable() const
+{
+    ActionMenu *menu = mHud->mActionMenu;
+    return menu && !(GetTutorialLocks(mTutorialStage) & 2) && menu->IsMenuAvailable()
+        && ShouldHUDBeVisibleInline();
+}
+#endif

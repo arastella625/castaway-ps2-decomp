@@ -5,7 +5,25 @@
 #include "game/simulator/core/NghResFile.h"
 #include "game/statemachine/StateMachineFlow.h"
 #include "game/statemachine/UIObjectBase.h"
+#include "game/GameData.h"
+#include "game/ui/core/UIQDTarget.h"
+#include "base/core/ewcs.h"
+
+// Wii: GetWidescreenOffset() in engine/graphics, the screen's horizontal offset; on PS2 it
+// returns 0. Named from GetVariable's Wii body, which calls it at the same point.
+int GetWidescreenOffset(); // 0x405C50
+// Wii: g_ShowFreePlayLots, a bool there; the PS2 reads a word. Named from GetVariable's Wii body.
+extern int g_ShowFreePlayLots; // 0x499AA0
+
+// String arrays, not literals: strcpy from a short literal is expanded inline, and the game
+// calls it.
+static const char sLoaded[] = "loaded";
+static const char sZero[] = "0";
+static const char sOne[] = "1";
+static const char sThree[] = "3";
+static const u16 sEmpty[] = { 0 };
 #include "game/ui/targets/tsc6/MMSTarget.h"
+#include "game/ui/targets/s2c/CRDTarget.h"
 
 extern "C" int strncmp(const char *a, const char *b, unsigned int count); // 0x47CBB0
 int AtoI(const char *text);                                              // 0x3E0188, Wii's name
@@ -118,4 +136,79 @@ u16 *MMUTarget::GetLotListItemName(const char *item) const
     u16 *result = (u16 *)SimsAptMalloc(2);
     result[0] = 0;
     return result;
+}
+
+int MMUTarget::GetVariable(const char *name)
+{
+    char *result = (char *)SimsAptMalloc(0x20);
+    result[0] = 0;
+    if (strcmp("MMU_exists", name) == 0) {
+        mExists = 1;
+        strcpy(result, sLoaded);
+    } else if (strcmp("MMU_Is_Dev_Menu_Enabled", name) == 0) {
+        strcpy(result, sZero);
+    } else if (strcmp("MMU_Shorten_Lot_List", name) == 0) {
+        if (_gd.IsAuthorMode() || g_ShowFreePlayLots)
+            strcpy(result, sZero);
+        else
+            strcpy(result, sOne);
+    } else if (strcmp("MMU_init_choices", name) == 0) {
+        strcpy(result, sThree);
+    } else if (strcmp("MMU_widescreen_offset", name) == 0) {
+        Sprintf(result, "%d", -GetWidescreenOffset());
+    }
+    strlen(result);
+    return (int)result;
+}
+
+int MMUTarget::GetLocalizable(const char *name)
+{
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    text[0] = 0;
+    if (strcmp("MMU_Development_Menu", name) == 0 || strcmp("MMU_Author_Mode", name) == 0) {
+        ewcscpy(text, sEmpty);
+    } else if (strncmp(name, "MMU_List", 8) == 0) {
+        SimsAptFreeFunc(text);
+        return (int)GetListItemName(name);
+    } else if (strcmp("MMU_button_00", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("front_game_load", 0));
+    } else if (strcmp("MMU_button_01", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("front_game_new", 0));
+    } else if (strcmp("MMU_button_02", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("front_credits", 0));
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    SimsAptFreeFunc(text);
+    return (int)result;
+}
+
+// Wii's body less the Wii remote's grid offsets and rumble. MMU_RefreshCallback is still
+// tested and does nothing.
+void MMUTarget::SetVariable(const char *name, const char *value)
+{
+    if (strcmp("MMU_CANCEL_BUTTON", name) == 0) {
+        OnCancelKeyPressed(name, value);
+    } else if (strcmp("MMU_SQUARE_BUTTON", name) == 0) {
+        OnSquareKeyPressed(name, value);
+    } else if (strcmp("MMU_Choice", name) == 0) {
+        OnButtonSelect(value);
+    } else if (strcmp("MMU_Highlight", name) == 0) {
+        OnButtonChange(value);
+    } else if (strcmp("K2Y_done", name) == 0) {
+        RemoveKeyboard();
+        if (strcmp("next", value) == 0)
+            LaunchNewGame();
+        else
+            AptViewer_CallFunction("mmuShow", 0, 0, 0, 0);
+    } else if (strcmp("MMU_RefreshCallback", name) == 0) {
+    } else if (varcmp(name, "CRD_Completed")) {
+        AptViewer_CallFunction("mmuShow", 0, 0, 0, 0);
+        delete mCredits;
+        mCredits = 0;
+        mSlideshow->UnpauseSlideshow();
+    }
 }

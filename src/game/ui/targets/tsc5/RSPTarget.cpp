@@ -120,3 +120,33 @@ void RSPTarget::RelationshipChangeOccured()
 {
     mDirty = 1;
 }
+// Wii's body. The step grows by the frame time up to a cap; the cap's last bit is one above
+// 0.4f's in both builds.
+void RSPTarget::Update()
+{
+    if (mExists) {
+        if (mShown && !mActive) {
+            if (mNumEntries == 0)
+                RefreshRelationships();
+            char number[16];
+            Sprintf(number, "%d", mNumEntries);
+            _gpAptViewer->NewCallFunction("rspShow", 0, 0, 3, number, "0", "0");
+            mActive = 1;
+        } else if (!mShown && mActive) {
+            _gpAptViewer->NewCallFunction("rspHide", 0, 0, 0);
+            mActive = 0;
+        }
+        if (mTextButtonPressed != mTextShown) {
+            if (mTextButtonPressed) {
+                _gpAptViewer->NewCallFunction("rspShowText", 0, 0, 0);
+                mTextShown = 1;
+            } else {
+                _gpAptViewer->NewCallFunction("rspHideText", 0, 0, 0);
+                mTextShown = 0;
+            }
+        }
+        mRefreshStep = mRefreshStep + _dt;
+        if (mRefreshStep > 0.40000004f)
+            mRefreshStep = 0.40000004f;
+    }
+}

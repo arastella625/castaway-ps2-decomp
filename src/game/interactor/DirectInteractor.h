@@ -37,6 +37,8 @@ public:
     virtual void Draw(InteractorVisualizer &visualizer);
 
     void SetAutonomous();
+    // Wii's name. Declared for ActionMenu::CloseMenu.
+    void ClearUsingEdithMenu(); // 0x176698
 };
 
 }

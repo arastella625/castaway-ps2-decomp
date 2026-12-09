@@ -1,3 +1,4 @@
+#include "game/ui/targets/tsc5/ActionMenuInline.h"
 #include "game/GameData.h"
 #include "game/AptViewer.h"
 #include "common/EGlobal.h"
@@ -21,6 +22,9 @@ void ActionMenu::SetBackdrop(bool on)
 
 // An array, not a literal, so that strcpy is called (see TutorialGUIManager.cpp).
 static const char sRowPrefix[] = "IMU_";
+static const char sZero[] = "0";
+static const char sOne[] = "1";
+static const char sLoaded[] = "loaded";
 
 void ActionMenu::InitMenuStack()
 {
@@ -157,7 +161,7 @@ ActionMenu::MenuItem::MenuItem()
 {
     mObject = 0;
     mAptString = 0;
-    pad_0x4c = 0;
+    mIconShader = 0;
     mIcon = 0;
     pad_0x54 = 0;
     mSubMenu = 0;
@@ -255,5 +259,111 @@ ActionMenu::~ActionMenu()
             SimsAptFreeFunc(mAptStrings[i]);
             mAptStrings[i] = 0;
         }
+    }
+}
+
+void ActionMenu::PopControllerButtonFilter()
+{
+    if (mControllerFilter != 0) {
+        EController *controller = _gpAptViewer->GetPlayersController();
+        if (controller) {
+            controller->RemoveFilter(mControllerFilter);
+            mControllerFilter = 0;
+        }
+    }
+}
+
+void ActionMenu::CloseMenu(bool a)
+{
+    CloseMenuInline(a);
+}
+
+// Wii's body less IMU_IsWideScreen, and the arrows' answers are no longer kept.
+int ActionMenu::GetVariable(const char *name)
+{
+    char *result = (char *)SimsAptMalloc(0x20);
+    result[0] = 0;
+    if (varcmp("IMU_DirectControl", name)) {
+        strcpy(result, mDirectControl ? sOne : sZero);
+    } else if (varcmp("IMU_draw_one", name)) {
+        strcpy(result, mDrawOne ? sOne : sZero);
+    } else if (varcmp("IMU_show_arrow_left", name)) {
+        strcpy(result, mArrowLeft && mDirectControl ? sOne : sZero);
+    } else if (varcmp("IMU_show_arrow_right", name)) {
+        strcpy(result, mArrowRight && mDirectControl ? sOne : sZero);
+    } else if (varcmp("IMU_exists", name)) {
+        strcpy(result, sLoaded);
+    }
+    strlen(result);
+    return (int)result;
+}
+
+// Wii: UIObjectBase::Install2DObject(const char *, ERShader *, int), the overload beside the
+// shader-id one in UIObjectBase.h, inlined on PS2. A stand-in here until UIObjectBase.h has it;
+// written out by hand, UpdateIcon loses the shared "IMU_icon" address and differs by 5 words.
+static inline int Install2DShader(UIObjectBase *self, const char *name, ERShader *shader, int a)
+{
+    if (self->mEnabled && self->m2D)
+        return self->m2D->InstallEntry(name, shader, self->mBankName, a);
+    return 0;
+}
+
+// Shows the selected item's icon: its shader id if it has one, else its shader resource, else
+// clears an icon that is up.
+void ActionMenu::UpdateIcon()
+{
+    int index = GetSelectedItemIndex();
+    MenuItem *item = GetCurrentSubMenu()->GetNthItem(index);
+    field_0x1a4 = item->mObject;
+    if (item->mIconShader) {
+        Install2DObject("IMU_icon", item->mIconShader, 0);
+        mIconShown = 1;
+    } else if (item->mIcon) {
+        Install2DShader(this, "IMU_icon", (ERShader *)item->mIcon, 0);
+        mIconShown = 1;
+    } else if (mIconShown) {
+        Install2DObject("IMU_icon", 0x9F93FF74, 0);
+        mIconShown = 0;
+    }
+}
+
+// Wii: FlashPiMenu, the pie menu; only the call TerminateMenu makes.
+class FlashPiMenu {
+public:
+    void ChooseAction(cXObject *object, Interaction *action, bool a); // 0x325F18
+};
+
+// Ends the menu. An item chosen while no interactor of type 3 is up goes to the pie menu;
+// with `a` the menu waits closed, in direct control the movie's list is cleared, and
+// otherwise the menu hides.
+void ActionMenu::TerminateMenu(bool a)
+{
+    MenuItem *item = GetCurrentSubMenu();
+    if (item && !item->mSubMenu
+        && !InteractorModule::InteractorManager::GetSingleton()->GetPlayerInteractor(0, 3)) {
+        FlashPiMenu *pie = _gd.mPlayer.GetPiMenu();
+        if (pie)
+            pie->ChooseAction(0, (Interaction *)&item->mInteraction, true);
+    }
+    mRoot.ClearMenu();
+    InitMenuStack();
+    field_0x16c = 0;
+    if (a) {
+        mDrawOne = 0;
+        field_0x1a4 = 0;
+        mShown = 0;
+        field_0x16c = 1;
+    } else if (mDirectControl) {
+        _gpAptViewer->NewCallFunction("imuClearList", 0, 0, 0);
+        mDrawOne = 0;
+        field_0x1c4 = 1;
+        field_0x1a4 = 0;
+        mArrowLeft = 0;
+        mArrowRight = 0;
+        field_0x164 = 1;
+        mShown = 0;
+        PopControllerButtonFilter();
+    } else {
+        DoHide();
     }
 }

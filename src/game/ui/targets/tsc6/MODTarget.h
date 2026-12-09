@@ -14,8 +14,10 @@ public:
     int mExists;      // 0x88  Wii +0xA4; set when the movie asks HUD_exists. Name ours.
     int mMoodShown;   // 0x8c  Wii +0xA5, a byte; the name is ours
     u32 pad_0x90[3];
-    int field_0x9c;   // 0x9c  Wii +0xB0; UpdateMood counts it down to 0
-    u32 pad_0xa0[2];
+    int field_0x9c;   // 0x9c  Wii +0xB0; UpdateMood counts it down to 0, SetMeterValue sets 10
+    int mMeterMuted;  // 0xa0  Wii +0xB4, a byte: SetMeterValue skips one sound and clears it.
+                      //       Name ours.
+    u32 pad_0xa4;
     int mMeterValue;  // 0xa8  Wii +0xB8, what SetMeterValue keeps. Name ours.
     int mWarningBar;  // 0xac  Wii +0xBC, the motive bar warned about or -1. Name ours.
     int mWarning;     // 0xb0  Wii +0xC0, the last SetWarning argument. Name ours.

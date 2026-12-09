@@ -427,6 +427,8 @@ public:
     void PostLoad(int a, Globs::TransitionType type);
     void ApplyDamage(const Weather::DamageEvent &event, s16 scale);
     void SetIdlePlayerSimAutonomous();
+    // Wii's name. Declared for HUDTarget::UpdateActivePlayer.
+    void AttachToHUD(bool attach); // 0x1DCFE8
     long TryElement(StackElem *elem, s16 opcode, XPrimParam *param);
     // The Sim's own primitives, named from Wii's TryElement, whose cases are in the same order.
     long TryChangeSuit(StackElem *elem, XPrimParam *param);          // 0x1AEC30, opcode 6
