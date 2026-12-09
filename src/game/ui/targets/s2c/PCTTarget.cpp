@@ -1,4 +1,5 @@
 #include "game/ui/targets/s2c/PCTTarget.h"
+#include "engine/utility/EController.h"
 #include "game/statemachine/StateMachineFlow.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIScreenManager.h"
@@ -48,4 +49,25 @@ bool PCTTarget::FlashScreenReady()
     if (screens->IsScreenManaged((UIScreenID)0x47))
         return false;
     return screens->IsScreenManaged((UIScreenID)0x2e) == false;
+}
+// Button 7 leaves build/buy unless the interactor is busy; then the HUD's funds and the fire
+// warnings.
+void PCTTarget::Update()
+{
+    switch (get_interactor_state()) {
+    case 2:
+    case 4:
+    case 6:
+    case 8:
+        break;
+    default:
+        if (mController->GetCmdDown(7, mFilter)) {
+            UISimulatorSupport::play_sound(0x48ae94f);
+            exit_build_buy();
+        }
+        break;
+    }
+    if (mBBH && mBBH->IsBuildBuyHUDActiveInline())
+        mBBH->UpdateBuildBuyHUDInline();
+    mFireMarshall.LaunchWarnings();
 }

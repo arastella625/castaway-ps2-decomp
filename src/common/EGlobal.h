@@ -170,7 +170,11 @@ public:
     int field_0x488;           // 0x488
     int field_0x48c;           // 0x48c  every type but 2 and 3
     int mTransitionLot;        // 0x490  the lot for type 5, 1 otherwise
-    u8 field_0x494[0x30];      // 0x494
+    u8 field_0x494[0x24];      // 0x494
+    // Wii byte 0x3F8. Set by M2MTarget::ReturnFailureDestination when a failed save or
+    // load came from MEM_source 8 or 10. Meaning open.
+    int field_0x4b8;           // 0x4b8
+    u8 field_0x4bc[0x8];       // 0x4bc
     int field_0x4c4;           // 0x4c4  GenericSimCall 0x25 sets it to t0 != 0
     s16 mTransitioningNeighbor; // 0x4c8
 

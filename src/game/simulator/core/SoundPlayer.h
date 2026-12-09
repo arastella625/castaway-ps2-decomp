@@ -76,6 +76,11 @@ public:
 
     // Wii: SetGameMode(snd::eMode); ChangeHouseLoadHouse::Reset passes 3.
     void SetGameMode(int mode); // 0x249FB8
+    // Named from O2TTarget::RestoreAudioOptions, which calls the four in the Wii's order.
+    void SetOldFXVolume(int volume);   // 0x24A5E8
+    void SetMusicVolume(int volume);   // 0x24A680
+    void SetVOXVolume(int volume);     // 0x24A730
+    void SetAmbientVolume(int volume); // 0x24A788
 
     // Wii: QuietBySourceID, inlined on PS2: event 0x17 for the source.
     void QuietBySourceID(int sourceID)

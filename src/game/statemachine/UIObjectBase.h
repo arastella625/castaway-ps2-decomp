@@ -87,6 +87,13 @@ public:
             return mAudio->UnInstallEntry(name);
         return 0;
     }
+    // Wii keeps it as a weak function too; PS2 inlines it (RMDTarget::~RMDTarget).
+    int UnInstall3DObject(const char *name)
+    {
+        if (mEnabled && m3D)
+            return m3D->UnInstallEntry(name);
+        return 0;
+    }
 
     // Wii: UIObjectBaseClean (ui/core), which every target's destructor calls first thing after
     // unloading its screen. PS2 inlines it (PPCTarget::~PPCTarget).

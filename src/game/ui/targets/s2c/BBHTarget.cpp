@@ -3,13 +3,18 @@
 #include "game/AptViewer.h"
 #include "common/EGlobal.h"
 #include "game/ui/core/UIScreenManager.h"
+#include "game/UIDB.h"
+#include "game/simulator/core/Lot.h"
+#include "game/ui/core/MoneyString.h"
+#include "game/ui/core/UIQDTarget.h"
+#include "common/eastl.h"
 
 // Wii also reflows its widescreen widgets on "BBH_loaded" and "BBH_show_callback" and rumbles
 // on one more name; PS2 keeps only the flags, the hide and the icon animation.
 BBHTarget::~BBHTarget()
 {
-    delete mChild;
-    mChild = 0;
+    delete mFireCodeMeter;
+    mFireCodeMeter = 0;
     _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x2e);
     UIObjectBaseClean();
 }
@@ -28,6 +33,26 @@ void BBHTarget::SetVariable(const char *name, const char *value)
     } else if (strncmp("BBH_icon_closed_", name, 0x10) == 0) {
         ReflowIconAnimation(AtoI(name + 0x10), mMode, "open");
     }
+}
+
+// PS2 drops the Wii's third string; the undo callout's text is the PS2 one. The two compares
+// take their arguments in opposite orders, as the game's calls do.
+int BBHTarget::GetLocalizable(const char *name)
+{
+    u16 text[0x2000];
+    memset(text, 0, sizeof(text));
+    if (UIObjectBase::varcmp(name, "BBH_mode")) {
+        ewcscpy(text, GetCurrentToolName());
+        ReflowToolNameGadget(text);
+    } else if (UIObjectBase::varcmp("BBH_callout_undo", name)) {
+        ewcscpy(text, _globals.GetNewUIString("bb_hud_undo_ps2", 0));
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    return (int)result;
 }
 
 // A string array, not a literal: strcpy from a literal is expanded inline, and the game calls it.
@@ -68,6 +93,42 @@ void BBHTarget::ShowBuildBuyHUD()
 void BBHTarget::HideBuildBuyHUD()
 {
     HideBuildBuyHUDInline();
+}
+
+// Two signed tests on the mode, not GCC's folded range check: written as a nested if and a
+// goto, which also puts the shader's install first.
+void BBHTarget::SetCurrentShader(u32 shader)
+{
+    if (shader) {
+        if (mMode < 9)
+            if (mMode >= 6)
+                goto blank;
+        Install2DObject("BBH_item", shader, 0);
+        return;
+    blank:
+        Install2DObject("BBH_item", 0x9f93ff74, 0);
+    } else {
+        Install2DObject("BBH_item", 0x9f93ff74, 0);
+    }
+}
+
+// The same body as UpdateBuildBuyHUDInline, written out: calling the inline here gives addiu
+// where the game builds the string's stack address with ori.
+void BBHTarget::UpdateBuildBuyHUD()
+{
+    int funds = GetSimulator()->GetFunds();
+    if (gBBHRecordOfDollars != funds) {
+        StackString2<256> text;
+        GetMoneyString(funds, text, MONEY_STRING_0);
+        UIDB::UIDBSetString("simoleons", text.c_str());
+    }
+    if (funds != gBBHRecordOfDollars) {
+        gBBHRecordOfDollars = funds;
+        mReflow.ResetFontSizeOverride("BBH_money", 0xc);
+        mReflow.ResetFontSizeOverride("BBH_PlayerMoney_Text", 0xc);
+    }
+    if (mLoaded && mBlackPolyHidden)
+        mFireCodeMeter->UpdateFireCodeMeter();
 }
 
 void BBHTarget::SetSellingPig(bool sellingPig)
@@ -143,4 +204,41 @@ void BBHTarget::ReflowToolNameGadget(u16 *name)
     mReflow.Reflow_Id("BBH_toolname_background2");
     mReflow.Reflow_W(width + 0x30);
     mReflow.SubmitReflowBlock();
+}
+
+// Fades the HUD in when it was asked for and is not up, or when the mode changed, and out when
+// it was put away; field_0x90 holds off the next change until the tween's callback.
+void BBHTarget::Update()
+{
+    if (!mLoaded || field_0x90)
+        return;
+    if ((mBlackPolyHidden && !mHUDActive) || mMode != mNextMode) {
+        mReflow.OpenReflowBlock();
+        mReflow.Reflow_Id("BBH");
+        mReflow.Reflow_Visibility(true);
+        mReflow.Reflow_Id("BBH_price");
+        mReflow.Reflow_FontSizeOverride(0xc);
+        if (mMode == 2) {
+            mReflow.Reflow_Id("BBH_callout_undo");
+            mReflow.Reflow_Visibility(true);
+        } else {
+            mReflow.Reflow_Id("BBH_callout_undo");
+            mReflow.Reflow_Visibility(false);
+        }
+        mReflow.SubmitReflowBlock();
+        mReflow.OpenTweenBlock("BBH", 100, 0, "BBH_show_callback");
+        mReflow.Tween_Alpha(0xff);
+        mReflow.SubmitTweenBlock();
+        mSellingPig = false;
+        field_0x90 = true;
+        mFireCodeMeter->ShowFireCodeMeter();
+        ReflowIconsOpen();
+        ReflowPriceWidgets();
+    } else if (!mBlackPolyHidden && mHUDActive) {
+        mReflow.OpenTweenBlock("BBH", 100, 0, "BBH_hide_callback");
+        mReflow.Tween_Alpha(0);
+        mReflow.SubmitTweenBlock();
+        field_0x90 = true;
+        mFireCodeMeter->HideFireCodeMeter();
+    }
 }
