@@ -5,6 +5,8 @@
 
 #include "game/interactor/Interactor.h"
 
+class PlumbBob;
+
 namespace InteractorModule {
 
 // Wii: DirectInteractor, the interactor that drives the player's Sim directly. PS2 vtable
@@ -12,8 +14,12 @@ namespace InteractorModule {
 // game/simulator/core/cXObjectPrims.cpp and core2/cXPerson.cpp have their own views of it.
 class DirectInteractor : public Interactor {
 public:
-    u32 pad_0x6c[8];
+    u32 pad_0x6c[6];
+    PlumbBob *mPlumbBob;      // 0x84  OnStop stores PlumbBob::GetPlumbob()
+    u32 pad_0x88;
     int mAutonomous;          // 0x8c  Wii byte +0x81, IsAutonomous; SetAutonomous sets it
+    u32 pad_0x90[0xf];
+    int mInObjectMenu;        // 0xcc  Wii byte +0xB5; StopInObjectMenu and ChooseAction clear it
 
     virtual ~DirectInteractor();
     virtual void OnCreate();

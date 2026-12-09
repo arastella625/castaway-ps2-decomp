@@ -250,3 +250,4 @@
 # area game, round 7: DummyMode's destructor (0x272100) stores EGameState's address.
 0x004BF640 EGameState                 game/statemachine/EGameState.h
 0x004BF2E8 DummyMode                  game/statemachine/DummyMode.h
+0x004BED50 PreGameCreateAFamilyState  game/statemachine/PreGameCreateAFamilyState.h

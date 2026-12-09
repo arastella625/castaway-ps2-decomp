@@ -137,6 +137,8 @@ public:
     void StageInitTiming(const float *timing, int count) const; // 0x328A40
     // Wii's name; InLevelCreateASimState::Reset calls it at the same place.
     void PrepareSimData(int neighborId, int a); // 0x326530
+    // Wii's name; PreGameCreateAFamilyState::Reset passes it _globals +0x470.
+    void PrepCreateAFamilyData(int a); // 0x326778
     // Wii's name; TheSimsMainMenuState::Reset calls it where the Wii does.
     void GamePlayReset(); // 0x349688
     void SetGameState(int state) { mGameState = state; }
