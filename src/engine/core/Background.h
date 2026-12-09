@@ -21,7 +21,6 @@ struct BackgroundCmd {
 // Wii: Background, the interface of the engine's background worker thread. No fields, so its
 // vptr is at 0. Slots in Wii's order, which the PS2 vtable (0x4FF710) and Shutdown's two
 // virtual calls follow; each PS2 slot holds the function matched under that name.
-// verify_vtables.py takes only classes with one vtable, so this one is not in vtables.txt.
 class Background {
 public:
     virtual ~Background();
@@ -38,6 +37,8 @@ public:
 // Wii: BackgroundImpl, a Background that is also an EThread (at +4: the PS2 vtable at
 // 0x4FF6E8 has EThread's slots with a -4 adjustment) and runs the commands sent to its
 // message queue. Laid out from Init, which the Wii build shows with the same steps.
+// vtables.txt checks the primary table (0x4FF710); verify_vtables.py picks the probe's
+// primary table when there are two, so the EThread one is not checked.
 class BackgroundImpl : public Background, public EThread {
 public:
     bool mInitialized;    // 0x28  Wii 0x344: set once the thread is started
