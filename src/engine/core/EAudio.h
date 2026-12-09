@@ -1,0 +1,33 @@
+#ifndef ENGINE_CORE_EAUDIO_H
+#define ENGINE_CORE_EAUDIO_H
+
+#include "common/types.h"
+
+class EMsgQueue;
+struct EPMDesc;
+
+// Wii: EAudio, the audio interface (ENgcAudio there). Slots in the Wii's order up to the one
+// the decompiled code calls; TheSimsEAMovieState::Startup's call lands on slot 13 on both
+// builds. EA_EVENT is an enum on Wii, an int here.
+class EAudio {
+public:
+    virtual ~EAudio();
+    virtual void InitAudio() = 0;
+    virtual void Shutdown() = 0;
+    virtual void Update() = 0;
+    virtual void Flush(bool a) = 0;
+    virtual void AddEvent(int event, EMsgQueue &queue, u32 a) = 0;
+    virtual void RemoveEvent(int event, EMsgQueue &queue, u32 a) = 0;
+    virtual void PlayMusic(const EPMDesc &desc) = 0;
+    virtual void StopMusic() = 0;
+    virtual void PauseMusic() = 0;
+    virtual void PauseFX() = 0;
+    virtual void ResumeFX() = 0;
+    virtual void ResumeMusic() = 0;
+    virtual void SetMusicVolume(f32 volume) = 0;
+};
+
+// Wii: _pActualAudio, the one audio object.
+extern EAudio *_pActualAudio; // 0x4A0670
+
+#endif

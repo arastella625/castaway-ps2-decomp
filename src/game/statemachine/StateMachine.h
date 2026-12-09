@@ -82,6 +82,15 @@ public:
     void ReturnFromState(int value);
     StateMachineState *FindStateById(int id);
     StateMachineState *FindState(const StateMachineState *state);
+    // Inlined on PS2 (TheSimsStartScreenStateMachine::Startup). The vector's push_back takes
+    // the parameter by reference, which keeps it in a stack slot.
+    void AddState(StateMachineState *state)
+    {
+        if (!FindState(state)) {
+            mStates.push_back(state);
+            state->mOwner = this;
+        }
+    }
     void SetState(StateMachineState *state);
     void PushStatus();
     void PopStatus();

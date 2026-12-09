@@ -63,6 +63,14 @@ public:
     static void StartingLoad(CLoadingScreen::eLoadingScreenMode mode);
 
     static LoadingScreenStateMachine *s_pSM;  // 0x492904
+
+    // Wii: LoadFinished and LoadFinishing, inlined on PS2 (TheSimsStartScreenStateMachine::Startup).
+    void LoadFinished() { field_0x88 = 1; }
+    static void LoadFinishing()
+    {
+        if (s_pSM)
+            s_pSM->LoadFinished();
+    }
 };
 
 #endif

@@ -99,6 +99,8 @@ public:
     EResource *PreloadResource(const char *name); // 0x4125D8
     // Wii: the id of a resource name (a checksum; 0 for none).
     static u32 CalcId(const char *name, bool a);  // 0x412B08
+    // Wii: IsValid(id), GetSize(id) != 0.
+    bool IsValid(u32 id); // 0x412A50
     bool FreeOverFlowUnreferencedResources();
     bool FreeUnreferencedResources();
     u32 GetUnreferencedResourceCount();

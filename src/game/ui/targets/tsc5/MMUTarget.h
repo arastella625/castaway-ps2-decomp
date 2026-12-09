@@ -25,6 +25,7 @@ public:
     u32 pad_0x148[3];
     MMSTarget *mSlideshow;  // 0x154  Wii +0x174, the island map behind the menu. Name ours.
 
+    MMUTarget();                                                   // 0x2C8660
     virtual ~MMUTarget();                                          // 0x2C9488
     virtual void SetVariable(const char *name, const char *value); // 0x2C9670
     virtual int GetVariable(const char *name);                     // 0x2C9828
