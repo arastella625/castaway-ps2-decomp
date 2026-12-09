@@ -18,6 +18,9 @@ class iResFile;
 // ObjectFunctionTable is the stand-in its callers still see.
 class ObjFnTable : public IConsoleUnknown {
 public:
+    // Wii: a quick-data table, ObjFnTableQuickData's constructor called out of line.
+    static inline ObjFnTable *CreateInstance();
+
     virtual ObjectDataID GetDataID() const = 0;
     virtual int LoadFromDataID(const ObjectDataID &id) = 0;
     virtual int LoadFromIndex(u32 a, int b) = 0;
@@ -72,5 +75,10 @@ public:
 
     int Load(iResFile *file, s16 id); // 0x1D8F80
 };
+
+inline ObjFnTable *ObjFnTable::CreateInstance()
+{
+    return new ObjFnTableQuickData;
+}
 
 #endif

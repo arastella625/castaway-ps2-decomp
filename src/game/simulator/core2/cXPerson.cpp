@@ -1754,3 +1754,26 @@ bool cXPerson::CancelAllButLastActions()
     }
     return true;
 }
+
+// The action goes in at the front of the queue as the running one.
+void cXPerson::SetCurrentAction(const Interaction &action)
+{
+    field_0x538 = 1;
+    mActionQueue.Insert(action, 0);
+    UpdateCurrentAction();
+}
+
+// Shown in the queue: it has an icon and is not hidden; a continuation only while it runs.
+int ActionQueue::IsVisibleAction(const Interaction &action) const
+{
+    int shown = 0;
+    if (action.GetIconObject())
+        shown = !action.GetHidden() ? 1 : 0;
+    if (shown && action.GetContinuation()) {
+        if (Count() == 0)
+            return 0;
+        if (&action != &mActions[mHead % 12])
+            shown = 0;
+    }
+    return shown;
+}

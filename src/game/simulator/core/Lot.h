@@ -2,6 +2,7 @@
 #define GAME_SIMULATOR_CORE_LOT_H
 
 #include "common/types.h"
+#include "common/eastl.h"
 
 // Wii: Room and RoomManager. Only what InterpValue reads.
 class Room {
@@ -101,9 +102,27 @@ class EController;
 
 class cSimulator {
 public:
-    u32 pad_0x0[0xa];  // 0x00
+    // Wii: cSimulator::ListenPacket, an object listening for a controller command for a Sim.
+    // 0x14 bytes: the Wii's two flag bytes are 4-byte bools here.
+    struct ListenPacket {
+        u16 mListenerID;    // 0x00
+        u16 mSimID;         // 0x02
+        ECTRL_CMD mCommand; // 0x04
+        u16 mInput;         // 0x08
+        bool mOn;           // 0x0c  its command is in the controller filter (TurnOnEvent)
+        bool mRemoved;      // 0x10  removed while the listeners were being walked
+    };
+
+    u32 pad_0x0[4];    // 0x00
+    eastl::vector<ListenPacket, eastl::allocator> mListeners; // 0x10
+    // While set, a removed listener is only marked (mRemoved); the vector stays as it is.
+    bool mDispatching; // 0x20  Wii: a byte
+    // The Sim whose listeners have their commands in the filter: AddListener turns a new one on
+    // when it is this Sim's. Cleared when the last listener goes. Our name.
+    u16 mListenSimID;  // 0x24  Wii 0x22
+    u16 pad_0x26;      // 0x26
     int mListeningForInput; // 0x28  Wii: a byte at 0x24
-    u32 pad_0x2c;      // 0x2c
+    int mListenCount;  // 0x2c  commands turned on (Wii 0x28)
     u32 mListenerFilter; // 0x30  the controller filter's handle, 0 for none (Wii 0x2c)
     u32 pad_0x34;      // 0x34
     s16 mGlobals[0x30]; // 0x38  scope 6
@@ -121,7 +140,7 @@ public:
     int mGameTime;     // 0xcc  Wii: GetCurrentGameTime, read as an int
 
     int GetPlayerCheatsValue();
-    static EController *GetPlayersController(); // 0x1E11D0
+    EController *GetPlayersController(); // 0x1E11D0: a member, TurnOnEvent passes this
     void StartListenerFilter();                 // 0x1E1118
     void StopListenerFilter();                  // 0x1E1178
     void RemoveAllListeners();                  // 0x1BFA30
@@ -140,6 +159,10 @@ public:
     // behalf of a Sim (TryListenForInput).
     int AddListener(u16 listenerID, u16 simID, ECTRL_CMD command, u16 input);     // 0x1BF5E0
     void RemoveListener(u16 listenerID, u16 simID, ECTRL_CMD command, u16 input); // 0x1BF708
+    // Wii's names: the packet's command into or out of the controller filter. 1 when it is in
+    // the wanted state, 0 without a controller.
+    int TurnOnEvent(ListenPacket &packet);  // 0x1E0EF0
+    int TurnOffEvent(ListenPacket &packet); // 0x1E0F88
     void AddFunds(int amount) { SetFunds(mFunds + amount); }
     // Wii: SetMode and Pause, inlined on PS2 (ChangeHouseDemolishHouse::Update). The Wii's
     // mode (+0x58) and pause flags (+0x54) are simulator globals 0x13 and 0x11 here.

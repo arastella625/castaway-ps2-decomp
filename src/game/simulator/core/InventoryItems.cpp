@@ -20,6 +20,26 @@ void InventoryItems::MarkTokenAsBeingCollected(s16 id)
 
 // Marks the token collected, then adds count to the token's item, or makes one. The add goals
 // get the token's ID either way.
+int InventoryItems::AddItem(InventoryItem *item)
+{
+    if (item == 0)
+        return 0;
+    if (item->GetCategory() == 2) {
+        int index = GetTokenItemIndexOutOfLine(item->GetID());
+        if (index >= 0) {
+            GetItem(index)->IncrementCount(item->GetCount());
+            return 1;
+        }
+    } else if (item->GetCategory() != 3) {
+        if (!CanHoldMoreNonTokens())
+            return 0;
+        mNonTokenCount++;
+    }
+    SetInstanceID(item);
+    mItems.push_back(item);
+    return 1;
+}
+
 void InventoryItems::AddTokenItem(s16 id, s16 count)
 {
     MarkTokenAsBeingCollected(id);
@@ -149,6 +169,11 @@ void InventoryItems::RunOnAddTree(Family *family, cXObject *object, s16 index)
     Neighbor *neighbor = GetNeighborhood()->FindNeighborByGUID(member->mGUID);
     s16 param = index;
     object->RunTree(kObjEntryOnAdd, neighbor->mID, &param);
+}
+
+int InventoryItems::GetTokenItemIndexOutOfLine(s16 id)
+{
+    return GetTokenItemIndex(id);
 }
 
 const InventoryTokens *InventoryItems::GetTokenFromIDOutOfLine(s16 id)

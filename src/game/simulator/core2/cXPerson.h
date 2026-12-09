@@ -104,7 +104,8 @@ public:
 
     u32 Count() const { return mTail - mHead; }
     Interaction *At(u32 index) { return &mActions[(mHead + index) % 12]; }
-    bool IsVisibleAction(const Interaction &action) const;
+    // An int: the game hands back its flag without making it a bool first.
+    int IsVisibleAction(const Interaction &action) const; // 0x1DC4D8
     void SetIconObject(cXObject *object, u32 index); // 0x1A6238
     bool Remove(u32 index);                          // 0x1A69B0, Wii: Queue::Remove
     int CountVisible()
@@ -379,6 +380,7 @@ public:
     Interaction *GetCurrentAction();
     void ActionSkipped(const Interaction &action);
     void SetCurrentAction(const Interaction &action); // 0x1DD1D0, Wii's name
+    void UpdateCurrentAction(); // 0x1B0BF0, Wii's name
     u32 GetPendingAction() const { return field_0x538 ? 1 : 0; }
 
 

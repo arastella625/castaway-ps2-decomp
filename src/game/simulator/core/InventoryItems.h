@@ -76,11 +76,15 @@ public:
     static InventoryItems *GetInventoryByNeighborID(s16 id); // 0x24DED8
     int GetTokenItemCount(s16 id) const;                     // 0x24E2C0
     int GetTokenItemIndex(s16 id);
+    // The out-of-line copy of GetTokenItemIndex, which AddItem calls.
+    int GetTokenItemIndexOutOfLine(s16 id); // 0x24E200
     bool HasTokenEverBeenCollected(s16 id) const;
     void MarkTokenAsBeingCollected(s16 id);
 
     ClothingItem *GetClothingItem(s16 neighborID, Character::eBodyPart part);
-    void AddItem(InventoryItem *item);
+    // 1 when the item went in (a token merges into the stack it already has), 0 when the
+    // inventory is full of other items.
+    int AddItem(InventoryItem *item); // 0x1F9470
     int AddOwnableItem(cXObject *object);
     int AddObjectItem(int guid);
     int AddObjectItem(cXObject *object);
