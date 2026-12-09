@@ -1,4 +1,5 @@
 #include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core/Lot.h"
 #include "game/simulator/core2/RelMatrix.h"
 #include "game/simulator/core2/FamilyImpl.h"
 
@@ -105,6 +106,24 @@ bool Neighbor::IsChimp() const
 bool Neighbor::IsBoar() const
 {
     return GetSimTypeInline() == 5;
+}
+
+// Wii: gArchValueMultiplier, what a lot's architecture counts for in a family's net worth.
+extern float gArchValueMultiplier; // 0x510968
+
+// Funds plus house value; for the family living on the lot being played, the simulator's live
+// figures instead.
+int Neighborhood::GetFamilyNetWorth(Family *family)
+{
+    int funds = family->GetFunds();
+    int value = ((FamilyImpl *)family)->mHouseValue;
+    if (mCurrentHouse && family->GetHouseNumber() == mCurrentHouse) {
+        cSimulator *sim = GetSimulator();
+        value = sim->GetObjectsValue() + (int)(sim->GetArchValue() * gArchValueMultiplier) +
+                sim->GetLotValue();
+        funds = sim->GetFunds();
+    }
+    return funds + value;
 }
 
 // Wii: GetFamilyFriendsCount, the family's friend count, recounted first when it is stale.

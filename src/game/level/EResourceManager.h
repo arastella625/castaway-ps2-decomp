@@ -13,6 +13,7 @@ class EAHeap;
 class EResource;
 class EArchiveFile;
 class EFile;
+class EResourceManager;
 
 // Wii: ResourceHeap, the heap resources load into (EResourceManager::GetHeap returns it).
 // The name list's "AnimationHeap" for this address is a weaker match.
@@ -34,6 +35,9 @@ public:
     ~EResourceMap();  // 0x4132B8
     void RemoveAll(); // 0x413438
     bool Find(u32 id, EResource **resource); // 0x413300
+    // Wii: false when the id is already in the table.
+    bool Insert(EResourceManager *manager, u32 id, EResource *resource, const char *name); // 0x40E0D8
+    void Remove(u32 id); // 0x40E328
 };
 
 // PS2 vtable 0x501E98: the destructor (0x4121D8) stores it, and EDatasetManager's destructor
@@ -84,6 +88,9 @@ public:
     void DelRef(u32 id, DelRefMode mode); // 0x40DD78
     // Wii: DelRefAsync(id, mode); StartScreenStartState::Shutdown calls it where the Wii does.
     void DelRefAsync(u32 id, DelRefMode mode); // 0x40DE70
+    // Wii: EDatasetManager::DelRef(name, mode); PS2 calls this one, in this class's range
+    // (CasSceneDefault::PlayClosingSequence).
+    void DelRef(const char *name, DelRefMode mode); // 0x412938
     int MakeSpace();
     void CloseArchiveFile(); // 0x4122F8
     void CalcPath();         // 0x40D290
@@ -96,9 +103,19 @@ public:
     EResource *AddRef(u32 id, EFile *file, int a); // 0x4127D8
     // Wii: takes a reference only if the resource is already loaded; 0 when it is not.
     bool TryIncrementResource(u32 id, EResource **resource); // 0x40DBC0
-    EResource *PreloadResource(const char *name); // 0x4125D8
+    // Wii: loads the resource now if it is neither loaded nor queued, through AddRefAsync and
+    // the loader's slot 11; true once it is loaded.
+    bool PreloadResource(u32 id);                 // 0x412528
+    bool PreloadResource(const char *name);       // 0x4125D8
+    bool IsLoaded(u32 id);                        // 0x412A80
+    void AddResource(EResource *resource, u32 id);            // 0x4126A0
+    void LogResourceLoad(EResource *resource);                // 0x4126C0
+    void AddResource(EResource *resource, u32 id, bool flag); // 0x4126C8
+    EResource *AddRef(const char *name, EFile *file, int a);  // 0x4127F8
     // Wii: the id of a resource name (a checksum; 0 for none).
     static u32 CalcId(const char *name, bool a);  // 0x412B08
+    // Wii: IsValid(id), GetSize(id) != 0.
+    bool IsValid(u32 id); // 0x412A50
     bool FreeOverFlowUnreferencedResources();
     bool FreeUnreferencedResources();
     u32 GetUnreferencedResourceCount();

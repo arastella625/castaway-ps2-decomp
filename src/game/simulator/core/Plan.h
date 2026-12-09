@@ -40,13 +40,15 @@ public:
     static int cheatIgnoreRequirements;
 
     static PlanManager *GetInstance();
-    Plan *GetPlanByID(s16 id);
+    Plan *GetPlanByID(s16 id); // 0x1B3E98
     Plan *GetPlanByGUID(int guid); // 0x1B3FF8
     int IsPlanUnlocked(s16 id);
     void ToggleAllPlansInUI();
     Plan *GetPlanByTokenID(s16 token);
     void SendNotification(s8 notification, s16 value, cXPerson *person);
     void ToggleIgnoreRequirements();
+    // Wii's name. Declared for KFTTarget::IsCraftingRequirementsMet.
+    int IgnoringRequirements(); // 0x1DE2F8
     void ForceAllPlansToUnlock();
 };
 

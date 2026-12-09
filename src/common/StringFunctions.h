@@ -17,6 +17,8 @@ extern "C" int strcmp(const char *a, const char *b);
 extern "C" int strncmp(const char *a, const char *b, unsigned int count);
 extern "C" char *strcpy(char *to, const char *from);
 extern "C" char *strcat(char *to, const char *from);
+extern "C" int sprintf(char *to, const char *format, ...); // 0x47CF88
+extern "C" int memcmp(const void *a, const void *b, unsigned int count); // 0x47C2F0
 
 // The C library's, at 0x47D128.
 extern "C" int atoi(const char *text);

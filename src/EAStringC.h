@@ -40,30 +40,67 @@ public:
             DeallocateBuffer(data, data->mMaxSize + 9);
     }
 
-    EAStringC()
-    {
-        mData = &s_EmptyInternalData;
-        s_EmptyInternalData.mRefCount++;
-    }
-    EAStringC(const char *text); // 0x3B5168
-    ~EAStringC() { DecreaseInternalRefCount(mData); }
+    EAStringC();
+    EAStringC(const EAStringC &other);
+    EAStringC(const char *text);
+    ~EAStringC();
 
-    // Takes the other's buffer: count it first, then let go of ours (AptArray::toString).
-    EAStringC &operator=(const EAStringC &other)
-    {
-        other.mData->mRefCount++;
-        DecreaseInternalRefCount(mData);
-        mData = other.mData;
-        return *this;
-    }
+    // Builds the buffer for a C string; the constructor is a call to this (0x364288).
+    void InitFromBuffer(const char *text); // 0x3B5168
+
+    EAStringC &operator=(const EAStringC &other);
     EAStringC &operator+=(const EAStringC &other); // 0x3B37D8
     EAStringC &operator+=(const char *text);       // 0x3B38C0
 
+    unsigned int Size() const { return mData->mSize; }
     const char *GetBuffer() const { return mData->mText; }
     const char *c_str() const { return mData->mText; }
     int operator==(const char *text) const { return strcmp(GetBuffer(), text) == 0; }
     // The same test, which the game calls out of line (AptPrototype::objectMemberLookup).
     int Equal(const char *text) const; // 0x3AE148
+    int operator==(const EAStringC &other) const;
+    int IsEmpty() const;
 };
+
+// The bodies the game inlines in most places. The game also has an out-of-line copy of each
+// (0x364250 to 0x3643B8, called from all over Apt); EAStringC.cpp defines those, so it sets
+// EASTRINGC_OUT_OF_LINE to compile them once without the inline twins.
+#ifndef EASTRINGC_OUT_OF_LINE
+inline EAStringC::EAStringC()
+{
+    mData = &s_EmptyInternalData;
+    s_EmptyInternalData.mRefCount++;
+}
+
+inline EAStringC::EAStringC(const EAStringC &other)
+{
+    mData = other.mData;
+    mData->mRefCount++;
+}
+
+inline EAStringC::EAStringC(const char *text)
+{
+    InitFromBuffer(text);
+}
+
+inline EAStringC::~EAStringC()
+{
+    DecreaseInternalRefCount(mData);
+}
+
+// Takes the other's buffer: count it first, then let go of ours (AptArray::toString).
+inline EAStringC &EAStringC::operator=(const EAStringC &other)
+{
+    other.mData->mRefCount++;
+    DecreaseInternalRefCount(mData);
+    mData = other.mData;
+    return *this;
+}
+
+inline int EAStringC::IsEmpty() const
+{
+    return mData == &s_EmptyInternalData;
+}
+#endif
 
 #endif

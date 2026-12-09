@@ -29,3 +29,21 @@ void TheSimsMaxisLogoState::Reset()
     mFader.FadeIn(1.0f);
     mPane->SetAlpha(0.0f);
 }
+
+// Wii: StateMachineState::Update first. The pane follows the fade; once faded out, or at once
+// with -skip_maxis_logo, state 6 is next. After six seconds the logo fades out.
+void TheSimsMaxisLogoState::Update(float seconds)
+{
+    if (_globals.mSkipMaxisLogo) {
+        OwnerSetNextState(6, 0.0f);
+        return;
+    }
+    mFader.FadeUpdate(seconds);
+    if (mFader.IsFadingIn() || mFader.IsFadingOut()) {
+        mPane->SetAlpha(mFader.GetFadeOpacity());
+    } else if (mFader.IsFadedOut()) {
+        OwnerSetNextState(6, 0.0f);
+    } else if (GetStateMachine()->GetTimeInState() >= 6.0f) {
+        mFader.FadeOut(1.0f);
+    }
+}

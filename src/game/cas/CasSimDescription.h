@@ -175,7 +175,7 @@ public:
     virtual u32 GetCompositeTextureID(const char *base, Sim::eSimPartsMapLocation location) const;
     virtual bool GetValidClothingSetIndexes(
         Character::eBodyPart part, eastl::vector<Sim::ClothingSetIndexInfo, eastl::allocator> &indexes);
-    virtual void GetValidTattooIndexes(
+    virtual int GetValidTattooIndexes(
         Sim::eTattooLocation location, eastl::vector<Sim::ClothingSetIndexInfo, eastl::allocator> &indexes);
     virtual void SwitchToFirstAvailableStyle(Character::eBodyPart part);
     virtual void AdjustToLegalStyle(Character::eBodyPart part);
@@ -217,6 +217,8 @@ public:
         for (int i = 0; i < Character::BODY_PART_COUNT; i++)
             bodyParts[i]->Init(this);
     }
+    // The game's out-of-line copy of InitBodyPartData (0x143CF0); InitQuickdataPointers calls it.
+    void InitBodyPartDataOutOfLine();
     void DoStreamTSC5(ReconBuffer *buffer);
     void FillInTextureBlendInfo(Character::eBodyPart part, bool a, TextureBlendInfo *info) const;
     void InitQuickdataPointers();

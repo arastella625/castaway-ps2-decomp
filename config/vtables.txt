@@ -250,3 +250,12 @@
 # area game, round 7: DummyMode's destructor (0x272100) stores EGameState's address.
 0x004BF640 EGameState                 game/statemachine/EGameState.h
 0x004BF2E8 DummyMode                  game/statemachine/DummyMode.h
+
+# area simulator, round 8: the slots are GetObject 0x1DAEC8, GetType, GetTileVector, ~ 0x1DAD08.
+0x004B7470 PassiveInfluencePerson     game/simulator/core2/PassiveInfluencePerson.h
+0x004B8418 ObjFnTableQuickData        game/simulator/core2/ObjFnTable.h
+# area engine, round 8: EWindow's constructor (0x3FE098) and destructor (0x40B620) store it.
+0x00501050 EWindow                    engine/graphics/EWindow.h
+# BackgroundImpl's destructor (0x3E3B30) stores its primary table; the EThread one (0x4FF6E8) is not checked.
+0x004FF710 BackgroundImpl             engine/core/Background.h
+0x004BED50 PreGameCreateAFamilyState  game/statemachine/PreGameCreateAFamilyState.h

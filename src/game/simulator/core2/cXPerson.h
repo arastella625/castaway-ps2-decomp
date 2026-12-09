@@ -104,8 +104,13 @@ public:
 
     u32 Count() const { return mTail - mHead; }
     Interaction *At(u32 index) { return &mActions[(mHead + index) % 12]; }
-    bool IsVisibleAction(const Interaction &action) const;
-    void SetIconObject(cXObject *object, u32 index); // 0x1A6238
+    // An int: the game hands back its flag without making it a bool first.
+    int IsVisibleAction(const Interaction &action) const; // 0x1DC4D8
+    // 1 when the index is in the queue. The HUD drops the action or shows its new icon.
+    int SetIconObject(cXObject *object, u32 index); // 0x1A6238
+    // Wii keeps these two as functions; PS2 inlines them in SetIconObject.
+    inline void RemoveActionFromHUD(int index);
+    inline void AddActionToHUD(int index);
     bool Remove(u32 index);                          // 0x1A69B0, Wii: Queue::Remove
     int CountVisible()
     {
@@ -379,6 +384,9 @@ public:
     Interaction *GetCurrentAction();
     void ActionSkipped(const Interaction &action);
     void SetCurrentAction(const Interaction &action); // 0x1DD1D0, Wii's name
+    void UpdateCurrentAction(); // 0x1B0BF0, Wii's name
+    void CompleteCurrentAction(); // 0x1DD210, Wii's name
+    void DeleteTopAction();       // 0x1DD2B8, Wii's name
     u32 GetPendingAction() const { return field_0x538 ? 1 : 0; }
 
 
@@ -419,6 +427,8 @@ public:
     void PostLoad(int a, Globs::TransitionType type);
     void ApplyDamage(const Weather::DamageEvent &event, s16 scale);
     void SetIdlePlayerSimAutonomous();
+    // Wii's name. Declared for HUDTarget::UpdateActivePlayer.
+    void AttachToHUD(bool attach); // 0x1DCFE8
     long TryElement(StackElem *elem, s16 opcode, XPrimParam *param);
     // The Sim's own primitives, named from Wii's TryElement, whose cases are in the same order.
     long TryChangeSuit(StackElem *elem, XPrimParam *param);          // 0x1AEC30, opcode 6

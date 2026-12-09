@@ -5,6 +5,7 @@
 #include "game/simulator/core/cXObject.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/CURTarget.h"
+#include "game/simulator/core/Plan.h"
 
 // PS2 drops the Wii's controller cursor tracking.
 void KFTTarget::Update()
@@ -55,4 +56,27 @@ char *KFTTarget::GetUnavailableList()
         }
     }
     return list;
+}
+
+// Wii's body: every ingredient in hand (unless the cheat ignores them) and every tool owned.
+int KFTTarget::IsCraftingRequirementsMet(KFTRecord *record)
+{
+    if (record) {
+        int met = 1;
+        int i = 0;
+        do {
+            if (record->mIngredients[i] && !PlanManager::GetInstance()->IgnoringRequirements()
+                && record->mIngredients[i]->mHave < record->mIngredients[i]->mNeed)
+                met = 0;
+            i++;
+        } while (met && i < 5);
+        i = 0;
+        do {
+            if (record->mTools[i] && !record->mTools[i]->mOwned)
+                met = 0;
+            i++;
+        } while (met && i < 3);
+        return met;
+    }
+    return 0;
 }

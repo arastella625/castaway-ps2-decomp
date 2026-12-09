@@ -147,6 +147,7 @@ public:
     void DestroyOutOfLine(int flags);
     bool HasID() const { return field_0x30 != 0; } // Wii: HasID, inlined on PS2 (GenericSimCall 2)
     bool GetContinuation() const { return (mFlags >> 1) & 1; }
+    bool GetAvailable() const { return (mFlags >> 3) & 1; } // Wii: GetAvailable (RunImmediateAction)
     bool GetHidden() const { return (mFlags >> 4) & 1; }
     bool GetCancelled() const { return (mFlags >> 8) & 1; } // Wii: GetCancelled (cXPerson::ShouldInterrupt)
     bool GetPushToHead() const { return (mFlags >> 5) & 1; }

@@ -1,6 +1,7 @@
 #include "game/cas/SimBodyPartSleeves.h"
 
 #include "game/cas/CasSimDescription.h"
+#include "game/cas/CasUtils.h"
 
 int SimBodyPartSleeves::GetType() const
 {
@@ -115,4 +116,15 @@ void SimBodyPartSleeves::Validate()
         }
         IsValid(true, false);
     }
+}
+
+// Wii's body, with CasUtils::GetBodyPartTypeInfoTable inlined. Body part index 4 is the
+// sleeves'; the style count of its first model code is the offset.
+void SimBodyPartSleeves::CalculateModelOffset()
+{
+    const CasSimTypeInfo *table = CasUtils::GetBodyPartTypeInfoTableInline();
+    if (table)
+        field_0x24 = table->bodyPartTypes[4].modelCodes[0].styles.size();
+    else
+        field_0x24 = 2;
 }

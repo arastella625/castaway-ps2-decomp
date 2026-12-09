@@ -29,6 +29,8 @@ public:
 
     // Not virtual.
     void SwitchToMatchTorsoSettings();
+    // Wii's name: the sleeve's style count from the type table, 2 without one.
+    void CalculateModelOffset(); // 0x13C840
 };
 STATIC_ASSERT(SimBodyPartSleeves_size, sizeof(SimBodyPartSleeves) == 0x28);
 

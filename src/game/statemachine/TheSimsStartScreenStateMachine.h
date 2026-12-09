@@ -3,31 +3,31 @@
 
 #pragma interface
 
+#include "engine/graphics/EWindow.h"
 #include "game/statemachine/StateMachine.h"
-
-// Wii: EWindow. Only what StartScreenVars::Shutdown proves: a virtual destructor reached
-// through a vptr at +0x9C, so 0x9C bytes of fields come first.
-class EWindow {
-public:
-    u8 pad_0x0[0x9c];
-    // vptr        0x9c
-
-    virtual ~EWindow();
-};
+#include "common/EVec2.h"
 
 // Wii: StartScreenVars, the start screen's timers; the global s_pVars points to the one
 // instance. PS2 inlines Update into the machine's Update.
 class StartScreenVars {
 public:
+    // Wii's constructor builds the EVec2 and calls Startup; PS2 inlines it.
+    StartScreenVars() { Startup(); }
+    // Makes the window and sets its clip from the screen height (a float division).
+    void Startup(); // 0x270D00
+
     f32 mTime;           // 0x00
-    u32 field_0x4;       // 0x04
+    f32 field_0x4;       // 0x04  Reset sets 15
     f32 mBlinkTime;      // 0x08
     bool mBlinkOn;       // 0x0c  Wii byte; flips every 0.43 seconds
-    u32 pad_0x10[4];
+    EVec2 field_0x10;    // 0x10  Reset sets (0.5, 0.805)
+    f32 field_0x18;      // 0x18  Reset sets 0.6
+    f32 field_0x1c;      // 0x1c
     EWindow *mWindow;    // 0x20  Wii: Startup makes it, Shutdown deletes it
-    u32 pad_0x24[2];
+    int field_0x24;      // 0x24  Wii +0x24, a byte
+    int field_0x28;      // 0x28  Wii +0x25, a byte
     int field_0x2c;      // 0x2c  Wii +0x26, a byte; StartScreenStartState::Startup sets it
-    u32 pad_0x30;
+    int field_0x30;      // 0x30  Wii +0x27, a byte
     f32 field_0x34;      // 0x34  Wii +0x28; Startup fades the copyright in while it is 0
 
     void Update(float seconds)
@@ -39,6 +39,22 @@ public:
             mBlinkOn = !mBlinkOn;
             mBlinkTime -= 0.43f;
         }
+    }
+    // Inlined on PS2 (TheSimsStartScreenStateMachine::Reset). Wii constants.
+    void Reset()
+    {
+        mTime = 0.0f;
+        field_0x4 = 15.0f;
+        mBlinkTime = 0.0f;
+        mBlinkOn = true;
+        field_0x10 = EVec2(0.5f, 0.805f);
+        field_0x1c = 0.0f;
+        field_0x18 = 0.6f;
+        field_0x24 = 0;
+        field_0x28 = 0;
+        field_0x2c = 0;
+        field_0x30 = 0;
+        field_0x34 = 0.0f;
     }
     // Inlined on PS2 (TheSimsStartScreenStateMachine::Shutdown).
     void Shutdown()

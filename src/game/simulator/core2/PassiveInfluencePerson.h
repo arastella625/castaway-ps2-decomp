@@ -1,0 +1,26 @@
+#ifndef GAME_SIMULATOR_CORE2_PASSIVEINFLUENCEPERSON_H
+#define GAME_SIMULATOR_CORE2_PASSIVEINFLUENCEPERSON_H
+
+// The vtable stays an external symbol, so the rebuild links the game's copy at 0x4B7470.
+#pragma interface
+
+#include "common/types.h"
+#include "game/simulator/core2/PassiveInfluenceItem.h"
+#include "game/simulator/core2/PassiveInfluenceTileVector.h"
+
+// Wii: PassiveInfluencePerson, a Sim's own influence with its own tiles. The Wii build has
+// GetObject in game/animation, but the PS2 bodies (0x1DAEC8 to 0x1DAED8) sit between
+// PassiveInfluenceMovable's and PassiveInfluenceObject's, in the core2 unity file. Vtable
+// 0x4B7470: GetObject, GetType, GetTileVector, then the destructor (0x1DAD08).
+class PassiveInfluencePerson : public PassiveInfluenceItem {
+public:
+    cXObject *mObject;                      // 0x04
+    PassiveInfluenceTileVector mTileVector; // 0x08
+
+    cXObject *GetObject();
+    int GetType();
+    PassiveInfluenceTileVector *GetTileVector();
+    ~PassiveInfluencePerson(); // not matched yet
+};
+
+#endif

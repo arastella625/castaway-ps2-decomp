@@ -23,12 +23,15 @@ inline void GetTableOf(ERQuickdata *data, const char *name, const ERQTable **res
         *result = 0;
 }
 
-// What an Ingredient row's word at 0x08 points to: only the two shader symbols are known. The
-// struct's name and its fields' are ours, from GetLargeShaderSymbol and GetSmallShaderSymbol.
+// What the word at 0x08 of an Ingredient row and of an InventoryTokens row points to: the
+// row's strings and shader symbols. The struct's name and its fields' are ours, from the two
+// classes' GetName, GetDescription and shader getters, which read the same offsets.
 struct IngredientShaders {
-    u32 pad_0x0[3];    // 0x00
-    u32 mSmallShader;  // 0x0c
-    u32 mLargeShader;  // 0x10
+    u32 pad_0x0;              // 0x00
+    const ELocEntry *mName;   // 0x04  GetName's string
+    const ELocEntry *mDesc;   // 0x08  GetDescription's string
+    u32 mSmallShader;         // 0x0c
+    u32 mLargeShader;         // 0x10
 };
 
 // One row of the "Ingredient" quickdata table, 0x44 bytes. The fields are scope 0x2a's columns.
@@ -111,7 +114,7 @@ struct InventoryTokens {
     u32 mGuid;      // 0x00  the object GUID the token stands for, 0 for none
     u32 mFlags;     // 0x04  bit masks: 1 tool, 2 resource, 4 food, 0x20 fast tool, 0x80 fast food,
                     //       0x100 hand object, 0x400 can be planted, 0x4000 dye (TokenItem's tests)
-    u32 pad_0x8;    // 0x08
+    const IngredientShaders *mShaders; // 0x08  strings and shaders, as an Ingredient row's
     u16 mID;        // 0x0c
     s16 field_0xe;  // 0x0e
     s16 field_0x10; // 0x10

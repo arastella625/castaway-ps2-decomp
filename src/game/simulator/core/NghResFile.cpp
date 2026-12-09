@@ -1,5 +1,121 @@
 #include "game/simulator/core/NghResFile.h"
 
+inline int NghResFile::GetNghIndex(u32 type)
+{
+    for (int i = 0; i < 4; i++) {
+        if (type == sNghTypes[i])
+            return i;
+    }
+    return -1;
+}
+
+inline int NghResFile::GetHouseIndex(u32 type)
+{
+    for (int i = 0; i < 6; i++) {
+        if (type == sHouseTypes[i])
+            return i;
+    }
+    return -1;
+}
+
+inline int NghResFile::GetUserIndex(u32 type)
+{
+    for (int i = 0; i < 2; i++) {
+        if (type == sUserTypes[i])
+            return i;
+    }
+    return -1;
+}
+
+void NghResFile::Add(Memory::HandleNode *handle, int type, s16 id, const StringBuffer &name, bool a)
+{
+    NghResNode **list = FindListByResType(type);
+    NghResNode *prev = 0;
+    NghResNode *node;
+    for (node = *list; node; node = node->mNext) {
+        if (node->mID == id)
+            break;
+        prev = node;
+    }
+    if (!node) {
+        if (Memory::HGetSize(handle)) {
+            if (prev) {
+                node = new NghResNode;
+                prev->mNext = node;
+            } else {
+                node = new NghResNode;
+                *list = node;
+            }
+            node->mID = id;
+            node->mData = handle;
+        } else {
+            Memory::HFree(handle);
+        }
+    } else if (!Memory::HGetSize(handle)) {
+        Memory::HFree(handle);
+        if (prev)
+            prev->mNext = node->mNext;
+        else
+            *list = node->mNext;
+        delete node;
+    } else {
+        Memory::HFree(node->mData);
+        node->mData = handle;
+    }
+}
+
+inline void NghResFile::DeleteList(NghResNode *node)
+{
+    NghResNode *cur;
+    while ((cur = node) != 0) {
+        node = node->mNext;
+        delete cur;
+    }
+}
+
+// Empties every resource list and the thumbnails, and goes back to house 0.
+void NghResFile::reset()
+{
+    int i;
+    for (i = 0; i < 4; i++) {
+        DeleteList(mNghLists[i]);
+        mNghLists[i] = 0;
+    }
+    for (i = 0; i < 2; i++) {
+        DeleteList(mUserLists[i]);
+        mUserLists[i] = 0;
+    }
+    for (i = 0; i < (int)sNumHouses; i++) {
+        for (int j = 0; j < 6; j++) {
+            DeleteList(mHouseLists[i][j]);
+            mHouseLists[i][j] = 0;
+        }
+    }
+    for (i = 0; i < s_nNumThumbnails; i++)
+        mThumbnails[i] = 0;
+    mHouse = 0;
+}
+
+// The list head for a resource type, or none for a type in no table.
+NghResNode **NghResFile::FindListByResType(u32 type)
+{
+    NghResNode **list = 0;
+    int index = GetNghIndex(type);
+    if (index >= 0) {
+        list = &mNghLists[index];
+    } else {
+        index = GetHouseIndex(type);
+        if (index >= 0) {
+            list = &mHouseLists[mHouse][index];
+        } else {
+            index = GetUserIndex(type);
+            if (index >= 0)
+                list = &mUserLists[index];
+        }
+    }
+    return list;
+}
+
 int NghResFile::Delete(const StringBuffer &a)
 {
     return 0;

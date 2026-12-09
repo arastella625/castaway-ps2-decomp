@@ -57,7 +57,10 @@ public:
     u8 field_0x1b0[0x8];       // 0x1b0
     // Wii +0x1B8 too: the font GameData::CopyrightDraw draws the copyright line with.
     class ERFont *mFont;       // 0x1b8
-    u8 field_0x1bc[0x14];      // 0x1bc
+    u8 field_0x1bc[0xc];       // 0x1bc
+    // Wii +0x1C8 too: TheSimsEnterMainMenuState::Reset stops its rumble when it is set.
+    class EVibrate *mVibrate;  // 0x1c8
+    u8 field_0x1cc[0x4];       // 0x1cc
     class CameraDirector *mCameraDirector; // 0x1d0  GenericSimCall 0x2A
     u8 field_0x1d4[0xc];       // 0x1d4
     class UIRouter *mRouter;   // 0x1e0  KPKTarget sends it "next" and "prev"
@@ -158,8 +161,8 @@ public:
     bool mJuiceDisable;                 // 0x468  juice_disable
     bool mShowFireCodeValues;           // 0x46c  show_fire_code_values
     // Not a cheat. Stored by PreGameState::Update, M2MTarget::Update and
-    // CasSimDescription::ClearSim; read by ~Neighborhood and CreateASimBaseState::Reset,
-    // which passes it to GameData (0x326778). Meaning open.
+    // CasSimDescription::ClearSim; read by ~Neighborhood and by
+    // PreGameCreateAFamilyState::Reset, which passes it to GameData (0x326778). Meaning open.
     int field_0x470;                    // 0x470
     u8 field_0x474[0x8];                // 0x474
     // Set by cXObject::TransitionToNewHouse for the transition type given: Wii keeps them
@@ -170,7 +173,15 @@ public:
     int field_0x488;           // 0x488
     int field_0x48c;           // 0x48c  every type but 2 and 3
     int mTransitionLot;        // 0x490  the lot for type 5, 1 otherwise
-    u8 field_0x494[0x30];      // 0x494
+    u8 field_0x494[0x10];      // 0x494
+    // Wii: SetListenFlag(bool), a byte at +0x3E5 there; TheSimsStartScreenStateMachine::Reset sets it.
+    int mListenFlag;           // 0x4a4
+    u8 field_0x4a8[0x10];      // 0x4a8
+    // Wii +0x3F8, a byte: while it is set, TheSimsMainMenuState::Reset skips the game-play
+    // reset and the main menu's set-up. M2MTarget::ReturnFailureDestination sets it
+    // when a failed save or load came from MEM_source 8 or 10. Meaning open.
+    int field_0x4b8;           // 0x4b8
+    u8 field_0x4bc[0x8];       // 0x4bc
     int field_0x4c4;           // 0x4c4  GenericSimCall 0x25 sets it to t0 != 0
     s16 mTransitioningNeighbor; // 0x4c8
 
@@ -178,6 +189,7 @@ public:
     // Wii: ClearPlayerCheats, SetUIUpdateEnable and SetUIDrawEnable, inlined on PS2. The two
     // flags are globals, words on PS2 (bytes on Wii).
     void ClearPlayerCheats() { mPlayerCheats = 0; }
+    void SetListenFlag(bool on) { mListenFlag = on; }
     bool IsPlayerCheatOn(int cheat) const; // 0x34B390, bit `cheat` of mPlayerCheats
     void SetUIUpdateEnable(int enable) const;
     void SetUIDrawEnable(int enable) const;

@@ -69,10 +69,81 @@ void LSMTarget::ResetCursor()
     CURTarget::Instance()->SetCursorState(0);
 }
 
+void LSMTarget::SetCursor(u32 x, u32 y)
+{
+    mTracker.SetCursor(x, y);
+    mTracker.Reset();
+    mCursor = EVec2((f32)x, (f32)y);
+}
+
+// The first visible lot, not in state 6, whose rectangle less a 10-pixel margin holds the
+// cursor, or -1.
+int LSMTarget::GetLotAtCursor(EVec2 &cursor)
+{
+    int found = -1;
+    int i = 0;
+    do {
+        if (mLotData[i]->mVisible && mLotData[i]->mState != 6) {
+            int x = (int)cursor.x - mMapX;
+            int y = (int)cursor.y - mMapY;
+            if (x >= m_LotRectTable[i].mLeft + 10 && x <= m_LotRectTable[i].mRight - 10
+                && y >= m_LotRectTable[i].mTop + 10 && y <= m_LotRectTable[i].mBottom - 10)
+                found = i;
+        }
+        i++;
+    } while (i < 27 && found == -1);
+    return found;
+}
+
 // Lots count from 0, houses from 1.
 const u16 *LSMTarget::GetLotName(int lot)
 {
     const char *house = GetHouseNameText(lot + 1);
     ELocString name = _globals.HouseNameText(house);
     return name;
+}
+
+int LSMTarget::IsValidLot(int lot)
+{
+    return lot >= 0 && lot < 27;
+}
+
+int LSMTarget::DoesIslandHaveVisibleLot(int island)
+{
+    int first = 0;
+    int last;
+    switch (island) {
+    case 0:
+        last = 5;
+        break;
+    case 1:
+        first = 6;
+        last = 15;
+        break;
+    case 2:
+        first = 16;
+        last = 26;
+        break;
+    default:
+        return 0;
+    }
+    int found = 0;
+    for (int i = first; i <= last && !found; i++) {
+        if (mLotData[i]->mVisible)
+            found = 1;
+    }
+    return found;
+}
+
+int LSMTarget::GetIslandFromLot(int lot)
+{
+    if (lot > 5)
+        return lot >= 16 ? 2 : 1;
+    return 0;
+}
+
+void LSMTarget::GetLotCenterPoint(int lot, int &x, int &y)
+{
+    x = (m_LotRectTable[lot].mLeft + m_LotRectTable[lot].mRight) / 2;
+    y = (m_LotRectTable[lot].mTop + m_LotRectTable[lot].mBottom) / 2;
 }

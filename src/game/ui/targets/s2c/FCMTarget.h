@@ -19,8 +19,8 @@ public:
     bool mFireTween;   // 0x98  Wii 0xA8
     bool mFireTween2;  // 0x9c  Wii 0xA9
     bool mZenith;      // 0xa0  Wii 0xAA, cleared by "tween_zenith_FCM"
-    int field_0xa4;    // 0xa4
-    int field_0xa8;    // 0xa8
+    int mTargetLevel;  // 0xa4  Wii 0xAC, SetMeterHeight's level, 0 to 100
+    int mLevel;        // 0xa8  Wii 0xB0, GetFireCodeMeterLevel at the last show
     UIReflow mReflow;  // 0xac
 
     virtual ~FCMTarget();                                          // 0x29B1C8
@@ -28,6 +28,12 @@ public:
     virtual int GetVariable(const char *name);                     // 0x2BAC28, a char *
     virtual int GetLocalizable(const char *name);                  // 0x2BACA8, a u16 *
     virtual void Update();                                         // 0x2BAD28
+
+    void UpdateFireCodeMeter(); // 0x29B480, the name list's second ShowFireCodeMeter
+    void ShowFireCodeMeter();   // 0x29B320
+    void HideFireCodeMeter();   // 0x2BAE08
+    int GetFireCodeMeterLevel(); // 0x2BAE10, 0 to 100
+    void SetMeterHeight(int level); // 0x2BAE40
 };
 
 #endif

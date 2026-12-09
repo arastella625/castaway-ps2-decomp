@@ -534,6 +534,7 @@ public:
     s16 mNumIndexedData;       // 0x70
     s16 mTemps[8];             // 0x72  scope 8
     s16 GetTemp0() const { return mTemps[0]; }
+    void SetTemp(int index, s16 value) { mTemps[index] = value; } // Wii: SetTemp
     EdithVariableSet mVars;    // 0x84  scope 3 and 4
     ObjectModule *mModule;     // 0xb4
     cXObject *mNext;           // 0xb8  the next object in ObjectModule's list
@@ -649,6 +650,9 @@ public:
     s16 *GetDefOutOfLine(); // 0x245700
     // Wii: GetFnTable, out of line on PS2 as well: UpdateWallAdjacency calls it.
     ObjectFunctionTable *GetFnTableOutOfLine() const; // 0x2455F8
+    // Wii: the init and main trees of a table built for an object without one.
+    static s16 GetGlobalInitTreeID(); // 0x2532A8
+    static s16 GetGlobalMainTreeID(); // 0x2532B0
     // Wii: RequiresWallAdjacency, inlined on PS2.
     inline bool RequiresWallAdjacency() const; // defined in cXObject.cpp
     s16 GetStyle() { return GetDefOutOfLine()[0x15]; }
