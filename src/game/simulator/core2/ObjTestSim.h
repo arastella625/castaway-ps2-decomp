@@ -2,8 +2,12 @@
 #define GAME_SIMULATOR_CORE2_OBJTESTSIM_H
 
 #include "common/types.h"
+#include "game/simulator/core/cXObject.h"
 
 class StackElem;
+class Interaction;
+class TTabScratchEntry;
+class cXPerson;
 
 // One ad of a tree table entry, 16 bytes.
 struct CheckTreeAd {
@@ -72,9 +76,32 @@ public:
     CheckTreeAd mAds[1]; // 0x08
 };
 
-// Wii: ObjTestSim. sCheckTreeModEntry is what GetCheckTreeAds reads.
+// Wii: ObjTestSim. sCheckTreeModEntry is what GetCheckTreeAds reads. 0x1C bytes: RunImmediateAction
+// keeps one on its stack. The constructor and destructor are functions on Wii and inline on PS2.
 class ObjTestSim {
 public:
+    cXPerson *mPerson;      // 0x00
+    cXObject *mStackObject; // 0x04  the interaction leader of the object given
+    s16 mSavedTemps[8];     // 0x08  mTempObject's temps, put back by the destructor
+    cXObject *mTempObject;  // 0x18
+
+    ObjTestSim(cXPerson *person, cXObject *object)
+    {
+        mPerson = person;
+        mStackObject = 0;
+        mTempObject = 0;
+        SetStackObject(object);
+    }
+    ~ObjTestSim()
+    {
+        if (mTempObject) {
+            for (int i = 0; i < 8; i++)
+                mTempObject->SetTemp(i, mSavedTemps[i]);
+            mTempObject = 0;
+        }
+    }
+    void SetStackObject(cXObject *object); // 0x1DA640
+    void TestInteraction(Interaction *action, bool a, bool b, bool c, TTabScratchEntry **entry); // 0x19F548
     static int IsMenuInProgress();
     static void MakeNewMenuItem(const u16 *text, const s16 *object, StackElem *elem, s16 a);
     static CheckTreeAds *sCheckTreeModEntry;

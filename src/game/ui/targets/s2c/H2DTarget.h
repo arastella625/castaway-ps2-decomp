@@ -67,6 +67,7 @@ public:
 
     void AddAction(const Interaction *action, const BString2 &name, u32 icon, ERShader *shader,
                    u32 insertGUID) const;
+    void RemoveAction(const Interaction *action) const; // 0x2BBD28; ActionQueue::SetIconObject
 };
 
 #endif

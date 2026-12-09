@@ -2,6 +2,7 @@
 
 #include "game/cas/CasUtils.h"
 #include "game/simulator/core/Inventory.h"
+#include "game/ui/core/UIAUDIO.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/cXObject.h"
 #include "game/simulator/core/ObjectItem.h"
@@ -20,6 +21,26 @@ void InventoryItems::MarkTokenAsBeingCollected(s16 id)
 
 // Marks the token collected, then adds count to the token's item, or makes one. The add goals
 // get the token's ID either way.
+int InventoryItems::AddItem(InventoryItem *item)
+{
+    if (item == 0)
+        return 0;
+    if (item->GetCategory() == 2) {
+        int index = GetTokenItemIndexOutOfLine(item->GetID());
+        if (index >= 0) {
+            GetItem(index)->IncrementCount(item->GetCount());
+            return 1;
+        }
+    } else if (item->GetCategory() != 3) {
+        if (!CanHoldMoreNonTokens())
+            return 0;
+        mNonTokenCount++;
+    }
+    SetInstanceID(item);
+    mItems.push_back(item);
+    return 1;
+}
+
 void InventoryItems::AddTokenItem(s16 id, s16 count)
 {
     MarkTokenAsBeingCollected(id);
@@ -149,6 +170,78 @@ void InventoryItems::RunOnAddTree(Family *family, cXObject *object, s16 index)
     Neighbor *neighbor = GetNeighborhood()->FindNeighborByGUID(member->mGUID);
     s16 param = index;
     object->RunTree(kObjEntryOnAdd, neighbor->mID, &param);
+}
+
+InventoryItems::InventoryItems() : mItems(eastl::allocator())
+{
+    const ERQTable *table = GetObjectFolder()->mDatabase->GetTable("InventoryTokens");
+    int largest = 1;
+    for (u32 i = 0; i < table->count; i++) {
+        const InventoryTokens *token = &((const InventoryTokens *)table->rows)[i];
+        if (largest < token->mID)
+            largest = token->mID;
+    }
+    mCollectedWords = (largest + 31) / 32;
+    mCollectedBits = new s32[mCollectedWords];
+    Clear();
+}
+
+// Deletes every item and forgets every collected token.
+void InventoryItems::Clear()
+{
+    for (InventoryItem **it = mItems.begin(); it != mItems.end(); ++it) {
+        if (*it)
+            delete *it;
+        *it = 0;
+    }
+    mNonTokenCount = 0;
+    mItems.clear();
+    if (mCollectedBits)
+        memset(mCollectedBits, 0, mCollectedWords * 4);
+}
+
+// The first clothing item of this body part that belongs to the neighbour, or none.
+ClothingItem *InventoryItems::GetClothingItem(s16 neighborID, Character::eBodyPart part)
+{
+    for (InventoryItem **it = mItems.begin(); it != mItems.end(); ++it) {
+        ClothingItem *item = (ClothingItem *)*it;
+        if (item->GetCategory() == 3 && item->GetBodyPart() == (u32)part &&
+            item->field_0xc == neighborID)
+            return item;
+    }
+    return 0;
+}
+
+// Picking up one of four objects unlocks a kind-4 goal entry; nine or more of token 0x33 or
+// 0x32 unlocks kind-2 entries 0x3EF and 0x3F0, and fewer only plays a sound.
+void InventoryItems::CheckForAddGoals(int guid, s16 token)
+{
+    if (guid == (int)0x4CCD5EF0)
+        GetNeighborhood()->GetGoalAndUnlockData()->Unlock(4, 0x14);
+    else if (guid == (int)0x2507094B)
+        GetNeighborhood()->GetGoalAndUnlockData()->Unlock(4, 0x15);
+    else if (guid == (int)0xE1BE7D8B)
+        GetNeighborhood()->GetGoalAndUnlockData()->Unlock(4, 0x16);
+    else if (guid == (int)0x9515ADA2)
+        GetNeighborhood()->GetGoalAndUnlockData()->Unlock(4, 0x17);
+
+    if (token == 0x33) {
+        if (GetTokenItemCount(0x33) >= 9)
+            GetNeighborhood()->GetGoalAndUnlockData()->Unlock(2, 0x3EF);
+        else
+            UIAUDIO::Instance()->PlaySound(0x43EDAC16);
+    }
+    if (token == 0x32) {
+        if (GetTokenItemCount(0x32) >= 9)
+            GetNeighborhood()->GetGoalAndUnlockData()->Unlock(2, 0x3F0);
+        else
+            UIAUDIO::Instance()->PlaySound(0x43EDAC16);
+    }
+}
+
+int InventoryItems::GetTokenItemIndexOutOfLine(s16 id)
+{
+    return GetTokenItemIndex(id);
 }
 
 const InventoryTokens *InventoryItems::GetTokenFromIDOutOfLine(s16 id)

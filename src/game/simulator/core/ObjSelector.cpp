@@ -1,4 +1,5 @@
 #include "game/simulator/core/ObjSelector.h"
+#include "game/simulator/core2/ObjFnTable.h"
 
 #include "game/simulator/objectdata/XObjLang.h"
 #include "game/simulator/core/CatalogResourceImpl.h"
@@ -36,6 +37,25 @@ TreeTab *ObjSelector::GetTreeTab()
     if (!mTreeTab)
         mFolder->GetTreeTable(this);
     return mTreeTab;
+}
+
+// Wii: GetFnTable. The table is made and loaded on first use; an object whose file has no table
+// gets one built from the global init and main trees. The callers see ObjSelector.h's stand-in.
+ObjectFunctionTable *ObjSelector::GetFnTable()
+{
+    if (mFnTable == 0) {
+        ObjFnTable *table = ObjFnTable::CreateInstance();
+        if (table != mFnTable) {
+            if (table)
+                table->AddRef();
+            if (mFnTable)
+                mFnTable->Release();
+            mFnTable = table;
+        }
+        if (mFnTable->Load(mNamespaceID, GetDefID()) == -98)
+            mFnTable->BuildFromOldEntries((const ObjDefinition *)mDefinition);
+    }
+    return (ObjectFunctionTable *)mFnTable;
 }
 
 // Wii: GetMasterSelector, asked of the folder once and kept.

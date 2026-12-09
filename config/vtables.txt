@@ -250,3 +250,7 @@
 # area game, round 7: DummyMode's destructor (0x272100) stores EGameState's address.
 0x004BF640 EGameState                 game/statemachine/EGameState.h
 0x004BF2E8 DummyMode                  game/statemachine/DummyMode.h
+
+# area simulator, round 8: the slots are GetObject 0x1DAEC8, GetType, GetTileVector, ~ 0x1DAD08.
+0x004B7470 PassiveInfluencePerson     game/simulator/core2/PassiveInfluencePerson.h
+0x004B8418 ObjFnTableQuickData        game/simulator/core2/ObjFnTable.h

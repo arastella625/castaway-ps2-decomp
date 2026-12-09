@@ -96,7 +96,9 @@ public:
     u32 pad_0x58[0x12];        // 0x58
     eastl::vector<int, eastl::allocator> mHouses; // 0xa0  lot numbers
     eastl::vector<Family *, eastl::allocator> mFamilies; // 0xb0
-    u32 pad_0xc0;              // 0xc0
+    // The house number of the lot being played: GetFamilyNetWorth counts the live lot's values
+    // for the family whose house it is. Our name.
+    int mCurrentHouse;         // 0xc0
     GoalAndUnlockData mGoals;  // 0xc4
     u32 pad_0xc8[0x849];       // 0xc8
 
@@ -122,6 +124,16 @@ public:
     int GetFamilyFriendsCount(Family *family); // 0x2519F0, Wii's name (FamilyImpl::GetFriendCount)
     void UpdateFamilyFriendsCount(Family *family); // 0x205928, Wii's name
     int GetFamilyNetWorth(Family *family);     // 0x251A28, Wii's name (FamilyImpl::GetNetWorth)
+    // Wii: Get/SetTotalAspirationPoints, inlined in TryBudget. Variables 12 and 13 hold the
+    // points below and above 10,000, like the lot's funds in cSimulator's globals 13 and 14.
+    int GetTotalAspirationPoints() const { return mVars[12] + mVars[13] * 10000; }
+    void SetTotalAspirationPoints(int points)
+    {
+        if (points > 999999)
+            points = 999999;
+        mVars[12] = points % 10000;
+        mVars[13] = points / 10000;
+    }
     Family *GetFamilyByIndex(int index);
 
     int *GetFamily(s16 id);
