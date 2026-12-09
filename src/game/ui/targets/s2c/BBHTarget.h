@@ -7,6 +7,7 @@
 #include "common/EVec2.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIReflow.h"
+#include "game/ui/targets/s2c/FCMTarget.h"
 
 // Wii: BBHTarget, the build/buy HUD. Its fields from +0x88 are Wii's from +0xA4: the four
 // Wii byte flags are bools (4 bytes in this compiler), and from the price on PS2 is 0x10 less.
@@ -24,7 +25,7 @@ public:
     int field_0xb0;        // 0xb0
     int mMode;             // 0xb4  Wii eBBHMode
     int mNextMode;         // 0xb8  SetBBHMode stores it; modes are 0 to 9
-    UIObjectBase *mChild;  // 0xbc  Wii 0xC8, a target the destructor deletes. Name ours.
+    FCMTarget *mFireCodeMeter; // 0xbc  Wii 0xC8, deleted with the HUD
     UIReflow mReflow;      // 0xc0
 
     virtual ~BBHTarget();                                          // 0x297068
@@ -43,7 +44,11 @@ public:
         AptViewer_CallFunction("showBlackPoly", 0, 0, 0, 0);
         mBlackPolyHidden = false;
     }
+    // The funds text, refreshed when the funds change, and the fire code meter.
+    void UpdateBuildBuyHUD();                  // 0x2B97D0
     void SetSellingPig(bool sellingPig);       // 0x2B98B8
+    // The "BBH_item" icon's shader; 0, and modes 6 to 8, show the blank one.
+    void SetCurrentShader(u32 shader);         // 0x2B9660
     void SetBBHMode(u32 mode);                 // 0x2B98D0, Wii's parameter is the enum eBBHMode
     void ReflowIconsOpen();                    // 0x2B98E8
     void ReflowIconAnimation(int icon, int mode, char *animation); // 0x2B9A10
@@ -56,6 +61,9 @@ public:
 
 // Wii: the build/buy icon tables. ToolStates[set][mode][icon] is an index into
 // IconStateNames; SwfNameTable holds each of the five icons' Flash names.
+// The funds UpdateBuildBuyHUD last showed. Wii: its static local recordOfDollars; here a
+// global with our name, so the rebuild can place it.
+extern int gBBHRecordOfDollars; // 0x4997D4
 extern int ToolStates[][10][5];       // 0x4CE848
 extern const char *IconStateNames[];  // 0x499758
 extern const char *SwfNameTable[5];   // 0x4997C0

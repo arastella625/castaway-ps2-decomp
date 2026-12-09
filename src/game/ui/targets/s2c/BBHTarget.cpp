@@ -3,13 +3,16 @@
 #include "game/AptViewer.h"
 #include "common/EGlobal.h"
 #include "game/ui/core/UIScreenManager.h"
+#include "game/UIDB.h"
+#include "game/simulator/core/Lot.h"
+#include "game/ui/core/MoneyString.h"
 
 // Wii also reflows its widescreen widgets on "BBH_loaded" and "BBH_show_callback" and rumbles
 // on one more name; PS2 keeps only the flags, the hide and the icon animation.
 BBHTarget::~BBHTarget()
 {
-    delete mChild;
-    mChild = 0;
+    delete mFireCodeMeter;
+    mFireCodeMeter = 0;
     _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x2e);
     UIObjectBaseClean();
 }
@@ -68,6 +71,40 @@ void BBHTarget::ShowBuildBuyHUD()
 void BBHTarget::HideBuildBuyHUD()
 {
     HideBuildBuyHUDInline();
+}
+
+// Two signed tests on the mode, not GCC's folded range check: written as a nested if and a
+// goto, which also puts the shader's install first.
+void BBHTarget::SetCurrentShader(u32 shader)
+{
+    if (shader) {
+        if (mMode < 9)
+            if (mMode >= 6)
+                goto blank;
+        Install2DObject("BBH_item", shader, 0);
+        return;
+    blank:
+        Install2DObject("BBH_item", 0x9f93ff74, 0);
+    } else {
+        Install2DObject("BBH_item", 0x9f93ff74, 0);
+    }
+}
+
+void BBHTarget::UpdateBuildBuyHUD()
+{
+    int funds = GetSimulator()->GetFunds();
+    if (gBBHRecordOfDollars != funds) {
+        StackString2<256> text;
+        GetMoneyString(funds, text, MONEY_STRING_0);
+        UIDB::UIDBSetString("simoleons", text.c_str());
+    }
+    if (funds != gBBHRecordOfDollars) {
+        gBBHRecordOfDollars = funds;
+        mReflow.ResetFontSizeOverride("BBH_money", 0xc);
+        mReflow.ResetFontSizeOverride("BBH_PlayerMoney_Text", 0xc);
+    }
+    if (mLoaded && mBlackPolyHidden)
+        mFireCodeMeter->UpdateFireCodeMeter();
 }
 
 void BBHTarget::SetSellingPig(bool sellingPig)

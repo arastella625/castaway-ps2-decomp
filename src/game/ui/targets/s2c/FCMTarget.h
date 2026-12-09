@@ -28,6 +28,8 @@ public:
     virtual int GetVariable(const char *name);                     // 0x2BAC28, a char *
     virtual int GetLocalizable(const char *name);                  // 0x2BACA8, a u16 *
     virtual void Update();                                         // 0x2BAD28
+
+    void UpdateFireCodeMeter(); // 0x29B480, the name list's second ShowFireCodeMeter
 };
 
 #endif
