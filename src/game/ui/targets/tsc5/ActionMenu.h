@@ -99,6 +99,10 @@ public:
 
     void SetupHarvestCount(int count);
     void TerminateMenu(bool a); // 0x2C28A0
+    int ShowMenu(bool a);       // 0x2C1E18, Wii's name
+    // Wii: CompleteMenu and IsObjectInMenu, inlined on PS2 (HUDTarget's forwarders).
+    void CompleteMenu() { mMenuDepth--; }
+    int IsObjectInMenu(cXObject *object) { return mRoot.IsObjectInMenu(object); }
     void CloseMenu(bool a); // 0x2DFCA0; SequenceManager::StartSequence passes false
     // Wii's body of CloseMenu, which HUDTarget::CloseMenu inlines. In ActionMenuInline.h,
     // since it needs DirectInteractor.h, which clashes with cXObjectPrims.cpp's own view.

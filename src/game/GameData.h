@@ -25,10 +25,15 @@ public:
 // Wii: HUDTarget. GetHudTransitionTarget is inlined on PS2 (GenericSimCall 0x22).
 class HUDTarget {
 public:
-    u32 pad_0x0[0x2f];
+    u32 pad_0x0[0x24];
+    u16 mHUDMode;             // 0x90  Wii +0xAC, RequestHUD's first argument. Name ours.
+    u16 mHUDSubMode;          // 0x92  Wii +0xAE, its second while the mode is not 0. Name ours.
+    u32 pad_0x94[8];
+    int mPlayerHUDState;      // 0xb4  Wii +0xCC: 2 shown, 1 hiding, 0 hidden. Name ours.
+    u32 pad_0xb8;
     u32 mButtonFilter;        // 0xbc  Wii +0xD4; the filter AttachControllers adds. Name ours.
     int mHudTransitionTarget; // 0xc0
-    int field_0xc4;           // 0xc4  (the function at 0x2E1C60 stores it)
+    int mHUDParam;            // 0xc4  Wii +0xDC, RequestHUD's third argument. Name ours.
     H2DTarget *mHud;          // 0xc8  Wii +0xE0; CloseMenu reaches the action menu through it
 
     int GetHudTransitionTarget() const { return mHudTransitionTarget; }
@@ -36,6 +41,24 @@ public:
     void ReleaseControllers(); // 0x2E1310
     void GotoMainMenu(); // 0x2E1D88
     void CloseMenu(bool a); // 0x2E1BC0; DirectInteractor::SetAutonomous passes false
+    // Wii: RequestHUD(short, short, short), between CloseMenu and AddHUDControl in both builds.
+    int RequestHUD(s16 mode, s16 subMode, s16 param); // 0x2E1C60
+    // Wii's names; the PS2 keeps them in the Wii's order after GetLocalizable.
+    void OnPlayerHUDShow();       // 0x2E13D8
+    void OnPlayerHUDHide();       // 0x2E1400
+    void OnPlayerHUDHideStart();  // 0x2E1420
+    void OnHUDShow() const;       // 0x2E14F0, empty
+    void OnHUDHideStart() const;  // 0x2E14F8, empty
+    void OnHUDHide();             // 0x2E1500, empty
+    void InstallHUDIcons();       // 0x2C67D0
+    int ShouldHUDBeVisible() const; // 0x2E1508
+    void UpdateActivePlayer(bool attach) const; // 0x2E16A0
+    void NotifyMenuRemoveObj(cXObject *object); // 0x2E18D8
+    void NotifyLotEndOccured();   // 0x2E1990
+    void NotifyLotStartOccured(); // 0x2E19B8
+    void CompleteMenu();          // 0x2E19E0
+    int ShowMenu(bool a);         // 0x2E1A30
+    int IsMenuAvailable() const;  // 0x2E1A90
     // Wii: ManageHUD(s16 instance, s16 operation, s16 player), the HUD-manage primitive's work.
     int ManageHUD(s16 instance, s16 operation, s16 player); // 0x2C6990
     // Wii: AddHUDControl, RemoveHUDControl and ApplyMotiveCurveArray, the HUD add-item
