@@ -286,6 +286,85 @@ bool EResourceManager::IsLoaded(u32 id)
     return mMap.Find(id, 0);
 }
 
+#ifdef NON_MATCHING
+// 2 of 109 words differ (dr.ps1), both in the prologue: the game copies the second
+// parameter (move $s1, $a2) before saving $s2, this build after. Tried: the result as bool,
+// int, u32 and char, declared before or after the first store, and the id through a local.
+// field_0xe being volatile is what keeps its two stores out of the call delay slots.
+// Wii: a loaded resource with references just gains one. One with none is revived: on the
+// loader's thread its sub-resources are counted again outside the lock (field 0xE marks it busy
+// meanwhile); elsewhere it is taken off the free list and kept only if its sub-resources can be
+// counted, else put back. *resource is cleared when nothing was taken.
+bool EResourceManager::TryIncrementResource(u32 id, EResource **resource)
+{
+    bool result = false;
+    *resource = 0;
+    mMutex.Acquire(-1);
+    if (mMap.Find(id, resource)) {
+        if ((*resource)->GetRefCount() == 0) {
+            if (_pResLoader->IsCallingThread()) {
+                if (!(*resource)->field_0xe)
+                    mFree.RemoveItem(*resource);
+                result = true;
+                (*resource)->field_0xe++;
+                mMutex.Release();
+                (*resource)->AddRefSubResources();
+                mMutex.Acquire(-1);
+                (*resource)->mRefCount++;
+                (*resource)->field_0xe--;
+            } else if (!(*resource)->field_0xe) {
+                bool removed = mFree.RemoveItem(*resource);
+                if ((*resource)->TryIncrementSubResources()) {
+                    result = true;
+                    (*resource)->mRefCount++;
+                } else if (removed) {
+                    mFree.AddItem(*resource);
+                }
+            }
+        } else {
+            result = true;
+            (*resource)->mRefCount++;
+        }
+    }
+    mMutex.Release();
+    if (!result)
+        *resource = 0;
+    return result;
+}
+#endif
+
+// Wii: unless the loader folds it into a queued load, the count drops under the lock. A
+// resource the manager may cache goes to the free list when its last reference goes; any
+// other is taken out of the table and deleted after the lock. The goto is the shape: written
+// as an else-if that returns, the removal sits before the common release; the game branches
+// past the release to it.
+void EResourceManager::DelRef(EResource *resource, DelRefMode mode)
+{
+    if (_pResLoader && _pResLoader->CollapseDelRef(this, resource->field_0x8))
+        return;
+    if (!field_0x44)
+        return;
+    mMutex.Acquire(-1);
+    if (resource->GetRefCount() > 0) {
+        resource->mRefCount--;
+        if (CanCache(resource) && mode) {
+            if (resource->GetRefCount() == 0) {
+                resource->DelRefSubResources();
+                if (!resource->field_0xe)
+                    mFree.AddItem(resource);
+            }
+        } else if (resource->GetRefCount() == 0) {
+            goto remove;
+        }
+    }
+    mMutex.Release();
+    return;
+remove:
+    mMap.Remove(resource->field_0x8);
+    mMutex.Release();
+    resource->SafeDelete();
+}
+
 // The id map's iterator and find. addRef calls the iterator's constructor and operator-> out
 // of line (0x4142A0, 0x414310) while find inlines the constructor: g++ 2.95 inlines only a body
 // it has already seen, so the bodies come after addRef and before find.

@@ -52,6 +52,7 @@ public:
     EAStringC &operator+=(const EAStringC &other); // 0x3B37D8
     EAStringC &operator+=(const char *text);       // 0x3B38C0
 
+    unsigned int Size() const { return mData->mSize; }
     const char *GetBuffer() const { return mData->mText; }
     const char *c_str() const { return mData->mText; }
     int operator==(const char *text) const { return strcmp(GetBuffer(), text) == 0; }

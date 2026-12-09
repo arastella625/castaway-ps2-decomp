@@ -37,6 +37,7 @@ public:
     bool Find(u32 id, EResource **resource); // 0x413300
     // Wii: false when the id is already in the table.
     bool Insert(EResourceManager *manager, u32 id, EResource *resource, const char *name); // 0x40E0D8
+    void Remove(u32 id); // 0x40E328
 };
 
 // PS2 vtable 0x501E98: the destructor (0x4121D8) stores it, and EDatasetManager's destructor

@@ -21,6 +21,15 @@ void AptActionInterpreter::CleanupAfterExecution(void *base, AptActionSetup *set
     AptScriptFunctionBase::PopStaticData(base);
 }
 
+// Wii: the clip's name in form 0, or "/" (the root) when that is empty.
+void AptActionInterpreter::getName2(AptCIH *cih, EAStringC &name)
+{
+    name = EAStringC("");
+    _getNameString(cih, name, (NameStringType)0);
+    if (!name.Size())
+        name = EAStringC("/");
+}
+
 void AptActionInterpreter::getName(AptCIH *cih, EAStringC &name)
 {
     name = EAStringC("");

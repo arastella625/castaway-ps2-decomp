@@ -16,7 +16,8 @@ public:
     EResourceManager *mManager; // 0x04  the manager that owns it; 0 for a free-standing one
     int field_0x8;              // 0x08
     volatile s16 mRefCount;     // 0x0C  starts at 1; DelRef reloads it after the store (Wii too)
-    u16 field_0xe;              // 0x0E  unsigned: EResourceManager::DelRefAsync tests it with lhu
+    volatile u16 field_0xe;     // 0x0E  unsigned (DelRefAsync tests it with lhu) and volatile
+                                //       (TryIncrementResource keeps its stores out of delay slots)
     u32 field_0x10_a : 24;      // 0x10  bits 0-23
     u32 field_0x10_b : 1;       //       bit 24, set by the constructor
     u32 field_0x10_c : 7;       //       bits 25-31
