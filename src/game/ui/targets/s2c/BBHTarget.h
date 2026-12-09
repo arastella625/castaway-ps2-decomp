@@ -82,6 +82,7 @@ public:
     // Wii: the size of text set at the given point size, within the given bounds.
     EVec2 GetOptionTextSize(u16 *text, EVec2 origin, EVec2 bounds, f32 size); // 0x297798
     void ReflowToolNameGadget(u16 *name);      // 0x2B95B8
+    class ELocString GetCurrentToolName();     // 0x297A18
 };
 
 // Wii: the build/buy icon tables. ToolStates[set][mode][icon] is an index into

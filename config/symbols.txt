@@ -3903,3 +3903,4 @@
 0x00295430 ConvertUiFocusToBodyTextureType__13CASGridTargetUiRQ23Sim15eTattooLocation
 0x002B83C0 _$_9RMDTarget
 0x00272FD8 UnInstallEntry__4UI3DPCc
+0x00297A18 GetCurrentToolName__9BBHTarget

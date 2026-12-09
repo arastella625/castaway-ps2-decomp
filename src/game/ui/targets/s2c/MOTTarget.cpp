@@ -96,3 +96,45 @@ int MOTTarget::GetLocalizable(const char *name)
     return (int)result;
 }
 
+
+// The panel, then its short text, each tweened (250 ms) toward what was asked; the callbacks
+// clear the tweening flags. Same shape as FCMTarget::Update.
+void MOTTarget::Update()
+{
+    if (!mExists || !mLoaded)
+        return;
+    if (!mTweening) {
+        if (mWantShown) {
+            if (!mShown) {
+                mReflow.OpenReflowBlock();
+                mReflow.Reflow_Id("MOT");
+                mReflow.Reflow_Visibility(true);
+                mReflow.SubmitReflowBlock();
+                mReflow.OpenTweenBlock("MOT", 250, 0, "MOT_show_callback");
+                mReflow.Tween_Alpha(0xff);
+                mReflow.SubmitTweenBlock();
+                mTweening = true;
+                mShown = true;
+            }
+        } else if (mShown) {
+            mReflow.OpenTweenBlock("MOT", 250, 0, "MOT_hide_callback");
+            mReflow.Tween_Alpha(0);
+            mReflow.SubmitTweenBlock();
+            mTweening = true;
+        }
+    }
+    if (mWantTextShown == mTextShown || mTextTweening)
+        return;
+    if (mWantTextShown) {
+        mReflow.ResetVisibility("MOT_short_text_container", true);
+        mReflow.ResetFontSizeOverride("MOT_PopUpText7", 0xe);
+        mReflow.OpenTweenBlock("MOT_short_text_container", 250, 0, "MOT_text_show_callback");
+        mReflow.Tween_Alpha(0xff);
+        mReflow.SubmitTweenBlock();
+    } else {
+        mReflow.OpenTweenBlock("MOT_short_text_container", 250, 0, "MOT_text_hide_callback");
+        mReflow.Tween_Alpha(0);
+        mReflow.SubmitTweenBlock();
+    }
+    mTextTweening = true;
+}

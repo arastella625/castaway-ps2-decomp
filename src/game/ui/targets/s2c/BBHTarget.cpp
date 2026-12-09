@@ -6,6 +6,8 @@
 #include "game/UIDB.h"
 #include "game/simulator/core/Lot.h"
 #include "game/ui/core/MoneyString.h"
+#include "game/ui/core/UIQDTarget.h"
+#include "common/eastl.h"
 
 // Wii also reflows its widescreen widgets on "BBH_loaded" and "BBH_show_callback" and rumbles
 // on one more name; PS2 keeps only the flags, the hide and the icon animation.
@@ -31,6 +33,26 @@ void BBHTarget::SetVariable(const char *name, const char *value)
     } else if (strncmp("BBH_icon_closed_", name, 0x10) == 0) {
         ReflowIconAnimation(AtoI(name + 0x10), mMode, "open");
     }
+}
+
+// PS2 drops the Wii's third string; the undo callout's text is the PS2 one. The two compares
+// take their arguments in opposite orders, as the game's calls do.
+int BBHTarget::GetLocalizable(const char *name)
+{
+    u16 text[0x2000];
+    memset(text, 0, sizeof(text));
+    if (UIObjectBase::varcmp(name, "BBH_mode")) {
+        ewcscpy(text, GetCurrentToolName());
+        ReflowToolNameGadget(text);
+    } else if (UIObjectBase::varcmp("BBH_callout_undo", name)) {
+        ewcscpy(text, _globals.GetNewUIString("bb_hud_undo_ps2", 0));
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    return (int)result;
 }
 
 // A string array, not a literal: strcpy from a literal is expanded inline, and the game calls it.
