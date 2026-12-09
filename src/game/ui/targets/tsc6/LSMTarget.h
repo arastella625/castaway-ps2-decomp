@@ -10,13 +10,24 @@
 
 class BString2;
 
+// Wii: LSMTarget::LotRecord, one lot's state; the Wii has four bytes then two words. The PS2
+// reads the first as a word. Names ours.
+struct LotRecord {
+    int mVisible; // 0x0  DoesIslandHaveVisibleLot tests it
+};
+
+// Wii: an entry of LSMTarget::m_LotRectTable, a lot's rectangle on the map. Names ours.
+struct LotRect {
+    int mLeft, mTop, mRight, mBottom;
+};
+
 // Wii: LSMTarget, the lot selection map. PS2 vtable 0x4D6238: the destructor (0x2F39A0)
 // stores it; Draw is UIObjectBase's. The fields are Wii's less 0x1C; the destructor's string
 // still says NGHTarget. Names ours.
 class LSMTarget : public UIObjectBase {
 public:
     u32 mFilter;            // 0x88  Wii 0xA4, the Apt viewer's button filter id
-    char *mLotData[27];     // 0x8c  Wii 0xA8, freed with plain deletes
+    LotRecord *mLotData[27]; // 0x8c  Wii 0xA8, freed with plain deletes
     UIReflow mReflow;       // 0xf8  Wii 0x114
     UIStringGenerator field_0x110; // 0x110  Wii 0x12C
     UIStringGenerator field_0x118; // 0x118  Wii 0x134
@@ -29,6 +40,12 @@ public:
     virtual void Update();
     void MakeTravelTimeMsg(BString2 &text);  // 0x2F5210
     int IsValidLot(int lot);                 // 0x2FADF0
+    // Islands 0, 1 and 2 hold lots 0-5, 6-15 and 16-26.
+    int DoesIslandHaveVisibleLot(int island); // 0x2FADF8
+    int GetIslandFromLot(int lot);           // 0x2FAEA0
+    void GetLotCenterPoint(int lot, int &x, int &y); // 0x2FAEC8
+
+    static LotRect m_LotRectTable[27];       // 0x49A520
     void ResetCursor();                  // 0x2FAAB8
     void SetCursor(u32 x, u32 y);        // 0x2FAB18
     const u16 *GetLotName(int lot);

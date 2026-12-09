@@ -14,7 +14,7 @@ class MMSTarget;
 // 0x18 to 0x20 more after; only the fields the decompiled functions touch are named.
 class MMUTarget : public UIObjectBase {
 public:
-    u32 pad_0x88;
+    int mExists;            // 0x88  Wii +0xA4, a byte; set when the movie asks MMU_exists. Name ours.
     int mListMode;          // 0x8c  Wii +0xA8: 1 lists neighbourhood files, 2 houses. Name ours.
     u32 pad_0x90[3];
     int mChoice;            // 0x9c  Wii +0xB8, the highlighted button (GetCurrentMainScreenChoice)

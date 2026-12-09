@@ -6,12 +6,39 @@
 #include "common/types.h"
 #include "game/simulator/core/Interaction.h"
 #include "game/statemachine/UIObjectBase.h"
+#include "game/level/EResource.h"
+
+class cXPerson;
 
 // Wii: SWSTarget, the Sim switcher (screen 0x4C). PS2 vtable 0x4D33C8, which its destructor
 // stores. Only the fields the destructor touches.
 class SWSTarget : public UIObjectBase {
 public:
-    u32 pad_0x88[0x4b];
+    // Wii: SWSTarget::SWSRecord, one Sim's entry in the switcher, 0x20 bytes (from its Wii
+    // constructor). The destructor is inline on PS2.
+    struct SWSRecord {
+        cXPerson *mPerson;              // 0x00
+        const Interaction *mInteraction; // 0x04
+        u32 mInteractionID;             // 0x08  the interaction's GetID, or 0
+        BString2 mText;                 // 0x0c
+        u32 field_0x10;                 // 0x10
+        EResource *mShader;             // 0x14  Wii ERShader *, AddRef'd by the constructor
+        u32 field_0x18;                 // 0x18
+        u8 field_0x1c;                  // 0x1c
+        u8 field_0x1d;                  // 0x1d
+
+        ~SWSRecord()
+        {
+            if (mShader) {
+                mShader->DelRef();
+                mShader = 0;
+            }
+        }
+    };
+
+    u32 pad_0x88[0x12];
+    SWSRecord *mRecords[6][9]; // 0xd0  Wii +0xE4, six rows of nine. Name ours.
+    u32 pad_0x1a8[3];
     BString2 mNames[6]; // 0x1b4  Wii +0x1C8; the destructor frees them in a loop. Name ours.
 
     virtual ~SWSTarget();                                          // 0x2D8DC8

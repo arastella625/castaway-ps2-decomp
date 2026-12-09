@@ -76,3 +76,48 @@ const u16 *LSMTarget::GetLotName(int lot)
     ELocString name = _globals.HouseNameText(house);
     return name;
 }
+
+int LSMTarget::IsValidLot(int lot)
+{
+    return lot >= 0 && lot < 27;
+}
+
+int LSMTarget::DoesIslandHaveVisibleLot(int island)
+{
+    int first = 0;
+    int last;
+    switch (island) {
+    case 0:
+        last = 5;
+        break;
+    case 1:
+        first = 6;
+        last = 15;
+        break;
+    case 2:
+        first = 16;
+        last = 26;
+        break;
+    default:
+        return 0;
+    }
+    int found = 0;
+    for (int i = first; i <= last && !found; i++) {
+        if (mLotData[i]->mVisible)
+            found = 1;
+    }
+    return found;
+}
+
+int LSMTarget::GetIslandFromLot(int lot)
+{
+    if (lot > 5)
+        return lot >= 16 ? 2 : 1;
+    return 0;
+}
+
+void LSMTarget::GetLotCenterPoint(int lot, int &x, int &y)
+{
+    x = (m_LotRectTable[lot].mLeft + m_LotRectTable[lot].mRight) / 2;
+    y = (m_LotRectTable[lot].mTop + m_LotRectTable[lot].mBottom) / 2;
+}
