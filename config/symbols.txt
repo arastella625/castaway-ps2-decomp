@@ -3880,3 +3880,10 @@
 0x0049A520 _9LSMTarget$m_LotRectTable
 0x00405C50 GetWidescreenOffset__Fv
 0x00499AA0 g_ShowFreePlayLots
+0x002E2600 OnButtonSelect__9MMUTargetPCc
+0x002E6528 OnDpadUp__9KNLTarget
+0x002E6568 OnDpadDown__9KNLTarget
+0x002D3190 OnSelect__9KNLTarget
+0x002E67C8 HideKNLMenu__9KNLTarget
+0x002D33A8 UpdateSelectionState__9KNLTargeti
+0x00499C6C _9KNLTarget$m_sUserEnteredDays

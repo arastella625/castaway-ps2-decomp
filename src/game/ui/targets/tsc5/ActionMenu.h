@@ -81,7 +81,13 @@ public:
     int field_0x16c;           // 0x16c  Wii +0x17F, a byte; CloseMenu also acts while set
     u32 pad_0x170;
     void *mAptStrings[12];     // 0x174  Wii +0x184, freed with SimsAptFreeFunc. Name ours.
-    u32 pad_0x1a4[9];
+    u32 pad_0x1a4;
+    int mDrawOne;              // 0x1a8  Wii +0x1B8, a byte: GetVariable's IMU_draw_one
+    int mDirectControl;        // 0x1ac  Wii +0x1B9, a byte: GetVariable's IMU_DirectControl
+    u32 pad_0x1b0[2];
+    int mArrowRight;           // 0x1b8  Wii +0x1BC, a byte: the right arrow shows while set
+    int mArrowLeft;            // 0x1bc  Wii +0x1BD, a byte: the left arrow shows while set
+    u32 pad_0x1c0[2];
     BString2 field_0x1c8;      // 0x1c8  Wii +0x1C4
     int mHarvestCount;         // 0x1cc  the movie's IMU_count, shown by imuShowCount
 

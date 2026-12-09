@@ -23,6 +23,7 @@ static const char sOne[] = "1";
 static const char sThree[] = "3";
 static const u16 sEmpty[] = { 0 };
 #include "game/ui/targets/tsc6/MMSTarget.h"
+#include "game/ui/targets/s2c/CRDTarget.h"
 
 extern "C" int strncmp(const char *a, const char *b, unsigned int count); // 0x47CBB0
 int AtoI(const char *text);                                              // 0x3E0188, Wii's name
@@ -183,4 +184,31 @@ int MMUTarget::GetLocalizable(const char *name)
     ewcscpy(result, text);
     SimsAptFreeFunc(text);
     return (int)result;
+}
+
+// Wii's body less the Wii remote's grid offsets and rumble. MMU_RefreshCallback is still
+// tested and does nothing.
+void MMUTarget::SetVariable(const char *name, const char *value)
+{
+    if (strcmp("MMU_CANCEL_BUTTON", name) == 0) {
+        OnCancelKeyPressed(name, value);
+    } else if (strcmp("MMU_SQUARE_BUTTON", name) == 0) {
+        OnSquareKeyPressed(name, value);
+    } else if (strcmp("MMU_Choice", name) == 0) {
+        OnButtonSelect(value);
+    } else if (strcmp("MMU_Highlight", name) == 0) {
+        OnButtonChange(value);
+    } else if (strcmp("K2Y_done", name) == 0) {
+        RemoveKeyboard();
+        if (strcmp("next", value) == 0)
+            LaunchNewGame();
+        else
+            AptViewer_CallFunction("mmuShow", 0, 0, 0, 0);
+    } else if (strcmp("MMU_RefreshCallback", name) == 0) {
+    } else if (varcmp(name, "CRD_Completed")) {
+        AptViewer_CallFunction("mmuShow", 0, 0, 0, 0);
+        delete mCredits;
+        mCredits = 0;
+        mSlideshow->UnpauseSlideshow();
+    }
 }

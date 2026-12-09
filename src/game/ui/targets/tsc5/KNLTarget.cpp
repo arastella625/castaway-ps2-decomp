@@ -10,6 +10,8 @@
 #include "game/ui/core/UIQDTarget.h"
 #include "game/UIDB.h"
 #include "game/simulator/utility/StringBuffer2.h"
+#include "game/simulator/core/cXObject.h"
+#include "game/statemachine/StateMachineFlow.h"
 
 // As in UIObjectBase.cpp: Wii's MoneyStringType and GetMoneyString (game/unity). Names ours.
 enum MoneyStringType { MONEY_STRING_0 = 0, MONEY_STRING_1 = 1, MONEY_STRING_2 = 2 };
@@ -197,4 +199,61 @@ void KNLTarget::RefreshLocalizables()
     mReflow.Reflow_Id("KNL_DitchDaysResultText");
     mReflow.Reflow_FontSizeOverride(12);
     mReflow.SubmitReflowBlock();
+}
+
+// Wii's body. hide_callback_KNL's two inlines are the Wii's SetOverrideDialogReturnCode and
+// SetFlowRequest.
+void KNLTarget::SetVariable(const char *name, const char *value)
+{
+    if (strcmp("KNL_ready", name) == 0) {
+        UpdateSwfArrowState((KNLArrowState)1, (KNLArrowState)1, true);
+    } else if (strcmp("KNL_loaded", name) == 0) {
+        field_0xa0 = true;
+    } else if (strcmp("show_callback_KNL", name) == 0) {
+        field_0xac = false;
+    } else if (strcmp("hide_callback_KNL", name) == 0) {
+        field_0xac = false;
+        mReflow.ResetVisibility("KNL", false);
+        if (m_sUserEnteredDays > 0)
+            cXObject::overrideDialogReturnCode = 1;
+        else
+            cXObject::overrideDialogReturnCode = 0;
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)10);
+    } else if (strcmp(name, "KNL_DPAD_UP") == 0) {
+        OnDpadUp();
+    } else if (strcmp(name, "KNL_DPAD_DOWN") == 0) {
+        OnDpadDown();
+    } else if (strcmp(name, "KNL_DPAD_LEFT") == 0) {
+        OnDpadLeft();
+    } else if (strcmp(name, "KNL_DPAD_RIGHT") == 0) {
+        OnDpadRight();
+    } else if (strcmp(name, "KNL_X") == 0) {
+        OnSelect();
+    } else if (strcmp(name, "KNL_CANCEL") == 0) {
+        UIAUDIO::Instance()->PlaySound(0x2AAFF358);
+        HideKNLMenu();
+    }
+}
+
+bool KNLTarget::OnDpadUp()
+{
+    if (!field_0xa4)
+        return false;
+    if (field_0xc0 > 0)
+        UpdateSelectionState(field_0xc0 - 1);
+    return true;
+}
+
+bool KNLTarget::OnDpadDown()
+{
+    if (!field_0xa4)
+        return false;
+    if (field_0xc0 < 2)
+        UpdateSelectionState(field_0xc0 + 1);
+    return true;
+}
+
+void KNLTarget::HideKNLMenu()
+{
+    field_0xa8 = false;
 }

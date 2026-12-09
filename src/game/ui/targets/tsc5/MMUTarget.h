@@ -46,6 +46,7 @@ public:
     void OnCancelKeyPressed(const char *name, const char *value); // 0x2E2A90
     void OnSquareKeyPressed(const char *name, const char *value); // 0x2E2A98
     void OnButtonChange(const char *value);          // 0x2E25C0
+    void OnButtonSelect(const char *value);          // 0x2E2600
     void RemoveKeyboard();                           // 0x2E2AA8
     // Wii's name. PS2 only tests the choice: 1 for buttons 0 to 2.
     int update_icons();                              // 0x2E2BB0

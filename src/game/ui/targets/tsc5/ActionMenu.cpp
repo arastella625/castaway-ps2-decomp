@@ -22,6 +22,9 @@ void ActionMenu::SetBackdrop(bool on)
 
 // An array, not a literal, so that strcpy is called (see TutorialGUIManager.cpp).
 static const char sRowPrefix[] = "IMU_";
+static const char sZero[] = "0";
+static const char sOne[] = "1";
+static const char sLoaded[] = "loaded";
 
 void ActionMenu::InitMenuStack()
 {
@@ -273,4 +276,24 @@ void ActionMenu::PopControllerButtonFilter()
 void ActionMenu::CloseMenu(bool a)
 {
     CloseMenuInline(a);
+}
+
+// Wii's body less IMU_IsWideScreen, and the arrows' answers are no longer kept.
+int ActionMenu::GetVariable(const char *name)
+{
+    char *result = (char *)SimsAptMalloc(0x20);
+    result[0] = 0;
+    if (varcmp("IMU_DirectControl", name)) {
+        strcpy(result, mDirectControl ? sOne : sZero);
+    } else if (varcmp("IMU_draw_one", name)) {
+        strcpy(result, mDrawOne ? sOne : sZero);
+    } else if (varcmp("IMU_show_arrow_left", name)) {
+        strcpy(result, mArrowLeft && mDirectControl ? sOne : sZero);
+    } else if (varcmp("IMU_show_arrow_right", name)) {
+        strcpy(result, mArrowRight && mDirectControl ? sOne : sZero);
+    } else if (varcmp("IMU_exists", name)) {
+        strcpy(result, sLoaded);
+    }
+    strlen(result);
+    return (int)result;
 }
