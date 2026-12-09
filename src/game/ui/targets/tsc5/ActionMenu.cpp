@@ -297,3 +297,44 @@ int ActionMenu::GetVariable(const char *name)
     strlen(result);
     return (int)result;
 }
+
+// Wii: FlashPiMenu, the pie menu; only the call TerminateMenu makes.
+class FlashPiMenu {
+public:
+    void ChooseAction(cXObject *object, Interaction *action, bool a); // 0x325F18
+};
+
+// Ends the menu. An item chosen while no interactor of type 3 is up goes to the pie menu;
+// with `a` the menu waits closed, in direct control the movie's list is cleared, and
+// otherwise the menu hides.
+void ActionMenu::TerminateMenu(bool a)
+{
+    MenuItem *item = GetCurrentSubMenu();
+    if (item && !item->mSubMenu
+        && !InteractorModule::InteractorManager::GetSingleton()->GetPlayerInteractor(0, 3)) {
+        FlashPiMenu *pie = _gd.mPlayer.GetPiMenu();
+        if (pie)
+            pie->ChooseAction(0, (Interaction *)&item->mInteraction, true);
+    }
+    mRoot.ClearMenu();
+    InitMenuStack();
+    field_0x16c = 0;
+    if (a) {
+        mDrawOne = 0;
+        field_0x1a4 = 0;
+        mShown = 0;
+        field_0x16c = 1;
+    } else if (mDirectControl) {
+        _gpAptViewer->NewCallFunction("imuClearList", 0, 0, 0);
+        mDrawOne = 0;
+        field_0x1c4 = 1;
+        field_0x1a4 = 0;
+        mArrowLeft = 0;
+        mArrowRight = 0;
+        field_0x164 = 1;
+        mShown = 0;
+        PopControllerButtonFilter();
+    } else {
+        DoHide();
+    }
+}

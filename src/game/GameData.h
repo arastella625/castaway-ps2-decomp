@@ -15,11 +15,13 @@ class Neighbor;
 // copyright flags follow it 0xC bytes later on both builds.
 class Player {
 public:
-    u32 pad_0x0[2];
+    u32 pad_0x0;
+    class FlashPiMenu *mPiMenu; // 0x04  Wii GetPiMenu
     class ESimsCam *mCamera; // 0x08  Wii GetCamera
 
     Neighbor *GetPrimaryNeighbor();
     ESimsCam *GetCamera() { return mCamera; }
+    FlashPiMenu *GetPiMenu() { return mPiMenu; }
 };
 
 // Wii: HUDTarget. GetHudTransitionTarget is inlined on PS2 (GenericSimCall 0x22).
