@@ -30,6 +30,8 @@ public:
     virtual EResource *AllocateAndLoadResource(EFile *file, u32 id, u32 flags); // 0x4114F8
 
     EResource *PreloadResource(const char *name);
+    // Wii: AddRef(name, file, a). CasSceneDefault::PlayClosingSequence calls it.
+    EResource *AddRef(const char *name, EFile *file, int a); // 0x4113E0
     EResource *GetRef(u32 id);
     EResource *GetRef(const char *name);
     void DelRef(EResource *resource, DelRefMode mode);

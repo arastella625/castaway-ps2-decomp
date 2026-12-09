@@ -20,6 +20,7 @@ public:
     // clears the flag, 0x411188 returns it.
     void MapPlayerToController(u32 index); // 0x411170
     void UnmapPlayer();                    // 0x411180
+    bool GetPlayerMapped();                // 0x411188
 };
 
 // Wii: _pCtrlMan, the one manager.
