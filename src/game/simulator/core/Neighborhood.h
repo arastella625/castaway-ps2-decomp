@@ -124,6 +124,16 @@ public:
     int GetFamilyFriendsCount(Family *family); // 0x2519F0, Wii's name (FamilyImpl::GetFriendCount)
     void UpdateFamilyFriendsCount(Family *family); // 0x205928, Wii's name
     int GetFamilyNetWorth(Family *family);     // 0x251A28, Wii's name (FamilyImpl::GetNetWorth)
+    // Wii: Get/SetTotalAspirationPoints, inlined in TryBudget. Variables 12 and 13 hold the
+    // points below and above 10,000, like the lot's funds in cSimulator's globals 13 and 14.
+    int GetTotalAspirationPoints() const { return mVars[12] + mVars[13] * 10000; }
+    void SetTotalAspirationPoints(int points)
+    {
+        if (points > 999999)
+            points = 999999;
+        mVars[12] = points % 10000;
+        mVars[13] = points / 10000;
+    }
     Family *GetFamilyByIndex(int index);
 
     int *GetFamily(s16 id);

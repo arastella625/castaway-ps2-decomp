@@ -1763,6 +1763,30 @@ void cXPerson::SetCurrentAction(const Interaction &action)
     UpdateCurrentAction();
 }
 
+// The running action leaves the queue. One that ran as a sub-action leaves the next one
+// running; an empty queue has none.
+void cXPerson::CompleteCurrentAction()
+{
+    if (field_0x538) {
+        if (mActionQueue.At(0)->GetRunAsSub())
+            field_0x538 = 1;
+        else
+            field_0x538 = 0;
+        mActionQueue.Remove(0);
+        if (mActionQueue.Count() == 0 && field_0x538)
+            field_0x538 = 0;
+        UpdateCurrentAction();
+    }
+}
+
+// Skips the first action that is not running.
+void cXPerson::DeleteTopAction()
+{
+    u32 pending = GetPendingAction();
+    if (mActionQueue.Count() > pending)
+        ActionSkipped(*mActionQueue.At(pending));
+}
+
 // Shown in the queue: it has an icon and is not hidden; a continuation only while it runs.
 int ActionQueue::IsVisibleAction(const Interaction &action) const
 {

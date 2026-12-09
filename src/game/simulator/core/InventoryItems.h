@@ -88,7 +88,7 @@ public:
     int AddOwnableItem(cXObject *object);
     int AddObjectItem(int guid);
     int AddObjectItem(cXObject *object);
-    void CheckForAddGoals(int guid, s16 a);
+    void CheckForAddGoals(int guid, s16 token); // 0x1F9AC0
     static s16 GetTokenIDFromGUID(int guid);
     static void RunOnAddTree(Family *family, cXObject *object, s16 index);    // 0x24E658
     static void RunOnRemoveTree(Family *family, cXObject *object, s16 index); // inlined in LoadItemInfo

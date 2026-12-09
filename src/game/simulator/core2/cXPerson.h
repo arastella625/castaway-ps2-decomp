@@ -381,6 +381,8 @@ public:
     void ActionSkipped(const Interaction &action);
     void SetCurrentAction(const Interaction &action); // 0x1DD1D0, Wii's name
     void UpdateCurrentAction(); // 0x1B0BF0, Wii's name
+    void CompleteCurrentAction(); // 0x1DD210, Wii's name
+    void DeleteTopAction();       // 0x1DD2B8, Wii's name
     u32 GetPendingAction() const { return field_0x538 ? 1 : 0; }
 
 
