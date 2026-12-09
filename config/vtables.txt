@@ -253,3 +253,4 @@
 
 # area simulator, round 8: the slots are GetObject 0x1DAEC8, GetType, GetTileVector, ~ 0x1DAD08.
 0x004B7470 PassiveInfluencePerson     game/simulator/core2/PassiveInfluencePerson.h
+0x004B8418 ObjFnTableQuickData        game/simulator/core2/ObjFnTable.h

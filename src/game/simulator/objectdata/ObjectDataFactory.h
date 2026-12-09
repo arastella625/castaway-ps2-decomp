@@ -10,15 +10,10 @@ class StringSet;
 
 // The quick-data makers each kind's factory calls (Wii names, PS2 addresses from those calls in
 // ObjectDataFactoryQuickData<T>::operator()). Each is `return new X;`; the classes are not laid
-// out yet.
+// out yet, except ObjFnTableQuickData (core2/ObjFnTable.h).
 class QuickStringSet {
 public:
     static StringSet *CreateInstance();
-};
-
-class ObjFnTableQuickData {
-public:
-    static ObjFnTable *CreateInstance();
 };
 
 class FloatConstantsQuickData {

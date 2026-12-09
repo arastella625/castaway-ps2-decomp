@@ -649,6 +649,9 @@ public:
     s16 *GetDefOutOfLine(); // 0x245700
     // Wii: GetFnTable, out of line on PS2 as well: UpdateWallAdjacency calls it.
     ObjectFunctionTable *GetFnTableOutOfLine() const; // 0x2455F8
+    // Wii: the init and main trees of a table built for an object without one.
+    static s16 GetGlobalInitTreeID(); // 0x2532A8
+    static s16 GetGlobalMainTreeID(); // 0x2532B0
     // Wii: RequiresWallAdjacency, inlined on PS2.
     inline bool RequiresWallAdjacency() const; // defined in cXObject.cpp
     s16 GetStyle() { return GetDefOutOfLine()[0x15]; }

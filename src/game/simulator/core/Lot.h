@@ -111,7 +111,9 @@ public:
     int mTicks;        // 0x9c  Wii: GetTicks
     u32 pad_0xa0[2];   // 0xa0
     class PassiveInfluenceSystem *mPassiveInfluence; // 0xa8
-    u32 pad_0xac[3];   // 0xac
+    int mLotValue;     // 0xac  Wii: GetLotValue (Wii 0xa8)
+    int mArchValue;    // 0xb0  Wii: GetArchValue (Wii 0xac)
+    int mObjectsValue; // 0xb4  Wii: GetObjectsValue (Wii 0xb0)
     int mFunds;        // 0xb8  Wii: GetFunds
     u32 pad_0xbc[2];   // 0xbc
     int field_0xc4;    // 0xc4  counted up by command 0x83 when its argument equals it (Wii 0xc0)
@@ -128,6 +130,10 @@ public:
     void SetFunds(int funds); // 0x1E0E98
     int GetFunds() const;     // 0x1E0E90, out of line in GetSimulatorFunds
     PassiveInfluenceSystem *GetPassiveInfluenceSystem() { return mPassiveInfluence; }
+    // Wii keeps these three as functions; Neighborhood::GetFamilyNetWorth inlines them.
+    int GetLotValue() { return mLotValue; }
+    int GetArchValue() { return mArchValue; }
+    int GetObjectsValue() { return mObjectsValue; }
     // Wii: RemoveAllForListener, the pending events an object was listening for.
     void RemoveAllForListener(u16 listenerID); // 0x1BF890
     // Wii: AddListener and RemoveListener, an object listening for a controller command on
