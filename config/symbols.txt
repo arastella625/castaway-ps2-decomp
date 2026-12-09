@@ -3918,3 +3918,4 @@
 0x002EDEA8 ChangeTab__9GOLTargeti
 0x002EE000 UpdateGoalShaders__9GOLTarget
 0x00325F18 ChooseAction__11FlashPiMenuP8cXObjectP11Interactionb
+0x0027A268 InstallEntry__4UI2DPCcP8ERShaderT1i
