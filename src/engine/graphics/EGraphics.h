@@ -8,6 +8,7 @@ class EDL;
 class ERC;
 class ETextureDef;
 class ERenderSurface;
+template <class T> struct TRect;
 class ERenderSurfaceDef;
 class EMovie;
 class EShader;
@@ -35,7 +36,9 @@ public:
     virtual void GetShadowMapRenderSurface();
     virtual void FrameBufferClearFlag();
     virtual void FrameBufferClearRequestFlag();
-    virtual void GetOutputRect();
+    // Wii: GetOutputRect__9EGraphicsFR8TRect<f>i; EWindow::SetRenderSurface passes its
+    // surface index through.
+    virtual void GetOutputRect(TRect<f32> &rect, int index); // slot 14
     virtual void GetScissorRect();
     virtual void DrawCensorRects(ERC *rc);
     virtual void Open();

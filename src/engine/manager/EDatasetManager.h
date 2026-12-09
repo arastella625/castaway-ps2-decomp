@@ -29,7 +29,7 @@ public:
     virtual bool CanCache(EResource *resource);
     virtual EResource *AllocateAndLoadResource(EFile *file, u32 id, u32 flags); // 0x4114F8
 
-    EResource *PreloadResource(const char *name);
+    bool PreloadResource(const char *name);
     EResource *GetRef(u32 id);
     EResource *GetRef(const char *name);
     void DelRef(EResource *resource, DelRefMode mode);

@@ -4,7 +4,6 @@
 #pragma interface
 
 #include "common/types.h"
-#include "base/core/engine/dependencies/EAHeap.h"
 
 // Wii: EThread, a kernel thread with its own stack, kept in the list _threadList. The Wii
 // object embeds an OSThread (0x320 bytes); the PS2 one keeps only the kernel's thread id.
@@ -30,7 +29,8 @@ public:
     virtual void Main();             // 0x3E0EA8
     void Destroy();                  // 0x3E0CD0
     void DeallocateStack();          // 0x3E21B0
-    // DeallocateStack's body, which Destroy inlines on PS2.
+    // DeallocateStack's body, which Destroy inlines on PS2 (defined in EThread.cpp, so this
+    // header needs no EAHeap).
     void DeallocateStackInline();
     bool IsCallingThread();          // 0x3E24E0
     bool SetupStack(int size, void *stack);          // 0x3DF238
@@ -48,16 +48,5 @@ struct EThreadList {
     EThread *mTail; // 0x04
 };
 extern EThreadList _threadList; // 0x531210
-
-inline void EThread::DeallocateStackInline()
-{
-    if (mOwnsStack) {
-        MainHeap()->Free(mStack);
-        mOwnsStack = 0;
-    }
-    mStack = 0;
-    mStackSize = 0;
-    mStackPainted = 0;
-}
 
 #endif
