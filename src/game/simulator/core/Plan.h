@@ -47,6 +47,8 @@ public:
     Plan *GetPlanByTokenID(s16 token);
     void SendNotification(s8 notification, s16 value, cXPerson *person);
     void ToggleIgnoreRequirements();
+    // Wii's name. Declared for KFTTarget::IsCraftingRequirementsMet.
+    int IgnoringRequirements(); // 0x1DE2F8
     void ForceAllPlansToUnlock();
 };
 

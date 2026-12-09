@@ -1,6 +1,12 @@
 #include "game/GameData.h"
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
+#include "game/ui/targets/s2c/H2DTarget.h"
+#include "game/ui/targets/tsc5/ActionMenuInline.h"
+
+// Simulator core (Wii: GetJobHUDControlName(short)); the HUD control functions call it and
+// drop the result.
+const char *GetJobHUDControlName(s16 id); // 0x23D9C0
 
 void HUDTarget::SetVariable(const char *name, const char *value)
 {
@@ -32,4 +38,25 @@ void HUDTarget::ReleaseControllers()
         _pCtrlMan->GetController(_pCtrlMan->GetPlayerControllerIndex())->RemoveFilter(mButtonFilter);
         mButtonFilter = 0;
     }
+}
+
+// Wii's bodies: the PS2 keeps only the name lookup, whose result is dropped.
+int HUDTarget::AddHUDControl(s16 type, s16 instance, s16 &control) const
+{
+    control = type;
+    GetJobHUDControlName(type);
+    return 1;
+}
+
+int HUDTarget::RemoveHUDControl(s16 instance, s16 control) const
+{
+    GetJobHUDControlName(control);
+    return 1;
+}
+
+void HUDTarget::CloseMenu(bool a)
+{
+    ActionMenu *menu = mHud->mActionMenu;
+    if (menu)
+        menu->CloseMenuInline(a);
 }

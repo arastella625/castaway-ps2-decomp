@@ -6,7 +6,22 @@
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 #include "game/ui/targets/tsc6/KFTInteractorManager.h"
 
-class KFTRecord;
+// A requirement of a crafting recipe, as IsCraftingRequirementsMet reads it. Names ours.
+struct KFTIngredient {
+    u32 pad_0x0[2];
+    int mHave;  // 0x8
+    int mNeed;  // 0xc
+};
+struct KFTTool {
+    u32 pad_0x0[2];
+    int mOwned; // 0x8  Wii a byte
+};
+// Wii: KFTRecord, one recipe in the list. The Wii has a word before the ingredients.
+class KFTRecord {
+public:
+    KFTIngredient *mIngredients[5]; // 0x00  Wii +4
+    KFTTool *mTools[3];             // 0x14  Wii +0x18
+};
 class UIObjectBase;
 
 // Wii: KFTTarget, the crafting (kit) screen. Only the functions decompiled so far are

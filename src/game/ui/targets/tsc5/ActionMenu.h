@@ -76,7 +76,10 @@ public:
     u32 mControllerFilter;     // 0x15c  the EController filter PopControllerButtonFilter removes
     int mShown;                // 0x160  Wii +0x17C, a byte: DoHide acts only while set. Name ours.
     int field_0x164;           // 0x164  Wii +0x17D, a byte; DoHide clears it
-    u32 pad_0x168[3];
+    int mCloseRequested;       // 0x168  Wii +0x17E, a byte: CloseMenu sets it when the menu is
+                               //        not up yet. Name ours.
+    int field_0x16c;           // 0x16c  Wii +0x17F, a byte; CloseMenu also acts while set
+    u32 pad_0x170;
     void *mAptStrings[12];     // 0x174  Wii +0x184, freed with SimsAptFreeFunc. Name ours.
     u32 pad_0x1a4[9];
     BString2 field_0x1c8;      // 0x1c8  Wii +0x1C4
@@ -89,7 +92,11 @@ public:
     virtual void Update();                                         // 0x2C2370
 
     void SetupHarvestCount(int count);
+    void TerminateMenu(bool a); // 0x2C28A0
     void CloseMenu(bool a); // 0x2DFCA0; SequenceManager::StartSequence passes false
+    // Wii's body of CloseMenu, which HUDTarget::CloseMenu inlines. In ActionMenuInline.h,
+    // since it needs DirectInteractor.h, which clashes with cXObjectPrims.cpp's own view.
+    inline void CloseMenuInline(bool a);
     void SetBackdrop(bool on);         // 0x2E04C8
     void PopControllerButtonFilter();  // 0x2E0478
     void InitMenuStack();              // 0x2DFD30

@@ -1,3 +1,4 @@
+#include "game/ui/targets/tsc5/ActionMenuInline.h"
 #include "game/GameData.h"
 #include "game/AptViewer.h"
 #include "common/EGlobal.h"
@@ -256,4 +257,20 @@ ActionMenu::~ActionMenu()
             mAptStrings[i] = 0;
         }
     }
+}
+
+void ActionMenu::PopControllerButtonFilter()
+{
+    if (mControllerFilter != 0) {
+        EController *controller = _gpAptViewer->GetPlayersController();
+        if (controller) {
+            controller->RemoveFilter(mControllerFilter);
+            mControllerFilter = 0;
+        }
+    }
+}
+
+void ActionMenu::CloseMenu(bool a)
+{
+    CloseMenuInline(a);
 }

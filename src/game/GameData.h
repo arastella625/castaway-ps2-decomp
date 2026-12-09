@@ -28,6 +28,8 @@ public:
     u32 pad_0x0[0x2f];
     u32 mButtonFilter;        // 0xbc  Wii +0xD4; the filter AttachControllers adds. Name ours.
     int mHudTransitionTarget; // 0xc0
+    int field_0xc4;           // 0xc4  (the function at 0x2E1C60 stores it)
+    H2DTarget *mHud;          // 0xc8  Wii +0xE0; CloseMenu reaches the action menu through it
 
     int GetHudTransitionTarget() const { return mHudTransitionTarget; }
     void AttachControllers();  // 0x2E1298
