@@ -8,10 +8,17 @@
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIReflow.h"
 #include "game/ui/targets/s2c/FCMTarget.h"
+#include "game/UIDB.h"
+#include "game/simulator/core/Lot.h"
+#include "game/ui/core/MoneyString.h"
 
 // Wii: BBHTarget, the build/buy HUD. Its fields from +0x88 are Wii's from +0xA4: the four
 // Wii byte flags are bools (4 bytes in this compiler), and from the price on PS2 is 0x10 less.
 // The vtable is not checked yet. Field names are ours unless Wii's code names them.
+// The funds UpdateBuildBuyHUD last showed. Wii: its static local recordOfDollars; here a
+// global with our name, so the rebuild can place it.
+extern int gBBHRecordOfDollars; // 0x4997D4
+
 class BBHTarget : public UIObjectBase {
 public:
     bool mLoaded;          // 0x88  set by "BBH_loaded"; SetCurrentPrice does nothing before it
@@ -36,6 +43,7 @@ public:
 
     void SetCurrentPrice(int a, int b, int c); // 0x2B9570
     u32 IsBuildBuyHUDActive() const;
+    u32 IsBuildBuyHUDActiveInline() const { return mHUDActive; }
     void ShowBuildBuyHUD();                    // 0x2B9740
     void HideBuildBuyHUD();                    // 0x2B9788
     // Inline where PCTTarget calls it; the out-of-line copy calls this.
@@ -44,8 +52,25 @@ public:
         AptViewer_CallFunction("showBlackPoly", 0, 0, 0, 0);
         mBlackPolyHidden = false;
     }
-    // The funds text, refreshed when the funds change, and the fire code meter.
+    // The funds text, refreshed when the funds change, and the fire code meter. Inline in
+    // PCTTarget::Update; the out-of-line copy repeats the body.
     void UpdateBuildBuyHUD();                  // 0x2B97D0
+    void UpdateBuildBuyHUDInline()
+    {
+        int funds = GetSimulator()->GetFunds();
+        if (gBBHRecordOfDollars != funds) {
+            StackString2<256> text;
+            GetMoneyString(funds, text, MONEY_STRING_0);
+            UIDB::UIDBSetString("simoleons", text.c_str());
+        }
+        if (funds != gBBHRecordOfDollars) {
+            gBBHRecordOfDollars = funds;
+            mReflow.ResetFontSizeOverride("BBH_money", 0xc);
+            mReflow.ResetFontSizeOverride("BBH_PlayerMoney_Text", 0xc);
+        }
+        if (mLoaded && mBlackPolyHidden)
+            mFireCodeMeter->UpdateFireCodeMeter();
+    }
     void SetSellingPig(bool sellingPig);       // 0x2B98B8
     // The "BBH_item" icon's shader; 0, and modes 6 to 8, show the blank one.
     void SetCurrentShader(u32 shader);         // 0x2B9660
@@ -61,9 +86,6 @@ public:
 
 // Wii: the build/buy icon tables. ToolStates[set][mode][icon] is an index into
 // IconStateNames; SwfNameTable holds each of the five icons' Flash names.
-// The funds UpdateBuildBuyHUD last showed. Wii: its static local recordOfDollars; here a
-// global with our name, so the rebuild can place it.
-extern int gBBHRecordOfDollars; // 0x4997D4
 extern int ToolStates[][10][5];       // 0x4CE848
 extern const char *IconStateNames[];  // 0x499758
 extern const char *SwfNameTable[5];   // 0x4997C0

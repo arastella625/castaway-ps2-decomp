@@ -5,6 +5,7 @@
 
 #include "common/types.h"
 #include "game/cas/CasListener.h"
+#include "game/cas/CasSimDescription.h"
 #include "game/statemachine/UIObjectBase.h"
 
 // Wii: CASArchetypeTarget, the Create-a-Sim archetype grid (its Flash names start "CHT_").
@@ -23,6 +24,10 @@ public:
     virtual int GetVariable(const char *name);                     // 0x2957D8, a char *
     virtual int GetLocalizable(const char *name);                  // 0x291F70, a u16 *
     virtual void Update();                                         // 0x295888
+
+    // The archetype's name and description, written into text.
+    void ParseDescriptionText(Sim::eArchetype archetype, u16 *text); // 0x2920A0
+    void ParseNameText(Sim::eArchetype archetype, u16 *text);        // 0x292188
 };
 
 #endif

@@ -90,6 +90,8 @@ void BBHTarget::SetCurrentShader(u32 shader)
     }
 }
 
+// The same body as UpdateBuildBuyHUDInline, written out: calling the inline here gives addiu
+// where the game builds the string's stack address with ori.
 void BBHTarget::UpdateBuildBuyHUD()
 {
     int funds = GetSimulator()->GetFunds();
