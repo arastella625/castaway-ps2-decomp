@@ -178,3 +178,8 @@ bool IngredientManager::GetIngredientTokens(const IngredientToken **out, u32 max
         out[i] = &((const IngredientToken *)rows->rows)[i];
     return max >= rows->count;
 }
+
+const IngredientToken *IngredientManager::FindIngredientToken(s16 id) const
+{
+    return FindIngredientTokenInline(id);
+}

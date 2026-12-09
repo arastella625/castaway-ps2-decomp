@@ -172,6 +172,34 @@ void InventoryItems::RunOnAddTree(Family *family, cXObject *object, s16 index)
     object->RunTree(kObjEntryOnAdd, neighbor->mID, &param);
 }
 
+InventoryItems::InventoryItems() : mItems(eastl::allocator())
+{
+    const ERQTable *table = GetObjectFolder()->mDatabase->GetTable("InventoryTokens");
+    int largest = 1;
+    for (u32 i = 0; i < table->count; i++) {
+        const InventoryTokens *token = &((const InventoryTokens *)table->rows)[i];
+        if (largest < token->mID)
+            largest = token->mID;
+    }
+    mCollectedWords = (largest + 31) / 32;
+    mCollectedBits = new s32[mCollectedWords];
+    Clear();
+}
+
+// Deletes every item and forgets every collected token.
+void InventoryItems::Clear()
+{
+    for (InventoryItem **it = mItems.begin(); it != mItems.end(); ++it) {
+        if (*it)
+            delete *it;
+        *it = 0;
+    }
+    mNonTokenCount = 0;
+    mItems.clear();
+    if (mCollectedBits)
+        memset(mCollectedBits, 0, mCollectedWords * 4);
+}
+
 // The first clothing item of this body part that belongs to the neighbour, or none.
 ClothingItem *InventoryItems::GetClothingItem(s16 neighborID, Character::eBodyPart part)
 {

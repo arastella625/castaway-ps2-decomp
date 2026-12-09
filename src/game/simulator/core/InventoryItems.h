@@ -69,8 +69,12 @@ public:
     s32 *mCollectedBits;                                   // 0x18
     int mCollectedWords;                                   // 0x1c
 
+    // 0x1F92B8 (the name list's "GetTokenFromID" there is wrong; the Wii constructor has this
+    // body): one collected bit for every token ID up to the largest in "InventoryTokens".
+    InventoryItems();
     // 0x24DD98: FamilyImpl's destructor calls it on its member with the in-charge flag 2.
     ~InventoryItems();
+    void Clear(); // 0x1F9370, Wii's name
     static const struct InventoryTokens *GetTokenFromID(s16 id);
     static InventoryItems *GetTribeInventory();
     static InventoryItems *GetInventoryByNeighborID(s16 id); // 0x24DED8

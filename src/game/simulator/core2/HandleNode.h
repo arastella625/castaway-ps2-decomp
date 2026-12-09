@@ -25,6 +25,12 @@ inline void HFree(HandleNode *node)
     }
 }
 
+// Wii: Memory::HGetSize, inlined on PS2 (NghResFile::Add).
+inline int HGetSize(HandleNode *node)
+{
+    return node ? node->mSize : 0;
+}
+
 // Wii: Memory::HAlloc, a function there; PS2 inlines it (IFFBehaviorTree::SaveDataByID) and
 // has no Memory::Error to check after it.
 inline HandleNode *HAlloc(int size)
