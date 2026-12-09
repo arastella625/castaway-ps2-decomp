@@ -69,6 +69,32 @@ void LSMTarget::ResetCursor()
     CURTarget::Instance()->SetCursorState(0);
 }
 
+void LSMTarget::SetCursor(u32 x, u32 y)
+{
+    mTracker.SetCursor(x, y);
+    mTracker.Reset();
+    mCursor = EVec2((f32)x, (f32)y);
+}
+
+// The first visible lot, not in state 6, whose rectangle less a 10-pixel margin holds the
+// cursor, or -1.
+int LSMTarget::GetLotAtCursor(EVec2 &cursor)
+{
+    int found = -1;
+    int i = 0;
+    do {
+        if (mLotData[i]->mVisible && mLotData[i]->mState != 6) {
+            int x = (int)cursor.x - mMapX;
+            int y = (int)cursor.y - mMapY;
+            if (x >= m_LotRectTable[i].mLeft + 10 && x <= m_LotRectTable[i].mRight - 10
+                && y >= m_LotRectTable[i].mTop + 10 && y <= m_LotRectTable[i].mBottom - 10)
+                found = i;
+        }
+        i++;
+    } while (i < 27 && found == -1);
+    return found;
+}
+
 // Lots count from 0, houses from 1.
 const u16 *LSMTarget::GetLotName(int lot)
 {

@@ -4,6 +4,8 @@
 #pragma interface
 
 #include "common/types.h"
+#include "common/EVec2.h"
+#include "game/interactor/CursorMovementTracker.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIReflow.h"
 #include "game/ui/targets/tsc5/UIStringGenerator.h"
@@ -14,6 +16,8 @@ class BString2;
 // reads the first as a word. Names ours.
 struct LotRecord {
     int mVisible; // 0x0  DoesIslandHaveVisibleLot tests it
+    u32 pad_0x4[4];
+    int mState;   // 0x14  Wii +0x8: GetLotAtCursor skips a lot in state 6
 };
 
 // Wii: an entry of LSMTarget::m_LotRectTable, a lot's rectangle on the map. Names ours.
@@ -32,6 +36,12 @@ public:
     UIStringGenerator field_0x110; // 0x110  Wii 0x12C
     UIStringGenerator field_0x118; // 0x118  Wii 0x134
     int mLot;       // 0x120 Wii +0x13C, the lot under the cursor. Name ours.
+    u32 pad_0x124[2];
+    int mMapX;      // 0x12c Wii +0x148, the map's offset on screen, taken off the cursor
+    int mMapY;      // 0x130 Wii +0x14C
+    u32 pad_0x134[13];
+    InteractorModule::CursorMovementTracker mTracker; // 0x168 Wii +0x17C
+    EVec2 mCursor;  // 0x19c Wii +0x1CC, the cursor on screen
 
     virtual ~LSMTarget();                                          // 0x2F39A0
     virtual void SetVariable(const char *name, const char *value);
@@ -48,6 +58,7 @@ public:
     static LotRect m_LotRectTable[27];       // 0x49A520
     void ResetCursor();                  // 0x2FAAB8
     void SetCursor(u32 x, u32 y);        // 0x2FAB18
+    int GetLotAtCursor(EVec2 &cursor);   // 0x2FACE8
     const u16 *GetLotName(int lot);
 };
 

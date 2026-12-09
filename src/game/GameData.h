@@ -25,12 +25,16 @@ public:
 // Wii: HUDTarget. GetHudTransitionTarget is inlined on PS2 (GenericSimCall 0x22).
 class HUDTarget {
 public:
-    u32 pad_0x0[0x24];
+    u32 pad_0x0[0x22];
+    int mClockTimer;          // 0x88  Wii +0xA4: Update refreshes the clock every 30 frames. Name ours.
+    u32 pad_0x8c;
     u16 mHUDMode;             // 0x90  Wii +0xAC, RequestHUD's first argument. Name ours.
     u16 mHUDSubMode;          // 0x92  Wii +0xAE, its second while the mode is not 0. Name ours.
-    u32 pad_0x94[8];
+    u32 pad_0x94[6];
+    int mHUDEnabled;          // 0xac  Wii +0xC5, a byte: ShowHUD acts only while set. Name ours.
+    int mHUDHidden;           // 0xb0  Wii +0xC8: ShowHUD calls the movie only while 0. Name ours.
     int mPlayerHUDState;      // 0xb4  Wii +0xCC: 2 shown, 1 hiding, 0 hidden. Name ours.
-    u32 pad_0xb8;
+    int mTutorialStage;       // 0xb8  Wii +0xD0, the tutorial stage last seen. Name ours.
     u32 mButtonFilter;        // 0xbc  Wii +0xD4; the filter AttachControllers adds. Name ours.
     int mHudTransitionTarget; // 0xc0
     int mHUDParam;            // 0xc4  Wii +0xDC, RequestHUD's third argument. Name ours.
@@ -51,14 +55,20 @@ public:
     void OnHUDHideStart() const;  // 0x2E14F8, empty
     void OnHUDHide();             // 0x2E1500, empty
     void InstallHUDIcons();       // 0x2C67D0
-    int ShouldHUDBeVisible() const; // 0x2E1508
+    bool ShouldHUDBeVisible() const; // 0x2E1508
+    bool ShouldHUDBeVisibleInline() const; // IsMenuAvailable inlines it
     void UpdateActivePlayer(bool attach) const; // 0x2E16A0
     void NotifyMenuRemoveObj(cXObject *object); // 0x2E18D8
     void NotifyLotEndOccured();   // 0x2E1990
     void NotifyLotStartOccured(); // 0x2E19B8
     void CompleteMenu();          // 0x2E19E0
     int ShowMenu(bool a);         // 0x2E1A30
-    int IsMenuAvailable() const;  // 0x2E1A90
+    bool IsMenuAvailable() const;  // 0x2E1A90
+    void Update();                // 0x2E15E8
+    void UpdateClock() const;     // 0x2C68E0
+    // Wii: UpdateTutorialLocks and ShowHUD, which Update inlines on PS2.
+    void UpdateTutorialLocksInline();
+    void ShowHUDInline();
     // Wii: ManageHUD(s16 instance, s16 operation, s16 player), the HUD-manage primitive's work.
     int ManageHUD(s16 instance, s16 operation, s16 player); // 0x2C6990
     // Wii: AddHUDControl, RemoveHUDControl and ApplyMotiveCurveArray, the HUD add-item
