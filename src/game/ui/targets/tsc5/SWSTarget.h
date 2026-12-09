@@ -36,7 +36,10 @@ public:
         }
     };
 
-    u32 pad_0x88[0x12];
+    u32 pad_0x88[8];
+    int mRow;    // 0xa8  Wii +0xBC, the selected Sim's row of mRecords. Name ours.
+    int mColumn; // 0xac  Wii +0xC0, the selected entry in that row. Name ours.
+    u32 pad_0xb0[8];
     SWSRecord *mRecords[6][9]; // 0xd0  Wii +0xE4, six rows of nine. Name ours.
     u32 pad_0x1a8[3];
     BString2 mNames[6]; // 0x1b4  Wii +0x1C8; the destructor frees them in a loop. Name ours.

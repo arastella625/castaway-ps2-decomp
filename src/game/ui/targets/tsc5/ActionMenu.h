@@ -31,7 +31,7 @@ public:
         MenuInteraction mInteraction; // 0x04  Wii +4
         BString2 mText;          // 0x44  Wii +0x44
         void *mAptString;        // 0x48  freed with SimsAptFreeFunc. Name ours.
-        u32 pad_0x4c;
+        u32 mIconShader;         // 0x4c  a shader id UpdateIcon installs, before mIcon. Name ours.
         EResource *mIcon;        // 0x50  a shader resource released with DelRef. Name ours.
         u32 pad_0x54;
         MenuItem *mSubMenu;      // 0x58  Wii +0x58 (GetSubMenu)
@@ -72,7 +72,8 @@ public:
     u32 mSelectedItem[8];      // 0x110
     u32 pad_0x130[8];
     int mMenuDepth;            // 0x150  Wii +0x16C, the top of mMenuStack. Name ours.
-    u32 pad_0x154[2];
+    int mIconShown;            // 0x154  Wii +0x170, a byte: an icon is installed. Name ours.
+    u32 pad_0x158;
     u32 mControllerFilter;     // 0x15c  the EController filter PopControllerButtonFilter removes
     int mShown;                // 0x160  Wii +0x17C, a byte: DoHide acts only while set. Name ours.
     int field_0x164;           // 0x164  Wii +0x17D, a byte; DoHide clears it
@@ -81,7 +82,7 @@ public:
     int field_0x16c;           // 0x16c  Wii +0x17F, a byte; CloseMenu also acts while set
     u32 pad_0x170;
     void *mAptStrings[12];     // 0x174  Wii +0x184, freed with SimsAptFreeFunc. Name ours.
-    int field_0x1a4;           // 0x1a4  Wii +0x1B4; TerminateMenu clears it
+    cXObject *field_0x1a4;     // 0x1a4  Wii +0x1B4: UpdateIcon stores the selected item's object
     int mDrawOne;              // 0x1a8  Wii +0x1B8, a byte: GetVariable's IMU_draw_one
     int mDirectControl;        // 0x1ac  Wii +0x1B9, a byte: GetVariable's IMU_DirectControl
     u32 pad_0x1b0[2];
@@ -100,6 +101,8 @@ public:
 
     void SetupHarvestCount(int count);
     void TerminateMenu(bool a); // 0x2C28A0
+    // Wii: GetSelectedItemIndex, inlined on PS2 (UpdateIcon).
+    int GetSelectedItemIndex() const { return field_0x8c; }
     // Wii: GetCurrentSubMenu, inlined on PS2 (TerminateMenu).
     MenuItem *GetCurrentSubMenu() const { return mMenuStack[mMenuDepth]->GetSubMenu(); }
     int ShowMenu(bool a);       // 0x2C1E18, Wii's name

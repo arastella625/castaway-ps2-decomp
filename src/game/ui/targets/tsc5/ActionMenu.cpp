@@ -161,7 +161,7 @@ ActionMenu::MenuItem::MenuItem()
 {
     mObject = 0;
     mAptString = 0;
-    pad_0x4c = 0;
+    mIconShader = 0;
     mIcon = 0;
     pad_0x54 = 0;
     mSubMenu = 0;
@@ -296,6 +296,35 @@ int ActionMenu::GetVariable(const char *name)
     }
     strlen(result);
     return (int)result;
+}
+
+// Wii: UIObjectBase::Install2DObject(const char *, ERShader *, int), the overload beside the
+// shader-id one in UIObjectBase.h, inlined on PS2. A stand-in here until UIObjectBase.h has it;
+// written out by hand, UpdateIcon loses the shared "IMU_icon" address and differs by 5 words.
+static inline int Install2DShader(UIObjectBase *self, const char *name, ERShader *shader, int a)
+{
+    if (self->mEnabled && self->m2D)
+        return self->m2D->InstallEntry(name, shader, self->mBankName, a);
+    return 0;
+}
+
+// Shows the selected item's icon: its shader id if it has one, else its shader resource, else
+// clears an icon that is up.
+void ActionMenu::UpdateIcon()
+{
+    int index = GetSelectedItemIndex();
+    MenuItem *item = GetCurrentSubMenu()->GetNthItem(index);
+    field_0x1a4 = item->mObject;
+    if (item->mIconShader) {
+        Install2DObject("IMU_icon", item->mIconShader, 0);
+        mIconShown = 1;
+    } else if (item->mIcon) {
+        Install2DShader(this, "IMU_icon", (ERShader *)item->mIcon, 0);
+        mIconShown = 1;
+    } else if (mIconShown) {
+        Install2DObject("IMU_icon", 0x9F93FF74, 0);
+        mIconShown = 0;
+    }
 }
 
 // Wii: FlashPiMenu, the pie menu; only the call TerminateMenu makes.
