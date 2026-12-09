@@ -90,6 +90,11 @@ public:
 // Wii: EALTarget, the EA logo movie. A UI object: the EA movie state deletes it virtually.
 class EALTarget : public UIObjectBase {
 public:
+    // 0x9C bytes: TheSimsEAMovieState::Startup allocates that much. The Wii adds a
+    // HelpDialogCallback base and five fields; none is modelled yet.
+    u8 pad_0x88[0x14];
+
+    EALTarget(); // 0x2DCC30
     int IsDone(); // 0x2EAC78
 };
 
@@ -111,20 +116,26 @@ public:
     // Wii: SetGameState(GameData::GameState), inlined on PS2 as a store to _gd + 0;
     // PreGameState::Reset sets 3.
     int mGameState;           // 0x00
-    u32 pad_0x4[0x13];
+    u32 pad_0x4[0xf];
+    int field_0x40;           // 0x40  TheSimsMainMenuState::Reset clears it (PS2 only)
+    u32 pad_0x44[3];
     HUDTarget *mHudTarget;    // 0x50  Wii +0x44
     H2DTarget *mHud;          // 0x54
     UIObjectBase *field_0x58; // 0x58  Wii +0x4C
     UIObjectBase *mMainMenuUI; // 0x5c Wii +0x50; TheSimsMainMenuState::Shutdown deletes it
     EALTarget *mEALTarget;    // 0x60  Wii +0x54; the EA logo movie
-    u32 pad_0x64[5];
+    u32 pad_0x64[4];
+    // Wii +0x65, a byte: TheSimsEnterMainMenuState::Reset clears it after SetAuthorMode(false).
+    int field_0x74;           // 0x74
     int mDrawTopmost;        // 0x78  Wii +0x66 (a byte); StateMachine::DrawTopmost tests it
     // Wii: SetInLevel(bool), inlined on PS2: InLevelBaseState::Reset sets it, Shutdown clears it.
     int mInLevel;             // 0x7c  Wii +0x67, a byte
     // Wii +0x68, a byte: InLevelBaseState::Draw draws the game states while it is set, and
     // LiveModeChangeHouseStateMachine::Reset clears it. Name ours.
     int mDrawGameStates;      // 0x80
-    u32 pad_0x84[5];
+    u32 pad_0x84[3];
+    int field_0x90;           // 0x90  Wii +0x6C, a byte; TheSimsMainMenuState::Reset clears it
+    u32 pad_0x94;
     int mChangeHouseFlag;     // 0x98  Wii +0x6e (a byte); ChangeHouseDemolishHouse::Reset clears it
     LoadInfo *mLoadInfo;      // 0x9c
     u32 pad_0xa0[2];
@@ -148,6 +159,8 @@ public:
     ESimsCam *GetPlayerCamera() { return mPlayer.GetCamera(); }
     int GetSelectedFamily() const { return mSelectedFamily; }
     int IsAuthorMode() const { return mAuthorMode; }
+    // Wii: SetAuthorMode(bool), inlined on PS2 (TheSimsEnterMainMenuState::Reset).
+    void SetAuthorMode(bool on) { mAuthorMode = on; }
     void SetInitialSimSelection(int id) { mInitialSimSelection = id; }
     void CopyrightFadeIn() { mCopyrightFlags = (mCopyrightFlags & ~0xE) | 1; }
     void CopyrightDraw(class ERC *erc); // 0x349B98
@@ -161,6 +174,11 @@ public:
     void StageInitTiming(const float *timing, int count) const; // 0x328A40
     // Wii's name; InLevelCreateASimState::Reset calls it at the same place.
     void PrepareSimData(int neighborId, int a); // 0x326530
+    // Wii's name; PreGameCreateAFamilyState::Reset passes it _globals +0x470.
+    void PrepCreateAFamilyData(int a); // 0x326778
+    // Wii's name; TheSimsMainMenuState::Reset calls it where the Wii does.
+    void GamePlayReset(); // 0x349688
+    void SetGameState(int state) { mGameState = state; }
 };
 extern GameData _gd;
 

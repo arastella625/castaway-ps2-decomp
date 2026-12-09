@@ -217,6 +217,8 @@ public:
         for (int i = 0; i < Character::BODY_PART_COUNT; i++)
             bodyParts[i]->Init(this);
     }
+    // The game's out-of-line copy of InitBodyPartData (0x143CF0); InitQuickdataPointers calls it.
+    void InitBodyPartDataOutOfLine();
     void DoStreamTSC5(ReconBuffer *buffer);
     void FillInTextureBlendInfo(Character::eBodyPart part, bool a, TextureBlendInfo *info) const;
     void InitQuickdataPointers();

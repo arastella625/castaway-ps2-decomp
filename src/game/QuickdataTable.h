@@ -19,4 +19,15 @@ static inline bool GetTableOut(ERQuickdata *quickdata, const char *name, const E
     return false;
 }
 
+// Wii: ERQuickdata::GetRow<T>(table, name, &out), inlined on PS2. The game tests the
+// out-pointer before the store, even when it is a member's address
+// (CasSimDescription::InitQuickdataPointers).
+template <class T>
+static inline void GetRowOut(ERQuickdata *quickdata, const ERQTable *table, const char *name, T **out)
+{
+    T *row = (T *)quickdata->GetRow(table, name);
+    if (out)
+        *out = row;
+}
+
 #endif

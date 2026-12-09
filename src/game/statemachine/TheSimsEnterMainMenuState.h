@@ -10,6 +10,11 @@
 // The destructor is written out: its only code is the base vtable store and the delete.
 class TheSimsEnterMainMenuState : public StateMachineState {
 public:
+    int field_0x1c;     // 0x1c  not touched by the code read so far
+    // Startup builds the main menu dataset's name and id (Wii +0x1C and +0x20).
+    u32 mMenuId;        // 0x20
+    char mMenuName[0x40]; // 0x24  "mainmenu", or "mainmenualt" with enable_new_main_menu
+
     virtual ~TheSimsEnterMainMenuState();
     virtual void Startup();
     virtual void Shutdown();

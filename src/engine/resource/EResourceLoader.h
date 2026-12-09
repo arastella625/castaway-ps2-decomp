@@ -39,7 +39,7 @@ public:
     virtual void OpenFiles() = 0;
     virtual void CloseArchiveFile(EResourceManager *manager) = 0;
     virtual void AddRefDelRefAllResources() = 0;
-    virtual void FreeUnreferencedResources() = 0;
+    virtual bool FreeUnreferencedResources() = 0; // Wii returns whether any manager freed something
     virtual void FreeOverFlowUnreferencedResources() = 0;
     virtual void FreeUnreferencedResources(const char *name) = 0;
     virtual int GetUnreferencedResourceCount() = 0;

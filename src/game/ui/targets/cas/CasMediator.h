@@ -5,6 +5,7 @@
 
 class CasSimDescription;
 class CASTargetTSC6;
+class CAFTarget;
 
 // Wii: CasMediator, which passes Create-a-Sim events between the listeners. Only the mode is
 // declared: Wii's GetCasMode reads +0x30 (the vptr first there), PS2's inlined copies +0x2C
@@ -14,10 +15,12 @@ class CasMediator {
 public:
     u8 pad_0x0[0x1c];
     CASTargetTSC6 *mNavTarget; // 0x1c  Wii: GetNavTarget and SetNavTarget(CASTargetTSC6 *)
-    u8 pad_0x20[0xc];
+    CAFTarget *mCAFTarget; // 0x20  Wii GetCAFTarget, inlined on PS2 (CasSceneDefault::PlayClosingSequence)
+    u8 pad_0x24[0x8];
     int mCasMode; // 0x2c  3 is the mirror; 9 makes EnterCASEditMode open screen 6
 
     int GetCasMode() const { return mCasMode; }
+    CAFTarget *GetCAFTarget() { return mCAFTarget; }
     CasSimDescription *GetEditSimDescription(); // 0x142EE8, 0 when no Sim is being edited
 };
 

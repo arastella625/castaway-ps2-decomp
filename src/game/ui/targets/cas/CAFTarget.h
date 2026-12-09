@@ -46,6 +46,7 @@ public:
     virtual void Draw(ERC *rc);                                    // 0x292F98
 
     void SaveCASDataToNeighborhood(); // 0x2844D0
+    void FreezeSimAnimations();       // 0x292E50  CasSceneDefault::PlayClosingSequence calls it
     int CountFamilyMembers();         // 0x293038
     bool FamilyMembersMax();          // 0x2930C8
     int LastFilledFamilyMemberSlot(); // 0x293168

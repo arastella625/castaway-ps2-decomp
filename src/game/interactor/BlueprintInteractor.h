@@ -5,6 +5,7 @@
 
 #include "common/types.h"
 #include "game/interactor/Interactor.h"
+#include "game/interactor/CameraManager.h"
 
 namespace InteractorModule {
 
@@ -21,8 +22,20 @@ public:
     // (ObjectManipulator::OnStop, FloorPainter::OnStop).
     void SetBlueprintModeInteractorChanging(); // 0x17B868
     void ExitBlueprintMode();                  // 0x16D6F8
+    void EnterBlueprintMode(bool a);           // 0x16D560
+    // Wii's names, by their bodies (0x17B8E8 and 0x17B920 are unnamed in the name list).
+    void CheckAndReapplyBlueprintMode();       // 0x17B8E8
+    void BlueprintNotifyQuittingBuildbuy();    // 0x17B920
 
     static int m_blueprintMode; // 0x49208C  Wii byte
+    static int m_lastBlueprintMode;             // 0x492090  Wii byte
+    // The camera as it was before blueprint mode, which ExitBlueprintMode puts back.
+    static f32 m_lastTilt;                      // 0x492098
+    static f32 m_lastMaxZoom;                   // 0x49209C
+    static ESimsCam::CameraMode m_lastCamMode;  // 0x4920A0
+    static f32 m_lastZoom;                      // 0x4920A4
+    static EVec3 m_vUp;                         // 0x50AC48
+    static int m_blueprintModeChangeInteractor; // 0x492094  Wii byte
 };
 
 }
