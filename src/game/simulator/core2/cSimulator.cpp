@@ -61,3 +61,20 @@ int cSimulator::DoCommand(s16 command, int arg)
     }
     return 1;
 }
+
+int cSimulator::GetFunds() const
+{
+    return mFunds;
+}
+
+// Funds stop at 999,999. Globals 13 and 14 hold them split at 10,000, the BHAV's view of them.
+void cSimulator::SetFunds(int funds)
+{
+    if (funds != mFunds) {
+        mFunds = funds;
+        if (funds > 999999)
+            mFunds = 999999;
+        mGlobals[13] = mFunds % 10000;
+        mGlobals[14] = mFunds / 10000;
+    }
+}
