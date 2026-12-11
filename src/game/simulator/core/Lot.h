@@ -236,8 +236,6 @@ public:
 // Wii: LotManager. It is made the first time it's asked for.
 class LotManager {
 public:
-    void LotEntered(s16 lot); // 0x1FCCE8  Wii's name; PreGameSetupState::Startup calls it
-    static LotManager *InstanceOutOfLine(); // 0x24FBC0  Instance's own copy
     LotEntry mLots[0x1b];  // 0x00
     s16 mHomeTiki;         // 0xd8
     u8 mTransitions[0x48]; // 0xda  UnlockEverything writes all 0x48
@@ -312,7 +310,7 @@ public:
     // Out-of-line copies and the functions PlanManager::SendNotification calls.
     static LotManager *InstanceOutOfLine(); // 0x24FBC0
     void EventHappened(s16 event);          // 0x1FC9F0  Wii's name
-    void LotEntered(s16 lot);               // 0x1FCCE8  Wii's name
+    void LotEntered(s16 lot);               // 0x1FCCE8  Wii's name; PreGameSetupState::Startup calls it
     void TransitionUsed(s16 id);            // 0x24FCD0  Wii's name
     void SetTimeSinceLastLotExit();         // 0x1FCE78
     int HasLotBeenVisitedOutOfLine(s16 lot) const; // 0x24FC48

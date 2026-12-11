@@ -404,7 +404,7 @@ void KFTTarget::PopulateRecordsForMode(int mode)
     PlanManager *manager = PlanManager::GetInstance();
     for (const Plan *plan = manager->GetPlan(mode, 0, mBench); plan != 0;
          plan = manager->GetPlan(mode, plan, mBench)) {
-        if (manager->IsPlanUnlocked(plan->field_0x0))
+        if (manager->IsPlanUnlocked(plan->mID))
             AddRecord(plan);
     }
 }
@@ -515,7 +515,7 @@ void KFTTarget::RestoreCamera()
 
 int KFTInteractorManager::HutPlaceModeCallback(const InteractorModule::Interactor::CallbackData *data)
 {
-    switch (data->mEvent) {
+    switch (data->mState) {
     case 4:
         ExitInteractionMode(false);
         return 1;

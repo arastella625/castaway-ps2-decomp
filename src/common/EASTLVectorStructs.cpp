@@ -15,9 +15,7 @@
 // The vectors whose elements are copied one at a time. Each type's size comes from the
 // function's own element stride; the types below are known only by name and size.
 namespace InteractorModule {
-struct InvStock {
-    int field_0x0, field_0x4;
-};
+// InvStock is in Interactor.h.
 struct PatternSellCount {
     int field_0x0, field_0x4;
 };

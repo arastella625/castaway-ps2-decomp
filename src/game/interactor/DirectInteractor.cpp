@@ -177,7 +177,7 @@ void InteractorModule::DirectInteractor::OnCommandReleased(InteractorInputManage
     } else if (command == 16) {
         mAxis[1].y = 0.0f;
     } else if (command == 0x12) {
-        if (mSimSwitcherOn && _gd.mHud && _gd.mHud->field_0xb0) {
+        if (mSimSwitcherOn && _gd.mHud && _gd.mHud->mSimSwitcher) {
             mSimSwitcherOn = 0;
             field_0x9c = 0;
             _gd.mHud->DeactivateSimSwitcher();

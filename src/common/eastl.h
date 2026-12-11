@@ -301,7 +301,10 @@ struct fixed_pool_base {
               unsigned int alignmentOffset);
 };
 
-template <int nodeSize, int nodeCount, int nodeAlignment>
+// Wii: fixed_node_pool<size, count, alignment, offset, overflow>; every copy in the game has
+// offset 0 and no overflow (the plan lists' <12,400,4,0,0>, the plan map's <20,400,2,0,0>).
+template <int nodeSize, int nodeCount, int nodeAlignment, int nodeAlignmentOffset = 0,
+          int bEnableOverflow = 0>
 struct fixed_node_pool : public fixed_pool_base {
     fixed_node_pool(void *memory)
     {
@@ -317,6 +320,15 @@ struct fixed_node_pool : public fixed_pool_base {
 
     // Out of line: 0x1E58D8 for PlanManager's lists.
     void *allocate(unsigned int size, unsigned int alignment, unsigned int offset);
+    void *allocate(unsigned int)
+    {
+        Link *link = mpHead;
+        if (link) {
+            mpHead = link->mpNext;
+            return link;
+        }
+        return 0;
+    }
     void deallocate(void *block)
     {
         ((Link *)block)->mpNext = mpHead;
@@ -534,9 +546,12 @@ struct less : public binary_function<T, T, bool> {
     bool operator()(const T &a, const T &b) const { return a < b; }
 };
 
-// What EASTL's has_unique_keys is.
-struct true_type {
+// What EASTL's has_unique_keys is: the Wii's names mangle it as integral_constant<bool, true>.
+template <class T, T v>
+struct integral_constant {
 };
+typedef integral_constant<bool, true> true_type;
+typedef integral_constant<bool, false> false_type;
 
 // EASTL 1.03's red-black tree node: right, left, parent, colour.
 struct rbtree_node_base {

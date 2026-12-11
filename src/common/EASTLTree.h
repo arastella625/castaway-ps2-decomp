@@ -18,12 +18,6 @@ rbtree_node_base *RBTreeDecrement(const rbtree_node_base *node); // 0x46BE68
 void RBTreeInsert(rbtree_node_base *node, rbtree_node_base *parent, rbtree_node_base *anchor,
                   RBTreeSide side); // 0x46B658
 
-template <class T, T v>
-struct integral_constant {
-};
-typedef integral_constant<bool, true> true_type;
-typedef integral_constant<bool, false> false_type;
-
 template <class Pair>
 struct use_first {
 };
@@ -53,29 +47,7 @@ inline rbtree_iterator<T, Pointer, Reference>::rbtree_iterator(const node_type *
 }
 #endif
 
-// Wii: fixed_node_pool, a free list instead of a heap.
-template <int size, int count, int alignment, int offset, int overflow>
-struct fixed_node_pool {
-    struct Link {
-        Link *mpNext;
-    };
-    Link *mpHead; // 0x00
-
-    void *allocate(unsigned int)
-    {
-        Link *link = mpHead;
-        if (link) {
-            mpHead = link->mpNext;
-            return link;
-        }
-        return 0;
-    }
-    void deallocate(void *p)
-    {
-        ((Link *)p)->mpNext = mpHead;
-        mpHead = (Link *)p;
-    }
-};
+// fixed_node_pool is in eastl.h.
 
 template <class Key, class Value, class Compare, class Allocator, class ExtractKey, bool isMap,
           bool hasUniqueKeys>

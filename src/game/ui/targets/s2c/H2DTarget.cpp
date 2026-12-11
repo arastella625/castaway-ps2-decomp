@@ -121,11 +121,11 @@ bool H2DTarget::AutolaunchCrafting(int station)
     int type = 0;
     bool several = false;
     do {
-        if (KFTTarget::IsClothingType(plan->field_0x2))
-            clothing = plan->field_0x2;
+        if (KFTTarget::IsClothingType(plan->mType))
+            clothing = plan->mType;
         else if (type == 0)
-            type = plan->field_0x2;
-        else if (plan->field_0x2 != type)
+            type = plan->mType;
+        else if (plan->mType != type)
             several = true;
         plan = manager->GetPlan(0, plan, station);
     } while (plan);
