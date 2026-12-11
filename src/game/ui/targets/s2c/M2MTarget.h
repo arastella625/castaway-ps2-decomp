@@ -4,23 +4,11 @@
 #pragma interface
 
 #include "common/types.h"
+#include "game/SimsMemCardWrap.h"
 #include "game/simulator/core/Interaction.h"
 #include "game/simulator/core/UIDialog.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIReflow.h"
-
-// Wii: MemoryDevicePort_t, a memory card device and slot; 0xFF in either means none chosen.
-// Wii's Reset stores 0xFF in both. Only M2MTarget uses it on PS2 so far.
-struct MemoryDevicePort_t {
-    int mDevice; // 0x0
-    int mSlot;   // 0x4
-
-    void Reset()
-    {
-        mDevice = 0xff;
-        mSlot = 0xff;
-    }
-};
 
 // What M2MTarget owns at +0x124 and deletes through its vtable. The vptr is at +8, so it has
 // two words of its own first; Wii creates it elsewhere and its type is not known. Name ours.
@@ -48,16 +36,16 @@ public:
     bool mLoaded;                // 0x148  Wii 0x170, set by M2M_loaded
     BString2 field_0x14c;        // 0x14c  Wii 0x174
     BString2 field_0x150[8];     // 0x150  Wii 0x178, one destructor loop
-    u8 pad_0x170[0x28];
+    bool mItemSelected[10];      // 0x170  Wii 0x198: the list items Flash was told are selected
     int field_0x198;               // 0x198  Wii 0x1A8, M2M_swf_boxHeight1 (32 more; -1 when negative)
     int field_0x19c;               // 0x19c  Wii 0x1AC, M2M_swf_boxHeight3
     int field_0x1a0;             // 0x1a0  Wii 0x1B0: the dialog is unloaded unless it is 5
     u8 pad_0x1a4[0x4];
     u32 mFilter;                 // 0x1a8  Wii 0x1B8, the button filter PopButtonFilters pops
-    u8 pad_0x1ac[0x8];
+    bool mCardInSlot[2];         // 0x1ac  Wii 0x1BC, bytes there
     bool field_0x1b4;            // 0x1b4  Wii 0x1BE, a byte there; set when OnCancel leaves
                                  //        the device list
-    u32 pad_0x1b8;
+    int mNumItems;               // 0x1b8  Wii 0x1C0
     int mSelection;              // 0x1bc  Wii 0x1C4, the list item the X button picks
     int mNextState;              // 0x1c0  Wii 0x1C8, where the screen goes after a failure
 
@@ -73,6 +61,10 @@ public:
 
     void OnCancel();                 // 0x2BD600
     int IsItemEnabled(int item);     // 0x2BDA00
+    // Wii's names, all inlined on PS2.
+    inline bool IsItemEnabledDeviceSelect(int item);
+    inline bool IsItemEnabledSaveGameSelect(int item) const;
+    inline void ReflowButtonSelection();
     void UpdateSelection(int step);  // 0x2A91F0, -1 for up and 1 for down
     void GetItemTextDeviceSelect(int item, u16 *text);   // 0x2A84F8
     void GetItemTextSaveGameSelect(int item, u16 *text); // 0x2A8628

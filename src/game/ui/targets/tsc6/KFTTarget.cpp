@@ -534,3 +534,21 @@ int KFTInteractorManager::HutPlaceModeCallback(const InteractorModule::Interacto
     }
     return 0;
 }
+
+void KFTInteractorManager::Initialize()
+{
+    if (!mBBH)
+        mBBH = new BBHTarget(true);
+}
+
+// Refreshes the build/buy HUD and leaves the mode a second after the thing was placed.
+void KFTInteractorManager::Update()
+{
+    if (mBBH && mBBH->IsBuildBuyHUDActive())
+        mBBH->UpdateBuildBuyHUD();
+    if (mExitTimer > 0.0f) {
+        mExitTimer -= _dt;
+        if (mExitTimer <= 0.0f)
+            ExitInteractionMode(true);
+    }
+}

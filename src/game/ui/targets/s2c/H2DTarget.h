@@ -37,11 +37,11 @@ public:
     u32 pad_0x94;
     UIObjectBase *field_0x98; // 0x98
     UIObjectBase *field_0x9c; // 0x9c
-    UIObjectBase *field_0xa0; // 0xa0
+    class ACTTarget *mAction; // 0xa0  Wii +0xBC, the action queue. Name ours.
     UIObjectBase *field_0xa4; // 0xa4
     UIObjectBase *field_0xa8; // 0xa8
     UIObjectBase *field_0xac; // 0xac
-    UIObjectBase *field_0xb0; // 0xb0
+    class SWSTarget *mSimSwitcher; // 0xb0  Wii +0xCC. Name ours.
     UIObjectBase *field_0xb4; // 0xb4  Wii +0xD0
     u32 pad_0xb8[4];
     bool mRewardMomentClosed; // 0xc8  Wii +0xE1, a byte: RewardMomentDialogClosed sets it

@@ -22,6 +22,9 @@ public:
     // (KBXTarget::EndDialog). game/simulator/core/cXObjectPrims.cpp has its own view of the
     // class, from before this header, with our name sFlowRequest.
     static int m_stateRequest; // 0x492908
+    static int m_stateCurrent; // 0x49290C
+    // Wii's name; inlined on PS2 (MMUTarget::Update).
+    static bool IsFlowRequestPending() { return m_stateRequest != m_stateCurrent; }
     static void SetFlowRequest(eGameState state) { m_stateRequest = state; }
 };
 

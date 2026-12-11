@@ -1,4 +1,6 @@
 #include "game/ui/targets/s2c/H2DTarget.h"
+#include "game/ui/targets/s2c/ACTTarget.h"
+#include "game/ui/targets/tsc5/SWSTarget.h"
 #include "game/GameData.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIScreenManager.h"
@@ -28,14 +30,14 @@ H2DTarget::~H2DTarget()
     _globals.mAptViewer->PopAptButtonFilter(mFilter);
     delete field_0xb4;
     field_0xb4 = 0;
-    delete field_0xb0;
-    field_0xb0 = 0;
+    delete mSimSwitcher;
+    mSimSwitcher = 0;
     delete field_0xa8;
     field_0xa8 = 0;
     delete field_0x8c;
     field_0x8c = 0;
-    delete field_0xa0;
-    field_0xa0 = 0;
+    delete mAction;
+    mAction = 0;
     delete field_0x9c;
     field_0x9c = 0;
     delete field_0x98;
@@ -163,4 +165,34 @@ void H2DTarget::ToggleHutObjectTransparency()
         _globals.mHutTransparency = 0;
         break;
     }
+}
+
+// Forwarders to the action queue and the Sim switcher.
+void H2DTarget::AddAction(const Interaction *action, const BString2 &name, u32 icon,
+                          ERShader *shader, u32 insertGUID) const
+{
+    if (mAction)
+        mAction->AddAction(action, name, icon, shader, insertGUID);
+}
+
+void H2DTarget::ActivateSimSwitcher()
+{
+    if (mSimSwitcher)
+        mSimSwitcher->ActivateSimSwitcher();
+}
+
+void H2DTarget::DeactivateSimSwitcher()
+{
+    if (mSimSwitcher)
+        mSimSwitcher->DeactivateSimSwitcher();
+}
+
+void H2DTarget::RemoveAction(const Interaction *action) const
+{
+    if (mAction)
+        mAction->RemoveAction(action);
+}
+
+void H2DTarget::NotifyLotEndOccured()
+{
 }

@@ -69,8 +69,8 @@ void M2MTarget::OnCancel()
         field_0x128 = 1;
         HideWidget();
         field_0x1b4 = true;
-    } else if (mPort.mSlot == 0xff) {
-        mPort.mDevice = 0xff;
+    } else if (mPort.mSaveNum == 0xff) {
+        mPort.mDevice = (MemoryDevice_t)0xff;
         HideWidget();
     }
 }
@@ -80,13 +80,13 @@ void M2MTarget::OnCancel()
 void M2MTarget::OnSlotSelectItemSelected(int item, MemoryDevicePort_t &port) const
 {
     if (port.mDevice == 0xff) {
-        port.mDevice = item;
+        port.mDevice = (MemoryDevice_t)item;
         if ((u32)item < 2)
-            port.mSlot = 0x14d;
+            port.mSaveNum = (MemorySaveNum_t)0x14d;
         else
-            port.mSlot = 0xff;
-    } else if (port.mSlot == 0xff) {
-        port.mSlot = item;
+            port.mSaveNum = (MemorySaveNum_t)0xff;
+    } else if (port.mSaveNum == 0xff) {
+        port.mSaveNum = (MemorySaveNum_t)item;
     }
 }
 
@@ -211,13 +211,13 @@ int M2MTarget::GetLocalizable(const char *name)
         case 0x10:
             if (mPort.mDevice == 0xff)
                 field_0x14c = _globals.GetMemCardString("ps2_savegame_cardselect_body");
-            else if (mPort.mSlot == 0xff)
+            else if (mPort.mSaveNum == 0xff)
                 field_0x14c = _globals.GetMemCardString("ps2_savegame_gameselect_body");
             break;
         case 0xa:
             if (mPort.mDevice == 0xff)
                 field_0x14c = _globals.GetMemCardString("ps2_loadgame_cardselect_body");
-            else if (mPort.mSlot == 0xff)
+            else if (mPort.mSaveNum == 0xff)
                 field_0x14c = _globals.GetMemCardString("ps2_loadgame_gameselect_body");
             break;
         }
@@ -226,7 +226,7 @@ int M2MTarget::GetLocalizable(const char *name)
         int item = name[13] - '0';
         if (mPort.mDevice == 0xff)
             GetItemTextDeviceSelect(item, text);
-        else if (mPort.mSlot == 0xff)
+        else if (mPort.mSaveNum == 0xff)
             GetItemTextSaveGameSelect(item, text);
     }
     ewcslen(text);
@@ -258,5 +258,90 @@ void M2MTarget::SetVariable(const char *name, const char *value)
     } else if (UIObjectBase::varcmp("M2M_CANCEL_BUTTON", name)) {
         if (field_0x1a0 == 2)
             OnCancel();
+    }
+}
+
+inline bool M2MTarget::IsItemEnabledDeviceSelect(int item)
+{
+    bool enabled = false;
+    switch (item) {
+    case 0:
+        if (SimsMemCardWrap::IsCardInSlot((MemoryDevice_t)0, mCardInSlot[0]) != 1)
+            mCardInSlot[0] = false;
+        enabled = mCardInSlot[0];
+        break;
+    case 1:
+        if (SimsMemCardWrap::IsCardInSlot((MemoryDevice_t)1, mCardInSlot[1]) != 1)
+            mCardInSlot[1] = false;
+        enabled = mCardInSlot[1];
+        break;
+    case 2:
+        enabled = true;
+        break;
+    }
+    return enabled;
+}
+
+inline bool M2MTarget::IsItemEnabledSaveGameSelect(int item) const
+{
+    bool present = true;
+    if (field_0x128 != 0x10) {
+        MemoryDevicePort_t port(mPort.mDevice, (MemorySaveNum_t)item);
+        SimsMemCardWrap::HasSavedGame(port, present);
+    }
+    return present;
+}
+
+int M2MTarget::IsItemEnabled(int item)
+{
+    bool enabled = true;
+    if (field_0x1a0 == 0)
+        enabled = false;
+    else if (mPort.mDevice == 0xff)
+        enabled = IsItemEnabledDeviceSelect(item);
+    else if (mPort.mSaveNum == 0xff)
+        enabled = IsItemEnabledSaveGameSelect(item);
+    return enabled;
+}
+
+// The Flash names of the list items, like G2D_buttonN_Table. Name ours.
+extern const char *M2M_itemN_Table[]; // 0x499808
+
+inline void M2MTarget::ReflowButtonSelection()
+{
+    mReflow.OpenReflowBlock();
+    for (int i = 0; i < mNumItems; i++) {
+        mReflow.Reflow_Id(M2M_itemN_Table[i]);
+        if (mSelection == i && IsItemEnabled(i)) {
+            mItemSelected[i] = true;
+            mReflow.Reflow_Action("Select");
+        }
+        if (mSelection != i) {
+            mItemSelected[i] = false;
+            mReflow.Reflow_Action("Unselect");
+        }
+    }
+    mReflow.SubmitReflowBlock();
+}
+
+// Steps to the next device with a card in it, around the ends of the list.
+void M2MTarget::UpdateSelection(int step)
+{
+    int start = mSelection;
+    bool found = false;
+    while (!found) {
+        if (step < 0) {
+            mSelection--;
+            if (mSelection < 0)
+                mSelection = mNumItems - 1;
+        } else if (step > 0) {
+            mSelection++;
+            if (mSelection >= mNumItems)
+                mSelection = 0;
+        }
+        if (IsItemEnabledDeviceSelect(mSelection) || mSelection == start)
+            found = true;
+        if (found && start != mSelection)
+            ReflowButtonSelection();
     }
 }

@@ -15,6 +15,7 @@ public:
     u8 pad_0xf8[0x20];
     BitFlags<u32> mFlags; // 0x118  bit 2: fidget animations
 
+    void FreezeSimAnimations(); // 0x1451C0
     void SetCharacterRotation(f32 rotation) { mRotation = rotation; }
     void SetUseFidgetAnimations(bool use) { mFlags.setFlag(2, use); }
 };

@@ -1,4 +1,5 @@
 #include "game/ui/targets/s2c/CRDTarget.h"
+#include "engine/graphics/EWindow.h"
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
@@ -176,4 +177,22 @@ void CRDTarget::Update()
     int x = (int)((1.0f - t) * 640.0f + t * -1600.0f);
     UIReflow reflow;
     reflow.ResetPosition("CRD_photo", x, 24);
+}
+
+CRDTarget::~CRDTarget()
+{
+    UIObjectBase::popAptButtonFilter(mFilter);
+    if (mPhotoShown) {
+        HidePhoto();
+        mPhotoShown = false;
+    }
+    if (mWindow) {
+        delete mWindow;
+        mWindow = 0;
+    }
+    if (mState)
+        EndCredits();
+    if (mShown)
+        _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x31);
+    UIObjectBaseClean();
 }

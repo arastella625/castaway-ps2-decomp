@@ -283,3 +283,62 @@ void PPCTarget::CommitTransaction()
         RefreshLocalizablesInline();
     }
 }
+
+void PPCTarget::HidePPCMenu()
+{
+    field_0xa8 = false;
+}
+
+// Keeps the amount between nothing and what the Sim's funds buy.
+void PPCTarget::CapConversionAmount()
+{
+    if (SimoleonsToConvert() > GetSimulatorFunds()) {
+        mPetPoints = GetSimulatorFunds() / UISimulatorSupport::GetSimoleonsPerPetPoint();
+        UIAUDIO::Instance()->PlaySound(0x3804219F);
+    } else if (mPetPoints < 0) {
+        UIAUDIO::Instance()->PlaySound(0x3804219F);
+        mPetPoints = 0;
+    } else {
+        UIAUDIO::Instance()->PlaySound(0x64AC15);
+    }
+}
+
+// Row 1 is OK and row 2 is Cancel.
+bool PPCTarget::OnSelect()
+{
+    if (!field_0xa4)
+        return false;
+    switch (field_0xbc) {
+    case 0:
+        break;
+    case 1:
+        UIAUDIO::Instance()->PlaySound(0xCF99DB1E);
+        HidePPCMenu();
+        CommitTransaction();
+        break;
+    case 2:
+        mPetPoints = 0;
+        UIAUDIO::Instance()->PlaySound(0x2AAFF358);
+        HidePPCMenu();
+        break;
+    }
+    return true;
+}
+
+void PPCTarget::UpdateSelectionState(int selection)
+{
+    UIAUDIO::Instance()->PlaySound(0x64AC15);
+    field_0xbc = selection;
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("PPC_SimoleonsSelection");
+    mReflow.Reflow_Visibility(field_0xbc == 0);
+    mReflow.Reflow_Id("PPC_button_OK");
+    mReflow.Reflow_Action(field_0xbc == 1 ? "Select" : "Unselect");
+    mReflow.Reflow_Id("PPC_button_Cancel");
+    mReflow.Reflow_Action(field_0xbc == 2 ? "Select" : "Unselect");
+    if (field_0xbc == 0)
+        UpdateSwfArrowState((PPCArrowState)1, (PPCArrowState)1, false);
+    else
+        UpdateSwfArrowState((PPCArrowState)0, (PPCArrowState)0, false);
+    mReflow.SubmitReflowBlock();
+}
