@@ -154,18 +154,28 @@ public:
 
     u32 pad_0x4[0x24];   // 0x004
     ESim *mESim;         // 0x094
-    u32 pad_0x98[0x2a];  // 0x098
+    u32 pad_0x98;        // 0x098
+    int field_0x9c;      // 0x09c  1 while the Sim follows a route
+    u32 pad_0xa0[9];     // 0x0a0
+    int mAnimState;      // 0x0c4
+    u32 pad_0xc8[0x1e];  // 0x0c8
     // Speeds measured from the walk and run clips by setMovementVelocityFromAnimation
     // (0x1060B8), in sixteenths of a tile per second: walk, run, the two alternates of those,
     // one unknown, then styles 3 and 4. docs/formats/locomotion.md.
     f32 mClipVelocity[7]; // 0x140
-    u32 pad_0x15c[0x37]; // 0x15c
+    int mDesiredAnimState; // 0x15c
+    u32 pad_0x160[0x36]; // 0x160
     int mAnimating;      // 0x238
     u32 pad_0x23c[0x11c]; // 0x23c
     u32 mAnimFlags;      // 0x6ac
 
     virtual long TryAnimate(StackElem *elem, const AnimateNewParam *param);
     f32 GetTrackScaleVelocityFactor(); // vtable slot 52 on PS2
+
+    // Wii keeps these as functions; PS2 inlines them in DirectInteractor's.
+    bool IsRouting() { return field_0x9c == 1; }
+    int GetAnimState() { return mAnimState; }
+    void SetDesiredAnimState(int state) { mDesiredAnimState = state; }
 
     int PendingAnimationLoaded(long &result, const AnimateNewParam *param);
     void EnableSmoothRoute();

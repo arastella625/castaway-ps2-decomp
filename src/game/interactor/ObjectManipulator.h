@@ -13,9 +13,12 @@ namespace InteractorModule {
 // with 2.
 class PlacementObject {
 public:
-    u8 pad_0x0[0x20];
+    cXObject *mObject;   // 0x00  Wii ObjectIsInHand, GetObjectInHand
+    u8 pad_0x4[0x1c];
 
     ~PlacementObject();  // 0x179620
+    // Wii: Rotate(RotateDirection): 1 for EICMD_CURSOR_ROTATE_CW, 0 for CCW.
+    void Rotate(int direction); // 0x15DAB0
     void Initialize();   // 0x179A70  Wii: GrabManipulator::OnStart calls it
 };
 
@@ -31,14 +34,19 @@ public:
         int field_0x18;      // 0x18  Wii byte +0x18
     };
 
+    // Wii +0x1A4: the name the subclasses' OnStart give InteractorInputManager::OpenSession
+    // ("Interactor-Placemode"); their OnCreate or OnStart set it.
+    const char *mSessionName; // 0x18c
     PlacementObject mPlacement; // 0x190  Wii +0x1A8
-    // UpdateOverlapIntersection (0x15B458, not written yet: it needs EBound3) keeps the centre
-    // of the nearest overlapping object while the flag is set.
+    // UpdateOverlapIntersection keeps the centre of the nearest overlapping object while the
+    // flag is set.
     EVec3 mOverlapPos;       // 0x1b0  Wii +0x1C4
     f32 mOverlapDistSq;      // 0x1bc  Wii +0x1D0
     int mTrackOverlap;       // 0x1c0  Wii byte +0x1D4
     EVec3 mGrabOffset;       // 0x1c4  Wii +0x1D8; UpdateObjectGrabOffset
-    u8 pad_0x1d0[0x14];
+    u8 pad_0x1d0[0xc];
+    int field_0x1dc;         // 0x1dc  Wii an FTilePt; turning the object sets it to 0, 0
+    int field_0x1e0;         // 0x1e0
     int field_0x1e4;         // 0x1e4  Wii byte +0x1F4; OnStop leaves blueprint mode when set
     int field_0x1e8;         // 0x1e8  Wii byte +0x1F5
     int mMoved;              // 0x1ec  Wii byte +0x1F6; set when the first axis moves
@@ -56,6 +64,8 @@ public:
     virtual void PreDraw(InteractorVisualizer &visualizer);
     virtual void Draw(InteractorVisualizer &visualizer);
     virtual void UpdateObjectGrabOffset(const EVec3 &offset);
+
+    static UndoRedoCommand m_UndoRedoCommand; // 0x50AC10, Wii's name
 };
 
 }
