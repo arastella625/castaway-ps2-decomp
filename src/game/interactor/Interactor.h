@@ -53,6 +53,12 @@ class Interactor {
 public:
     class OverlapData;
     class InteractorParams;
+    // Wii: CallbackData, what a manipulator tells the screen that started it.
+    struct CallbackData {
+        int mEvent;           // 0x00  Wii +0x04: 0 placed, 4 and 8 leave. Names ours.
+        u32 pad_0x4[4];
+        cXObject *mObject;    // 0x14  Wii +0x14
+    };
 
     u32 mPlayer;              // 0x00  OnStart copies it from the params; indexes the visualizer
     ESimsCam *mCamera;        // 0x04  Wii AttachCamera, GetAttachedCamera

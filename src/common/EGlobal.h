@@ -74,7 +74,10 @@ public:
     u8 field_0x1fc[4];         // 0x1fc
     int mTransitionType;       // 0x200
     int mPreviousLot;          // 0x204
-    u8 field_0x208[0x14c];     // 0x208  also cheats BOOT2, VER, VMODE, TEXT_TEST_STRING
+    u8 field_0x208[0x8];       // 0x208
+    // H2DTarget::ToggleHutObjectTransparency steps it 0, 1, 2, 0. Name ours.
+    int mHutTransparency;      // 0x210
+    u8 field_0x214[0x140];     // 0x214  also cheats BOOT2, VER, VMODE, TEXT_TEST_STRING
     // From 0x354 the debug cheats. ECheats::Init (0x3119A8) builds one lookup per cheat with
     // its name, a help string, a type and the address of its field in _globals; each name
     // below is the cheat's own, in our spelling. Type 2 (all the bools) is the common one:

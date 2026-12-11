@@ -259,3 +259,4 @@
 # BackgroundImpl's destructor (0x3E3B30) stores its primary table; the EThread one (0x4FF6E8) is not checked.
 0x004FF710 BackgroundImpl             engine/core/Background.h
 0x004BED50 PreGameCreateAFamilyState  game/statemachine/PreGameCreateAFamilyState.h
+0x004D63C0 KFTTarget                  game/ui/targets/tsc6/KFTTarget.h

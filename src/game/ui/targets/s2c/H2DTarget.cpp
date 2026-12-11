@@ -5,6 +5,14 @@
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 #include "common/EGlobal.h"
+#include "game/simulator/core/Lot.h"
+#include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core/Plan.h"
+#include "game/simulator/core/SoundPlayer.h"
+#include "game/statemachine/StateMachineFlow.h"
+#include "game/ui/core/UIAUDIO.h"
+#include "game/ui/targets/tsc6/KFTTarget.h"
+#include "game/ui/targets/tsc6/PLNTarget.h"
 
 // The pause loop, the filter, then each owned UI object deleted through its vtable and its
 // pointer cleared, in this order. Wii calls DelVisibilityRef where PS2 calls AddVisibilityRef.
@@ -57,4 +65,102 @@ int H2DTarget::GetVariable(const char *name)
         strcpy(result, sLoaded);
     strlen(result);
     return (int)result;
+}
+
+inline void IncPauseInline(bool sounds)
+{
+    if (H2DTarget::s_PauseCount == 0) {
+        if (GetSimulator())
+            GetSimulator()->Pause();
+        if (sounds) {
+            if (GetSoundPlayer())
+                GetSoundPlayer()->PauseSounds();
+        }
+    }
+    if (sounds) {
+        if (GetSoundPlayer())
+            GetSoundPlayer()->SetGameMode(6);
+    }
+    H2DTarget::s_PauseCount++;
+}
+
+void H2DTarget::IncPause(bool sounds)
+{
+    IncPauseInline(sounds);
+}
+
+void H2DTarget::ReleasePause(bool sounds)
+{
+    if (s_PauseCount)
+        s_PauseCount--;
+    if ((u32)s_PauseCount < 2 && sounds) {
+        if (GetSoundPlayer() && GetSimulator()) {
+            GetSoundPlayer()->SetGameMode(1);
+            GetSoundPlayer()->ResumeSounds();
+        }
+    }
+    if (s_PauseCount == 0 && GetSimulator() && GetSoundPlayer())
+        GetSimulator()->Resume();
+}
+
+// One kind of plan goes straight to the crafting screen; more open a picker first, the plans one
+// or, when they are all clothing, the clothing one. GameData +0xBC remembers which.
+bool H2DTarget::AutolaunchCrafting(int station)
+{
+    bool launched = false;
+    PLNTarget::m_object = station;
+    PlanManager *manager = PlanManager::GetInstance();
+    const Plan *plan = manager->GetPlan(0, 0, station);
+    if (plan == 0) {
+        UIAUDIO::Instance()->PlaySound(0x3804219F);
+        return false;
+    }
+    int clothing = 0;
+    int type = 0;
+    bool several = false;
+    do {
+        if (KFTTarget::IsClothingType(plan->field_0x2))
+            clothing = plan->field_0x2;
+        else if (type == 0)
+            type = plan->field_0x2;
+        else if (plan->field_0x2 != type)
+            several = true;
+        plan = manager->GetPlan(0, plan, station);
+    } while (plan);
+    IncPauseInline(false);
+    if (several || (clothing && type)) {
+        _gd.field_0xbc = 1;
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x2C);
+        launched = true;
+    } else if (clothing) {
+        _gd.field_0xbc = 2;
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x2D);
+        launched = true;
+    } else if (type) {
+        _gd.field_0xbc = 3;
+        launched = true;
+        field_0xb4 = new KFTTarget(station, this);
+    }
+    return launched;
+}
+
+s16 H2DTarget::GetCraftingResult()
+{
+    return KFTTarget::m_planCrafted;
+}
+
+void H2DTarget::ToggleHutObjectTransparency()
+{
+    UIAUDIO::Instance()->PlaySound(0x427A1515);
+    switch (_globals.mHutTransparency) {
+    case 0:
+        _globals.mHutTransparency = 1;
+        break;
+    case 1:
+        _globals.mHutTransparency = 2;
+        break;
+    case 2:
+        _globals.mHutTransparency = 0;
+        break;
+    }
 }

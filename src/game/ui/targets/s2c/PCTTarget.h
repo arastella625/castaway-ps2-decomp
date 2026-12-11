@@ -27,7 +27,6 @@ public:
     BBHTarget *mBBH;     // 0x240  Wii 0x264, the build/buy HUD
     u8 pad_0x244[0x10];
     UISimulatorSupport::FireMarshall mFireMarshall; // 0x254  Wii 0x278
-    u8 pad_0x258[0xac];
     EController *mController; // 0x304  Wii 0x320
     u8 pad_0x308[0x30];
     u32 mBBSFilter;      // 0x338  Wii 0x350, the "BBS" button filter launch_bbs pushes

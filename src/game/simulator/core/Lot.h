@@ -167,6 +167,7 @@ public:
     // Wii: SetMode and Pause, inlined on PS2 (ChangeHouseDemolishHouse::Update). The Wii's
     // mode (+0x58) and pause flags (+0x54) are simulator globals 0x13 and 0x11 here.
     void SetMode(s16 mode) { mGlobals[0x13] = mode; }
+    void Resume(); // 0x1E08F8, Wii's name
     void Pause()
     {
         mGlobals[0x11] |= 1;

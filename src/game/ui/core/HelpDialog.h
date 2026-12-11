@@ -16,6 +16,7 @@ public:
     bool mOpen;                    // 0x98  cleared when a button is chosen. Name ours.
     HelpDialogCallback *mCallback; // 0x9c
 
+    HelpDialog(); // 0x272230
     virtual ~HelpDialog();                         // 0x279E18
     virtual void SelectionCallback(int selection); // 0x279FD0
 

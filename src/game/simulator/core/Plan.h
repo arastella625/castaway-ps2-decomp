@@ -4,6 +4,7 @@
 #include "common/Vector.h"
 #include "common/types.h"
 
+class ELocString;
 class cXPerson;
 
 // Wii: Plan, one thing a Sim can build. The offsets are from InterpValue's scope 0x43.
@@ -21,6 +22,7 @@ public:
     u8 pad_0x4c[0x12];        // 0x4c
     s16 field_0x5e;           // 0x5e
 
+    int ChargeTheSimForThePlan() const;         // 0x1B2060
     int GetNumberOfBuildMotives() const { return mBuildMotives.size(); }
     int PutItemInHand() const;
     int PutItemOnGround() const;
@@ -40,6 +42,7 @@ public:
     static int cheatIgnoreRequirements;
 
     static PlanManager *GetInstance();
+    const Plan *GetPlan(int filter, const Plan *after, int objectKind);    // 0x1B3600
     Plan *GetPlanByID(s16 id); // 0x1B3E98
     Plan *GetPlanByGUID(int guid); // 0x1B3FF8
     int IsPlanUnlocked(s16 id);

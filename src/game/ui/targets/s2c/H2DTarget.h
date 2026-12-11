@@ -21,6 +21,11 @@ public:
     // Wii: ReleasePause, static. GOLTarget's destructor calls it with true; H2DTarget's calls it
     // with false while the pause count at 0x4997EC is not 0.
     static void ReleasePause(bool a); // 0x2A0268
+    // Wii's names. Opens the screen for what a station (a crafting bench, 0x1A to 0x21) makes:
+    // false when it has nothing to make.
+    bool AutolaunchCrafting(int station); // 0x2A0898
+    s16 GetCraftingResult();              // 0x2BBF40, the plan the crafting screen accepted
+    void ToggleHutObjectTransparency();   // 0x2BBF50
     // Wii: IncPause, static; SequenceManager::StartSequence calls it with true.
     static void IncPause(bool a);     // 0x2BB960
     static int s_PauseCount;          // 0x4997EC, name ours
