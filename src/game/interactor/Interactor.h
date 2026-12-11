@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "common/types.h"
+#include "common/EBound3.h"
 #include "common/EVec2.h"
 #include "common/EVec3.h"
 #include "game/interactor/InteractorInputManager.h"
@@ -128,6 +129,13 @@ public:
     // vptr             0x10
 
     virtual ~InteractorParams() {}
+};
+
+// Wii: Interactor::OverlapData, one object the cursor overlaps. The names are ours.
+class Interactor::OverlapData {
+public:
+    const EBound3 *mBound; // 0x00
+    cXObject *mObject;     // 0x04
 };
 
 // Wii: Interactor::CallbackData, what an interactor tells its owner. PS2 vtable 0x4B16F0.
