@@ -81,8 +81,8 @@ public:
     virtual void Slot13();
     virtual void Slot14();
     virtual s16 TryEvaluateGoals(int book); // Wii GoalUnlock slot 15; GenericSimCall 0x42
-    virtual void Slot16();
-    virtual void Slot17();
+    virtual void PlanMade(s16 plan);              // PlanManager::SendNotification
+    virtual void ResourceHarvested(s16 resource); // the same
     virtual void Slot18();
     virtual void Slot19();
     virtual void Slot20(); // GenericSimCall 7
@@ -106,6 +106,7 @@ public:
     virtual s16 GetStackObjectValue(int id, s16 data, const s16 **ref);
 
 
+    s16 GetHouseNumber(); // 0x251EB0  mCurrentHouse
     GoalAndUnlockData *GetGoalAndUnlockData() { return &mGoals; }
     Neighbor *FindNeighborByID(int id);
     Neighbor *FindNeighborByGUID(int guid); // 0x2515B8

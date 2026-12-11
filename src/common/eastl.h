@@ -127,18 +127,34 @@ inline short *copy(short *first, short *last, short *result)
     return end + count;
 }
 
-// EASTL's list, only push_back so far (cSoundPlayer's queue, inlined in TryPlaySound). The
-// anchor node is the list's first member and the allocator follows it.
+// EASTL's list: push_back (cSoundPlayer's queue, inlined in TryPlaySound), and what PlanManager's
+// lists use. The anchor node is the list's first member and the allocator follows it.
 struct ListNodeBase {
     ListNodeBase *mpNext; // 0x00
     ListNodeBase *mpPrev; // 0x04
 
     void insert(ListNodeBase *next)
     {
+        // Emits nothing. PlanManager's functions keep every store on its own side of this point
+        // and of the end of remove(), which the compiler otherwise moves past them. What did that
+        // in the original isn't known; ObjectModule::SetTutorialObject has another case.
+        asm volatile("");
         mpNext = next;
-        mpPrev = next->mpPrev;
-        next->mpPrev->mpNext = this;
+        ListNodeBase *node = next->mpPrev;
+        mpPrev = node;
+        node = next->mpPrev;
+        node->mpNext = this;
         next->mpPrev = this;
+    }
+    // One variable for both neighbours is what matches (PlanManager::Update): a pointer set
+    // twice isn't local to the block, so the first scheduling pass leaves the loads in order.
+    void remove()
+    {
+        ListNodeBase *node = mpPrev;
+        node->mpNext = mpNext;
+        node = mpNext;
+        node->mpPrev = mpPrev;
+        asm volatile("");
     }
 };
 
@@ -147,16 +163,74 @@ struct ListNode : public ListNodeBase {
     T mValue; // 0x08
 };
 
+// EASTL's list iterator. The user-written copy constructor makes the class BLKmode, so every
+// iterator and temporary lives on the stack (PlanManager::GetPlanByGUID).
+template <class T, class Pointer, class Reference>
+struct ListIterator {
+    typedef ListIterator<T, T *, T &> iterator;
+
+    ListNode<T> *mpNode; // 0x00
+
+    ListIterator() : mpNode(0) {}
+    ListIterator(const ListNodeBase *node) : mpNode((ListNode<T> *)node) {}
+    ListIterator(const iterator &other) : mpNode(other.mpNode) {}
+
+    Reference operator*() const { return mpNode->mValue; }
+    ListIterator &operator++()
+    {
+        mpNode = (ListNode<T> *)mpNode->mpNext;
+        return *this;
+    }
+    ListIterator operator++(int)
+    {
+        ListIterator temp(*this);
+        mpNode = (ListNode<T> *)mpNode->mpNext;
+        return temp;
+    }
+};
+
+template <class T, class PointerA, class ReferenceA, class PointerB, class ReferenceB>
+inline bool operator==(const ListIterator<T, PointerA, ReferenceA> &a,
+                       const ListIterator<T, PointerB, ReferenceB> &b)
+{
+    return a.mpNode == b.mpNode;
+}
+
+template <class T, class PointerA, class ReferenceA, class PointerB, class ReferenceB>
+inline bool operator!=(const ListIterator<T, PointerA, ReferenceA> &a,
+                       const ListIterator<T, PointerB, ReferenceB> &b)
+{
+    return a.mpNode != b.mpNode;
+}
+
+template <class InputIterator>
+inline int distance(InputIterator first, InputIterator last)
+{
+    int n = 0;
+    while (first != last) {
+        ++first;
+        ++n;
+    }
+    return n;
+}
+
 template <class T, class Allocator>
 class list {
 public:
+    typedef ListIterator<T, T *, T &> iterator;
+    typedef ListIterator<T, const T *, const T &> const_iterator;
+
     ListNodeBase mNode;    // 0x00
     Allocator mAllocator;  // 0x08
+
+    list() {}
+    list(const Allocator &allocator) : mNode(), mAllocator(allocator) { DoInit(); }
 
     ListNode<T> *DoAllocateNode()
     {
         return (ListNode<T> *)mAllocator.allocate(sizeof(ListNode<T>), 4, 0);
     }
+    void DoFreeNode(ListNode<T> *node) { mAllocator.deallocate(node); }
     ListNode<T> *DoCreateNode(const T &value)
     {
         ListNode<T> *const node = DoAllocateNode();
@@ -168,7 +242,98 @@ public:
         ListNode<T> *const node = DoCreateNode(value);
         ((ListNodeBase *)node)->insert(next);
     }
+    void DoErase(ListNodeBase *node)
+    {
+        node->remove();
+        DoFreeNode((ListNode<T> *)node);
+    }
     void push_back(const T &value) { DoInsertValue(&mNode, value); }
+    void pop_front() { DoErase((ListNodeBase *)mNode.mpNext); }
+    iterator begin() { return iterator(mNode.mpNext); }
+    iterator end() { return iterator(&mNode); }
+    const_iterator begin() const { return const_iterator(mNode.mpNext); }
+    const_iterator end() const { return const_iterator(&mNode); }
+    iterator erase(iterator position)
+    {
+        ++position;
+        DoErase((ListNodeBase *)position.mpNode->mpPrev);
+        return position;
+    }
+    // EASTL keeps no count: size() walks the list, through const_iterators. Those have no copy
+    // constructor of their own (the one above is a conversion for them), so they stay in
+    // registers, and the end the loop compares with is a variable (PlanManager::DoStream).
+    unsigned int size() const
+    {
+        return distance(begin(), end());
+    }
+    void DoInit()
+    {
+        mNode.mpNext = &mNode;
+        mNode.mpPrev = &mNode;
+    }
+    void DoClear()
+    {
+        ListNode<T> *node = (ListNode<T> *)mNode.mpNext;
+        while (node != (ListNode<T> *)&mNode) {
+            ListNode<T> *const temp = node;
+            node = (ListNode<T> *)node->mpNext;
+            DoFreeNode(temp);
+        }
+    }
+    void clear()
+    {
+        DoClear();
+        DoInit();
+    }
+};
+
+// EASTL's pool of same-sized blocks: one pointer to the first free block, each of which points
+// to the next. The container that uses it holds the memory.
+struct fixed_pool_base {
+    struct Link {
+        Link *mpNext;
+    };
+
+    Link *mpHead; // 0x00
+
+    // Threads the free list through the memory. Out of line, 0x46B2B8.
+    void init(void *memory, unsigned int memorySize, unsigned int nodeSize, unsigned int alignment,
+              unsigned int alignmentOffset);
+};
+
+template <int nodeSize, int nodeCount, int nodeAlignment>
+struct fixed_node_pool : public fixed_pool_base {
+    fixed_node_pool(void *memory)
+    {
+        mpHead = 0;
+        init(memory, nodeSize * nodeCount, nodeSize, nodeAlignment, 0);
+    }
+    // EASTL's copy starts again from the other pool's first block.
+    fixed_node_pool(const fixed_node_pool &other)
+    {
+        mpHead = 0;
+        init(other.mpHead, nodeSize * nodeCount, nodeSize, nodeAlignment, 0);
+    }
+
+    // Out of line: 0x1E58D8 for PlanManager's lists.
+    void *allocate(unsigned int size, unsigned int alignment, unsigned int offset);
+    void deallocate(void *block)
+    {
+        ((Link *)block)->mpNext = mpHead;
+        mpHead = (Link *)block;
+    }
+};
+
+// A list with its nodes inside it. The memory has one node more than asked for, EASTL's room
+// for aligning the first (PlanManager's lists are 0x12D8 bytes apart).
+template <class T, int nodeCount>
+class fixed_list : public list<T, fixed_node_pool<sizeof(ListNode<T>), nodeCount, 4> > {
+public:
+    typedef fixed_node_pool<sizeof(ListNode<T>), nodeCount, 4> Pool;
+
+    char mBuffer[(nodeCount + 1) * sizeof(ListNode<T>)]; // 0x0c
+
+    fixed_list() : list<T, Pool>(Pool(mBuffer)) {}
 };
 
 // Declared only: the game's instantiations stay external (sort<int *, bool (*)(int, int)>
@@ -353,10 +518,24 @@ template <class T1, class T2>
 struct pair {
     T1 first;
     T2 second;
+
+    pair() {}
+    pair(const T1 &a, const T2 &b) : first(a), second(b) {}
+};
+
+// PS2: not having it changes how a map's empty compare object is zeroed (PlanManager's
+// constructor).
+template <class Argument1, class Argument2, class Result>
+struct binary_function {
 };
 
 template <class T>
-struct less {
+struct less : public binary_function<T, T, bool> {
+    bool operator()(const T &a, const T &b) const { return a < b; }
+};
+
+// What EASTL's has_unique_keys is.
+struct true_type {
 };
 
 // EASTL 1.03's red-black tree node: right, left, parent, colour.
@@ -384,14 +563,14 @@ struct rbtree_iterator {
 
     typedef Reference reference;
 
-    rbtree_iterator();
+    rbtree_iterator(); // 0x25DD10 for SmartDataFactory's map
     rbtree_iterator(const node_type *node);
     // EASTL's conversion from the non-const iterator, which is the copy constructor here. Being
     // user-written makes the class BLKmode, so g++ gives each temporary its own 16-byte slot
     // (EResourceManager::addRef's frame).
     rbtree_iterator(const iterator &other);
     Pointer operator->() const;
-    Reference operator*() const;
+    Reference operator*() const; // 0x1E5780 for PlanManager's map
     rbtree_iterator &operator++();
     rbtree_iterator operator++(int);
 };
@@ -435,11 +614,63 @@ public:
 
     typedef pair<const Key, T> value_type;
     typedef rbtree_iterator<value_type, value_type *, value_type &> iterator;
+    typedef rbtree_iterator<value_type, const value_type *, const value_type &> const_iterator;
 
+    map() {}
+    map(const Compare &, const Allocator &allocator)
+        : mCompare(), mAnchor(), mnSize(0), mAllocator(allocator)
+    {
+        DoReset();
+    }
     ~map() { DoNukeSubtree((node_type *)mAnchor.mpNodeParent); }
+    void DoReset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    void clear()
+    {
+        DoNukeSubtree((node_type *)mAnchor.mpNodeParent);
+        DoReset();
+    }
     void DoNukeSubtree(node_type *node);
     iterator end() { return iterator((node_type *)&mAnchor); }
     iterator find(const Key &key); // defined per instance (EResourceManager.cpp)
+    const_iterator end() const { return const_iterator((const node_type *)&mAnchor); }
+    const_iterator find(const Key &key) const
+    {
+        return const_iterator(const_cast<map *>(this)->find(key));
+    }
+    // EASTL picks the kind of insert by an empty object, which is passed as a zero.
+    pair<iterator, bool> insert(const value_type &value) { return DoInsertValue(value, true_type()); }
+    pair<iterator, bool> DoInsertValue(const value_type &value, true_type); // out of line
+    // Out of line too: 0x1E5860 and 0x1E58A0 for PlanManager's map.
+    iterator lower_bound(const Key &key);
+    iterator insert(iterator position, const value_type &value);
+    T &operator[](const Key &key)
+    {
+        iterator i(lower_bound(key));
+        if (i == end() || mCompare(key, (*i).first))
+            i = insert(i, value_type(key, T()));
+        return (*i).second;
+    }
+};
+
+// The map with its nodes inside it, the same way.
+template <class Key, class T, int nodeCount>
+class fixed_map
+    : public map<Key, T, less<Key>,
+                 fixed_node_pool<sizeof(rbtree_node<pair<const Key, T> >), nodeCount, 4> > {
+public:
+    typedef fixed_node_pool<sizeof(rbtree_node<pair<const Key, T> >), nodeCount, 4> Pool;
+    typedef map<Key, T, less<Key>, Pool> Base;
+
+    char mBuffer[(nodeCount + 1) * sizeof(rbtree_node<pair<const Key, T> >)]; // 0x1c
+
+    fixed_map() : Base(less<Key>(), Pool(mBuffer)) {}
 };
 
 }  // namespace eastl

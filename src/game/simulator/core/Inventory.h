@@ -69,6 +69,15 @@ struct IngredientType {
     u8 pad_0x0[0x14];
 };
 
+// One row of the "FoodResult" quickdata table, 0x48 bytes: a dish and what makes it.
+struct FoodResult {
+    s16 mID;       // 0x00
+    u16 pad_0x2;
+    const IngredientToken *mIngredients[4]; // 0x04  null for none
+    u8 pad_0x14[0x34];
+};
+STATIC_ASSERT(FoodResult_size, sizeof(FoodResult) == 0x48);
+
 // Wii: IngredientManager. It's made the first time it's asked for.
 class IngredientManager {
 public:
@@ -81,6 +90,9 @@ public:
     bool GetIngredientTypes(const IngredientType **out, u32 max) const;   // 0x24F6D8
     // The same for "Ingredient"; true when every row fit.
     bool GetIngredientTokens(const IngredientToken **out, u32 max) const; // 0x24F7A0
+
+    // The dish these make, in any order; a repeated ingredient counts once. Null for none.
+    const FoodResult *FindFoodResult(s16 a, s16 b, s16 c, s16 d) const; // 0x1FC400
 
     // 0x24F898; the body under the second name is what InterpValue inlines.
     const IngredientToken *FindIngredientToken(s16 id) const;

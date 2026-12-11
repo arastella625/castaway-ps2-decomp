@@ -520,7 +520,7 @@ The target is read first, and it must have an address or it's error 0x13. Return
 |---|---|---|
 | 0, 2, 6, 12 | Objects in their linked list, from the first if the target is 0, otherwise from the object after it (object `+0xB8`; the head is ObjectModule `+0x28`). Type 2 skips Sims. Type 6 wants variable 0x3B equal to this tree's parameter 0. Type 12 wants objects in the world, which means both tile coordinates above 0 | False, target unchanged. An object that no longer exists is false |
 | 1 | Sims in ObjectModule's list at `+0x2050`: the one after the target, or the first if it's 0 | Writes 0. Returns target != 0 |
-| 3 | Parts of the multi-tile object holding the target. Not multi-tile: writes the same ID, true. Otherwise child (`+0x13C`) then sibling (`+0x140`) | Writes 0, false. Going all the way round with skipping on is false |
+| 3 | Parts of the multi-tile object holding the target. Not multi-tile: writes the same ID, true. Otherwise the next part (`+0x13C`), and after the last one the first part, the lead (`+0x140`) | **Wraps to the lead and goes on, true.** Only a missing target, or a lead with no other parts, writes 0 and is false. Going all the way round with skipping on is false |
 | 4 | Objects by position (ObjectModule `+0x2088`, then 16 special slots) with the GUID's selector, from the position after the target | Writes 0. Returns target != 0 |
 | 5 | Neighbour IDs: the next with an entry after the target | Writes it, 0 at the end. Returns target != 0 |
 | 7 | Neighbours, as 5, until one has the GUID, or until temps 1 and 2 equal the GUID when bit 5 is set | False |
@@ -919,7 +919,7 @@ So this is how entry points 14, 16, 18 to 29, 32 and 33 are reached, which "Entr
 2. **No Sim (I'm not one) returns 1**, true, and nothing is sent.
 3. The operand is read. An error there stops the tree with error 9.
 4. A notification of 0 is error 0x6A.
-5. `PlanManager::SendNotification(notification, value, Sim)`, then **true**. What the plans do with it is in `PlanManager`, which isn't read yet.
+5. `PlanManager::SendNotification(notification, value, Sim)`, then **true**. What the plans do with it is in [plans.md](plans.md).
 
 ## FamilyInventory (opcode 0x46)
 
@@ -2608,8 +2608,8 @@ For `+5` 2, the primitive sets frame `+8` to 1 and returns 3, so the same node r
 | 0x39 | 9 | Clears cached catalog resources: the stack object's (`+0x138`) and its master selector's (`+0xB0`). Every object pointing at either loses the pointer, then both are deleted (once, if they're the same). There's no test for a missing stack object. **Proven, PS2** |
 | 0x3A | 4 | Adds (t2 = 1) or removes (t2 = 0) the wall between the tiles of objects t0 and t1 (`TileWalls::GetWallSegsBetweenTiles`; no such wall segment is error 0x60, any other t2 0x61, a missing object 0x33). **Adding:** false if t0's tile already has that wall. Otherwise the wall goes on both tiles' sides, styled 3 if t0 is a door, 0x11 if a gate (type 8, definition word 0x1C 2 or 1, with function 0xF), else 1, pattern 0, then the walls are committed. **Removing:** false if there's no wall; otherwise `ERoom::DeleteWallAtTile` on t0's tile and a commit. **Proven, PS2** |
 | 0x3B, 0x3E, 0x3F | 1 each | Plans: toggles all in the UI, ignores requirements, forces unlock |
-| 0x3C | 12 | t1 = the first word of the stack object's plan (`GetPlanByGUID`; scope 0x43's field 0), or 0 with no plan. Whether that word means "unlocked" isn't shown by this code. A multi-tile object tries its master's GUID, then its interaction leader's, then each part's in order. Missing is error 0x17. **Proven, PS2** |
-| 0x3D | 0 | t1 = the first word of the plan made from token t0. No such plan is error 0x6B. **Proven, PS2.** No tree uses it |
+| 0x3C | 12 | t1 = the ID of the stack object's plan (`GetPlanByGUID`), or 0 with no plan. It is the row's first word, and it says nothing about being unlocked. A multi-tile object tries its master's GUID, then its interaction leader's, then each part's in order. Missing is error 0x17. **Proven, PS2** |
+| 0x3D | 0 | t1 = the ID of the plan that makes token t0 (type 2 plans only, see [plans.md](plans.md)). No such plan is error 0x6B. **Proven, PS2.** No tree uses it |
 | 0x40 | 2 | Neighbour t0's way here (`LotManager::CanSimGetToLot`). t1 = 0 first. Already on this lot, or no lot (-1): true. Otherwise false unless the lot graph exists, this lot has been visited and a route is found. The route is up to 30 lot numbers, and t1 = the last one; a route of 0 or 30 lots is false. No neighbour is error 0x38. **Proven, PS2** |
 | 0x41 | 3 | **Proven, PS2 and Wii; corrects an earlier reading.** True if there's a player tribe inventory and t0 is an ID in the `InventoryTokens` table. It doesn't check that the tribe has the token. No player Sim is false |
 | 0x42 | 7 | **Evaluates goal book t0** (`GoalUnlock::TryEvaluateGoals`, vtable slot 15; PS2 calls `+0x80`). If a goal or page was just rewarded, t1 = its dialog key and true; false if none. **Proven, PS2.** See "Goals: what GenericSimCall 0x42 returns" |

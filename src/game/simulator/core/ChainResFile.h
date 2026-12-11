@@ -22,8 +22,8 @@ public:
     ChainMemberFile mFiles[8]; // 0x10
 
     // Declared first so that GCC 2.95 emits the vtable with this function, which src/ builds only
-    // under NON_MATCHING: the game's vtable is then the one the destructor refers to. It is the
-    // last slot of iResFile (35); overrides keep their base slots whatever the order.
+    // under NON_MATCHING: the game's vtable is then the one the destructor refers to. It is this
+    // class's own slot (35); overrides keep their base slots whatever the order.
     virtual int TypeWritable(u32 type);                               // 0x1ED6B8, slot 35
     virtual ~ChainResFile();                                          // 0x247358
     virtual iResFile *_dyncastimpl(SCID id);                          // 0x246188

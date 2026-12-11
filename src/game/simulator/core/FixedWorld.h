@@ -182,6 +182,7 @@ public:
     int HasWalls(const CTilePt &tile);                         // 0x1E46F0
     TileWallStorage *GetWallStorage(const CTilePt &tile);      // 0x1E4758
 
+    void UpdateRoomStyles(); // 0x1C96A0  Wii's name
     int OutOfGrid(const CTilePt &tile) const;
     // Wii keeps it as a function; PS2 inlines it in UserCanPlace. The edge row and column
     // of the grid count as out of bounds here.

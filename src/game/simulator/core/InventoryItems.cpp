@@ -255,3 +255,100 @@ const ClothingItemsRow *InventoryItems::GetClothingItemsRowOutOfLine(s16 id)
 {
     return GetClothingItemsRow(id);
 }
+
+InventoryItems *InventoryItems::GetTribeInventoryOutOfLine()
+{
+    cXPerson *person = _globals.mPlayerPerson;
+    if (!person)
+        return 0;
+    return person->mNeighbor->GetFamily()->GetInventory();
+}
+
+inline int InventoryItems::IsTokenItemInInventory(s16 id) const
+{
+    return ((InventoryItems *)this)->GetTokenItemIndexOutOfLine(id) != -1;
+}
+
+// A tool's tokens follow one another, so the last one held is the best.
+int InventoryItems::DoesSimHaveTool(s16 tool, s16 level, s16 &token) const
+{
+    if (tool == 0) {
+        token = 0;
+        return 1;
+    }
+    s16 current = 0;
+    s16 last = 0;
+    ResolveToolToToken(tool, level, current, last);
+    if (current == 0)
+        return 0;
+    int found = 0;
+    do {
+        if (IsTokenItemInInventory(current)) {
+            found = 1;
+            token = current;
+        }
+        current++;
+    } while (current <= last);
+    return found;
+}
+
+// The number held, or 0. GetTokenItemCount (0x24E2C0) inlined; the name is ours.
+static inline int CountToken(InventoryItems *inventory, s16 id)
+{
+    for (InventoryItem **i = inventory->mItems.begin(); i != inventory->mItems.end(); ++i) {
+        InventoryItem *item = *i;
+        if (item->GetCategory() == 2 && item->GetID() == id)
+            return item->GetCount();
+    }
+    return 0;
+}
+
+// Wii: GimmeAllTools, one of each tool the tribe hasn't got. A cheat.
+void InventoryItems::GimmeAllTools()
+{
+    // Fetched through GetTableOf: with the local's address taken, the copies of it stay.
+    const ERQTable *table;
+    GetTableOf(GetObjectFolder()->mDatabase, "InventoryTokens", &table);
+    if (!table)
+        return;
+    for (int i = 0; i < (int)table->count; i++) {
+        if (((const InventoryTokens *)table->rows)[i].mFlags & 1) {
+            if (!CountToken(this, ((const InventoryTokens *)table->rows)[i].mID))
+                AddTokenItem(((const InventoryTokens *)table->rows)[i].mID, 1);
+        }
+    }
+}
+
+// Wii: Replenish. Every food and resource held goes up to this many, 999 at most.
+void InventoryItems::Replenish(s16 amount)
+{
+    if (amount > 999)
+        amount = 999;
+    for (InventoryItem **i = mItems.begin(); i != mItems.end(); ++i) {
+        if ((*i)->GetCategory() == 2) {
+            InventoryItem *item = *i;
+            if (item->IsFood() || item->IsResource()) {
+                s16 count = item->GetCount();
+                if (count < amount)
+                    item->IncrementCount(amount - count);
+            }
+        }
+    }
+}
+
+// Wii: GiveBasicItems. Once global 10 is 2 or more, the tribe gets back any of tokens 15, 2 and
+// 1 it has run out of.
+void InventoryItems::GiveBasicItems()
+{
+    if (GetSimulator()->GetGlobal(10) >= 2) {
+        InventoryItems *tribe = GetTribeInventory();
+        if (tribe) {
+            if (!CountToken(tribe, 15))
+                tribe->AddTokenItem(15, 1);
+            if (!CountToken(tribe, 2))
+                tribe->AddTokenItem(2, 1);
+            if (!CountToken(tribe, 1))
+                tribe->AddTokenItem(1, 1);
+        }
+    }
+}

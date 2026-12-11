@@ -108,7 +108,7 @@ public:
     // Wii: GetDefID, the definition's resource ID: the word's high half, which PS2 reads with lh.
     s16 GetDefID() const { return mFlags >> 16; }
     ObjSelector *GetMasterSelector();
-    inline ObjSelector *GetMasterSelectorInline(); // ObjSelector.cpp; most callers inline it
+    inline ObjSelector *GetMasterSelectorInline(); // XObjLang.h; most callers inline it
     class CatalogResource *GetSelectorCatalogResource(); // 0x19EDB0
     class TreeTab *GetTreeTab();
     int CountTypeAttributes();
