@@ -59,6 +59,7 @@ struct RouteGoal {
 // Wii: XRoute, 0xA8 bytes on PS2. Made in GotoRoutingSlot and kept in the Sim's route list.
 class XRoute {
 public:
+    static void DeallocateAllPathData(); // 0x1CF158
     eastl::vector<RouteGoal, eastl::allocator> mGoals; // 0x00
     RoutingSlot mSlot;   // 0x10  a copy of the slot it routes to; Wii: GetRoutingSlot
     cXObject *mDest;     // 0x4c  Wii: GetDest
@@ -467,6 +468,7 @@ public:
     f32 GetMotive(int index);
     void SetMotive(int index, f32 value); // 0x1DCA88, Wii's name
     f32 *GetMotiveRef(int index);
+    static void DeleteCollisionGrid(); // 0x1DDB08
     static bool isValidPersonDataField(s16 index);
     static int TranslasteToNewPersonDataIndex(int index, bool toNew);
     // Wii: InvalidateRoutes, called for each Sim by ObjectModule::InvalidateAllRoutes.

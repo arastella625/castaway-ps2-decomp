@@ -41,7 +41,8 @@ public:
     u8 field_0x170[0x4];       // 0x170
     class cXPerson *mPlayerPerson; // 0x174  Wii: the Sim InventoryItems::GetTribeInventory asks
     class EHouse *mHouse;      // 0x178
-    u8 field_0x17c[0x8];       // 0x17c
+    u8 field_0x17c[0x4];       // 0x17c
+    int field_0x180;           // 0x180  Wii too: ChangeHouseUnloadHouse::Reset clears it
     // Wii: GetFloorSet, the floor tiles FloorPainter offers (FloorPainter::OnCreate).
     VECTOR<class FloorTile *> *mFloorSet; // 0x184
     u8 field_0x188[0x10];      // 0x188
@@ -54,7 +55,8 @@ public:
     ERQuickdata *casQuickdata; // 0x1a8  the Create-a-Sim quickdata once it is loaded
     // The world's tables (WorldData, LevelLightingSequence); the name is ours.
     ERQuickdata *mLevelQuickdata; // 0x1ac
-    u8 field_0x1b0[0x8];       // 0x1b0
+    class ERShader *mDefaultShader; // 0x1b0  Wii too: what a state's Draw selects first. Name ours.
+    u8 field_0x1b4[0x4];       // 0x1b4
     // Wii +0x1B8 too: the font GameData::CopyrightDraw draws the copyright line with.
     class ERFont *mFont;       // 0x1b8
     u8 field_0x1bc[0xc];       // 0x1bc
@@ -190,6 +192,11 @@ public:
     // flags are globals, words on PS2 (bytes on Wii).
     void ClearPlayerCheats() { mPlayerCheats = 0; }
     void SetListenFlag(bool on) { mListenFlag = on; }
+    // Wii: InNPCEditorBasedToolMode, inlined on PS2 (PreGameSetupState::Startup).
+    bool InNPCEditorBasedToolMode() const { return mEnableSimNpcEditing || mEnableCasIconEditing; }
+    void SetAuthorModeCheats();      // 0x34A268  Wii's name
+    u32 GetGameFontID() const;       // 0x34A280  Wii's name
+    void ClearCurHouse();            // 0x34A3B8  Wii's name
     bool IsPlayerCheatOn(int cheat) const; // 0x34B390, bit `cheat` of mPlayerCheats
     void SetUIUpdateEnable(int enable) const;
     void SetUIDrawEnable(int enable) const;

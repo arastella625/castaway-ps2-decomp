@@ -12,6 +12,8 @@ class MUStatesTransitionAutoSaveExisting : public StateMachineState {
 public:
     int mSaveCalled;             // 0x1c  Update sets 1 when it calls the save state (3)
 
+    // Inlined on PS2, in the machine's Startup.
+    MUStatesTransitionAutoSaveExisting(int id) : StateMachineState(id, -1) {}
     virtual ~MUStatesTransitionAutoSaveExisting();
     virtual void Reset();
     virtual void Update(float seconds);

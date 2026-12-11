@@ -1,4 +1,7 @@
 #include "game/statemachine/LoadingScreenStateMachine.h"
+#include "game/statemachine/LoadingScreenWaitingForLoadState.h"
+#include "game/statemachine/LoadingScreenUpdateState.h"
+#include "game/statemachine/IrisTransitionStates.h"
 #include "game/ui/targets/tsc6/TIRTarget.h"
 
 LoadingScreenStateMachine::~LoadingScreenStateMachine()
@@ -35,4 +38,16 @@ int LoadingScreenStateMachine::IsIrisTransitionInComplete()
 
 void LssDummyPrintf(const char *format, ...)
 {
+}
+
+// Wii: StateMachine::Startup (empty) first; SetNextState(0, 0) is inlined on PS2.
+void LoadingScreenStateMachine::Startup()
+{
+    AddState(new LoadingScreenWaitingForLoadState(0));
+    AddState(new LoadingScreenUpdateState(1));
+    AddState(new IrisTransitionInState(2));
+    AddState(new IrisTransitionOutState(3));
+    StateMachineState *state = FindStateById(0);
+    if (state)
+        mStatus.SetNextState(state, 0.0f);
 }

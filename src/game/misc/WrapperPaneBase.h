@@ -8,6 +8,7 @@
 #include "common/EVec2.h"
 
 class ERC;
+class EResource;
 class PaneItem;
 
 // Wii: WrapperPaneBase, a pane of items inside a UI movie. No base class; fields from the
@@ -18,7 +19,7 @@ public:
     int field_0x0;                                    // 0x00  the constructor's first argument
     u32 mFlags;                                       // 0x04  1: drawn (Wii IsDrawEnabled)
     eastl::vector<PaneItem *, eastl::allocator> mItems; // 0x08
-    int field_0x18;                                   // 0x18
+    EResource *mBackgroundShader;                     // 0x18
     EVec2 field_0x1c;                                 // 0x1C
     EVec2 field_0x24;                                 // 0x24
     f32 field_0x2c;                                   // 0x2C
@@ -43,6 +44,8 @@ public:
         mFlags |= 1;
         ShowEnabledButtons();
     }
+    void SetBackgroundShader(u32 id); // 0x19CD40
+    void ReleaseBackgroundShader();   // 0x19CD78
     void SetAlpha(f32 alpha) { mAlpha = alpha; }
     void ShowEnabledButtons(); // 0x19A1C0
     // Wii: SetItemText and the rest take an item type and an index; the SetTextItem forms

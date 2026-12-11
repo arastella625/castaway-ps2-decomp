@@ -68,6 +68,7 @@ public:
     static RoomManager *GetRoomManager() { return sRoomMgr; }
 
     Room *GetRoom(u16 id);     // 0x1DFEA0
+    void ResetRoomManager();             // 0x1B97A0
     void RoomScoreChanged(int id);       // 0x1DFCA8
     void RoomLightingChanged(int id);    // 0x1DFD10
     void AllRoomsLightingChanged();      // 0x1DFD78
@@ -205,6 +206,8 @@ struct LotEntry {
 // Wii: LotManager. It is made the first time it's asked for.
 class LotManager {
 public:
+    void LotEntered(s16 lot); // 0x1FCCE8  Wii's name; PreGameSetupState::Startup calls it
+    static LotManager *InstanceOutOfLine(); // 0x24FBC0  Instance's own copy
     LotEntry mLots[0x1b];  // 0x00
     s16 mHomeTiki;         // 0xd8
     u8 mTransitions[0x48]; // 0xda  UnlockEverything writes all 0x48

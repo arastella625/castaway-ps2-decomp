@@ -5,6 +5,7 @@
 #include "game/simulator/core/Lot.h"
 
 class EController;
+class UIObjectBase;
 
 // Wii: AptViewer, the Flash (Apt) player (game/unity on Wii) the UI targets drive;
 // _globals.mAptViewer is the one instance. Only what the UI code calls is declared, with Wii's
@@ -19,6 +20,7 @@ public:
     // Wii: a function; inlined on PS2 as a word store (LiveModeInitState::Reset).
     void SetUseButtonFilters(bool use) { mUseButtonFilters = use; }
 
+    void NewRemoveMessageHandler(UIObjectBase *object) const; // 0x344FF8
     EController *GetPlayersController() const; // 0x344EC8
     // Stores the flag at +0x3A0 and returns the old one.
     int AllowControllerReading(bool allow); // 0x345080

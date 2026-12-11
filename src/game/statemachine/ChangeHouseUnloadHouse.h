@@ -10,6 +10,8 @@
 // The destructor is written out: its only code is the base vtable store and the delete.
 class ChangeHouseUnloadHouse : public StateMachineState {
 public:
+    // Inlined on PS2, in the machine's Startup.
+    ChangeHouseUnloadHouse(int id) : StateMachineState(id, -1) {}
     virtual ~ChangeHouseUnloadHouse();
     virtual void Reset();
     virtual void Update(float seconds);

@@ -24,6 +24,7 @@ struct MemoryDevicePort_t {
 // Wii: SimsMemCardWrap, the game's save and load calls (game/unity).
 class SimsMemCardWrap {
 public:
+    static void Init(); // 0x33C348
     // 0x33C7A8: no name in the list, but the body is the Wii's: it tests the port's device
     // against 0x1BC, checks author mode (the word at _gd+0xC0) and the flag before
     // HoodManager::ResetToPristine, then saves to the memory card cache.

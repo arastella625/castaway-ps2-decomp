@@ -181,6 +181,7 @@ public:
     long ProcessDequeueEvent(const AnimateNewParam *param, int event, StackElem *elem);
     long ProcessNoDequeueEvent(const AnimateNewParam *param, int event, StackElem *elem);
     const char *GetCostumeName(SAnimator::OutfitS2C outfit);
+    static void DeallocateStaticAnimationElements(); // 0x10E268
 };
 
 #endif

@@ -13,6 +13,8 @@ public:
     int mStage2;                 // 0x1c  Reset clears it
     f32 mTimer;                  // 0x20  Wii +0x20: counts down 0.01 s before the load
 
+    // Inlined on PS2, in the machine's Startup.
+    MUStatesLoadHouse(int id) : StateMachineState(id, -1) {}
     virtual ~MUStatesLoadHouse();
     virtual void Reset();
     virtual void Update(float seconds);
