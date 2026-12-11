@@ -8,3 +8,4 @@
 # delta 0, index -1, and the address config/symbols.txt gives the function it points at.
 # Retired when .rodata is split into data with its own symbols.
 
+SpawnFirecodeDialog__Q218UISimulatorSupport12FireMarshallPc ptmf

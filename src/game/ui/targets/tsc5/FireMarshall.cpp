@@ -63,14 +63,10 @@ FireMarshall::FireMarshall()
     }
 }
 
-#ifdef NON_MATCHING
-// All 156 words match. rebuild.py keeps it as assembly, because its pointers to member functions
-// are constants in .rodata that hold an address, and the rebuild only confirms text and jump
-// tables there.
 void FireMarshall::SpawnFirecodeDialog(char *text)
 {
     mDialog.field_0x4 = 0;
-    mDialog.field_0x30 = _globals.GetNewUIString("firecode_header", 0);
+    mDialog.field_0x30 = _globals.GetNewUIString("firecode_dialog_title", 0);
     mDialog.field_0x2c = _globals.GetNewUIString(text, 0);
     mDialog.field_0x44 = 0x8E35EC90;
     mDialog.mNumButtons = 1;
@@ -86,7 +82,6 @@ void FireMarshall::SpawnFirecodeDialog(char *text)
     mDialogOpen = true;
     mDialog.SpawnDialog();
 }
-#endif
 
 void FireMarshall::EnforceFireCode()
 {
