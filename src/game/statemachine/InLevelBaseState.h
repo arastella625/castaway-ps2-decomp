@@ -5,7 +5,10 @@
 
 #include "game/statemachine/StateMachineFlow.h"
 
+#include "game/simulator/core/UIDialog.h"
+
 class EResource;
+class UIObjectBase;
 
 // Wii: InLevelBaseState, the flow state that runs a lot. PS2 vtable 0x4BF138: its destructor
 // (0x266A08, 436 bytes against the Wii's 512) stores it, and its slots hold this class's
@@ -17,12 +20,17 @@ class EResource;
 // Reset clears the same four in the same order. The rest is not laid out yet.
 class InLevelBaseState : public StateMachineFlow {
 public:
-    u8 pad_0x78[0x144 - 0x78];
+    u32 pad_0x78;
+    UIDialog mDialog;       // 0x7c  ends at 0x110
+    UIObjectBase *mUI[8];   // 0x110  the destructor deletes these eight and the next, one by one
+    UIObjectBase *field_0x130;
+    u8 pad_0x134[0x10];
     int field_0x144;        // 0x144  Wii +0x150; Reset and Shutdown clear it
     EResource *mResource;   // 0x148  Wii +0x154; Reset and Shutdown drop the reference
     int field_0x14c;        // 0x14c  Wii +0x158, a byte; Reset clears it
     int field_0x150;        // 0x150  Wii +0x159, a byte; Reset clears it
 
+    virtual ~InLevelBaseState();
     virtual void Shutdown();
     virtual void Reset();
     virtual void Update(float seconds); // 0x265150, 5,668 bytes, not written yet

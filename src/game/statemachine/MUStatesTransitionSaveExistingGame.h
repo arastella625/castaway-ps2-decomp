@@ -11,7 +11,10 @@
 class MUStatesTransitionSaveExistingGame : public StateMachineState {
 public:
     int mStage2;                 // 0x1c  Reset clears it
+    u32 pad_0x20;                // MUStateMachine::Startup allocates 0x24 bytes
 
+    // Inlined on PS2, in the machine's Startup.
+    MUStatesTransitionSaveExistingGame(int id) : StateMachineState(id, -1) {}
     virtual ~MUStatesTransitionSaveExistingGame();
     virtual void Reset();
     virtual void Update(float seconds);

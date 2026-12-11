@@ -177,3 +177,35 @@ void InteractorModule::SimInteractor::OnStop()
     if (mPlumbBob)
         mPlumbBob->SetState(3);
 }
+
+// Wii: EVec3::Set(float).
+static inline void SetAll(EVec3 &v, f32 value)
+{
+    v.x = v.y = v.z = value;
+}
+
+// Keeps the centre of the nearest object the cursor overlaps, on top of its box. Null starts
+// a new search from the cursor.
+extern const f32 kSimOverlapFar; // 0x4B0630
+void InteractorModule::SimInteractor::UpdateOverlapIntersection(OverlapData *data)
+{
+    if (data) {
+        EVec3 center = data->mBound->Center();
+        center.z = data->mBound->mMax.z;
+        EVec3 diff(center.x - mPos.x, center.y - mPos.y, 0.0f);
+        f32 distSq = diff.x * diff.x + diff.y * diff.y;
+        if (distSq < mOverlapDistSq) {
+            mOverlapBound = *data->mBound;
+            mOverlapPos = center;
+            mOverlapDistSq = distSq;
+            mOverlapObject = data->mObject;
+        }
+    } else {
+        mLastOverlapPos = mOverlapPos;
+        SetAll(mOverlapBound.mMin, 0.0f);
+        SetAll(mOverlapBound.mMax, 0.0f);
+        mOverlapPos = mPos;
+        mOverlapPos.z = 0.0f;
+        mOverlapDistSq = kSimOverlapFar;
+    }
+}

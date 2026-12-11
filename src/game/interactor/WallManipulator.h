@@ -10,7 +10,7 @@ namespace InteractorModule {
 // Wii: WallManipulator, the wall tool. PS2 vtable 0x4B0D30.
 class WallManipulator : public RayManipulator {
 public:
-    u8 pad_0x190[0x8];
+    u8 pad_0x18c[0xc];
     EVec3 mAnchorDrawPos;    // 0x198  Wii GetAnchorDrawPos
     u8 pad_0x1a4[0x4c];
     u32 mFlags;              // 0x1f0  Wii +0x208; bit 0x80 picks texgen mode 2

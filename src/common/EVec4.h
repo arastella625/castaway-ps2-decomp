@@ -10,6 +10,7 @@ struct EVec4 {
     f32 x, y, z, w;
 
     EVec4() {}
+    EVec4(f32 x_, f32 y_, f32 z_, f32 w_) : x(x_), y(y_), z(z_), w(w_) {}
     // Wii: __ct__5EVec4FRC5EVec4. Written out, so a returned EVec4 is copied float by float
     // (IconItem::GetColor).
     EVec4(const EVec4 &other) : x(other.x), y(other.y), z(other.z), w(other.w) {}

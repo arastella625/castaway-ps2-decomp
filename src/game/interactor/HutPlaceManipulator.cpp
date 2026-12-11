@@ -4,6 +4,7 @@
 #include "game/interactor/BlueprintInteractor.h"
 #include "game/interactor/CameraManager.h"
 #include "game/GameData.h"
+#include "game/ui/targets/tsc5/UISimulatorSupport.h"
 
 // Wii: ObjectManipulator::OnCreate (inlined on PS2), then the input session's name.
 void InteractorModule::HutPlaceManipulator::OnCreate()
@@ -51,6 +52,73 @@ void InteractorModule::HutPlaceManipulator::OnCommandRepeated(InteractorInputMan
     case 12:
         if (BlueprintInteractor::m_blueprintMode) {
             mAxis[0].x = 20.0f;
+        }
+        break;
+    }
+}
+
+// The accept command places the object, the two rotate commands turn it a quarter, and the
+// last two (which only the HUD sends, by their code) tell the client to stop or to undo.
+void InteractorModule::HutPlaceManipulator::OnCommandPressed(InteractorInputManager::InteractorCommand command, float value)
+{
+    switch (command) {
+    case 0:
+        if (mPlacement.mObject)
+            TryPlacingCurrentObject();
+        break;
+    case 2:
+        BlueprintInteractor::m_blueprintMode ^= 1;
+        break;
+    case 9:
+        if (BlueprintInteractor::m_blueprintMode) {
+            mAxis[0].y = 20.0f;
+        }
+        break;
+    case 10:
+        if (BlueprintInteractor::m_blueprintMode) {
+            mAxis[0].y = -20.0f;
+        }
+        break;
+    case 11:
+        if (BlueprintInteractor::m_blueprintMode) {
+            mAxis[0].x = -20.0f;
+        }
+        break;
+    case 12:
+        if (BlueprintInteractor::m_blueprintMode) {
+            mAxis[0].x = 20.0f;
+        }
+        break;
+    case 4:
+        if (mPlacement.mObject)
+            CancelSession();
+        break;
+    case 5:
+        mMoved = 1;
+        UISimulatorSupport::play_sound(0x735AADB9);
+        mPlacement.Rotate(1);
+        field_0x1dc = 0;
+        field_0x1e0 = 0;
+        break;
+    case 6:
+        mMoved = 1;
+        UISimulatorSupport::play_sound(0x735AADB9);
+        mPlacement.Rotate(0);
+        field_0x1dc = 0;
+        field_0x1e0 = 0;
+        break;
+    case 23: {
+        CallbackData data;
+        NotifyClient(7, data, *(InteractorParams *)mParams);
+        break;
+    }
+    case 24:
+        if (mPlacement.mObject) {
+            UISimulatorSupport::play_sound(0x6E2778B7);
+        } else {
+            m_UndoRedoCommand.EraseInline();
+            CallbackData data;
+            NotifyClient(8, data, *(InteractorParams *)mParams);
         }
         break;
     }

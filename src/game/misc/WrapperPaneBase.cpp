@@ -1,5 +1,7 @@
 #include "game/misc/WrapperPaneBase.h"
 #include "game/misc/PaneItem.h"
+#include "engine/manager/EShaderManager.h"
+#include "game/level/EResource.h"
 
 WrapperPaneBase::~WrapperPaneBase()
 {
@@ -31,13 +33,9 @@ void WrapperPaneBase::DrawItems(ERC *rc, bool beforeApt)
     }
 }
 
-#ifdef NON_MATCHING
 // Wii: each item is shut down and deleted, then the list's memory goes with an empty vector
-// swapped in. 14 of 62 words differ: the game has an alignment nop before the label where
-// the swap starts (the empty-list branch's target), ours has it later, so the words between
-// are one apart. The frame is right since vector::swap has EASTL's dead copying branch.
-// Tried: a for, a while, ++it with *it twice, do-while(0) around the loop, the body or the
-// delete.
+// swapped in, inside a do-while (0): that is a macro in the original, and it aligns the label
+// before it.
 void WrapperPaneBase::DeleteItemList()
 {
     for (PaneItem **it = mItems.begin(); it != mItems.end(); it++) {
@@ -46,11 +44,23 @@ void WrapperPaneBase::DeleteItemList()
         delete item;
     }
     typedef eastl::vector<PaneItem *, eastl::allocator> ItemList;
-    (ItemList(eastl::allocator("WrapperPaneBase"))).swap(mItems);
+    do {
+        (ItemList(eastl::allocator("WrapperPaneBase"))).swap(mItems);
+    } while (0);
 }
-#endif
 
 void DialogPaneBase::Shutdown()
 {
     WrapperPaneBase::Shutdown();
+}
+
+// Wii keeps the manager's AddRef(id, 0, 0) behind a macro; _shaderman is the shader one.
+void WrapperPaneBase::SetBackgroundShader(u32 id)
+{
+    mBackgroundShader = _shaderman.AddRef(id, 0, 0);
+}
+
+void WrapperPaneBase::ReleaseBackgroundShader()
+{
+    RESOURCE_DELREF(mBackgroundShader);
 }

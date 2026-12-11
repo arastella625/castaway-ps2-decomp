@@ -19,10 +19,24 @@ public:
     // Wii: HutPlaceManipulatorParams, what OnStart hands to StartPlacement.
     class HutPlaceManipulatorParams;
 
+    // Wii: HutPlaceManipulator::CallbackData. PS2 vtable 0x4B0B30.
+    class CallbackData : public Interactor::CallbackData {
+    public:
+        int field_0xc;   // 0x0c
+        int field_0x10;  // 0x10
+        int field_0x14;  // 0x14
+
+        CallbackData() : field_0xc(0), field_0x10(0), field_0x14(0) {}
+    };
+
     u8 mParams[0x14];        // 0x1f0  vptr 0x4B16D8 at +0x10, as in GrabManipulator
     u8 pad_0x204[0x2c];
 
     void StartPlacement(const HutPlaceManipulatorParams *params); // 0x15EE00  Wii's name
+
+    // Wii's names, by their callers (OnCommandPressed).
+    void TryPlacingCurrentObject(); // 0x15F0E0
+    void CancelSession();           // 0x15F2C8
 
     virtual ~HutPlaceManipulator();
     virtual void OnCreate();

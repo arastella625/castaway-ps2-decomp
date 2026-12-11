@@ -42,7 +42,9 @@ public:
     u32 pad_0x134[13];
     InteractorModule::CursorMovementTracker mTracker; // 0x168 Wii +0x17C
     EVec2 mCursor;  // 0x19c Wii +0x1CC, the cursor on screen
+    u32 pad_0x1a4[5]; // NeighborhoodState::Update allocates 0x1B8 bytes
 
+    LSMTarget(); // 0x2F2E68
     virtual ~LSMTarget();                                          // 0x2F39A0
     virtual void SetVariable(const char *name, const char *value);
     virtual int GetVariable(const char *name);     // 0x2FAA18, a char *

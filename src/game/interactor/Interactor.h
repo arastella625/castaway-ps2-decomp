@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "common/types.h"
+#include "common/EBound3.h"
 #include "common/EVec2.h"
 #include "common/EVec3.h"
 #include "game/interactor/InteractorInputManager.h"
@@ -38,6 +39,9 @@ namespace InteractorModule {
 class InteractorInfo;
 class InteractorVisualizer;
 
+// Wii: the same; the strings name the commands.
+const char *Debug_GetNameFromCommand(InteractorInputManager::InteractorCommand command); // 0x1775A0
+
 // Wii: BluePrintGrid, the grid drawn in blueprint mode. Only its destructor is declared.
 class BluePrintGrid {
 public:
@@ -53,6 +57,7 @@ class Interactor {
 public:
     class OverlapData;
     class InteractorParams;
+    class CallbackData;
 
     u32 mPlayer;              // 0x00  OnStart copies it from the params; indexes the visualizer
     ESimsCam *mCamera;        // 0x04  Wii AttachCamera, GetAttachedCamera
@@ -102,6 +107,10 @@ public:
     u32 GetPlayerId() const { return mPlayer; }
     // Wii: SetBaseCursorState, inlined on PS2 (GrabManipulator::OnStart).
     void SetBaseCursorState(int state) { mBaseCursorState = state; }
+    void SetBaseCursorStateOutOfLine(int state); // 0x177590, FloorPainter::OnStart's
+    int EitherStickCentered() const;             // 0x177560, Wii's name
+    // Wii: NotifyClient, static; inlined on PS2 (FloorPainter::SwapTools).
+    static void NotifyClient(int state, CallbackData &data, const InteractorParams &params);
     EVec3 *GetPos() { return &mPos; }
 
     // Wii: s_pBPG, the blueprint grid while one is shown.
@@ -115,11 +124,51 @@ class Interactor::InteractorParams {
 public:
     int field_0x0;   // 0x00  Wii +0x04
     u32 mPlayer;     // 0x04  Wii +0x08; OnStart copies it to Interactor::mPlayer
-    int field_0x8;   // 0x08
-    int field_0xc;   // 0x0c
+    int mUserData;   // 0x08  NotifyClient hands it to the callback
+    void (*mCallback)(CallbackData &data); // 0x0c
     // vptr             0x10
 
     virtual ~InteractorParams() {}
+};
+
+// Wii: Interactor::OverlapData, one object the cursor overlaps. The names are ours.
+class Interactor::OverlapData {
+public:
+    const EBound3 *mBound; // 0x00
+    cXObject *mObject;     // 0x04
+};
+
+// Wii: Interactor::CallbackData, what an interactor tells its owner. PS2 vtable 0x4B16F0.
+class Interactor::CallbackData {
+public:
+    int mState;      // 0x00  a ClientNotificationState
+    int mUserData;   // 0x04
+    // vptr             0x08
+
+    virtual ~CallbackData() {}
+};
+
+inline void Interactor::NotifyClient(int state, CallbackData &data, const InteractorParams &params)
+{
+    data.mState = state;
+    data.mUserData = params.mUserData;
+    params.mCallback(data);
+}
+
+// Wii: UndoRedoCommand, the last thing a build tool did. Only its size is known.
+class UndoRedoCommand {
+public:
+    u32 pad_0x0[6];
+
+    UndoRedoCommand(); // 0x1772F8
+    void Erase();      // 0x177320
+    void EraseInline() { memset(this, 0, sizeof(UndoRedoCommand)); }
+};
+
+// Wii: InvStock, how many tiles of one floor pattern a floor-painting session holds.
+struct InvStock {
+    int mIndex;      // 0x0
+    int mCount;      // 0x4
 };
 
 // Wii: InteractorInfo, what GetInteractorInfo reports: the cursor's x and y, then the extents.

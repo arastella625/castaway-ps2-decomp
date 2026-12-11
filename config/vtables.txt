@@ -262,3 +262,12 @@
 # BackgroundImpl's destructor (0x3E3B30) stores its primary table; the EThread one (0x4FF6E8) is not checked.
 0x004FF710 BackgroundImpl             engine/core/Background.h
 0x004BED50 PreGameCreateAFamilyState  game/statemachine/PreGameCreateAFamilyState.h
+# area game, round 9: LoadingScreenStateMachine::Startup's inlined constructors store these two;
+# the destructor's slot in each is the implicit 0x26F6F8 and 0x26F730.
+0x004BF1C8 IrisTransitionInState      game/statemachine/IrisTransitionStates.h
+0x004BF180 IrisTransitionOutState     game/statemachine/IrisTransitionStates.h
+# The Flash player's XML documents: CDirtyXml's constructor, inlined in 0x19CFC0, stores its own
+# (the IAptXml half's, 0x4B3F68, repeats the slots and is not checked); ~CDirtyXmlNode its own.
+0x004B4168 CDirtyXmlNode              game/misc/CDirtyXml.h
+0x004B40A8 CDirtyXml                  game/misc/CDirtyXml.h
+0x004B4228 CDirtyXmlImpl              game/misc/CDirtyXml.h

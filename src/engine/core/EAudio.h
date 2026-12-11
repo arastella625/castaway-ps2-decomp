@@ -25,6 +25,24 @@ public:
     virtual void ResumeFX() = 0;
     virtual void ResumeMusic() = 0;
     virtual void SetMusicVolume(f32 volume) = 0;
+    virtual f32 GetMusicVolume() = 0;
+
+    // Wii: AdjustMusicVolume, inlined on PS2 (TheSimsSimsIntroMovieState::Update). True once
+    // the volume is at either end.
+    bool AdjustMusicVolume(f32 change)
+    {
+        bool atEnd = false;
+        f32 volume = GetMusicVolume() + change;
+        if (volume > 1.0f) {
+            volume = 1.0f;
+            atEnd = true;
+        } else if (volume < 0.0f) {
+            volume = 0.0f;
+            atEnd = true;
+        }
+        SetMusicVolume(volume);
+        return atEnd;
+    }
 };
 
 // Wii: _pActualAudio, the one audio object.

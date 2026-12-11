@@ -6,6 +6,9 @@
 #include "game/interactor/Interactor.h"
 
 class PlumbBob;
+class IBaseSimInstance;
+class cXObject;
+class cXPerson;
 
 namespace InteractorModule {
 
@@ -14,11 +17,23 @@ namespace InteractorModule {
 // game/simulator/core/cXObjectPrims.cpp and core2/cXPerson.cpp have their own views of it.
 class DirectInteractor : public Interactor {
 public:
-    u32 pad_0x6c[6];
+    u32 pad_0x6c[4];
+    cXPerson *mPerson;        // 0x7c  the Sim the player drives
+    u32 pad_0x80;
     PlumbBob *mPlumbBob;      // 0x84  OnStop stores PlumbBob::GetPlumbob()
     u32 pad_0x88;
     int mAutonomous;          // 0x8c  Wii byte +0x81, IsAutonomous; SetAutonomous sets it
-    u32 pad_0x90[0xf];
+    int mCancelTimerOn;       // 0x90  Wii byte +0x82; StartCancelTimer, ClearCancelTimer
+    f32 mCancelTimer;         // 0x94  seconds since it started
+    int mSimSwitcherOn;       // 0x98  Wii byte +0x88; command 0x12 held
+    int field_0x9c;           // 0x9c  Wii +0x8C
+    u32 pad_0xa0;
+    int field_0xa4;           // 0xa4  Wii byte +0x94; set when the left stick moves
+    u32 pad_0xa8[5];
+    IBaseSimInstance *mAdvanceRightISim; // 0xbc  Wii's names for the three, by their setters
+    IBaseSimInstance *mAdvanceLeftISim;  // 0xc0
+    IBaseSimInstance *mExpandedMenuISim; // 0xc4
+    u32 pad_0xc8;
     int mInObjectMenu;        // 0xcc  Wii byte +0xB5; StopInObjectMenu and ChooseAction clear it
 
     virtual ~DirectInteractor();
@@ -42,6 +57,18 @@ public:
     virtual void PreDraw(InteractorVisualizer &visualizer);
     virtual void Draw(InteractorVisualizer &visualizer);
 
+    // Wii's names, in the Wii's order.
+    void SetAdvanceRightISim(cXObject *object); // 0x176068
+    void SetAdvanceLeftISim(cXObject *object);  // 0x1760A8
+    void SetExpandedMenuISim(cXObject *object); // 0x1760E8
+    void SetLeftArrow(bool on);                 // 0x176128
+    void SetRightArrow(bool on);                // 0x176150
+    bool IsSimulatorPaused();                   // 0x1761D8
+    void StartCancelTimer();                    // 0x176240
+    void ClearCancelTimer();                    // 0x176250
+    void CancelQueuedActions();                 // 0x176260
+    bool CheckCancelTimer();                    // 0x1762C0
+    void SetupCamera();                         // 0x176578
     void SetAutonomous();
     // Wii's name. Declared for ActionMenu::CloseMenu.
     void ClearUsingEdithMenu(); // 0x176698

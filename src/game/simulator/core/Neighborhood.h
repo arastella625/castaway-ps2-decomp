@@ -138,6 +138,10 @@ public:
     Family *GetFamilyByIndex(int index);
 
     int *GetFamily(s16 id);
+    Family *GetFamily(int number);        // 0x2517A8  Wii's names, by PreGameSetupState::Startup
+    Family *GetFamilyInHouse(int house);  // 0x251828
+    // MakeNewFreePlayFamily's own copy, under another name: the inline above is not defined here.
+    Family *MakeNewFreePlayFamilyOutOfLine(int number); // 0x2518D8
     Family *GetFamilyInline(int number); // Wii GetFamily(int), inlined in GenericSimCall 5
     void SavePersistentData(class cXPerson *person);
     void LoadPersistentData(class cXPerson *person); // 0x204960
@@ -193,6 +197,10 @@ public:
 
 class House {
 public:
+    u32 pad_0x0[4];
+    class Family *mFamily; // 0x10  Wii: SetFamilyToNull, inlined on PS2
+
+    void SetFamilyToNull() { mFamily = 0; }
     void ComputeAndStoreLotData();
 };
 

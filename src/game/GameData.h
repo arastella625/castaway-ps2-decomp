@@ -133,7 +133,9 @@ public:
     // Wii +0x68, a byte: InLevelBaseState::Draw draws the game states while it is set, and
     // LiveModeChangeHouseStateMachine::Reset clears it. Name ours.
     int mDrawGameStates;      // 0x80
-    u32 pad_0x84[3];
+    u32 pad_0x84;
+    int field_0x88;           // 0x88  Wii +0x6A, a byte; ChangeHouseUnloadHouse::Reset sets it
+    u32 pad_0x8c;
     int field_0x90;           // 0x90  Wii +0x6C, a byte; TheSimsMainMenuState::Reset clears it
     u32 pad_0x94;
     int mChangeHouseFlag;     // 0x98  Wii +0x6e (a byte); ChangeHouseDemolishHouse::Reset clears it
@@ -179,6 +181,16 @@ public:
     // Wii's name; TheSimsMainMenuState::Reset calls it where the Wii does.
     void GamePlayReset(); // 0x349688
     void SetGameState(int state) { mGameState = state; }
+    // Wii: SetSelectedFamily, inlined on PS2 (PreGameSetupState::Startup).
+    void SetSelectedFamily(int family) { mSelectedFamily = family; }
+    // Wii's names; PreGameState::Update and the other staged states call them in its order.
+    void StageStartFrame() const;                                   // 0x349EE8
+    void StageEndFrame(const char *name, int from, int to) const;   // 0x328C40
+    void StageEnd(const char *name, const char *next, bool a) const; // 0x349F38
+    // Wii's names; NeighborhoodState::Update calls the three in this order.
+    void UseConfigOptions() const; // 0x349EC8
+    void PlayerEnterHouse();       // 0x326658
+    void GotoLiveMode() const;     // 0x349A30
 };
 extern GameData _gd;
 

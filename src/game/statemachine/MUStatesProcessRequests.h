@@ -10,6 +10,10 @@
 // The destructor is written out: its only code is the base vtable store and the delete.
 class MUStatesProcessRequests : public StateMachineState {
 public:
+    int field_0x1c; // 0x1c  Update clears it when no operation has come back
+
+    // Inlined on PS2, in the machine's Startup.
+    MUStatesProcessRequests(int id) : StateMachineState(id, -1) {}
     virtual ~MUStatesProcessRequests();
     virtual void Update(float seconds);
 };

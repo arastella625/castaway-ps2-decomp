@@ -21,9 +21,15 @@ public:
     int mLoaded;          // 0xac  TIR_Loaded
     int mTransitioning;   // 0xb0  set by TransitionIn and Out, cleared when either is done
 
+    TIRTarget(); // 0x2F7380
     virtual ~TIRTarget(); // 0x2F7848
     virtual void SetVariable(const char *name, const char *value);
     virtual int GetVariable(const char *name); // a char *
+    int IsLoaded(); // 0x2FBB60
+    // Wii keeps these as functions; PS2 inlines them in LoadingScreenStateMachine's.
+    int IsTransitionInDone() const { return mTransInDone; }
+    int IsTransitionOutDone() const { return mTransOutDone; }
+    int IsInTransition() const { return mTransInProgress; }
     void TransitionIn();
     void TransitionOut();
 };

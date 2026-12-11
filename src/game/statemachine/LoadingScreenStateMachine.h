@@ -4,9 +4,9 @@
 #pragma interface
 
 #include "game/statemachine/StateMachine.h"
+#include "game/ui/targets/tsc6/TIRTarget.h"
 
 class ERC;
-class TIRTarget;
 
 class CLoadingScreen {
 public:
@@ -24,6 +24,11 @@ public:
         FROM_CAS = 8
     };
 
+    u8 pad_0x0[0x400];
+    // vptr                                     0x400  IrisTransitionOutState::Update deletes
+    //                                          the screen through it
+
+    virtual ~CLoadingScreen();
     void Update(float seconds);              // 0x338948
     void DrawTopmost(ERC *erc, float alpha); // 0x338AC8
     // Neither reads an object: static on PS2 or not, the code is the same.
@@ -56,6 +61,66 @@ public:
     // Wii: IsLoadComplete on the update state reads it, inlined.
     u32 IsLoadComplete() const { return field_0x88; }
     int IsIrisTransitionInComplete();
+    // Wii keeps these as functions (IsIrisTransitionInComplete, IsIrisTransitionOutComplete,
+    // IsIrisLoaded, IsIrisTransitionInProgress, IrisTransitionIn and Out, CreateIris, DeleteIris,
+    // LoadStarted, DeleteLoadingScreen); PS2 inlines them in the iris states.
+    int IsIrisTransitionInCompleteInline()
+    {
+        if (GetCurStateId() == 1)
+            return 1;
+        if (mIris)
+            return mIris->IsTransitionInDone();
+        return 0;
+    }
+    int IsIrisTransitionOutComplete()
+    {
+        if (mIris)
+            return mIris->IsTransitionOutDone();
+        return 0;
+    }
+    int IsIrisLoaded()
+    {
+        if (mIris)
+            return mIris->IsLoaded();
+        return 0;
+    }
+    int IsIrisTransitionInProgress()
+    {
+        if (mIris)
+            return mIris->IsInTransition();
+        return 0;
+    }
+    void IrisTransitionIn()
+    {
+        if (mIris)
+            mIris->TransitionIn();
+    }
+    void IrisTransitionOut()
+    {
+        if (mIris)
+            mIris->TransitionOut();
+    }
+    void CreateIris()
+    {
+        if (!mIris)
+            mIris = new TIRTarget;
+    }
+    void DeleteIris()
+    {
+        if (mIris) {
+            delete mIris;
+            mIris = 0;
+        }
+    }
+    void LoadStarted() { mReadyToLoad = 0; }
+    void DeleteLoadingScreen()
+    {
+        if (mLoadingScreen) {
+            delete mLoadingScreen;
+            mLoadingScreen = 0;
+            mReadyToLoad = 0;
+        }
+    }
     // Wii: GetSingleton and GetLoadingScreen, inlined on PS2.
     static LoadingScreenStateMachine *GetSingleton() { return s_pSM; }
     CLoadingScreen *GetLoadingScreen() const { return mLoadingScreen; }
@@ -63,6 +128,28 @@ public:
     static void StartingLoad(CLoadingScreen::eLoadingScreenMode mode);
 
     static LoadingScreenStateMachine *s_pSM;  // 0x492904
+
+    // Wii: IsLoading, LoadInProgress and IsFadedIn, inlined on PS2, and StartingLoad's body,
+    // which PreGameSetupState::Update inlines where others call its copy.
+    int IsLoading() const
+    {
+        int loading = 0;
+        if (GetCurStateId() != 0 || mReadyToLoad)
+            loading = 1;
+        return loading;
+    }
+    static int LoadInProgress()
+    {
+        if (s_pSM)
+            return s_pSM->IsLoading();
+        return 0;
+    }
+    static int IsFadedIn() { return GetSingleton()->IsIrisTransitionInComplete(); }
+    static void StartingLoadInline(CLoadingScreen::eLoadingScreenMode mode)
+    {
+        if (s_pSM)
+            s_pSM->StartLoad(mode, 0);
+    }
 
     // Wii: LoadFinished and LoadFinishing, inlined on PS2 (TheSimsStartScreenStateMachine::Startup).
     void LoadFinished() { field_0x88 = 1; }

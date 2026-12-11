@@ -20,8 +20,16 @@ public:
     StateMachine *mOwner;  // 0x08  Wii GetStateMachine; the Owner* calls go through it
     int mStage;            // 0x0c  Wii GetStage, SetStage, NextStage; starts at -1
     u32 mBaseCallFlags;    // 0x10  Wii ClearBaseCallFlag / CheckBaseCallFlag (debug only)
-    u8 mUpdateOnEnter;     // 0x14  starts at 1; StateMachine::Update tests it after a change
+    int mUpdateOnEnter;    // 0x14  starts at 1; StateMachine::Update tests it after a change
     // vptr                   0x18
+
+    // Declared only, for the subclasses with no constructor written yet.
+    StateMachineState();
+    // Inlined on PS2, with each state's own constructor (MUStateMachine::Startup).
+    StateMachineState(int id, int param)
+        : mStateId(id), mParam(param), mOwner(0), mStage(-1), mBaseCallFlags(0), mUpdateOnEnter(1)
+    {
+    }
 
     // Inline: every state's destructor ends with this vtable store and no call. The
     // out-of-line copy (0x26EAD8) comes out with the vtable, in StateMachineState.cpp.
@@ -36,6 +44,8 @@ public:
     int GetStateId() const { return mStateId; }
     // Wii: SetStage, inlined on PS2 (CreateASimBaseState::Reset).
     void SetStage(int stage) { mStage = stage; }
+    int GetStage() const { return mStage; }
+    void NextStage(int count = 1) { mStage += count; }
     // Defined in StateMachine.h, which has the owner's class.
     StateMachine *GetStateMachine();
     void OwnerSetNextState(int id, float seconds);

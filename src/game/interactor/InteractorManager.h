@@ -81,6 +81,8 @@ inline int ClearCameraFilterInline(int player)
 // calls the out-of-line copy (0x178640), ObjectManipulator::OnStop inlines it.
 int ClearCameraFilter(int player);
 
+void ShutdownInteractorModule(); // 0x178088
+
 // Wii: ClampPosToWorld(EVec3 &), a free function in the namespace. Return type not known.
 void ClampPosToWorld(EVec3 &pos); // 0x152EA8
 
