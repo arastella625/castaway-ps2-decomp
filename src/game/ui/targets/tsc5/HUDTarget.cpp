@@ -10,6 +10,9 @@
 #include "game/ui/targets/s2c/H2DTarget.h"
 #include "game/ui/targets/tsc5/ActionMenuInline.h"
 #include "game/UIDB.h"
+#include "base/core/ewcs.h"
+#include "game/EHouse.h"
+#include "game/ui/core/UIQDTarget.h"
 
 // Simulator core (Wii: GetJobHUDControlName(short)); the HUD control functions call it and
 // drop the result.
@@ -38,6 +41,33 @@ inline void HUDTarget::ShowHUDInline()
         if (!mHUDHidden)
             _gpAptViewer->NewCallFunction("showHud", 0, 0, 0);
     }
+}
+
+inline void HUDTarget::HideHUDInline() const
+{
+    if (GetTutorialLocks(mTutorialStage) & 1)
+        return;
+    if (mHUDEnabled && mHUDHidden == 2)
+        _gpAptViewer->NewCallFunction("hideHud", 0, 0, 0);
+}
+
+// RequestHUD's body, which ManageHUD inlines.
+inline int HUDTarget::RequestHUDInline(s16 mode, s16 subMode, s16 param)
+{
+    if (mHUDMode == mode && mHUDSubMode == subMode)
+        return 1;
+    if (mode)
+        mHUDParam = param;
+    else
+        mHUDParam = 0;
+    mHUDMode = mode;
+    mHUDSubMode = mHUDMode ? subMode : 0;
+    char paramText[16];
+    char modeText[16];
+    Sprintf(paramText, "%d", mHUDParam);
+    Sprintf(modeText, "%d", mHUDMode);
+    _gpAptViewer->NewCallFunction("setHUDMode", 0, 0, 2, paramText, modeText);
+    return 1;
 }
 
 inline void HUDTarget::UpdateTutorialLocksInline()
@@ -207,6 +237,157 @@ void HUDTarget::Update()
         mClockTimer = 30;
         UpdateClock();
     }
+}
+
+// Strings that strcpy copies: a literal would be copied inline, and the game calls strcpy.
+static const char sZero[] = "0";
+static const char sOne[] = "1";
+static const char sLoaded[] = "loaded";
+
+void HUDTarget::SetPlayerVariable(const char *name, const char *value)
+{
+    if (strcmp("HUD_pause", name) == 0) {
+        H2DTarget::IncPause(false);
+    } else if (strcmp("HUD_state", name) == 0) {
+        mHUDHidden = AtoI(value);
+        switch ((u32)mHUDHidden) {
+        case 0:
+            OnHUDHide();
+            break;
+        case 1:
+            OnHUDHideStart();
+            break;
+        case 2:
+            OnHUDShow();
+            break;
+        }
+    } else if (strcmp("HUD_playerState", name) == 0) {
+        u32 state = AtoI(value);
+        switch (state) {
+        case 0:
+            OnPlayerHUDHide();
+            break;
+        case 1:
+            OnPlayerHUDHideStart();
+            break;
+        case 2:
+            OnPlayerHUDShow();
+            break;
+        case 3:
+            mPlayerHUDState = state;
+            break;
+        }
+    } else if (strcmp("HUD_hideImmediate", name) == 0) {
+        OnHUDHideStart();
+        OnPlayerHUDHideStart();
+        OnPlayerHUDHide();
+        OnHUDHide();
+        mHUDHidden = 0;
+        mPlayerHUDState = 0;
+    } else if (strcmp("HUD_preload_flash", name) == 0) {
+    } else if (strcmp("HUD_gotoXAMFailed", name) == 0) {
+        mHudTransitionTarget = 0;
+    }
+}
+
+int HUDTarget::GetPlayerVariable(const char *name)
+{
+    char *result = (char *)SimsAptMalloc(0x20);
+    result[0] = 0;
+    if (strncmp("HUD_tutorial", name, 12) == 0) {
+        Sprintf(result, "%d", mTutorialStage);
+    } else if (strncmp("HUD_modeless_has_continue", name, 25) == 0) {
+        if (mModeless && mModeless->mHasContinue)
+            strcpy(result, sOne);
+        else
+            strcpy(result, sZero);
+    } else if (strncmp("HUD_quit_requested", name, 18) == 0) {
+        if (mHudTransitionTarget == 1)
+            strcpy(result, sOne);
+        else
+            strcpy(result, sZero);
+    } else if (strcmp("HUD_hidden", name) == 0) {
+        if (ShouldHUDBeVisible())
+            strcpy(result, sZero);
+        else
+            strcpy(result, sOne);
+    } else if (strncmp("HUD_exists", name, 10) == 0) {
+        if (!_globals.field_0x484 && !_globals.field_0x47c && !_globals.field_0x480
+            && (u32)mHudTransitionTarget < 2)
+            strcpy(result, sLoaded);
+    }
+    strlen(result);
+    return (int)result;
+}
+
+#ifdef NON_MATCHING
+// 9 of 123 words differ (aligned), all in the inlined IsTransitionLoad: the game keeps the type
+// in $a2 and the result in $v1 and picks 0 or 1 with movn; ours makes the result with
+// slti/xori. Tried: a switch on 3 and 4 with and without a default, the same through a second
+// inline (Wii's pair), nested ifs, an early return, a conditional, a long and a bool result.
+// The modeless dialog's texts, and the lot's name while a lot loads or is open.
+int HUDTarget::GetPlayerLocalizable(const char *name)
+{
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    text[0] = 0;
+    if (strcmp("HUD_modeless_dialog_title", name) == 0) {
+        if (mModeless && mModeless->mTitle.length())
+            ewcscpy(text, mModeless->mTitle.c_str());
+    } else if (strcmp("HUD_modeless_dialog_text", name) == 0) {
+        if (mModeless && mModeless->mText.length())
+            ewcscpy(text, mModeless->mText.c_str());
+    } else if (strcmp("HUD_modeless_continue_text", name) == 0) {
+        if (mModeless && mModeless->mContinue.length())
+            ewcscpy(text, mModeless->mContinue.c_str());
+    } else if (strcmp("HUD_lot_name", name) == 0) {
+        const char *house = 0;
+        if (_globals.IsTransitionLoad())
+            house = GetHouseNameText(_globals.mTransitionLot);
+        else if (_globals.mHouse)
+            house = _globals.mHouse->GetHouseName();
+        if (house) {
+            ELocString loc = _globals.HouseNameText(house);
+            const u16 *chars = loc;
+            if (chars)
+                ewcscpy(text, chars);
+        }
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    SimsAptFreeFunc(text);
+    return (int)result;
+}
+#endif
+
+// The action menu's icons. Names ours.
+extern const char *sHUDIconNames[5]; // 0x499980
+
+void HUDTarget::InstallHUDIcons()
+{
+    Install2DObject(sHUDIconNames[0], 0x1b9d263c, 0);
+    Install2DObject(sHUDIconNames[1], 0xf0c635f1, 0);
+    Install2DObject(sHUDIconNames[2], 0x18a80280, 0);
+    Install2DObject(sHUDIconNames[3], 0x514cdf07, 0);
+    Install2DObject(sHUDIconNames[4], 0x472475e0, 0);
+}
+
+int HUDTarget::ManageHUD(s16 instance, s16 operation, s16 player)
+{
+    switch (operation) {
+    case 0:
+        ShowHUDInline();
+        break;
+    case 1:
+        HideHUDInline();
+        break;
+    case 2:
+        RequestHUDInline(0, 0, instance);
+        break;
+    }
+    return 1;
 }
 
 static const u16 sPM[] = { 'p', 'm', 0 };

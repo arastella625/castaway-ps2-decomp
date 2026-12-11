@@ -18,6 +18,43 @@ UI2D::~UI2D()
     DeleteRecords();
 }
 
+void UI2D::AddEntry(const char *name, u32 shaderId, ERShader *shader, const char *bank, int a)
+{
+    Record *record = TakeFree();
+    Append(record);
+    record->mName = name;
+    record->mShaderId = shaderId;
+    record->mBank = bank;
+    record->mState = a;
+    if (shader) {
+        shader->AddRef();
+        record->mShader = shader;
+        record->mLoading = 0;
+    } else {
+        record->mShader = (ERShader *)_shaderman.EResourceManager::AddRefAsync(shaderId);
+        if (record->mShader)
+            record->mLoading = 0;
+        else
+            record->mLoading = 1;
+    }
+    if (record->mShader) {
+        if (record->mShader->SupportsMultiShaderStates()) {
+            record->mStatePending = 1;
+            record->field_0x28 = record->mShader->SetShaderASyncForState(a & 0xff);
+            if (record->field_0x28) {
+                record->mStatePending = record->mShader->IsStateChangePending();
+                if (!record->mStatePending) {
+                    record->mStateId = record->mShader->GetMultiShaderStateID(a & 0xff);
+                    if (record->mStateId)
+                        _shaderman.EResourceManager::AddRef(record->mStateId, 0, 0);
+                }
+            }
+        } else {
+            record->mStatePending = 0;
+        }
+    }
+}
+
 void UI2D::RemoveEntry(Record *record)
 {
     Unlink(record);

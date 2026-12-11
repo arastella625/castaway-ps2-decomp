@@ -16,12 +16,10 @@ void InLevelBaseState::Reset()
     _gd.mG2DShown = 0;
 }
 
-// Wii calls StateMachineState::Shutdown first; PS2 has no call. The HUD is deleted through
-// UIObjectBase's virtual destructor (vptr +0x84, flag 3): GameData.h's HUDTarget is still a
-// stand-in that doesn't derive from it, hence the cast.
+// Wii calls StateMachineState::Shutdown first; PS2 has no call.
 void InLevelBaseState::Shutdown()
 {
-    delete (UIObjectBase *)_gd.mHudTarget;
+    delete _gd.mHudTarget;
     _gd.mHudTarget = 0;
     field_0x144 = 0;
     RESOURCE_DELREF(mResource);

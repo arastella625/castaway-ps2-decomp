@@ -4260,3 +4260,11 @@
 0x002962C0 RemoveAction__9ACTTargetPC11Interaction
 0x0049290C _16StateMachineFlow$m_stateCurrent
 0x00296958 __9BBHTargetb
+0x002C6090 _$_9HUDTarget
+0x004D3A68 _vt$9HUDTarget
+0x00347680 GetHouseName__6EHouse
+0x00499980 sHUDIconNames
+0x002FC5C0 StartCredits__21EndGameCreditsManager
+0x00455638 SetShaderASyncForState__8ERShaderi
+0x004555B8 GetMultiShaderStateID__8ERShaderi
+0x002738C0 UpdateAudioLoad__7UIAUDIOi

@@ -1,6 +1,51 @@
 #include "game/ui/core/UIScreenManager.h"
 #include "game/AptViewer.h"
 
+// Always false. The records of the group the screen suspended come back when it goes.
+bool UIScreenManager::UnloadUIScreen(UIScreenID id)
+{
+    char name[0x80];
+    bool notLoaded = true;
+    if (IsScreenManaged(id)) {
+        UIScreenRecord *record = &mRecords[FindRecordIndexByID(id)];
+        if (record && record->mState != 3) {
+            GetScreenFlashName(name, record->mID);
+            _gpAptViewer->NewCallFunction("cmdProc", 0, 0, 2, "RemoveScreen", name);
+            notLoaded = false;
+            record->mState = 3;
+            if (record->mParam) {
+                for (int i = 0; i < 24; i++) {
+                    UIScreenRecord *other = &mRecords[i];
+                    if (other->mGroup == record->mParam) {
+                        if (other->mState != 3) {
+                            GetScreenFlashName(name, other->mID);
+                            _gpAptViewer->NewCallFunction("cmdProc", 0, 0, 2, "RestoreScreen", name);
+                            other->mState = 1;
+                        }
+                        other->mGroup = 0;
+                    }
+                }
+                record->mParam = 0;
+            }
+        }
+    }
+    if (notLoaded && !IsUIScreenMarkedForUnloading(id)) {
+        bool found = false;
+        for (int i = 0; i < 8 && !found; i++) {
+            if (mQueue[i] == id) {
+                found = true;
+                PopQueue(i);
+            }
+        }
+    }
+    return false;
+}
+
+UIScreenManager::~UIScreenManager()
+{
+    UIObjectBaseClean();
+}
+
 bool UIScreenManager::IsScreenManaged(UIScreenID id)
 {
     return FindRecordIndexByID(id) != -1;

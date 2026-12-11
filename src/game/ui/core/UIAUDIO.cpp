@@ -11,7 +11,7 @@ UIAUDIO::UIAUDIO()
     mHead = 0;
     mTail = 0;
     mFree = 0;
-    field_0xc = 0;
+    mCurrent = 0;
     MakeRecords(70);
     for (int i = 0; i < 5; i++) {
         mVoices[i] = 0;
@@ -21,6 +21,22 @@ UIAUDIO::UIAUDIO()
         mVolumes[i] = 0;
         field_0x60[i] = 0;
         mPlaying[i] = 0;
+    }
+}
+
+// Takes the five voices in turn, and frees the next one for the sound after.
+void UIAUDIO::PlaySound(u32 sound)
+{
+    if (_globals.mEnableSound && mVoices[mCurrent]) {
+        if (mSampleIds[mCurrent]) {
+            _pAudiosampleman->DelRefAsync(mSampleIds[mCurrent], 1);
+            mSamples[mCurrent] = 0;
+        }
+        mSampleIds[mCurrent] = sound;
+        _pAudiosampleman->AddRefAsync(mSampleIds[mCurrent]);
+        UpdateAudioLoad(mCurrent);
+        mCurrent = mCurrent + 1 > 4 ? 0 : mCurrent + 1;
+        StopSound(mCurrent);
     }
 }
 

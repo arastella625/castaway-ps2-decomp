@@ -208,6 +208,18 @@ public:
     // The quickdata lookups, in the Wii's order, which PS2 keeps. A string lookup gives
     // _emptyString for a null name or a missing row.
     ELocString HouseNameText(const char *name); // 0x34A4B8, Wii's name
+    // Wii: two functions; inlined on PS2 (HUDTarget::GetPlayerLocalizable).
+    bool IsTransitionLoad(int type)
+    {
+        switch (type) {
+        case 3:
+        case 4:
+            return true;
+        default:
+            return false;
+        }
+    }
+    bool IsTransitionLoad() { return IsTransitionLoad(mTransitionType); }
     u32 GetHouseLevelId(const char *name);       // 0x34A520
     u32 GetHouseGrassShaderId(const char *name); // 0x34A580
     const Level::LightingSequence *GetHouseLightingSequence(int house) const; // 0x34A5E0

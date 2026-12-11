@@ -26,7 +26,7 @@ public:
 class UIAUDIO : public UIRecordList<UIAUDIORecord> {
 public:
     typedef UIAUDIORecord Record;
-    u32 field_0xc;          // 0x0c
+    int mCurrent;           // 0x0c  the voice the next sound takes
     EVoice *mVoices[5];     // 0x10
     void *mSamples[5];      // 0x24  the loaded sample each voice plays
     u32 mSampleIds[5];      // 0x38
@@ -38,6 +38,7 @@ public:
     UIAUDIO();                  // 0x273678
     virtual ~UIAUDIO();         // 0x27ACE0
     void PlaySound(u32 sound);  // 0x2737C8
+    void UpdateAudioLoad(int voice); // 0x2738C0, Wii's name
     void StopSound(int voice);  // 0x27B168
     // Wii keeps it as a function; PS2 inlines it.
     u32 GetSound(const char *name)
