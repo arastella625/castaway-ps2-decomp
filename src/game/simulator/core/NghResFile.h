@@ -1,16 +1,16 @@
 #ifndef GAME_SIMULATOR_CORE_NGHRESFILE_H
 #define GAME_SIMULATOR_CORE_NGHRESFILE_H
 
-#include "common/types.h"
+#pragma interface
 
+#include "common/types.h"
+#include "common/eastl.h"
+
+#include "game/simulator/core/MemoryCardCache.h"
 #include "game/simulator/core2/HandleNode.h"
+#include "game/simulator/core2/iResFile.h"
 #include "game/simulator/utility/StringBuffer.h"
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
 // One resource in a type's list (Wii: NghResFile::NghResFileWriteInfo; FindListByResType returns
 // the list's head). Field names ours. The constructor and destructor are inline on PS2 (Add).
 struct NghResNode {
@@ -32,11 +32,18 @@ struct NghResNode {
     }
 };
 
-class NghResFile {
+// Wii: NghResFile, the neighbourhood's resources. Its vtable is 0x4BC170.
+class NghResFile : public iResFile {
 public:
-    u8 pad_0x0[0x14];
+    // What the vector at 0x120 holds, 0x10 bytes each; only freed here.
+    struct Entry {
+        u32 pad_0x0[4];
+    };
+
+    u32 field_0x10;
     StringBuffer mFileName;  // 0x14  Wii: GetFileName copies it out
-    u8 pad_0x1c[0x114];
+    u8 pad_0x1c[0x104];
+    eastl::vector<Entry, eastl::allocator> mEntries; // 0x120
     // The resource lists, one per type: FindListByResType picks the array by which table the
     // type is in. The house lists are per house. Wii 0x42C to 0x438. Names ours.
     int mHouse;                  // 0x130
@@ -44,9 +51,10 @@ public:
     NghResNode ***mHouseLists;   // 0x138
     NghResNode **mUserLists;     // 0x13c
     NghResNode *mCurrent;    // 0x140  GetID reads it whatever the handle (Wii 0x43C)
-    u32 field_0x144;         // 0x144
+    MemoryCardCache *mCache; // 0x144
     void **mThumbnails;      // 0x148  s_nNumThumbnails of them; reset clears them (Wii 0x444)
 
+    virtual ~NghResFile();                      // 0x207A80
     void reset();                               // 0x2083E8
     // Wii: DeleteList, inlined on PS2 (reset).
     static inline void DeleteList(NghResNode *node);
@@ -54,7 +62,7 @@ public:
     NghResNode **FindListByResType(u32 type);   // 0x2086C0
     // Puts a handle in its type's list under the ID, replacing the one there; an empty handle
     // takes the ID out of the list instead.
-    void Add(Memory::HandleNode *handle, int type, s16 id, const StringBuffer &name, bool a); // 0x207BE0
+    virtual void Add(Memory::HandleNode *handle, int type, s16 id, const StringBuffer &name, bool a); // 0x207BE0
     // Wii: GetNghIndex, GetHouseIndex and GetUserIndex, inlined on PS2: a type's place in its
     // table, or -1.
     inline int GetNghIndex(u32 type);
@@ -66,35 +74,35 @@ public:
     static const u32 sNghTypes[4];   // 0x4B9D80: NGBH NBRS TATT FAMI
     static const u32 sHouseTypes[6]; // 0x4B9D90: SIMI HOUS Arry Objt ObjM DUMP
     static const u32 sUserTypes[2];  // 0x4B9DA8: User thmb
-    int Create(const StringBuffer &name);
-    void GetFileName(StringBuffer &name);
-    s16 Count(int type);
-    void *GetByID(int type, s16 id, void (*callback)(void *, int));
-    void *GetByName(int type, const StringBuffer &name, void (*callback)(void *, int)); // 0x252890
-    void *GetByIndex(int type, s16 index, void (*callback)(void *, int)); // 0x252898
-    void GetID(Memory::HandleNode *node, s16 *id);
-    int Delete(const StringBuffer &a);
-    int Open(const StringBuffer &a);
-    int CloseForReopen();
-    int Reopen();
-    int Close();
-    void Update();
-    int Writable();
-    int ValidFile();
-    int CountTypes();
-    int GetIndType(s16 a);
-    void GetName(Memory::HandleNode *a, StringBuffer &b);
-    int GetResType(Memory::HandleNode *a);
-    void GetIndex(Memory::HandleNode *a, s16 *b);
-    void FindUniqueName(int a, StringBuffer &b);
-    int FindUniqueID(int a);
-    void Detach(Memory::HandleNode *a);
-    void Load(Memory::HandleNode *a);
-    bool IsLittleEndian(Memory::HandleNode *a);
-    void SetID(Memory::HandleNode *a, s16 b);
-    void Write(Memory::HandleNode *a);
-    void Remove(Memory::HandleNode *a);
-    void SetInfo(Memory::HandleNode *a, s16 b, const StringBuffer &c, char d);
+    virtual int Create(const StringBuffer &name);
+    virtual void GetFileName(StringBuffer &name);
+    virtual s16 Count(int type);
+    virtual Memory::HandleNode *GetByID(int type, s16 id, void (*callback)(void *, int));
+    virtual Memory::HandleNode *GetByName(int type, const StringBuffer &name, void (*callback)(void *, int)); // 0x252890
+    virtual Memory::HandleNode *GetByIndex(int type, s16 index, void (*callback)(void *, int)); // 0x252898
+    virtual void GetID(Memory::HandleNode *node, s16 *id);
+    virtual int Delete(const StringBuffer &a);
+    virtual int Open(const StringBuffer &a);
+    virtual int CloseForReopen();
+    virtual int Reopen();
+    virtual int Close();
+    virtual void Update();
+    virtual int Writable();
+    virtual int ValidFile();
+    virtual s16 CountTypes();
+    virtual int GetIndType(s16 a);
+    virtual void GetName(Memory::HandleNode *a, StringBuffer &b);
+    virtual int GetResType(Memory::HandleNode *a);
+    virtual void GetIndex(Memory::HandleNode *a, s16 *b);
+    virtual void FindUniqueName(int a, StringBuffer &b);
+    virtual int FindUniqueID(int a);
+    virtual void Detach(Memory::HandleNode *a);
+    virtual void Load(Memory::HandleNode *a);
+    virtual bool IsLittleEndian(Memory::HandleNode *a);
+    virtual void SetID(Memory::HandleNode *a, s16 b);
+    virtual void Write(Memory::HandleNode *a);
+    virtual void Remove(Memory::HandleNode *a);
+    virtual void SetInfo(Memory::HandleNode *a, s16 b, const StringBuffer &c, char d);
 
     // Wii: GetNumHouses, static; PS2 inlines it as a read of this word. Unsigned: the lot
     // list's index test is sltu (MMUTarget::GetLotListItemName). The variable's name is ours.

@@ -77,6 +77,13 @@ public:
     void Clear(); // 0x1F9370, Wii's name
     static const struct InventoryTokens *GetTokenFromID(s16 id);
     static InventoryItems *GetTribeInventory();
+    // The out-of-line copy of the inline lookup, which the plans and the interpreter call.
+    static InventoryItems *GetTribeInventoryOutOfLine(); // 0x24DE38
+    // Wii: the tokens that are this tool at this level or better; 0 tokens for no such tool.
+    void ResolveToolToToken(s16 tool, s16 level, s16 &first, s16 &last) const; // 0x1FAD28
+    // Wii's name. `token` is the best one held; tool 0 is always held.
+    int DoesSimHaveTool(s16 tool, s16 level, s16 &token) const; // 0x24E6C8
+    inline int IsTokenItemInInventory(s16 id) const;
     static InventoryItems *GetInventoryByNeighborID(s16 id); // 0x24DED8
     int GetTokenItemCount(s16 id) const;                     // 0x24E2C0
     int GetTokenItemIndex(s16 id);

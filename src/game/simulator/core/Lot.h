@@ -167,6 +167,12 @@ public:
     // Wii: SetMode and Pause, inlined on PS2 (ChangeHouseDemolishHouse::Update). The Wii's
     // mode (+0x58) and pause flags (+0x54) are simulator globals 0x13 and 0x11 here.
     void SetMode(s16 mode) { mGlobals[0x13] = mode; }
+    // Wii: the same; inlined on PS2 (LotManager::SetTimeSinceLastLotExit).
+    void SetTimeLotLastLoaded(s16 minutes, s16 hours)
+    {
+        mGlobals[0x25] = minutes;
+        mGlobals[0x26] = hours;
+    }
     void Pause()
     {
         mGlobals[0x11] |= 1;
@@ -198,8 +204,28 @@ inline cSimulator *GetSimulator()
 
 // One lot's entry in LotManager. Wii reads the flags as a 16-bit value.
 struct LotEntry {
-    u16 mFlags;   // 0x00  bit 0: visited
-    u16 pad_0x2[3];
+    u16 mFlags;    // 0x00  bit 0: visited, bit 1: has a tiki
+    u16 pad_0x2;
+    int mExitTime; // 0x04  seconds, when the tribe last left; when it first came, before that
+};
+
+// Wii: GameTime. Its constructor and SetToCurrentTime are out of line.
+class GameTime {
+public:
+    GameTime();              // 0x1E3128
+    // With a copy constructor the class is always in memory, and two in blocks of their own
+    // share a stack slot (LotManager::SetTimeSinceLastLotExit).
+    GameTime(const GameTime &other); // 0x1E3138
+    void SetToCurrentTime(); // 0x1C20D8
+    int GetSecondsSinceEpoch() const { return mSeconds; }
+
+    int mSeconds; // 0x00
+};
+
+// Wii: LotToLotTransition, the graph of the ways between lots. It has no fields.
+class LotToLotTransition {
+public:
+    static void Initialize(); // 0x1FD608
 };
 
 // Wii: LotManager. It is made the first time it's asked for.
@@ -209,7 +235,7 @@ public:
     s16 mHomeTiki;         // 0xd8
     u8 mTransitions[0x48]; // 0xda  UnlockEverything writes all 0x48
     u8 pad_0x122[2];
-    void *mGraph;          // 0x124  the lot graph CanSimGetToLot searches
+    LotToLotTransition *mTransition; // 0x124  the lot graph CanSimGetToLot searches
 
     LotManager();
 
@@ -221,6 +247,9 @@ public:
             s_LotManager = new LotManager;
         return s_LotManager;
     }
+
+    // The mask as an int argument keeps the AND with -2 that a plain &= ~1 on a u8 loses.
+    static int ClearFlag(int flags, int mask) { return flags & ~mask; }
 
     // With the mask as an argument the test stays an AND and a compare, not a shift.
     static bool TestFlag(u32 flags, u32 mask) { return (flags & mask) != 0; }
@@ -267,10 +296,22 @@ public:
     bool CanSimGetToLot(s16 id, s8 from, s8 to, s16 &steps, float &distance, u8 *path)
     {
         s16 a = 0;
-        if (mGraph && HasLotBeenVisited(to))
+        if (mTransition && HasLotBeenVisited(to))
             return FindRoute(from, to, id, &steps, &distance, &a, path);
         return false;
     }
+
+    // Out-of-line copies and the functions PlanManager::SendNotification calls.
+    static LotManager *InstanceOutOfLine(); // 0x24FBC0
+    void EventHappened(s16 event);          // 0x1FC9F0  Wii's name
+    void LotEntered(s16 lot);               // 0x1FCCE8  Wii's name
+    void TransitionUsed(s16 id);            // 0x24FCD0  Wii's name
+    void SetTimeSinceLastLotExit();         // 0x1FCE78
+    int HasLotBeenVisitedOutOfLine(s16 lot) const; // 0x24FC48
+    int DoesLotHaveTiki(s16 lot) const;     // 0x24FC80
+    s16 WhereIsHomeTikiOutOfLine() const;   // 0x24FCB8
+    void SetLotExitTimeNow();               // 0x24FD08
+    void UnlockEverythingOutOfLine();       // 0x24FDF8
 
     bool HasTransitionBeenUsed(s16 id) const
     {

@@ -275,9 +275,9 @@ void GoalUnlock::PlanMade(s16 plan)
             }
         }
         if (plan >= 300 && plan <= 461) {
-            Plan *made = PlanManager::GetInstance()->GetPlanByID(plan);
+            const Plan *made = PlanManager::GetInstance()->GetPlanByID(plan);
             if (made) {
-                const ClothingItemsRow *row = InventoryItems::GetClothingItemsRowOutOfLine(made->field_0x8);
+                const ClothingItemsRow *row = InventoryItems::GetClothingItemsRowOutOfLine(made->mTokenID);
                 if (row && CasUtils::GetBodyPartByName(row->mBodyPartName) == 0x1e)
                     GrantUnlock(kGoal, 0xe0);
             }

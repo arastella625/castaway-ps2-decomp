@@ -255,3 +255,39 @@ const ClothingItemsRow *InventoryItems::GetClothingItemsRowOutOfLine(s16 id)
 {
     return GetClothingItemsRow(id);
 }
+
+InventoryItems *InventoryItems::GetTribeInventoryOutOfLine()
+{
+    cXPerson *person = _globals.mPlayerPerson;
+    if (!person)
+        return 0;
+    return person->mNeighbor->GetFamily()->GetInventory();
+}
+
+inline int InventoryItems::IsTokenItemInInventory(s16 id) const
+{
+    return ((InventoryItems *)this)->GetTokenItemIndexOutOfLine(id) != -1;
+}
+
+// A tool's tokens follow one another, so the last one held is the best.
+int InventoryItems::DoesSimHaveTool(s16 tool, s16 level, s16 &token) const
+{
+    if (tool == 0) {
+        token = 0;
+        return 1;
+    }
+    s16 current = 0;
+    s16 last = 0;
+    ResolveToolToToken(tool, level, current, last);
+    if (current == 0)
+        return 0;
+    int found = 0;
+    do {
+        if (IsTokenItemInInventory(current)) {
+            found = 1;
+            token = current;
+        }
+        current++;
+    } while (current <= last);
+    return found;
+}

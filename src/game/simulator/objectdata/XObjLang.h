@@ -182,6 +182,13 @@ inline ObjectFolder *GetObjectFolder()
     return gObjectFolder;
 }
 
+inline ObjSelector *ObjSelector::GetMasterSelectorInline()
+{
+    if (mMasterSelector == 0)
+        mMasterSelector = mFolder->GetMasterSelector(this);
+    return mMasterSelector;
+}
+
 inline ObjectDataBehaviorConstants *Behavior::GetConstants(s16 id, ObjectDataBehaviorConstants **constants)
 {
     u32 namespaceID = GetResFileID(id);

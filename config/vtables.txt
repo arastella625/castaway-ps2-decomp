@@ -88,6 +88,9 @@
 
 # ChainResFile's destructor (0x247358) stores this address at +0xC.
 0x004BBF60 ChainResFile               game/simulator/core/ChainResFile.h
+0x004B7E90 SeqResFile                 game/simulator/core2/SeqResFile.h
+# NghResFile's destructor (0x207A80) stores this address at +0xC.
+0x004BC170 NghResFile                 game/simulator/core/NghResFile.h
 
 # cXMTObject's destructor (0x250120) stores this address at +0x50.
 0x004BBD40 cXMTObject                 game/simulator/core/cXMTObject.h
