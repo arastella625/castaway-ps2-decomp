@@ -534,6 +534,10 @@ struct less : public binary_function<T, T, bool> {
     bool operator()(const T &a, const T &b) const { return a < b; }
 };
 
+// What EASTL's has_unique_keys is.
+struct true_type {
+};
+
 // EASTL 1.03's red-black tree node: right, left, parent, colour.
 struct rbtree_node_base {
     rbtree_node_base *mpNodeRight;  // 0x00
@@ -557,6 +561,7 @@ struct rbtree_iterator {
 
     node_type *mpNode; // 0x0
 
+    rbtree_iterator(); // 0x25DD10 for SmartDataFactory's map
     rbtree_iterator(const node_type *node);
     // EASTL's conversion from the non-const iterator, which is the copy constructor here. Being
     // user-written makes the class BLKmode, so g++ gives each temporary its own 16-byte slot
@@ -596,6 +601,7 @@ public:
 
     typedef pair<const Key, T> value_type;
     typedef rbtree_iterator<value_type, value_type *, value_type &> iterator;
+    typedef rbtree_iterator<value_type, const value_type *, const value_type &> const_iterator;
 
     map() {}
     map(const Compare &, const Allocator &allocator)
@@ -620,6 +626,14 @@ public:
     void DoNukeSubtree(node_type *node);
     iterator end() { return iterator((node_type *)&mAnchor); }
     iterator find(const Key &key); // defined per instance (EResourceManager.cpp)
+    const_iterator end() const { return const_iterator((const node_type *)&mAnchor); }
+    const_iterator find(const Key &key) const
+    {
+        return const_iterator(const_cast<map *>(this)->find(key));
+    }
+    // EASTL picks the kind of insert by an empty object, which is passed as a zero.
+    pair<iterator, bool> insert(const value_type &value) { return DoInsertValue(value, true_type()); }
+    pair<iterator, bool> DoInsertValue(const value_type &value, true_type); // out of line
     // Out of line too: 0x1E5860 and 0x1E58A0 for PlanManager's map.
     iterator lower_bound(const Key &key);
     iterator insert(iterator position, const value_type &value);

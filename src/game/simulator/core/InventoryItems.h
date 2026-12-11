@@ -139,8 +139,9 @@ public:
     static const struct ClothingItemsRow *GetClothingItemsRowOutOfLine(s16 id);
     void GimmeAllFood(s16 count);
     void GimmeAllResources(s16 count);
-    void GimmeAllTools();
-    void Replenish(s16 amount);
+    void GimmeAllTools();         // 0x1FB090
+    void Replenish(s16 amount);   // 0x1FB218
+    static void GiveBasicItems(); // 0x1FB320
 };
 
 #endif

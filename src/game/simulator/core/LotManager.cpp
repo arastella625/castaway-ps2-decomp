@@ -197,3 +197,8 @@ void LotManager::UnlockEverythingOutOfLine()
 {
     UnlockEverything();
 }
+
+bool LotManager::CanSimGetToLotOutOfLine(s16 id, s8 from, s8 to, s16 &steps, float &distance, u8 *path)
+{
+    return CanSimGetToLot(id, from, to, steps, distance, path);
+}

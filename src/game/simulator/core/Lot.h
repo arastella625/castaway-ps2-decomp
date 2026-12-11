@@ -226,6 +226,9 @@ public:
 class LotToLotTransition {
 public:
     static void Initialize(); // 0x1FD608
+    // Wii's name. The search CanSimGetToLot runs; what `a` is for isn't known.
+    bool BuildTransitionList(u8 from, u8 to, s16 id, s16 &steps, float &distance, s16 *a,
+        u8 *path); // 0x1FDD30
 };
 
 // Wii: LotManager. It is made the first time it's asked for.
@@ -290,16 +293,17 @@ public:
         return flags & 1;
     }
 
-    // GenericSimCall 0x40. Partly inlined on PS2: the graph and the target lot having been
-    // visited are tested inline, and the search is 0x1FDD30 (its name and arguments are ours).
-    bool FindRoute(u8 from, u8 to, s16 id, s16 *steps, float *distance, s16 *a, u8 *path);
+    // GenericSimCall 0x40, which has this inline: a lot never visited can't be reached.
     bool CanSimGetToLot(s16 id, s8 from, s8 to, s16 &steps, float &distance, u8 *path)
     {
-        s16 a = 0;
-        if (mTransition && HasLotBeenVisited(to))
-            return FindRoute(from, to, id, &steps, &distance, &a, path);
+        if (mTransition && HasLotBeenVisited(to)) {
+            s16 a = 0;
+            return mTransition->BuildTransitionList(from, to, id, steps, distance, &a, path);
+        }
         return false;
     }
+    bool CanSimGetToLotOutOfLine(s16 id, s8 from, s8 to, s16 &steps, float &distance,
+        u8 *path); // 0x24FD60
 
     // Out-of-line copies and the functions PlanManager::SendNotification calls.
     static LotManager *InstanceOutOfLine(); // 0x24FBC0

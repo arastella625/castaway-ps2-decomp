@@ -223,9 +223,28 @@ With no category:
 **Proven** (`Update`). The manager keeps a queue of plans to show in a thought balloon. Each stays
 0x7D0, less 0x2A a call. What puts plans in the queue is **open**: nothing matched so far does.
 
+## Cooking picks a dish by its ingredients
+
+**Proven** (`IngredientManager::FindFoodResult`, 0x1FC400). Four ingredient IDs, 0 for none, are
+compared with each row of the `FoodResult` table (0x48 bytes: the dish's ID at 0x00, up to four
+pointers to `Ingredient` rows from 0x04). Order doesn't matter, and an ingredient given twice counts
+once. The first row with the same set wins; no row with it means no dish. Its caller is
+the code around 0x2A0F80, not read. A plan isn't involved.
+
+## Going to another lot
+
+**Proven** (`LotManager::CanSimGetToLot`, 0x24FD60). Nobody can travel to a lot that hasn't been
+visited, whatever ways are open. For one that has, the lot graph is searched
+(`LotToLotTransition::BuildTransitionList`, 0x1FDD30, not read).
+
+## Basic tools come back
+
+**Proven** (`InventoryItems::GiveBasicItems`, 0x1FB320). When global 10 is 2 or more, the tribe gets
+one each of tokens 15, 2 and 1 if it has none. Who calls it is open.
+
 ## Open
 
 - Plan types 4 and 5. Type 5 looks up its plan ID in a table of 39 entries at 0x499DD0 (24 bytes each), which the placing screen reads.
-- Cooking: requirement types 3 and 4.
+- What makes a plan with a fire pit or stove requirement, types 3 and 4.
 - What notifications 2, 5, 6 and 8 stand for. Their senders are trees, so the trees' names would say.
 - The third list in `PlanManager` (0x4B78), which only its constructor touches.
