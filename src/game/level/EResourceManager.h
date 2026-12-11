@@ -47,6 +47,13 @@ public:
     // Wii: DelRef's mode argument; EResource::DelRef passes 1.
     typedef int DelRefMode;
 
+    // Wii: ResourceIndexRecord, 12 bytes (the stride of the vector's DoInsertValue, 0x40E7F8).
+    struct ResourceIndexRecord {
+        int field_0x0; // 0x0
+        int field_0x4; // 0x4
+        int field_0x8; // 0x8
+    };
+
     EThreadMutex mMutex;       // 0x00  Wii 4 (after Wii's vptr); 0x38 bytes here, 0x40 on Wii
     // Init stores its argument here first, on both builds (PS2 0x40CDE0, Wii +0x44), and
     // CalcPath builds the path from it.

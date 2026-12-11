@@ -382,13 +382,28 @@ struct rbtree_iterator {
 
     node_type *mpNode; // 0x0
 
+    typedef Reference reference;
+
+    rbtree_iterator();
     rbtree_iterator(const node_type *node);
     // EASTL's conversion from the non-const iterator, which is the copy constructor here. Being
     // user-written makes the class BLKmode, so g++ gives each temporary its own 16-byte slot
     // (EResourceManager::addRef's frame).
-    rbtree_iterator(const iterator &other) : mpNode(other.mpNode) {}
+    rbtree_iterator(const iterator &other);
     Pointer operator->() const;
+    Reference operator*() const;
+    rbtree_iterator &operator++();
+    rbtree_iterator operator++(int);
 };
+
+// EASTLTreeIterator.cpp defines the out-of-line copies instead.
+#ifndef EASTL_TREE_ITERATOR_OUT_OF_LINE
+template <class T, class Pointer, class Reference>
+inline rbtree_iterator<T, Pointer, Reference>::rbtree_iterator(const iterator &other)
+    : mpNode(other.mpNode)
+{
+}
+#endif
 
 template <class T, class PointerA, class ReferenceA, class PointerB, class ReferenceB>
 inline bool operator==(const rbtree_iterator<T, PointerA, ReferenceA> &a,
