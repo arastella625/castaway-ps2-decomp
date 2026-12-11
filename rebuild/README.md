@@ -31,6 +31,31 @@ It takes about a minute. `--asm-only` links no C++, which tells a problem in the
 4. A generated linker script places each assembly piece and each C++ function at its original address. A piece that is too big makes the linker stop at that address.
 5. The file is put back together and its SHA-1 compared.
 
+## Exceptions
+
+`rebuild/exceptions.txt` lists the functions the rebuild links on a weaker check than the one
+above. Each one makes "byte-identical" slightly less of a proof, so the list is a debt to be paid
+off, not a way to get a function through.
+
+- **Few, and only with the owner's OK.** A new kind of exception, or a new function under an
+  existing kind, needs the owner's explicit approval. A matching session that hits a missing
+  kind parks the function, measures it, and asks in its report; it never widens the checker to
+  get its own function through.
+- **One line per function.** No patterns and no whole files, so every function on the weaker
+  check is named.
+- **Narrow and tested.** A kind checks every byte it can, and comes in its own commit with a
+  check in `test_exceptions.py` that a wrong value still fails. Run it after a rebuild:
+  `python3 rebuild/test_exceptions.py`.
+- **Each kind says how it is retired.** When the gap it covers closes, its lines are deleted
+  and then the kind. The rebuild fails on a line it no longer needs, including a function that is
+  parked or gone, so a line can't outlive its reason.
+- **Always counted.** Every run prints how many functions were linked under an exception, and
+  every report of a match count gives that number next to it.
+
+| Kind | What the rebuild accepts | Retired when |
+|---|---|---|
+| `ptmf` | A pointer to a non-virtual member function in `.rodata`: all 8 bytes, delta 0, index -1, and the address `config/symbols.txt` gives the function it points at | `.rodata` is split into data with its own symbols, so the constant is checked like any other |
+
 ## Reading a failure
 
 - **`NO MATCH`** lists the differing words and the C++ function each one is in. Run `tools/verify.py` for a per-function report.
@@ -38,6 +63,8 @@ It takes about a minute. `--asm-only` links no C++, which tells a problem in the
 - **`kept: <function> refers to X, which has no address`** means `X` needs a line in `config/symbols.txt`.
 - **`kept: <function> calls X in the same file, which is not linked`** means fix `X` first.
 - **`kept: <function> uses data ... the game's copy doesn't confirm`** means a string literal or jump table in that function differs from the game's.
+- **`kept: <function> uses a pointer to a member function`** means the function needs a `ptmf` line in `exceptions.txt`. Park it and ask; see "Exceptions".
+- **`stale exception`** means a listed function no longer needs its line, or isn't built (parked or renamed). Delete the line.
 
 ## Notes
 
