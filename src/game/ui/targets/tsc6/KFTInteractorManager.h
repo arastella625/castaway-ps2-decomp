@@ -2,16 +2,39 @@
 #define GAME_UI_TARGETS_TSC6_KFTINTERACTORMANAGER_H
 
 #include "common/types.h"
+#include "game/interactor/Interactor.h"
+#include "game/simulator/core/UIDialog.h"
+#include "game/ui/core/HelpDialog.h"
 
-// Wii: KFTInteractorManager, the crafting screen's build mode, embedded in KFTTarget. 0x148
-// bytes (Wii 0x15C): KFTTarget's FireMarshall follows it at +0x2EC. Only the functions called
-// so far are declared.
+class BBHTarget;
+class KFTRecord;
+class KFTTarget;
+
+// Wii: KFTInteractorManager, the crafting screen's placement mode, embedded in KFTTarget. While
+// it runs the screen is hidden, the build/buy HUD shows the plan's price and icon, and a place
+// manipulator carries the thing being made. PS2 offsets are the Wii's less 0x14.
 class KFTInteractorManager {
 public:
-    u32 pad_0x0[0x52];
+    UIDialog mDialog;         // 0x00
+    HelpDialog mHelpDialog;   // 0x94
+    u32 pad_0x134;
+    KFTRecord *mRecord;       // 0x138  Wii +0x14C, what is being placed
+    KFTTarget *mTarget;       // 0x13c  Wii +0x150
+    BBHTarget *mBBH;          // 0x140  Wii +0x154
+    f32 mExitTimer;           // 0x144  Wii +0x158, set to a second when the thing is placed
 
-    void Initialize(); // 0x2FA470, creates its BBHTarget at +0x140 (Wii +0x154)
+    KFTInteractorManager();  // 0x2F2418
+    ~KFTInteractorManager(); // 0x2FA3F0
+    void Initialize(); // 0x2FA470, creates its BBHTarget
+    // Wii's third parameter is the enum eKFTIMToolMode: 1 places a hut, anything else an object.
+    void EnterToolMode(KFTTarget *target, KFTRecord *record, int mode); // 0x2FA4B8
     void Update();     // 0x2FA558
+    void EnterPlaceMode();                 // 0x2F2668
+    void EnterHutPlacementMode(int plan);  // 0x2F2848
+    // Back to the crafting screen; true charges the Sim for the plan and refreshes the list.
+    void ExitInteractionMode(bool placed); // 0x2F2560
+    int PlaceModeCallback(const InteractorModule::Interactor::CallbackData *data);    // 0x2F2AB8
+    int HutPlaceModeCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2FA648
 };
 
 #endif

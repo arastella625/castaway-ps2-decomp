@@ -1,4 +1,4 @@
-# UI: the interaction menu and the HUD
+# UI: the interaction menu, the HUD and crafting
 
 How the game places, sizes and fills the interaction menu: the Flash (Apt) movie
 `tsc5_interaction_menu`, driven by `ActionMenu`. Read on PS2, with Wii for the names. Addresses
@@ -438,6 +438,158 @@ Set 1 is the same with 00 Circle, 01 Cross, 06 Triangle and 07 Square, a swapped
   2. Read the word at **HUD + `0xA0`**: the `ACTTarget`.
   3. Read **18 floats from ACTTarget + `0x88`**: (x, y) for slots 0 to 8, in the 640 × 448 stage.
   - Also note ACTTarget + `0xE0`, the list head. Each record's `+0x14` and `+0x18` are the placed x and y, and `+0x48` is the next record. Comparing them with the table checks the reading.
+
+## The crafting screen (`KFTTarget`)
+
+The `KFT` screen (screen ID `0x48`), on PS2. `KFTTarget` is the screen, `KFTInteractorManager` its
+placement mode, `UISimulatorSupport::FireMarshall` the limit on building. **Matched** means the
+source in this repo compiles to the game's bytes; "read" is the PS2 code, unmatched. Both count as
+proven. Field names are in `src/game/ui/targets/tsc6/KFTTarget.h`.
+
+The short version for a port:
+
+1. A tree asks for a station (CustomUI 4). The game lists every **unlocked** plan made there.
+2. The screen shows, for each plan, what it needs and how much of it the tribe has.
+3. **Accept** does one of two things. Most things are paid for **at once**, and the screen closes.
+   An object or a hut is **placed first and paid for a second after it's put down**.
+4. The tree gets the plan's number back and does the rest (the animation, the time, the item).
+
+### Opening it
+
+- **From a tree.** Primitive CustomUI 4 (`0x23A168`, read): temp 0 is the station, 1 to 8, which
+  the game turns into bench **`0x1A` to `0x21`**, in order.
+- **`H2DTarget::AutolaunchCrafting(bench)`** (`0x2A0898`, matched) then looks at every plan for that
+  bench, locked or not:
+
+  | The bench's plans | What opens | GameData `+0xBC` |
+  |---|---|---|
+  | none | nothing: the error sound `0x3804219F`, and the primitive is false | unchanged |
+  | all clothing (kinds `0x12` to `0x19`) | flow state `0x2D`, the clothing picker | 2 |
+  | one kind, not clothing | this screen, straight away | 3 |
+  | two kinds or more | flow state `0x2C`, the plans picker | 1 |
+
+  - That `0x2C` is `PLNTarget` and `0x2D` `CLPTarget` is **likely**.
+  - It also pauses the simulator (`IncPause(false)`, so sounds go on). The screen's destructor releases it.
+- **From the plans picker.** The picker passes the screen a **mode**. The 15-row table at `0x4D5CC8`
+  gives each mode's header, a PDA string:
+
+  | Mode | Header | Mode | Header |
+  |---|---|---|---|
+  | `0x02` | `header_clothing_plan` | `0x0B` | `header_bed_plan` |
+  | `0x03` | `header_tool_plan` | `0x0C` | `header_lighting_plan` |
+  | `0x04` | `header_shelter` | `0x0D` | `header_surface_plan` |
+  | `0x06` | `header_walls` | `0x0E` | `header_plumbing_plan` |
+  | `0x07` | `header_doors` | `0x0F` | `header_leisure` |
+  | `0x08` | `header_windows` | `0x10` | `header_other_plan` |
+  | `0x09` | `header_roofs` | `0x11` | `header_firepits_stoves` |
+  | `0x0A` | `header_seating_plan` | | |
+
+  The title is `header_crafting`, then " - " and the mode's header if it has one
+  (`GetLocalizable`, matched). A bench's mode has none.
+- **It remembers.** The last mode and highlighted plan are kept in statics. Opening the same mode
+  again starts on the same plan. (Read.)
+
+### What it lists
+
+- **Which plans** (`PopulateRecordsForMode`, `0x2F1D90`, matched): every plan
+  `PlanManager::GetPlan(mode, after, bench)` returns that `IsPlanUnlocked` accepts. A bench's mode
+  asks with mode 0 and the bench. Locked plans aren't shown at all, not even greyed.
+- **Each record** (`AddRecord`, `0x2F1EA8`, read): up to **5 resources**, up to **3
+  requirements** (a place, a tool, a skill) and up to **3 motives**, with the name, description and icons.
+  - A resource has how many the plan needs, and how many the **tribe's** inventory holds, not the
+    Sim's. With the ignore-requirements cheat or author mode on, the held count is set to the needed one.
+- **Can it be made** (`IsCraftingRequirementsMet`, `0x2FA2F8`, matched): every resource has held ≥
+  needed, **and** every requirement is met. The cheat skips the resources, not the requirements.
+
+### What the movie reads and sets
+
+Matched (`GetVariable` `0x2F1118`, `SetVariable` `0x2F0C30`, `GetLocalizable` `0x2F15E0`).
+
+| Variable read | Value |
+|---|---|
+| `KFT_exists` | `loaded` |
+| `KFT_TotInv` | how many plans |
+| `KFT_SelectedCell` | the highlighted plan's index |
+| `KFT_NewInv` | the indices of new plans, each followed by a comma |
+| `KFT_UnavInv` | the indices that can't be made, as two digits and a comma each |
+| `KFT_EnableBuildCallout` | 1 if the highlighted plan can be made |
+| `KFT_ResourceBoxCount`, `KFT_MotiveBoxCount` | how many of the five and three are used |
+| `KFT_ResourceColor<n>` | 0 not enough, 1 enough, 2 no resource there |
+| `KFT_PTSColor<n>` | 0 not met, 1 met, 2 no requirement there |
+| `KFT_Circle` | 1 while command `0xA` is down |
+| `KFT_Display3D` | 0 always |
+| `KFT_ScreenTitle`, `KFT_PlanName`, `KFT_PlanDescription` | text |
+| `KFT_ResourceName<n>`, `KFT_PTSName<n>`, `KFT_MotiveValue<n>` | text |
+| `KFT_ResourceValue<n>` | text, held/needed, such as `3/5` |
+
+| Variable set | What happens |
+|---|---|
+| `KFT_Hi` | highlights that plan, if there is one |
+| `KFT_Accept`, `KFT_Cancel` | below; Cancel closes the screen |
+| `KFT_ShadToItem` `slot,plan` | puts the plan's small icon in `KFT_item<nn>`, one of **20** slots, or a blank one |
+| `KFT_HideCallback` | the movie has finished hiding: placement starts |
+| `KFT_Pause`, `KFT_ShowCallback`, `KFT_ScrollCB`, `KFT_ShadMax` | nothing |
+
+### Accepting a plan
+
+Matched (`SetVariable`).
+
+1. **It can't be made:** the error sound `0x3804219F`, and nothing else.
+2. **It can:** the plan's number goes into `KFTTarget::m_planCrafted` (`0x499DCC`). Then, by the
+   plan's kind (`Plan +0x2`):
+   - **Kind 5 (a hut) anywhere, or kind 1 away from a bench:** it's placed (below). It must pass
+     the fire code and, for a hut, `EMemoryMeterWin::TestPlacementCostOK`; otherwise it's the error sound.
+   - **Anything else:** `Plan::ChargeTheSimForThePlan` at once, the sound `0xD0776A23`, and the
+     screen closes.
+3. **Closing** (`end_dialog`, matched) sends the opener `KFTNotifyComplete`, **`0` for made and `1`
+   for cancelled**.
+4. **What the tree gets** (read, `0x23A400`): **temp 0 is the plan's number**, and the primitive is
+   **false when that's 0**. Opening the screen clears the number, so cancelling gives 0.
+
+`ChargeTheSimForThePlan` (`0x1B2060`, read) checks the tribe's inventory for every resource, then
+removes them. It's free with the ignore-requirements cheat.
+
+### Placing it
+
+Mostly matched (`KFTInteractorManager`; the two functions that start the interactor are only read).
+
+1. The movie hides (`kftHide`), then sets `KFT_HideCallback`. GameData's build/buy flag goes to 1,
+   the build/buy HUD shows and the screen's browse sound is off.
+2. A plan in the 39-row hut table at `0x499DD0` uses the hut placer, any other the object placer.
+3. The hut placer's events (`HutPlaceModeCallback`, `0x2FA648`, matched):
+
+   | Event | What happens |
+   |---|---|
+   | 0, placed | the sound `0x3A8DE294`, the fire code is worked out again, a **1-second** timer starts |
+   | 4 or 8, cancelled | back to the screen, nothing charged |
+   | 7 | steps the hut's see-through setting 0, 1, 2, 0 |
+
+4. When the timer ends, `ExitInteractionMode(true)` (`0x2F2560`, matched) **charges the plan's
+   resources**, rebuilds the list, and shows the screen again (`kftShow`, sound `0x76D81C2A`).
+   **So placing doesn't close the screen**, and a placement cancelled before then costs nothing.
+
+### The fire code
+
+Matched (`UISimulatorSupport::FireMarshall`), and the buy and build screen (`PCTTarget`) has one too.
+
+- **The value** runs from 0 to 1: the larger of **how full the object memory is** and **the mean of
+  the wall meter and the fence meter**. With the `enable_build_past_fire_code` cheat, full object
+  memory counts as 0.97.
+- **At 1 or more** nothing more can be placed, and the third warning shows.
+- **The warnings:** over **0.8** the `firecode_text_2` dialog, once; over **0.95** `firecode_text_3`,
+  once. A screen opened with the value already over a line doesn't warn for it.
+- **After both**, still over 0.95 when the screen closes: HUD `+0x94` is set to 1. What that does is open.
+
+A PC port has no such memory limit, so it can leave this out.
+
+### Open
+
+- What the tree does with the plan's number: which tree turns it into an item, how long it takes,
+  and which skill goes up. `Plan` has functions for each (`GetTimeToMake`, `GetSkillToImprove`,
+  `PutItemInHand` and so on).
+- What sets a record's "new" flag for `KFT_NewInv`.
+- The hut table's last three numbers, beyond being what `TestPlacementCostOK` is asked about.
+- What kinds of plan there are besides 1, 5 and the clothing ones.
 
 ## Not read
 

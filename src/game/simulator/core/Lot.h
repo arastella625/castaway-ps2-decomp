@@ -174,6 +174,7 @@ public:
         mGlobals[0x25] = minutes;
         mGlobals[0x26] = hours;
     }
+    void Resume(); // 0x1E08F8, Wii's name
     void Pause()
     {
         mGlobals[0x11] |= 1;

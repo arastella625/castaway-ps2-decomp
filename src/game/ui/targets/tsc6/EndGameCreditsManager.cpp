@@ -3,6 +3,7 @@
 #include "game/ui/targets/s2c/H2DTarget.h"
 #include "game/ui/targets/s2c/CRDTarget.h"
 #include "game/level/SequenceManager.h"
+#include "game/simulator/core/Lot.h"
 
 int EndGameCreditsManager::GetVariable(const char *a)
 {
@@ -25,5 +26,18 @@ void EndGameCreditsManager::SetVariable(const char *name, const char *value)
         delete mCredits;
         mCredits = 0;
         SequenceManager::GetSingleton()->EndCredits();
+    }
+}
+
+void EndGameCreditsManager::StartCredits()
+{
+    if (!mCredits) {
+        if (_gd.mHudTarget) {
+            delete _gd.mHudTarget;
+            _gd.mHudTarget = 0;
+            GetSimulator()->Pause();
+        }
+        mCredits = new CRDTarget(this);
+        mCredits->ShowCredits();
     }
 }

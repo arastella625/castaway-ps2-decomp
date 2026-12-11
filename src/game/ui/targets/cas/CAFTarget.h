@@ -34,7 +34,11 @@ public:
     BitFlags<u32> mFlags; // 0x100  Wii 0x11C; bit 14 while the screen is shown, and one bit
                           // per family slot that holds a Sim (HasCharacterInSlot)
     eCAFMode mCAFMode;    // 0x104  Wii 0x120
-    u8 pad_0x108[0x3bc];
+    u8 pad_0x108[0x3ac];
+    Character::eSpecies mTargetSpecies; // 0x4b4  SetTargetState's arguments
+    eCAFTargetState mTargetState;       // 0x4b8
+    eCharacterTargetMode mTargetMode;   // 0x4bc
+    int mTargetParam;                   // 0x4c0
     int mSelection;       // 0x4c4  Wii 0x4EC: what the selected button does, "CAF_Selection"'s
                           // label (1 and 4 add a Sim, 2 edit, 3 delete, 5 cancel, 7 and 8 done)
 

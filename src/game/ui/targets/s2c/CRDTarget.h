@@ -10,6 +10,7 @@ class ETexture;
 class ERenderSurface;
 class EShader;
 class ERC;
+class EWindow;
 
 // Wii: CRDTarget, the credits screen in s2c ("CRD"). PS2 vtable 0x4CE4E0: the destructor
 // (0x2985B8) stores it at +0x84, and its slots after the destructor hold the strcmp chains on
@@ -30,10 +31,14 @@ public:
     u32 pad_0xc0;
     bool mCheat;       // 0xc4  Wii 0xD4: player cheat 4 was on at ShowCredits
     ERenderSurface *mSurface; // 0xc8  Wii 0xD8
-    u32 pad_0xcc[10];
+    EWindow *mWindow;         // 0xcc  Wii 0xDC
+    u32 pad_0xd0[9];
     ETexture *mTexture; // 0xf4  Wii 0x104
     EShader *mShader;   // 0xf8  Wii 0x108
     UIObjectBase *mOwner; // 0xfc  Wii 0x10C, told "CRD_Completed" when the screen has faded out
+    u32 mFilter;        // 0x100  the button filter the destructor pops. Name ours.
+
+    CRDTarget(UIObjectBase *owner);                                // 0x297DE0
 
     virtual ~CRDTarget();                                          // 0x2985B8
     virtual void SetVariable(const char *name, const char *value); // 0x2B9DF0

@@ -40,6 +40,10 @@ public:
     // PS2 drops the Wii's test of +0xB8 and its UIDB branch.
     void LaunchSavedGame();                          // 0x2E28A0
     void LaunchNewGame();                            // 0x2C9B30
+    // Wii's names. The first clears the new Sim's slots and names it with the defaults.
+    void SetupCAS();                                 // 0x2E2710
+    inline void SetupCASInline();
+    void CreateNewGameDialog();                      // 0x2C9C20
     void OnNewGameDialogClose(int selection);        // 0x2E2B70
     int ShouldShowNewGameDialog();                   // 0x2E2BA8
     // SetVariable's handlers, by its strings: MMU_CANCEL_BUTTON, MMU_SQUARE_BUTTON,

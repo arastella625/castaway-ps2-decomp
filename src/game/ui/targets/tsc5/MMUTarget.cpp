@@ -1,4 +1,5 @@
 #include "game/ui/targets/tsc5/MMUTarget.h"
+#include "game/UIDB.h"
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
@@ -6,6 +7,7 @@
 #include "game/statemachine/StateMachineFlow.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/GameData.h"
+#include "game/ui/core/UIAMBIENT.h"
 #include "game/ui/core/UIQDTarget.h"
 #include "base/core/ewcs.h"
 
@@ -211,4 +213,62 @@ void MMUTarget::SetVariable(const char *name, const char *value)
         mCredits = 0;
         mSlideshow->UnpauseSlideshow();
     }
+}
+
+inline void MMUTarget::SetupCASInline()
+{
+    UIDB::UIDBSetInt("PlayerNumber", 0);
+    UIDB::UIDBSetInt("CAS_mode", 0);
+    UIDB::UIDBSetString("Player1FirstName", _globals.GetNewUIString("default_player1_first_name", 0));
+    UIDB::UIDBSetString("Player1LastName", _globals.GetNewUIString("default_player1_last_name", 0));
+}
+
+void MMUTarget::SetupCAS()
+{
+    SetupCASInline();
+}
+
+// Button 0 loads a game, 1 shows the credits, 2 starts a new game.
+void MMUTarget::OnButtonSelect(const char *value)
+{
+    switch (AtoI(value)) {
+    case 1:
+        mSlideshow->PauseSlideshow();
+        AptViewer_CallFunction("mmuHide", 0, 0, 0, 0);
+        mCredits = new CRDTarget(this);
+        mCredits->ShowCredits();
+        break;
+    case 0:
+        mSlideshow->PauseSlideshow();
+        AptViewer_CallFunction("mmuHide", 0, 0, 0, 0);
+        _gd.field_0x74 = 0;
+        SetupCAS();
+        UIDB::UIDBSetInt("MEM_source", 0);
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x21);
+        break;
+    case 2:
+        mSlideshow->PauseSlideshow();
+        CreateNewGameDialog();
+        break;
+    }
+}
+
+void MMUTarget::LaunchNewGame()
+{
+    _gd.mAuthorMode = 0;
+    if (_globals.field_0x4b8 == 0) {
+        _gd.field_0x74 = 1;
+        SetupCASInline();
+        _globals.field_0x470 = 1;
+    } else {
+        _gd.field_0x74 = 0;
+    }
+    StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x31);
+}
+
+void MMUTarget::Update()
+{
+    UIAMBIENT::Instance()->UpdateAmbientSounds();
+    if (_globals.field_0x4b8 == 1 && !StateMachineFlow::IsFlowRequestPending())
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x32);
 }

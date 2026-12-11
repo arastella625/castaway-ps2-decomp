@@ -1,4 +1,5 @@
 #include "game/ui/targets/s2c/K2YTarget.h"
+#include "common/ERQuickdata.h"
 #include "common/EGlobal.h"
 #include "game/simulator/core/Interaction.h"
 #include "game/AptViewer.h"
@@ -308,4 +309,38 @@ u16 *K2YTarget::GetCurrentEntry()
     if (m_currentEntryPtr)
         return m_currentEntryPtr;
     return EmptyString;
+}
+
+// A first name's and a last name's limits. Languages 2, 5 to 7, 9 and 10 get shorter ones.
+unsigned int K2YTarget::CalculateMaxLengthFromEnum(K2Y_INPUT_MAXIMUM maximum)
+{
+    if (maximum == 0) {
+        switch (_quickdataman.GetCurrentLanguage()) {
+        case 2:
+        case 5:
+        case 6:
+        case 7:
+        case 9:
+        case 10:
+            return 8;
+        default:
+            return 15;
+        }
+    }
+    if (maximum == 1) {
+        switch (_quickdataman.GetCurrentLanguage()) {
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        case 7:
+        case 9:
+        case 10:
+            return 10;
+        default:
+            return 15;
+        }
+    }
+    return 15;
 }

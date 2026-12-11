@@ -76,6 +76,8 @@ public:
 
     // Wii: SetGameMode(snd::eMode); ChangeHouseLoadHouse::Reset passes 3.
     void SetGameMode(int mode); // 0x249FB8
+    void PauseSounds();         // 0x24A430, Wii's name
+    void ResumeSounds();        // 0x24A4D0, Wii's name
     // Named from O2TTarget::RestoreAudioOptions, which calls the four in the Wii's order.
     void SetOldFXVolume(int volume);   // 0x24A5E8
     void SetMusicVolume(int volume);   // 0x24A680

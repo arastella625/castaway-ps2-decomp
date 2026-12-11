@@ -228,3 +228,17 @@ int G2DTarget::GetLocalizable(const char *name)
     SimsAptFreeFunc(text);
     return (int)result;
 }
+
+void G2DTarget::PushAptButtonFiltersForPlayer()
+{
+    mFilter = UIObjectBase::pushAptButtonFilterALL(mBankName);
+}
+
+void G2DTarget::PopAptButtonFilters()
+{
+    if (mFilter != (u32)-1) {
+        if (mFilter)
+            _globals.mAptViewer->PopAptButtonFilter(mFilter);
+    }
+    mFilter = (u32)-1;
+}

@@ -1,4 +1,10 @@
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
+#include "game/ui/targets/tsc5/ActionMenuInline.h"
+#include "game/ui/targets/tsc5/ActionMenu.h"
+#include "game/ui/targets/s2c/H2DTarget.h"
+#include "game/GameData.h"
+#include "game/interactor/BlueprintInteractor.h"
+#include "game/interactor/InteractorManager.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "game/ui/core/UIAUDIO.h"
 
@@ -70,4 +76,35 @@ int UISimulatorSupport::play_sound(u32 sound)
         return 0;
     UIAUDIO::Instance()->PlaySound(sound);
     return 1;
+}
+
+// Leaves blueprint mode first when a build tool (interactor types 3 to 7, and 9) is up.
+void UISimulatorSupport::set_interactor_to_null()
+{
+    InteractorModule::InteractorManager *manager = InteractorModule::InteractorManager::GetSingleton();
+    int type = manager->GetPlayerInteractorType(0);
+    switch (type) {
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 9: {
+        InteractorModule::BlueprintInteractor *interactor =
+            (InteractorModule::BlueprintInteractor *)manager->GetPlayerInteractor(0, type);
+        if (InteractorModule::BlueprintInteractor::m_blueprintMode)
+            interactor->ExitBlueprintMode();
+        break;
+    }
+    }
+    InteractorModule::InteractorManager::GetSingleton()->ChangeActiveInteractorToNull(0);
+}
+
+bool UISimulatorSupport::ClearActionMenu()
+{
+    if (_gd.mHud && ((H2DTarget *)_gd.mHud)->mActionMenu) {
+        ((H2DTarget *)_gd.mHud)->mActionMenu->CloseMenuInline(false);
+        return true;
+    }
+    return false;
 }

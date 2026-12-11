@@ -1,11 +1,23 @@
 #include "game/ui/targets/tsc6/KFTTarget.h"
 #include "common/StringFunctions.h"
+#include "base/core/ewcs.h"
+#include "engine/manager/EControllerManager.h"
+#include "engine/utility/EController.h"
 #include "game/AptViewer.h"
+#include "game/EMemoryMeterWin.h"
 #include "game/GameData.h"
 #include "game/simulator/core/cXObject.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/CURTarget.h"
+#include "game/ui/core/UIScreenManager.h"
+#include "game/ui/core/UIAUDIO.h"
+#include "game/ui/core/UIQDTarget.h"
 #include "game/simulator/core/Plan.h"
+#include "game/interactor/BlueprintInteractor.h"
+#include "game/interactor/CameraManager.h"
+#include "game/ui/targets/s2c/BBHTarget.h"
+#include "game/ui/targets/s2c/H2DTarget.h"
+#include "game/ui/targets/tsc6/PLNTarget.h"
 
 // PS2 drops the Wii's controller cursor tracking.
 void KFTTarget::Update()
@@ -65,18 +77,478 @@ int KFTTarget::IsCraftingRequirementsMet(KFTRecord *record)
         int met = 1;
         int i = 0;
         do {
-            if (record->mIngredients[i] && !PlanManager::GetInstance()->IgnoringRequirements()
-                && record->mIngredients[i]->mHave < record->mIngredients[i]->mNeed)
+            if (record->mResources[i] && !PlanManager::GetInstance()->IgnoringRequirements()
+                && record->mResources[i]->mHave < record->mResources[i]->mNeed)
                 met = 0;
             i++;
         } while (met && i < 5);
         i = 0;
         do {
-            if (record->mTools[i] && !record->mTools[i]->mOwned)
+            if (record->mRequirements[i] && !record->mRequirements[i]->mMet)
                 met = 0;
             i++;
         } while (met && i < 3);
         return met;
     }
     return 0;
+}
+
+KFTTarget::~KFTTarget()
+{
+    m_lastIndex = mIndex;
+    H2DTarget::ReleasePause(false);
+    _gd.mBuildBuyMode = 0;
+    DeleteAllRecords();
+    mFireMarshall.EnforceFireCode();
+    UIObjectBaseClean();
+    RestoreCamera();
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x48);
+    UIObjectBase::popAptButtonFilter(mFilter);
+    CURTarget::Instance()->AddVisibilityRef(mCursorRef, "KFTTarget::~KFTTarget");
+    InteractorModule::BlueprintInteractor::BlueprintNotifyQuittingBuildbuy();
+}
+
+void KFTTarget::SetVariable(const char *name, const char *value)
+{
+    if (varcmp("KFT_Accept", name)) {
+        KFTRecord *record = GetCurrentItem();
+        if (record) {
+            bool error = true;
+            if (IsCraftingRequirementsMet(record)) {
+                m_planCrafted = record->mPlanID;
+                error = false;
+                if ((IsCraftingBenchType(mBench) || record->mPlanType != 1) && record->mPlanType != 5) {
+                    PlanManager::GetInstance()->GetPlanByID(m_planCrafted)->ChargeTheSimForThePlan();
+                    UIAUDIO::Instance()->PlaySound(0xD0776A23);
+                    end_dialog(true);
+                } else {
+                    bool fits = true;
+                    if (record->mPlanType == 5) {
+                        bool found = false;
+                        for (int i = 0; i < 39 && !found; i++) {
+                            if (HutDataTable[i].mPlanID == record->mPlanID) {
+                                fits = GetMemoryMeterWin(&_gd)->TestPlacementCostOK(
+                                    HutDataTable[i].field_0x10, HutDataTable[i].field_0x14,
+                                    HutDataTable[i].field_0xc);
+                                found = true;
+                            }
+                        }
+                    }
+                    if (mFireMarshall.AllowPlacement() && fits)
+                        VisibilityCallFunction(false);
+                    else
+                        error = true;
+                }
+            }
+            if (error)
+                UIAUDIO::Instance()->PlaySound(0x3804219F);
+            else
+                UIAUDIO::Instance()->PlaySound(0xD0776A23);
+        }
+    } else if (varcmp("KFT_Cancel", name)) {
+        end_dialog(false);
+    } else if (varcmp("KFT_Pause", name)) {
+    } else if (varcmp("KFT_ShowCallback", name)) {
+    } else if (varcmp("KFT_HideCallback", name)) {
+        _gd.mBuildBuyMode = 1;
+        bool hut = false;
+        for (int i = 0; i < 39 && !hut; i++) {
+            if (HutDataTable[i].mPlanID == GetCurrentItem()->mPlanID)
+                hut = true;
+        }
+        int mode = hut ? 1 : 0;
+        mInteractorManager.EnterToolMode(this, GetCurrentItem(), mode);
+    } else if (varcmp("KFT_Hi", name)) {
+        int index = 0;
+        Sscanf(value, "%d", &index);
+        if (index < (int)mRecords.size()) {
+            mIndex = index;
+            UpdatedSelectedItemInfo();
+            m_lastIndex = mIndex;
+        }
+    } else if (varcmp("KFT_ScrollCB", name)) {
+    } else if (varcmp("KFT_ShadMax", name)) {
+        int max = 0;
+        Sscanf(value, "%d", &max);
+    } else if (varcmp("KFT_ShadToItem", name)) {
+        int slot;
+        int item;
+        KFTRecord *record = 0;
+        Sscanf(value, "%d,%d", &slot, &item);
+        if (item >= 0 && item < (int)mRecords.size())
+            record = mRecords[item];
+        if (slot < 20) {
+            if (item >= 0 && record && record->mSmallShader)
+                Install2DObject(mItemNames.GetString(slot), record->mSmallShader, 0);
+            else
+                Install2DObject(mItemNames.GetString(slot), get_blank_shader_id(), 0);
+        }
+    }
+}
+
+static const char sLoaded[] = "loaded";
+static const char sOne[] = "1";
+static const char sZero[] = "0";
+static const char sTwo[] = "2";
+
+int KFTTarget::GetVariable(const char *name)
+{
+    bool measure = true;
+    char *result = (char *)SimsAptMalloc(0x400);
+    memset(result, 0, 0x400);
+    if (varcmp("KFT_exists", name)) {
+        strcpy(result, sLoaded);
+    } else if (strncmp("KFT_ResourceColor", name, 17) == 0) {
+        int index = 0;
+        Sscanf(name, "KFT_ResourceColor%d", &index);
+        KFTRecord *record = GetCurrentItem();
+        if (record && record->mResources[index])
+            strcpy(result, record->mResources[index]->mHave >= record->mResources[index]->mNeed ? sOne : sZero);
+        else
+            strcpy(result, sTwo);
+    } else if (strncmp("KFT_PTSColor", name, 12) == 0) {
+        int index = 0;
+        Sscanf(name, "KFT_PTSColor%d", &index);
+        KFTRecord *record = GetCurrentItem();
+        if (record && record->mRequirements[index])
+            strcpy(result, record->mRequirements[index]->mMet ? sOne : sZero);
+        else
+            strcpy(result, sTwo);
+    } else if (varcmp("KFT_SelectedCell", name)) {
+        char text[32];
+        Sprintf(text, "%d", mIndex);
+        strcpy(result, text);
+    } else if (varcmp("KFT_ResourceBoxCount", name)) {
+        int count = 0;
+        KFTRecord *record = GetCurrentItem();
+        if (record) {
+            for (int i = 0; i < 5; i++) {
+                if (record->mResources[i])
+                    count++;
+            }
+        }
+        Sprintf(result, "%d", count);
+    } else if (varcmp("KFT_MotiveBoxCount", name)) {
+        int count = 0;
+        KFTRecord *record = GetCurrentItem();
+        if (record) {
+            for (int i = 0; i < 3; i++) {
+                if (record && record->mMotives[i] >= 0)
+                    count++;
+            }
+        }
+        Sprintf(result, "%d", count);
+    } else if (varcmp("KFT_EnableBuildCallout", name)) {
+        int met = 0;
+        KFTRecord *record = GetCurrentItem();
+        if (record)
+            met = IsCraftingRequirementsMet(record);
+        strcpy(result, met ? sOne : sZero);
+    } else if (varcmp("KFT_TotInv", name)) {
+        Sprintf(result, "%d", mRecords.size());
+    } else if (varcmp("KFT_NewInv", name)) {
+        char text[32];
+        for (int i = 0; i < (int)mRecords.size(); i++) {
+            if (mRecords[i]->mNew) {
+                Sprintf(text, "%d,", i);
+                strcat(result, text);
+            }
+        }
+    } else if (varcmp("KFT_UnavInv", name)) {
+        char *list = GetUnavailableList();
+        if (list) {
+            SimsAptFreeFunc(result);
+            measure = false;
+            result = list;
+        }
+    } else if (varcmp("KFT_Circle", name)) {
+        EController *controller = _pCtrlMan->GetController(_pCtrlMan->GetPlayerControllerIndex());
+        if (controller->GetCmdDown(0xA, mFilter))
+            strcpy(result, sOne);
+        else
+            strcpy(result, sZero);
+    } else if (varcmp("KFT_Display3D", name)) {
+        strcpy(result, sZero);
+    }
+    if (measure)
+        strlen(result);
+    return (int)result;
+}
+
+int KFTTarget::GetLocalizable(const char *name)
+{
+    u16 text[0x1000];
+    memset(text, 0, sizeof(text));
+    if (varcmp("KFT_ScreenTitle", name)) {
+        ewcscpy(text, _globals.GetPDAString("header_crafting"));
+        int i = 0;
+        int found = 0;
+        do {
+            if (PLNTarget::PLNIconDataTable[i].mMode == mMode) {
+                ewcscat(text, (const u16 *)" \0-\0 \0");
+                ewcscat(text, _globals.GetPDAString(PLNTarget::PLNIconDataTable[i].mTitle));
+                found = 1;
+            }
+            i++;
+        } while (!found && i < 15);
+    } else if (varcmp("KFT_PlanName", name)) {
+        KFTRecord *record = GetCurrentItem();
+        if (record)
+            ewcscpy(text, record->mName.c_str());
+    } else if (varcmp("KFT_PlanDescription", name)) {
+        KFTRecord *record = GetCurrentItem();
+        if (record)
+            ewcscpy(text, record->mDescription.c_str());
+    } else if (strncmp("KFT_ResourceName", name, 16) == 0) {
+        int index = 0;
+        Sscanf(name, "KFT_ResourceName%d", &index);
+        KFTRecord *record = GetCurrentItem();
+        if (record && record->mResources[index])
+            ewcscpy(text, record->mResources[index]->mName.c_str());
+    } else if (strncmp("KFT_ResourceValue", name, 17) == 0) {
+        int index = 0;
+        Sscanf(name, "KFT_ResourceValue%d", &index);
+        KFTRecord *record = GetCurrentItem();
+        if (record && record->mResources[index]) {
+            char digits[32];
+            int have = record->mResources[index]->mHave;
+            int need = record->mResources[index]->mNeed;
+            BString2 string;
+            Sprintf(digits, "%d", have);
+            string.assignDebug(digits);
+            ewcscat(text, string.c_str());
+            ewcscat(text, (const u16 *)"/\0");
+            Sprintf(digits, "%d", need);
+            string.assignDebug(digits);
+            ewcscat(text, string.c_str());
+        }
+    } else if (strncmp("KFT_PTSName", name, 11) == 0) {
+        int index = 0;
+        Sscanf(name, "KFT_PTSName%d", &index);
+        KFTRecord *record = GetCurrentItem();
+        if (record && record->mRequirements[index])
+            ewcscpy(text, record->mRequirements[index]->mName.c_str());
+    } else if (strncmp("KFT_MotiveValue", name, 15) == 0) {
+        int index = 0;
+        Sscanf(name, "KFT_MotiveValue%d", &index);
+        KFTRecord *record = GetCurrentItem();
+        if (record && record->mMotives[index] != -1)
+            ewcscpy(text, record->mMotiveValues[index].c_str());
+    } else {
+        return 0;
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * 2);
+    ewcscpy(result, text);
+    return (int)result;
+}
+
+KFTResourceRecord::~KFTResourceRecord()
+{
+}
+
+KFTPlaceToolSkillRecord::~KFTPlaceToolSkillRecord()
+{
+}
+
+KFTRecord::~KFTRecord()
+{
+}
+
+void KFTTarget::DeleteAllRecords()
+{
+    KFTRecord **next;
+    for (KFTRecord **it = mRecords.begin(); it != mRecords.end(); it = next) {
+        KFTRecord *record = *it;
+        next = it + 1;
+        for (int i = 0; i < 5; i++) {
+            if (record->mResources[i]) {
+                delete record->mResources[i];
+                record->mResources[i] = 0;
+            }
+        }
+        for (int i = 0; i < 3; i++) {
+            if (record->mRequirements[i]) {
+                delete record->mRequirements[i];
+                record->mRequirements[i] = 0;
+            }
+        }
+        delete record;
+    }
+    mRecords.clear();
+}
+
+void KFTTarget::BlankAllGridItemShaders()
+{
+    u32 blank = get_blank_shader_id();
+    int i;
+    for (i = 0; i < 5; i++)
+        Install2DObject(mResourceIconNames.GetString(i), blank, 0);
+    for (i = 0; i < 3; i++)
+        Install2DObject(mPTSIconNames.GetString(i), blank, 0);
+    for (i = 0; i < 3; i++)
+        Install2DObject(mMotiveIconNames.GetString(i), blank, 0);
+}
+
+// Every plan of the mode's filter that is unlocked. A bench's screen asks for filter 0 and the
+// bench, so it lists what is made there.
+void KFTTarget::PopulateRecordsForMode(int mode)
+{
+    mRecords.clear();
+    if (IsCraftingBenchType(mode)) {
+        mBench = mode;
+        mode = 0;
+    }
+    PlanManager *manager = PlanManager::GetInstance();
+    for (const Plan *plan = manager->GetPlan(mode, 0, mBench); plan != 0;
+         plan = manager->GetPlan(mode, plan, mBench)) {
+        if (manager->IsPlanUnlocked(plan->field_0x0))
+            AddRecord(plan);
+    }
+}
+
+KFTRecord *KFTTarget::GetCurrentItem()
+{
+    if (mIndex >= 0 && mIndex < (int)mRecords.size())
+        return mRecords[mIndex];
+    return 0;
+}
+
+int KFTTarget::IsClothingType(int mode)
+{
+    return mode >= 0x12 && mode <= 0x19;
+}
+
+int KFTTarget::IsCraftingBenchType(int mode)
+{
+    return mode >= 0x1a && mode <= 0x21;
+}
+
+KFTInteractorManager::KFTInteractorManager() : mRecord(0), mBBH(0), mExitTimer(0.0f)
+{
+}
+
+KFTInteractorManager::~KFTInteractorManager()
+{
+    delete mBBH;
+    mBBH = 0;
+}
+
+void KFTInteractorManager::EnterToolMode(KFTTarget *target, KFTRecord *record, int mode)
+{
+    mTarget = target;
+    mRecord = record;
+    mBBH->ShowBuildBuyHUD();
+    mTarget->EnterToolMode();
+    if (mode == 1)
+        EnterHutPlacementMode(record->mPlanID);
+    else
+        EnterPlaceMode();
+}
+
+inline void KFTTarget::ExitBBHMode(bool placed)
+{
+    if (placed) {
+        PlanManager::GetInstance()->GetPlanByID(m_planCrafted)->ChargeTheSimForThePlan();
+        DeleteAllRecords();
+        PopulateRecordsForMode(mMode);
+    }
+    UpdatedSelectedItemInfo();
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "KFTTarget::VisibilityCallFunction Show");
+    UIObjectBase::AptViewer_CallFunction("kftShow", 0, 0, 0, 0);
+    UISimulatorSupport::play_sound(0x76D81C2A);
+}
+
+void KFTInteractorManager::ExitInteractionMode(bool placed)
+{
+    UISimulatorSupport::set_interactor_to_null();
+    mTarget->ExitBBHMode(placed);
+    mBBH->HideBuildBuyHUD();
+    mTarget->ExitToolMode();
+    _gd.mBuildBuyMode = 0;
+}
+
+void KFTTarget::SetupCraftingCamera()
+{
+    ESimsCam *camera = _gd.GetPlayerCamera();
+    if (camera) {
+        mCameraMode = camera->mMode;
+        SimsCameraParameters *params = camera->mParams;
+        mCameraZoom = camera->GetZoom();
+        mCameraTilt = camera->GetTilt();
+        mCameraMinZoom = params->mMinZoom;
+        mCameraMaxZoom = params->mMaxZoom;
+        mCameraMinTilt = params->mMinTilt;
+        mCameraMaxTilt = params->mMaxTilt;
+        params->mMaxTilt = 60.0f;
+        params->mMinZoom = 8.0f;
+        params->mMaxZoom = 20.0f;
+        params->mMinTilt = 20.0f;
+        if (camera->GetZoom() < 8.0f)
+            camera->SetZoom(8.0f);
+        else if (camera->GetZoom() > 20.0f)
+            camera->SetZoom(20.0f);
+        if (camera->GetTilt() < params->mMinTilt)
+            camera->SetTilt(params->mMinTilt);
+        else if (camera->GetTilt() > params->mMaxTilt)
+            camera->SetTilt(params->mMaxTilt);
+    }
+}
+
+void KFTTarget::RestoreCamera()
+{
+    ESimsCam *camera = _gd.GetPlayerCamera();
+    if (camera) {
+        SimsCameraParameters *params = camera->mParams;
+        params->mMinZoom = mCameraMinZoom;
+        params->mMaxZoom = mCameraMaxZoom;
+        params->mMinTilt = mCameraMinTilt;
+        params->mMaxTilt = mCameraMaxTilt;
+        camera->SetMode((ESimsCam::CameraMode)mCameraMode);
+        camera->SetZoom(mCameraZoom);
+        camera->SetTilt(mCameraTilt);
+        camera->CenterOnSelectedSim();
+    }
+}
+
+int KFTInteractorManager::HutPlaceModeCallback(const InteractorModule::Interactor::CallbackData *data)
+{
+    switch (data->mEvent) {
+    case 4:
+        ExitInteractionMode(false);
+        return 1;
+    case 0:
+        UIAUDIO::Instance()->PlaySound(0x3A8DE294);
+        mTarget->mFireMarshall.UpdateFireCode();
+        mExitTimer = 1.0f;
+        return 1;
+    case 7:
+        if (_gd.mHud)
+            _gd.mHud->ToggleHutObjectTransparency();
+        return 1;
+    case 8:
+        ExitInteractionMode(false);
+        return 1;
+    }
+    return 0;
+}
+
+void KFTInteractorManager::Initialize()
+{
+    if (!mBBH)
+        mBBH = new BBHTarget(true);
+}
+
+// Refreshes the build/buy HUD and leaves the mode a second after the thing was placed.
+void KFTInteractorManager::Update()
+{
+    if (mBBH && mBBH->IsBuildBuyHUDActive())
+        mBBH->UpdateBuildBuyHUD();
+    if (mExitTimer > 0.0f) {
+        mExitTimer -= _dt;
+        if (mExitTimer <= 0.0f)
+            ExitInteractionMode(true);
+    }
 }

@@ -7,6 +7,7 @@
 #include "common/types.h"
 
 class ReconBuffer;
+class ELocString;
 class cXPerson;
 struct InventoryTokens;
 

@@ -271,3 +271,15 @@
 0x004B4168 CDirtyXmlNode              game/misc/CDirtyXml.h
 0x004B40A8 CDirtyXml                  game/misc/CDirtyXml.h
 0x004B4228 CDirtyXmlImpl              game/misc/CDirtyXml.h
+0x004D63C0 KFTTarget                  game/ui/targets/tsc6/KFTTarget.h
+0x004C5698 GetVariableCommandTable    game/ui/core/UITables.h
+0x004C5680 SetVariableCommandTable    game/ui/core/UITables.h
+0x004C5668 GetLocalizableCommandTable game/ui/core/UITables.h
+0x004C5650 UIUpdateTable              game/ui/core/UITables.h
+0x004C5638 UIDrawTable                game/ui/core/UITables.h
+0x004C5620 UIUserDrawCBTable          game/ui/core/UITables.h
+0x004C5608 UI2D                       game/ui/core/UI2D.h
+0x004C55D8 UI3D                       game/ui/core/UITables.h
+0x004C55A8 UIAUDIO                    game/ui/core/UIAUDIO.h
+0x004C53F0 UIAMBIENT                  game/ui/core/UIAMBIENT.h
+0x004D3A68 HUDTarget                  game/GameData.h

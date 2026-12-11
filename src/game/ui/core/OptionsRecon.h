@@ -22,6 +22,8 @@ public:
     u8 mVoiceVolume;             // 0x2c  Wii 0xE
     u8 mAmbientVolume;           // 0x2d  Wii 0xF
     u8 mDelayInitiateFreeWill;   // 0x2e  Wii 0x10
+    u8 pad_0x2f[0x31];
+    u32 mMusicSelections[6];     // 0x60  Wii 0x2C: MSSTarget::CommitMusicSelections. Name ours.
 };
 
 #endif

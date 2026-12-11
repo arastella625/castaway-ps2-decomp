@@ -267,3 +267,20 @@ int CAFTarget::GetLocalizable(const char *name)
     SimsAptFreeFunc(text);
     return (int)result;
 }
+
+void CAFTarget::FreezeSimAnimations()
+{
+    for (u32 i = 0; i < NghResFile::GetNumSimsPerFamily(); i++) {
+        if (mRenderers[i])
+            mRenderers[i]->FreezeSimAnimations();
+    }
+}
+
+void CAFTarget::SetTargetState(Character::eSpecies species, eCharacterTargetMode mode,
+                               eCAFTargetState state, int a)
+{
+    mTargetSpecies = species;
+    mTargetState = state;
+    mTargetMode = mode;
+    mTargetParam = a;
+}
