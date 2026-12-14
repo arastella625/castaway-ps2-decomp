@@ -77,3 +77,48 @@ void BackgroundImpl::Flush()
     done.Acquire(0xFFFFFFFF);
     done.Destroy();
 }
+
+// Wii: waits for each command and runs it: 1 releases Flush's semaphore, 2 ends the thread,
+// 3 and 4 run a routine. Every command but an unknown one is freed. PS2 releases the
+// semaphore only when its counts allow, and directly; the Wii calls Release through the vtable.
+void BackgroundImpl::Main()
+{
+    for (;;) {
+        u32 message;
+        if (!mCommands.Receive(&message, true)) {
+            continue;
+        }
+        BackgroundCmd *command = (BackgroundCmd *)message;
+        // Case 2 first: the game lays its block out ahead of case 1's.
+        switch (command->mType) {
+        case 2:
+            delete command;
+            return;
+        case 1: {
+            ESemaphore *semaphore = (ESemaphore *)command->mRoutine;
+            if (semaphore->GetMaxCount() < semaphore->GetCount()) {
+                semaphore->ESemaphore::Release();
+            }
+            delete command;
+            break;
+        }
+        case 3: {
+            void (*routine)() = (void (*)())command->mRoutine;
+            if (routine) {
+                routine();
+            }
+            delete command;
+            break;
+        }
+        case 4: {
+            void (*routine)(void *) = (void (*)(void *))command->mRoutine;
+            if (routine) {
+                routine(command->mArg);
+            }
+            delete command;
+            break;
+        }
+        }
+        ValidateStack();
+    }
+}

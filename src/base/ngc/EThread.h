@@ -40,6 +40,8 @@ public:
     // thread's status; the return type is unproven.
     void Start();
     static int GetCurrentThreadId(); // 0x3E2580
+    // Wii: checks the painted stack; empty on PS2. BackgroundImpl::Main calls it per command.
+    void ValidateStack(); // 0x3DF2E8
 };
 
 // Wii: _threadList, every EThread that has a kernel thread, newest at the head.

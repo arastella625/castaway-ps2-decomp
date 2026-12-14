@@ -5275,3 +5275,13 @@
 0x004067B8 __3ERC
 0x0050A6B8 _7EShader$m_gLastShaderSet
 0x004FEB90 _vt$20EGlobalManagerClient
+0x0040D378 GetArchiveFile__16EResourceManager
+0x0043DE88 DelRefSubResources__9ERDataset
+0x003DA158 HDDInitialized__11EFileSystem
+0x003DA170 HDDTmpInitialized__11EFileSystem
+0x00456368 ArcIsCurrent__9HDDThreadPCc
+0x003E26B0 Main__14BackgroundImpl
+0x003DC7E0 Receive__9EMsgQueuePUib
+0x003DF2E8 ValidateStack__7EThread
+0x003E2080 GetMaxCount__10ESemaphore
+0x003E2090 GetCount__10ESemaphore

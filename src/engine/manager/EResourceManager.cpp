@@ -4,6 +4,7 @@
 #include "game/simulator/core2/TreeStack.h"
 #include "engine/resource/EResourceLoader.h"
 #include "base/core/EFileSystem.h"
+#include "common/HDDThread.h"
 #include "common/StringFunctions.h"
 #include "game/cas/CasUtils.h"
 #include "engine/core/EApp.h"
@@ -101,6 +102,30 @@ void EResourceManager::AddRef(EResource *resource)
 {
     EMutexLock lock(&mMutex);
     resource->mRefCount++;
+}
+
+// Wii: opens the archive until it is open, under the lock each time. Device 0 reads the HDD
+// cache's copy when it is current; 0x80000000 is the other device (the disc, on PS2).
+EArchiveFile *EResourceManager::GetArchiveFile()
+{
+    while (!mArchive) {
+        EMutexLock lock(&mMutex);
+        // Spelled this way the 1 is hoisted out of the loop and selected with movz, as in the
+        // game; "field_0x50 != 0" and its mirror image both fold to sltu.
+        int access = 0;
+        if (field_0x50) {
+            access = 1;
+        }
+        if (_eorFileSys.HDDInitialized() && _eorFileSys.HDDTmpInitialized() && !field_0x50 &&
+            g_hddThread.ArcIsCurrent(mPath.c_str())) {
+            _eorFileSys.Create(mArchive, mPath.c_str(), "rb", (EFile::DeviceType)0,
+                               (EFile::AccessMode)access, 0);
+        } else {
+            _eorFileSys.Create(mArchive, mPath.c_str(), "rb", (EFile::DeviceType)0x80000000,
+                               (EFile::AccessMode)access, 0);
+        }
+    }
+    return (EArchiveFile *)mArchive;
 }
 
 // Wii: the file is taken under the lock and destroyed outside it.

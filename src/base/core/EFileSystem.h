@@ -14,6 +14,9 @@ public:
     bool Create(EFile *&file, const char *name, const char *mode, EFile::DeviceType device,
                 EFile::AccessMode access, u32 flags); // 0x3C6858
     void Destroy(EFile *&file); // 0x3DA0A8: closes the file and clears the pointer
+    // Wii names. EResourceManager::GetArchiveFile opens from the HDD cache only when both hold.
+    bool HDDInitialized();    // 0x3DA158
+    bool HDDTmpInitialized(); // 0x3DA170
 };
 
 extern EFileSystem _eorFileSys; // 0x5311B0
