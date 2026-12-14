@@ -2,6 +2,7 @@
 #define GAME_SIMULATOR_UTILITY_STRINGBUFFER2_H
 
 #include "common/types.h"
+#include "base/core/ewcs.h"
 
 // Generated from the Wii symbol names and the PS2 code of each function. Only the functions
 // decompiled so far are declared, as plain member functions: the base class, the vtable order
@@ -27,6 +28,15 @@ public:
     void copy(const StringBuffer2 &other);   // 0x2633D8
     void append(const StringBuffer2 &other, int count); // 0x263400
     u16 *AddrAt(int index);                  // 0x263518, 0 past the end
+    // Wii: the first index at or after start where text begins, or -1.
+    int find(const u16 *text, int start) const; // 0x263650
+    // Wii: charAt, inlined into find; 0 out of range.
+    u16 CharAtInline(int index) const
+    {
+        if (index >= 0 && index < (int)ewcslen(field_0x0))
+            return field_0x0[index];
+        return 0;
+    }
 
     // As in StringBuffer: the game has erase and append both as calls and inlined.
     void EraseInline() { *field_0x0 = 0; }

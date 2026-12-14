@@ -355,3 +355,9 @@
 0x004AB828 SimModelPartSleeves         game/cas/SimModelPart.h
 0x004AB708 SimModelPartUnused          game/cas/SimModelPart.h
 0x004AB5B8 SimModelTSC6                game/cas/SimModelTSC6.h
+# area core2 (round 10): the constructors store these at +0xC.
+0x004B74F0 QuickResFile               game/simulator/core2/QuickResFile.h
+0x004B82F0 iResFile                   game/simulator/core2/iResFile.h
+0x004BDCA8 MemFile                    game/simulator/utility/MemFile.h
+0x004BD870 ObjectDataObjDefinition    game/simulator/objectdata/ObjectDataObjDefinition.h
+0x004B6F60 PropTableImpl              game/simulator/core2/PropTableImpl.h

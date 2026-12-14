@@ -1,0 +1,27 @@
+#include "game/simulator/core/cXObject.h"
+
+#include "common/EGlobal.h"
+
+// Wii core2: SpriteSlot(cXObject *), the descriptor constructor (SlotLoader.cpp) with every
+// offset 0.
+SpriteSlot::SpriteSlot(cXObject *object)
+{
+    mOffsetX = 0.0f;
+    mOffsetY = 0.0f;
+    mAltOffset = 0.0f;
+    mObject = object;
+    Globs::pEORGlobals->AllocSpriteRenderer(object);
+    mSpriteID = 0;
+    field_0x1c = 0;
+    field_0x20 = 400;
+    field_0x24 = 0;
+    field_0x28 = 0;
+    field_0x30 = 0;
+    mSprite = 0;
+    mPriority = 0;
+    mShowOverInactivePeople = 0;
+    mBalloonSprite = -1;
+    mOverlaySprite = -1;
+    field_0x4c = 0.0f;
+    Reset();
+}

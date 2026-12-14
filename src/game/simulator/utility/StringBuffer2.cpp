@@ -103,3 +103,31 @@ void StringBuffer2::appendNum(int value)
     CopyCharStrToWString(text, wide, 0x20);
     AppendInline(wide, -1);
 }
+
+#ifdef NON_MATCHING
+// 39 of 68 words align (dd.py). The logic is the Wii's; the difference is the inner loop's
+// layout: the game copies its exit test in front of the loop (blez) and sets the found flag in
+// the outer loop's delay slot, where ours jumps into the loop body. Tried: an int flag, the flag
+// declared outside, while loops inside and out, the pointer stepped in the for, text[i] instead
+// of a pointer, the character in a local, continue on a match, and the start parameter as the
+// index.
+int StringBuffer2::find(const u16 *text, int start) const
+{
+    int textLength = ewcslen(text);
+    int last = (int)ewcslen(field_0x0) - textLength + 1;
+    for (int pos = start; pos < last; pos++) {
+        const u16 *p = text;
+        bool found = true;
+        for (int i = 0; i < textLength; i++) {
+            if (CharAtInline(pos + i) != *p) {
+                found = false;
+                break;
+            }
+            p++;
+        }
+        if (found)
+            return pos;
+    }
+    return -1;
+}
+#endif

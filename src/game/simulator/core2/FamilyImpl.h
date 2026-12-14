@@ -29,6 +29,9 @@ public:
     s32 mFlags; // 0x38  1 phone, 2 baby, 4 just moved in, 8 freeplay, 0x10 finished CAS
     InventoryItems mInventory;                               // 0x3c
 
+    // PlayerFamilyImpl's two constructors call these, then store their own vtable.
+    FamilyImpl(int number);         // 0x2491A8
+    FamilyImpl(FamilyImpl *other);  // 0x1EEA50
     virtual ~FamilyImpl();
     void CreateFamilyInLot();
     void RemoveFamilyFromLot();

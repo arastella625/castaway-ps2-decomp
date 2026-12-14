@@ -32,9 +32,10 @@ struct CatalogData {
     ELocString mShortName;   // 0x0c
 };
 
-// Wii: AStringSet, one string set of a loaded quick-data file, 12 bytes. Only its ID is known.
+// Wii: AStringSet, one string set of a loaded quick-data file, 12 bytes.
 struct AStringSet {
-    u8 pad_0x0[0x8];
+    VECTOR<const char *> mStrings; // 0x00  QuickResFile::GetString, 1-based
+    u8 pad_0x4[0x4];
     s16 mID;        // 0x08  what FindRes looks for
     u8 pad_0xa[0x2];
 };
@@ -85,7 +86,8 @@ struct ResFileData {
     VECTOR<PropRefTable> mPropTables; // 0x08
     // The id of the file's EREdithTreeSet resource (ResourceBehaviorTree::GetFromDataID).
     u32 mTreeSetID;                   // 0x0c
-    u8 pad_0x10[0x8];
+    VECTOR<AStringSet> mStringSets;   // 0x10  QuickResFile::GetString
+    u8 pad_0x14[0x4];
     VECTOR<SndInfo> mSounds;          // 0x18
     VECTOR<CatalogData> mCatalog;      // 0x1c  CatalogResourceImpl::Load
     u8 pad_0x20[0x8];

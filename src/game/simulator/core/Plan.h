@@ -92,14 +92,19 @@ public:
     int TryToUnlockPlan(s16 kind, int value, cXPerson *person) const; // 0x1B2DA8
     int IsMadeAtObject(int objectKind) const;   // 0x1B3048
 
-    int PutItemInHand() const;
-    int PutItemOnGround() const;
-    int AddTokenToInventory() const;
-    s16 GetConstructionMotion() const;
+    int PutItemInHand() const;                  // 0x1DDFF8
+    int PutItemOnGround() const;                // 0x1DE070
+    int AddTokenToInventory() const;            // 0x1DE0C0
+    s16 GetConstructionMotion() const;          // 0x1DE0F8
     s16 ResolveToolEnumToExistingToken(s16 tool) const;
-    s16 GetResourcePile() const;
+    s16 GetResourcePile() const;                // 0x1DE198
     s16 GetTimeToMake() const;
-    s16 GetSkillToImprove() const;
+    s16 GetSkillToImprove() const;              // 0x1DDF80
+    // Wii core2; bodies in core2/Plan*.cpp.
+    int GetResourceCount(int index) const;      // 0x1DDE50
+    int GetRequirementLevel(int index) const;   // 0x1DDE88
+    int GetCatalogMotive(int index) const;      // 0x1DDEB8
+    int GetCatalogValue(int index) const;       // 0x1DDF50
 
     // Wii keeps these as functions; PS2 inlines them.
     int GetNumberOfBuildMotives() const { return mBuildMotives.size(); }

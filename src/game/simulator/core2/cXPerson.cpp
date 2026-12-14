@@ -1877,3 +1877,81 @@ int ActionQueue::IsVisibleAction(const Interaction &action) const
     }
     return shown;
 }
+
+int cXPerson::IsSelected()
+{
+    return (mMiscFlags >> 1) & 1;
+}
+
+void cXPerson::SetHilite(int hilite)
+{
+    hilite &= 0x1f;
+    if (hilite) {
+        if ((mMiscFlags & 0x1f) == 0)
+            AttachToHUD(true);
+    } else {
+        if (mMiscFlags & 0x1f)
+            AttachToHUD(false);
+    }
+    cXObject::SetHilite(hilite);
+}
+
+int cXPerson::IsPrimarySim(int which)
+{
+    Neighbor *neighbor = _gd.GetPlayer()->GetPrimaryNeighbor();
+    if ((u32)(which + 1) <= 1 && neighbor && GetNeighborID() == neighbor->mID)
+        return 1;
+    return 0;
+}
+
+void cXPerson::SendActionQueueToSimSwitcher()
+{
+    mActionQueue.SendAllActionsToSimSwitcher();
+}
+
+cXObject *cXPerson::GetCurrentInteractionStackObject()
+{
+    if (field_0x538)
+        return mActionQueue.At(0)->GetStackObjectOutOfLine();
+    return 0;
+}
+
+cXPerson *cXPerson::GetInteractionPerson()
+{
+    Interaction *action;
+    if (field_0x538)
+        action = mActionQueue.At(0);
+    else
+        action = &s_emptyCurrentInteraction;
+    cXObject *object = action->GetIconObject();
+    if (object)
+        return object->GetPerson();
+    return 0;
+}
+
+void cXPerson::UpdatetoNewPersonData(s16 *data, bool toPerson)
+{
+    int i;
+    if (toPerson) {
+        for (i = 0; i < 0x24; i++)
+            mPersonData[i] = data[TranslasteToOldPersonDataIndex(i, true)];
+    } else {
+        for (i = 0; i < 0x24; i++)
+            data[TranslasteToOldPersonDataIndex(i, true)] = mPersonData[i];
+    }
+}
+
+bool cXPerson::isValidPersonDataField(s16 index)
+{
+    return TranslasteToNewPersonDataIndex(index, false) != -1;
+}
+
+int cXPerson::TranslasteToNewPersonDataIndex(int index, bool toNew)
+{
+    return sOldPersondataIndexArray[index];
+}
+
+int GetIndividualMemory(int memories, int index)
+{
+    return (memories >> (index * 3)) & 7;
+}

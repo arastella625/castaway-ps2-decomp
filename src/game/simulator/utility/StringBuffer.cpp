@@ -89,3 +89,55 @@ void StringBuffer::append(const StringBuffer &other, int count)
 {
     AppendInline((const char *)other.field_0x0, count);
 }
+
+int StringBuffer::compare(const StringBuffer &other) const
+{
+    return strcmp((const char *)field_0x0, (const char *)other.field_0x0);
+}
+
+int StringBuffer::compareNoCase(const StringBuffer &other) const
+{
+    const char *text = (const char *)other.field_0x0;
+    return compareNoCase(text, strlen(text));
+}
+
+int StringBuffer::compareNoCase(const char *text, int count) const
+{
+    const char *mine = (const char *)field_0x0;
+    int length = strlen(mine);
+    int n = length > count ? count : length;
+    for (int i = 0; i < n; i++) {
+        char a = mine[i];
+        char b = text[i];
+        if (a >= 'A' && a <= 'Z')
+            a += 0x20;
+        if (b >= 'A' && b <= 'Z')
+            b += 0x20;
+        int difference = a - b;
+        if (difference != 0)
+            return difference;
+    }
+    return length - count;
+}
+
+char StringBuffer::charAt(int index) const
+{
+    if (index >= 0 && index < (int)strlen((const char *)field_0x0))
+        return ((const char *)field_0x0)[index];
+    return 0;
+}
+
+void StringBuffer::appendChar(char c)
+{
+    char text[2];
+    text[0] = c;
+    text[1] = 0;
+    AppendInline(text, -1);
+}
+
+void StringBuffer::appendNum(int value)
+{
+    char text[32];
+    Sprintf(text, "%d", value);
+    AppendInline(text, -1);
+}
