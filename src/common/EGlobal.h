@@ -248,6 +248,14 @@ public:
     int CheckForZeroExtentOverride(const class CTilePt &tile, const class cXObject *object) const; // 0x34B188
     // Wii: TraceStallTimer, empty on both (a profiling marker with a label).
     void TraceStallTimer(char *label); // 0x34B3F0
+    // Wii: SetStartStallTimer, empty on both, like TraceStallTimer.
+    void SetStartStallTimer(); // 0x34B3E8
+    // Wii: GetPlayerCheats, the player cheats' bits.
+    int GetPlayerCheats() const; // 0x34B388
+    // Wii: GetLiveModeMenuUIString(name); both builds return the empty string.
+    ELocString GetLiveModeMenuUIString(const char *name) const; // 0x34A4A8
+    // Wii: SetDefaults, run by BGExec_SetDefaults on the background thread.
+    void SetDefaults(); // 0x329890
 };
 extern EGlobal _globals;
 // Wii: _emptyString, what the string lookups return when there is no row.

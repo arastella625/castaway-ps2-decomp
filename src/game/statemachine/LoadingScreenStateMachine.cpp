@@ -51,3 +51,8 @@ void LoadingScreenStateMachine::Startup()
     if (state)
         mStatus.SetNextState(state, 0.0f);
 }
+
+void LoadingScreenStateMachine::LoadFinishing()
+{
+    LoadFinishingInline();
+}

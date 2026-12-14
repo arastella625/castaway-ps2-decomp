@@ -43,5 +43,5 @@ void TheSimsStartScreenStateMachine::Startup()
     s_pVars = new StartScreenVars;
     AddState(new StartScreenStartState(0));
     _datasetman.PreloadResource("startscreen");
-    LoadingScreenStateMachine::LoadFinishing();
+    LoadingScreenStateMachine::LoadFinishingInline();
 }

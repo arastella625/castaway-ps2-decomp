@@ -41,11 +41,18 @@ public:
     u32 pad_0x2a8;
     int mMode;               // 0x2ac  Wii +0x2A8; AttachDummy does nothing in mode 2
     int mState;              // 0x2b0  Wii +0x2AC; IsInControl
-    u32 pad_0x2b4[5];
+    u32 pad_0x2b4[2];
+    int mIntroPlaying;       // 0x2bc  Wii +0x2B5, a byte: SetIsIntroPlaying. Name ours
+    u32 pad_0x2c0[2];
     int field_0x2c8;         // 0x2c8  Wii byte +0x2B8; AttachDummy sets it
     int mLetterBox;          // 0x2cc  Wii +0x2B9, a byte
 
     bool IsEnabled() const { return !(mFlags & 1); }
+    // Wii: SetLockState, Disable and SetIsIntroPlaying, inlined on PS2
+    // (ELiveMode::TriggerIntroCamera).
+    void SetLockState() { mState = 1; }
+    void Disable() { mFlags |= 1; }
+    void SetIsIntroPlaying(bool playing) { mIntroPlaying = playing; }
     // Wii: a function; inlined on PS2 (AttachDummy). Masks the left stick while the camera
     // is driven.
     void DisableControls()

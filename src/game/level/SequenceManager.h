@@ -20,7 +20,9 @@ public:
     int field_0xc;               // 0x0c  StartSequence clears it
     Fader mFader;                // 0x10  Wii +0x10; StartSequence activates it
     CachedSimRenderManager mRenderManager; // 0x20  Wii +0x20
-    u8 pad_0x21[0x4ac - 0x21];
+    u8 pad_0x21[0x214 - 0x21];
+    int mBackgroundCache;        // 0x214 Wii +0x228: which of two background caches is current
+    u8 pad_0x218[0x4ac - 0x218];
     u32 mButtonFilter;           // 0x4ac Wii +0x49C; the controller filter the sequence holds
     u8 pad_0x4b0[0x8];
 
@@ -33,6 +35,7 @@ public:
     void LoadCatamaranModel();         // 0x18F930
     void ReleaseAllBackgroundModels(); // 0x198008
     void LoadAllCommonModels();        // 0x198638
+    void SwapBackgroundCache();
 
     static SequenceManager *s_pSequenceManager; // 0x4922A0
 };

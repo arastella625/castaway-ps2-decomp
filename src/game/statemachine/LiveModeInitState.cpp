@@ -5,6 +5,7 @@
 #include "game/AptViewer.h"
 #include "common/EGlobal.h"
 #include "common/HDDThread.h"
+#include "engine/manager/EDatasetManager.h"
 
 LiveModeInitState::~LiveModeInitState()
 {
@@ -34,4 +35,10 @@ void LiveModeInitState::Reset()
     field_0x1c = 0;
     SetStage(0);
     _gd.StageInitTiming(0, 0x21);
+}
+
+void LiveModeInitState::DatasetFinishAddRefAsync()
+{
+    _datasetman.EResourceManager::DelRefAsync(field_0x1c, 1);
+    field_0x1c = 0;
 }

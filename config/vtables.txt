@@ -283,3 +283,5 @@
 0x004C55A8 UIAUDIO                    game/ui/core/UIAUDIO.h
 0x004C53F0 UIAMBIENT                  game/ui/core/UIAMBIENT.h
 0x004D3A68 HUDTarget                  game/GameData.h
+# area travel: ELiveMode's destructor (0x26FC10) stores it.
+0x004BF020 ELiveMode                  game/statemachine/ELiveMode.h

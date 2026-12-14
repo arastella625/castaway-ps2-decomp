@@ -151,9 +151,12 @@ public:
             s_pSM->StartLoad(mode, 0);
     }
 
-    // Wii: LoadFinished and LoadFinishing, inlined on PS2 (TheSimsStartScreenStateMachine::Startup).
+    // Wii: LoadFinished and LoadFinishing. LoadFinished is inlined on PS2. LoadFinishing is out
+    // of line at 0x2704D8 for its eight callers there, and inlined in the states below
+    // (TheSimsStartScreenStateMachine::Startup), which call this twin.
     void LoadFinished() { field_0x88 = 1; }
-    static void LoadFinishing()
+    static void LoadFinishing();
+    static void LoadFinishingInline()
     {
         if (s_pSM)
             s_pSM->LoadFinished();
