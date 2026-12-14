@@ -395,6 +395,7 @@ STATIC_ASSERT(SpriteSlot_size, sizeof(SpriteSlot) == 0x6c);
 // Wii: PlacementSpec, what TestPlace and Place take: the tile an object goes to and the slot
 // of the object it goes into. Wii's first field is a byte; PS2 stores a word.
 class cXObject;
+class ELocString;
 class PlacementSpec {
 public:
     int mValid;        // 0x00  1 from the four-argument constructor
@@ -522,6 +523,20 @@ STATIC_ASSERT(RoutingSlot_size, sizeof(RoutingSlot) == 0x3c);
 // constructor and the PS2 destructor: past TreeSim, a PS2 offset is the Wii offset plus 4,
 // because PS2 keeps TreeSim's vptr after its fields and Wii keeps it among them. Fields with
 // a field_ name have a known offset and an unknown meaning.
+// Wii: DialogParam, the Dialog primitive's operand bytes as cXObject::RewriteDialogParamIndices
+// reads them. Each string field is an index into the tree's strings, or 0xFF for "take it from a
+// temp". The names are ours; this function proves only the five string fields.
+struct DialogParam {
+    u8 mButton1; // 0x0
+    u8 field_0x1; // 0x1
+    u8 mMessage; // 0x2
+    u8 mButton2; // 0x3
+    u8 mButton3; // 0x4
+    u8 field_0x5; // 0x5
+    u8 mTitle;   // 0x6
+    u8 field_0x7; // 0x7
+};
+
 class cXObject : public TreeSim {
 public:
     s16 *mAttrs;               // 0x54  scope 0 and 1
@@ -534,6 +549,7 @@ public:
     s16 mNumIndexedData;       // 0x70
     s16 mTemps[8];             // 0x72  scope 8
     s16 GetTemp0() const { return mTemps[0]; }
+    s16 GetTemp(int index) const { return mTemps[index]; } // Wii: GetTemp
     void SetTemp(int index, s16 value) { mTemps[index] = value; } // Wii: SetTemp
     EdithVariableSet mVars;    // 0x84  scope 3 and 4
     ObjectModule *mModule;     // 0xb4
@@ -708,6 +724,12 @@ public:
     // The out-of-line copy (0x2457B0) by a second name.
     cXObject *GetObjectFromIDOutOfLine(s16 id);
     s16 *GetDef() { return mDef; }
+    void RewriteDialogParamIndices(DialogParam &param); // 0x230658
+    int GetWallBlockFlags();                            // 0x253E30
+    FTilePt GetAverageLocation() const;                 // 0x253E90
+    void ClearAttributes();                             // 0x254160
+    class CatalogResource *GetObjectCatalogResource();  // 0x21A8D8
+    ELocString GetObjectCatalogShortName();             // 0x2543B0
     // Wii: overrideDialogReturnCode, the code a tree waiting on a dialog returns. The Wii's
     // setter is inlined on PS2 (EdithDialogPrimitive::SelectionCallback).
     static s16 overrideDialogReturnCode; // 0x4928A8

@@ -26,6 +26,9 @@ public:
     virtual void DoStream(ReconBuffer *buffer, int version); // 9  cXObject::ReconStream
     virtual int CountKeys();                                // 10
     virtual int GetNthKey(int n);                           // 11
+
+    static RelMatrix *CreateInstance();             // 0x1DF4E8
+    static void DestroyInstance(RelMatrix *matrix); // 0x1DF528
 };
 
 #endif

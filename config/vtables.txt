@@ -283,3 +283,4 @@
 0x004C55A8 UIAUDIO                    game/ui/core/UIAUDIO.h
 0x004C53F0 UIAMBIENT                  game/ui/core/UIAMBIENT.h
 0x004D3A68 HUDTarget                  game/GameData.h
+0x004BC820 Commander                  game/simulator/core/Commander.h
