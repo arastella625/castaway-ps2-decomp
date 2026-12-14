@@ -1,12 +1,15 @@
 #ifndef GAME_CAS_SIMBODYPARTUNUSED_H
 #define GAME_CAS_SIMBODYPARTUNUSED_H
 
+#pragma interface
+
 #include "game/cas/SimBodyPart.h"
 
 // Declares every virtual function this class overrides, in vtable order.
 // The ones not defined in the .cpp are not decompiled yet.
 class SimBodyPartUnused : public SimBodyPart {
 public:
+    virtual ~SimBodyPartUnused();
     virtual bool IsValid(bool a, bool b);
     virtual bool IsValidClothingSetIndex(bool a, bool b);
     virtual bool IsValidModelIndex(bool a, bool b);

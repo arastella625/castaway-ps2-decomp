@@ -150,3 +150,7 @@ EString SimBodyPartFacialFeature::GetTextureName(bool a) const
     name.Format("%s", buffer);
     return name;
 }
+
+SimBodyPartFacialFeature::~SimBodyPartFacialFeature()
+{
+}

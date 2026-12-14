@@ -44,3 +44,7 @@ BitFlags<u32> SimBodyPartAddonUpperBody::ApplyDamage(const Weather::DamageEvent 
 {
     return BitFlags<u32>(0);
 }
+
+SimBodyPartAddonUpperBody::~SimBodyPartAddonUpperBody()
+{
+}

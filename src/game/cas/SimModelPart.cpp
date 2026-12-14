@@ -395,3 +395,14 @@ u32 SimModelPartHat::GetAltShaderID() const
 {
     return !mModel->GetSimDescriptionRef().GetFlag(0) ? 0x4CC81175 : 0xB428EA82;
 }
+
+// Hair falls back to the head's part type, a hat to the hair's.
+int SimModelPartHair::GetAltBodyPart() const
+{
+    return 0x1A;
+}
+
+int SimModelPartHat::GetAltBodyPart() const
+{
+    return 0x1C;
+}

@@ -6,11 +6,13 @@
 
 #include "common/types.h"
 #include "common/EVec3.h"
+#include "common/eastl.h"
 
 class AnimRef;
 class StackElem;
 class EResource;
 class cXPerson;
+class FTilePt;
 class cXObject;
 class ReconBuffer;
 class PropRef;
@@ -162,7 +164,8 @@ public:
     u32 pad_0x4[0x23];   // 0x004
     cXPerson *mPerson;   // 0x090  Wii +0x88
     ESim *mESim;         // 0x094  Wii +0x8c
-    u32 pad_0x98;        // 0x098
+    // The tiles of the path being walked (Wii +0x90: UpdatePortalMode calls its size).
+    eastl::vector<FTilePt, eastl::allocator> *mRoute; // 0x098
     int mFollowMode;     // 0x09c  1 while the Sim follows a route (Wii +0x94)
     void *mCurDestNode;  // 0x0a0  the route node being walked to (Wii +0x98)
     u32 pad_0xa4;        // 0x0a4
@@ -190,7 +193,13 @@ public:
     int mAnimating;      // 0x238
     u32 pad_0x23c[0x109]; // 0x23c
     int mCheckDrawCurtain; // 0x660  Wii: a byte at 0x655
-    u32 pad_0x664[0x12]; // 0x664
+    // UpdatePortalMode: 1 once the next-to-last path tile is outside the current room,
+    // 2 after that tile is back inside (the Sim went through the door), 0 otherwise.
+    s8 mPortalState;     // 0x664  Wii +0x656
+    u8 pad_0x665[3];     // 0x665
+    u32 pad_0x668;       // 0x668
+    int mPortalModeDone; // 0x66c  Wii byte +0x65b; set once UpdatePortalMode has run
+    u32 pad_0x670[0xf];  // 0x670
     u32 mAnimFlags;      // 0x6ac  bit 31 turns smooth routes off
     u32 pad_0x6b0;       // 0x6b0
     AwarenessManager *mAwareness; // 0x6b4  Wii +0x6a0
@@ -296,6 +305,8 @@ public:
     long ProcessDequeueEvent(const AnimateNewParam *param, int event, StackElem *elem);
     long ProcessNoDequeueEvent(const AnimateNewParam *param, int event, StackElem *elem);
     const char *GetCostumeName(SAnimator::OutfitS2C outfit);
+    void UpdatePortalMode();
+    void UpdateNPCAutoRun();       // 0x11EEE8
     void UpdateCheckDrawCurtain();
     void adjustAnimationPlayRates();
     int getPersonX();

@@ -54,3 +54,7 @@ u8 SimBodyPartShoes::CalculateStyleIndexFromModelIndex(u8 modelIndex) const
 {
     return modelIndex;
 }
+
+SimBodyPartShoes::~SimBodyPartShoes()
+{
+}

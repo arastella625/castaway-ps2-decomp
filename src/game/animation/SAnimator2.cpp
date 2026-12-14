@@ -6,6 +6,8 @@
 #include "engine/manager/EModelManager.h"
 #include "game/animation/AwarenessManager.h"
 #include "game/simulator/core/SoundPlayer.h"
+#include "game/simulator/core/Lot.h"
+#include "common/EASTLTreeTypes.h"
 
 // Primitive 0x2c on a Sim. It returns 2 and waits while an animation plays. An animation event
 // is a return of 0, and the end of the animation a return of 1.
@@ -358,4 +360,53 @@ bool SAnimator2::IsSmoothRouteEnabled()
         return false;
     }
     return true;
+}
+
+// Watches a Sim walking through a door. While two or more routes are stacked and the path has
+// more than two tiles, the next-to-last tile is tested against the Sim's room: outside sets
+// state 1; back inside moves 1 to 2 and, unless bit 0 of mAnimFlags is set, starts the NPC's
+// auto-run. Without such a path, state 1 moves to 2 the same way. Runs once until reset.
+void SAnimator2::UpdatePortalMode()
+{
+    if (mPortalModeDone)
+        return;
+    int routes = mPerson->mRoutes.size();
+    int tiles = mRoute->size();
+    if (routes >= 2 && tiles > 2) {
+        FTilePt pt = (*mRoute)[tiles - 2];
+        CTilePt tile(pt, mPerson->GetLevelOutOfLine());
+        Room *room = GetRoomManager()->GetRoom(mPerson->mCurrentRoom);
+        if (room) {
+            if (!room->IsTileInRoom(tile)) {
+                mPortalState = 1;
+            } else {
+                switch (mPortalState) {
+                case 1:
+                    mPortalState = 2;
+                    if (!(mAnimFlags & 1))
+                        UpdateNPCAutoRun();
+                    break;
+                case 0:
+                    break;
+                default:
+                    mPortalState = 0;
+                    break;
+                }
+            }
+        }
+    } else {
+        switch (mPortalState) {
+        case 1:
+            mPortalState = 2;
+            if (!(mAnimFlags & 1))
+                UpdateNPCAutoRun();
+            break;
+        case 0:
+            break;
+        default:
+            mPortalState = 0;
+            break;
+        }
+    }
+    mPortalModeDone = 1;
 }

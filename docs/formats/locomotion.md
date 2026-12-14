@@ -104,3 +104,27 @@ Whether the Port's 2.233 s for `af_walk_base` is that length depends on its N an
 - With object data 9 set, it's instead `max(sqrt(distance / brakingDistance), 0.3)` × speed.
 
 **walk speed = 28.8 sixteenths of a tile per second = 1.8 tiles (clip length units) a second, constant once up to speed after 0.1 s, with the walk clip played at 1.8 ÷ (its own measured tiles a second); run = 3.8 tiles a second (60.8; the boar runs at 4.0).**
+
+## 5. Doorways: portal mode (proven)
+
+**Proven by `SAnimator2::UpdatePortalMode` (`0x1054F0`), matched in round 10.** It runs once,
+then sets a done word (animator `0x66C`) that something else clears. It keeps a small state
+in the signed byte at animator `0x664`:
+
+- When the Sim has at least two routes stacked (`cXPerson::mRoutes`, 168-byte `XRoute`s) and
+  the tile path it walks (`0x98`, a vector of `FTilePt`) has more than two points, the
+  next-to-last point is made a `CTilePt` on the Sim's level and tested with
+  `Room::IsTileInRoom` against the Sim's current room (`cXPerson` `0x5E4`). With no such room
+  nothing changes.
+- Tile outside the room: state 1 (the path leaves through a door).
+- Tile inside the room, or no qualifying path: state 1 becomes 2, and unless bit 0 of the
+  animator's flags (`0x6AC`) is set it calls `UpdateNPCAutoRun` (`0x11EEE8`, not read yet).
+  Any other state, 2 included, resets to 0, so state 2 lasts one run.
+
+For the port: the Sim is "in a doorway" from the moment its path's last leg leaves the room
+until it is back inside, and that is when a non-player Sim may start running.
+
+**Likely, from Wii:** `UpdateNPCAutoRun` asks `UpdateNPCAutoRunState`; when that returns 1 it
+picks the walk or run clip again (`getWalkRunSkillID`) and swaps it onto track 2 over
+`BlendingTweakTool::kWalkRunBlendTime`, keeping the old track's position, so the gait changes
+in step instead of restarting the clip.

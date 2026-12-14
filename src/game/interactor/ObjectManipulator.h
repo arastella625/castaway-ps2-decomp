@@ -14,8 +14,13 @@ namespace InteractorModule {
 class PlacementObject {
 public:
     cXObject *mObject;   // 0x00  Wii ObjectIsInHand, GetObjectInHand
-    u8 pad_0x4[0x1c];
+    int field_0x4;       // 0x04
+    int field_0x8[2];    // 0x08  Wii an FTilePt, whose constructor does nothing
+    int field_0x10;      // 0x10  not set by the constructor
+    int field_0x14;      // 0x14  Wii byte +0x12
+    int field_0x18[2];   // 0x18  Wii an FTilePt
 
+    PlacementObject();
     ~PlacementObject();  // 0x179620
     // Wii: Rotate(RotateDirection): 1 for EICMD_CURSOR_ROTATE_CW, 0 for CCW.
     void Rotate(int direction); // 0x15DAB0
@@ -58,6 +63,8 @@ public:
     virtual void OnStop();
     virtual void Update(float seconds);
     virtual void UpdateObjectHighlights(EIObjectMan *man);
+
+    PlacementObject *GetPlacementObject();
     virtual void OnCommandReleased(InteractorInputManager::InteractorCommand command);
     virtual void OnCommandUpdate(InteractorInputManager::InteractorCommand command, float value);
     virtual void UpdateOverlapIntersection(OverlapData *data);

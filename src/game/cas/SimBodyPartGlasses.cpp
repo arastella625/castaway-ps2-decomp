@@ -44,3 +44,7 @@ BitFlags<u32> SimBodyPartGlasses::ApplyDamage(const Weather::DamageEvent &event,
 {
     return BitFlags<u32>(0);
 }
+
+SimBodyPartGlasses::~SimBodyPartGlasses()
+{
+}

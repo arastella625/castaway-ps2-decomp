@@ -19,6 +19,9 @@ public:
     virtual void Update(float seconds);
     virtual void GetInteractorInfo(InteractorInfo &info);
     virtual void UpdateObjectGrabOffset(const EVec3 &a);
+
+    // Wii: m_blueprintMode or the byte at +0x1A0; PS2 reads only the flag.
+    int AllowCursorNavigate() const;
 };
 
 }

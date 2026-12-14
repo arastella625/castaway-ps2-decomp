@@ -26,3 +26,8 @@ int CASPersonalTarget::ConvertFromPersonalityTextToEnum(const char *text)
         return 9;
     return 5;
 }
+
+s8 CASPersonalTarget::GetSavedPersVal(s8 trait)
+{
+    return mSavedPersVals[trait];
+}

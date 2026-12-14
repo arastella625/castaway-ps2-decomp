@@ -136,3 +136,8 @@ void InteractorModule::WallManipulator::OnCommandRepeated(InteractorInputManager
         break;
     }
 }
+
+f32 InteractorModule::WallManipulator::GetWallHeight() const
+{
+    return 3.0f;
+}

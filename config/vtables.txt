@@ -5,6 +5,7 @@
 # These addresses come from CasSimDescription's destructor, which stores each one.
 
 0x004ACBF0 CasSimDescription          game/cas/CasSimDescription.h
+0x004AF0E8 SimBodyPart                game/cas/SimBodyPart.h
 0x004AEE98 SimBodyPartHead            game/cas/SimBodyPartHead.h
 0x004AEC48 SimBodyPartFacialFeature   game/cas/SimBodyPartFacialFeature.h
 0x004AE9F8 SimBodyPartHair            game/cas/SimBodyPartHair.h

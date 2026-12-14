@@ -100,3 +100,7 @@ void SimBodyPartHead::Validate()
         }
     }
 }
+
+SimBodyPartHead::~SimBodyPartHead()
+{
+}
