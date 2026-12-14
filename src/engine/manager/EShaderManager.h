@@ -6,12 +6,15 @@
 #include "game/level/EResourceManager.h"
 
 // Wii: EShaderManager, the resource manager for shaders, and its one instance _shaderman.
-// Only the overrides that make it a complete class are declared; the vtable is not checked.
+// The slots it overrides are declared.
 // Calls on _shaderman are direct (the object's class is known), so PS2 calls
 // EResourceManager's AddRefAsync (0x4128A0) where the Wii goes through the vtable.
+// PS2 vtable 0x501848.
 class EShaderManager : public EResourceManager {
 public:
+    virtual ~EShaderManager();
     virtual EAHeap *GetHeap();
+    virtual bool CanCache(EResource *resource);
     virtual EResource *AllocateAndLoadResource(EFile *file, u32 id, u32 flags);
 };
 

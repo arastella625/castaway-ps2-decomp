@@ -177,3 +177,15 @@ bool ESemaphore::Create(int count, int maxCount)
     return 1;
 }
 #endif
+
+// A volatile read: the game keeps the load out of the return's delay slot, as GCC does only
+// for a volatile access. GetCount, below, fills the slot.
+int ESemaphore::GetMaxCount()
+{
+    return *(volatile int *)&mMaxCount;
+}
+
+int ESemaphore::GetCount()
+{
+    return mCount;
+}

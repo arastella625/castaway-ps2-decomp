@@ -29,6 +29,24 @@ void ERDataset::Load(EFile &a)
 {
 }
 
+// Wii: drops every loaded sub-resource, through its manager unless that manager is of kind 9
+// or 4, whose resources drop themselves. The three counters PS2 steps by 12 are the three
+// separate mResources[i] below.
+void ERDataset::DelRefSubResources()
+{
+    for (u32 i = 0; i < mResources.size(); i++) {
+        if (mResources[i].mResource) {
+            EResourceManager *manager = mResources[i].mManager;
+            if (manager && manager->mKind != 9 && manager->mKind != 4) {
+                manager->DelRef(mResources[i].mId, 1);
+            } else {
+                mResources[i].mResource->DelRef();
+            }
+            mResources[i].mResource = 0;
+        }
+    }
+}
+
 // Wii: loads each sub-resource that has a manager and an id but no resource yet.
 void ERDataset::AddRefSubResources()
 {
@@ -73,3 +91,18 @@ void ERDataset::Deallocate()
     (ResourceList(eastl::allocator("ERDataset"))).swap(mResources);
 }
 #endif
+
+EStorable *ERDataset::New()
+{
+    return new ERDataset;
+}
+
+void ERDataset::Construct(ERDataset *object)
+{
+    new (object) ERDataset;
+}
+
+void ERDataset::Destruct(ERDataset *object)
+{
+    object->ERDataset::~ERDataset();
+}

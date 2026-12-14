@@ -124,8 +124,11 @@ template <class T, class Allocator>
 inline void vector_destroy_and_free(vector<T, Allocator> &v)
 {
     v.DoDestroyValues(v.mpBegin, v.mpEnd);
+    // EASTL's DoFree(mpBegin, mpCapacity - mpBegin): the size is unused, but it is computed
+    // before the test, which keeps a 12-byte divide's constant alive across the free.
+    const unsigned int capacity = v.mpCapacity - v.mpBegin;
     if (v.mpBegin)
-        v.mAllocator.deallocate(v.mpBegin);
+        v.mAllocator.deallocate(v.mpBegin, capacity * sizeof(T));
 }
 
 // DoInsertValue(position, value).

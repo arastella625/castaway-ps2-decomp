@@ -283,3 +283,46 @@
 0x004C55A8 UIAUDIO                    game/ui/core/UIAUDIO.h
 0x004C53F0 UIAMBIENT                  game/ui/core/UIAMBIENT.h
 0x004D3A68 HUDTarget                  game/GameData.h
+
+# EResource subclasses: each GetTypeInfo slot returns the type-info object the static
+# initializer names with the class's string.
+0x00505AA8 ERModel                    engine/resource/ERModel.h
+0x00505A18 ERCharacter                engine/resource/ERCharacter.h
+0x005058B0 ERAnim                     engine/resource/ERAnim.h
+0x00505820 ERAmbientScore             engine/resource/ERAmbientScore.h
+0x00505790 ERSoundEvent               engine/resource/ERSoundEvent.h
+0x00505700 ERBinary                   engine/resource/ERBinary.h
+0x00505230 ERFlash                    engine/resource/ERFlash.h
+0x00504F60 ERSocialAnimationSet       engine/resource/ERSocialAnimationSet.h
+0x00504ED0 ERSoundTrackData           engine/resource/ERSoundTrackData.h
+0x00504E40 REffectsAttachment         engine/resource/REffectsAttachment.h
+0x00504DB0 REffectsEmitter            engine/resource/REffectsEmitter.h
+0x00504D20 REffectsSequencer          engine/resource/REffectsSequencer.h
+0x00504C90 RParticle                  engine/resource/RParticle.h
+0x00505B70 ERShader                   engine/graphics/ERShader.h
+0x005054B0 EREdithTreeSet             game/simulator/objectdata/EdithTreeSet.h
+0x00505110 ERFont                     engine/graphics/ERFont.h
+0x004FE770 EBoundTreeNode             base/core/EBoundTreeNode.h
+0x00500908 EFontCharacter             engine/graphics/EFontData.h
+0x005008B0 EFontPage                  engine/graphics/EFontData.h
+0x00500858 EFontSize                  engine/graphics/EFontData.h
+0x00500800 EFontData                  engine/graphics/EFontData.h
+0x00501150 EAnimNodeDataPos           engine/graphics/EAnimNodeData.h
+0x005010F8 EMorphWeightChannelNodeDataPos engine/graphics/EAnimNodeData.h
+0x00501B58 ECharacterManager          engine/manager/ECharacterManager.h
+0x00501E30 EffectsAttachmentManager   engine/manager/EffectsAttachmentManager.h
+0x00501DC8 EffectsEmitterManager      engine/manager/EffectsEmitterManager.h
+0x00501D60 EffectsSequencerManager    engine/manager/EffectsSequencerManager.h
+0x00501CF8 EAmbientScoreManager       engine/manager/EAmbientScoreManager.h
+0x00501C90 EAnimManager               engine/manager/EAnimManager.h
+0x00501BC0 EBinaryManager             engine/manager/EBinaryManager.h
+0x00501A50 EEdithTreeSetMan           game/simulator/objectdata/EdithTreeSet.h
+0x005019E8 EFlashManager              engine/manager/EFlashManager.h
+0x00501980 EFontManager               engine/manager/EFontManager.h
+0x00501918 EModelManager              engine/manager/EModelManager.h
+0x005018B0 ETextureManager            engine/manager/ETextureManager.h
+0x00501848 EShaderManager             engine/manager/EShaderManager.h
+0x005016A8 ESocialAnimationSetManager engine/manager/ESocialAnimationSetManager.h
+0x00501640 ESoundTrackDataManager     engine/manager/ESoundTrackDataManager.h
+0x004FEB90 EGlobalManagerClient       base/core/EGlobalManager.h
+0x00500A00 EGraphics                  engine/graphics/EGraphics.h

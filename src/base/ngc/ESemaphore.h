@@ -24,6 +24,10 @@ public:
     virtual bool Release();               // 0x3E1F98
     bool Create(int count, int maxCount); // 0x3E1E38
     void Destroy();                       // 0x3E1EA0
+    // PS2 only (the Wii has no such members): out-of-line reads of the two counts, which
+    // BackgroundImpl::Main compares before releasing Flush's semaphore. The names are ours.
+    int GetMaxCount(); // 0x3E2080
+    int GetCount();    // 0x3E2090
 };
 
 #endif

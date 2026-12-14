@@ -7,12 +7,20 @@
 #include "common/EVec2.h"
 #include "common/EVec4.h"
 
+class ETexture;
+
+// Wii: RCMode, what EGraphics::Open, AllocDL and AllocRC are asked for. DeselectTextures opens
+// mode 0; the names of the values are unknown.
+enum RCMode {};
+
 // Wii: ERC, the render context every Draw takes. The vptr is at +0x60. The slots are the
 // Wii's, in its order, up to the one the decompiled code calls; the ones before it have no
 // parameters here, and the Wii's overloads of one name got a letter.
 class ERC {
 public:
     u8 pad_0x0[0x60];
+
+    ERC(); // 0x4067B8
 
     virtual ~ERC();
     virtual void Send();
@@ -50,7 +58,8 @@ public:
     virtual void WindowMatrix();
     virtual void EnvironmentMap();
     virtual void TextureMatrix();
-    virtual void Texture();
+    // Wii: Texture__3ERCFP8ETexturei. EGraphics::DeselectTextures clears stages 0 and 1.
+    virtual void Texture(ETexture *texture, int stage);
     virtual void EnableGeometryModes();
     virtual void DisableGeometryModes();
     virtual void SetGeometryModes();

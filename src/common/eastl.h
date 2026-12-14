@@ -24,6 +24,7 @@ public:
 
     // The game frees through one out-of-line function that takes no size.
     void deallocate(void *block) { delete[] (char *)block; }
+    void deallocate(void *block, unsigned int size) { delete[] (char *)block; }
     bool operator==(const allocator &other) const { return true; }
     // Wii: allocate_memory, which calls this with the size, the alignment and an offset.
     void *allocate(unsigned int size, unsigned int alignment, unsigned int offset);

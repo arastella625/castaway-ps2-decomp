@@ -6,7 +6,7 @@
 #include "game/level/EResourceManager.h"
 
 // Wii: ETextureManager (engine/manager), the resource manager for textures, and its one
-// instance _textureman. Its Wii vtable overrides these four; the vtable is not checked.
+// instance _textureman. PS2 vtable 0x5018B0.
 class ETextureManager : public EResourceManager {
 public:
     virtual ~ETextureManager();
