@@ -313,3 +313,41 @@ void LoadHousePreloadDataset(int lot, char *suffix)
     _datasetman.AddRefAsync(name);
     EResourceManager::CalcId(name, true);
 }
+
+// Wii: the three debug cheats author mode turns on, as bytes there.
+void EGlobal::SetAuthorModeCheats()
+{
+    mEnableFreeItems = 1;
+    mEnableClothingCatalog = 1;
+    field_0x414 = 1;
+}
+
+cXPerson *EGlobal::GetSelectedPerson() const
+{
+    return mPlayerPerson;
+}
+
+ELocString EGlobal::GetLiveModeMenuUIString(const char *name) const
+{
+    return _emptyString;
+}
+
+int EGlobal::GetPlayerCheats() const
+{
+    return mPlayerCheats;
+}
+
+bool EGlobal::IsPlayerCheatOn(int cheat) const
+{
+    // The mask as its own local: written inline, GCC tests (cheats >> cheat) & 1 instead.
+    int mask = 1 << cheat;
+    return (mPlayerCheats & mask) != 0;
+}
+
+void EGlobal::SetStartStallTimer()
+{
+}
+
+void EGlobal::TraceStallTimer(char *label)
+{
+}

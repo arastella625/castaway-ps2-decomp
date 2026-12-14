@@ -44,6 +44,12 @@ public:
 
     void Deallocate();
     bool Load(EFile *file, u32 id, LoadCallback callback, void *context, int arg); // 0x43E0B8
+
+    // New, Construct and Destruct are the type-info object's callbacks (Wii names): a new
+    // object, one built in place, and one destroyed in place.
+    static EStorable *New();                            // 0x450BA8
+    static void Construct(ERDataset *object);           // 0x450BE0
+    static void Destruct(ERDataset *object);            // 0x450C00
 };
 
 #endif

@@ -31,6 +31,7 @@ public:
     virtual void Draw(InteractorVisualizer &visualizer);
 
     int GetTexGenMode();
+    f32 GetWallHeight() const; // three tiles
     EVec3 *GetAnchorDrawPos();  // 0x17B400; out of line, so PreDraw calls it
 };
 

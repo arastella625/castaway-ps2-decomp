@@ -117,3 +117,15 @@ void InteractorModule::ObjectManipulator::UpdateOverlapIntersection(OverlapData 
         }
     }
 }
+
+InteractorModule::PlacementObject::PlacementObject()
+{
+    mObject = 0;
+    field_0x4 = 0;
+    field_0x14 = 0;
+}
+
+InteractorModule::PlacementObject *InteractorModule::ObjectManipulator::GetPlacementObject()
+{
+    return &mPlacement;
+}

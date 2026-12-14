@@ -1,6 +1,8 @@
 #ifndef GAME_CAS_SIMBODYPART_H
 #define GAME_CAS_SIMBODYPART_H
 
+#pragma interface
+
 #include "common/BitFlags.h"
 #include "common/EString.h"
 #include "common/EVec3.h"

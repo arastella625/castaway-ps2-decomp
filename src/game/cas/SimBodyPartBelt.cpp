@@ -62,3 +62,7 @@ BitFlags<u32> SimBodyPartBelt::ApplyDamage(const Weather::DamageEvent &event, s1
 {
     return BitFlags<u32>(0);
 }
+
+SimBodyPartBelt::~SimBodyPartBelt()
+{
+}

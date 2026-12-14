@@ -1755,32 +1755,6 @@ finished:
     return result;
 }
 
-// Wii: Commander, a list of things that hear about global events.
-class Commander {
-public:
-    Commander *mNext; // 0x00
-    u32 field_0x4;    // 0x04
-    u32 field_0x8;    // 0x08
-
-    virtual void Slot0();
-    virtual int Dispatch(s16 message, int value);
-
-    static Commander *sList;
-};
-
-inline int GlobalDispatch(s16 message, int value)
-{
-    int handled = 0;
-    Commander *commander = Commander::sList;
-    while (commander) {
-        Commander *next = commander->mNext;
-        if (commander->Dispatch(message, value))
-            handled = 1;
-        commander = next;
-    }
-    return handled;
-}
-
 // The part of an ISimInstance at 0x380 that redraws it.
 class SimInstancePart {
 public:
@@ -1817,7 +1791,7 @@ long cXObject::TryUpdate(StackElem *elem, XPrimParam *primParam)
     case 0:
         break;
     case 1:
-        GlobalDispatch(0x8D, object->mID);
+        GlobalDispatchInline(0x8D, object->mID);
         break;
     case 2:
         if (object->GetRoom() != 0xFFFB) {

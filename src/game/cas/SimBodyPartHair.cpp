@@ -248,3 +248,7 @@ void SimBodyPartHair::Validate()
         }
     }
 }
+
+SimBodyPartHair::~SimBodyPartHair()
+{
+}

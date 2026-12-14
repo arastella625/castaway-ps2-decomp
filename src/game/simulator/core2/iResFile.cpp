@@ -2,6 +2,18 @@
 #include "game/simulator/utility/StackString.h"
 #include "game/simulator/core2/HandleNode.h"
 
+iResFile::iResFile()
+{
+    field_0x8 = 0;
+    Link();
+    SetError(0);
+}
+
+iResFile::~iResFile()
+{
+    Unlink();
+}
+
 s32 iResFile::GetError()
 {
     return field_0x4;

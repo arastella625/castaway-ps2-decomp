@@ -190,6 +190,32 @@ first alone, and 4, used.
 
 "Opens" is flag 1 set; 4/0x11 is kind 4, index 0x11 of `GoalUnlock`.
 
+**What sends each event. Proven from the disc** (every NotifyPlans node, opcode 0x2F, with notification 6). The trees never write the number: they pass global constant table 0x130, titled **Plan Events**, by index (scope 0x1A, data `0x5800 + index`). Its labels name the events. Notification 6 is sent whoever the Sim is: `SendNotification` lets 3 and 6 through for any Sim.
+
+| Event | Plan Events label | Sent by |
+|---|---|---|
+| 1 | Earthquake | `zz_move_a__tron` "Cheat - Special - Earthquake" |
+| 2 | Hurricane | No tree |
+| 3 | Home Tiki Lit | `home_tiki` "Interaction - Declare Home Lot" |
+| 4 | Brambles Opened | `portal_brambles` "Interaction - Clear Brambles" |
+| 5 | Raft Made | `crafting_sg` 0x2019 "Crafting - Finish", when its parameter 0 (the plan) is 0x6C |
+| 6 | Rope Bridge Made | "Crafting - Finish" with plan 0x6F; `portal_ropebridge` "Interaction - Craft Bridge" |
+| 7 | Canoe Made | "Crafting - Finish" with plan 0x6D |
+| 8 | Ancient Staircase Opened | `portal_ancientstaircase_exterior` and `_interior` "Interaction - Inspect" |
+| 9 | Forge Repaired | `crafting_sg` "Repair - Forge"; also `controller_weather` "Interaction - Trigger Weather" |
+| 10 | Steam Vent Opened | `portal_steamvent` "Interaction - Inspect" |
+| 11 | Quicksand Opened | `scenery_portal_quicksand_pillar` "Interaction - Inspect" |
+| 12 | Secret Door Opened | `portal_secretdoor` "Interaction - Inspect" |
+| 13 | Catamaran Made | "Crafting - Finish" with plan 0x6E |
+| 14 | Radio Made | No tree |
+| 15 | Tiki Made | `home_tiki` "Function - Main", for the Sim in temp 0 |
+| 16 | Secret Passage Opened | `scenery_portal_secretpassage_rock` "Interaction - Inspect" |
+| 17 | Skull Rock Opened | `portal_skullrock_jungle` "ct_portal_arrive" |
+
+The table's order isn't the values' order: index 13 is 15 (Tiki Made) and index 14 is 14 (Radio Made). `zz_move_a__tron` "Cheat - Unlock - Events" passes the index in temp 0 (index 0x7F).
+
+So **lot_05's raft route to lot_07 (ways 15 and 16) opens when a Sim finishes crafting plan 0x6C**: the tree sends notification 6 with event 5, `SendNotification` calls `LotManager::EventHappened(5)` (`0x1FC9F0`), and that sets bit 0 of the flags of ways 15 and 16. Nothing else opens it, apart from the unlock-everything cheat (`UnlockEverything`). The open flags are saved with the neighbourhood (`LotManager +0xDA`). `Reset` sets bit 0 only where table 0x200B, Default Locked State, is 0, so a way locked there waits for its event.
+
 - **Notification 7** (`LotEntered`), the first time only: the lot is visited and its time is now. From lot 2 up, 4/8 and 4/10 unlock; from lot 8 up, goals 0x3F1 to 0x3F6.
 - **Notification 10** (`TransitionUsed`): the way's flag 4. The way isn't opened by using it.
 - **Time away** (`SetTimeSinceLastLotExit`): globals 0x25 and 0x26 (scope 6) become the whole **game** minutes and hours since the tribe left this lot, or -1 when over 32,767. A lot never visited counts from now, so 0. The clock is the simulator's date and time globals, so real time doesn't matter.
@@ -246,5 +272,5 @@ one each of tokens 15, 2 and 1 if it has none. Who calls it is open.
 
 - Plan types 4 and 5. Type 5 looks up its plan ID in a table of 39 entries at 0x499DD0 (24 bytes each), which the placing screen reads.
 - What makes a plan with a fire pit or stove requirement, types 3 and 4.
-- What notifications 2, 5, 6 and 8 stand for. Their senders are trees, so the trees' names would say.
+- What notifications 2, 5 and 8 stand for. Their senders are trees, so the trees' names would say. (6 is a Plan Event, above.)
 - The third list in `PlanManager` (0x4B78), which only its constructor touches.

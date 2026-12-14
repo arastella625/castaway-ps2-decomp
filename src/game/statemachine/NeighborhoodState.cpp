@@ -46,7 +46,7 @@ void NeighborhoodState::Update(float seconds)
             return;
         field_0x7c = 0;
         field_0x78 = new LSMTarget;
-        LoadingScreenStateMachine::LoadFinishing();
+        LoadingScreenStateMachine::LoadFinishingInline();
         _gd.SetBlackGraphicsBackgroundColor();
     }
     if (IsFlowRequestPending()) {

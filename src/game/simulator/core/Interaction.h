@@ -140,6 +140,9 @@ public:
         field_0x18[3] = 0;
     }
     Interaction(cXPerson *person, cXObject *object, int index, int priority);
+    // Out of line; InteractionList::push_back calls both (core2/InteractionList.cpp).
+    Interaction(const Interaction &other);         // 0x24D3B0
+    Interaction(cXPerson *person, cXPerson *other); // 0x1F8DE0
     void SetIconObject(cXObject *object) { mIconObject = object; }
     // The out-of-line copy (0x24D738) by a second name: cXPerson::RemoveAction calls it.
     void SetIconObjectOutOfLine(cXObject *object);

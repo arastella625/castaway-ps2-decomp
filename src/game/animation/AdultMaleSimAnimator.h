@@ -1,9 +1,16 @@
 #ifndef GAME_ANIMATION_ADULTMALESIMANIMATOR_H
 #define GAME_ANIMATION_ADULTMALESIMANIMATOR_H
 
-// Wii: AdultMaleSimAnimator. Only what the decompiled code uses is declared.
-class AdultMaleSimAnimator {
+#pragma interface
+
+#include "game/animation/AdultSimAnimator.h"
+
+// Wii: AdultMaleSimAnimator (PS2 vtable 0x4A7FB8): its destructor and Initialize are its own.
+class AdultMaleSimAnimator : public AdultSimAnimator {
 public:
+    virtual ~AdultMaleSimAnimator();
+    virtual void Initialize(cXPerson *person);
+
     // Called with no object by CreateASimBaseState::Startup, on Wii and PS2.
     static void CreateBoneTranslationTable(); // 0x10ECD0
 };

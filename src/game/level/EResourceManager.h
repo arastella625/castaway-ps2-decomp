@@ -16,8 +16,15 @@ class EFile;
 class EResourceManager;
 
 // Wii: ResourceHeap, the heap resources load into (EResourceManager::GetHeap returns it).
-// The name list's "AnimationHeap" for this address is a weaker match.
+// The name list's "AnimationHeap" for this address is wrong: 0x3BD520 is AnimationHeap.
 EAHeap *ResourceHeap(); // 0x3BF780
+// Wii names; the managers' GetHeap overrides return these.
+EAHeap *AudioHeap();     // 0x3BD340
+EAHeap *AnimationHeap(); // 0x3BD520
+EAHeap *ShaderHeap();    // 0x3BD430
+EAHeap *FlashesHeap();   // 0x3BD610
+EAHeap *TextureHeap();   // 0x3BD700
+EAHeap *ModelHeap();     // 0x3BD7F0
 
 // Wii: EResourceManager, the base of the managers that load, cache and free one kind of
 // resource. Fields from the Wii constructor: a mutex at 4, a name at 0x4C, the

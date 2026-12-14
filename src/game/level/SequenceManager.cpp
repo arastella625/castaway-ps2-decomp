@@ -60,3 +60,9 @@ void SequenceManager::EndCredits()
     cXObject::overrideDialogReturnCode = 1;
     StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)1);
 }
+
+// Wii: (cache + 1) & 1, between the two caches.
+void SequenceManager::SwapBackgroundCache()
+{
+    mBackgroundCache = (mBackgroundCache + 1) & 1;
+}

@@ -124,6 +124,8 @@ public:
     }
     u32 GetSkinTexturesDatasetID(bool a) const; // 0x12CC00
 
+    CasSimDescription(bool a); // 0x12A6B8
+
     virtual ~CasSimDescription();
     virtual Character::eSpecies GetSpecies() const;
     virtual int GetSimType() const;

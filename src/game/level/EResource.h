@@ -27,6 +27,8 @@ public:
     // Wii: resources allocate from the main heap (0x44FC80 is this operator new).
     void *operator new(unsigned int size) { return MainHeap()->MallocWrapper(size, 0); }
     void operator delete(void *block) { MainHeap()->Free(block); }
+    // Construct builds a resource in place (engine/resource, the type-info callbacks).
+    void *operator new(unsigned int size, void *place) { return place; }
 
     EResource();
     // Wii: an 8-byte function returning "N/A"; the PS2 GetInstName functions inline it.

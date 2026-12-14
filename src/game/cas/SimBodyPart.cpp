@@ -695,3 +695,7 @@ void SimBodyPart::CopyFromClothingItem(ClothingItem *item)
         UpdateRelatedData();
     }
 }
+
+SimBodyPart::~SimBodyPart()
+{
+}

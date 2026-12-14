@@ -27,12 +27,35 @@ typedef void (*ResCallback)(void *, int);
 // overrides; the lookups return the node (IFFSlotDescList's callers keep it as one).
 class iResFile {
 public:
+    // Wii: the next open file in sFileList (Link puts each new file at the head).
     u32 field_0x0; // 0x00
     s32 field_0x4; // 0x04  the last error (SetError)
     ResFileData *field_0x8; // 0x08  Wii: GetResFileData
 
     // Wii: iResFile::OpenFlags. Bit 0 creates a file that will not open, bit 1 deletes it first.
     enum OpenFlags { };
+
+    // Wii: every file made is linked into one list, newest first, until its destructor.
+    static iResFile *sFileList; // 0x4923D0
+
+    iResFile(); // 0x1DF938
+    // Wii: Link and Unlink, inlined on PS2 into the constructor and destructor.
+    void Link()
+    {
+        field_0x0 = (u32)sFileList;
+        sFileList = this;
+    }
+    void Unlink()
+    {
+        iResFile **link = &sFileList;
+        while (*link) {
+            if (*link == this) {
+                *link = (iResFile *)field_0x0;
+                return;
+            }
+            link = (iResFile **)*link;
+        }
+    }
 
     s32 GetError();
     ResFileData *GetResFileData() const { return field_0x8; }

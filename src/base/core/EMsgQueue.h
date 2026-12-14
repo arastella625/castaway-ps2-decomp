@@ -24,6 +24,8 @@ public:
     // Wii: Send(message, wait); the return type is unproven.
     bool Send(u32 message, bool wait); // 0x3DC718
     int GetCount();                    // 0x3DC888: the messages waiting
+    // Wii: Receive(message, wait); false when nothing came.
+    bool Receive(u32 *message, bool wait); // 0x3DC7E0
 };
 
 #endif

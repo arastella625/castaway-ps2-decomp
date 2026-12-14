@@ -59,3 +59,7 @@ BitFlags<u32> SimBodyPartArmAccessory::ApplyDamage(const Weather::DamageEvent &e
 {
     return BitFlags<u32>(0);
 }
+
+SimBodyPartArmAccessory::~SimBodyPartArmAccessory()
+{
+}

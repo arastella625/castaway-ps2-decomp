@@ -5,10 +5,12 @@
 
 #include "game/level/EResourceManager.h"
 
-// Wii: EModelManager (engine/manager), the resource manager for models. Its vtable is not
-// checked; it overrides at least the loader, which the base leaves abstract.
+// Wii: EModelManager (engine/manager), the resource manager for models. PS2 vtable 0x501918.
 class EModelManager : public EResourceManager {
 public:
+    virtual ~EModelManager();
+    virtual EAHeap *GetHeap();
+    virtual bool CanCache(EResource *resource);
     virtual EResource *AllocateAndLoadResource(EFile *file, u32 id, u32 flags);
 };
 

@@ -5,6 +5,14 @@ bool PlayerFamilyImpl::ShouldSerializeMotives()
     return true;
 }
 
+PlayerFamilyImpl::PlayerFamilyImpl(int number) : FamilyImpl(number)
+{
+}
+
+PlayerFamilyImpl::PlayerFamilyImpl(FamilyImpl *other) : FamilyImpl(other)
+{
+}
+
 #include "common/ReconBuffer.h"
 #include "common/eastl.h"
 

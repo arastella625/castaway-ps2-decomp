@@ -73,4 +73,23 @@ public:
     virtual const char *GetName();
 };
 
+// Wii: CTGFileManager, which opens CTGFiles by name. Only what MemFile calls (round 10, core2);
+// the one instance is the Wii's static sTheMgr, reached on PS2 by its address (0x50FE60).
+class CTGFileManager {
+public:
+    CTGFile *OpenFile(const char *name, bool writable); // 0x19E050
+    void ReleaseFile(CTGFile *file);                     // 0x19E110
+    bool CreateFile(const char *name);                   // 0x19E148, always true on PS2
+    bool DeleteFile(const char *name);                   // 0x19E150, always true on PS2
+    bool FileExists(const char *name);                   // 0x19E158
+
+    static CTGFileManager sTheMgr;
+};
+
+// Wii: GetCTGFileManager, inlined on PS2.
+inline CTGFileManager *GetCTGFileManager()
+{
+    return &CTGFileManager::sTheMgr;
+}
+
 #endif

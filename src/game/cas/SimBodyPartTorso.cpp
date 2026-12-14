@@ -93,3 +93,7 @@ void SimBodyPartTorso::Validate()
         }
     }
 }
+
+SimBodyPartTorso::~SimBodyPartTorso()
+{
+}

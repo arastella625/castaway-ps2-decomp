@@ -5,6 +5,7 @@
 # These addresses come from CasSimDescription's destructor, which stores each one.
 
 0x004ACBF0 CasSimDescription          game/cas/CasSimDescription.h
+0x004AF0E8 SimBodyPart                game/cas/SimBodyPart.h
 0x004AEE98 SimBodyPartHead            game/cas/SimBodyPartHead.h
 0x004AEC48 SimBodyPartFacialFeature   game/cas/SimBodyPartFacialFeature.h
 0x004AE9F8 SimBodyPartHair            game/cas/SimBodyPartHair.h
@@ -283,3 +284,87 @@
 0x004C55A8 UIAUDIO                    game/ui/core/UIAUDIO.h
 0x004C53F0 UIAMBIENT                  game/ui/core/UIAMBIENT.h
 0x004D3A68 HUDTarget                  game/GameData.h
+
+# EResource subclasses: each GetTypeInfo slot returns the type-info object the static
+# initializer names with the class's string.
+0x00505AA8 ERModel                    engine/resource/ERModel.h
+0x00505A18 ERCharacter                engine/resource/ERCharacter.h
+0x005058B0 ERAnim                     engine/resource/ERAnim.h
+0x00505820 ERAmbientScore             engine/resource/ERAmbientScore.h
+0x00505790 ERSoundEvent               engine/resource/ERSoundEvent.h
+0x00505700 ERBinary                   engine/resource/ERBinary.h
+0x00505230 ERFlash                    engine/resource/ERFlash.h
+0x00504F60 ERSocialAnimationSet       engine/resource/ERSocialAnimationSet.h
+0x00504ED0 ERSoundTrackData           engine/resource/ERSoundTrackData.h
+0x00504E40 REffectsAttachment         engine/resource/REffectsAttachment.h
+0x00504DB0 REffectsEmitter            engine/resource/REffectsEmitter.h
+0x00504D20 REffectsSequencer          engine/resource/REffectsSequencer.h
+0x00504C90 RParticle                  engine/resource/RParticle.h
+0x00505B70 ERShader                   engine/graphics/ERShader.h
+0x005054B0 EREdithTreeSet             game/simulator/objectdata/EdithTreeSet.h
+0x00505110 ERFont                     engine/graphics/ERFont.h
+0x004FE770 EBoundTreeNode             base/core/EBoundTreeNode.h
+0x00500908 EFontCharacter             engine/graphics/EFontData.h
+0x005008B0 EFontPage                  engine/graphics/EFontData.h
+0x00500858 EFontSize                  engine/graphics/EFontData.h
+0x00500800 EFontData                  engine/graphics/EFontData.h
+0x00501150 EAnimNodeDataPos           engine/graphics/EAnimNodeData.h
+0x005010F8 EMorphWeightChannelNodeDataPos engine/graphics/EAnimNodeData.h
+0x00501B58 ECharacterManager          engine/manager/ECharacterManager.h
+0x00501E30 EffectsAttachmentManager   engine/manager/EffectsAttachmentManager.h
+0x00501DC8 EffectsEmitterManager      engine/manager/EffectsEmitterManager.h
+0x00501D60 EffectsSequencerManager    engine/manager/EffectsSequencerManager.h
+0x00501CF8 EAmbientScoreManager       engine/manager/EAmbientScoreManager.h
+0x00501C90 EAnimManager               engine/manager/EAnimManager.h
+0x00501BC0 EBinaryManager             engine/manager/EBinaryManager.h
+0x00501A50 EEdithTreeSetMan           game/simulator/objectdata/EdithTreeSet.h
+0x005019E8 EFlashManager              engine/manager/EFlashManager.h
+0x00501980 EFontManager               engine/manager/EFontManager.h
+0x00501918 EModelManager              engine/manager/EModelManager.h
+0x005018B0 ETextureManager            engine/manager/ETextureManager.h
+0x00501848 EShaderManager             engine/manager/EShaderManager.h
+0x005016A8 ESocialAnimationSetManager engine/manager/ESocialAnimationSetManager.h
+0x00501640 ESoundTrackDataManager     engine/manager/ESoundTrackDataManager.h
+0x004FEB90 EGlobalManagerClient       base/core/EGlobalManager.h
+0x00500A00 EGraphics                  engine/graphics/EGraphics.h
+# The animators. SAnimator2's own table has __pure_virtual in slots 26 and 53, where the Wii's
+# has nulls. Destructors chain AdultFemale -> Adult, which tells 0x4A8208 from 0x4A8458.
+0x004A86A8 SAnimator2             game/animation/SAnimator2.h
+0x004A8458 AdultSimAnimator       game/animation/AdultSimAnimator.h
+0x004A8208 AdultFemaleSimAnimator game/animation/AdultSimAnimator.h
+0x004A7FB8 AdultMaleSimAnimator   game/animation/AdultMaleSimAnimator.h
+0x004A7B18 BoarAnimator           game/animation/BoarAnimator.h
+0x004A7D68 ChimpAnimator          game/animation/ChimpAnimator.h
+
+# CAS model parts: the base and its fifteen subclasses, 0x120 apart. GetType tells them apart
+# (0x1A head to 0x28 unused, as on the Wii), and the slots each overrides match the Wii's.
+0x004AC7E8 SimModelPart                game/cas/SimModelPart.h
+0x004AC6C8 SimModelPartHead            game/cas/SimModelPart.h
+0x004AC5A8 SimModelPartFacialFeature   game/cas/SimModelPart.h
+0x004AC488 SimModelPartHair            game/cas/SimModelPart.h
+0x004AC368 SimModelPartGlasses         game/cas/SimModelPart.h
+0x004AC248 SimModelPartTorso           game/cas/SimModelPart.h
+0x004AC128 SimModelPartLowerBody       game/cas/SimModelPart.h
+0x004AC008 SimModelPartShoes           game/cas/SimModelPart.h
+0x004ABEE8 SimModelPartHat             game/cas/SimModelPart.h
+0x004ABDC8 SimModelPartNecklaceEarring game/cas/SimModelPart.h
+0x004ABCA8 SimModelPartArmAccessory    game/cas/SimModelPart.h
+0x004ABB88 SimModelPartBelt            game/cas/SimModelPart.h
+0x004ABA68 SimModelPartAddonUpperBody  game/cas/SimModelPart.h
+0x004AB948 SimModelPartAddonLowerBody  game/cas/SimModelPart.h
+0x004AB828 SimModelPartSleeves         game/cas/SimModelPart.h
+0x004AB708 SimModelPartUnused          game/cas/SimModelPart.h
+0x004AB5B8 SimModelTSC6                game/cas/SimModelTSC6.h
+# area core2 (round 10): the constructors store these at +0xC.
+0x004B74F0 QuickResFile               game/simulator/core2/QuickResFile.h
+0x004B82F0 iResFile                   game/simulator/core2/iResFile.h
+0x004BDCA8 MemFile                    game/simulator/utility/MemFile.h
+0x004BD870 ObjectDataObjDefinition    game/simulator/objectdata/ObjectDataObjDefinition.h
+0x004B6F60 PropTableImpl              game/simulator/core2/PropTableImpl.h
+0x004BC820 Commander                  game/simulator/core/Commander.h
+0x004BC488 cGZSndSys                  game/simulator/core/cGZSnd.h
+0x004BC568 cGZSnd                     game/simulator/core/cGZSnd.h
+0x004BC4C0 cGZMusic                   game/simulator/core/cGZSnd.h
+0x004BB900 House                      game/simulator/core/Neighborhood.h
+# area travel: ELiveMode's destructor (0x26FC10) stores it.
+0x004BF020 ELiveMode                  game/statemachine/ELiveMode.h

@@ -113,6 +113,7 @@ public:
     inline void RemoveActionFromHUD(int index);
     inline void AddActionToHUD(int index);
     bool Remove(u32 index);                          // 0x1A69B0, Wii: Queue::Remove
+    void SendAllActionsToSimSwitcher();              // 0x1A6E58, Wii's name
     int CountVisible()
     {
         s16 lastGroup = 0;
@@ -470,8 +471,23 @@ public:
     void SetMotive(int index, f32 value); // 0x1DCA88, Wii's name
     f32 *GetMotiveRef(int index);
     static void DeleteCollisionGrid(); // 0x1DDB08
-    static bool isValidPersonDataField(s16 index);
-    static int TranslasteToNewPersonDataIndex(int index, bool toNew);
+    static bool isValidPersonDataField(s16 index);                   // 0x1DDA78
+    static int TranslasteToNewPersonDataIndex(int index, bool toNew); // 0x1DDAA8
+    static int TranslasteToOldPersonDataIndex(int index, bool toOld); // 0x1B1710
+    // Wii: the old person data index of each new one, -1 for none (0x492350).
+    static s8 sOldPersondataIndexArray[];
+    // Copies the person data to (toPerson) or from an array in the old order.
+    void UpdatetoNewPersonData(s16 *data, bool toPerson);             // 0x1DD9C8
+    // Wii: the selected flag, bit 1 of the object's flags (0x1DCF70).
+    int IsSelected();
+    // Wii: a Sim gaining or losing its hilite attaches to or leaves the HUD (0x1DCEF8).
+    void SetHilite(int hilite);
+    // Wii: whether this is the player's primary Sim; which is -1 or 0 to ask at all (0x1DCF80).
+    int IsPrimarySim(int which);
+    void SendActionQueueToSimSwitcher();                              // 0x1DD060
+    cXObject *GetCurrentInteractionStackObject();                     // 0x1DCBE0
+    // The Sim the current action's icon object is, or null.
+    cXPerson *GetInteractionPerson();                                 // 0x1DCC30
     // Wii: InvalidateRoutes, called for each Sim by ObjectModule::InvalidateAllRoutes.
     void InvalidateRoutes(); // 0x1DD5E0
     Motives *GetMotives() { return (Motives *)pad_0x13c; }
@@ -486,5 +502,8 @@ public:
     // IsMale's body, defined in cXPerson.cpp: IsFemale inlines it.
     inline bool IsMaleInline();
 };
+
+// Wii core2: one 3-bit memory out of a word that packs several.
+int GetIndividualMemory(int memories, int index); // 0x1E0668
 
 #endif

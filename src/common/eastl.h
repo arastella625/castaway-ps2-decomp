@@ -24,6 +24,7 @@ public:
 
     // The game frees through one out-of-line function that takes no size.
     void deallocate(void *block) { delete[] (char *)block; }
+    void deallocate(void *block, unsigned int size) { delete[] (char *)block; }
     bool operator==(const allocator &other) const { return true; }
     // Wii: allocate_memory, which calls this with the size, the alignment and an offset.
     void *allocate(unsigned int size, unsigned int alignment, unsigned int offset);
@@ -302,7 +303,7 @@ struct fixed_pool_base {
 };
 
 // Wii: fixed_node_pool<size, count, alignment, offset, overflow>; every copy in the game has
-// offset 0 and no overflow (the plan lists' <12,400,4,0,0>, the plan map's <20,400,2,0,0>).
+// offset 0 and no overflow (the plan lists' <12,400,4,0,0>, the plan map's <24,400,4,0,0>).
 template <int nodeSize, int nodeCount, int nodeAlignment, int nodeAlignmentOffset = 0,
           int bEnableOverflow = 0>
 struct fixed_node_pool : public fixed_pool_base {
@@ -524,6 +525,13 @@ public:
     }
     basic_string &assign(const T *first, const T *last);
     basic_string &operator=(const T *p) { return assign(p, p + CharStrlen(p)); }
+    // Wii: DeallocateSelf: the empty string's one-byte sentinel is never freed
+    // (~ObjectDataObjDefinition, round 10).
+    ~basic_string()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            delete[] mpBegin;
+    }
 };
 
 template <class T1, class T2>

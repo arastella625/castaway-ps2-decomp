@@ -55,6 +55,8 @@ public:
     virtual void ExecuteRoutine(void (*routine)());                    // 0x3E3CD0
     virtual void ExecuteArgRoutine(void (*routine)(void *), void *arg); // 0x3E3D20
     void SendCommand(BackgroundCmd *command);                          // 0x3E3D80
+    // EThread's slot: the thread's body, in the secondary table with a -4 adjustment.
+    virtual void Main();                                               // 0x3E26B0
 };
 
 // Wii: _pBackground, the engine's background thread; Shutdown clears it.

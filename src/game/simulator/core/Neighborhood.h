@@ -1,11 +1,29 @@
 #ifndef GAME_SIMULATOR_CORE_NEIGHBORHOOD_H
 #define GAME_SIMULATOR_CORE_NEIGHBORHOOD_H
 
+#include "common/BitFlags.h"
+#include "game/simulator/core/Commander.h"
 #include "common/eastl.h"
 #include "common/types.h"
 #include "game/simulator/core/Family.h"
+#include "base/core/engine/dependencies/EAHeap.h"
+#include "game/simulator/core2/RelMatrix.h"
 
 class ObjSelector;
+
+// Wii: tRelationshipType, what Neighbor::RelCountsAsRel asks about a relationship. The names
+// of the values aren't known; RelCountsAsRel has which count as which.
+enum tRelationshipType {
+    kRelationshipAny = 0
+};
+
+// Wii: PersistentData::tSimType, person data 0x2C (Neighbor::GetSimType has the values).
+class PersistentData {
+public:
+    enum tSimType {
+        kSimTypeHuman = 0
+    };
+};
 
 // Wii: Neighbor. Only what the decompiled code reads is declared so far.
 class Neighbor {
@@ -60,7 +78,53 @@ public:
     static int TranslateIndex(int index, bool toNew);
     static s8 sIndexTable[];
     static bool IsValidField(s16 index) { return TranslateIndex(index, false) != -1; }
+
+    ~Neighbor();
+    // Wii: Neighbor::operator delete, inlined on PS2.
+    void operator delete(void *block) { MainHeap()->Free(block); }
+    // Wii: IsCharacter, made from a selector with a Sim description.
+    bool IsCharacter();
+    // Value 1 of the relationship row for id: flag bits, 0 while the row is shorter than two.
+    // GetMiscRelFlags has a copy (0x250F58) and is inlined in the tests below, so the inlined
+    // body has its own name.
+    int GetMiscRelFlags(s16 id) const;
+    inline int GetMiscRelFlagsInline(s16 id) const;
+    // Wii: GetMiscRelFlag, inlined on PS2: one flag of this neighbour's row for another.
+    inline bool GetMiscRelFlag(const Neighbor *other, int flag) const;
+    // Flag 0x10 between two people; 1 when other is a dog this one owns; 1 for a cat; 2 when
+    // other is a dog in this one's pack (pets can belong to a pack).
+    bool IsMarriedTo(Neighbor *other) const;
+    bool IsMasterTo(Neighbor *other) const;
+    bool IsMineTo(Neighbor *other) const;
+    bool IsPackTo(Neighbor *other) const;
+    // Value 0 of the row for the other neighbour, false and 0 when there is no row.
+    bool GetRelationship(const Neighbor *other, int &value) const;
+    bool GetRelationshipById(int id, int &value) const;
+    void SetSimType(PersistentData::tSimType type);
+    // Wii: GetRelations and GetLatestPersDataVersion, out of line (0x250DD0, 0x250DD8).
+    RelMatrix *GetRelations() const;
+    static int GetLatestPersDataVersion();
+    // Whether a relationship of type rel counts for query: 0 counts everything, 1 and 5
+    // nothing, 3 counts 2 and 3, 6 counts 6 to 9, and the others only themselves.
+    static bool RelCountsAsRel(tRelationshipType rel, tRelationshipType query);
+    // Marks the Sim's model for rebuilding when bit 0 or 1 of changed is set. False when the
+    // neighbour has no Sim description, no person or no ESim.
+    bool UpdateSimModel(BitFlags<u32> changed);
 };
+
+inline int Neighbor::GetMiscRelFlagsInline(s16 id) const
+{
+    int flags;
+    if (mRelations->GetArraySize(id) > 1)
+        flags = mRelations->GetValue(id, 1);
+    else
+        flags = 0;
+    return flags;
+}
+inline bool Neighbor::GetMiscRelFlag(const Neighbor *other, int flag) const
+{
+    return (GetMiscRelFlagsInline(other->mID) & flag) != 0;
+}
 
 // Wii: Neighborhood::GetGoalAndUnlockData returns this. It starts with a vptr.
 class GoalAndUnlockData {
@@ -195,14 +259,31 @@ public:
     static class NghResFile *pNghResFile; // 0x4924B8  Wii: GetNghResFile
 };
 
-class House {
+// Wii: House, the lot being played. A Commander (vtable 0x4BB900), so its first 0x10 bytes
+// are the command list link, a word, the ID and the vtable pointer.
+class House : public Commander {
 public:
-    u32 pad_0x0[4];
     class Family *mFamily; // 0x10  Wii: SetFamilyToNull, inlined on PS2
 
     void SetFamilyToNull() { mFamily = 0; }
     void ComputeAndStoreLotData();
+    void RefreshHouse();
+    void EnterLiveMode();
+    void PrepareForBudgetWindow();
+
+    virtual ~House();                          // 0x24BFA8
+    virtual int DoCommand(s16 command, int arg); // 0x1F5110
+    virtual class Family *GetFamily();
+    // Both ask whether the person belongs to the current house's family.
+    virtual bool IsNative(class cXPerson *person);
+    virtual bool IsResident(class cXPerson *person);
 };
+
+// Wii: GetHouse, inlined on PS2.
+inline House *GetHouse()
+{
+    return Globs::pHouse;
+}
 
 inline Neighborhood *GetNeighborhood()
 {

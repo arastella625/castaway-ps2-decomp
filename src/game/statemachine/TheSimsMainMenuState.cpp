@@ -54,6 +54,6 @@ void TheSimsMainMenuState::Reset()
         _gd.field_0x40 = 0;
         _globals.SetUIDrawEnable(1);
         _globals.SetUIUpdateEnable(1);
-        LoadingScreenStateMachine::LoadFinishing();
+        LoadingScreenStateMachine::LoadFinishingInline();
     }
 }

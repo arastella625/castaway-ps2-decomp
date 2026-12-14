@@ -4,6 +4,8 @@
 #include "common/types.h"
 #include "common/eastl.h"
 
+class CTilePt;
+
 // Wii: Room and RoomManager. Only what InterpValue reads.
 class Room {
 public:
@@ -23,6 +25,7 @@ public:
     void SetOverheadLights(bool on);  // 0x1E0000
     f32 GetAmbientLight() const;
     int GetArea();
+    int IsTileInRoom(const CTilePt &tile); // 0x1DFF90
 };
 
 // Wii: eastl::map<u16, Room *>, an rbtree. PS2 inlines begin, end and the iterators' compare,
@@ -73,6 +76,8 @@ public:
     void RoomLightingChanged(int id);    // 0x1DFD10
     void AllRoomsLightingChanged();      // 0x1DFD78
     void AllRoomsScoreChanged();         // 0x1DFE08
+    void ComputeRooms();                 // 0x1B8DC8
+    void ClearRoomPartitions();          // 0x1B96F0
 
     f32 GetRoomEnvironmentScore(u16 id)
     {
@@ -128,6 +133,10 @@ public:
     u32 pad_0x34;      // 0x34
     s16 mGlobals[0x30]; // 0x38  scope 6
     f32 field_0x98;    // 0x98  Wii +0x94; Pause clears it
+    // Wii: GetSpeedMultiplier, what cGZSnd sets a voice's pitch to.
+    f32 GetSpeedMultiplier() const { return field_0x98; }
+    // Wii: GetMode, simulator global 0x13. Mode 1 is the budget window's "leave the figures".
+    s16 GetMode() const { return mGlobals[0x13]; }
     int mTicks;        // 0x9c  Wii: GetTicks
     u32 pad_0xa0[2];   // 0xa0
     class PassiveInfluenceSystem *mPassiveInfluence; // 0xa8
@@ -220,6 +229,19 @@ public:
     GameTime(const GameTime &other); // 0x1E3138
     void SetToCurrentTime(); // 0x1C20D8
     int GetSecondsSinceEpoch() const { return mSeconds; }
+    // Wii core2: the rest of the class, in core2/GameTime.cpp.
+    enum {
+        kSecondsPerDay = 86400,
+        kSecondsPerMonth = 28 * kSecondsPerDay,
+        kSecondsPerYear = 12 * kSecondsPerMonth
+    };
+    GameTime(const int &seconds); // 0x1E3148
+    void SetTime(s16 year, s16 month, s16 day, s16 hour, s16 minute, s16 second); // 0x1E3158
+    void AddTime(s16 years, s16 months, s16 days, s16 hours, s16 minutes, s16 seconds); // 0x1E31F8
+    void GetTimeParts(s16 &year, s16 &month, s16 &day, s16 &hour, s16 &minute,
+        s16 &second); // 0x1E3290
+    int GetDeltaSeconds(GameTime later); // 0x1E3338
+    static GameTime Now();               // 0x1E3348
 
     int mSeconds; // 0x00
 };

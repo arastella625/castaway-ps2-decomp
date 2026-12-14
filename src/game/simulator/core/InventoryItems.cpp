@@ -352,3 +352,58 @@ void InventoryItems::GiveBasicItems()
         }
     }
 }
+
+// Wii: GetInitialFamilyInventory, the inventory of family 1, or null.
+InventoryItems *InventoryItems::GetInitialFamilyInventory()
+{
+    Neighborhood *neighborhood = GetNeighborhood();
+    if (!neighborhood)
+        return 0;
+    Family *family = neighborhood->GetFamily(1);
+    if (!family)
+        return 0;
+    return family->GetInventory();
+}
+
+// Wii: GetItemByInstanceID. IDs start at 1.
+InventoryItem *InventoryItems::GetItemByInstanceID(s16 id)
+{
+    if (id <= 0)
+        return 0;
+    for (InventoryItem **i = mItems.begin(); i != mItems.end(); ++i) {
+        InventoryItem *item = *i;
+        if (item && item->GetInstanceID() == id)
+            return item;
+    }
+    return 0;
+}
+
+// Wii: LoadItemInfo, the item at index read back from an object.
+void InventoryItems::LoadItemInfo(int index, cXObject *object)
+{
+    mItems[index]->LoadItemInfo(object, mFamily, index);
+}
+
+// Wii: GetDyeTokenID. Colour 2 has no dye; the others are tokens 0x71 to 0x77.
+s16 InventoryItems::GetDyeTokenID(Sim::eDyeColor color)
+{
+    switch (color) {
+    case 1:
+        return 0x71;
+    case 2:
+        return 0;
+    case 3:
+        return 0x72;
+    case 4:
+        return 0x73;
+    case 5:
+        return 0x74;
+    case 6:
+        return 0x75;
+    case 7:
+        return 0x76;
+    case 8:
+        return 0x77;
+    }
+    return 0;
+}
