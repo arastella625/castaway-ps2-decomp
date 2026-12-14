@@ -76,6 +76,8 @@ public:
     void RoomLightingChanged(int id);    // 0x1DFD10
     void AllRoomsLightingChanged();      // 0x1DFD78
     void AllRoomsScoreChanged();         // 0x1DFE08
+    void ComputeRooms();                 // 0x1B8DC8
+    void ClearRoomPartitions();          // 0x1B96F0
 
     f32 GetRoomEnvironmentScore(u16 id)
     {
@@ -131,6 +133,10 @@ public:
     u32 pad_0x34;      // 0x34
     s16 mGlobals[0x30]; // 0x38  scope 6
     f32 field_0x98;    // 0x98  Wii +0x94; Pause clears it
+    // Wii: GetSpeedMultiplier, what cGZSnd sets a voice's pitch to.
+    f32 GetSpeedMultiplier() const { return field_0x98; }
+    // Wii: GetMode, simulator global 0x13. Mode 1 is the budget window's "leave the figures".
+    s16 GetMode() const { return mGlobals[0x13]; }
     int mTicks;        // 0x9c  Wii: GetTicks
     u32 pad_0xa0[2];   // 0xa0
     class PassiveInfluenceSystem *mPassiveInfluence; // 0xa8

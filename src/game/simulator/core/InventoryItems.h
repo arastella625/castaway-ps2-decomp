@@ -5,6 +5,11 @@
 #include "common/types.h"
 #include "game/cas/CasSimDescription.h"
 
+namespace Sim {
+// Wii: Sim::eDyeColor. Values 1 to 8 (InventoryItems::GetDyeTokenID); the names aren't known.
+enum eDyeColor { kDyeColorNone = 0 };
+}
+
 class ClothingItem;
 class Family;
 class ReconBuffer;
@@ -96,6 +101,10 @@ public:
     // 1 when the item went in (a token merges into the stack it already has), 0 when the
     // inventory is full of other items.
     int AddItem(InventoryItem *item); // 0x1F9470
+    static InventoryItems *GetInitialFamilyInventory();
+    InventoryItem *GetItemByInstanceID(s16 id);
+    void LoadItemInfo(int index, cXObject *object);
+    s16 GetDyeTokenID(Sim::eDyeColor color);
     int AddOwnableItem(cXObject *object);
     int AddObjectItem(int guid);
     int AddObjectItem(cXObject *object);

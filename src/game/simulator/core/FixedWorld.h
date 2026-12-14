@@ -4,100 +4,31 @@
 #include "common/types.h"
 #include "game/simulator/core/cXObject.h"
 
-// A whole tile: x, y, level. Built from numbers, it turns anything that doesn't fit in a byte to 0.
-class CTilePt {
-public:
-    s8 mX;     // 0x00
-    s8 mY;     // 0x01
-    s8 mLevel; // 0x02
+#include "game/simulator/core/CTilePt.h"
 
-    CTilePt() { mLevel = 0; }
-    CTilePt(const CTilePt &other)
-    {
-        mX = other.mX;
-        mY = other.mY;
-        mLevel = other.mLevel;
-    }
-    CTilePt(int x, int y, int level)
-    {
-        mX = x;
-        mY = y;
-        if (mX != x)
-            mX = 0;
-        if (mY != y)
-            mY = 0;
-        mLevel = level;
-    }
-    // Wii: CTilePt(const FTilePt &, int), which doesn't check.
-    CTilePt(const cXObject *object, int level)
-    {
-        mX = object->mTileX >> 4;
-        mY = object->mTileY >> 4;
-        mLevel = level;
-    }
-    // The same from a PlacementSpec's tile. Through the spec pointer, GCC folds the tile's
-    // offset into each load (TestPlace); bound to spec->mTile, the reference becomes a
-    // register that GCSE keeps for the whole function.
-    CTilePt(const PlacementSpec *spec, int level)
-    {
-        mX = spec->mTile.mX >> 4;
-        mY = spec->mTile.mY >> 4;
-        mLevel = level;
-    }
-    CTilePt(const FTilePt &tile, int level)
-    {
-        mX = tile.mX >> 4;
-        mY = tile.mY >> 4;
-        mLevel = level;
-    }
-    ~CTilePt() {}
-    CTilePt &operator=(const CTilePt &other)
-    {
-        mX = other.mX;
-        mY = other.mY;
-        mLevel = other.mLevel;
-        return *this;
-    }
-    CTilePt &operator+=(const CTilePt &other)
-    {
-        mX += other.mX;
-        mY += other.mY;
-        return *this;
-    }
-    CTilePt operator-(const CTilePt &other) const { return CTilePt(mX - other.mX, mY - other.mY, mLevel); }
-    void Set(int x, int y)
-    {
-        mX = x;
-        mY = y;
-    }
-    void Set(int x, int y, int level)
-    {
-        mX = x;
-        mY = y;
-        mLevel = level;
-    }
-    int GetX() const { return mX; }
-    int GetY() const { return mY; }
-    // Wii: SetX and SetY store the int and return the stored byte, sign-extended. The
-    // return is what UpdateChairFacing needs: unused there, it still leaves the shift that
-    // the bounds check's read of the byte reuses two blocks later.
-    int SetX(int x) { return mX = x; }
-    int SetY(int y) { return mY = y; }
-    int GetLevel() const { return mLevel; }
-    // Wii: ToFTilePt, the tile's centre: each coordinate through SetInteger, then SetFrac(8).
-    FTilePt ToFTilePt() const
-    {
-        FTilePt tile;
-        FTilePt::SetInteger(&tile.mX, mX);
-        FTilePt::SetFrac(&tile.mX, 8);
-        FTilePt::SetInteger(&tile.mY, mY);
-        FTilePt::SetFrac(&tile.mY, 8);
-        return tile;
-    }
-    // The same, called as functions (0x248DB8, 0x248DC0) where they aren't inlined.
-    int GetXOutOfLine() const;
-    int GetYOutOfLine() const;
-};
+// CTilePt's members with no out-of-line copy in the game (CTilePt.h says why they're here).
+inline CTilePt::CTilePt(const cXObject *object, int level)
+{
+    mX = object->mTileX >> 4;
+    mY = object->mTileY >> 4;
+    mLevel = level;
+}
+// The same from a PlacementSpec's tile. Through the spec pointer, GCC folds the tile's
+// offset into each load (TestPlace); bound to spec->mTile, the reference becomes a
+// register that GCSE keeps for the whole function.
+inline CTilePt::CTilePt(const PlacementSpec *spec, int level)
+{
+    mX = spec->mTile.mX >> 4;
+    mY = spec->mTile.mY >> 4;
+    mLevel = level;
+}
+inline CTilePt CTilePt::operator-(const CTilePt &other) const
+{
+    return CTilePt(mX - other.mX, mY - other.mY, mLevel);
+}
+inline int CTilePt::GetX() const { return mX; }
+inline int CTilePt::GetY() const { return mY; }
+inline int CTilePt::GetLevel() const { return mLevel; }
 
 // GenericSimCall 0x3A: one tile's walls, 0x40 bytes, with an out-of-line destructor. A segment
 // is one side of the tile.
@@ -206,6 +137,7 @@ public:
     cArray<TileWallStorage> *mWalls; // 0x24  Wii: HasWalls, GetWallStorage
 
     void DeleteArrays();                                       // 0x1C4CB8
+    void ComputeRooms(int a);                                  // 0x1C64E8
     void SetSize(int x, int y, bool clear);                    // 0x1C4790
     int GetMaxSize() const;                                    // 0x1E4388  always 0x40
     FloorPattern SetFloor(const CTilePt &tile, FloorPattern floor); // 0x1E4480  returns the old one

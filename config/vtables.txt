@@ -361,3 +361,8 @@
 0x004BDCA8 MemFile                    game/simulator/utility/MemFile.h
 0x004BD870 ObjectDataObjDefinition    game/simulator/objectdata/ObjectDataObjDefinition.h
 0x004B6F60 PropTableImpl              game/simulator/core2/PropTableImpl.h
+0x004BC820 Commander                  game/simulator/core/Commander.h
+0x004BC488 cGZSndSys                  game/simulator/core/cGZSnd.h
+0x004BC568 cGZSnd                     game/simulator/core/cGZSnd.h
+0x004BC4C0 cGZMusic                   game/simulator/core/cGZSnd.h
+0x004BB900 House                      game/simulator/core/Neighborhood.h

@@ -16,6 +16,7 @@
 #include "game/simulator/core/SoundPlayer.h"
 #include "game/simulator/core/PassiveInfluenceSystem.h"
 #include "game/simulator/objectdata/XObjLang.h"
+#include "game/simulator/core/CatalogResourceImpl.h"
 
 // UserCanPlace's placement check is inside a do { } while (0), so the original had a macro
 // of this shape there: references inside one weigh extra in register priority, which is
@@ -1959,4 +1960,61 @@ bool cXObject::GetWasPlacedByPlayer() const
 void cXObject::SetLevel(int level)
 {
     mLevel = level;
+}
+
+// 0x230658. Wii: RewriteDialogParamIndices. A string index of 0xFF in the Dialog primitive's
+// operand means "the one in a temp": temps 0 to 4 give the message, the second and third
+// buttons, the title and the first button, each plus one.
+void cXObject::RewriteDialogParamIndices(DialogParam &param)
+{
+    if (param.mMessage == 0xff)
+        param.mMessage = GetTemp(0) + 1;
+    if (param.mButton2 == 0xff)
+        param.mButton2 = GetTemp(2) + 1;
+    if (param.mButton3 == 0xff)
+        param.mButton3 = GetTemp(3) + 1;
+    if (param.mTitle == 0xff)
+        param.mTitle = GetTemp(1) + 1;
+    if (param.mButton1 == 0xff)
+        param.mButton1 = GetTemp(4) + 1;
+}
+
+// 0x253E30. Wii: GetWallBlockFlags. Variable 0x35's low byte is a mask of the eight directions
+// the object blocks; turned by the object's direction (variable 1), the bits that pass bit 7
+// wrap round to the bottom.
+int cXObject::GetWallBlockFlags()
+{
+    int flags = mVars[0x35];
+    if (flags) {
+        flags <<= mVars[1];
+        flags |= flags >> 8;
+        flags &= 0xff;
+    }
+    return flags;
+}
+
+// 0x253E90. Wii: GetAverageLocation, the object's location as it is.
+FTilePt cXObject::GetAverageLocation() const
+{
+    FTilePt location;
+    location = *(const FTilePt *)&mTileX;
+    return location;
+}
+
+// 0x254160. Wii: ClearAttributes. A new, uninitialised array of the definition's attribute
+// count (word 0x3A), or 8 when it has none.
+void cXObject::ClearAttributes()
+{
+    if (mAttrs)
+        delete[] mAttrs;
+    mNumAttrs = GetDef()[0x3a];
+    if (!mNumAttrs)
+        mNumAttrs = 8;
+    mAttrs = new s16[mNumAttrs];
+}
+
+// 0x2543B0. Wii: GetObjectCatalogShortName, slot 4 of the catalogue resource.
+ELocString cXObject::GetObjectCatalogShortName()
+{
+    return GetObjectCatalogResource()->GetShortName();
 }
