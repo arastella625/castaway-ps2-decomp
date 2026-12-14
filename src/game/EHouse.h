@@ -13,6 +13,7 @@ public:
 
     // Wii: a function; PS2 inlines it as a word load (MUStatesLoadHouse::Update).
     int GetLotNum() const { return mLot; }
+    const char *GetHouseName(); // 0x347680, Wii's name
     void InsertHouseObject(EOrderTableData *data); // 0x347AB0
 };
 

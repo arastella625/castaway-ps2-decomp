@@ -147,6 +147,7 @@ class ObjectFolder {
 public:
     // Wii: told when an object resource file opens and closes (ObjResFile::Open and its
     // destructor). Both are empty on PS2.
+    void ClearAllCaches();                // 0x21F9B8
     void CreatingResFile(iResFile *file); // 0x254AE8
     void DeletingResFile(iResFile *file); // 0x254AF0
     // Wii: the open resource file with this namespace ID (IFFSlotDescList::SaveDataByID).
@@ -180,6 +181,13 @@ extern ObjectFolder *gObjectFolder;
 inline ObjectFolder *GetObjectFolder()
 {
     return gObjectFolder;
+}
+
+inline ObjSelector *ObjSelector::GetMasterSelectorInline()
+{
+    if (mMasterSelector == 0)
+        mMasterSelector = mFolder->GetMasterSelector(this);
+    return mMasterSelector;
 }
 
 inline ObjectDataBehaviorConstants *Behavior::GetConstants(s16 id, ObjectDataBehaviorConstants **constants)

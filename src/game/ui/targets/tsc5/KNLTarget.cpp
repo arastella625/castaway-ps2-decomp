@@ -257,3 +257,61 @@ void KNLTarget::HideKNLMenu()
 {
     field_0xa8 = false;
 }
+
+// Keeps the days between nothing and the fewest of what the Sim's pet points buy and the limit.
+void KNLTarget::CapDitchAmount()
+{
+    if (mDays < 0) {
+        UIAUDIO::Instance()->PlaySound(0x3804219F);
+        mDays = 0;
+    } else if (mDays * m_sCostPerKennelDay > GetSimPetPoints()) {
+        UIAUDIO::Instance()->PlaySound(0x3804219F);
+        mDays = GetSimPetPoints() / m_sCostPerKennelDay;
+    } else if (mDays > m_sMaximumKennelDays) {
+        UIAUDIO::Instance()->PlaySound(0x3804219F);
+        mDays = m_sMaximumKennelDays;
+    } else {
+        UIAUDIO::Instance()->PlaySound(0x64AC15);
+    }
+}
+
+bool KNLTarget::OnSelect()
+{
+    if (!field_0xa4)
+        return false;
+    switch (field_0xc0) {
+    case 0:
+        break;
+    case 1:
+        if (mDays == 0) {
+            UIAUDIO::Instance()->PlaySound(0x3804219F);
+        } else {
+            UIAUDIO::Instance()->PlaySound(0xCF99DB1E);
+            HideKNLMenu();
+        }
+        break;
+    case 2:
+        UIAUDIO::Instance()->PlaySound(0x2AAFF358);
+        HideKNLMenu();
+        break;
+    }
+    return true;
+}
+
+void KNLTarget::UpdateSelectionState(int selection)
+{
+    UIAUDIO::Instance()->PlaySound(0x64AC15);
+    field_0xc0 = selection;
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("KNL_SimoleonsSelection");
+    mReflow.Reflow_Visibility(field_0xc0 == 0);
+    mReflow.Reflow_Id("KNL_button_OK");
+    mReflow.Reflow_Action(field_0xc0 == 1 ? "Select" : "Unselect");
+    mReflow.Reflow_Id("KNL_button_Cancel");
+    mReflow.Reflow_Action(field_0xc0 == 2 ? "Select" : "Unselect");
+    if (field_0xc0 == 0)
+        UpdateSwfArrowState((KNLArrowState)1, (KNLArrowState)1, false);
+    else
+        UpdateSwfArrowState((KNLArrowState)0, (KNLArrowState)0, false);
+    mReflow.SubmitReflowBlock();
+}

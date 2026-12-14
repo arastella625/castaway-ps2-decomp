@@ -41,7 +41,8 @@ public:
     u8 field_0x170[0x4];       // 0x170
     class cXPerson *mPlayerPerson; // 0x174  Wii: the Sim InventoryItems::GetTribeInventory asks
     class EHouse *mHouse;      // 0x178
-    u8 field_0x17c[0x8];       // 0x17c
+    u8 field_0x17c[0x4];       // 0x17c
+    int field_0x180;           // 0x180  Wii too: ChangeHouseUnloadHouse::Reset clears it
     // Wii: GetFloorSet, the floor tiles FloorPainter offers (FloorPainter::OnCreate).
     VECTOR<class FloorTile *> *mFloorSet; // 0x184
     u8 field_0x188[0x10];      // 0x188
@@ -54,7 +55,8 @@ public:
     ERQuickdata *casQuickdata; // 0x1a8  the Create-a-Sim quickdata once it is loaded
     // The world's tables (WorldData, LevelLightingSequence); the name is ours.
     ERQuickdata *mLevelQuickdata; // 0x1ac
-    u8 field_0x1b0[0x8];       // 0x1b0
+    class ERShader *mDefaultShader; // 0x1b0  Wii too: what a state's Draw selects first. Name ours.
+    u8 field_0x1b4[0x4];       // 0x1b4
     // Wii +0x1B8 too: the font GameData::CopyrightDraw draws the copyright line with.
     class ERFont *mFont;       // 0x1b8
     u8 field_0x1bc[0xc];       // 0x1bc
@@ -74,7 +76,10 @@ public:
     u8 field_0x1fc[4];         // 0x1fc
     int mTransitionType;       // 0x200
     int mPreviousLot;          // 0x204
-    u8 field_0x208[0x14c];     // 0x208  also cheats BOOT2, VER, VMODE, TEXT_TEST_STRING
+    u8 field_0x208[0x8];       // 0x208
+    // H2DTarget::ToggleHutObjectTransparency steps it 0, 1, 2, 0. Name ours.
+    int mHutTransparency;      // 0x210
+    u8 field_0x214[0x140];     // 0x214  also cheats BOOT2, VER, VMODE, TEXT_TEST_STRING
     // From 0x354 the debug cheats. ECheats::Init (0x3119A8) builds one lookup per cheat with
     // its name, a help string, a type and the address of its field in _globals; each name
     // below is the cheat's own, in our spelling. Type 2 (all the bools) is the common one:
@@ -190,6 +195,11 @@ public:
     // flags are globals, words on PS2 (bytes on Wii).
     void ClearPlayerCheats() { mPlayerCheats = 0; }
     void SetListenFlag(bool on) { mListenFlag = on; }
+    // Wii: InNPCEditorBasedToolMode, inlined on PS2 (PreGameSetupState::Startup).
+    bool InNPCEditorBasedToolMode() const { return mEnableSimNpcEditing || mEnableCasIconEditing; }
+    void SetAuthorModeCheats();      // 0x34A268  Wii's name
+    u32 GetGameFontID() const;       // 0x34A280  Wii's name
+    void ClearCurHouse();            // 0x34A3B8  Wii's name
     bool IsPlayerCheatOn(int cheat) const; // 0x34B390, bit `cheat` of mPlayerCheats
     void SetUIUpdateEnable(int enable) const;
     void SetUIDrawEnable(int enable) const;
@@ -205,6 +215,18 @@ public:
     // The quickdata lookups, in the Wii's order, which PS2 keeps. A string lookup gives
     // _emptyString for a null name or a missing row.
     ELocString HouseNameText(const char *name); // 0x34A4B8, Wii's name
+    // Wii: two functions; inlined on PS2 (HUDTarget::GetPlayerLocalizable).
+    bool IsTransitionLoad(int type)
+    {
+        switch (type) {
+        case 3:
+        case 4:
+            return true;
+        default:
+            return false;
+        }
+    }
+    bool IsTransitionLoad() { return IsTransitionLoad(mTransitionType); }
     u32 GetHouseLevelId(const char *name);       // 0x34A520
     u32 GetHouseGrassShaderId(const char *name); // 0x34A580
     const Level::LightingSequence *GetHouseLightingSequence(int house) const; // 0x34A5E0

@@ -19,10 +19,43 @@ struct FloorPaintShader {
 
 class FloorPainter : public RayManipulator {
 public:
-    u8 pad_0x190[0x30];
-    FloorPaintShader *mShader; // 0x1c0  Wii +0x1D4
-    u8 pad_0x1c4[0x20];
+    // Wii: FloorPainterParams, what OnStart gets. PS2 vtable 0x4B1418.
+    class FloorPainterParams : public InteractorParams {
+    public:
+        FloorPaintShader *mShader; // 0x14
+        int field_0x18;      // 0x18
+        int mCount;          // 0x1c  tiles to start with; OnStart copies it to mBudget
+        eastl::vector<InvStock, eastl::allocator> *mStock; // 0x20
+        int mPlaceMode;      // 0x24  0 removes tiles (IsInRemoveMode)
+
+        FloorPainterParams(); // 0x176738
+    };
+
+    // Wii: FloorPainter::CallbackData. PS2 vtable 0x4B1430.
+    class CallbackData : public Interactor::CallbackData {
+    public:
+        int mRemoveMode;     // 0x0c
+        int mArmed;          // 0x10
+        int mCount;          // 0x14
+        eastl::vector<InvStock, eastl::allocator> *mStock; // 0x18
+    };
+
+    u8 mState;               // 0x18c  Wii +0x1A1, flag bits: 0 anchor, 1 fill (Wii IsInAnchorState,
+                             //        IsInFillState)
+    EVec2 mAnchor;           // 0x190
+    u8 pad_0x198[0x14];
+    FloorPainterParams mParams; // 0x1ac  Wii +0x1C0; OnStart copies it
+    u8 pad_0x1d4[0x10];      // 0x1d4  the vector mStock points to when the params have none
     FloorTile **mTiles;      // 0x1e4  Wii +0x1F8; one per floor in the floor set, OnCreate
+
+    static int CalculateAvailableItemCount(int price); // 0x176768
+    void SendBuildItemCountChangeEvent(int count); // 0x1769F8
+    bool IsInRemoveMode(); // 0x176A88
+    bool IsInRemoveModeInline() { return mParams.mPlaceMode == 0; }
+    bool IsArmed();        // 0x176A98
+    void UpdateStockChanges(int *used, int count); // 0x176AA8
+    void GetSelectedRectPoints(int &top, int &left, int &bottom, int &right); // 0x176CC8
+    void SwapTools();      // 0x176E60
 
     virtual ~FloorPainter();  // 0x1767C8, not written yet
     virtual void OnCreate();

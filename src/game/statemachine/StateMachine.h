@@ -56,7 +56,7 @@ class StateMachine : public StateMachineState {
 public:
     int mMachineId;                    // 0x1c  Wii GetMachineId
     StateMachineManager *mManager;     // 0x20  Wii AddMachine stores it
-    u8 mPausedUpdate;                  // 0x24  Wii IsPausedUpdate, PauseUpdate
+    int mPausedUpdate;                 // 0x24  Wii IsPausedUpdate, PauseUpdate
     float mFrameDeltaTime;             // 0x28  Wii GetFrameDeltaTime
     eastl::vector<StateMachineState *, eastl::allocator> mStates;  // 0x2c
     StateMachineStatus mStatus;        // 0x3c
@@ -106,7 +106,13 @@ public:
         StateMachineState *state = mStatus.GetCurState();
         return state ? state->GetStateId() : -1;
     }
+    int GetReturnVal() const { return mReturnVal; }
     void ResetReturnVal() { mReturnVal = 0; }
+    // Wii: GetMachineId, PauseUpdate and UnpauseUpdate, inlined on PS2
+    // (MUStatesProcessRequests::Update).
+    int GetMachineId() const { return mMachineId; }
+    void PauseUpdate() { mPausedUpdate = 1; }
+    void UnpauseUpdate() { mPausedUpdate = 0; }
 };
 
 // Wii: OwnerSetNextState, OwnerCallState, OwnerReturnFromState and GetStateMachine, all
@@ -125,6 +131,17 @@ public:
     // The allocator is a temporary, as on Wii: it takes the stack slot Startup reserves.
     StateMachineManager() : mMachines(eastl::allocator()) {}
     StateMachine *FindMachine(const StateMachine *machine);
+    // Wii: GetManager and FindMachineById, inlined on PS2 (MUStatesProcessRequests::Update).
+    static StateMachineManager *GetManager() { return s_pStateMachineManager; }
+    StateMachine *FindMachineById(int id)
+    {
+        for (StateMachine **it = mMachines.begin(); it != mMachines.end(); ++it) {
+            StateMachine *machine = *it;
+            if (machine->GetMachineId() == id)
+                return machine;
+        }
+        return 0;
+    }
     static void Startup();
     static void UpdateMachines(float seconds);
     static void DrawMachines(ERC *erc);

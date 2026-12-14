@@ -176,12 +176,15 @@ public:
     TileFlagGrid *mFlags; // 0x20
     cArray<TileWallStorage> *mWalls; // 0x24  Wii: HasWalls, GetWallStorage
 
+    void DeleteArrays();                                       // 0x1C4CB8
+    void SetSize(int x, int y, bool clear);                    // 0x1C4790
     int GetMaxSize() const;                                    // 0x1E4388  always 0x40
     FloorPattern SetFloor(const CTilePt &tile, FloorPattern floor); // 0x1E4480  returns the old one
     void SetRoom(const CTilePt &tile, u16 room);               // 0x1E4610
     int HasWalls(const CTilePt &tile);                         // 0x1E46F0
     TileWallStorage *GetWallStorage(const CTilePt &tile);      // 0x1E4758
 
+    void UpdateRoomStyles(); // 0x1C96A0  Wii's name
     int OutOfGrid(const CTilePt &tile) const;
     // Wii keeps it as a function; PS2 inlines it in UserCanPlace. The edge row and column
     // of the grid count as out of bounds here.

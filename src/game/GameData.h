@@ -1,7 +1,10 @@
 #ifndef GAME_GAMEDATA_H
 #define GAME_GAMEDATA_H
 
+#pragma interface
+
 #include "common/types.h"
+#include "game/simulator/core/Interaction.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
 #include "game/ui/targets/tsc5/ActionMenu.h"
@@ -24,15 +27,25 @@ public:
     FlashPiMenu *GetPiMenu() { return mPiMenu; }
 };
 
-// Wii: HUDTarget. GetHudTransitionTarget is inlined on PS2 (GenericSimCall 0x22).
-class HUDTarget {
+// Wii: HUDTarget. GetHudTransitionTarget is inlined on PS2 (GenericSimCall 0x22). PS2 vtable
+// 0x4D3A68; Draw is UIObjectBase's.
+class HUDTarget : public UIObjectBase {
 public:
-    u32 pad_0x0[0x22];
+    // Wii: the modeless dialog's texts, at HUDTarget +0xB4 there. Names ours.
+    struct ModelessDialog {
+        int mHasContinue;      // 0x00
+        BString2 mText;        // 0x04
+        BString2 mTitle;       // 0x08
+        BString2 mContinue;    // 0x0c
+    };
+
     int mClockTimer;          // 0x88  Wii +0xA4: Update refreshes the clock every 30 frames. Name ours.
     u32 pad_0x8c;
     u16 mHUDMode;             // 0x90  Wii +0xAC, RequestHUD's first argument. Name ours.
     u16 mHUDSubMode;          // 0x92  Wii +0xAE, its second while the mode is not 0. Name ours.
-    u32 pad_0x94[6];
+    u32 pad_0x94;
+    ModelessDialog *mModeless; // 0x98
+    u32 pad_0x9c[4];
     int mHUDEnabled;          // 0xac  Wii +0xC5, a byte: ShowHUD acts only while set. Name ours.
     int mHUDHidden;           // 0xb0  Wii +0xC8: ShowHUD calls the movie only while 0. Name ours.
     int mPlayerHUDState;      // 0xb4  Wii +0xCC: 2 shown, 1 hiding, 0 hidden. Name ours.
@@ -66,11 +79,15 @@ public:
     void CompleteMenu();          // 0x2E19E0
     int ShowMenu(bool a);         // 0x2E1A30
     bool IsMenuAvailable() const;  // 0x2E1A90
-    void Update();                // 0x2E15E8
+    virtual ~HUDTarget();         // 0x2C6090
+    virtual void Update();        // 0x2E15E8
     void UpdateClock() const;     // 0x2C68E0
     // Wii: UpdateTutorialLocks and ShowHUD, which Update inlines on PS2.
     void UpdateTutorialLocksInline();
     void ShowHUDInline();
+    // Wii: HideHUD and RequestHUD, which ManageHUD inlines on PS2.
+    void HideHUDInline() const;
+    int RequestHUDInline(s16 mode, s16 subMode, s16 param);
     // Wii: ManageHUD(s16 instance, s16 operation, s16 player), the HUD-manage primitive's work.
     int ManageHUD(s16 instance, s16 operation, s16 player); // 0x2C6990
     // Wii: AddHUDControl, RemoveHUDControl and ApplyMotiveCurveArray, the HUD add-item
@@ -79,9 +96,9 @@ public:
     int RemoveHUDControl(s16 instance, s16 control) const;         // 0x2E1D58
     int ApplyMotiveCurveArray(u32 namespaceID, s16 curves);        // 0x2C6B48
     // The UI object virtuals pass straight to the player's (game/ui/targets/tsc5/HUDTarget.cpp).
-    void SetVariable(const char *name, const char *value);       // 0x2E1368
-    int GetVariable(const char *name);                           // 0x2E1388
-    int GetLocalizable(const char *name);                        // 0x2E13A8
+    virtual void SetVariable(const char *name, const char *value); // 0x2E1368
+    virtual int GetVariable(const char *name);                   // 0x2E1388
+    virtual int GetLocalizable(const char *name);                // 0x2E13A8
     void SetPlayerVariable(const char *name, const char *value); // 0x2C6288, Wii's name
     int GetPlayerVariable(const char *name);                     // 0x2C6440, Wii's name
     int GetPlayerLocalizable(const char *name);                  // 0x2C65E0, Wii's name
@@ -92,7 +109,9 @@ class EALTarget : public UIObjectBase {
 public:
     // 0x9C bytes: TheSimsEAMovieState::Startup allocates that much. The Wii adds a
     // HelpDialogCallback base and five fields; none is modelled yet.
-    u8 pad_0x88[0x14];
+    u8 pad_0x88[0xc];
+    int mDone; // 0x94  name ours
+    u8 pad_0x98[4];
 
     EALTarget(); // 0x2DCC30
     int IsDone(); // 0x2EAC78
@@ -133,7 +152,9 @@ public:
     // Wii +0x68, a byte: InLevelBaseState::Draw draws the game states while it is set, and
     // LiveModeChangeHouseStateMachine::Reset clears it. Name ours.
     int mDrawGameStates;      // 0x80
-    u32 pad_0x84[3];
+    u32 pad_0x84;
+    int field_0x88;           // 0x88  Wii +0x6A, a byte; ChangeHouseUnloadHouse::Reset sets it
+    u32 pad_0x8c;
     int field_0x90;           // 0x90  Wii +0x6C, a byte; TheSimsMainMenuState::Reset clears it
     u32 pad_0x94;
     int mChangeHouseFlag;     // 0x98  Wii +0x6e (a byte); ChangeHouseDemolishHouse::Reset clears it
@@ -179,6 +200,16 @@ public:
     // Wii's name; TheSimsMainMenuState::Reset calls it where the Wii does.
     void GamePlayReset(); // 0x349688
     void SetGameState(int state) { mGameState = state; }
+    // Wii: SetSelectedFamily, inlined on PS2 (PreGameSetupState::Startup).
+    void SetSelectedFamily(int family) { mSelectedFamily = family; }
+    // Wii's names; PreGameState::Update and the other staged states call them in its order.
+    void StageStartFrame() const;                                   // 0x349EE8
+    void StageEndFrame(const char *name, int from, int to) const;   // 0x328C40
+    void StageEnd(const char *name, const char *next, bool a) const; // 0x349F38
+    // Wii's names; NeighborhoodState::Update calls the three in this order.
+    void UseConfigOptions() const; // 0x349EC8
+    void PlayerEnterHouse();       // 0x326658
+    void GotoLiveMode() const;     // 0x349A30
 };
 extern GameData _gd;
 

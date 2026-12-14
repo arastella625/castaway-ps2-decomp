@@ -86,6 +86,8 @@ public:
     u32 GetCmdButtonMask(u32 cmd);
     int GetFilterIndex(u32 handle);
     u32 GetBtnDownMask(u32 handle);                       // 0x4631D0
+    u32 GetBtnPressedMask(u32 handle);                    // 0x463330  Wii's name, by GetCmdPressed
+    int GetBtnResultAny(u32 buttons, bool a, u32 mask);   // 0x462B48
     int GetCmdResult(u32 cmd, u32 a, u32 b, bool c);      // 0x462BB8
 
     // Wii keeps GetCmdDown as a function (in game/cas); PS2 inlines it
@@ -93,6 +95,12 @@ public:
     int GetCmdDown(u32 cmd, u32 handle)
     {
         return GetCmdResult(cmd, GetBtnDownMask(handle), GetBtnDownMask(handle), false);
+    }
+    // GetCmdDown's twin for a new press (TheSimsSimsIntroMovieState::Update).
+    int GetCmdPressed(u32 cmd, u32 handle)
+    {
+        u32 pressed = GetBtnPressedMask(handle);
+        return GetCmdResult(cmd, pressed, GetBtnDownMask(handle), false);
     }
 };
 

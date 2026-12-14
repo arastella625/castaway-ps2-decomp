@@ -5,7 +5,7 @@
 
 #include "common/types.h"
 #include "game/statemachine/UIObjectBase.h"
-#include "game/ui/core/CommandTable.h"
+#include "game/ui/core/UITables.h"
 
 // Wii: UIRouter, the UI object that passes Flash's Get/SetVariable to the command registered
 // for the name's prefix ("qd:", "uidb:", "audio:"), or for the whole name. PS2 vtable

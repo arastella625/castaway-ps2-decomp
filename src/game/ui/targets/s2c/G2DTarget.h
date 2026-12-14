@@ -43,7 +43,8 @@ public:
     CBFunctor1<int> *mSelectionCallback;  // 0x130  Wii 0x130
     CBFunctor0 *mZeroInputCallback;       // 0x134
     CBFunctor0 *mDialogClosedCallback;    // 0x138
-    u8 pad_0x13c[0x10];
+    u32 mFilter;        // 0x13c  the button filter PopAptButtonFilters pops; -1 for none. Name ours.
+    u8 pad_0x140[0xc];
     int mState;         // 0x14c  3 while the dialog shows, 4 once it is hidden, 5 and 6 unloading
     UIReflow mReflow;   // 0x150  Wii 0x150
     u32 pad_0x168;

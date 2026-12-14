@@ -670,23 +670,23 @@ long cXObject::InterpValue(s16 scope, s16 data, const s16 **ref, f32 **floatRef,
     case 0x43: {
         // The plan whose ID is in temp 0.
         s16 planID = mTemps[0];
-        Plan *plan = PlanManager::GetInstance()->GetPlanByID(planID);
+        const Plan *plan = PlanManager::GetInstance()->GetPlanByID(planID);
         OBJECT_CHECK(plan, 0x5d);
         switch (data) {
         case 0:
             value = PlanManager::GetInstance()->IsPlanUnlocked(planID) != 0;
             break;
         case 1:
-            value = plan->field_0x2;
+            value = plan->mType;
             break;
         case 2:
-            value = plan->field_0x8;
+            value = plan->mTokenID;
             break;
         case 3:
-            value = plan->field_0x4;
+            value = plan->mGUIDLow;
             break;
         case 4:
-            value = plan->field_0x6;
+            value = plan->mGUIDHigh;
             break;
         case 5:
             value = plan->PutItemInHand() != 0;

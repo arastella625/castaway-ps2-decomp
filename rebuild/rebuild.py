@@ -13,6 +13,10 @@ address of its own. Each reference to one is pointed at the game's copy, after c
 the game's bytes there equal ours. A function stays as assembly, is listed, and fails the run
 (unless --allow-kept) when that check fails or when it refers to a symbol with no address.
 
+A few functions are linked on a weaker check than that, one by one, because they are listed in
+rebuild/exceptions.txt. Each run prints how many, and fails when a listed function no longer
+needs its line. rebuild/README.md, "Exceptions", has the rules.
+
 Run it in WSL with binutils-mips-linux-gnu installed. The split folder is splat's output
 (see rebuild/README.md). It is the game's code, so keep it outside the repo. The compiler
 runs under Wine with no network, the same way tools/verify.py runs it.
@@ -35,6 +39,10 @@ UNLINKED = '__unlinked'
 SHT_PROGBITS, STT_OBJECT, STT_SECTION = 1, 1, 3
 R_MIPS_NONE, R_MIPS_HI16, R_MIPS_LO16 = 0, 5, 6
 BINUTILS_TIMEOUT = 600  # seconds; assembling the whole game takes about 40
+EXCEPTIONS = Path(__file__).resolve().parent / 'exceptions.txt'
+EXCEPTION_KINDS = ('ptmf',)
+# A pointer to a non-virtual member function: delta 0, index -1, then the function's address.
+PTMF_HEAD = b'\0\0\xff\xff'
 # A line of split assembly: /* file offset, address, bytes */ mnemonic operands
 INSTRUCTION = re.compile(r'\s+/\* [0-9A-F]+ ([0-9A-F]{8}) ([0-9A-F]{8}) \*/')
 
@@ -88,20 +96,59 @@ def same_data(obj, ro_bytes, ro_relocs, symbols, ours, slus, theirs, text_index,
     return game_bytes(slus, theirs, end + 1 - ours) == ro_bytes[ours:end + 1]
 
 
-def resolve_local_data(source, dest, addresses, slus):
+def load_exceptions():
+    """{function: kind} from rebuild/exceptions.txt."""
+    found = {}
+    for number, line in enumerate(EXCEPTIONS.read_text().splitlines(), 1):
+        words = line.split('#', 1)[0].split()
+        if not words:
+            continue
+        if len(words) != 2 or words[1] not in EXCEPTION_KINDS or words[0] in found:
+            raise verify.VerifyError('%s line %d: want "<function> <kind>", one line per function, kind one of %s'
+                                     % (EXCEPTIONS.name, number, ', '.join(EXCEPTION_KINDS)))
+        found[words[0]] = words[1]
+    return found
+
+
+def ptmf(ro_bytes, ro_relocs, symbols, ours):
+    """(start, function) when our .rodata at `ours` is either word of a pointer to a non-virtual
+    member function, else None."""
+    for start in (ours, ours - 4):
+        if (start >= 0 and ro_bytes[start:start + 8] == PTMF_HEAD + bytes(4)
+                and start not in ro_relocs and start + 4 in ro_relocs):
+            kind, sym = ro_relocs[start + 4]
+            name, _, _, sym_kind, _ = symbols[sym]
+            if kind == verify.R_MIPS_32 and sym_kind == verify.STT_FUNC:
+                return start, name
+    return None
+
+
+def same_ptmf(found, ours, slus, theirs, addresses):
+    """Do the game's 8 bytes there hold the same delta and index, and the address
+    config/symbols.txt gives the function ours points at?"""
+    start, function = found
+    if function not in addresses:
+        return False
+    head = theirs - (ours - start)
+    return game_bytes(slus, head, 8) == PTMF_HEAD + struct.pack('<I', addresses[function])
+
+
+def resolve_local_data(source, dest, addresses, slus, allow_ptmf=frozenset()):
     """Point a function's references to its object's own .rodata at the game's copy of it.
 
     The game's .rodata is still raw binary, so a string literal or jump table in our object
     has no address of its own. The game's instruction says where its copy is. If the bytes
     there equal ours, the address fields are filled in from the game and the relocations are
-    retired. The address is taken on trust; the content is checked. Writes the object to
-    `dest` and returns the names of the functions resolved this way.
+    retired. The address is taken on trust; the content is checked. A pointer to a member
+    function is settled the same way, but only for the functions in `allow_ptmf`. Writes the
+    object to `dest` and returns (functions settled through a pointer to a member function,
+    functions that have one and aren't allowed it).
     """
     obj = verify.Elf32(source)
     data = bytearray(obj.data)
     symbols = obj.symbols()
     index_of = {s['name']: i for i, s in enumerate(obj.sections)}
-    resolved = set()
+    excepted, wanted = set(), set()
     ro_index = index_of.get('.rodata')
     if ro_index is not None:
         ro_bytes = obj.contents(obj.sections[ro_index])
@@ -131,14 +178,23 @@ def resolve_local_data(source, dest, addresses, slus):
                 continue
             game = {offset: struct.unpack('<I', w)[0] for offset, w in words.items()}
             highs = {game[o] & 0xFFFF for _, o, kind, _ in sites if kind == R_MIPS_HI16}
-            targets, ok = set(), True
+            targets, ok, used = set(), True, False
             for _, offset, kind, start in sites:
                 if kind == R_MIPS_HI16:
                     ok = ok and ours(offset) & 0xFFFF == 0  # our .rodata is far smaller than 64 KB
                     continue
-                fits = {t for t in ((h << 16) + sext16(game[offset] & 0xFFFF) for h in highs)
-                        if same_data(obj, ro_bytes, ro_relocs, symbols, start + sext16(ours(offset) & 0xFFFF), slus, t,
-                                     rel['info'], base)}
+                here = start + sext16(ours(offset) & 0xFFFF)
+                found = ptmf(ro_bytes, ro_relocs, symbols, here)
+                if found and name not in allow_ptmf:
+                    wanted.add(name)
+                fits = set()
+                for t in ((h << 16) + sext16(game[offset] & 0xFFFF) for h in highs):
+                    if found:
+                        if name in allow_ptmf and same_ptmf(found, here, slus, t, addresses):
+                            fits.add(t)
+                            used = True
+                    elif same_data(obj, ro_bytes, ro_relocs, symbols, here, slus, t, rel['info'], base):
+                        fits.add(t)
                 ok = ok and len(fits) == 1
                 targets |= fits
             # every lui must be the top half of an address that was checked
@@ -149,9 +205,10 @@ def resolve_local_data(source, dest, addresses, slus):
             for pos, offset, _, _ in sites:
                 struct.pack_into('<I', data, target['offset'] + offset, ours(offset) & 0xFFFF0000 | game[offset] & 0xFFFF)
                 struct.pack_into('<I', data, pos + 4, R_MIPS_NONE)
-            resolved.add(name)
+            if used:
+                excepted.add(name)
     Path(dest).write_bytes(data)
-    return resolved
+    return excepted, wanted
 
 
 def classify(obj, addresses):
@@ -195,8 +252,11 @@ def classify(obj, addresses):
     return linked, kept
 
 
-def compile_functions(tool_dir, source, addresses, slus):
-    """Compile one source with a section per function. Returns (object, linked, kept)."""
+def compile_functions(tool_dir, source, addresses, slus, exceptions):
+    """Compile one source with a section per function.
+
+    Returns (object, linked, kept, the linked functions that needed their exception)."""
+    allow_ptmf = frozenset(n for n, kind in exceptions.items() if kind == 'ptmf')
     base = WORK / source.relative_to(verify.SRC)
     base.parent.mkdir(parents=True, exist_ok=True)
     ii, asm, raw, renamed, relinked, settled, obj, stamp = (
@@ -211,8 +271,11 @@ def compile_functions(tool_dir, source, addresses, slus):
         verify.run_tool(tool_dir, 'cc1plus.exe', verify.CFLAGS + ['-ffunction-sections', rel(ii), '-o', rel(asm)])
         assemble(asm, raw)
         stamp.write_text(key)
-    resolve_local_data(raw, settled, addresses, slus)
+    excepted, wanted = resolve_local_data(raw, settled, addresses, slus, allow_ptmf)
     linked, kept = classify(verify.Elf32(settled), addresses)
+    for name in wanted & set(kept):
+        kept[name] = ('uses a pointer to a member function, which is linked only for functions listed '
+                      'in rebuild/exceptions.txt')
     if kept:
         # Rename the definitions we can't link. Calls to them then go to the game's assembly,
         # and the renamed copies are discarded by the linker script.
@@ -222,10 +285,10 @@ def compile_functions(tool_dir, source, addresses, slus):
         text = re.sub(r'(?m)^(%s)(:\r?)$' % names, r'\1%s\2' % UNLINKED, text)
         renamed.write_bytes(text.encode('latin-1'))
         assemble(renamed, relinked)
-        resolve_local_data(relinked, settled, addresses, slus)
+        excepted, _ = resolve_local_data(relinked, settled, addresses, slus, allow_ptmf)
     # The old assembler orders the symbol table in a way ld rejects; objcopy rewrites it.
     binutils('objcopy', settled, obj)
-    return obj, linked, kept
+    return obj, linked, kept, excepted & set(linked)
 
 
 def cut_assembly(source, dest, ranges):
@@ -338,25 +401,33 @@ def main():
         slus = verify.Elf32(args.slus)
         _, text = slus.section('.text')
         addresses = verify.load_symbols()
+        exceptions = load_exceptions()
         WORK.mkdir(parents=True, exist_ok=True)
 
-        functions, sizes, objects, kept_all = {}, {}, [], {}
+        functions, sizes, objects, kept_all, excepted_all, stale = {}, {}, [], {}, set(), []
         if not args.asm_only:
             verify.enter_sandbox()
             tool_dir = Path(args.compilers).resolve() / verify.COMPILER / verify.TOOL_DIR
             if not (tool_dir / 'cc1plus.exe').is_file():
                 raise verify.VerifyError('no cc1plus.exe in %s' % tool_dir)
             sources = sorted(verify.SRC.rglob('*.cpp'))
-            results = verify.build_all(lambda source: compile_functions(tool_dir, source, addresses, slus), sources)
-            for obj, linked, kept in results:
+            results = verify.build_all(lambda source: compile_functions(tool_dir, source, addresses, slus, exceptions),
+                                      sources)
+            for obj, linked, kept, excepted in results:
                 objects.append(obj)
                 functions.update((name, obj) for name in linked)
                 sizes.update(linked)
                 kept_all.update(kept)
-            print('linking %d C++ functions (%d bytes); %d kept as assembly'
-                  % (len(functions), sum(sizes.values()), len(kept_all)))
+                excepted_all.update(excepted)
+            stale = sorted(set(exceptions) - excepted_all)
+            print('linking %d C++ functions (%d bytes); %d kept as assembly; %d under an exception, %d stale'
+                  % (len(functions), sum(sizes.values()), len(kept_all), len(excepted_all), len(stale)))
             for name, reason in sorted(kept_all.items()):
                 print('  kept: %s %s' % (name, reason))
+            for name in sorted(excepted_all):
+                print('  exception: %s %s' % (name, exceptions[name]))
+            for name in stale:
+                print('  stale exception: %s is not built or no longer needs its line; remove it' % name)
 
         ranges = sorted((addresses[n], addresses[n] + sizes[n]) for n in functions)
         cut, text_obj, script, elf, binary = (WORK / n for n in
@@ -376,8 +447,11 @@ def main():
         got = hashlib.sha1(rebuilt).hexdigest()
         print('sha1 rebuilt  %s\nsha1 expected %s' % (got, want))
         if got == want:
-            print('MATCH: rebuilt file is byte-identical, %d assembly pieces and %d C++ functions'
-                  % (len(chunks), len(functions)))
+            print('MATCH: rebuilt file is byte-identical, %d assembly pieces and %d C++ functions, '
+                  '%d of them under an exception' % (len(chunks), len(functions), len(excepted_all)))
+            if stale:
+                print('but rebuild/exceptions.txt has %d stale lines (listed above); remove them' % len(stale))
+                return 1
             if kept_all and not args.allow_kept:
                 print('but %d functions could not be linked (listed above); fix them or pass --allow-kept'
                       % len(kept_all))

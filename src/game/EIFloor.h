@@ -7,6 +7,7 @@
 // declared; GetInstName is probably a virtual of EInstance, which is not laid out yet.
 class EIFloor {
 public:
+    static void UnloadCeilingShader(); // 0x34BDD0
     const char *GetInstName(EInstance::InstType &type); // 0x34BED0
 };
 

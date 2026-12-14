@@ -17,6 +17,8 @@ public:
     Wrapper * mWrapper;          // 0x1c  the movie; Shutdown shuts it down and deletes it
     WrapperPaneBase * mPane;     // 0x20  Reset shows its buttons
     Fader mFader;                // 0x24
+    u32 mShaderOn;               // 0x34  the pane's background shaders, which Update alternates
+    u32 mShaderOff;              // 0x38
 
     virtual ~TheSimsWiiNunchuckRequiredState();
     virtual void Startup();

@@ -46,6 +46,9 @@ public:
     Interactor *GetPlayerInteractor(int id, int type);
 
     int IsValidPlayerId(int id) const; // 0x178038
+    // Wii's names.
+    int GetPlayerInteractorType(int id);       // 0x177EC8
+    void ChangeActiveInteractorToNull(int id); // 0x177E38
     // Wii: IsInitialized, a getter of field_0x0. Declared for ActionMenu::CloseMenu.
     int IsInitialized(); // 0x178030
     const InteractorInfo &GetPlayerInteractorInfo(int id) const;
@@ -80,6 +83,8 @@ inline int ClearCameraFilterInline(int player)
 // controller filter when the player has an input session; 1 if it did. FloorPainter::OnStop
 // calls the out-of-line copy (0x178640), ObjectManipulator::OnStop inlines it.
 int ClearCameraFilter(int player);
+
+void ShutdownInteractorModule(); // 0x178088
 
 // Wii: ClampPosToWorld(EVec3 &), a free function in the namespace. Return type not known.
 void ClampPosToWorld(EVec3 &pos); // 0x152EA8

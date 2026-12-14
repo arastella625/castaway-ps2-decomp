@@ -1,0 +1,11 @@
+# Functions the rebuild links on a weaker check than the usual one. Every line is a debt: read
+# "Exceptions" in rebuild/README.md before adding one, and add none without the owner's OK.
+# The rebuild fails on a line it no longer needs, so lines go away when the gap they cover does.
+#
+# <mangled function> <kind>
+#
+# ptmf: a pointer to a non-virtual member function in .rodata. The rebuild checks all 8 bytes:
+# delta 0, index -1, and the address config/symbols.txt gives the function it points at.
+# Retired when .rodata is split into data with its own symbols.
+
+SpawnFirecodeDialog__Q218UISimulatorSupport12FireMarshallPc ptmf

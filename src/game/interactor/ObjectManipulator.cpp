@@ -94,3 +94,26 @@ void InteractorModule::ObjectManipulator::UpdateObjectGrabOffset(const EVec3 &of
     mGrabOffset = offset;
     mGrabOffset.z = 0.0f;
 }
+
+// Keeps the centre of the nearest object the cursor overlaps, on top of its box. Null starts
+// a new search from the cursor.
+extern const f32 kObjectOverlapFar; // 0x4B01AC
+void InteractorModule::ObjectManipulator::UpdateOverlapIntersection(OverlapData *data)
+{
+    if (mTrackOverlap) {
+        if (data) {
+            EVec3 center = data->mBound->Center();
+            center.z = data->mBound->mMax.z;
+            EVec3 diff(center.x - mPos.x, center.y - mPos.y, 0.0f);
+            f32 distSq = diff.x * diff.x + diff.y * diff.y;
+            if (distSq < mOverlapDistSq) {
+                mOverlapPos = center;
+                mOverlapDistSq = distSq;
+            }
+        } else {
+            mOverlapPos = mPos;
+            mOverlapPos.z = 0.0f;
+            mOverlapDistSq = kObjectOverlapFar;
+        }
+    }
+}

@@ -10,6 +10,8 @@ struct EVec2 {
     // Wii: __ct__5EVec2Ff, both components the same.
     explicit EVec2(f32 v) { x = y = v; }
     EVec2(f32 x_, f32 y_) : x(x_), y(y_) {}
+    // Proven by InteractorInfo's copy, float by float, in vector<InteractorInfo>::reserve.
+    EVec2(const EVec2 &v) : x(v.x), y(v.y) {}
 };
 STATIC_ASSERT(EVec2_size, sizeof(EVec2) == 8);
 

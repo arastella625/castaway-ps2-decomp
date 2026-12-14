@@ -19,7 +19,8 @@ typedef void (*ResCallback)(void *, int);
 // Wii: iResFile, the abstract resource file: ChainResFile derives from it, SeqResFile from that,
 // and StdResFile, ObjResFile and EdithResFile from SeqResFile. It has no polymorphic base, so
 // g++ puts the vptr after its fields, at +0xC, where every call through it reads. The virtual
-// functions are the Wii vtable's 36, in the order of ChainResFile's vtable (0x4BBF60) and
+// functions are the Wii vtable's first 35 (the 36th, TypeWritable, is ChainResFile's own: NghResFile
+// has no such slot), in the order of ChainResFile's vtable (0x4BBF60) and
 // NghResFile's (0x4BC170). Slots both subclasses override are pure here; iResFile's own bodies
 // are the destructor (0x1DF988), _dyncastimpl (0x1D89F0), GetByIDAndLanguage (slot 18),
 // GetLanguage (23) and AddWithLanguage (31). Return types come from ChainResFile's matched
@@ -75,7 +76,6 @@ public:
     virtual void Write(Memory::HandleNode *node) = 0;                 // slot 32
     virtual void Remove(Memory::HandleNode *node) = 0;                // slot 33
     virtual void SetInfo(Memory::HandleNode *node, s16 id, const StringBuffer &name, char language) = 0; // slot 34
-    virtual int TypeWritable(u32 type) = 0;                           // slot 35
 };
 
 #endif

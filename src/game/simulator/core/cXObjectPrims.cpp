@@ -163,7 +163,7 @@ long cXObject::TryRandom(StackElem *elem, XPrimParam *primParam)
     return 1;
 }
 
-// Primitive 0x2f's parameter (Wii: BudgetParam).
+// Primitive 0x19's parameter (Wii: BudgetParam).
 class BudgetParam {
 public:
     u8 mType;   // 0x00  0 the lot's funds, 2 the aspiration points; the rest hold nothing
@@ -3306,7 +3306,7 @@ long cXObject::TryGenericSimCall(StackElem *elem, XPrimParam *primParam)
         // object tries its master's GUID, then its interaction leader's, then each part's.
         cXObject *object = GetObjectFromID(elem->mStackObject);
         OBJECT_ERROR_CHECK(object, 0x17);
-        Plan *plan;
+        const Plan *plan;
         if (object->IsMultiTile()) {
             plan = PlanManager::GetInstance()->GetPlanByGUID(
                 object->mSelector->GetMasterSelector()->GetGUID());
@@ -3327,16 +3327,16 @@ long cXObject::TryGenericSimCall(StackElem *elem, XPrimParam *primParam)
             plan = PlanManager::GetInstance()->GetPlanByGUID(object->mSelector->GetGUID());
         }
         if (plan)
-            mTemps[1] = plan->field_0x0;
+            mTemps[1] = plan->mID;
         else
             mTemps[1] = 0;
         break;
     }
     case 0x3d: {
         // t1 = the plan made from token t0. No such plan is error 0x6B.
-        Plan *plan = PlanManager::GetInstance()->GetPlanByTokenID(mTemps[0]);
+        const Plan *plan = PlanManager::GetInstance()->GetPlanByTokenID(mTemps[0]);
         OBJECT_ERROR_CHECK(plan, 0x6b);
-        mTemps[1] = plan->field_0x0;
+        mTemps[1] = plan->mID;
         break;
     }
     case 0x40: {

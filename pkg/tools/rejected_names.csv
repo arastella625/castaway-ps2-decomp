@@ -1,0 +1,18 @@
+ps2_addr,wii_symbol,why
+003BAF80,RegisterType__9EInstanceFUs,a gperf-style keyword lookup
+00306BD8,AptAuxPCEorGL_LoadFile__FPCc,a member function with a wait loop; the Wii one is free
+002E2710,ClearSim__17CasSimDescriptionFbbb,sets two UIDB ints and two UIDB strings
+003ACC28,__ct__6AptCIHF31AptVirtualFunctionTable_IndicesP16AptCharacterInstP6AptCIH,read by hand in round 8
+001FB090,GetTokenFromID__14InventoryItemsFs,builds an inventory from a table
+0026F760,Startup__19CreateASimBaseStateFv,stores one zero; Startup is the next function
+0027B8D8,ExecuteCommand__26GetLocalizableCommandTableFPCcPCc,a constructor
+0016A028,OnStop__Q216InteractorModule11WallPainterFv,probably OnStart
+002B90F8,ExitCancelMode__9ACTTargetFv,belongs to AQUTarget which the Wii lacks
+002BFD60,NV5VisibilityCallFunction__9NV5TargetFbb,a catalog class
+002BF3B8,OnNeighborhoodDialogClose__9SVQTargetFi,probably O2TTarget's
+002F2560,VisibilityCallFunction__9KFTTargetFb,not KFTTarget's
+001DC9C0,IsMoveOutOfWay__FPC11Interaction,destroys a vector
+00121230,GetIKLeftRightDelta__10SAnimator2Fv,loops over four pointers
+003F95B8,CreateRCPrimitive__15ESubModelShaderFUiP3ERCP9ESMSStripbbb,frees the strip's buffers instead of drawing
+003FA0F0,RebuildGXDisplayList__15ESubModelShaderFP9ESMSStripUi,Wii graphics code
+00431658,AudioAllocVoice__9ENgcAudioFv,Wii audio code

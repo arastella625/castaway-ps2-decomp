@@ -15,6 +15,15 @@ SWSTarget::~SWSTarget()
     UIObjectBaseClean();
 }
 
+void SWSTarget::PopControllerButtonFilter()
+{
+    if (mButtonFilter) {
+        _globals.mAptViewer->PopAptButtonFilter(mButtonFilter);
+        mButtonFilter = 0;
+        _globals.mScreenManager->SetHandlesInput((UIScreenID)0x4c, false);
+    }
+}
+
 void SWSTarget::CleanupSimSwitcherAllocations()
 {
     for (int row = 0; row < 6; row++) {

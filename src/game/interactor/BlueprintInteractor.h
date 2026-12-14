@@ -25,7 +25,7 @@ public:
     void EnterBlueprintMode(bool a);           // 0x16D560
     // Wii's names, by their bodies (0x17B8E8 and 0x17B920 are unnamed in the name list).
     void CheckAndReapplyBlueprintMode();       // 0x17B8E8
-    void BlueprintNotifyQuittingBuildbuy();    // 0x17B920
+    static void BlueprintNotifyQuittingBuildbuy(); // 0x17B920
 
     static int m_blueprintMode; // 0x49208C  Wii byte
     static int m_lastBlueprintMode;             // 0x492090  Wii byte

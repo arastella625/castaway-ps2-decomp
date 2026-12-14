@@ -59,3 +59,53 @@ void CASGridTarget::Initialize()
     else if (ConvertUiFocusToBodyPart(mFocus, part))
         mTotalItems = sim->GetValidClothingSetIndexes(part, mIndexes);
 }
+
+bool CASGridTarget::ConvertUiFocusToBodyPart(u32 focus, Character::eBodyPart &part)
+{
+    switch (focus) {
+    case 0xc:
+    case 0x1d:
+        part = (Character::eBodyPart)0x1c;
+        break;
+    case 0x20:
+        part = (Character::eBodyPart)0x1b;
+        break;
+    case 0x1e:
+        part = (Character::eBodyPart)0x21;
+        break;
+    case 0x1f:
+        part = (Character::eBodyPart)0x1d;
+        break;
+    case 0x23:
+        part = (Character::eBodyPart)0x1e;
+        break;
+    case 0x25:
+        part = (Character::eBodyPart)0x1f;
+        break;
+    case 0x26:
+        part = (Character::eBodyPart)0x20;
+        break;
+    case 0x28:
+        part = (Character::eBodyPart)0x23;
+        break;
+    case 0x29:
+        part = (Character::eBodyPart)0x24;
+        break;
+    case 0x2a:
+        part = (Character::eBodyPart)0x22;
+        break;
+    default:
+        return false;
+    }
+    return true;
+}
+
+bool CASGridTarget::ConvertUiFocusToBodyTextureType(u32 focus, Sim::eTattooLocation &location)
+{
+    switch (focus) {
+    case 0x21:
+        location = (Sim::eTattooLocation)3;
+        return true;
+    }
+    return false;
+}

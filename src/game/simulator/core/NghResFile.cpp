@@ -64,6 +64,19 @@ void NghResFile::Add(Memory::HandleNode *handle, int type, s16 id, const StringB
     }
 }
 
+NghResFile::~NghResFile()
+{
+    reset();
+    delete[] mNghLists;
+    delete[] mUserLists;
+    for (u32 i = 0; i < sNumHouses; i++)
+        delete[] mHouseLists[i];
+    delete[] mHouseLists;
+    delete[] mThumbnails;
+    delete mCache;
+    mCache = 0;
+}
+
 inline void NghResFile::DeleteList(NghResNode *node)
 {
     NghResNode *cur;
@@ -155,7 +168,7 @@ int NghResFile::ValidFile()
     return 1;
 }
 
-int NghResFile::CountTypes()
+s16 NghResFile::CountTypes()
 {
     return 0;
 }
@@ -240,7 +253,7 @@ s16 NghResFile::Count(int type)
 }
 
 // Wii: GetByID. The callback isn't called.
-void *NghResFile::GetByID(int type, s16 id, void (*callback)(void *, int))
+Memory::HandleNode *NghResFile::GetByID(int type, s16 id, void (*callback)(void *, int))
 {
     for (NghResNode *node = *FindListByResType(type); node != 0; node = node->mNext) {
         if (node->mID == id)
@@ -255,13 +268,13 @@ void NghResFile::GetID(Memory::HandleNode *node, s16 *id)
 }
 
 // Wii: GetByName. A neighbourhood file has no names.
-void *NghResFile::GetByName(int type, const StringBuffer &name, void (*callback)(void *, int))
+Memory::HandleNode *NghResFile::GetByName(int type, const StringBuffer &name, void (*callback)(void *, int))
 {
     return 0;
 }
 
 // Wii: GetByIndex. The index counts from 1; the node found becomes the current one.
-void *NghResFile::GetByIndex(int type, s16 index, void (*callback)(void *, int))
+Memory::HandleNode *NghResFile::GetByIndex(int type, s16 index, void (*callback)(void *, int))
 {
     NghResNode *node = *FindListByResType(type);
     for (s16 i = 1; node; i++) {

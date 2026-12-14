@@ -1,0 +1,124 @@
+#ifndef BASE_CORE_TARRAY_H
+#define BASE_CORE_TARRAY_H
+
+#include "base/core/engine/dependencies/EAHeap.h"
+#include "common/eastl.h"
+
+// EA's growing array. Wii keeps Construct, Destruct, Copy and CopyReverse as functions of their
+// own; PS2 inlines them, and a loop that does nothing is left where T has no constructor or
+// destructor. Every copy the game has needs an explicit specialization (base/core/TArray.cpp),
+// so the bodies are in the inline functions they call.
+class TArrayDefaultAllocator {
+public:
+    static void *Allocate(unsigned long size) { return MainHeap()->MallocWrapper(size, 0); }
+    static void Free(void *block) { MainHeap()->Free(block); }
+};
+
+template <class T, class Allocator> class TArray {
+public:
+    T *mData;      // 0x0
+    int mCount;    // 0x4
+    int mCapacity; // 0x8
+
+    TArray();
+    ~TArray();
+    void Add(const T &item);
+    void Insert(const T *items, int position, int count);
+    void SetSize(int count, int capacity);
+    void FreeAll();
+
+    inline void Init()
+    {
+        mData = 0;
+        mCapacity = 0;
+        mCount = 0;
+    }
+
+    static inline void Construct(T *item, int count)
+    {
+        while (count--) {
+            new ((void *)item) T;
+            item++;
+        }
+    }
+
+    static inline void Destruct(T *item, int count)
+    {
+        while (count--) {
+            item->~T();
+            item++;
+        }
+    }
+
+    static inline void Copy(T *to, const T *from, int count)
+    {
+        while (count--)
+            *to++ = *from++;
+    }
+
+    static inline void CopyReverse(T *to, const T *from, int count)
+    {
+        from += count - 1;
+        to += count - 1;
+        while (count--)
+            *to-- = *from--;
+    }
+
+    inline void Deallocate()
+    {
+        Destruct(mData, mCount);
+        Allocator::Free(mData);
+        Init();
+    }
+
+    inline void SetSizeBody(int count, int capacity)
+    {
+        if (capacity == 0)
+            capacity = count;
+        int oldCount = mCount;
+        if (count < oldCount)
+            Destruct(mData + count, oldCount - count);
+        if (capacity == 0) {
+            Allocator::Free(mData);
+            Init();
+        } else if (mCapacity == capacity) {
+            mCount = count;
+        } else {
+            T *data = (T *)Allocator::Allocate(capacity * sizeof(T));
+            if (data) {
+                if (mData) {
+                    int kept = mCount < count ? mCount : count;
+                    Construct(data, kept);
+                    Copy(data, mData, kept);
+                    Destruct(mData, mCount);
+                    Allocator::Free(mData);
+                }
+                mData = data;
+                mCount = count;
+                mCapacity = capacity;
+            }
+        }
+        if (count > oldCount)
+            Construct(mData + oldCount, count - oldCount);
+    }
+
+    inline void InsertBody(const T *items, int position, int count)
+    {
+        int oldCount = mCount;
+        int newCount = oldCount + count;
+        if (newCount > mCapacity) {
+            int capacity = 1;
+            while (capacity < newCount)
+                capacity <<= 1;
+            SetSize(newCount, capacity);
+        } else {
+            mCount = newCount;
+            Construct(mData + oldCount, newCount - oldCount);
+        }
+        if (position != oldCount)
+            CopyReverse(mData + position + count, mData + position, oldCount - position);
+        Copy(mData + position, items, count);
+    }
+};
+
+#endif

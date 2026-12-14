@@ -28,6 +28,7 @@ public:
 
     // Wii: m_sCostPerKennelDay, pet points per day.
     static int m_sCostPerKennelDay; // 0x499C68
+    static int m_sMaximumKennelDays;    // 0x499C64, Wii's name: CapDitchAmount's limit
 
     int PetPointsToSpend();
     virtual ~KNLTarget(); // 0x2D2B58
@@ -45,7 +46,7 @@ public:
     // Wii's names, from SetVariable's Wii body.
     bool OnDpadUp();            // 0x2E6528
     bool OnDpadDown();          // 0x2E6568
-    void OnSelect();            // 0x2D3190
+    bool OnSelect();            // 0x2D3190
     void HideKNLMenu();         // 0x2E67C8
     void UpdateSelectionState(int selection); // 0x2D33A8
 

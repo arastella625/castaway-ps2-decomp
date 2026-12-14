@@ -96,3 +96,44 @@ void InteractorModule::Interactor::SnapToPos(const EVec3 &pos)
     mSnapPos = pos;
     mSnapPending = 1;
 }
+
+int InteractorModule::Interactor::EitherStickCentered() const
+{
+    return field_0x44 || field_0x48;
+}
+
+void InteractorModule::Interactor::SetBaseCursorStateOutOfLine(int state)
+{
+    mBaseCursorState = state;
+}
+
+const char *InteractorModule::Debug_GetNameFromCommand(InteractorInputManager::InteractorCommand command)
+{
+    switch (command) {
+    case -1:
+        return "InteractorInputManager::EICMD_INVALID";
+    case 0:
+        return "InteractorInputManager::EICMD_ACCEPT_1";
+    case 1:
+        return "InteractorInputManager::EICMD_ACCEPT_2";
+    case 4:
+        return "InteractorInputManager::EICMD_CANCEL";
+    case 5:
+        return "InteractorInputManager::EICMD_CURSOR_ROTATE_CW";
+    case 6:
+        return "InteractorInputManager::EICMD_CURSOR_ROTATE_CCW";
+    case 7:
+        return "InteractorInputManager::EICMD_CURSOR_TRANSLATE_X";
+    case 8:
+        return "InteractorInputManager::EICMD_CURSOR_TRANSLATE_Y";
+    case 13:
+        return "InteractorInputManager::EICMD_CAMERA_ROTATE_CW";
+    case 14:
+        return "InteractorInputManager::EICMD_CAMERA_ROTATE_CCW";
+    case 15:
+        return "InteractorInputManager::EICMD_CAMERA_TRANSLATE_X";
+    case 16:
+        return "InteractorInputManager::EICMD_CAMERA_TRANSLATE_Y";
+    }
+    return "InteractorInputManager::unknown cmd";
+}

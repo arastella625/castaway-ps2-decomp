@@ -14,8 +14,12 @@ struct ESimsCamControlParms {
 // Wii: ESimsCam, the live-mode camera. Only what the interactors use is declared.
 // Wii: SimsCameraParameters, the camera's tuning. Wii keeps a vptr first, so PS2 = Wii - 4.
 struct SimsCameraParameters {
-    u8 pad_0x0[0x24];
+    u8 pad_0x0[0x20];
+    f32 mMinZoom;                  // 0x20  Wii +0x24
     f32 mMaxZoom;                  // 0x24  Wii +0x28, what GetMaxZoom returns in the normal mode
+    u8 pad_0x28[0x10];
+    f32 mMinTilt;                  // 0x38  Wii +0x4C
+    f32 mMaxTilt;                  // 0x3c  Wii +0x50
 };
 
 class ESimsCam {
@@ -26,13 +30,18 @@ public:
     SimsCameraParameters *mParams; // 0x00  Wii +0x04
     u8 pad_0x4[0x668];
     EVec3 mUp;                     // 0x66c  Wii +0x670, GetUp and SetUp
-    u8 pad_0x678[0x84];
+    u8 pad_0x678[0x7c];
+    int mMode;                     // 0x6f4  a CameraMode, what SetMode takes
+    u8 pad_0x6f8[0x4];
     EVec3 mTarget;                 // 0x6fc  Wii +0x700
-    u8 pad_0x708[0x8];
+    f32 mZoom;                     // 0x708  what SetZoom sets
+    u8 pad_0x70c[0x4];
     f32 mTilt;                     // 0x710  Wii +0x714, GetTilt and SetTilt
 
     // Wii: GetTarget, inlined on PS2 (PlaceManipulator::OnStart).
     const EVec3 *GetTarget() const { return &mTarget; }
+    f32 GetZoom() const { return mZoom; }
+    f32 GetTilt() const { return mTilt; }
     // Wii: SetTilt and SetUp, inlined on PS2 (BlueprintInteractor::ExitBlueprintMode).
     void SetTilt(f32 tilt) { mTilt = tilt; }
     void SetUp(const EVec3 &up) { mUp = up; }
@@ -40,6 +49,7 @@ public:
     void SetZoom(f32 zoom);             // 0x308B58
     float GetCurZoomRatio() const; // 0x308258, 0 to 1
     void ForceTarget(const EVec3 &pos); // 0x345CB8
+    void CenterOnSelectedSim();         // 0x30C698
     int ClearControllerFilterId();      // 0x3460E0  clears the word at +0x6E4, returns 1
 
     static ESimsCamControlParms s_newControlParms;

@@ -4,6 +4,7 @@
 #include "common/types.h"
 
 class EMsgQueue;
+class EVoice;
 struct EPMDesc;
 
 // Wii: EAudio, the audio interface (ENgcAudio there). Slots in the Wii's order up to the one
@@ -25,6 +26,31 @@ public:
     virtual void ResumeFX() = 0;
     virtual void ResumeMusic() = 0;
     virtual void SetMusicVolume(f32 volume) = 0;
+    virtual f32 GetMusicVolume() = 0;
+    virtual void SetMusicPan(f32 pan) = 0;
+    virtual f32 GetMusicPan() = 0;
+    virtual bool IsPlayingMusic() = 0;
+    virtual EVoice *AudioAllocVoice() = 0;
+    virtual void FreeVoice(EVoice *voice) = 0;
+    virtual void AudioBindVoice(EVoice *voice, u32 sample) = 0;
+    virtual void UnbindVoice(EVoice *voice) = 0;
+
+    // Wii: AdjustMusicVolume, inlined on PS2 (TheSimsSimsIntroMovieState::Update). True once
+    // the volume is at either end.
+    bool AdjustMusicVolume(f32 change)
+    {
+        bool atEnd = false;
+        f32 volume = GetMusicVolume() + change;
+        if (volume > 1.0f) {
+            volume = 1.0f;
+            atEnd = true;
+        } else if (volume < 0.0f) {
+            volume = 0.0f;
+            atEnd = true;
+        }
+        SetMusicVolume(volume);
+        return atEnd;
+    }
 };
 
 // Wii: _pActualAudio, the one audio object.

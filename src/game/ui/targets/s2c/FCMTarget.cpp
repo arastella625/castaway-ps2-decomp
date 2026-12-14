@@ -1,4 +1,5 @@
 #include "game/ui/targets/s2c/FCMTarget.h"
+#include "game/ui/targets/tsc5/UISimulatorSupport.h"
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
@@ -175,4 +176,9 @@ void FCMTarget::SetMeterHeight(int level)
         return;
     }
     mTargetLevel = level;
+}
+
+int FCMTarget::GetFireCodeMeterLevel()
+{
+    return (int)(UISimulatorSupport::FireMarshall::GetCompositeFireValue(false) * 100.0f);
 }

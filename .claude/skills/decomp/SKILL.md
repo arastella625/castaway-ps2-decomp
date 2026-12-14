@@ -112,6 +112,12 @@ with it.
 - **`asm_filter.py` stays narrow.** It imitates one behaviour of an assembler nobody has.
   A new difference, such as the `nop`s before `div.s`, gets evidence in `HANDOFF.md` first
   and its own discussion with the owner before any code.
+- **The rebuild's exceptions stay few and get paid off.** `rebuild/exceptions.txt` names
+  every function linked on a weaker check than byte comparison. Adding a line or a kind needs
+  the owner's explicit OK; otherwise park the function and ask in the report. Never widen
+  `rebuild.py` to get a function through. Each kind records how it will be retired, and the
+  rebuild fails on a line it no longer needs. Give the exception count with every match count.
+  `rebuild/README.md`, "Exceptions", has the rules.
 - **Addresses live only in `config/symbols.txt`.** Some blocks of that file are rewritten
   from lists in the scratch folder; `CLAUDE.local.md` says which, so edit the list.
 

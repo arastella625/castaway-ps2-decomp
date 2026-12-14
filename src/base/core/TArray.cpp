@@ -1,0 +1,110 @@
+#include "base/core/TArray.h"
+#include "common/types.h"
+
+// The game's out-of-line copies of TArray. Stand-ins for the element types: these copies use no
+// more than their size.
+struct ENDummyPoint {};
+struct ENCameraPoint {};
+struct EVec3 {};
+struct EShaderRenderPassDef {};
+struct EACTrackMorphWeightChannelStreams {
+    void *field_0x0;
+};
+class EFileSystem {
+public:
+    struct FileCreator {};
+};
+class ERTexture;
+class EFontPage;
+class ESubModelShader;
+class EILight;
+
+#define TARRAY_INIT(T)                                                                         \
+    template <> TArray<T, TArrayDefaultAllocator>::TArray()                                    \
+    {                                                                                          \
+        Init();                                                                                \
+    }
+
+#define TARRAY_DESTROY(T)                                                                      \
+    template <> TArray<T, TArrayDefaultAllocator>::~TArray()                                   \
+    {                                                                                          \
+        Deallocate();                                                                          \
+    }
+
+#define TARRAY_FREE_ALL(T)                                                                     \
+    template <> void TArray<T, TArrayDefaultAllocator>::FreeAll()                              \
+    {                                                                                          \
+        T *item = mData;                                                                       \
+        int count = mCount;                                                                    \
+        while (count--)                                                                        \
+            MainHeap()->Free(*item++);                                                   \
+        Deallocate();                                                                          \
+    }
+
+#define TARRAY_ADD(T)                                                                          \
+    template <> void TArray<T, TArrayDefaultAllocator>::Add(T const &item)                     \
+    {                                                                                          \
+        Insert(&item, mCount, 1);                                                              \
+    }
+
+#define TARRAY_INSERT(T)                                                                       \
+    template <> void TArray<T, TArrayDefaultAllocator>::Insert(T const *items, int position, int count)\
+    {                                                                                          \
+        InsertBody(items, position, count);                                                    \
+    }
+
+#define TARRAY_SET_SIZE(T)                                                                     \
+    template <> void TArray<T, TArrayDefaultAllocator>::SetSize(int count, int capacity)       \
+    {                                                                                          \
+        SetSizeBody(count, capacity);                                                          \
+    }
+
+TARRAY_SET_SIZE(u8 *)
+TARRAY_SET_SIZE(int)
+TARRAY_SET_SIZE(u32)
+TARRAY_SET_SIZE(ERTexture *)
+TARRAY_SET_SIZE(EFontPage *)
+TARRAY_SET_SIZE(EACTrackMorphWeightChannelStreams)
+TARRAY_SET_SIZE(ESubModelShader *)
+TARRAY_SET_SIZE(EILight *)
+TARRAY_INSERT(u8 *)
+TARRAY_INSERT(int)
+TARRAY_INSERT(u32)
+TARRAY_INSERT(ESubModelShader *)
+TARRAY_INSERT(EILight *)
+TARRAY_ADD(u8 *)
+TARRAY_ADD(int)
+TARRAY_ADD(EFileSystem::FileCreator)
+TARRAY_ADD(u32)
+TARRAY_ADD(ESubModelShader *)
+TARRAY_ADD(EILight *)
+TARRAY_FREE_ALL(u8 *)
+TARRAY_INIT(u8 *)
+TARRAY_INIT(int)
+TARRAY_INIT(EFileSystem::FileCreator)
+TARRAY_INIT(ENDummyPoint)
+TARRAY_INIT(ENCameraPoint)
+TARRAY_INIT(EVec3)
+TARRAY_INIT(u32)
+TARRAY_INIT(ERTexture *)
+TARRAY_INIT(float)
+TARRAY_INIT(u8)
+TARRAY_INIT(EFontPage *)
+TARRAY_INIT(EACTrackMorphWeightChannelStreams)
+TARRAY_INIT(ESubModelShader *)
+TARRAY_INIT(EILight *)
+TARRAY_DESTROY(u8 *)
+TARRAY_DESTROY(int)
+TARRAY_DESTROY(EFileSystem::FileCreator)
+TARRAY_DESTROY(ENDummyPoint)
+TARRAY_DESTROY(ENCameraPoint)
+TARRAY_DESTROY(EVec3)
+TARRAY_DESTROY(u32)
+TARRAY_DESTROY(ERTexture *)
+TARRAY_DESTROY(float)
+TARRAY_DESTROY(u8)
+TARRAY_DESTROY(EFontPage *)
+TARRAY_DESTROY(EACTrackMorphWeightChannelStreams)
+TARRAY_DESTROY(ESubModelShader *)
+TARRAY_DESTROY(EShaderRenderPassDef)
+TARRAY_DESTROY(EILight *)

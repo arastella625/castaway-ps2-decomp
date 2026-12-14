@@ -1,6 +1,12 @@
 #include "game/ui/core/HelpDialog.h"
 #include "common/StringFunctions.h"
 
+HelpDialog::HelpDialog()
+{
+    mCallback = 0;
+    mOpen = false;
+}
+
 HelpDialog::~HelpDialog()
 {
 }

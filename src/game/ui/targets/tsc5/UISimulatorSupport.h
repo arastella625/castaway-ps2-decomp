@@ -4,6 +4,7 @@
 #include "common/EGlobal.h"
 #include "common/types.h"
 #include "game/simulator/core/ObjSelector.h"
+#include "game/simulator/core/UIDialog.h"
 
 class ObjectDefinition;
 
@@ -16,11 +17,41 @@ int play_sound(u32 sound); // 0x2E90C0
 bool ClearActionMenu();        // 0x2E92C8, returns 0 or 1 (PCTTarget::exit_build_buy)
 void set_interactor_to_null(); // 0x2E8CD0 (PCTTarget::exit_build_buy)
 
-// Wii: FireMarshall, the fire warnings of a crafting screen (KFTTarget +0x2EC). Only what
-// callers use is declared.
+// Wii: FireMarshall, the fire code's limits and warnings while a screen places things
+// (KFTTarget +0x2EC, PCTTarget +0x254). The fire value runs from 0 to 1 and is the larger of how
+// full the object memory is and the mean of the wall and fence meters. The Wii's flags are
+// bytes; field names are ours.
 class FireMarshall {
 public:
-    void LaunchWarnings(); // 0x2E94E8
+    int mWarned80;    // 0x00  the value has been over 0.8
+    int mWarned95;    // 0x04  and over 0.95
+    int mLaunch80;    // 0x08  LaunchWarnings has the 0.8 dialog to show
+    int mLaunch95;    // 0x0c  the 0.95 one; AllowPlacement sets it when it refuses
+    int field_0x10;   // 0x10  the first dialog LaunchWarnings looks for
+    int mOver95Again; // 0x14  over 0.95 after both warnings: EnforceFireCode acts on it
+    int mDialogOpen;  // 0x18
+    UIDialog mDialog; // 0x1c
+
+    FireMarshall();            // 0x2DBF38
+    void EnforceFireCode();    // 0x2E9480
+    void LaunchWarnings();     // 0x2E94E8
+    // The fire value; with the argument set the object memory is polled first and the walls and
+    // fences count too.
+    static float GetCompositeFireValue(bool a); // 0x2E9578
+    // False, and the 0.95 warning is due, when the value has reached 1.
+    bool AllowPlacement();     // 0x2E9648
+    void UpdateFireCode();     // 0x2E9780
+    void SpawnFirecodeDialog(char *text); // 0x2DC100
+    // Wii's names for the two the dialog's functors call.
+    void DialogSelectionCallback(int selection); // 0x2E98B0
+    void DialogClosedCallback();                 // 0x2E98B8
+
+    // Wii's name; inlined on PS2. How full the object memory is, or 0.97 when it is full and
+    // the enable_build_past_fire_code cheat is on.
+    static float GetObjectFireValue(bool poll);
+
+    static float m_SavedWallValue;  // 0x499D68
+    static float m_SavedFenceValue; // 0x499D6C
 };
 
 // The red motive icons' shader IDs, by catalog rating (MODTarget::SetWarning).

@@ -66,13 +66,6 @@ ObjSelector *ObjSelector::GetMasterSelector()
     return mMasterSelector;
 }
 
-inline ObjSelector *ObjSelector::GetMasterSelectorInline()
-{
-    if (mMasterSelector == 0)
-        mMasterSelector = mFolder->GetMasterSelector(this);
-    return mMasterSelector;
-}
-
 // Wii: the definition's word at 0x1C.
 int ObjSelector::GetGUID() const
 {

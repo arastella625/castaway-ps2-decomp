@@ -1,4 +1,9 @@
 #include "game/statemachine/MUStateMachine.h"
+#include "game/statemachine/MUStatesProcessRequests.h"
+#include "game/statemachine/MUStatesLoadHouse.h"
+#include "game/statemachine/MUStatesTransitionAutoSaveExisting.h"
+#include "game/statemachine/MUStatesTransitionSaveExistingGame.h"
+#include "game/SimsMemCardWrap.h"
 #include "game/GameData.h"
 
 MUStateMachine::~MUStateMachine()
@@ -53,4 +58,15 @@ int MUStateMachine::MUPollForResult(eMURequest request)
     if (m_resultRequest == request)
         result = m_result;
     return result;
+}
+
+// Wii: StateMachine::Startup (empty) after the memory card's Init; ends in a virtual Reset.
+void MUStateMachine::Startup()
+{
+    SimsMemCardWrap::Init();
+    AddState(new MUStatesProcessRequests(0));
+    AddState(new MUStatesLoadHouse(1));
+    AddState(new MUStatesTransitionAutoSaveExisting(2));
+    AddState(new MUStatesTransitionSaveExistingGame(3));
+    Reset();
 }

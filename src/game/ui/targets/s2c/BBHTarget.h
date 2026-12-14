@@ -35,6 +35,7 @@ public:
     FCMTarget *mFireCodeMeter; // 0xbc  Wii 0xC8, deleted with the HUD
     UIReflow mReflow;      // 0xc0
 
+    BBHTarget(bool a); // 0x296958
     virtual ~BBHTarget();                                          // 0x297068
     virtual void SetVariable(const char *name, const char *value); // 0x2B9428
     virtual int GetVariable(const char *name);                     // 0x2B9508, returns a char *

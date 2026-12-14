@@ -81,8 +81,8 @@ public:
     virtual void Slot13();
     virtual void Slot14();
     virtual s16 TryEvaluateGoals(int book); // Wii GoalUnlock slot 15; GenericSimCall 0x42
-    virtual void Slot16();
-    virtual void Slot17();
+    virtual void PlanMade(s16 plan);              // PlanManager::SendNotification
+    virtual void ResourceHarvested(s16 resource); // the same
     virtual void Slot18();
     virtual void Slot19();
     virtual void Slot20(); // GenericSimCall 7
@@ -106,6 +106,7 @@ public:
     virtual s16 GetStackObjectValue(int id, s16 data, const s16 **ref);
 
 
+    s16 GetHouseNumber(); // 0x251EB0  mCurrentHouse
     GoalAndUnlockData *GetGoalAndUnlockData() { return &mGoals; }
     Neighbor *FindNeighborByID(int id);
     Neighbor *FindNeighborByGUID(int guid); // 0x2515B8
@@ -137,6 +138,10 @@ public:
     Family *GetFamilyByIndex(int index);
 
     int *GetFamily(s16 id);
+    Family *GetFamily(int number);        // 0x2517A8  Wii's names, by PreGameSetupState::Startup
+    Family *GetFamilyInHouse(int house);  // 0x251828
+    // MakeNewFreePlayFamily's own copy, under another name: the inline above is not defined here.
+    Family *MakeNewFreePlayFamilyOutOfLine(int number); // 0x2518D8
     Family *GetFamilyInline(int number); // Wii GetFamily(int), inlined in GenericSimCall 5
     void SavePersistentData(class cXPerson *person);
     void LoadPersistentData(class cXPerson *person); // 0x204960
@@ -192,6 +197,10 @@ public:
 
 class House {
 public:
+    u32 pad_0x0[4];
+    class Family *mFamily; // 0x10  Wii: SetFamilyToNull, inlined on PS2
+
+    void SetFamilyToNull() { mFamily = 0; }
     void ComputeAndStoreLotData();
 };
 

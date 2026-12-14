@@ -45,7 +45,7 @@ public:
     bool OnDpadLeft();  // 0x2E5C90
     bool OnDpadRight(); // 0x2E5D30
     void UpdateSelectionState(int selection); // 0x2D2210
-    void OnSelect();    // 0x2D1F10
+    bool OnSelect();    // 0x2D1F10
     void HidePPCMenu(); // 0x2E5F10
 };
 

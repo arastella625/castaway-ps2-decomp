@@ -36,7 +36,9 @@ public:
         }
     };
 
-    u32 pad_0x88[8];
+    u32 pad_0x88[3];
+    u32 mButtonFilter; // 0x94  the Apt viewer's button filter id, or 0. Name ours.
+    u32 pad_0x98[4];
     int mRow;    // 0xa8  Wii +0xBC, the selected Sim's row of mRecords. Name ours.
     int mColumn; // 0xac  Wii +0xC0, the selected entry in that row. Name ours.
     u32 pad_0xb0[8];
@@ -50,6 +52,8 @@ public:
     virtual int GetLocalizable(const char *name);                  // 0x2D94A0, a u16 *
     virtual void Update();                                         // 0x2D9630
 
+    void ActivateSimSwitcher();           // 0x2E7878
+    void DeactivateSimSwitcher();         // 0x2E7898
     void PopControllerButtonFilter();     // 0x2E7BF0
     void CleanupSimSwitcherAllocations(); // 0x2E7A70
 };

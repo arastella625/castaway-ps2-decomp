@@ -1,6 +1,8 @@
 #include "game/statemachine/TheSimsMaxisLogoState.h"
 #include "game/ui/core/Wrapper.h"
 #include "game/misc/WrapperPaneBase.h"
+#include "engine/graphics/ERC.h"
+#include "engine/graphics/ERShader.h"
 #include "common/EGlobal.h"
 
 TheSimsMaxisLogoState::~TheSimsMaxisLogoState()
@@ -46,4 +48,12 @@ void TheSimsMaxisLogoState::Update(float seconds)
     } else if (GetStateMachine()->GetTimeInState() >= 6.0f) {
         mFader.FadeOut(1.0f);
     }
+}
+
+// Wii: StateMachineState::Draw first. A black screen, then the wrapper's panes.
+void TheSimsMaxisLogoState::Draw(ERC *erc)
+{
+    _globals.mDefaultShader->Select(erc, 0);
+    erc->Rect(EVec2(0.0f), EVec2(1.0f), EVec2(0.0f, 1.0f), EVec2(1.0f, 0.0f), EVec4(0.0f, 0.0f, 0.0f, 1.0f), 0.0f);
+    mWrapper->WrapperDraw(erc);
 }
