@@ -3,22 +3,12 @@
 
 #include "common/eastl.h"
 #include "common/types.h"
+#include "base/core/engine/dependencies/EAHeap.h"
 #include "game/simulator/core2/StackElem.h"
 
 class TreeSim;
 class ReconBuffer;
 class ObjectFolder;
-
-class EAHeap {
-public:
-    void *MallocWrapper(unsigned int size, int flags);
-    void Free(void *block);
-    // Wii: MallocAlignedWrapper(size, alignment, offset, flags). The PS2 parameters are 32-bit:
-    // EResourceManager::Alloc truncates its 64-bit size to pass it.
-    void *MallocAlignedWrapper(unsigned int size, unsigned int alignment, unsigned int offset,
-                               int flags); // 0x3BFC60
-};
-EAHeap *MainHeap();
 
 // The call stack of one TreeSim. Frames live in one block of memory, in order; mFrames holds
 // a pointer to each.

@@ -46,6 +46,8 @@ public:
     Interactor *GetPlayerInteractor(int id, int type);
 
     int IsValidPlayerId(int id) const; // 0x178038
+    // Wii: IsInitialized, a getter of field_0x0. Declared for ActionMenu::CloseMenu.
+    int IsInitialized(); // 0x178030
     const InteractorInfo &GetPlayerInteractorInfo(int id) const;
 
     // Wii: GetVisualizer. The PS2 callers read the static without GetSingleton.

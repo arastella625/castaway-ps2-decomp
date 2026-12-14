@@ -21,6 +21,7 @@ struct EOrderTableData {
 namespace InteractorModule {
 
 class Interactor;
+class DirectInteractor;
 class FloorPainter;
 class ObjectManipulator;
 class SimInteractor;
@@ -63,6 +64,10 @@ public:
     // so it takes the base: Wii's DestroyResourceSet(Interactor &).
     void DestroyResourceSet(Interactor &i);         // 0x159ED0
     void DestroyResources(FloorPainter &p);         // 0x178788
+    int CreateResources(DirectInteractor &d);       // 0x178898
+    int DestroyResources(DirectInteractor &d);      // 0x1788A0
+    void PreDraw(DirectInteractor &d);              // 0x1788A8
+    void Draw(DirectInteractor &d);                 // 0x178908, not written yet
     void PreDraw(FloorPainter &p);                  // 0x1787A8
     void Draw(FloorPainter &p);                     // 0x1549B0
     void Draw(WallManipulator &m);                  // 0x156D90

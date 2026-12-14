@@ -2,6 +2,10 @@
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 #include "game/ui/targets/cas/CasMediator.h"
+#include "engine/manager/EControllerManager.h"
+#include "engine/utility/EController.h"
+#include "game/UIDB.h"
+#include "game/ui/targets/cas/CASTargetTSC6.h"
 
 // The buffer has three bytes per grid item, at least three. "CGR_showKissCode", "CGR_NewInv"
 // and "CGR_UnavInv" are recognised and answered with an empty string.
@@ -29,4 +33,29 @@ int CASGridTarget::GetLocalizable(const char *name)
 // Empty on PS2: the Wii tracks the pointer over the grid here.
 void CASGridTarget::Update()
 {
+}
+
+void CASGridTarget::Initialize()
+{
+    if (!mMediator || !mMediator->mNavTarget)
+        return;
+    mFilter = _pCtrlMan->GetController(_pCtrlMan->GetPlayerControllerIndex())
+                  ->AddFilter(0, "Cas_Grid_Filter", 100);
+    CASTargetTSC6 *nav = mMediator->mNavTarget;
+    mFocus = nav->GetCurrentUIFocus();
+    mFemale = UIDB::UIDBGetInt("CAS_gender") == 1;
+    mTotalItems = 0;
+    if (!nav->GetCASTarget())
+        return;
+    CasSimDescription *sim = mMediator->GetEditSimDescription();
+    if (!sim) {
+        mTotalItems = 0;
+        return;
+    }
+    Sim::eTattooLocation location;
+    Character::eBodyPart part;
+    if (ConvertUiFocusToBodyTextureType(mFocus, location))
+        mTotalItems = sim->GetValidTattooIndexes(location, mIndexes);
+    else if (ConvertUiFocusToBodyPart(mFocus, part))
+        mTotalItems = sim->GetValidClothingSetIndexes(part, mIndexes);
 }

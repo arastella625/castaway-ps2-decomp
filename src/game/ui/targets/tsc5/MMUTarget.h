@@ -14,7 +14,7 @@ class MMSTarget;
 // 0x18 to 0x20 more after; only the fields the decompiled functions touch are named.
 class MMUTarget : public UIObjectBase {
 public:
-    u32 pad_0x88;
+    int mExists;            // 0x88  Wii +0xA4, a byte; set when the movie asks MMU_exists. Name ours.
     int mListMode;          // 0x8c  Wii +0xA8: 1 lists neighbourhood files, 2 houses. Name ours.
     u32 pad_0x90[3];
     int mChoice;            // 0x9c  Wii +0xB8, the highlighted button (GetCurrentMainScreenChoice)
@@ -25,6 +25,7 @@ public:
     u32 pad_0x148[3];
     MMSTarget *mSlideshow;  // 0x154  Wii +0x174, the island map behind the menu. Name ours.
 
+    MMUTarget();                                                   // 0x2C8660
     virtual ~MMUTarget();                                          // 0x2C9488
     virtual void SetVariable(const char *name, const char *value); // 0x2C9670
     virtual int GetVariable(const char *name);                     // 0x2C9828
@@ -46,6 +47,7 @@ public:
     void OnCancelKeyPressed(const char *name, const char *value); // 0x2E2A90
     void OnSquareKeyPressed(const char *name, const char *value); // 0x2E2A98
     void OnButtonChange(const char *value);          // 0x2E25C0
+    void OnButtonSelect(const char *value);          // 0x2E2600
     void RemoveKeyboard();                           // 0x2E2AA8
     // Wii's name. PS2 only tests the choice: 1 for buttons 0 to 2.
     int update_icons();                              // 0x2E2BB0

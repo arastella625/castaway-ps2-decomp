@@ -41,7 +41,16 @@ public:
     void CapDitchAmount();      // 0x2D3028
     bool OnDpadLeft();          // 0x2E65A8
     bool OnDpadRight();         // 0x2E6650
-    void UpdateSwfArrowState(KNLArrowState left, KNLArrowState right, bool submit); // 0x2D2ED0
+    void UpdateSwfArrowState(KNLArrowState left, KNLArrowState right, bool submit); // 0x2E6888
+    // Wii's names, from SetVariable's Wii body.
+    bool OnDpadUp();            // 0x2E6528
+    bool OnDpadDown();          // 0x2E6568
+    void OnSelect();            // 0x2D3190
+    void HideKNLMenu();         // 0x2E67C8
+    void UpdateSelectionState(int selection); // 0x2D33A8
+
+    // Wii: m_sUserEnteredDays; the tree waiting on the screen returns true when it is above 0.
+    static int m_sUserEnteredDays; // 0x499C6C
 };
 
 #endif

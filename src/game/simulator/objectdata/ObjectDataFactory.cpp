@@ -1,4 +1,5 @@
 #include "game/simulator/objectdata/ObjectDataFactory.h"
+#include "game/simulator/core2/ObjFnTable.h"
 #include "game/simulator/objectdata/TreeTableQuickData.h"
 
 // Database 4, IFF 2, quick data 1, for each of the four kinds in the game's order.

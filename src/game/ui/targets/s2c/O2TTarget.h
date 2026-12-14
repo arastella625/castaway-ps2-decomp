@@ -7,6 +7,7 @@
 #include "game/simulator/core/UIDialog.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/HelpDialog.h"
+#include "game/ui/targets/tsc5/MSSTarget.h"
 
 // Wii: O2TTarget, the options screen in s2c ("O2T"). PS2 vtable 0x4CE1D8: the destructor
 // (0x2ACEB0) stores it at +0x84; Update and Draw are UIObjectBase's on PS2 (Wii overrides
@@ -25,17 +26,18 @@ public:
     HelpDialog mHelpDialog;    // 0x1d4  Wii 0x208
     u32 pad_0x274;
     bool field_0x278;          // 0x278  Wii 0x2B1: ShowHelp does nothing while it is set
-    u32 pad_0x27c;
-    UIObjectBase *field_0x280; // 0x280  Wii 0x2B4, deleted with the screen
+    bool field_0x27c;          // 0x27c  Wii 0x2B2: OnSaveSettingsDialogClose clears it
+    MSSTarget *field_0x280;    // 0x280  Wii 0x2B4, the music screen; deleted with this one
 
     // Wii: m_pSingletonPtr, cleared by the destructor.
     static O2TTarget *m_pSingletonPtr; // 0x499830
     // The options as they were when the screen opened, so Restore can undo the player's
     // changes. Wii's statics, in the Wii's order; the flags are words here (bytes on Wii).
-    static u8 m_CurrentSFXVolume;      // 0x499834
-    static u8 m_CurrentMusicVolume;    // 0x499835
-    static u8 m_CurrentAmbientVolume;  // 0x499836
-    static u8 m_CurrentVoiceVolume;    // 0x499837
+    // Signed: RestoreAudioOptions passes them on with lb (Wii: extsb).
+    static s8 m_CurrentSFXVolume;      // 0x499834
+    static s8 m_CurrentMusicVolume;    // 0x499835
+    static s8 m_CurrentAmbientVolume;  // 0x499836
+    static s8 m_CurrentVoiceVolume;    // 0x499837
     static bool m_bRumbleOn;           // 0x499838
     static bool m_bCameraRotateDC;     // 0x49983C
     static bool m_bCameraRotate;       // 0x499840
@@ -50,7 +52,13 @@ public:
 
     static void RememberAudioOptions(); // 0x2BEF88
     static void RememberGameOptions();  // 0x2BEFC8
-    static void RestoreGameOptions();   // 0x2BF020
+    // The two Restores are members: OnSaveSettingsDialogClose passes this in a0, though
+    // neither reads it.
+    void RestoreAudioOptions();         // 0x2AE210
+    void RestoreGameOptions();          // 0x2BF020
+    // The save-settings dialog's callback: 0 commits the music screen's choices, 1 undoes
+    // the current tab's changes (audio or other); then "O2T_SettingsSaveDone".
+    void OnSaveSettingsDialogClose(int button); // 0x2BEEF0
     // Flash commands; the first argument is the command's name.
     void StartScreenWizard(const char *a, const char *b); // 0x2BF2E0
     void ExitScreenWizard(const char *a, const char *b);  // 0x2BF370

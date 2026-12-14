@@ -1,6 +1,8 @@
 #include "game/interactor/InteractorManager.h"
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/interactor/FloorPainter.h"
+#include "game/interactor/DirectInteractor.h"
+#include "common/EGlobal.h"
 
 int InteractorModule::ClearCameraFilter(int player)
 {
@@ -21,6 +23,26 @@ InteractorModule::InteractorVisualizer *InteractorModule::InteractorManager::Get
 void InteractorModule::InteractorVisualizer::DestroyResources(FloorPainter &p)
 {
     DestroyResourceSet(p);
+}
+
+// Wii: the DirectInteractor overloads keep no resources of their own.
+int InteractorModule::InteractorVisualizer::CreateResources(DirectInteractor &d)
+{
+    return 1;
+}
+
+int InteractorModule::InteractorVisualizer::DestroyResources(DirectInteractor &d)
+{
+    return 1;
+}
+
+// The same body SimInteractor::PreDraw inlines: the player's draw entry gets the player and
+// the cursor position, then goes into the house's draw table.
+void InteractorModule::InteractorVisualizer::PreDraw(DirectInteractor &d)
+{
+    mOrderData[d.GetPlayerId()]->mPlayer = d.GetPlayerId();
+    mOrderData[d.GetPlayerId()]->mPos = d.GetPos();
+    _globals.mHouse->InsertHouseObject(mOrderData[d.GetPlayerId()]);
 }
 
 // Wii: each vector gets a named allocator, a temporary that takes 16 bytes of the frame.

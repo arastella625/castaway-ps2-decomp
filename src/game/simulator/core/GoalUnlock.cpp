@@ -1,6 +1,8 @@
 #include "game/simulator/core/GoalUnlock.h"
 #include "common/ReconBuffer.h"
 #include "game/simulator/core/Plan.h"
+#include "game/cas/CasUtils.h"
+#include "game/simulator/core/ClothingItem.h"
 
 // The status table's accessors. The bodies follow the Wii build, where GetUnlockIndex(int,
 // int, int) is a function; PS2 inlines it.
@@ -240,6 +242,74 @@ void GoalUnlock::ResourceHarvested(s16 resource)
 }
 // Wii body. The ids are 1-based decimal: a book 1-6, a page 11-63 (book, page), a goal
 // 111-634 (book, page, goal); goals from 1000 up are the misc goals after the books'.
+// Building a plan completes goals: a range or a single plan per goal. Plans 0x38, 0x3C, 0x40
+// and 0x44 first unlock motive 0x1B, and a second one grants goal 0x264. A plan from 300 to
+// 461 whose token is clothing for body part 0x1E grants goal 0xE0.
+void GoalUnlock::PlanMade(s16 plan)
+{
+    if (plan >= 0xd6 && plan <= 0xe6) {
+        GrantUnlock(kGoal, 0x72);
+        GrantUnlock(kGoal, 0x3f2);
+    } else if (plan == 0x6c) {
+        GrantUnlock(kGoal, 0xe7);
+    } else if (plan >= 0xc && plan <= 0x13) {
+        GrantUnlock(kGoal, 0xde);
+    } else if (plan >= 0x49 && plan <= 0x55) {
+        GrantUnlock(kGoal, 0xdf);
+    } else if (plan >= 0x185 && plan <= 0x188) {
+        GrantUnlock(kGoal, 0x26f);
+    } else if (plan == 0x15) {
+        GrantUnlock(kGoal, 0x6f);
+    } else if (plan == 0x16) {
+        GrantUnlock(kGoal, 0x6f);
+        GrantUnlock(kGoal, 0x3ee);
+    } else if (plan == 0x32) {
+        GrantUnlock(kGoal, 0x26e);
+    } else {
+        if (plan == 0x38 || plan == 0x3c || plan == 0x40 || plan == 0x44) {
+            if (!IsCompleted(kGoal, 0x264)) {
+                if (IsCompleted(kMotive, 0x1b))
+                    GrantUnlock(kGoal, 0x264);
+                else
+                    GrantUnlock(kMotive, 0x1b);
+            }
+        }
+        if (plan >= 300 && plan <= 461) {
+            Plan *made = PlanManager::GetInstance()->GetPlanByID(plan);
+            if (made) {
+                const ClothingItemsRow *row = InventoryItems::GetClothingItemsRowOutOfLine(made->field_0x8);
+                if (row && CasUtils::GetBodyPartByName(row->mBodyPartName) == 0x1e)
+                    GrantUnlock(kGoal, 0xe0);
+            }
+        }
+    }
+}
+
+// Opens books 1 to 6 and the listed pages of books 2 to 6 (page id = book * 10 + page),
+// through the virtual GrantUnlock.
+void GoalUnlock::OpenAllBooksAndPages()
+{
+    GrantUnlock(kBook, 1);
+    GrantUnlock(kBook, 2);
+    GrantUnlock(kPage, 0x15);
+    GrantUnlock(kPage, 0x16);
+    GrantUnlock(kPage, 0x17);
+    GrantUnlock(kBook, 3);
+    GrantUnlock(kPage, 0x1f);
+    GrantUnlock(kPage, 0x20);
+    GrantUnlock(kBook, 4);
+    GrantUnlock(kPage, 0x29);
+    GrantUnlock(kPage, 0x2a);
+    GrantUnlock(kBook, 5);
+    GrantUnlock(kPage, 0x33);
+    GrantUnlock(kPage, 0x34);
+    GrantUnlock(kPage, 0x35);
+    GrantUnlock(kBook, 6);
+    GrantUnlock(kPage, 0x3d);
+    GrantUnlock(kPage, 0x3e);
+    GrantUnlock(kPage, 0x3f);
+}
+
 // NON_MATCHING: 55 of 80 words align (dr.ps1). The book and page cases match; the rest is
 // `id` in a3 where the game has a2, which follows from the goal case: the game divides by
 // 100 first with both constants in v0/v1, keeps the goal raw until its check and reuses

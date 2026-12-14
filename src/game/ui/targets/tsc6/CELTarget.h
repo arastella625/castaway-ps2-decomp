@@ -12,6 +12,7 @@ class CELTarget : public UIObjectBase {
 public:
     int mExists; // 0x88  Wii +0xA4, a byte: set once the movie asks CEL_exists. The name is ours.
 
+    CELTarget();          // 0x2F7FF0  CasSceneDefault::PlayClosingSequence news one
     virtual ~CELTarget(); // 0x2F8440
     virtual void SetVariable(const char *a, const char *b);
     virtual int GetVariable(const char *name); // a char *

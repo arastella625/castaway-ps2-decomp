@@ -324,6 +324,17 @@ void cXObject::UserPlace(const FTilePt &tile, int level, cXObject *object, int s
 // After a load: the level and location are set again, a selector that needs a reset (or the
 // placeholder selector) loses its people and is cleaned up and re-initialised, and outside
 // author mode the load tree runs with the transition type as its parameter.
+// Wii: the trees every object's table falls back on (ObjFnTableQuickData::BuildFromOldEntries).
+s16 cXObject::GetGlobalInitTreeID()
+{
+    return 0x10f;
+}
+
+s16 cXObject::GetGlobalMainTreeID()
+{
+    return 0x187;
+}
+
 void cXObject::PostLoad(int a, Globs::TransitionType type)
 {
     if (mLevel == 0)

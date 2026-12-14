@@ -45,6 +45,7 @@ public:
         mSecondsBeforeNextState = seconds;
     }
     StateMachineState *GetCurState() const { return mCurState; }
+    float GetSecondsInCurState() const { return mSecondsInCurState; }
 };
 
 // Wii: StateMachine, a state that runs other states. Fields after the base keep the Wii's
@@ -78,10 +79,21 @@ public:
     virtual void DrawTopmost(ERC *a);
 
     void SetNextState(int id, float seconds);
+    // Wii: a function; inlined on PS2 (TheSimsMaxisLogoState::Update).
+    float GetTimeInState() const { return mStatus.GetSecondsInCurState(); }
     void CallState(int id);
     void ReturnFromState(int value);
     StateMachineState *FindStateById(int id);
     StateMachineState *FindState(const StateMachineState *state);
+    // Inlined on PS2 (TheSimsStartScreenStateMachine::Startup). The vector's push_back takes
+    // the parameter by reference, which keeps it in a stack slot.
+    void AddState(StateMachineState *state)
+    {
+        if (!FindState(state)) {
+            mStates.push_back(state);
+            state->mOwner = this;
+        }
+    }
     void SetState(StateMachineState *state);
     void PushStatus();
     void PopStatus();

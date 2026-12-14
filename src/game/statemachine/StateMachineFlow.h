@@ -12,6 +12,9 @@ class StateMachineFlow : public StateMachine {
 public:
     enum eGameState { };
 
+    // Declared only, so that subclasses with no constructor written here still compile.
+    StateMachineFlow();
+    StateMachineFlow(int id, int param); // 0x271670
     // Out of line: the destructors of its subclasses call it (0x26B728).
     virtual ~StateMachineFlow();
 

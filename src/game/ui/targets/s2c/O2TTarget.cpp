@@ -8,6 +8,7 @@
 #include "game/ui/core/UIQDTarget.h"
 #include "game/ui/core/UIScreenManager.h"
 #include "game/AptViewer.h"
+#include "game/simulator/core/SoundPlayer.h"
 
 // The options screen (0x28) goes with it. Wii also turns off analog-only navigation, and
 // calls DelVisibilityRef where PS2 calls AddVisibilityRef.
@@ -54,6 +55,33 @@ void O2TTarget::RestoreGameOptions()
     _globals.mOptionsRecon->mFreeWill = m_bFreeWill;
     _globals.mOptionsRecon->mFreeWillClassic = m_bFreeWillClassic;
     _globals.mOptionsRecon->mDelayInitiateFreeWill = m_DelayInitiateFreeWill;
+}
+
+void O2TTarget::RestoreAudioOptions()
+{
+    _globals.mOptionsRecon->mSFXVolume = m_CurrentSFXVolume;
+    GetSoundPlayer()->SetOldFXVolume(m_CurrentSFXVolume);
+    _globals.mOptionsRecon->mMusicVolume = m_CurrentMusicVolume;
+    GetSoundPlayer()->SetMusicVolume(m_CurrentMusicVolume);
+    _globals.mOptionsRecon->mAmbientVolume = m_CurrentAmbientVolume;
+    GetSoundPlayer()->SetAmbientVolume(m_CurrentAmbientVolume);
+    _globals.mOptionsRecon->mVoiceVolume = m_CurrentVoiceVolume;
+    GetSoundPlayer()->SetVOXVolume(m_CurrentVoiceVolume);
+}
+
+void O2TTarget::OnSaveSettingsDialogClose(int button)
+{
+    if (button == 0) {
+        if (field_0x280)
+            field_0x280->CommitMusicSelections();
+    } else if (button == 1) {
+        if (mTab == 0)
+            RestoreAudioOptions();
+        else if (mTab == 2)
+            RestoreGameOptions();
+    }
+    UIObjectBase::AptViewer_CallFunction("O2T_SettingsSaveDone", 0, 0, 0, 0);
+    field_0x27c = 0;
 }
 
 // "1" shows the wizard's first sprite, anything else its second.

@@ -372,6 +372,38 @@ struct rbtree_node : public rbtree_node_base {
     Value mValue; // 0x10
 };
 
+// EASTL's tree iterator. Only the declarations are here: the one instance so far, the id map's
+// in EResourceManager.cpp, defines its members as specializations there, so the out-of-line
+// copies the game calls are ordinary functions.
+template <class T, class Pointer, class Reference>
+struct rbtree_iterator {
+    typedef rbtree_node<T> node_type;
+    typedef rbtree_iterator<T, T *, T &> iterator;
+
+    node_type *mpNode; // 0x0
+
+    rbtree_iterator(const node_type *node);
+    // EASTL's conversion from the non-const iterator, which is the copy constructor here. Being
+    // user-written makes the class BLKmode, so g++ gives each temporary its own 16-byte slot
+    // (EResourceManager::addRef's frame).
+    rbtree_iterator(const iterator &other) : mpNode(other.mpNode) {}
+    Pointer operator->() const;
+};
+
+template <class T, class PointerA, class ReferenceA, class PointerB, class ReferenceB>
+inline bool operator==(const rbtree_iterator<T, PointerA, ReferenceA> &a,
+                       const rbtree_iterator<T, PointerB, ReferenceB> &b)
+{
+    return a.mpNode == b.mpNode;
+}
+
+template <class T, class PointerA, class ReferenceA, class PointerB, class ReferenceB>
+inline bool operator!=(const rbtree_iterator<T, PointerA, ReferenceA> &a,
+                       const rbtree_iterator<T, PointerB, ReferenceB> &b)
+{
+    return a.mpNode != b.mpNode;
+}
+
 // EASTL's map, so far only its layout and destructor (SmartDataFactory's map, 0x1C bytes).
 // The compare object comes first and takes a word, which puts the anchor's parent (the root)
 // at +0xC. The destructor frees the tree through DoNukeSubtree, which stays out of line
@@ -386,8 +418,13 @@ public:
     unsigned int mnSize;      // 0x14
     Allocator mAllocator;     // 0x18
 
+    typedef pair<const Key, T> value_type;
+    typedef rbtree_iterator<value_type, value_type *, value_type &> iterator;
+
     ~map() { DoNukeSubtree((node_type *)mAnchor.mpNodeParent); }
     void DoNukeSubtree(node_type *node);
+    iterator end() { return iterator((node_type *)&mAnchor); }
+    iterator find(const Key &key); // defined per instance (EResourceManager.cpp)
 };
 
 }  // namespace eastl

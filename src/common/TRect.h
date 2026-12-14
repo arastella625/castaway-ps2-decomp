@@ -9,6 +9,8 @@ template <class T>
 struct TRect {
     T left, top, right, bottom;
 
+    // Wii: __ct__8TRect<f>Fv, empty. EWindow::SetRenderSurface's rectangle is filled by a call.
+    TRect() {}
     TRect(int left_, int top_, int right_, int bottom_)
         : left(left_), top(top_), right(right_), bottom(bottom_) {}
     // Wii: __as__9TRect<Us>FRC9TRect<Us>. The PS2 build inlines it as four separate copies,
@@ -20,6 +22,12 @@ struct TRect {
         right = other.right;
         bottom = other.bottom;
         return *this;
+    }
+    // EWindow::SetOutputCoordinates: inlined on both builds, a flag set when any side differs.
+    bool operator!=(const TRect &other) const
+    {
+        return !(left == other.left && top == other.top && right == other.right &&
+                 bottom == other.bottom);
     }
 };
 STATIC_ASSERT(TRect_u16_size, sizeof(TRect<u16>) == 0x8);

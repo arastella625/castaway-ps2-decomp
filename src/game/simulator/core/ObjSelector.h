@@ -81,10 +81,14 @@ public:
     struct ResFileData *mResFileData; // 0x84  Wii: GetResFileData (CatalogResourceImpl::Load)
     u8 pad_0x88[0x8];      // 0x88
     ObjSelector *mMasterSelector; // 0x90  Wii: GetMasterSelector, filled on first use
-    u8 pad_0x94[0x10];     // 0x94
+    // 0x94: Wii's ConsoleAutoRefCount<ObjFnTable>, made by GetFnTable on first use. A plain
+    // pointer here, so the class keeps its implicit destructor; GetFnTable writes out the
+    // smart pointer's assignment.
+    class ObjFnTable *mFnTable;
+    u8 pad_0x98[0xc];      // 0x98
     int mInitTreeVersion;  // 0xa4  Wii: GetInitTreeVersion, -1 until asked
     int mMainTreeVersion;  // 0xa8  Wii: GetMainTreeVersion, -1 until asked
-    int mFlags;            // 0xac  bit 1: GetNeedsReset
+    int mFlags;            // 0xac  bit 1: GetNeedsReset; the high half is GetDefID
     class CatalogResource *mCachedCatalogResource; // 0xb0  Wii: GetCachedSelectorCatalogResource
     u8 pad_0xb4[8];        // 0xb4
     void *mSimDescription; // 0xbc
@@ -101,6 +105,8 @@ public:
     bool compare(int guid) const { return guid == GetGUID(); }
     // Wii keeps this as a function; cXObject::PostLoad inlines it.
     int GetNeedsReset() const { return (mFlags >> 1) & 1; }
+    // Wii: GetDefID, the definition's resource ID: the word's high half, which PS2 reads with lh.
+    s16 GetDefID() const { return mFlags >> 16; }
     ObjSelector *GetMasterSelector();
     inline ObjSelector *GetMasterSelectorInline(); // ObjSelector.cpp; most callers inline it
     class CatalogResource *GetSelectorCatalogResource(); // 0x19EDB0

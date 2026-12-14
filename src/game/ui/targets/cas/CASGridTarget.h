@@ -4,7 +4,9 @@
 #pragma interface
 
 #include "common/types.h"
+#include "common/eastl.h"
 #include "game/cas/CasListener.h"
+#include "game/cas/CasSimDescription.h"
 #include "game/statemachine/UIObjectBase.h"
 
 class CasSimDescription;
@@ -17,6 +19,12 @@ public:
     // 0x88 CasListener (the mediator at 0x88, its vptr at 0x8c)
     u8 pad_0x90[0x8];
     int mTotalItems; // 0x98  Wii 0xB4: the grid's item count ("CGR_TotInv")
+    u32 mFocus;      // 0x9c  Wii 0xB8: the CAS screen's UI focus when the grid opened
+    u32 mFilter;     // 0xa0  Wii 0xBC: "Cas_Grid_Filter", which the destructor removes
+    u8 pad_0xa4[0x44];
+    eastl::vector<Sim::ClothingSetIndexInfo, eastl::allocator> mIndexes; // 0xe8  Wii 0x104
+    bool mFemale;    // 0xf8  Wii 0x114: "CAS_gender" is 1 (Wii compares it with the female
+                     // gender index)
 
     virtual ~CASGridTarget();                                      // 0x290598
     virtual void SetVariable(const char *name, const char *value); // 0x290918
@@ -25,6 +33,11 @@ public:
     virtual void Update();                                         // 0x295370, empty on PS2
 
     int ConvertCurUIFocusToCharDescriptionField(CasSimDescription *sim); // 0x2911A8
+    // Fills the grid from the edited Sim: the tattoo styles of a tattoo focus, otherwise the
+    // clothing sets of the focused body part.
+    void Initialize(); // 0x2907D8
+    bool ConvertUiFocusToBodyPart(u32 focus, Character::eBodyPart &part);             // 0x295380
+    bool ConvertUiFocusToBodyTextureType(u32 focus, Sim::eTattooLocation &location); // 0x295430
 };
 
 #endif

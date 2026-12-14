@@ -3,6 +3,7 @@
 #include "game/GameData.h"
 #include "game/simulator/core/Behavior.h"
 #include "game/simulator/core/Lot.h"
+#include "game/simulator/core2/ObjTestSim.h"
 
 #include "game/animation/SAnimator2.h"
 
@@ -270,8 +271,83 @@ int ActionQueue::Insert(const Interaction &action, u32 index)
     return 1;
 }
 
+inline void ActionQueue::RemoveActionFromHUD(int index)
+{
+    if (mHudOff)
+        return;
+    if (index >= (int)Count())
+        return;
+    Interaction *queued = At(index);
+    if (_gd.mHud)
+        _gd.mHud->RemoveAction(queued);
+}
+
+// The tail of Insert above, which PS2 inlines there too.
+inline void ActionQueue::AddActionToHUD(int index)
+{
+    GameData *gd = &_gd;
+    if (gd->mHud)
+        mHudOff = 0;
+    if (mHudOff)
+        return;
+    Interaction *queued = At(index);
+    if (!IsVisibleAction(*queued))
+        return;
+    ERShader *shader;
+    u32 icon = GetShaderForObject(queued->GetIconObject(), &shader);
+    if (!icon && !shader)
+        return;
+    u32 guid = FindVisualInsertGUID(index);
+    if (gd->mHud)
+        gd->mHud->AddAction(queued, queued->GetName(), icon, shader, guid);
+    if (shader)
+        shader->DelRef();
+}
+
+int ActionQueue::SetIconObject(cXObject *object, u32 index)
+{
+    if (index >= Count())
+        return 0;
+    Interaction *action = At(index);
+    if (action->GetIconObject() != object) {
+        action->SetIconObjectOutOfLine(object);
+        if (!IsVisibleAction(*action))
+            RemoveActionFromHUD(index);
+        else
+            AddActionToHUD(index);
+    }
+    return 1;
+}
+
 extern Interaction *sImmediateAction;
 extern cXPerson *sImmediatePerson;
+
+// An immediate action runs its tree to the end at once, at its own priority, if its test
+// passes and no other immediate action is running. A tree that leaves priority -100 clears it.
+int cXPerson::RunImmediateAction(Interaction *action)
+{
+    cXObject *object = action->GetStackObjectOutOfLine();
+    ObjTestSim test(this, object);
+    test.TestInteraction(action, false, true, true, 0);
+    if (!action->GetAvailable())
+        return 0;
+    if (sImmediateAction)
+        return 0;
+    sImmediateAction = action;
+    sImmediatePerson = this;
+    s16 priority = GetPersonData(0xe);
+    SetPersonData(0xe, action->GetPriority());
+    RunOneTickTree(object->mSelector->mBehavior, object->GetID(), action->field_0x38, action->field_0x18);
+    sImmediateAction = 0;
+    sImmediatePerson = 0;
+    if (GetPersonData(0xe) == -100)
+        SetPersonData(0xe, 0);
+    else
+        SetPersonData(0xe, priority);
+    if (!action->HasID())
+        action->SetUniqueID();
+    return 1;
+}
 
 int cXPerson::AddAction(Interaction *action)
 {
@@ -1753,4 +1829,51 @@ bool cXPerson::CancelAllButLastActions()
             return false;
     }
     return true;
+}
+
+// The action goes in at the front of the queue as the running one.
+void cXPerson::SetCurrentAction(const Interaction &action)
+{
+    field_0x538 = 1;
+    mActionQueue.Insert(action, 0);
+    UpdateCurrentAction();
+}
+
+// The running action leaves the queue. One that ran as a sub-action leaves the next one
+// running; an empty queue has none.
+void cXPerson::CompleteCurrentAction()
+{
+    if (field_0x538) {
+        if (mActionQueue.At(0)->GetRunAsSub())
+            field_0x538 = 1;
+        else
+            field_0x538 = 0;
+        mActionQueue.Remove(0);
+        if (mActionQueue.Count() == 0 && field_0x538)
+            field_0x538 = 0;
+        UpdateCurrentAction();
+    }
+}
+
+// Skips the first action that is not running.
+void cXPerson::DeleteTopAction()
+{
+    u32 pending = GetPendingAction();
+    if (mActionQueue.Count() > pending)
+        ActionSkipped(*mActionQueue.At(pending));
+}
+
+// Shown in the queue: it has an icon and is not hidden; a continuation only while it runs.
+int ActionQueue::IsVisibleAction(const Interaction &action) const
+{
+    int shown = 0;
+    if (action.GetIconObject())
+        shown = !action.GetHidden() ? 1 : 0;
+    if (shown && action.GetContinuation()) {
+        if (Count() == 0)
+            return 0;
+        if (&action != &mActions[mHead % 12])
+            shown = 0;
+    }
+    return shown;
 }

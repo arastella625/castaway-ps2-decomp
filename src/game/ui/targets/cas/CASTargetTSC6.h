@@ -33,7 +33,9 @@ public:
     // 0x88 CasListener (the mediator at 0x88, its vptr at 0x8c)
     u8 pad_0x90[0x28];
     CasMediator *field_0xb8; // 0xb8  Wii 0xD4: IsViewingMirror asks it for the mode
-    u8 pad_0xbc[0x318];
+    u8 pad_0xbc[0x2d8];
+    class CASArchetypeTarget *field_0x394; // 0x394  Wii 0x3BC: the archetype grid's target
+    u8 pad_0x398[0x3c];
     CASUIScreenState mCurrentState; // 0x3d4  Wii 0x3FC
 
     virtual ~CASTargetTSC6();                                      // 0x285F10
@@ -61,6 +63,10 @@ public:
     int GetCurrentUIFocus(CASUIScreenState state) const;  // 0x28BFE8
     void OverlayNewFlashScreen(eScreenName screen, u32 a); // 0x28B1B0
     void EnterCASEditMode(CasSimState *state);             // 0x294890
+    void OverlayArchetypeScreen();                         // 0x2944B8
+    // Copies the keyboard's two name strings into the edited Sim's description; the last
+    // name also becomes the family name.
+    void SaveName();                                       // 0x2946C0
 };
 
 #endif

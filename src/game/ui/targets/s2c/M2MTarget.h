@@ -59,6 +59,7 @@ public:
                                  //        the device list
     u32 pad_0x1b8;
     int mSelection;              // 0x1bc  Wii 0x1C4, the list item the X button picks
+    int mNextState;              // 0x1c0  Wii 0x1C8, where the screen goes after a failure
 
     virtual ~M2MTarget();                                          // 0x2A6EE8
     virtual void SetVariable(const char *name, const char *value); // 0x2A7538

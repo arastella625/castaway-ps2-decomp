@@ -56,6 +56,12 @@ void RelMatrixImpl::CopyTo(RelMatrix &other)
     }
 }
 
+// A new, empty row for the key, at the end.
+void RelMatrixImpl::CreateNewArray(int key)
+{
+    mArrays.push_back(new RelArray(key));
+}
+
 // Creates the row when the key has none; a new value is 0.
 void RelMatrixImpl::SetArraySize(int key, int size)
 {

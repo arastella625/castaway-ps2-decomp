@@ -4,6 +4,9 @@
 #include "game/GameData.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIScreenManager.h"
+#include "game/ui/core/UIQDTarget.h"
+#include "common/StringFunctions.h"
+#include "game/AptViewer.h"
 
 void G2DDummyPrintf(const char *format, ...)
 {
@@ -157,4 +160,71 @@ void UIDialog::HideDialog()
     field_0x38.erase(0, (u32)-1);
     field_0x3c.erase(0, (u32)-1);
     _globals.mG2D->HideDialogInline();
+}
+
+static const char sLoaded[] = "loaded";
+
+// Flash asks for the box's size; the first answer marks the dialog active.
+int G2DTarget::GetVariable(const char *name)
+{
+    char *result = (char *)SimsAptMalloc(0x80);
+    result[0] = 0;
+    if (strcmp("G2D_exists", name) == 0) {
+        strcpy(result, sLoaded);
+        mActive = true;
+    } else if (strcmp("G2D_swf_Type", name) == 0) {
+        Sprintf(result, "%d", 2);
+    } else if (strcmp("G2D_swf_boxWidth", name) == 0) {
+        Sprintf(result, "%d", 0x168);
+    } else if (strcmp("G2D_swf_boxHeight1", name) == 0) {
+        Sprintf(result, "%d", mBoxHeight1 + 0x28);
+    } else if (strcmp("G2D_swf_boxHeight2", name) == 0) {
+        Sprintf(result, "%d", (int)mBoxHeight2);
+    } else if (strcmp("G2D_swf_boxHeight3", name) == 0) {
+        Sprintf(result, "%d", mBoxHeight3);
+    } else {
+        G2DDummyPrintf("G2DTarget::GetVariable - {%s} not found\n", name);
+    }
+    strlen(result);
+    return (int)result;
+}
+
+// G2D_sel<n> is button n's label; a number out of range gets button 0's. The message names
+// GetVariable, as the Wii's does.
+int G2DTarget::GetLocalizable(const char *name)
+{
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    text[0] = 0;
+    if (strncmp("G2D_sel", name, 7) == 0) {
+        int n = AtoI(name + 7);
+        if (n < 0 || n >= 3)
+            G2DDummyPrintf("G2DTarget::GetVariable - BAD Selection number {%s}\n", name);
+        switch (n) {
+        case 0:
+        default:
+            ewcscpy(text, field_0x124.c_str());
+            break;
+        case 1:
+            ewcscpy(text, field_0x128.c_str());
+            break;
+        case 2:
+            ewcscpy(text, field_0x12c.c_str());
+            break;
+        }
+    } else if (strcmp("G2D_body_text", name) == 0) {
+        ewcscpy(text, field_0x11c.c_str());
+    } else if (strcmp("G2D_body2_text", name) == 0) {
+        ewcscpy(text, field_0x194.c_str());
+    } else if (strcmp("G2D_title_text", name) == 0) {
+        ewcscpy(text, field_0x120.c_str());
+    } else {
+        G2DDummyPrintf("G2DTarget::GetLocalizable - {%s} not found\n", name);
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    SimsAptFreeFunc(text);
+    return (int)result;
 }

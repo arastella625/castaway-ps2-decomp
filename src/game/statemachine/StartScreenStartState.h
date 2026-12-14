@@ -15,6 +15,13 @@ public:
     EResource *mBackground; // 0x78  Startup takes a reference to shader 0x7F5ABC2D. Name ours.
     EResource *mLogo;       // 0x7c  the localised Sims 2 logo (GameData::GetLocalizedSims2Logo)
 
+    // Inlined on PS2 (TheSimsStartScreenStateMachine::Startup); Wii's constant.
+    StartScreenStartState(int id) : StateMachineFlow(id, 0x46535441)
+    {
+        mBackground = 0;
+        mLogo = 0;
+    }
+
     virtual void Startup();
     virtual void Shutdown();
     virtual void Update(float seconds); // 0x270F08, not written yet

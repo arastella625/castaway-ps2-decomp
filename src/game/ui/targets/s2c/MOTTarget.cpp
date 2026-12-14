@@ -3,6 +3,8 @@
 #include "game/AptViewer.h"
 #include "common/EGlobal.h"
 #include "game/ui/core/UIScreenManager.h"
+#include "game/ui/core/UIQDTarget.h"
+#include "game/simulator/core2/cXPerson.h"
 
 // Moves the panel off screen (x 900) before unloading it.
 MOTTarget::~MOTTarget()
@@ -59,4 +61,80 @@ int MOTTarget::GetVariable(const char *name)
     }
     strlen(result);
     return (int)result;
+}
+// The seventh icon's text names the player's bed by the Sim's type, as Wii does: 2 scratch,
+// 3 and 4 chew, anything else (and no player yet) room.
+int MOTTarget::GetLocalizable(const char *name)
+{
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    text[0] = 0;
+    if (strcmp("MOT_icon_text7", name) == 0) {
+        if (_globals.mPlayerPerson) {
+            switch (_globals.mPlayerPerson->GetSimType()) {
+            case 2:
+                ewcscpy(text, _globals.GetNewUIString("scratch", 0));
+                break;
+            case 3:
+            case 4:
+                ewcscpy(text, _globals.GetNewUIString("chew", 0));
+                break;
+            case 0:
+            default:
+                ewcscpy(text, _globals.GetNewUIString("room", 0));
+                break;
+            }
+        } else {
+            ewcscpy(text, _globals.GetNewUIString("room", 0));
+        }
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    SimsAptFreeFunc(text);
+    return (int)result;
+}
+
+
+// The panel, then its short text, each tweened (250 ms) toward what was asked; the callbacks
+// clear the tweening flags. Same shape as FCMTarget::Update.
+void MOTTarget::Update()
+{
+    if (!mExists || !mLoaded)
+        return;
+    if (!mTweening) {
+        if (mWantShown) {
+            if (!mShown) {
+                mReflow.OpenReflowBlock();
+                mReflow.Reflow_Id("MOT");
+                mReflow.Reflow_Visibility(true);
+                mReflow.SubmitReflowBlock();
+                mReflow.OpenTweenBlock("MOT", 250, 0, "MOT_show_callback");
+                mReflow.Tween_Alpha(0xff);
+                mReflow.SubmitTweenBlock();
+                mTweening = true;
+                mShown = true;
+            }
+        } else if (mShown) {
+            mReflow.OpenTweenBlock("MOT", 250, 0, "MOT_hide_callback");
+            mReflow.Tween_Alpha(0);
+            mReflow.SubmitTweenBlock();
+            mTweening = true;
+        }
+    }
+    if (mWantTextShown == mTextShown || mTextTweening)
+        return;
+    if (mWantTextShown) {
+        mReflow.ResetVisibility("MOT_short_text_container", true);
+        mReflow.ResetFontSizeOverride("MOT_PopUpText7", 0xe);
+        mReflow.OpenTweenBlock("MOT_short_text_container", 250, 0, "MOT_text_show_callback");
+        mReflow.Tween_Alpha(0xff);
+        mReflow.SubmitTweenBlock();
+    } else {
+        mReflow.OpenTweenBlock("MOT_short_text_container", 250, 0, "MOT_text_hide_callback");
+        mReflow.Tween_Alpha(0);
+        mReflow.SubmitTweenBlock();
+    }
+    mTextTweening = true;
 }

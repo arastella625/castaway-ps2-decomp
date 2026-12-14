@@ -1,4 +1,5 @@
 #include "game/ui/targets/tsc6/MODTarget.h"
+#include "game/ui/core/UIAUDIO.h"
 #include "common/EGlobal.h"
 #include "base/core/ewcs.h"
 #include "common/StringFunctions.h"
@@ -209,5 +210,26 @@ void MODTarget::UpdateMood()
                 _globals.mAptViewer->NewCallFunction("hudMoon", 0, 0, 1, text);
             }
         }
+    }
+}
+
+// The meter has sixteen steps. The Wii scales by a product and a quotient; the PS2 multiplies
+// by 0.16 and rounds. A sound plays when the meter falls to 0, at most every ten updates.
+void MODTarget::SetMeterValue(f32 value, bool a)
+{
+    int meter = (int)(value * 0.16f + 0.5f);
+    if (meter < 0)
+        meter = 0;
+    else if (meter > 15)
+        meter = 15;
+    if (meter != mMeterValue) {
+        if (field_0x9c <= 0 && a) {
+            if (mMeterMuted)
+                mMeterMuted = 0;
+            else if (meter < 1)
+                UIAUDIO::Instance()->PlaySound(0x968C0A16);
+            field_0x9c = 10;
+        }
+        mMeterValue = meter;
     }
 }

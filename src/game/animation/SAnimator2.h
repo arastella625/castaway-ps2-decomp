@@ -8,6 +8,25 @@
 
 class AnimRef;
 class StackElem;
+class EResource;
+class cXPerson;
+
+extern "C" int rand(); // 0x47DC18
+
+// Wii: SAnimator, whose outfit enum GetCostumeName takes. 1 naked, 2 swimsuit, 4 marriage,
+// 5 PJ, 6 workout, 7 sci-fi jumpsuit, 8 yeti, 9 panda, 10 robot (from the names returned).
+namespace SAnimator {
+enum OutfitS2C {
+};
+}
+
+namespace Sim {
+// Wii: Sim::NPC, a service NPC's description. Only the model id InitServiceNPC reads.
+struct NPC {
+    u32 pad_0x0[2];
+    u32 mModelId;   // 0x08
+};
+}
 
 // The operands of primitive 0x2c, Animate.
 class AnimateNewParam {
@@ -37,10 +56,14 @@ public:
     int GetMirrored() const { return mAnimType >> 7; }
 };
 
-// Wii: ESim, what draws a Sim. Only what TryAnimate reads.
+// Wii: ESim, what draws a Sim. Only what TryAnimate and InitServiceNPC read.
 class ESim {
 public:
-    u32 pad_0x0[0x1da];       // 0x000
+    u32 pad_0x0[0x5f];        // 0x000
+    EResource *mNPCModel;     // 0x17c  Wii +0x16C; InitServiceNPC swaps it for the NPC's model
+    u32 pad_0x180[0x169];     // 0x180
+    cXPerson *mPerson;        // 0x724  Wii GetPerson
+    u32 pad_0x728[0x10];      // 0x728
     int mPendingAnim;         // 0x768
     u32 pad_0x76c[0xc];       // 0x76c
     int mModelLoaded;         // 0x79c
@@ -49,6 +72,7 @@ public:
     int HasQueuedOperation() const;
     void DrawSim(bool draw);
     void UpdateSimModel() { mUpdateModel = 1; } // Wii: a function, inlined on PS2
+    void InitServiceNPC(const Sim::NPC *npc);
 };
 
 // Wii: SAnimator2's virtual functions in vtable order, as far as TryAnimate reaches. The vptr is
@@ -156,6 +180,7 @@ public:
                                           StackElem *elem, bool a, bool mirrored);
     long ProcessDequeueEvent(const AnimateNewParam *param, int event, StackElem *elem);
     long ProcessNoDequeueEvent(const AnimateNewParam *param, int event, StackElem *elem);
+    const char *GetCostumeName(SAnimator::OutfitS2C outfit);
 };
 
 #endif

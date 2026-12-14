@@ -29,6 +29,7 @@ public:
     void *PrepareForExecution(AptActionSetup *setup);              // 0x3685C0
     void CleanupAfterExecution(void *base, AptActionSetup *setup); // 0x3685E0
     static void getName(AptCIH *cih, EAStringC &name);             // 0x367500
+    static void getName2(AptCIH *cih, EAStringC &name);            // 0x3673B8
     // Wii: the member called name, looked up from the two scopes.
     static AptValue *getObject(AptValue *scope, AptValue *context, const EAStringC *name); // 0x3651E0
     // Wii: a clip or an object stands for itself; a string names a member to look up.

@@ -6,15 +6,10 @@
 #include "common/eastl.h"
 #include "game/AptViewer.h"
 #include "game/simulator/utility/StringBuffer2.h"
+#include "game/ui/core/MoneyString.h"
 #include "game/ui/core/UIAUDIO.h"
 #include "game/ui/core/UIQDTarget.h"
 
-// Wii: MoneyStringType, how GetMoneyString formats: 0 plain, 1 and 2 as the callers below
-// choose. The names are ours.
-enum MoneyStringType { MONEY_STRING_0 = 0, MONEY_STRING_1 = 1, MONEY_STRING_2 = 2 };
-
-// Wii: GetMoneyString__FiR17StackString2<256>15MoneyStringType (game/unity).
-void GetMoneyString(int amount, StackString2<256> &out, MoneyStringType type); // 0x33EE38
 // Wii: UTF8ToUCS2__FPciPUs (game/unity), the text widened into out.
 void UTF8ToUCS2(char *text, int length, u16 *out); // 0x3444A8
 

@@ -25,7 +25,7 @@ public:
     int mActive;  // 0x8c  Wii +0xA5, a byte: IsRelationshipSidePanelActive returns it
     int mShown;   // 0x90  Wii +0xA6, a byte: Show sets it, Hide clears it. Name ours.
     int mTextButtonPressed; // 0x94  Wii +0xA7, a byte: SetTextButtonPressed clears it
-    u32 pad_0x98;
+    int mTextShown; // 0x98  Wii +0xA8, a byte: the text half's state as last sent to the movie
     RSPEntry *mEntries; // 0x9c  an array from new[]; the destructor frees it
     u32 pad_0xa0;
     int mNumEntries;    // 0xa4  Wii +0xB4

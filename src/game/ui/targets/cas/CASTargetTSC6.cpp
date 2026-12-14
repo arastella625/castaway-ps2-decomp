@@ -2,6 +2,8 @@
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
 #include "game/UIDB.h"
+#include "game/cas/CasSimDescription.h"
+#include "game/ui/targets/cas/CASArchetypeTarget.h"
 #include "game/ui/core/UIScreenManager.h"
 
 void CASTargetTSC6::HideFlashUIScreen()
@@ -62,4 +64,19 @@ void CASTargetTSC6::EnterCASEditMode(CasSimState *state)
         OverlayNewFlashScreen(SCREEN_PET_MAIN, 0);
     else
         OverlayNewFlashScreen(SCREEN_MAIN, 0);
+}
+
+void CASTargetTSC6::OverlayArchetypeScreen()
+{
+    HideFlashUIScreen();
+    field_0x394 = new CASArchetypeTarget(*field_0xb8);
+}
+
+void CASTargetTSC6::SaveName()
+{
+    const u16 *first = UIDB::UIDBGetString("Player1FirstName");
+    const u16 *last = UIDB::UIDBGetString("Player1LastName");
+    UIDB::UIDBSetString("FamilyName", UIDB::UIDBGetString("Player1LastName"));
+    ewcsncpy(mMediator->GetEditSimDescription()->firstName, first, 0x20);
+    ewcsncpy(mMediator->GetEditSimDescription()->lastName, last, 0x20);
 }

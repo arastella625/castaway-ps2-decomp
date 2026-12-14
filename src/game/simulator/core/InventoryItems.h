@@ -69,22 +69,30 @@ public:
     s32 *mCollectedBits;                                   // 0x18
     int mCollectedWords;                                   // 0x1c
 
+    // 0x1F92B8 (the name list's "GetTokenFromID" there is wrong; the Wii constructor has this
+    // body): one collected bit for every token ID up to the largest in "InventoryTokens".
+    InventoryItems();
     // 0x24DD98: FamilyImpl's destructor calls it on its member with the in-charge flag 2.
     ~InventoryItems();
+    void Clear(); // 0x1F9370, Wii's name
     static const struct InventoryTokens *GetTokenFromID(s16 id);
     static InventoryItems *GetTribeInventory();
     static InventoryItems *GetInventoryByNeighborID(s16 id); // 0x24DED8
     int GetTokenItemCount(s16 id) const;                     // 0x24E2C0
     int GetTokenItemIndex(s16 id);
+    // The out-of-line copy of GetTokenItemIndex, which AddItem calls.
+    int GetTokenItemIndexOutOfLine(s16 id); // 0x24E200
     bool HasTokenEverBeenCollected(s16 id) const;
     void MarkTokenAsBeingCollected(s16 id);
 
     ClothingItem *GetClothingItem(s16 neighborID, Character::eBodyPart part);
-    void AddItem(InventoryItem *item);
+    // 1 when the item went in (a token merges into the stack it already has), 0 when the
+    // inventory is full of other items.
+    int AddItem(InventoryItem *item); // 0x1F9470
     int AddOwnableItem(cXObject *object);
     int AddObjectItem(int guid);
     int AddObjectItem(cXObject *object);
-    void CheckForAddGoals(int guid, s16 a);
+    void CheckForAddGoals(int guid, s16 token); // 0x1F9AC0
     static s16 GetTokenIDFromGUID(int guid);
     static void RunOnAddTree(Family *family, cXObject *object, s16 index);    // 0x24E658
     static void RunOnRemoveTree(Family *family, cXObject *object, s16 index); // inlined in LoadItemInfo

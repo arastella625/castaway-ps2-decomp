@@ -1,0 +1,22 @@
+#ifndef ENGINE_GRAPHICS_ERENDERSURFACE_H
+#define ENGINE_GRAPHICS_ERENDERSURFACE_H
+
+#include "common/types.h"
+#include "common/TRect.h"
+
+class ERenderSurfaceDef;
+
+// Wii: ERenderSurface, something the graphics device renders into (EGraphics slot 27 makes
+// one). The PS2 vptr sits at 0x20, after fields not placed yet; EWindow::SetRenderSurface
+// (0x40B690) proves the offset and slot 2. Virtual order from the Wii vtable.
+class ERenderSurface {
+public:
+    u8 mUnknown0[0x20]; // 0x00
+    // vptr                0x20
+
+    virtual ~ERenderSurface();
+    virtual void Create(const ERenderSurfaceDef &def);
+    virtual void GetOutputRect(TRect<f32> &rect); // slot 2
+};
+
+#endif

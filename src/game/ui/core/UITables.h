@@ -32,6 +32,7 @@ public:
 // Wii: UI3D, the 3D counterpart of UI2D.
 class UI3D {
 public:
+    int UnInstallEntry(const char *name);       // 0x272FD8
     void UnInstallAllEntries(const char *bank); // 0x27A7C8
 };
 

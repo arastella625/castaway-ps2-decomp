@@ -163,6 +163,70 @@ long cXObject::TryRandom(StackElem *elem, XPrimParam *primParam)
     return 1;
 }
 
+// Primitive 0x2f's parameter (Wii: BudgetParam).
+class BudgetParam {
+public:
+    u8 mType;   // 0x00  0 the lot's funds, 2 the aspiration points; the rest hold nothing
+    u8 mScope;  // 0x01
+    s16 mData;  // 0x02
+    u16 mFlags; // 0x04  bit 0 only test, bit 1 add rather than subtract
+};
+
+// Kept above every other switch in this file: rebuild.py reads a jump table until the
+// relocations stop, so another function's table directly before these would run into them
+// (TryHUDAddItem's did when this came last).
+// Fails when a payment would take the budget below zero; otherwise pays it unless only testing.
+long cXObject::TryBudget(StackElem *elem, XPrimParam *xparam)
+{
+    BudgetParam *param = (BudgetParam *)xparam;
+    s16 amount;
+    if (InterpValue(param->mScope, param->mData, 0, 0, &amount, 0) == -1)
+        return -1;
+    int current = 0;
+    switch (param->mType) {
+    case 0:
+        current = GetSimulator()->GetFunds();
+        break;
+    case 1:
+        current = 0;
+        break;
+    case 2:
+        current = GetNeighborhood()->GetTotalAspirationPoints();
+        break;
+    case 3:
+        current = 0;
+        break;
+    case 4:
+        current = 0;
+        break;
+    }
+    // Wii: GetSubtract and GetJustTest. The game reads the flags once (the store to amount
+    // could alias them otherwise), and only these spellings give its srl/xori/andi and andi/bnez.
+    u16 flags = param->mFlags;
+    if (((flags >> 1) ^ 1) & 1)
+        amount = -amount;
+    if (amount > 0 || current + amount >= 0) {
+        if ((flags & 1) == 0) {
+            switch (param->mType) {
+            case 0:
+                GetSimulator()->AddFunds(amount);
+                break;
+            case 1:
+                break;
+            case 2:
+                GetNeighborhood()->SetTotalAspirationPoints(current + amount);
+                break;
+            case 3:
+                break;
+            case 4:
+                break;
+            }
+        }
+        return 1;
+    }
+    return 0;
+}
+
 #ifdef NON_MATCHING
 // 410 of the 411 words line up. The switch's two branches to the bad mode error both take the
 // error's `lui` into their delay slot. In the game the live one (mode above 2, at 0x226E00) then

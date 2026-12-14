@@ -5,6 +5,7 @@
 #include "common/StringFunctions.h"
 #include "game/cas/CasUtils.h"
 #include "game/cas/LatticeParam.h"
+#include "game/cas/SimBodyPartSleeves.h"
 #include "game/simulator/core/ClothingItem.h"
 #include "game/simulator/core/Family.h"
 #include "game/simulator/core/InventoryItems.h"
@@ -670,4 +671,29 @@ u32 CasSimDescription::GetSkinTexturesDatasetID(bool a) const
         return CasUtils::GetGameStateTextureID(name, a);
     }
     return 0;
+}
+
+// Wii's body: GetTable<T> and GetRow<T> inlined, the rest as calls.
+void CasSimDescription::InitQuickdataPointers()
+{
+    ERQuickdata *data = CasUtils::GetQuickdata();
+    const ERQTable *parts;
+    GetTableOut(data, "Sim::SimPartsTSC6", &parts);
+    GetRowOut(data, parts, GetFlag(0) ? "male" : "female", &textureInfo);
+    if (textureInfo) {
+        const ERQTable *types;
+        GetTableOut(data, "Sim::BodyPartTypeInfoTableTSC6", &types);
+        if (types && types->count) {
+            typeInfo = (CasSimTypeInfo *)types->rows;
+            if (typeInfo) {
+                ((SimBodyPartSleeves *)&bodyPartStorage[0x1e4])->CalculateModelOffset();
+                InitBodyPartDataOutOfLine();
+            }
+        }
+    }
+}
+
+void CasSimDescription::InitBodyPartDataOutOfLine()
+{
+    InitBodyPartData();
 }

@@ -79,3 +79,38 @@ long SAnimator2::PreloadOnly(bool &preloaded, const AnimateNewParam *param, cons
     }
     return result;
 }
+
+// Wii: the costume's model name for an outfit. Outfit 2 is a swimsuit, one of three at random;
+// outfit 3 has no costume on PS2 (the Wii's table has an eleventh entry).
+const char *SAnimator2::GetCostumeName(SAnimator::OutfitS2C outfit)
+{
+    switch (outfit) {
+    case 1:
+        return "naked";
+    case 2:
+        switch (rand() % 3) {
+        case 0:
+            return "swimsuit";
+        case 1:
+            return "swimsuit2";
+        case 2:
+            return "swimsuit3";
+        }
+        return 0;
+    case 4:
+        return "marriage";
+    case 5:
+        return "PJ";
+    case 6:
+        return "workout";
+    case 7:
+        return "sci_fi_jumpsuit";
+    case 8:
+        return "yeti";
+    case 9:
+        return "panda";
+    case 10:
+        return "robot";
+    }
+    return 0;
+}

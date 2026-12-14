@@ -27,7 +27,12 @@ public:
     int mSelection;     // 0xb4  Wii 0xC4: the highlighted button, 0 to 2
     u8 pad_0xb8[0x10];
     bool field_0xc8;    // 0xc8  Wii 0xCC: when clear, HideDialog drops the closed callback too
-    u8 pad_0xcc[0x50];
+    u8 pad_0xcc[0x14];
+    int mBoxHeight1;    // 0xe0  Wii 0xE0, G2D_swf_boxHeight1 less 0x28
+    int mBoxHeight3;    // 0xe4  Wii 0xE4, G2D_swf_boxHeight3
+    u8 pad_0xe8[0x8];
+    f32 mBoxHeight2;    // 0xf0  Wii 0xF0, G2D_swf_boxHeight2, passed as an int
+    u8 pad_0xf4[0x28];
     // Five strings, not an array: the destructor frees each with its own call.
     BString2 field_0x11c; // 0x11c  Wii 0x11C
     BString2 field_0x120; // 0x120

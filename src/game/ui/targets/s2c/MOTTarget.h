@@ -16,13 +16,13 @@ public:
     bool mShown;         // 0x8c  Wii 0xA5, cleared by "MOT_hide_callback"
     bool mLoaded;        // 0x90  Wii 0xA6, set by "MOT_loaded"
     bool mTextTweening;  // 0x94  Wii 0xA7
-    u32 pad_0x98;
+    bool mWantTextShown; // 0x98  Wii 0xA8: Update tweens the short text to match it
     bool mTextShown;     // 0x9c  Wii 0xA9
     u8 pad_0xa0[0x3c];
     int mAlarmLevel;     // 0xdc  Wii 0xE8: the alarm icon shows below 2
     u8 pad_0xe0[0x80];
     bool mTweening;      // 0x160 Wii 0x16C
-    u32 pad_0x164;
+    bool mWantShown;     // 0x164 Wii 0x16D: Update tweens the panel to match it
     int mAlarm;          // 0x168 Wii 0x170
     u32 pad_0x16c;
     UIReflow mReflow;    // 0x170 Wii 0x178

@@ -24,10 +24,25 @@ public:
 
 extern PyramidFade g_pyramidFade; // 0x5A8898, from the store to 0x5A8958
 
+// Wii: HeightFade (engine/utility). Its setter is a one-store inline on the Wii but a call on
+// PS2 (BlueprintInteractor::SetBlueprintModeInteractorChanging).
+class HeightFade {
+public:
+    void SetCeilingForceInvisible(bool on); // 0x4641E0
+};
+
+extern HeightFade g_heightFade; // 0x5A89A0
+
 namespace InteractorModule {
 
 class InteractorInfo;
 class InteractorVisualizer;
+
+// Wii: BluePrintGrid, the grid drawn in blueprint mode. Only its destructor is declared.
+class BluePrintGrid {
+public:
+    ~BluePrintGrid(); // 0x17B980
+};
 
 // Wii: Interactor, the base of the player's cursor modes (Sim, social, build manipulators).
 // No base class, so the vptr is last (0x68). Fields from the Wii constructor: up to 0x30
@@ -88,6 +103,9 @@ public:
     // Wii: SetBaseCursorState, inlined on PS2 (GrabManipulator::OnStart).
     void SetBaseCursorState(int state) { mBaseCursorState = state; }
     EVec3 *GetPos() { return &mPos; }
+
+    // Wii: s_pBPG, the blueprint grid while one is shown.
+    static BluePrintGrid *s_pBPG; // 0x491FD8
 };
 
 // Wii: Interactor::InteractorParams, what OnStart gets. Wii's assignment copies the four words

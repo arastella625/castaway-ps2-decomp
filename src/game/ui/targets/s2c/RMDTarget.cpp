@@ -111,6 +111,26 @@ void RMDTarget::SetVariable(const char *name, const char *value)
     }
 }
 
+// Wii's order: UnloadDialog's three releases without the tween state or the HUD callback,
+// and the model's 3D entry goes before the screen.
+RMDTarget::~RMDTarget()
+{
+    if (mFilter) {
+        popAptButtonFilter(mFilter);
+        mFilter = 0;
+    }
+    if (mPaused) {
+        H2DTarget::ReleasePause(false);
+        mPaused = false;
+    }
+    if (mLoaded) {
+        UnInstall3DObject("RMD_model");
+        _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x42);
+        mLoaded = false;
+    }
+    UIObjectBaseClean();
+}
+
 // Closes the reward moment panel: its button filter, the HUD's pause and screen 0x42.
 void RMDTarget::UnloadDialog()
 {

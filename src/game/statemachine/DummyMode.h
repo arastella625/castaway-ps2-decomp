@@ -4,12 +4,6 @@
 #pragma interface
 
 #include "game/statemachine/EGameState.h"
-#include "base/core/engine/dependencies/EAHeap.h"
-
-inline void EGameState::operator delete(void *p)
-{
-    MainHeap()->Free(p);
-}
 
 // Wii: DummyMode, an empty game mode. PS2 vtable 0x4BF2E8, whose slots are the virtuals
 // below in this order; PauseAllSounds is EGameState's.

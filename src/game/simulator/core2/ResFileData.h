@@ -39,11 +39,13 @@ struct AStringSet {
     u8 pad_0xa[0x2];
 };
 
-// Wii: ObjFnData, one object-function table of a loaded quick-data file, 0x90 bytes. Only its
-// ID is known.
+// Wii: ObjFnData, one object-function table of a loaded quick-data file, 0x90 bytes: the tree
+// behind each of the 35 entry points, then each one's check tree (ObjFnTableQuickData's
+// GetTreeID and GetCheckTreeID).
 struct ObjFnData {
-    int mID;        // 0x00  what FindRes looks for
-    u8 pad_0x4[0x8c];
+    int mID;              // 0x00  what FindRes looks for
+    s16 mTrees[35];       // 0x04
+    s16 mCheckTrees[35];  // 0x4a
 };
 
 // Wii: WStringSet, the wide-character string set's table entry, 12 bytes. Only its ID is known.
@@ -88,6 +90,7 @@ struct ResFileData {
     VECTOR<CatalogData> mCatalog;      // 0x1c  CatalogResourceImpl::Load
     u8 pad_0x20[0x8];
     VECTOR<SlotDescList> mSlotLists;  // 0x28
+    VECTOR<ObjFnData> mObjFnTables;   // 0x2c  ObjFnTableQuickData::Load
 };
 
 // Wii: FindRes<const T>, a search of a sorted table by resource ID; null when it is not there.

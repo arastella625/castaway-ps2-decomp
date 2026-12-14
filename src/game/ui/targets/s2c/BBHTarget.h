@@ -7,10 +7,18 @@
 #include "common/EVec2.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIReflow.h"
+#include "game/ui/targets/s2c/FCMTarget.h"
+#include "game/UIDB.h"
+#include "game/simulator/core/Lot.h"
+#include "game/ui/core/MoneyString.h"
 
 // Wii: BBHTarget, the build/buy HUD. Its fields from +0x88 are Wii's from +0xA4: the four
 // Wii byte flags are bools (4 bytes in this compiler), and from the price on PS2 is 0x10 less.
 // The vtable is not checked yet. Field names are ours unless Wii's code names them.
+// The funds UpdateBuildBuyHUD last showed. Wii: its static local recordOfDollars; here a
+// global with our name, so the rebuild can place it.
+extern int gBBHRecordOfDollars; // 0x4997D4
+
 class BBHTarget : public UIObjectBase {
 public:
     bool mLoaded;          // 0x88  set by "BBH_loaded"; SetCurrentPrice does nothing before it
@@ -24,7 +32,7 @@ public:
     int field_0xb0;        // 0xb0
     int mMode;             // 0xb4  Wii eBBHMode
     int mNextMode;         // 0xb8  SetBBHMode stores it; modes are 0 to 9
-    UIObjectBase *mChild;  // 0xbc  Wii 0xC8, a target the destructor deletes. Name ours.
+    FCMTarget *mFireCodeMeter; // 0xbc  Wii 0xC8, deleted with the HUD
     UIReflow mReflow;      // 0xc0
 
     virtual ~BBHTarget();                                          // 0x297068
@@ -35,6 +43,7 @@ public:
 
     void SetCurrentPrice(int a, int b, int c); // 0x2B9570
     u32 IsBuildBuyHUDActive() const;
+    u32 IsBuildBuyHUDActiveInline() const { return mHUDActive; }
     void ShowBuildBuyHUD();                    // 0x2B9740
     void HideBuildBuyHUD();                    // 0x2B9788
     // Inline where PCTTarget calls it; the out-of-line copy calls this.
@@ -43,15 +52,38 @@ public:
         AptViewer_CallFunction("showBlackPoly", 0, 0, 0, 0);
         mBlackPolyHidden = false;
     }
+    // The funds text, refreshed when the funds change, and the fire code meter. Inline in
+    // PCTTarget::Update; the out-of-line copy repeats the body.
+    void UpdateBuildBuyHUD();                  // 0x2B97D0
+    void UpdateBuildBuyHUDInline()
+    {
+        int funds = GetSimulator()->GetFunds();
+        if (gBBHRecordOfDollars != funds) {
+            StackString2<256> text;
+            GetMoneyString(funds, text, MONEY_STRING_0);
+            UIDB::UIDBSetString("simoleons", text.c_str());
+        }
+        if (funds != gBBHRecordOfDollars) {
+            gBBHRecordOfDollars = funds;
+            mReflow.ResetFontSizeOverride("BBH_money", 0xc);
+            mReflow.ResetFontSizeOverride("BBH_PlayerMoney_Text", 0xc);
+        }
+        if (mLoaded && mBlackPolyHidden)
+            mFireCodeMeter->UpdateFireCodeMeter();
+    }
     void SetSellingPig(bool sellingPig);       // 0x2B98B8
+    // The "BBH_item" icon's shader; 0, and modes 6 to 8, show the blank one.
+    void SetCurrentShader(u32 shader);         // 0x2B9660
     void SetBBHMode(u32 mode);                 // 0x2B98D0, Wii's parameter is the enum eBBHMode
     void ReflowIconsOpen();                    // 0x2B98E8
+    void ReflowPriceWidgets();                 // 0x297630
     void ReflowIconAnimation(int icon, int mode, char *animation); // 0x2B9A10
     void UpdateCornerIcon();                   // 0x297B70
     bool ShowCloneToolCallout();               // 0x2B9AF0, false in modes 3 and 6
     // Wii: the size of text set at the given point size, within the given bounds.
     EVec2 GetOptionTextSize(u16 *text, EVec2 origin, EVec2 bounds, f32 size); // 0x297798
     void ReflowToolNameGadget(u16 *name);      // 0x2B95B8
+    class ELocString GetCurrentToolName();     // 0x297A18
 };
 
 // Wii: the build/buy icon tables. ToolStates[set][mode][icon] is an index into

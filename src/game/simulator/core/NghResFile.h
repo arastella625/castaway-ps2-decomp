@@ -3,7 +3,7 @@
 
 #include "common/types.h"
 
-namespace Memory { class HandleNode; }
+#include "game/simulator/core2/HandleNode.h"
 #include "game/simulator/utility/StringBuffer.h"
 
 // Generated from the Wii symbol names and the PS2 code of each function. Only the functions
@@ -11,22 +11,61 @@ namespace Memory { class HandleNode; }
 // and the full layout are not known yet. Return types are guesses, and the fields are only
 // the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
 // vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-// One resource in a type's list (Wii: FindListByResType returns the list's head). Names ours.
+// One resource in a type's list (Wii: NghResFile::NghResFileWriteInfo; FindListByResType returns
+// the list's head). Field names ours. The constructor and destructor are inline on PS2 (Add).
 struct NghResNode {
-    NghResNode *mNext; // 0x00
-    void *mData;       // 0x04  what GetByID returns
-    u16 mID;           // 0x08
+    NghResNode *mNext;         // 0x00
+    Memory::HandleNode *mData; // 0x04  what GetByID returns
+    u16 mID;                   // 0x08
+
+    NghResNode()
+    {
+        mNext = 0;
+        mData = 0;
+        mID = 0;
+    }
+    ~NghResNode()
+    {
+        Memory::HFree(mData);
+        mData = 0;
+        mNext = 0;
+    }
 };
 
 class NghResFile {
 public:
     u8 pad_0x0[0x14];
     StringBuffer mFileName;  // 0x14  Wii: GetFileName copies it out
-    u8 pad_0x1c[0x124];
+    u8 pad_0x1c[0x114];
+    // The resource lists, one per type: FindListByResType picks the array by which table the
+    // type is in. The house lists are per house. Wii 0x42C to 0x438. Names ours.
+    int mHouse;                  // 0x130
+    NghResNode **mNghLists;      // 0x134
+    NghResNode ***mHouseLists;   // 0x138
+    NghResNode **mUserLists;     // 0x13c
     NghResNode *mCurrent;    // 0x140  GetID reads it whatever the handle (Wii 0x43C)
+    u32 field_0x144;         // 0x144
+    void **mThumbnails;      // 0x148  s_nNumThumbnails of them; reset clears them (Wii 0x444)
 
     void reset();                               // 0x2083E8
+    // Wii: DeleteList, inlined on PS2 (reset).
+    static inline void DeleteList(NghResNode *node);
+    static int s_nNumThumbnails; // 0x4927B8
     NghResNode **FindListByResType(u32 type);   // 0x2086C0
+    // Puts a handle in its type's list under the ID, replacing the one there; an empty handle
+    // takes the ID out of the list instead.
+    void Add(Memory::HandleNode *handle, int type, s16 id, const StringBuffer &name, bool a); // 0x207BE0
+    // Wii: GetNghIndex, GetHouseIndex and GetUserIndex, inlined on PS2: a type's place in its
+    // table, or -1.
+    inline int GetNghIndex(u32 type);
+    inline int GetHouseIndex(u32 type);
+    inline int GetUserIndex(u32 type);
+    // The resource types of each kind of list, by four-character code. Defined in the game's
+    // data, not here: rebuild.py checks a function's own .rodata as a string, and these words
+    // run into the next string without a NUL.
+    static const u32 sNghTypes[4];   // 0x4B9D80: NGBH NBRS TATT FAMI
+    static const u32 sHouseTypes[6]; // 0x4B9D90: SIMI HOUS Arry Objt ObjM DUMP
+    static const u32 sUserTypes[2];  // 0x4B9DA8: User thmb
     int Create(const StringBuffer &name);
     void GetFileName(StringBuffer &name);
     s16 Count(int type);

@@ -95,6 +95,34 @@ int M2MTarget::GetDevice() const
     return mPort.mDevice;
 }
 
+// Wii's, less its MMUTarget test in the second branch (Wii goes to 0x25 when the main menu's
+// choice is 2). MEM_source says which screen started the save or load.
+void M2MTarget::ReturnFailureDestination()
+{
+    if (field_0x128 == 0x10) {
+        UIDB::UIDBSetInt("MEM_result", 0);
+        switch (UIDB::UIDBGetInt("MEM_source")) {
+        case 2:
+            mNextState = 10;
+            break;
+        case 4:
+        case 7:
+        case 9:
+            mNextState = 0x1d;
+            break;
+        case 8:
+        case 10:
+            _globals.field_0x4b8 = 1;
+            mNextState = 0x33;
+            break;
+        }
+    } else {
+        mNextState = 0x23;
+    }
+    HideWidget();
+    field_0x1a0 = 3;
+}
+
 void M2MTarget::HideWidget()
 {
     field_0x1a0 = 0;

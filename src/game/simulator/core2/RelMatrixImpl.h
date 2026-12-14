@@ -23,6 +23,10 @@ public:
 struct RelArray {
     eastl::vector<RelInt, eastl::allocator> mValues; // 0x00
     int mKey;                                        // 0x10
+
+    // Wii: __ct__8RelArrayFi, inlined on PS2. The allocator temporary leaves the empty 16 bytes
+    // at the bottom of CreateNewArray's frame.
+    RelArray(int key) : mValues(eastl::allocator()), mKey(key) {}
 };
 
 // Wii: RelMatrixImpl. Its vtable is 0x4B6EF0; the virtuals are RelMatrix's.

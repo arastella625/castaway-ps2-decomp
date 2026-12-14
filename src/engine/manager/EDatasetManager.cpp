@@ -37,10 +37,10 @@ void EDatasetManager::SetLoadProgress(f32 value)
     mLoadProgress = value;
 }
 
-EResource *EDatasetManager::PreloadResource(const char *name)
+bool EDatasetManager::PreloadResource(const char *name)
 {
     if (!m_loadEnabled) {
-        return (EResource *)1;
+        return true;
     }
     return EResourceManager::PreloadResource(name);
 }
