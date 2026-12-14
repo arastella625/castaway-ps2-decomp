@@ -284,3 +284,6 @@
 0x004C53F0 UIAMBIENT                  game/ui/core/UIAMBIENT.h
 0x004D3A68 HUDTarget                  game/GameData.h
 0x004BC820 Commander                  game/simulator/core/Commander.h
+0x004BC488 cGZSndSys                  game/simulator/core/cGZSnd.h
+0x004BC568 cGZSnd                     game/simulator/core/cGZSnd.h
+0x004BC4C0 cGZMusic                   game/simulator/core/cGZSnd.h

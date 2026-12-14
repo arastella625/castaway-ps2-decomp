@@ -6,6 +6,7 @@
 class EMsgQueue;
 class EVoice;
 struct EPMDesc;
+struct EVoiceDesc;
 
 // Wii: EAudio, the audio interface (ENgcAudio there). Slots in the Wii's order up to the one
 // the decompiled code calls; TheSimsEAMovieState::Startup's call lands on slot 13 on both
@@ -34,6 +35,8 @@ public:
     virtual void FreeVoice(EVoice *voice) = 0;
     virtual void AudioBindVoice(EVoice *voice, u32 sample) = 0;
     virtual void UnbindVoice(EVoice *voice) = 0;
+    virtual void GetVoiceState(EVoice *voice, EVoiceDesc &desc) = 0;       // PS2 +0xB8 (cGZSnd::IsPlaying)
+    virtual void SetVoiceState(EVoice *voice, const EVoiceDesc &desc) = 0; // PS2 +0xC0 (cGZSnd::Stop)
 
     // Wii: AdjustMusicVolume, inlined on PS2 (TheSimsSimsIntroMovieState::Update). True once
     // the volume is at either end.
