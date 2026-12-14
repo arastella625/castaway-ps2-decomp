@@ -303,7 +303,7 @@ struct fixed_pool_base {
 };
 
 // Wii: fixed_node_pool<size, count, alignment, offset, overflow>; every copy in the game has
-// offset 0 and no overflow (the plan lists' <12,400,4,0,0>, the plan map's <20,400,2,0,0>).
+// offset 0 and no overflow (the plan lists' <12,400,4,0,0>, the plan map's <24,400,4,0,0>).
 template <int nodeSize, int nodeCount, int nodeAlignment, int nodeAlignmentOffset = 0,
           int bEnableOverflow = 0>
 struct fixed_node_pool : public fixed_pool_base {
