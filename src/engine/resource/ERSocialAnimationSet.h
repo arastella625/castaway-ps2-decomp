@@ -26,6 +26,8 @@ public:
     static EStorable *New();                            // 0x4558F0
     static void Construct(ERSocialAnimationSet *object); // 0x455928
     static void Destruct(ERSocialAnimationSet *object); // 0x455948
+
+    void Load(EFile *file);                             // 0x449380  Wii name and signature
 };
 
 #endif

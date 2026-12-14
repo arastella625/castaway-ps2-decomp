@@ -28,6 +28,8 @@ public:
     static EStorable *New();                            // 0x456BA0
     static void Construct(REffectsSequencer *object);   // 0x456BD8
     static void Destruct(REffectsSequencer *object);    // 0x456BF8
+
+    void Load(EFile *file);                             // 0x456DC8  Wii name and signature
 };
 
 #endif

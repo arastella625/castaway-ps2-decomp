@@ -26,6 +26,8 @@ public:
     static EStorable *New();                            // 0x455B38
     static void Construct(ERSoundTrackData *object);    // 0x455B70
     static void Destruct(ERSoundTrackData *object);     // 0x455B90
+
+    void Load(EFile *file);                             // 0x449A40  Wii name and signature
 };
 
 #endif

@@ -6,7 +6,7 @@
 #include "game/level/EResourceManager.h"
 
 // Wii: ECharacterManager (engine/manager), the resource manager for characters, and its one instance
-// _characterman. Its Wii vtable overrides these; the vtable is not checked.
+// _characterman. Its Wii vtable overrides these.
 class ECharacterManager : public EResourceManager {
 public:
     virtual ~ECharacterManager();

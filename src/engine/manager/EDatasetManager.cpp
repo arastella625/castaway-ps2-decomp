@@ -1,3 +1,4 @@
+#include "engine/manager/EResourceManagerInline.h"
 #include "engine/manager/EDatasetManager.h"
 #include "engine/resource/EResourceLoader.h"
 
@@ -74,4 +75,8 @@ void EDatasetManager::AddRefAsyncIfNotLoaded(const char *name)
         _pResLoader->FreeUnreferencedResources();
         AddRefAsync(name);
     }
+}
+// The destructor is the key function, so the vtable is emitted here.
+EDatasetManager::~EDatasetManager()
+{
 }

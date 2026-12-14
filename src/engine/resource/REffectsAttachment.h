@@ -27,6 +27,8 @@ public:
     static EStorable *New();                            // 0x4564F8
     static void Construct(REffectsAttachment *object);  // 0x456530
     static void Destruct(REffectsAttachment *object);   // 0x456550
+
+    void Load(EFile *file);                             // 0x44A3F0  Wii name and signature
 };
 
 #endif

@@ -30,6 +30,8 @@ public:
     static EStorable *New();                            // 0x4502B0
     static void Construct(ERAnim *object);              // 0x4502D8
     static void Destruct(ERAnim *object);               // 0x450300
+
+    void Load(EFile *file);                             // 0x43D3F0  Wii name and signature
 };
 
 #endif

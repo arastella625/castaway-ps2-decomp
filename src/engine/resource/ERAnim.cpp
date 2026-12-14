@@ -50,3 +50,10 @@ void ERAnim::Destruct(ERAnim *object)
 {
     object->ERAnim::~ERAnim();
 }
+
+void ERAnim::Refresh(EFile *file)
+{
+    if (file) {
+        Load(file);
+    }
+}

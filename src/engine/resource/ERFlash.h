@@ -29,6 +29,8 @@ public:
     static EStorable *New();                            // 0x452BB8
     static void Construct(ERFlash *object);             // 0x452BE0
     static void Destruct(ERFlash *object);              // 0x452C08
+
+    void Load(EFile *file, u32 id);                     // 0x452F58  Wii name and signature
 };
 
 #endif

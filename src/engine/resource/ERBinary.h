@@ -26,6 +26,8 @@ public:
     static EStorable *New();                            // 0x4507B0
     static void Construct(ERBinary *object);            // 0x4507E8
     static void Destruct(ERBinary *object);             // 0x450808
+
+    void Load(EFile *file, u32 id);                     // 0x4509A8  Wii name and signature
 };
 
 #endif

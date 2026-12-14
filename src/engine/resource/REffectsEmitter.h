@@ -30,6 +30,8 @@ public:
     static EStorable *New();                            // 0x456740
     static void Construct(REffectsEmitter *object);     // 0x456778
     static void Destruct(REffectsEmitter *object);      // 0x456798
+
+    void Load(EFile *file);                             // 0x44A888  Wii name and signature
 };
 
 #endif

@@ -37,12 +37,18 @@ public:
     static EStorable *New();                            // 0x450DC8
     static void Construct(EREdithTreeSet *object);      // 0x450E00
     static void Destruct(EREdithTreeSet *object);       // 0x450E20
+
+    void Load(EFile *file, u32 id);                     // 0x43E4C0  Wii name and signature
 };
 
 // Wii: EEdithTreeSetMan, the manager of those resources. Declared with the one pure slot so
 // that the object below can be.
+// PS2 vtable 0x501A50.
 class EEdithTreeSetMan : public EResourceManager {
 public:
+    virtual ~EEdithTreeSetMan();
+    virtual EAHeap *GetHeap();
+    virtual bool CanCache(EResource *resource);
     virtual EResource *AllocateAndLoadResource(EFile *file, u32 id, u32 flags);
 };
 
