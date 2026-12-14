@@ -1,4 +1,19 @@
 #include "game/simulator/core2/PropTableImpl.h"
+
+PropTable *PropTable::CreateInstance()
+{
+    return new PropTableImpl;
+}
+
+void PropTable::DestroyInstance(PropTable *table)
+{
+    delete table;
+}
+
+PropTableImpl::PropTableImpl()
+{
+    field_0x4 = 0;
+}
 #include "game/simulator/core2/iResFile.h"
 #include "game/simulator/objectdata/XObjLang.h"
 

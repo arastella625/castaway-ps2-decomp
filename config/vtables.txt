@@ -289,3 +289,4 @@
 0x004B82F0 iResFile                   game/simulator/core2/iResFile.h
 0x004BDCA8 MemFile                    game/simulator/utility/MemFile.h
 0x004BD870 ObjectDataObjDefinition    game/simulator/objectdata/ObjectDataObjDefinition.h
+0x004B6F60 PropTableImpl              game/simulator/core2/PropTableImpl.h

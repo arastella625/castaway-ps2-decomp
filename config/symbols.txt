@@ -4983,3 +4983,10 @@
 0x001E2948 DirToWallSeg__9TileWallsi
 0x001E2998 GetWallBetween__9TileWallsi
 0x001E28E8 GetOppositeSegment__9TileWallsi
+0x001E4D90 GetConstantsID__8XObjLangsPsPi
+0x001DDC80 SetMaxPoints__11PiecewiseFni
+0x001DE9F0 CreateInstance__9PropTable
+0x001DEA18 DestroyInstance__9PropTableP9PropTable
+0x001DEA50 __13PropTableImpl
+0x004B6F60 _vt$13PropTableImpl
+0x0025CBB0 __16SmartDataFactory

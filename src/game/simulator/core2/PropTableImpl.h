@@ -29,12 +29,18 @@ public:
     virtual PropRef *GetEntry(int i) = 0;
     virtual int GetEntryName(int a) = 0;
     virtual int CountEntries() const = 0;
+
+    // Wii's names. The game's name list has CreateInstance at 0x1DEA50, which is
+    // PropTableImpl's constructor, and AUTOPTR<PropTable>::CreateInstance here.
+    static PropTable *CreateInstance();           // 0x1DE9F0
+    static void DestroyInstance(PropTable *table); // 0x1DEA18
 };
 
 class PropTableImpl : public PropTable {
 public:
     const PropRefTable *field_0x4; // 0x04  found by Load
 
+    PropTableImpl(); // 0x1DEA50, stores the vtable at 0x4B6F60
     ~PropTableImpl();
     int Load(u32 a, s16 b);
     s16 GetID();

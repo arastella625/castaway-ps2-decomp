@@ -1,4 +1,12 @@
 #include "game/simulator/objectdata/SmartDataFactory.h"
+
+// The map is built from a temporary allocator, as on Wii, which leaves 16 bytes at the
+// bottom of the frame.
+SmartDataFactory::SmartDataFactory()
+    : mProviders(eastl::less<eastl::pair<u32, ObjectDataID> >(), eastl::allocator())
+{
+    field_0x20 = 0;
+}
 #include "game/simulator/objectdata/ObjectDataIDInline.h"
 
 // The map's and its iterators' functions that the game has out of line, as in PlanManager.cpp.

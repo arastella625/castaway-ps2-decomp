@@ -18,6 +18,8 @@ public:
     ProviderMap mProviders; // 0x04
     s32 field_0x20;      // 0x20  the reference count
 
+    SmartDataFactory(); // 0x25CBB0
+
     int QueryInterface(u32 id, void **out);
     int AddRef();
     int Release();
