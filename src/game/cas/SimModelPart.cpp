@@ -1,6 +1,8 @@
 #include "game/cas/SimModelPart.h"
 #include "game/cas/SimBodyPart.h"
 #include "game/cas/SimModelTSC6.h"
+#include "game/level/EIStaticModel.h"
+#include "game/level/EResource.h"
 
 // The base class's empty and constant slots.
 u32 SimModelPart::GetAltShaderID() const
@@ -405,4 +407,27 @@ int SimModelPartHair::GetAltBodyPart() const
 int SimModelPartHat::GetAltBodyPart() const
 {
     return 0x1C;
+}
+
+// The resource id of the model loaded now (Wii: GetModel()->GetResId()), or 0.
+u32 SimModelPart::GetCurrentModelID() const
+{
+    if (mStaticModel == 0 || mStaticModel->mModel == 0)
+        return 0;
+    return mStaticModel->mModel->field_0x8;
+}
+
+// The body part this model shows: the description's part of this model's type.
+void SimModelPart::SetSimDescription(CasSimDescription &description)
+{
+    mBodyPart = description.GetBodyPart((Character::eBodyPart)GetType());
+}
+
+// Flag 11 means the model is changing: its maps come from the changing set, if any.
+ERTexture *SimModelPart::GetQuadrantTexture(Sim::eSimPartsMapLocation location)
+{
+    if (!mModel)
+        return 0;
+    return GetModelFlag(11) ? mModel->GetChangingQuadrantTexture(location)
+                            : mModel->GetQuadrantTexture(location);
 }

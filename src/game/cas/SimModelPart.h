@@ -10,6 +10,7 @@
 class SimModelTSC6;
 class SimBodyPart;
 class EIStaticModel;
+class ERTexture;
 class CasEventMorphCharacter;
 struct EVec2;
 
@@ -58,10 +59,16 @@ public:
     virtual void DeallocateMorphResources();
     virtual void *GetModelPart(Character::eBodyPart part);
     virtual SimModelPart *GetSimModelPart(Character::eBodyPart part);
-    virtual void *GetQuadrantTexture(Sim::eSimPartsMapLocation location);
+    virtual ERTexture *GetQuadrantTexture(Sim::eSimPartsMapLocation location);
     virtual void SwapChangingData(EIStaticModel *model, BitFlags<u32> flags);
 
     u32 GetExpectedModelID() const;
+    u32 GetCurrentModelID() const;
+    void SetSimDescription(CasSimDescription &description); // 0x148E18
+    // Wii: GetModel and GetModelFlags, inlined on PS2.
+    EIStaticModel *GetModel() { return mStaticModel; }
+    BitFlags<u32> *GetModelFlagsPtr() { return &mFlags; }
+    bool GetModelFlag(int flag) const { return mFlags[flag]; }
 };
 
 // The head: it alone has morph targets.
