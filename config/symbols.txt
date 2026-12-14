@@ -4841,3 +4841,6 @@
 0x0034B388 GetPlayerCheats__C7EGlobal
 0x0034A4A8 GetLiveModeMenuUIString__C7EGlobalPCc
 0x004BF020 _vt$9ELiveMode
+0x00346650 ForceDisableHud__14CameraDirectorb
+0x00194510 ModifyColor__13EIStaticModelUi
+0x00194518 GetModifiableColor__13EIStaticModel

@@ -1,4 +1,5 @@
 #include "game/level/EMidLotInstance.h"
+#include "game/level/EIStaticModel.h"
 
 const EBound3 *EMidLotInstance::GetBounds() const
 {
@@ -38,4 +39,14 @@ f32 TreeInstance::GetLength() const
 f32 TreeInstance::GetArea() const
 {
     return mObject->mWidth * mObject->mDepth;
+}
+
+void EIStaticModel::ModifyColor(u32 color)
+{
+    mModifiableColor = color;
+}
+
+u32 EIStaticModel::GetModifiableColor()
+{
+    return mModifiableColor;
 }

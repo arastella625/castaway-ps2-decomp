@@ -35,7 +35,8 @@ public:
     int field_0x258;         // 0x258
     u32 pad_0x25c[0xe];
     f32 field_0x294;         // 0x294  Wii +0x290
-    u32 pad_0x298[2];
+    u32 pad_0x298;
+    int mForceDisableHud;    // 0x29c  Wii +0x298: ForceDisableHud, IsForceDisableHud
     u32 mFlags;              // 0x2a0  Wii +0x29C; bit 0 set means disabled (IsEnabled)
     u32 mControlFilter;      // 0x2a4  Wii +0x2A0; the stick filter DisableControls adds
     u32 pad_0x2a8;
@@ -77,6 +78,7 @@ public:
     int GetLetterBox() const { return mLetterBox; }
     // Wii's name; out of line in HUDTarget::ShouldHUDBeVisible. Reads +0x29C.
     bool IsForceDisableHud() const; // 0x346670
+    void ForceDisableHud(bool disable);
 
     // 0x346220: the same body as the Wii's (Enable, EnableControls, then three EMat4::Id at
     // +0x140, +0x100 and +0x80), and LiveModeChangeHouseStateMachine::Reset calls it through

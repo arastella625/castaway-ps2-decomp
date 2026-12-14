@@ -26,3 +26,18 @@ void CameraDirector::AttachDummy(ENDummy *dummy, EMat4 *mat)
     field_0x258 = 0;
     DisableControls();
 }
+
+// Wii: stores 1 or 0 by a compare with 1.
+void CameraDirector::ForceDisableHud(bool disable)
+{
+    if (disable == 1) {
+        mForceDisableHud = 1;
+    } else {
+        mForceDisableHud = 0;
+    }
+}
+
+bool CameraDirector::IsForceDisableHud() const
+{
+    return mForceDisableHud == 1;
+}
