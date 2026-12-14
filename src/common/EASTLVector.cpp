@@ -74,6 +74,8 @@ VECTOR_ASSIGN(u32, AlignedAllocate, TrivialCopy)
 // 121 of 171 words differ in each, one size apart: the game keeps the old end in a second
 // register where the new elements reach past it. Tried: the fill by value and by reference,
 // through generic_iterator, as a counted loop, and advancing the new end in place or not.
+// Also EASTL's own order (both branches against the old mpEnd, one mpEnd += n after them):
+// 160 words here, and it unmatches the struct copies in EASTLVectorStructs.cpp.
 #ifdef NON_MATCHING
 VECTOR_INSERT_N(RelArray *, InlineAllocate, TrivialCopy)
 VECTOR_INSERT_N(int, InlineAllocate, TrivialCopy)
