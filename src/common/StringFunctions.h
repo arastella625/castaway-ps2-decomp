@@ -1,7 +1,7 @@
 #ifndef COMMON_STRINGFUNCTIONS_H
 #define COMMON_STRINGFUNCTIONS_H
 
-// Wii: Sprintf__FPcPCce, from base/core. The return type is a guess.
+// Wii: Sprintf__FPcPCce and Snprintf__FPcUlPCce, from base/core. The return types are guesses.
 int Sprintf(char *buffer, const char *format, ...);
 int Printf(const char *format, ...); // 0x3D68C0  formats into a 512-byte buffer
 // Wii: Sscanf__FPCcT0e, from base/core. The return type is a guess.
@@ -9,8 +9,9 @@ int Sscanf(const char *text, const char *format, ...); // 0x3D6C98
 // Wii: Snprintf__FPcUlPCce, from base/core (Ul is 64 bits on the EE). The return type is a guess.
 int Snprintf(char *buffer, unsigned int size, const char *format, ...); // 0x3D6A70
 
-// The C library's, at 0x47CA6C and 0x47CD78.
+// The C library's, at 0x47CA6C, 0x47CBB0, 0x47CD78 and 0x47DC18.
 extern "C" unsigned int strlen(const char *text);
+extern "C" int strncmp(const char *a, const char *b, unsigned int count);
 extern "C" char *strncpy(char *to, const char *from, unsigned int count);
 // The C library's, at 0x47C808, 0x47CBB0, 0x47C954 and 0x47C538.
 extern "C" int strcmp(const char *a, const char *b);
@@ -37,5 +38,7 @@ extern "C" int stricmp(const char *a, const char *b);
 // The C library's, at 0x47C668 and 0x47E058.
 extern "C" char *strchr(const char *text, int c);
 extern "C" char *strrchr(const char *text, int c);
+// The C library's.
+extern "C" int rand();
 
 #endif
