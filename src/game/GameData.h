@@ -5,6 +5,7 @@
 
 #include "common/types.h"
 #include "game/simulator/core/Interaction.h"
+#include "game/statemachine/ELiveMode.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
 #include "game/ui/targets/tsc5/ActionMenu.h"
@@ -117,17 +118,6 @@ public:
     int IsDone(); // 0x2EAC78
 };
 
-// Probably the Wii's ELiveMode (GameData +0x70 there): ChangeHouseDemolishHouse::Update calls
-// SetDontDraw(true) on it where the Wii does.
-struct LoadInfo {
-    u32 pad_0x0[4];
-    int field_0x10; // 0x10  GenericSimCall 9 clears it
-    u32 pad_0x14[5];
-    int mDontDraw;  // 0x28  Wii +0x19, a byte
-
-    void SetDontDraw(bool dontDraw) { mDontDraw = dontDraw; }
-};
-
 // Wii: GameData and its instance _gd. Only what the decompiled code uses is declared.
 // game/cas/CasUtils.h has its own view of the same object.
 class GameData {
@@ -158,7 +148,8 @@ public:
     int field_0x90;           // 0x90  Wii +0x6C, a byte; TheSimsMainMenuState::Reset clears it
     u32 pad_0x94;
     int mChangeHouseFlag;     // 0x98  Wii +0x6e (a byte); ChangeHouseDemolishHouse::Reset clears it
-    LoadInfo *mLoadInfo;      // 0x9c
+    // Wii +0x70, _gd's ELiveMode: its constructor sets it, its destructor clears it.
+    ELiveMode *mLoadInfo;     // 0x9c
     u32 pad_0xa0[2];
     int mInitialSimSelection; // 0xa8
     int mSelectedFamily;      // 0xac  Wii: GetSelectedFamily

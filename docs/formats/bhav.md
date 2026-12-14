@@ -2989,15 +2989,19 @@ The real path is on the scenario object, `generator_scenario_sp`, with shared tr
 - Save game: nothing is placed, unless global 0xA is 1 and neighbourhood variable 6 is 0x10. The Sims are in the saved lot.
 - Otherwise `Sub - Establish Geographic Verisimilitude` runs first, for type 1 and all others, then `Sub - Get Transitioner Spawn Point`, then `Sub - Place Neighbor`.
 
-**`Sub - Get Transitioner Spawn Point` (`0x2028`)** leaves the spawn object in temp 0. Objects in a room with a negative ID are skipped, which excludes split diagonals. By load type:
+**`Sub - Get Transitioner Spawn Point` (`0x2028`)** leaves the spawn object in temp 0.
+
+**Corrections (round 10, read node by node from the disc and checked against the matched `TrySetToNext`):** an earlier version of this table said the tree looks for a `transition_triggerplate` by GUID 0xA09E02A9. It doesn't. Those four bytes are in the operand of nodes 6, 12 and 19, but the flag byte is `0xC6` (nodes 6 and 12) or `0x80` (node 19): search type 6 and type 0, which never read the GUID (only types 4 and 7 do). Node 7 sets parameter 0 to global constant 0x106 entry 0x23, 35, `transition_portal`, and type 6 walks the objects whose variable 0x3B equals parameter 0. So the spawn is a **portal found by category**, and "attribute 1" is the portal's **static** attribute 1 (scope 0x41). The second pass for types 5 and 6 repeats the same search, and the last fallback is the first object of any kind in a room, not a plate.
+
+Objects in a room with a negative ID (variable 0x1D below 0) are skipped, which excludes split diagonals. By load type (semi-global attribute 0xD):
 
 | Type | Order tried |
 |---|---|
-| 3, 4 (portal, map) | If the lead's word 0x2E is above 0: the `transition_triggerplate` (GUID 0xA09E02A9) whose attribute 1 equals it. Then any plate as below |
-| 5, 6 (dev, autotest) | Any plate with attribute 1 above 0, and on a second pass the first whose lot transition flag test (scope 0x44 data 0) is non-zero. Then the first plate in a room |
-| 1, 2 (new game, save) | The first `portal_green_arrow` (GUID 0x50323DB5), then the plates as above |
+| 3, 4 (portal, map) | If the lead's word 0x2E (the transition number) is above 0: neighbourhood variable 5 becomes the lead's ID, then the first `transition_portal` (category 35) whose static attribute 1 equals word 0x2E. If none, as types 5 and 6 |
+| 5, 6 (dev, autotest), and any other | The first `transition_portal` whose static attribute 1 is above 0 and whose transition is open (scope 0x44 data 0, flag bit 0). The search runs twice, the same way both times. Then the first object of any kind in a room (search type 0) |
+| 1, 2 (new game, save) | The first `portal_green_arrow` (search type 4, GUID 0x50323DB5), then the first object of any kind in a room |
 
-No spawn object at all returns false, and the tree stops. Before returning it clears the spot: if the spawn is a `transition_portal` with variable 0x3E set, it removes any object there that `CallNamedTree` picks out.
+No spawn object at all returns false, and the tree stops. Before returning true it clears the spot: if the spawn's category is 35 and its variable 0x3E is above 0, it walks the Sims (search type 1) and runs KillObject on each one a `CallNamedTree` call (node 41) says yes to.
 
 **`Sub - Place Neighbor` (`0x2031`).** A Sim with no object is made by CreateObject, as a neighbour, out of the world. Then, with the spawn object as parameter 0:
 
@@ -3013,7 +3017,7 @@ If placing fails the tree ends with an error. Afterwards it sets person data 0xF
 
 **`Sub - Establish Geographic Verisimilitude` (`0x202A`)** walks every neighbour, skipping the lead. A neighbour who has an object and isn't on this lot is removed. A family member whose word 0x2F is this lot (global 0xA) and who has no object gets one. It then looks for a Harvestable Source object (category 0x44) with a room, skipping `source_marine_fish` and `source_marine_clamrock`, and tries FindGoodLocation mode 0 from it, then mode 6. If both fail, the Sim is removed.
 
-**For a port:** on arrival by lot transition, put the lead on the `transition_triggerplate` whose attribute 1 is the transition number, using the spiral search from it. That's proven. For a new game the trees only choose the first `portal_green_arrow`, then plates, and don't place the lead themselves, so using that object's tile is a reasonable stand-in, not the game's proven behaviour. The rest of the family use the harvestable source rule.
+**For a port:** on arrival by lot transition, find the first `transition_portal` (variable 0x3B = 35) in a room whose static attribute 1 is the transition number, and push its interaction 1 on the lead, so the Sim walks in through `Interaction - Arrive`. That's proven from the trees and the matched SetToNext. The tile the Sim stands on before Arrive runs is not settled: `Sub - Place Neighbor` doesn't place it on that branch. For a new game the trees only choose the first `portal_green_arrow` and don't place the lead themselves, so using that object's tile is a reasonable stand-in, not the game's proven behaviour. The rest of the family use the harvestable source rule.
 
 ## LotTransition (opcode 0x45)
 
@@ -3044,9 +3048,18 @@ The primitive never reads the 72-entry table. It picks who's going and where, an
 6. The transition type becomes 3, and the current lot is saved as the previous lot.
 7. `TransitionToLot(destination, type, the lead's word 0x2E)`.
 
-`TransitionToLot` does nothing unless the type is 5. It clears 0x2B on everyone, then sets it to the current lot's number on each ID in my temps 0 to 5. So **0x2B is the lot a Sim left from**, and non-zero means it's in transit. It records the destination and word 0x2E as the transition ID, and moves the family's house number. **Word 0x2E is the transition number**, which is what picks the plate on arrival.
+`TransitionToLot` does nothing unless the type is 5. It clears 0x2B on everyone, then sets it to the current lot's number on each ID in my temps 0 to 5. So **0x2B is the lot a Sim left from**, and non-zero means it's in transit. It records the destination and word 0x2E as the transition ID, and moves the family's house number. **Word 0x2E is the transition number**, which is what picks the arrival portal (`0x2028` above). It also sets EGlobal's "lot transition pending" flag, which `ELiveMode::Update` acts on: see "Leaving a lot and coming back".
 
-**Costs. Likely, Wii.** `LotManager::PerformLotToLotTransition` is where the table is read. With a transition ID above 0 it calls `GetTransitionCost`, and otherwise `BuildTransitionList` finds a route through the lots. Time then passes in the game clock in steps, with `WeatherManager::AdvanceTime`, and `ApplyDamageOverTimeOnLotLoad` runs. See Lot transitions for the fields.
+**Costs and the clock. Proven on PS2 by reading** (`LotManager::PerformLotToLotTransition`, `0x1FCF58`, not matched; the Wii body is the same). `ChangeHouseLoadHouse::Update` calls it once the new lot is loaded, with the player's primary neighbour, that neighbour's person data 0x2B (the lot left from), the new house number and EGlobal's transition ID. `LiveModeInitState::Update` is the other caller.
+
+1. With a transition ID above 0, `GetTransitionCost` gives the time, hygiene and energy of that one way. With none (the map), `BuildTransitionList` totals a route through the lots.
+2. **The time is game hours**, table 0x2002 converted to a float. Whole hours are `(int)time`, minutes `(int)(time * 60) % 60`; the table holds whole numbers, so minutes are always 0. `GameTime::AddTime`'s fourth argument is hours (it multiplies by 3,600; the others are 28-day months of 12, days, minutes and seconds), which pins the unit.
+3. If the time is above 0: from the simulator's current game time, one hour at a time, `WeatherManager::AdvanceTime` runs for each hour, then once for the minutes. Then the simulator's clock is set to the start time plus the hours and minutes (`cSimulator::SetGameTime`), and the weather manager's time with it.
+4. `ApplyDamageOverTimeOnLotLoad(lot left from)` runs, whatever the time, and the transition ID is cleared to 0.
+
+So **the raft (time 3) moves the clock on 3 game hours**, and the weather plays those hours through. The hygiene and energy costs are not charged here: `Interaction - Arrive` charges them from its own tree. See Lot transitions for the fields.
+
+**`ApplyDamageOverTimeOnLotLoad`. Likely, Wii** (`0x1FD1B8` on PS2, not read). It takes the time the tribe last left this lot (`GetEpochSecondsAtLastExit`), collects the weather's damage events between then and now (`WeatherManager::GetDamageEvents` for each weather event that overlaps), and applies them to the objects; then it records the time the lot was loaded (`cSimulator::SetTimeLotLastLoaded`).
 
 **The flags.** `LotManager +0xDA` is one byte per transition. Scope 0x44 reads them.
 
@@ -3058,7 +3071,19 @@ The primitive never reads the 72-entry table. It picks who's going and where, an
 
 `IsTransitionOpen(id, both)`: IDs 1 to 0x47 only, and false otherwise. With `both` clear it's bit 0, and with `both` set it's bits 0 and 1 together.
 
-`Reset` sets bit 1 on every transition except 0xF, 0x15, 0x16, 0x19, 0x1A, 0x1F, 0x20, 0x23, 0x24, 0x31, 0x32, 0x39, 0x3A, 0x47 and 0x48, and PS2's list is the same (`0x1FC830`). The table's labels name those as the raft, secret passage, Skull Rock, a basic path, the chasm, the steam vent, the cliff dive and the catamaran. `UpdateAvailability` passes `both` set for a neighbour with a person who isn't the player, and otherwise leaves the table as it is. That's why bit 1 looks like an NPC permission. Some events in `EventHappened` set bits 0 and 1 together.
+`Reset` sets bit 1 on every transition except 0xF, 0x15, 0x16, 0x19, 0x1A, 0x1F, 0x20, 0x23, 0x24, 0x31, 0x32, 0x39, 0x3A, 0x47 and 0x48, and PS2's list is the same (`0x1FC830`). The table's labels name those as the raft, secret passage, Skull Rock, a basic path, the chasm, the steam vent, the cliff dive and the catamaran. `UpdateAvailability` passes `both` set for a neighbour with a person who isn't the player, and otherwise leaves the table as it is. That's why bit 1 looks like an NPC permission. Some events in `EventHappened` set bits 0 and 1 together. What sends those events is in [plans.md](plans.md), "The lots that notifications open".
+
+### Leaving a lot and coming back
+
+**Proven on PS2 for the call graph** (every `jal` to these functions in the executable, named from `config/symbols.txt` and the name list), **likely for the bodies** (read on Wii, where they're named):
+
+1. `cXObject::TransitionToLot` sets EGlobal's pending-transition flag and the destination lot.
+2. `ELiveMode::Update` (`0x268F80`) sees the flag, then calls `Neighborhood::SaveHouse(NghResFile)` (`0x2063A8`) and `Neighborhood::Save`. `SaveHouse` flushes the current house and writes it with `House::SaveFile` into the **in-memory** neighbourhood file, the same one a memory card save writes out.
+3. `ChangeHouseLoadHouse::Update` (`0x267C28`) loads the new lot through `BGExec_LoadHouse`, which calls `Neighborhood::LoadHouse(NghResFile, house, transition type)` (`0x205D20`). That reads the house from the same in-memory file, so a lot saved in step 2 comes back as it was left, and a lot never visited comes from the disc's `DEFAULT.NGH` copy. `LoadHouse` also calls `SetTimeSinceLastLotExit` (globals 0x25 and 0x26, the time away).
+4. Then `LotManager::LotEntered`, and `PerformLotToLotTransition` for the clock, above.
+5. `SetLotExitTimeNow` stamps the time a lot was left as it's unloaded: on Wii from `EHouse`'s destructor, on PS2 from `EGlobal::SetCurHouse` (`0x34A300`), `ClearCurHouse` (`0x34A3B8`) and `EGlobal::Reset`.
+
+So **a revisited lot keeps its state**: objects, their attributes and what the Sims left there, with the weather damage for the time away applied on top by `ApplyDamageOverTimeOnLotLoad`. A port should save the lot it leaves and reload that, not rebuild from the disc.
 
 ## Passive influence
 

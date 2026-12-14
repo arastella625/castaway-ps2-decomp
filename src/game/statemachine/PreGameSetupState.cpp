@@ -61,7 +61,7 @@ void PreGameSetupState::Update(float seconds)
         if (result == 2) {
             SetFlowRequest((eGameState)9);
         } else {
-            LoadingScreenStateMachine::LoadFinishing();
+            LoadingScreenStateMachine::LoadFinishingInline();
             OwnerReturnFromState(1);
             return;
         }

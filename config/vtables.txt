@@ -366,3 +366,5 @@
 0x004BC568 cGZSnd                     game/simulator/core/cGZSnd.h
 0x004BC4C0 cGZMusic                   game/simulator/core/cGZSnd.h
 0x004BB900 House                      game/simulator/core/Neighborhood.h
+# area travel: ELiveMode's destructor (0x26FC10) stores it.
+0x004BF020 ELiveMode                  game/statemachine/ELiveMode.h

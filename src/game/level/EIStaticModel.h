@@ -10,10 +10,14 @@ class EResource;
 // EIFloor's, GetInstName is probably a virtual of EInstance, which is not laid out yet.
 class EIStaticModel {
 public:
-    u8 pad_0x0[0x17c];
+    u8 pad_0x0[0x170];
+    u32 mModifiableColor;    // 0x170  Wii +0x160: ModifyColor, GetModifiableColor
+    u8 pad_0x174[0x8];
     EResource *mModel;       // 0x17c  Wii +0x16C, GetModel
 
     const char *GetInstName(EInstance::InstType &type); // 0x194520
+    void ModifyColor(u32 color);
+    u32 GetModifiableColor();
 };
 
 // Wii: EIStaticSubModel, one piece of a static model.

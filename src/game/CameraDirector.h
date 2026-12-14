@@ -35,17 +35,25 @@ public:
     int field_0x258;         // 0x258
     u32 pad_0x25c[0xe];
     f32 field_0x294;         // 0x294  Wii +0x290
-    u32 pad_0x298[2];
+    u32 pad_0x298;
+    int mForceDisableHud;    // 0x29c  Wii +0x298: ForceDisableHud, IsForceDisableHud
     u32 mFlags;              // 0x2a0  Wii +0x29C; bit 0 set means disabled (IsEnabled)
     u32 mControlFilter;      // 0x2a4  Wii +0x2A0; the stick filter DisableControls adds
     u32 pad_0x2a8;
     int mMode;               // 0x2ac  Wii +0x2A8; AttachDummy does nothing in mode 2
     int mState;              // 0x2b0  Wii +0x2AC; IsInControl
-    u32 pad_0x2b4[5];
+    u32 pad_0x2b4[2];
+    int mIntroPlaying;       // 0x2bc  Wii +0x2B5, a byte: SetIsIntroPlaying. Name ours
+    u32 pad_0x2c0[2];
     int field_0x2c8;         // 0x2c8  Wii byte +0x2B8; AttachDummy sets it
     int mLetterBox;          // 0x2cc  Wii +0x2B9, a byte
 
     bool IsEnabled() const { return !(mFlags & 1); }
+    // Wii: SetLockState, Disable and SetIsIntroPlaying, inlined on PS2
+    // (ELiveMode::TriggerIntroCamera).
+    void SetLockState() { mState = 1; }
+    void Disable() { mFlags |= 1; }
+    void SetIsIntroPlaying(bool playing) { mIntroPlaying = playing; }
     // Wii: a function; inlined on PS2 (AttachDummy). Masks the left stick while the camera
     // is driven.
     void DisableControls()
@@ -70,6 +78,7 @@ public:
     int GetLetterBox() const { return mLetterBox; }
     // Wii's name; out of line in HUDTarget::ShouldHUDBeVisible. Reads +0x29C.
     bool IsForceDisableHud() const; // 0x346670
+    void ForceDisableHud(bool disable);
 
     // 0x346220: the same body as the Wii's (Enable, EnableControls, then three EMat4::Id at
     // +0x140, +0x100 and +0x80), and LiveModeChangeHouseStateMachine::Reset calls it through
