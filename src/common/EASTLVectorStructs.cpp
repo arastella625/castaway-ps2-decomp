@@ -100,14 +100,14 @@ VECTOR_INSERT_N(FTilePt, InlineAllocate, ElementCopy)
 
 VECTOR_ASSIGN(EOrderTableData, AlignedAllocate, ElementCopy)
 
-// 12-byte elements: 49 of 90 words differ (49 of 86 in ResourceInfo's). The game loads the
-// divide-by-12 constant before the old block is freed, and keeps it in $s1 across the call.
-// Tried: do { } while (0) around the free and the stores, the size taken before or inline.
-#ifdef NON_MATCHING
+// 12-byte elements. The divide-by-12 constant the game loads before the old block is freed
+// comes from EASTL's DoFree(mpBegin, mpCapacity - mpBegin): its unused size argument is
+// computed ahead of the pointer test, and the old size reuses the constant after the call.
 VECTOR_RESERVE(InteractorModule::InteractorInputManager::CommandMapping, InlineAllocate, ElementCopy)
 VECTOR_RESERVE(MotiveInc, InlineAllocate, ElementCopy)
 VECTOR_RESERVE(EResourceManager::ResourceIndexRecord, InlineAllocate, ElementCopy)
 VECTOR_RESERVE(ERDataset::ResourceInfo, AlignedAllocate, ElementCopy)
+#ifdef NON_MATCHING
 
 // 18 of 247 words differ: the game copies the value's extents through a pointer.
 VECTOR_INSERT_N(InteractorModule::InteractorInfo, InlineAllocate, ElementCopy)
