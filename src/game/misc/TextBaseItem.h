@@ -2,34 +2,58 @@
 #define GAME_MISC_TEXTBASEITEM_H
 
 #include "common/types.h"
+#include "common/EVec4.h"
+#include "game/misc/PaneItem.h"
+#include "game/misc/TextBlock.h"
+#include "game/ui/core/Wrapper.h"
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class TextBaseItem {
+// Wii: ItemStyle, the argument of SetStyle (Wrapper keeps one default per item kind).
+typedef int ItemStyle;
+
+// Wii: TextBaseItem, a pane item that draws one TextBlock. Fields from the Wii constructor at
+// the same offsets (PaneItem is 0x20 bytes on both). PS2 vtable 0x4B4640: the destructor
+// (0x19C090) stores it. GetPosX and GetPosY are new non-const virtuals at the end; the
+// const ones in slots 10 and 12 stay PaneItem's.
+class TextBaseItem : public PaneItem {
 public:
-    u8 pad_0x0[0x4];
-    s32 field_0x4; // 0x04
-    u8 pad_0x8[0x1c];
-    f32 field_0x24; // 0x24
-    f32 field_0x28; // 0x28
-    u8 pad_0x2c[0x18];
-    u32 field_0x44; // 0x44
-    f32 field_0x48; // 0x48
-    f32 field_0x4c; // 0x4c
+    TextBlock mText;  // 0x20
+    ItemStyle mStyle; // 0x6C  SetStyle
 
-    void Reset();
-    u32 GetColor();
-    void SetShadowAlpha(f32 value);
-    f32 GetShadowAlpha();
-    void SetShadowSize(f32 value);
-    f32 GetShadowSize();
-    void SetPosX(f32 value);
-    f32 GetPosX();
-    void SetPosY(f32 value);
-    f32 GetPosY();
+    // Inline: TextItem, MenuItem and ButtonItem's Startups repeat this body.
+    virtual void Startup()
+    {
+        PaneItem::Startup();
+        mText.SetFont(Wrapper::GetDefaultFont());
+        mText.SetXPosCentered(true);
+        mText.SetYPosCentered(true);
+        mText.SetCenterJustify();
+        mText.SetVerticalCenter(true);
+        mText.SetLineGap(0.00223f);
+    }
+    virtual void Reset();
+    virtual void CalculateSize();
+    virtual void Draw(ERC *rc, f32 alpha); // 0x199688
+    virtual void SetPos(EVec2 &pos);
+    virtual EVec2 &GetPos();
+    virtual void SetPosX(f32 value);
+    virtual void SetPosY(f32 value);
+    virtual void SetColor(EVec4 &color);
+    virtual EVec4 &GetColor();
+    virtual void SetAlpha(f32 value);
+    virtual f32 GetAlpha();
+    virtual void SetShadowAlpha(f32 value);
+    virtual f32 GetShadowAlpha();
+    virtual void SetShadowSize(f32 value);
+    virtual f32 GetShadowSize();
+    virtual f32 GetPosX();
+    virtual f32 GetPosY();
+
+    void SetStyle(ItemStyle style); // 0x199880
+    void SetFontSize(f32 size)
+    {
+        mText.SetFontSize(size);
+        SetDirtySize();
+    }
 };
 
 #endif

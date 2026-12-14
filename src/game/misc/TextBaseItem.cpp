@@ -2,50 +2,81 @@
 
 void TextBaseItem::Reset()
 {
-    field_0x4 = 1;
+    mFlags = 1;
 }
 
-u32 TextBaseItem::GetColor()
+// Wii: CalculateSize hands the text's laid-out size to the virtual SetSize.
+void TextBaseItem::CalculateSize()
 {
-    return field_0x44;
+    SetSize(mText.GetActualSize());
+}
+
+void TextBaseItem::SetColor(EVec4 &color)
+{
+    mText.SetColor(color);
+}
+
+EVec4 &TextBaseItem::GetColor()
+{
+    return *mText.mColor;
+}
+
+void TextBaseItem::SetAlpha(f32 value)
+{
+    mText.mColor->w = value;
+}
+
+f32 TextBaseItem::GetAlpha()
+{
+    return mText.mColor->w;
 }
 
 void TextBaseItem::SetShadowAlpha(f32 value)
 {
-    field_0x48 = value;
+    mText.mShadowAlpha = value;
 }
 
 f32 TextBaseItem::GetShadowAlpha()
 {
-    return field_0x48;
+    return mText.mShadowAlpha;
 }
 
 void TextBaseItem::SetShadowSize(f32 value)
 {
-    field_0x4c = value;
+    mText.mShadowSize = value;
 }
 
 f32 TextBaseItem::GetShadowSize()
 {
-    return field_0x4c;
+    return mText.mShadowSize;
+}
+
+void TextBaseItem::SetPos(EVec2 &pos)
+{
+    mText.mPos = pos;
+}
+
+EVec2 &TextBaseItem::GetPos()
+{
+    return mText.mPos;
 }
 
 void TextBaseItem::SetPosX(f32 value)
 {
-    field_0x24 = value;
+    mText.mPos.x = value;
 }
 
 f32 TextBaseItem::GetPosX()
 {
-    return field_0x24;
+    return mText.mPos.x;
 }
 
 void TextBaseItem::SetPosY(f32 value)
 {
-    field_0x28 = value;
+    mText.mPos.y = value;
 }
 
 f32 TextBaseItem::GetPosY()
 {
-    return field_0x28;
+    return mText.mPos.y;
 }

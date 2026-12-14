@@ -1,19 +1,30 @@
 #ifndef GAME_SIMULATOR_OBJECTDATA_SMARTDATAFACTORY_H
 #define GAME_SIMULATOR_OBJECTDATA_SMARTDATAFACTORY_H
 
+#pragma interface
+
 #include "common/types.h"
+#include "common/eastl.h"
+#include "game/simulator/core/Behavior.h"
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class SmartDataFactory {
+// Wii: SmartDataFactory, the one ISmartDataFactory (GetSmartDataFactory). It keeps an eastl::map
+// from (kind, ObjectDataID) to a data provider at +4. Its vtable is 0x4BD6C0
+// (the destructor stores it); its interface ID is 0x0BC37D68.
+class SmartDataFactory : public ISmartDataFactory {
 public:
-    u8 pad_0x0[0x20];
-    s32 field_0x20; // 0x20
+    // The destructor frees the map's nodes through 0x25DC98.
+    eastl::map<eastl::pair<u32, ObjectDataID>, ISmartDataFactory::tDataProvider,
+               eastl::less<eastl::pair<u32, ObjectDataID> >, eastl::allocator> mProviders; // 0x04
+    s32 field_0x20;      // 0x20  the reference count
 
-    void AddRef();
+    int QueryInterface(u32 id, void **out);
+    int AddRef();
+    int Release();
+    // Wii: CreateObject(u32, u32, void **): the same as GetData with resource ID 0.
+    int GetDataByResFile(u32 kind, u32 resFile, void *result);
+    virtual void SetDataProvider(); // placeholder, Wii slot 5
+    virtual ~SmartDataFactory();
 };
+STATIC_ASSERT(SmartDataFactory_size, sizeof(SmartDataFactory) == 0x24);
 
 #endif

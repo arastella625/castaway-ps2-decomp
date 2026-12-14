@@ -1,0 +1,18 @@
+#ifndef GAME_STATEMACHINE_CHANGEHOUSELOADHOUSE_H
+#define GAME_STATEMACHINE_CHANGEHOUSELOADHOUSE_H
+
+#pragma interface
+
+#include "game/statemachine/StateMachineState.h"
+#include "game/statemachine/StateMachine.h"
+
+// Wii: ChangeHouseLoadHouse. PS2 vtable 0x4BEF00; the slots it overrides are the virtuals declared here.
+// The destructor is written out: its only code is the base vtable store and the delete.
+class ChangeHouseLoadHouse : public StateMachineState {
+public:
+    virtual ~ChangeHouseLoadHouse();
+    virtual void Reset();
+    virtual void Update(float seconds);
+};
+
+#endif

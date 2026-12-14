@@ -1,0 +1,85 @@
+#ifndef APTCIH_H
+#define APTCIH_H
+
+#pragma interface
+
+#include "AptValueGC.h"
+#include "EAStringC.h"
+#include "AptCharacterInst.h"
+
+// A character instance's pointer after it was freed; the Wii tests for it everywhere.
+#define APT_FREED_CHARACTER_INST ((AptCharacterInst *)0xBAADF00D)
+
+// Wii: AptCIH (AptCIH.cpp), a character instance: a placed movie clip, button or text field.
+// PS2 vtable 0x4E34C0, stored by the destructor (0x389AD8); 0x64 bytes. The Wii constructor
+// (0x3ACC28 on PS2, in Apt.cpp) sets the matrix and colour transform to identity.
+class AptCIH : public AptValueGC {
+public:
+    EAStringC mName;                  // 0x0C
+    float mMatrix[6];                 // 0x10: a b c d tx ty, identity at construction
+    float mColorTransform[8];         // 0x28: four multipliers (1) then four offsets (0)
+    AptCIH *mParent;                  // 0x48
+    AptCharacterInst *mCharacterInst; // 0x4C: APT_FREED_CHARACTER_INST once freed
+    u8 pad_0x50[0x8];
+    unsigned int field_0x58;          // 0x58: the Wii constructor sets 0x7FFE in it
+    // The word at +0x5C, with the Wii's big-endian bit numbers read from the other end.
+    unsigned int mZombieCount : 16;   // bits 0-15: Wii inc/decZombieCount
+    unsigned int mFlag16 : 1;         // bit 16
+    unsigned int mHasClass : 1;       // bit 17
+    unsigned int mZombieState : 2;    // bits 18-19: Wii getZombieState
+    unsigned int mFlags20 : 12;       // bits 20-31, not read yet
+    void *field_0x60;                 // 0x60: a four-byte block from the non-GC pool
+
+    virtual void Release(const char *function, const char *file, int line);
+    virtual AptNativeHash *GetNativeHashVirtual();
+    virtual int ContainsNativeHashVirtual() const;
+    virtual int getHasClass() const;
+    virtual void setHasClass(int hasClass);
+    virtual AptValue *objectMemberLookup(AptValue *context, const EAStringC *name) const;
+    virtual int objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value);
+    virtual void PreDestroy();
+    virtual void DestroyGCPointers();
+    virtual void RegisterReferences() const;
+    virtual ~AptCIH();
+
+    // The Wii keeps these out of line; the game inlines them and calls getVtblIndex and
+    // isUndefined, whose bodies come later (_Apt.h).
+    int isLevelInst() const
+    {
+        int result = 0;
+        if (getVtblIndex() == 0x13 && !isUndefined())
+            result = 1;
+        return result;
+    }
+    int isAnimationInst(bool evenIfUndefined) const
+    {
+        int result = 0;
+        if (getVtblIndex() == 0x12 && (evenIfUndefined || !isUndefined()))
+            result = 1;
+        return result;
+    }
+    int isSpriteInst(bool evenIfUndefined) const
+    {
+        int result = 0;
+        if (getVtblIndex() == 0xd && (evenIfUndefined || !isUndefined()))
+            result = 1;
+        return result;
+    }
+    int isSpriteInstBase(bool evenIfUndefined) const
+    {
+        int result = 0;
+        if (isSpriteInst(evenIfUndefined) || isAnimationInst(evenIfUndefined))
+            result = 1;
+        return result;
+    }
+    AptSpriteInstBase *getSpriteInstBase() const { return (AptSpriteInstBase *)mCharacterInst; }
+    unsigned int getZombieState() const { return mZombieState; }
+
+    AptNativeHash *getNativeHash() const;
+    AptCIH *getRootAnimation();
+    void SetEventHandler(int events);
+    void RemoveEventHandler(int events);
+    void decZombieCount(); // 0x38D120
+};
+
+#endif

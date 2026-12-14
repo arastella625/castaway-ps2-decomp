@@ -36,6 +36,7 @@ public:
     cXObject *MakeObject(Family *family, s16 a);
 
     TokenItem(s16 id, s16 count);
+    virtual ~TokenItem(); // 0x24D7B0
 
     s16 GetID() const;
     s16 GetCount() const;

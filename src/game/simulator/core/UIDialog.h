@@ -3,15 +3,18 @@
 
 #include "common/types.h"
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
+// Wii: UIDialog, a dialog the tree primitives open. The slot order is EdithDialogPrimitive's
+// vtable (0x4BBD10), whose last two slots are this class's functions. GCC 2.95 puts the vptr
+// after the fields, at 0x90. Only the first field is known.
 class UIDialog {
 public:
-    void ZeroInputCallback();
-    void DialogClosedCallback();
+    int mNumButtons;        // 0x00  Wii 0x04; the selection -1 means the last button. Name ours.
+    u8 pad_0x4[0x8c];       // 0x04
+
+    virtual ~UIDialog();                         // slot 0, 0x2BB530
+    virtual void SelectionCallback(int selection); // slot 1
+    virtual void ZeroInputCallback();            // slot 2, 0x2B8DA8
+    virtual void DialogClosedCallback();         // slot 3, 0x2B8DB0
 };
 
 #endif

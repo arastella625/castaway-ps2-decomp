@@ -1,16 +1,17 @@
 #ifndef GAME_UI_TARGETS_CAS_CASEVENTRESETCHARACTER_H
 #define GAME_UI_TARGETS_CAS_CASEVENTRESETCHARACTER_H
 
-#include "common/types.h"
+#pragma interface
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class CasEventResetCharacter {
+#include "common/types.h"
+#include "game/cas/CasEvent.h"
+
+// Wii: CasEventResetCharacter, a Create-a-Sim undo event. PS2 vtable 0x4C7EE8 (the copy beside
+// CasEventResetCharacter's; the game has a second one from game/cas), slots: destructor, Log.
+class CasEventResetCharacter : public CasEvent {
 public:
-    void Log() const;
+    virtual ~CasEventResetCharacter(); // 0x292998
+    virtual void Log() const; // 0x2929C0, empty on PS2
 };
 
 #endif

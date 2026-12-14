@@ -1,10 +1,14 @@
 #include "game/statemachine/MUStatesLoadHouse.h"
 
-void MUStatesLoadHouse::Reset()
+MUStatesLoadHouse::~MUStatesLoadHouse()
 {
-    field_0x1c = 0;
 }
 
-void MUStatesLoadHouse::Draw(ERC *a)
+void MUStatesLoadHouse::Reset()
+{
+    mStage2 = 0;
+}
+
+void MUStatesLoadHouse::Draw(ERC *erc)
 {
 }

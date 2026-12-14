@@ -132,3 +132,8 @@ BehaviorNode *ObjectDataBehaviorTree::GetNode(u32 index) const
 {
     return (BehaviorNode *)((u8 *)mHeader + 0xc + index * sizeof(BehaviorNode));
 }
+
+ObjectDataID ObjectDataBehaviorTree::GetDataID() const
+{
+    return mID;
+}

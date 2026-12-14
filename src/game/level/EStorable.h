@@ -6,16 +6,29 @@
 class EFile;
 class EStream;
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
+// Wii: the static type record each storable class keeps (m_typeInfo); GetTypeName, GetTypeKey
+// and GetTypeVersion read its fields. The first 0xC bytes are not read yet.
+struct ETypeInfo {
+    u8 pad_0x0[0xC];
+    const char *mName;  // 0x0C
+    u32 mKey;           // 0x10
+    u16 mVersion;       // 0x14
+    u16 mNoName;        // 0x16  EResource::Read and Load skip the name when it is set
+};
+
+// Wii: EStorable, the base of everything the engine streams. It has no fields, so the vptr is
+// at 0 on PS2 too. PS2 vtable 0x4B36E0: EResource's destructor stores it at its end.
 class EStorable {
 public:
-    void Read(EStream &a);
-    void Write(EStream &a);
-    void Load(EFile &a);
+    virtual void SafeDelete();                           // 0x191330
+    virtual const ETypeInfo *GetTypeInfo() const;        // 0x191368
+    virtual const char *GetTypeName() const;             // 0x191378
+    virtual u32 GetTypeKey() const;                      // 0x191388
+    virtual u16 GetTypeVersion() const;                  // 0x191398
+    virtual ~EStorable() {}                              // 0x1913A8  global delete
+    virtual void Read(EStream &a);
+    virtual void Write(EStream &a);
+    virtual void Load(EFile &a);
 };
 
 #endif

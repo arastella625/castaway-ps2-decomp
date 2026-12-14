@@ -25,6 +25,7 @@ public:
 
     ObjectItem(int guid);
     ObjectItem(cXObject *object);
+    ~ObjectItem();
 
     s16 GetID() const;
     u32 GetGuid() const;
@@ -64,5 +65,11 @@ public:
     cXObject *MakeObject(Family *family, s16 a);
     void LoadItemInfo(cXObject *object, Family *family, s16 a);
 };
+
+// Inline: OwnableItem's destructor contains this body. The vtable's copy (0x24D8E8) is emitted
+// link-once, which tools/verify.py does not read.
+inline ObjectItem::~ObjectItem()
+{
+}
 
 #endif

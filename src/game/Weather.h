@@ -11,6 +11,8 @@ enum eDamageType { DAMAGE_TYPE_COUNT = 3 };
 struct DamageEvent {
     s16 amounts[DAMAGE_TYPE_COUNT]; // 0x00
     s16 skinAmount;                 // 0x06
+    // Wii: a constructor; a memset that cXPerson::ApplyDamage inlines.
+    DamageEvent() { memset(amounts, 0, sizeof(*this)); }
 };
 // Wii: Weather::Armor. One value per damage type, the same shape as DamageEvent. Its
 // constructor is a memset, which cXObject::ApplyDamage inlines.

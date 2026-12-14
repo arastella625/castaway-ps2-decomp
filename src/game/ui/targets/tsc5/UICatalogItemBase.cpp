@@ -10,17 +10,23 @@ int UISimulatorSupport::UICatalogItemBase::GetBigShader(u32 *a)
     return 0;
 }
 
-int UISimulatorSupport::UICatalogItemBase::GetSelector()
+ObjSelector *UISimulatorSupport::UICatalogItemBase::GetSelector()
 {
     return 0;
 }
 
-int UISimulatorSupport::UICatalogItemBase::GetIngredient()
+const IngredientToken *UISimulatorSupport::UICatalogItemBase::GetIngredient()
 {
     return 0;
 }
 
-int UISimulatorSupport::UICatalogItemBase::GetClothingItem()
+// Wii: carriable is whether it goes into a Sim's hand.
+bool UISimulatorSupport::UICatalogItemBase::IsCarriable()
+{
+    return IsPutInHand();
+}
+
+ClothingItem *UISimulatorSupport::UICatalogItemBase::GetClothingItem()
 {
     return 0;
 }

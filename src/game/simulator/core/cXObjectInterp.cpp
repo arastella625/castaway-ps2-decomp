@@ -312,7 +312,7 @@ long cXObject::InterpValue(s16 scope, s16 data, const s16 **ref, f32 **floatRef,
         Neighbor *neighbor = GetNeighborhood()->FindNeighborByIDInline(GetCurElem()->mStackObject);
         OBJECT_CHECK(neighbor, 0x38);
         Family *family = neighbor->GetFamilyInline();
-        if (family && family->GetVarRef(data, ref) && *ref)
+        if (family && family->GetStatRef(data, ref) && *ref)
             value = **ref;
         break;
     }

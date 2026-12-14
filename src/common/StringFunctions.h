@@ -3,9 +3,31 @@
 
 // Wii: Sprintf__FPcPCce, from base/core. The return type is a guess.
 int Sprintf(char *buffer, const char *format, ...);
+// Wii: Sscanf__FPCcT0e, from base/core. The return type is a guess.
+int Sscanf(const char *text, const char *format, ...); // 0x3D6C98
 
 // The C library's, at 0x47CA6C and 0x47CD78.
 extern "C" unsigned int strlen(const char *text);
 extern "C" char *strncpy(char *to, const char *from, unsigned int count);
+// The C library's, at 0x47C808, 0x47CBB0, 0x47C954 and 0x47C538.
+extern "C" int strcmp(const char *a, const char *b);
+extern "C" int strncmp(const char *a, const char *b, unsigned int count);
+extern "C" char *strcpy(char *to, const char *from);
+extern "C" char *strcat(char *to, const char *from);
+
+// The C library's, at 0x47D128.
+extern "C" int atoi(const char *text);
+extern "C" void *bsearch(const void *key, const void *base, unsigned int count, unsigned int size, int (*compare)(const void *, const void *)); // 0x47D150
+// PS2 kernel: FlushCache(0) writes the data cache back (syscall 0x64).
+extern "C" void FlushCache(int operation); // 0x4827E0
+
+// Wii: AtoI__FPCc (base/core).
+int AtoI(const char *text); // 0x3E0188
+// The C library's, at 0x47DF10: lowers the string in place.
+extern "C" char *strlwr(char *text);
+// The C library's, at 0x47E0A8.
+extern "C" char *strstr(const char *text, const char *find);
+// The C library's, at 0x47DE90: case-insensitive compare.
+extern "C" int stricmp(const char *a, const char *b);
 
 #endif

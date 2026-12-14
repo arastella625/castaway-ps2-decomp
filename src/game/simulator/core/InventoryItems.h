@@ -53,7 +53,8 @@ public:
     virtual bool IsClothing();                        // 26
     virtual bool IsDye();                             // 27
     virtual bool IsDyable();                          // 28
-    virtual ~InventoryItem();                         // 29
+    // Inline: the subclasses' destructors store this class's vtable (0x4BCCB8) and nothing else.
+    virtual ~InventoryItem() {}                       // 29
     virtual void ClearAttributes();                   // 30
     virtual void SetupOwnershipInfo(cXObject *object); // 31
 };
@@ -68,8 +69,12 @@ public:
     s32 *mCollectedBits;                                   // 0x18
     int mCollectedWords;                                   // 0x1c
 
+    // 0x24DD98: FamilyImpl's destructor calls it on its member with the in-charge flag 2.
+    ~InventoryItems();
     static const struct InventoryTokens *GetTokenFromID(s16 id);
     static InventoryItems *GetTribeInventory();
+    static InventoryItems *GetInventoryByNeighborID(s16 id); // 0x24DED8
+    int GetTokenItemCount(s16 id) const;                     // 0x24E2C0
     int GetTokenItemIndex(s16 id);
     bool HasTokenEverBeenCollected(s16 id) const;
     void MarkTokenAsBeingCollected(s16 id);
@@ -110,6 +115,9 @@ public:
     int RemoveTokenItem(s16 id, s16 count);
     int RemoveClothingItem(s16 id);
     int AddOwnableItem(u32 guid);
+    // Wii: AddOwnableItem__14InventoryItemsFi. The out-of-line copy of the body above, which
+    // UICatalogItemObject::AddToInventory calls.
+    int AddOwnableItem(int guid); // 0x24E0D8
     static const struct ClothingItemsRow *GetClothingItemsRow(s16 id);
     void GimmeAllFood(s16 count);
     void GimmeAllResources(s16 count);

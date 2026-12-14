@@ -66,10 +66,18 @@ public:
     u32 GetNamespaceID() const { return mNamespaceID; }
     // Wii: GetIsPerson, whether the definition is a Sim's.
     int GetIsPerson(); // 0x1DA268
+    int GetIsMultiTileSubObject(); // 0x1DA240
+    int GetInitTreeVersion();      // 0x1DA288
+    int GetMainTreeVersion();      // 0x1DA2F0
     u32 GetSemiNamespaceID() const { return mSemiNamespaceID; }
     s16 *GetDefinition() const { return mDefinition; }
 
-    u8 pad_0x84[0x28];     // 0x84
+    struct ResFileData *mResFileData; // 0x84  Wii: GetResFileData (CatalogResourceImpl::Load)
+    u8 pad_0x88[0x8];      // 0x88
+    ObjSelector *mMasterSelector; // 0x90  Wii: GetMasterSelector, filled on first use
+    u8 pad_0x94[0x10];     // 0x94
+    int mInitTreeVersion;  // 0xa4  Wii: GetInitTreeVersion, -1 until asked
+    int mMainTreeVersion;  // 0xa8  Wii: GetMainTreeVersion, -1 until asked
     int mFlags;            // 0xac  bit 1: GetNeedsReset
     class CatalogResource *mCachedCatalogResource; // 0xb0  Wii: GetCachedSelectorCatalogResource
     u8 pad_0xb4[8];        // 0xb4
@@ -80,7 +88,9 @@ public:
     ObjectFunctionTable *GetFnTable();
     int GetGUID() const;
     const class BString2 &GetUserLastName() const;    // 0x1DA068
+    void SetUserName(const class BString2 &name);     // 0x1D9FD8
     void SetUserLastName(const class BString2 &name); // 0x1DA0C8
+    void GetUserFullName(class BString2 &name);       // 0x1DA130, Wii's name
     bool compare(int guid) const { return guid == GetGUID(); }
     // Wii keeps this as a function; cXObject::PostLoad inlines it.
     int GetNeedsReset() const { return (mFlags >> 1) & 1; }
@@ -88,6 +98,10 @@ public:
     class TreeTab *GetTreeTab();
     int CountTypeAttributes();
     s16 *GetTypeAttributes();
+    // Wii's names: the master selector's catalog strings, through a virtual of what 0x19EDB0
+    // returns for it. The catalog entries read them with ELocString's operator.
+    class ELocString GetSelectorCatalogName();        // 0x1D9EA0
+    class ELocString GetSelectorCatalogDescription(); // 0x1D9EF8
 };
 
 #endif

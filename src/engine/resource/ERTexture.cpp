@@ -1,0 +1,77 @@
+#include "engine/resource/ERTexture.h"
+#include "base/core/EDataHeader.h"
+#include "engine/graphics/EGraphics.h"
+
+void ERTexture::SafeDelete()
+{
+    delete this;
+}
+
+const ETypeInfo *ERTexture::GetTypeInfo() const
+{
+    return &m_typeInfo;
+}
+
+const char *ERTexture::GetTypeName() const
+{
+    return m_typeInfo.mName;
+}
+
+u32 ERTexture::GetTypeKey() const
+{
+    return m_typeInfo.mKey;
+}
+
+u16 ERTexture::GetTypeVersion() const
+{
+    return m_typeInfo.mVersion;
+}
+
+void ERTexture::Attach(ETexture *texture)
+{
+    Deallocate();
+    mTexture = texture;
+}
+
+void ERTexture::Deallocate()
+{
+    _pGfx->Destroy(mTexture);
+    mTexture = 0;
+}
+
+// A texture already on the device is reloaded between two flushes, so the device is not
+// drawing from it while it changes.
+void ERTexture::Refresh(EFile *file)
+{
+    if (file) {
+        if (!mTexture) {
+            Load(*file);
+        } else {
+            _pGfx->Flush();
+            Load(*file);
+            _pGfx->Flush();
+        }
+    }
+}
+
+// 'TXFL' version 9. The header's low 24 bits go to the resource's first bitfield.
+void ERTexture::Load(EFile &file)
+{
+    EDataHeader header;
+    if (!header.Read(file, 0x5458464C, 9, 9))
+        return;
+    header.GetName();
+    field_0x10_a = header.field_0x10;
+    LoadFromFile(&file);
+}
+
+// Wii: a texture is unsafe to delete while the renderer's two current textures include it. The
+// PS2 build keeps only the early test: the loop over the renderer's textures is gone, leaving
+// two paths that both return true.
+bool ERTexture::IsSafeToDelete()
+{
+    if (mTexture == 0 || _pRend == 0) {
+        return true;
+    }
+    return true;
+}

@@ -19,9 +19,11 @@ class XPrimParam;
 class IBaseSimInstance {
 public:
     virtual void Slot1();
-    virtual void Slot2();
-    virtual void Slot3();
-    virtual void Slot4();
+    // +0x10, +0x18 and +0x20 on PS2: TryGrab reads the flags, sets bits 0xC0 (and 0x100 for
+    // a parenting prop bone), then calls the first. The names are ours.
+    virtual void ApplyFlags();
+    virtual void SetFlags(int flags);
+    virtual int GetFlags();
     virtual IBaseSimInstance *GetISimInstance();
     virtual void Slot6();
     virtual void Slot7();

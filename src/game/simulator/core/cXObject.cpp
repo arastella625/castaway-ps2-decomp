@@ -2,7 +2,7 @@
 
 #include "common/EGlobal.h"
 #include "common/ReconBuffer.h"
-#include "game/simulator/core/RelMatrix.h"
+#include "game/simulator/core2/RelMatrix.h"
 #include "game/GameData.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/ObjectModule.h"
@@ -722,7 +722,7 @@ void cXObject::ReconStream(ReconBuffer *buffer, int version, bool rebuild)
         buffer->Recon16(&unused, 1);
     }
     mStack.ReconStream(buffer, version, mSelector->mFolder);
-    mRelMatrix->ReconStream(buffer, version);
+    mRelMatrix->DoStream(buffer, version);
     ReconSlots(buffer, version);
     s16 indexedCount = mNumIndexedData;
     buffer->Recon16(&indexedCount, 1);

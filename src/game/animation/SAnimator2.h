@@ -44,9 +44,11 @@ public:
     int mPendingAnim;         // 0x768
     u32 pad_0x76c[0xc];       // 0x76c
     int mModelLoaded;         // 0x79c
+    int mUpdateModel;         // 0x7a0  Wii: a byte at 0x744, set by UpdateSimModel
 
     int HasQueuedOperation() const;
     void DrawSim(bool draw);
+    void UpdateSimModel() { mUpdateModel = 1; } // Wii: a function, inlined on PS2
 };
 
 // Wii: SAnimator2's virtual functions in vtable order, as far as TryAnimate reaches. The vptr is

@@ -86,6 +86,18 @@ public:
     ObjectDataBehaviorConstants *GetBehaviorConstants(s16 id);
     void *GetCacheItem(s16 id, void *cache, u32 type, int kind);
     StringSet *GetStringSet(s16 id) { return (StringSet *)GetCacheItem(id, (char *)this + 8, 0x6bc37bc5, 2); }
+    // Wii: GetSoundInfo, inlined on PS2 (TryPlaySound).
+    class SoundInfo *GetSoundInfo(s16 id)
+    {
+        return (class SoundInfo *)GetCacheItem(id, (char *)this + 0x20, 0x6bf17876, 1);
+    }
+};
+
+// Wii: SoundInfo, a sound resource of an object's namespace.
+class SoundInfo : public IConsoleUnknown {
+public:
+    u32 pad_0x4[0x12];
+    u32 mSoundEventID; // 0x4c  Wii: GetSoundEventID
 };
 
 // Wii: HashList<ObjSelector, int, 256>. A find moves what it finds to the front of its bucket.
@@ -114,13 +126,35 @@ public:
     }
 };
 
+// Wii: ObjectTypeAttrBlock, the type attributes shared by every object of one type.
+struct ObjectTypeAttrBlock {
+    int mGUID;     // 0x00  Wii: GetGUID
+    int mNumAttr;  // 0x04  Wii: GetNumAttr
+    s16 *mAttrs;   // 0x08
+};
+
 // Wii: ObjectFolder, reached through a global on PS2.
+class iResFile;
+
 class ObjectFolder {
 public:
+    // Wii: told when an object resource file opens and closes (ObjResFile::Open and its
+    // destructor). Both are empty on PS2.
+    void CreatingResFile(iResFile *file); // 0x254AE8
+    void DeletingResFile(iResFile *file); // 0x254AF0
+    // Wii: the open resource file with this namespace ID (IFFSlotDescList::SaveDataByID).
+    iResFile *GetFileByID(u32 id);         // 0x21D8E8
     u32 pad_0x0[0x15];          // 0x000
     SelectorHashList mSelectors; // 0x054
-    u32 pad_0x454[0x9d];        // 0x454
+    u32 pad_0x454[0x88];        // 0x454
+    eastl::vector<ObjectTypeAttrBlock *, eastl::allocator> mTypeAttrBlocks; // 0x674  Wii 0xC6C
+    u32 pad_0x684[0x11];        // 0x684
     ERQuickdata *mDatabase;     // 0x6c8  Wii: GetObjectsDatabase()
+
+    // Wii: GetTreeTable, which loads a selector's tree table.
+    void GetTreeTable(ObjSelector *selector);
+    ObjectTypeAttrBlock *GetTypeAttrBlock(int guid); // 0x254B98
+    ObjSelector *GetMasterSelector(ObjSelector *selector); // 0x254718
 
     // The game has this both inline (SetToNext, TestObjectType) and as a function (0x254590,
     // the item classes' MakeObject), so the inline body has its own name.

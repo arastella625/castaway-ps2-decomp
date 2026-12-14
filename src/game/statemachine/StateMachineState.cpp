@@ -12,6 +12,10 @@ void StateMachineState::Reset()
 {
 }
 
+void StateMachineState::Update(float seconds)
+{
+}
+
 void StateMachineState::Draw(ERC *a)
 {
 }

@@ -172,6 +172,23 @@ box is the whole-number range of the vertices.
 That was read on Wii only. The PS2 bytes prove the numbers, not the PS2 draw path, though the bounds
 test shows they mean the same thing there.
 
+## Save streams: ReconBuffer
+
+**Proven** from the matched `ReconBuffer` functions (`common/ReconBuffer.cpp`); the save files
+themselves are not tested against this yet.
+
+The buffer has three modes (+0xC): 0 reads, 1 writes, 2 only measures, moving the offset (+0x8) on.
+Uncompressed, `Recon8`, `Recon16` and `Recon32` copy 1, 2 or 4 bytes a value, reversed when the
+swap flag (+0x10) is set; `ReconFloat` streams a float's bits as `Recon32`, `ReconInt` calls
+`Recon32`, and `ReconBool` streams the bool as one signed byte. Compressed (+0x18), every value
+goes through `ReconCmprInt` as an int, with one packing scheme for each width (`scheme8`,
+`scheme16`, `scheme32`; their layout is open).
+
+Marks link the stream: `ReconMark` writes, at the previous mark, the offset of this one (4 bytes,
+swapped like the values), leaves 4 zero bytes for the next link, and skips them; reading, it loads
+the next mark's offset there. `ReadToNextMark` jumps the read offset to it, so a reader can skip
+data it doesn't understand. In compressed mode both first drop the bits in hand (`PadBits`).
+
 ## Object streams
 
 `EStream::ReadStructure`, used by lots. **Proven** on all 33.
@@ -282,6 +299,39 @@ the grid's first axis is tile Y:
 `IsBuildable` is 0x01 set and neither 0x20 nor 0x80. `IsPlaceable` is neither 0x20 nor 0x80. So grid
 0 is where you can build, grid 1 where you can place, and grid 2 an exclusion. Lots are up to 63 by
 63 tiles. `### Arry` below tests these meanings against the stored flags and the objects.
+
+### The world in memory
+
+**Proven** on PS2 by the matched functions named here (`core/FixedWorld.cpp`, `core/TileWalls.cpp`,
+`core/RoomManager.cpp`, `core/ObjectModule.cpp`).
+
+`cFixedWorld` holds the lot size at +0x10 (x) and +0x14 (y), then four per-tile grids. Each is a
+Wii `cArray<T>`: Y size at +4, X size at +8, row pointers by x at +0xC, so a tile is `rows[x][y]`
+with x and y read through the out-of-line `CTilePt::GetX` and `GetY`.
+
+| Offset | Grid | Element | Read by |
+|---|---|---|---|
+| +0x18 | floor | u8 | `SetFloor` (returns the old value, writes only on a change) |
+| +0x1C | room | u16 | `GetRoom` (0 when the grid doesn't exist yet or the tile is off it), `SetRoom` |
+| +0x20 | flags | u8 | `IsOutside` (bit 2), `HasRoof` (bit 3) |
+| +0x24 | walls | 8 bytes | `HasWalls` (byte 0 non-zero), `GetWallStorage` |
+
+`OutOfGrid` is true outside 0 to size - 1 on either axis; `OutOfBounds` also counts the edge row and
+column as out. `GetMaxSize` is 0x40.
+
+`TileWalls`, the 0x40-byte form `GetWall` returns: word 0 holds the segment bits. `HasWall(segment)`
+needs every bit of the segment, `HasWall()` any, `HasDiagonal` bits 0x30. Fence styles are 2, 0xC,
+0xD, 0xE and 0x10 (the inlined `IsFenceStyle` in `HasWallNotFence` and `HasFenceNotWall`); what
+each looks like is open.
+
+`ObjectModule` keeps which object stands on each tile in a 64 by 64 grid of s16 at +0x30
+(`GetTileObjectID`, 0 off the grid; `SetTileObjectID` ignores tiles outside it), and a word per
+object ID at +0x18: the idle status in the low half and the Sim flags (2 independent, 4 error,
+8 autonomous) shifted up 16.
+
+Rooms: `RoomManager` +0 is an `eastl::map<u16, Room *>`. A score or lighting change sets the room's
+dirty word (+0x8C), or every used room's (used is +0x3C), and the manager's (+0x38). On PS2 the
+score and lighting notices are the same code.
 
 ## DEFAULT.NGH: placed objects
 

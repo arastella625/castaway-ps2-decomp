@@ -145,7 +145,7 @@ int InventoryItems::AddOwnableItem(cXObject *object)
 // item's place as the parameter.
 void InventoryItems::RunOnAddTree(Family *family, cXObject *object, s16 index)
 {
-    FamilyMember *member = family->GetMember(0);
+    FamilyMember *member = family->GetIndexedMember(0);
     Neighbor *neighbor = GetNeighborhood()->FindNeighborByGUID(member->mGUID);
     s16 param = index;
     object->RunTree(kObjEntryOnAdd, neighbor->mID, &param);

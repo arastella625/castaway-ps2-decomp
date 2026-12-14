@@ -1,6 +1,10 @@
 #include "game/ui/core/SimpleOkDialog.h"
 
-void SimpleOkDialog::SelectionCallback(int a)
+SimpleOkDialog::~SimpleOkDialog()
 {
-    field_0x94 = 0;
+}
+
+void SimpleOkDialog::SelectionCallback(int selection)
+{
+    mOpen = 0;
 }
