@@ -83,3 +83,28 @@ bool ERTexture::IsSafeToDelete()
     }
     return true;
 }
+
+void *ERTexture::operator new(unsigned int size)
+{
+    return _textureman.Alloc(size, 8);
+}
+
+void *ERTexture::operator new(unsigned int size, void *place)
+{
+    return place;
+}
+
+EStorable *ERTexture::New()
+{
+    return new ERTexture;
+}
+
+void ERTexture::Construct(ERTexture *object)
+{
+    new (object) ERTexture;
+}
+
+void ERTexture::Destruct(ERTexture *object)
+{
+    object->ERTexture::~ERTexture();
+}

@@ -73,3 +73,18 @@ void ERDataset::Deallocate()
     (ResourceList(eastl::allocator("ERDataset"))).swap(mResources);
 }
 #endif
+
+EStorable *ERDataset::New()
+{
+    return new ERDataset;
+}
+
+void ERDataset::Construct(ERDataset *object)
+{
+    new (object) ERDataset;
+}
+
+void ERDataset::Destruct(ERDataset *object)
+{
+    object->ERDataset::~ERDataset();
+}

@@ -16,4 +16,7 @@ public:
     virtual EResource *AllocateAndLoadResource(EFile *file, u32 id, u32 flags);
 };
 
+// 0x590180: ERSoundEvent's operator new allocates from it (also declared in SoundPlayer.h).
+extern ESoundEventManager g_soundeventman;
+
 #endif
