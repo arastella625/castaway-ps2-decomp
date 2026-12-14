@@ -8,6 +8,8 @@ struct EVec3 {
 
     EVec3() {}
     EVec3(f32 x_, f32 y_, f32 z_) : x(x_), y(y_), z(z_) {}
+    // Wii: __ct__5EVec3Ff, all three components the same.
+    explicit EVec3(f32 v) { x = y = z = v; }
     EVec3 &operator+=(const EVec3 &other)
     {
         x += other.x;

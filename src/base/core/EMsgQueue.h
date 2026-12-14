@@ -15,12 +15,15 @@ public:
     int mTail;             // 0x2C  Wii 0x34
     int mCapacity;         // 0x30  Wii 0x38: count + 1 slots
     u32 *mBuffer;          // 0x34  Wii 0x3C
-    bool mOwnsBuffer;      // 0x38  Wii 0x40
+    bool mOwnsBuffer;      // 0x38  Wii 0x40 (a word: bool is four bytes on this compiler)
+    int mSendCount;        // 0x3C  Wii 0x44: every message Send has queued
+    u32 mMaxCount;         // 0x40  Wii 0x48: the most messages waiting at once
 
     bool Create(int count); // 0x3DC5C0
     void Destroy();         // 0x3DC6C0
     // Wii: Send(message, wait); the return type is unproven.
     bool Send(u32 message, bool wait); // 0x3DC718
+    int GetCount();                    // 0x3DC888: the messages waiting
 };
 
 #endif

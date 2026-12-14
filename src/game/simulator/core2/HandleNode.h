@@ -9,7 +9,7 @@ namespace Memory {
 // Wii: Memory::HandleNode, a handle to a block of loaded resource data. Only what HFree reads.
 class HandleNode {
 public:
-    u8 pad_0x0[0x4];
+    int mSize;      // 0x00  what HAlloc was asked for
     void *mData;    // 0x04  freed with the node when mOwnsData is set
     int mOwnsData;  // 0x08  a word on PS2 (lw), a byte on Wii (lbz)
 };
@@ -23,6 +23,17 @@ inline void HFree(HandleNode *node)
             MainHeap()->Free(node->mData);
         MainHeap()->Free(node);
     }
+}
+
+// Wii: Memory::HAlloc, a function there; PS2 inlines it (IFFBehaviorTree::SaveDataByID) and
+// has no Memory::Error to check after it.
+inline HandleNode *HAlloc(int size)
+{
+    HandleNode *node = (HandleNode *)MainHeap()->MallocWrapper(sizeof(HandleNode), 0);
+    node->mSize = size;
+    node->mData = size ? MainHeap()->MallocWrapper(size, 0) : 0;
+    node->mOwnsData = 1;
+    return node;
 }
 
 } // namespace Memory

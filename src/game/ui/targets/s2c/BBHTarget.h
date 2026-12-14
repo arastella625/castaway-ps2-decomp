@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "common/types.h"
+#include "common/EVec2.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIReflow.h"
 
@@ -36,12 +37,21 @@ public:
     u32 IsBuildBuyHUDActive() const;
     void ShowBuildBuyHUD();                    // 0x2B9740
     void HideBuildBuyHUD();                    // 0x2B9788
+    // Inline where PCTTarget calls it; the out-of-line copy calls this.
+    void HideBuildBuyHUDInline()
+    {
+        AptViewer_CallFunction("showBlackPoly", 0, 0, 0, 0);
+        mBlackPolyHidden = false;
+    }
     void SetSellingPig(bool sellingPig);       // 0x2B98B8
     void SetBBHMode(u32 mode);                 // 0x2B98D0, Wii's parameter is the enum eBBHMode
     void ReflowIconsOpen();                    // 0x2B98E8
     void ReflowIconAnimation(int icon, int mode, char *animation); // 0x2B9A10
     void UpdateCornerIcon();                   // 0x297B70
     bool ShowCloneToolCallout();               // 0x2B9AF0, false in modes 3 and 6
+    // Wii: the size of text set at the given point size, within the given bounds.
+    EVec2 GetOptionTextSize(u16 *text, EVec2 origin, EVec2 bounds, f32 size); // 0x297798
+    void ReflowToolNameGadget(u16 *name);      // 0x2B95B8
 };
 
 // Wii: the build/buy icon tables. ToolStates[set][mode][icon] is an index into

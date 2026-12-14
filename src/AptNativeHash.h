@@ -30,6 +30,7 @@ public:
     int GetHashSize() { return mTableSize; }
     void SetEventHandler(int events) { mEventHandlers |= events; }
     void RemoveEventHandler(int events) { mEventHandlers &= ~events; }
+    int HasEventHandler(int events) const { return mEventHandlers & events; }
 };
 
 #endif

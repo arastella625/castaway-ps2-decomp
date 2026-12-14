@@ -27,6 +27,9 @@ public:
     virtual void SelectionCallback(int selection); // slot 1, 0x2B8DA0
     virtual void ZeroInputCallback();            // slot 2, 0x2B8DA8
     virtual void DialogClosedCallback();         // slot 3, 0x2B8DB0
+
+    void SpawnDialog(); // 0x2BB5B8, hands the dialog to _globals' G2DTarget
+    void HideDialog();  // 0x2BB5E0, empties four of the strings and hides the G2D
 };
 
 #endif

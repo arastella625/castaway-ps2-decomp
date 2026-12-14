@@ -62,6 +62,27 @@ void AptScriptFunctionBase::SetRegisterValue(int index, AptValue *value)
     old->Release(__PRETTY_FUNCTION__, APTSCRIPTFUNCTION_CPP, 0x2da);
 }
 
+// The old base is returned: both builds leave it in the return register, and the register
+// choice only matches with the return.
+void *AptScriptFunctionBase::PushStaticData()
+{
+    AptValue **base = spRegBlockCurrentFrameBase;
+    spRegBlockCurrentFrameBase += snRegBlockCurrentFrameCount;
+    snRegBlockCurrentFrameCount = 0;
+    return base;
+}
+
+void AptScriptFunctionBase::PopStaticData(void *base)
+{
+    for (int i = 0; i < snRegBlockCurrentFrameCount; i++) {
+        AptValue *value = spRegBlockCurrentFrameBase[i];
+        spRegBlockCurrentFrameBase[i] = gpUndefinedValue;
+        value->Release(__PRETTY_FUNCTION__, APTSCRIPTFUNCTION_CPP, 0xce);
+    }
+    snRegBlockCurrentFrameCount = spRegBlockCurrentFrameBase - (AptValue **)base;
+    spRegBlockCurrentFrameBase = (AptValue **)base;
+}
+
 #define APTFRAMESTACK_H_FILE APT_SOURCE_DIR "AptFrameStack.h"
 
 void AptFrameStack::DestroyGCPointers()

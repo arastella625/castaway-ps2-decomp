@@ -6,6 +6,8 @@
 #include "game/interactor/Interactor.h"
 #include "game/interactor/CameraManager.h"
 
+class PlumbBob;
+
 namespace InteractorModule {
 
 // Wii: SimInteractor, the live-mode cursor. PS2 vtable 0x4B1250; it adds GetBeamScale and
@@ -20,7 +22,8 @@ public:
     int field_0x198;         // 0x198  ImmediatelyCutCursorAndCameraToPos sets it
     u8 pad_0x19c[8];
     int mSnapped;            // 0x1a4  Wii byte +0x171; ResetSnapTimer clears it
-    u8 pad_0x1a8[0x78];
+    PlumbBob *mPlumbBob;     // 0x1a8  Wii +0x174; OnStop sets it
+    u8 pad_0x1ac[0x74];
     int mActive;             // 0x220  Wii +0x1EC; GetSelectionRadius is 0 while it is clear
     u8 pad_0x224[0x14];
     int mSimSwitcherOpen;    // 0x238  Wii byte +0x204; set when command 0x12 opens the switcher

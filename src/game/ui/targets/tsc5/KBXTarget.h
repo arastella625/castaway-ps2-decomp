@@ -28,6 +28,8 @@ public:
     virtual void SetVariable(const char *name, const char *value); // 0x2EB0C8
     void EndDialog(bool accepted);                         // 0x2EB278
     void DestroyKeyboard();                                // 0x2EB2E8
+    void LaunchKeyboard();                                 // 0x2DE930
+    void TryQuit_DialogSelectionCallback(int selection);   // 0x2EB2A8
     virtual int GetVariable(const char *name);    // a char *
     virtual int GetLocalizable(const char *name); // a u16 *
     virtual void Update();                        // 0x2EB220

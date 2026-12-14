@@ -1,6 +1,8 @@
 #include "game/ui/targets/tsc6/KFTTarget.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
+#include "game/GameData.h"
+#include "game/simulator/core/cXObject.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/CURTarget.h"
 
@@ -9,6 +11,19 @@ void KFTTarget::Update()
 {
     mInteractorManager.Update();
     mFireMarshall.LaunchWarnings();
+}
+
+int KFTTarget::end_dialog(bool accepted)
+{
+    if (_gd.field_0xbc == 3) {
+        // As KBXTarget::EndDialog: a 64-bit code set to 1 over a 0 gives the game's movz.
+        long code = 0;
+        if (accepted)
+            code = 1;
+        cXObject::overrideDialogReturnCode = code;
+    }
+    mNotifyTarget->SetVariable("KFTNotifyComplete", accepted ? "0" : "1");
+    return 1;
 }
 
 // The reverse of the Wii, which shows the pointer with the screen: PS2 has no pointer, so the

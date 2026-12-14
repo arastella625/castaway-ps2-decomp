@@ -5,6 +5,16 @@
 
 #include "game/statemachine/StateMachine.h"
 
+// Wii: EWindow. Only what StartScreenVars::Shutdown proves: a virtual destructor reached
+// through a vptr at +0x9C, so 0x9C bytes of fields come first.
+class EWindow {
+public:
+    u8 pad_0x0[0x9c];
+    // vptr        0x9c
+
+    virtual ~EWindow();
+};
+
 // Wii: StartScreenVars, the start screen's timers; the global s_pVars points to the one
 // instance. PS2 inlines Update into the machine's Update.
 class StartScreenVars {
@@ -13,7 +23,9 @@ public:
     u32 field_0x4;       // 0x04
     f32 mBlinkTime;      // 0x08
     bool mBlinkOn;       // 0x0c  Wii byte; flips every 0.43 seconds
-    u32 pad_0x10[7];
+    u32 pad_0x10[4];
+    EWindow *mWindow;    // 0x20  Wii: Startup makes it, Shutdown deletes it
+    u32 pad_0x24[2];
     int field_0x2c;      // 0x2c  Wii +0x26, a byte; StartScreenStartState::Startup sets it
     u32 pad_0x30;
     f32 field_0x34;      // 0x34  Wii +0x28; Startup fades the copyright in while it is 0
@@ -27,6 +39,12 @@ public:
             mBlinkOn = !mBlinkOn;
             mBlinkTime -= 0.43f;
         }
+    }
+    // Inlined on PS2 (TheSimsStartScreenStateMachine::Shutdown).
+    void Shutdown()
+    {
+        delete mWindow;
+        mWindow = 0;
     }
 };
 

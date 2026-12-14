@@ -182,6 +182,7 @@
 0x004D6340 CLPTarget                  game/ui/targets/tsc6/CLPTarget.h
 0x004D6380 PLNTarget                  game/ui/targets/tsc6/PLNTarget.h
 0x004D3388 SVQTarget                  game/ui/targets/tsc5/SVQTarget.h
+0x004D38C0 MMUTarget                  game/ui/targets/tsc5/MMUTarget.h
 0x004D61F8 MODTarget                  game/ui/targets/tsc6/MODTarget.h
 0x004D61B8 TIRTarget                  game/ui/targets/tsc6/TIRTarget.h
 0x004D6138 CELTarget                  game/ui/targets/tsc6/CELTarget.h
@@ -228,3 +229,24 @@
 0x004CE4A0 K2YTarget                  game/ui/targets/s2c/K2YTarget.h
 0x004BF138 InLevelBaseState           game/statemachine/InLevelBaseState.h
 0x004BEBE8 StartScreenStartState      game/statemachine/StartScreenStartState.h
+0x004BD7F8 ObjectDataBehaviorTree     game/simulator/core/Behavior.h
+0x004BD780 ResourceBehaviorTree       game/simulator/objectdata/ResourceBehaviorTree.h
+0x004BD708 IFFBehaviorTree            game/simulator/objectdata/IFFBehaviorTree.h
+# area engine (round 7): EApp's constructor (0x3E3F00) and destructor (0x3E3F68) store it at +0x20.
+0x004FF5D8 EApp                       engine/core/EApp.h
+# AptStringObject's destructor (0x37B2C0) stores its vtable.
+0x004DF6A0 AptStringObject            AptString.h
+# EMutex and EThreadMutex: their destructors (0x3DC908, 0x3DC4C0) store them.
+0x004FE500 EMutex                     base/core/EThreadMutex.h
+0x004FE4C0 EThreadMutex               base/core/EThreadMutex.h
+0x004C8038 CASTargetTSC6              game/ui/targets/cas/CASTargetTSC6.h
+0x004C7F90 CAFTarget                  game/ui/targets/cas/CAFTarget.h
+0x004CE4E0 CRDTarget                  game/ui/targets/s2c/CRDTarget.h
+0x004CE188 PCTTarget                  game/ui/targets/s2c/PCTTarget.h
+0x004C7DE0 CASArchetypeTarget         game/ui/targets/cas/CASArchetypeTarget.h
+0x004C7D38 CASGridTarget              game/ui/targets/cas/CASGridTarget.h
+0x004CE270 RMDTarget                  game/ui/targets/s2c/RMDTarget.h
+
+# area game, round 7: DummyMode's destructor (0x272100) stores EGameState's address.
+0x004BF640 EGameState                 game/statemachine/EGameState.h
+0x004BF2E8 DummyMode                  game/statemachine/DummyMode.h

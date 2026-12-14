@@ -4,7 +4,7 @@
 #pragma interface
 
 #include "common/types.h"
-#include "base/core/EThreadMutex.h"
+#include "base/core/ESyncObject.h"
 
 // Wii: ESemaphore (base/ngc), a counting semaphore. The Wii one wraps an OSSemaphore; the
 // PS2 one keeps the count itself and makes a kernel semaphore of at most 2 for the waits.

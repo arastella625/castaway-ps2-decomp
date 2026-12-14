@@ -35,6 +35,9 @@ public:
     ObjectDataObjDefinition &operator=(const ObjDefinition &definition);
     // Keeps the definition (when it is not null), under the name "????".
     void SetOwnDefinition(ObjDefinition *definition);
+    // Wii: the definition with this ID from the namespace's quick-data file, borrowed as
+    // operator= does (inlined here). Always 1.
+    int LoadFromQDataByID(u32 namespaceID, s16 id);
 };
 
 #endif

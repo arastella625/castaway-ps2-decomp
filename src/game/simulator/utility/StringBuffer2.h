@@ -14,7 +14,7 @@
 class StringBuffer2 {
 public:
     u16 *field_0x0; // 0x00
-    u32 mCapacity;  // 0x04
+    int mCapacity;  // 0x04  Wii: capacity(); the text is cut to one less
 
     StringBuffer2(u16 *buffer, u32 capacity); // 0x2631B0
     // UIObjectBase::makeMoneyString copies the result with ewcscpy.
@@ -22,6 +22,15 @@ public:
     void copy(const u16 *text);              // 0x263318
     void append(const u16 *text, int count); // 0x263210, -1 for the whole text
     void appendNum(int value);               // 0x263578
+    int length() const;                      // 0x2631E0
+    void erase();                            // 0x263200
+    void copy(const StringBuffer2 &other);   // 0x2633D8
+    void append(const StringBuffer2 &other, int count); // 0x263400
+    u16 *AddrAt(int index);                  // 0x263518, 0 past the end
+
+    // As in StringBuffer: the game has erase and append both as calls and inlined.
+    void EraseInline() { *field_0x0 = 0; }
+    inline void AppendInline(const u16 *text, int count); // StringBuffer2.cpp
 };
 
 // Wii: StackString2<N>, a StringBuffer2 over its own array of N characters. PS2 inlines the

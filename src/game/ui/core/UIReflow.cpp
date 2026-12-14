@@ -397,3 +397,14 @@ void UIReflow::Reflow_Alpha(u32 alpha)
 {
     Tween_Alpha(alpha);
 }
+
+// Wii: both are a branch to the Tween_ version, like Reflow_Alpha.
+void UIReflow::Reflow_ColorOverride(u32 color)
+{
+    Tween_ColorOverride(color);
+}
+
+void UIReflow::Reflow_ColorOnlyOverride(u32 color)
+{
+    Tween_ColorOnlyOverride(color);
+}

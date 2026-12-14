@@ -1,6 +1,7 @@
 #include "game/simulator/core/ObjSelector.h"
 
 #include "game/simulator/objectdata/XObjLang.h"
+#include "game/simulator/core/CatalogResourceImpl.h"
 
 // The block is found by definition +0xB8, or by the GUID (+0x1C) when that's 0. A definition
 // with no block has no type attributes: the count is 0 and the array null.
@@ -43,6 +44,29 @@ ObjSelector *ObjSelector::GetMasterSelector()
     if (mMasterSelector == 0)
         mMasterSelector = mFolder->GetMasterSelector(this);
     return mMasterSelector;
+}
+
+inline ObjSelector *ObjSelector::GetMasterSelectorInline()
+{
+    if (mMasterSelector == 0)
+        mMasterSelector = mFolder->GetMasterSelector(this);
+    return mMasterSelector;
+}
+
+// Wii: the definition's word at 0x1C.
+int ObjSelector::GetGUID() const
+{
+    return ((const int *)mDefinition)[0x1c / 4];
+}
+
+ELocString ObjSelector::GetSelectorCatalogName()
+{
+    return GetMasterSelectorInline()->GetSelectorCatalogResource()->GetName();
+}
+
+ELocString ObjSelector::GetSelectorCatalogDescription()
+{
+    return GetMasterSelectorInline()->GetSelectorCatalogResource()->GetDescription();
 }
 
 // Wii: GetIsPerson, the definition's word 9 (the object type) being 2.

@@ -13,6 +13,17 @@ class EIObjectMan;
 class Interaction;
 class cXObject;
 
+// Wii: PyramidFade. Only SetInterestFade (a store at +0xC0), inlined on PS2.
+class PyramidFade {
+public:
+    u8 pad_0x0[0xc0];
+    int mInterestFade;  // 0xc0
+
+    void SetInterestFade(int type) { mInterestFade = type; }
+};
+
+extern PyramidFade g_pyramidFade; // 0x5A8898, from the store to 0x5A8958
+
 namespace InteractorModule {
 
 class InteractorInfo;
@@ -41,7 +52,7 @@ public:
     int field_0x4c;           // 0x4c
     EVec2 mExtents;           // 0x50  Wii SetExtents
     f32 mIdleTime;            // 0x58  Wii ResetIdleTime
-    int field_0x5c;           // 0x5c
+    int mInterestFade;        // 0x5c  Wii +0x60: Update passes it to g_pyramidFade (a PyramidFade::InterestFadeType)
     int mBaseCursorState;     // 0x60  Wii SetBaseCursorState (a CURTarget::CursorState)
     int field_0x64;           // 0x64
     // vptr                      0x68
@@ -100,6 +111,14 @@ public:
     f32 y;            // 0x04
     EVec2 extents;    // 0x08
 };
+
+// Wii: Interactor::Update, the body the subclasses call first; inlined on PS2
+// (SocialModeInteractor::Update).
+inline void Interactor::Update(float seconds)
+{
+    mLastPos = mPos;
+    g_pyramidFade.SetInterestFade(mInterestFade);
+}
 
 }
 

@@ -2,6 +2,7 @@
 #define GAME_SIMULATOR_CORE2_CXPERSON_H
 
 #include "common/types.h"
+#include "common/EVec3.h"
 #include "game/simulator/core/Interaction.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/cXObject.h"
@@ -231,6 +232,7 @@ public:
     class CasSimDescription *mNonCostumedSimDescription; // 0x674  Wii +0x660
 
     f32 getPersonDirection(); // 0x11D2B0
+    EVec3 GetEngineFormatPos(); // 0x11FA30  Wii SAnimator2's; SocialModeInteractor::Update
     // Wii: a function, inlined on PS2 (cXPerson::Turn).
     void setAnimationDirectionToPersonDirection() { mDirection = getPersonDirection(); }
 };

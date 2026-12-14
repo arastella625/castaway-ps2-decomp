@@ -10,6 +10,27 @@
 // A character instance's pointer after it was freed; the Wii tests for it everywhere.
 #define APT_FREED_CHARACTER_INST ((AptCharacterInst *)0xBAADF00D)
 
+// Wii: AptRect, a bounding box: the corners' x and y. GetProceduralProperty takes the width
+// as x2 - x1 and the height as y2 - y1.
+struct AptRect {
+    float x1; // 0x0
+    float y1; // 0x4
+    float x2; // 0x8
+    float y2; // 0xC
+};
+
+class AptRenderingContext;
+// Wii: gpRenderingContext, the context bounding boxes are measured in.
+extern AptRenderingContext *gpRenderingContext; // 0x52ABFC
+
+// Wii: _aClipEvents, the clip events a sprite can have a handler child for: the event bit
+// and the StringPool code of the handler's name. Six entries (FindAndSetEvents).
+struct AptClipEvent {
+    int mEvent; // 0x0
+    int mName;  // 0x4
+};
+extern AptClipEvent _aClipEvents[6]; // 0x49E560
+
 // Wii: AptCIH (AptCIH.cpp), a character instance: a placed movie clip, button or text field.
 // PS2 vtable 0x4E34C0, stored by the destructor (0x389AD8); 0x64 bytes. The Wii constructor
 // (0x3ACC28 on PS2, in Apt.cpp) sets the matrix and colour transform to identity.
@@ -73,13 +94,23 @@ public:
         return result;
     }
     AptSpriteInstBase *getSpriteInstBase() const { return (AptSpriteInstBase *)mCharacterInst; }
+    AptButtonInst *getButtonInst() const { return (AptButtonInst *)mCharacterInst; }
     unsigned int getZombieState() const { return mZombieState; }
 
     AptNativeHash *getNativeHash() const;
     AptCIH *getRootAnimation();
     void SetEventHandler(int events);
+    int FindAndSetEvents(); // 0x38BDA8
     void RemoveEventHandler(int events);
     void decZombieCount(); // 0x38D120
+    void _getBoundingRect(AptRenderingContext *context, AptRect *rect); // 0x38AFB8
+    void getBoundingRect(AptRect *rect);                                 // 0x38B190
+    // The name list has GetCosAngle here; the body is the Wii's GetVectorLength.
+    static float GetVectorLength(const AptMatrix *matrix);               // 0x38D3D8
+    void gotoState(int state);                                           // 0x38C490
+    // Wii: whether the clip has an action, its prototype a handler, or it a handler for any of
+    // the events.
+    int HasEvent(int events); // 0x38C7D0
 };
 
 #endif

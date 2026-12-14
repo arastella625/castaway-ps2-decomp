@@ -1,7 +1,7 @@
 #ifndef GAME_SIMULATOR_CORE_SOUNDPLAYER_H
 #define GAME_SIMULATOR_CORE_SOUNDPLAYER_H
 
-#include "common/EResourceManager.h"
+#include "engine/manager/ESoundEventManager.h"
 #include "common/eastl.h"
 #include "common/types.h"
 #include "game/simulator/core/Neighborhood.h"
@@ -28,7 +28,7 @@ extern cBoxX *g_pBoxX; // 0x5108F0
 
 // Wii: the sound event resource manager. AddRefAsync is a virtual that PS2 calls directly
 // on this object.
-extern EResourceManager g_soundeventman; // 0x590180
+extern ESoundEventManager g_soundeventman; // 0x590180
 
 class EClock;
 

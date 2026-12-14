@@ -35,11 +35,16 @@ public:
     virtual void Update();
     void ShowPPCMenu_Begin();
     void HidePPCMenu_Begin();
+    void RefreshLocalizables(); // 0x2E5E00
+    inline void RefreshLocalizablesInline();
+    void CapConversionAmount(); // 0x2D1E00
+    void CommitTransaction();   // 0x2D2008
     void UpdateSwfArrowState(PPCArrowState left, PPCArrowState right, bool submit); // 0x2E5FD0
-    void OnDpadUp();    // 0x2E5C10
-    void OnDpadDown();  // 0x2E5C50
-    void OnDpadLeft();  // 0x2E5C90
-    void OnDpadRight(); // 0x2E5D30
+    bool OnDpadUp();    // 0x2E5C10
+    bool OnDpadDown();  // 0x2E5C50
+    bool OnDpadLeft();  // 0x2E5C90
+    bool OnDpadRight(); // 0x2E5D30
+    void UpdateSelectionState(int selection); // 0x2D2210
     void OnSelect();    // 0x2D1F10
     void HidePPCMenu(); // 0x2E5F10
 };

@@ -8,6 +8,7 @@
 
 class AptArray;
 class AptNativeHash;
+class AptString;
 class AptValue;
 
 // Wii: AptValueVector, the values whose last Release waits for the end of the frame.
@@ -57,6 +58,10 @@ public:
     // out-of-line copies, as in the game.
     unsigned int getVtblIndex() const; // 0x3ACD28
     int isUndefined() const;           // 0x3ACE70
+    // Out of line on Wii, inlined on PS2; bodies in _Apt.h.
+    int isCIH(bool evenIfUndefined) const;
+    int isString() const;
+    AptString *c_string() const;
     void setGCRoot(unsigned int root);
     unsigned int getRefCount() const { return mRefCount; }
     void SetMaxRefCountHit(bool hit) { mMaxRefCountHit = hit; }
@@ -79,6 +84,8 @@ public:
 
     void toString(EAStringC &out) const; // 0x3A8AC8
     int isMCInParentChain() const;
+    // Wii: the child of this movie clip with that name, searching from start (0: the first).
+    AptValue *findChild(const EAStringC *name, AptValue *start); // 0x3ABD48
     int CanCreateScriptObject() const;
 
     virtual void AddRef(const char *function, const char *file, int line);

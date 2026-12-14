@@ -8,6 +8,12 @@
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIAUDIO.h"
 #include "game/ui/core/UIQDTarget.h"
+#include "game/UIDB.h"
+#include "game/simulator/utility/StringBuffer2.h"
+
+// As in UIObjectBase.cpp: Wii's MoneyStringType and GetMoneyString (game/unity). Names ours.
+enum MoneyStringType { MONEY_STRING_0 = 0, MONEY_STRING_1 = 1, MONEY_STRING_2 = 2 };
+void GetMoneyString(int amount, StackString2<256> &out, MoneyStringType type); // 0x33EE38
 
 // The game's copy is TutorialGUIManager's (0x4CFCB8); see TIRTarget.cpp.
 static const char sLoaded[] = "loaded";
@@ -144,4 +150,51 @@ int KNLTarget::GetLocalizable(const char *name)
     ewcscpy(result, text);
     SimsAptFreeFunc(text);
     return (int)result;
+}
+
+// Wii: OnDpadLeft and OnDpadRight, the days stepped by the spinner's speed (half the frames
+// held, plus one). Left returns 1 and Right 0 on the Wii as well.
+bool KNLTarget::OnDpadLeft()
+{
+    if (!field_0xa4)
+        return false;
+    if (!field_0xc0) {
+        UpdateSwfArrowState((KNLArrowState)2, (KNLArrowState)1, true);
+        mDays -= mSpinner.GetFramesPressed() / 2 + 1;
+        if (mDays < 0)
+            mDays = 0;
+        mSpinner.NotifyInputHappened();
+        CapDitchAmount();
+        RefreshLocalizables();
+    }
+    return true;
+}
+
+bool KNLTarget::OnDpadRight()
+{
+    if (!field_0xa4)
+        return false;
+    if (!field_0xc0) {
+        UpdateSwfArrowState((KNLArrowState)1, (KNLArrowState)2, true);
+        mDays += mSpinner.GetFramesPressed() / 2 + 1;
+        mSpinner.NotifyInputHappened();
+        CapDitchAmount();
+        RefreshLocalizables();
+    }
+    return false;
+}
+
+// Wii: RefreshLocalizables, the pet-point balance into the UI database and the two reflowed
+// lines resized.
+void KNLTarget::RefreshLocalizables()
+{
+    StackString2<256> text;
+    GetMoneyString(GetSimPetPoints(), text, MONEY_STRING_1);
+    UIDB::UIDBSetString("simoleons", text.c_str());
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("KNL_Simoleons");
+    mReflow.Reflow_FontSizeOverride(12);
+    mReflow.Reflow_Id("KNL_DitchDaysResultText");
+    mReflow.Reflow_FontSizeOverride(12);
+    mReflow.SubmitReflowBlock();
 }

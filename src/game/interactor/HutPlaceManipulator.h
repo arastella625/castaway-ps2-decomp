@@ -16,8 +16,13 @@ namespace InteractorModule {
 // FixedWorld.h for the simulator's matched code, and calls the out-of-line ~ObjectManipulator.
 class HutPlaceManipulator : public ObjectManipulator {
 public:
+    // Wii: HutPlaceManipulatorParams, what OnStart hands to StartPlacement.
+    class HutPlaceManipulatorParams;
+
     u8 mParams[0x14];        // 0x1f0  vptr 0x4B16D8 at +0x10, as in GrabManipulator
     u8 pad_0x204[0x2c];
+
+    void StartPlacement(const HutPlaceManipulatorParams *params); // 0x15EE00  Wii's name
 
     virtual ~HutPlaceManipulator();
     virtual void OnCreate();

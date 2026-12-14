@@ -1,3 +1,4 @@
+#include "engine/resource/EResourceInline.h"
 #include "engine/resource/ERTexture.h"
 #include "base/core/EDataHeader.h"
 #include "engine/graphics/EGraphics.h"
@@ -25,6 +26,13 @@ u32 ERTexture::GetTypeKey() const
 u16 ERTexture::GetTypeVersion() const
 {
     return m_typeInfo.mVersion;
+}
+
+// EResource's destructor is inlined here (EResourceInline.h), then the block goes back to
+// _textureman through operator delete.
+ERTexture::~ERTexture()
+{
+    Deallocate();
 }
 
 void ERTexture::Attach(ETexture *texture)

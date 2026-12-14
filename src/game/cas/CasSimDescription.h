@@ -73,7 +73,9 @@ STATIC_ASSERT(BodyPartSkinTSC6_size, sizeof(BodyPartSkinTSC6) == 0xc);
 struct CasSimTypeInfo {
     VECTOR<BodyPartTypeInfo> bodyPartTypes; // 0x00  one per body part index
     const char **typeCodes;                 // 0x04  [0] when flag 0 is set, else [1]
-    u8 field_0x8[0x24];                     // 0x08
+    u8 field_0x8[0x1c];                     // 0x08
+    VECTOR<const char *> skinColorNames;    // 0x24  Wii: GetSkinColorName reads it, five colours
+    u8 field_0x28[0x4];                     // 0x28
     s16 skinHitPointsPerState;              // 0x2c  what the skin starts with after each degrade
     f32 field_0x30;                         // 0x30  clothing hit points above this shield the skin
     u8 skinTexturesPerLocation;             // 0x34  multiplies the parts-map location in GetSkinTextureID
@@ -112,6 +114,15 @@ public:
     // they become real members once the subclasses are declared.
     u8 bodyPartStorage[0x230];                        // 0x100
     // vtable pointer                                 // 0x330
+
+    // Wii: a function, inlined on PS2 (GetSkinTexturesDatasetID).
+    const char *GetSkinColorName() const
+    {
+        if (skinColor < 5)
+            return typeInfo->skinColorNames[skinColor];
+        return "";
+    }
+    u32 GetSkinTexturesDatasetID(bool a) const; // 0x12CC00
 
     virtual ~CasSimDescription();
     virtual Character::eSpecies GetSpecies() const;

@@ -1,6 +1,7 @@
 #include "common/EString.h"
 #include "common/StringFunctions.h"
 #include "base/core/EStream.h"
+#include "base/core/EFile.h"
 #include "common/eastl.h"
 #include "game/simulator/core2/TreeStack.h"
 
@@ -135,4 +136,96 @@ EString::EString(const char *first, const char *second)
         }
     }
     SetToNull();
+}
+
+// Wii: works on a copy in a 260-byte buffer (MAX_PATH: both builds' frames have room for
+// exactly that). The Wii builds the result by hand; the PS2 calls MakeCopy. The text is
+// copied again from the original, past the separator's offset in the copy.
+EString EString::ExtractFilename() const
+{
+    char buffer[260];
+    char *path = buffer;
+    const char *text = data;
+    if (path != text)
+        strcpy(path, text);
+    char *found = strchr(path, '\\');
+    while (found) {
+        *found = '/';
+        found = strchr(found, '\\');
+    }
+    const char *name;
+    if ((found = strrchr(path, '/')) == 0 && (found = strrchr(path, ':')) == 0)
+        name = path;
+    else
+        name = strcpy(path, text + (found - path) + 1);
+    return EString(name);
+}
+
+// operator='s body with a text that can't be null, which both callers below inline.
+static inline void AssignText(EString &string, const char *text)
+{
+    char *old = string.data;
+    unsigned int length = strlen(text);
+    if (length) {
+        unsigned int size = length + 1;
+        char *copy = (char *)MainHeap()->MallocWrapper(size, 0);
+        if (copy) {
+            memcpy(copy, text, size);
+            string.data = copy;
+            goto copied;
+        }
+    }
+    string.data = EString::m_null;
+copied:
+    if (old != EString::m_null) {
+        string.FreeBuffer(old);
+    }
+}
+
+EString &EString::Convert(int number)
+{
+    char buffer[0x28];
+    Snprintf(buffer, sizeof(buffer), "%d", number);
+    buffer[sizeof(buffer) - 1] = 0;
+    AssignText(*this, buffer);
+    return *this;
+}
+
+// Wii: reads at most 1 KB of text.
+EStream &operator>>(EStream &stream, EString &text)
+{
+    char buffer[0x400];
+    stream.ReadString(buffer, sizeof(buffer));
+    AssignText(text, buffer);
+    return stream;
+}
+
+// Wii: reads up to a terminating zero one byte at a time, appending each 63 bytes as they
+// fill the buffer.
+EFile &operator>>(EFile &file, EString &text)
+{
+    char buffer[0x40];
+    int count = 0;
+    text.Empty();
+    for (;;) {
+        char *next = buffer + count;
+        file.Read(next, 1);
+        if (!*next)
+            break;
+        count++;
+        if (count == 0x3f) {
+            buffer[0x3f] = 0;
+            text += buffer;
+            count = 0;
+        }
+    }
+    text += buffer;
+    return file;
+}
+
+// Wii: joins through the two-string constructor and assigns the result's characters.
+EString &EString::operator+=(const char *text)
+{
+    *this = *this + text;
+    return *this;
 }

@@ -1,0 +1,28 @@
+#ifndef GAME_LEVEL_EISTATICMODEL_H
+#define GAME_LEVEL_EISTATICMODEL_H
+
+#include "common/types.h"
+#include "engine/graphics/EInstance.h"
+
+class EResource;
+
+// Wii: EIStaticModel, a placed model. Only what GetInstName reads is declared; like
+// EIFloor's, GetInstName is probably a virtual of EInstance, which is not laid out yet.
+class EIStaticModel {
+public:
+    u8 pad_0x0[0x17c];
+    EResource *mModel;       // 0x17c  Wii +0x16C, GetModel
+
+    const char *GetInstName(EInstance::InstType &type); // 0x194520
+};
+
+// Wii: EIStaticSubModel, one piece of a static model.
+class EIStaticSubModel {
+public:
+    u8 pad_0x0[0xb0];
+    EResource *mModel;       // 0xb0  Wii +0xA8
+
+    const char *GetInstName(EInstance::InstType &type); // 0x194E88
+};
+
+#endif

@@ -2,6 +2,7 @@
 
 #include "common/EResourceManager.h"
 #include "common/ReconBuffer.h"
+#include "common/StringFunctions.h"
 #include "game/cas/CasUtils.h"
 #include "game/cas/LatticeParam.h"
 #include "game/simulator/core/ClothingItem.h"
@@ -642,4 +643,31 @@ BitFlags<u32> CasSimDescription::ApplyDamage(s16 neighborID, const Weather::Dama
         }
     }
     return result;
+}
+
+// The two branches build the same name; PS2 merges them into one block.
+inline u32 CasUtils::GetGameStateTextureID(const char *name, bool a)
+{
+    if (_globals.useGameStateTextures) {
+        EString full;
+        full.Format("%s%s", name, "_GAME");
+        u32 id = EResourceManager::CalcId(full.c_str(), true);
+        return id;
+    } else if (a) {
+        EString full;
+        full.Format("%s%s", name, "_GAME");
+        u32 id = EResourceManager::CalcId(full.c_str(), true);
+        return id;
+    }
+    return EResourceManager::CalcId(name, true);
+}
+
+u32 CasSimDescription::GetSkinTexturesDatasetID(bool a) const
+{
+    if (skinColor < 5) {
+        char name[0x100];
+        Sprintf(name, "%s_sk_%s", GetTypeCode(), GetSkinColorName());
+        return CasUtils::GetGameStateTextureID(name, a);
+    }
+    return 0;
 }

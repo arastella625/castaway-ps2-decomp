@@ -4,6 +4,7 @@
 #include "game/simulator/core/Plan.h"
 #include "common/EGlobal.h"
 #include "common/ERQuickdata.h"
+#include "game/QuickdataTable.h"
 #include "common/types.h"
 #include "game/cas/CasSimDescription.h"
 #include "game/UIDB.h"
@@ -66,7 +67,8 @@ public:
     static const CasSimTypeInfo *GetBodyPartTypeInfoTable();
     static const CasSimTypeInfo *GetBodyPartTypeInfoTableInline()
     {
-        const ERQTable *table = GetQuickdata()->GetTable("Sim::BodyPartTypeInfoTableTSC6");
+        const ERQTable *table;
+        GetTableOut(GetQuickdata(), "Sim::BodyPartTypeInfoTableTSC6", &table);
         if (table == 0 || table->count == 0)
             return 0;
         return (const CasSimTypeInfo *)table->rows;
@@ -81,6 +83,9 @@ public:
 
     // Also inlined on PS2. Turns a stored texture id into the one to use now: when the
     // game-state switch is set, or the caller asks, a non-zero id is rehashed with "_GAME".
+    // The name form, also inlined on PS2; defined where it is used (CasSimDescription.cpp),
+    // because it needs EString and EResourceManager.
+    static inline u32 GetGameStateTextureID(const char *name, bool a);
     static u32 GetGameStateTextureID(u32 id, bool a)
     {
         if (_globals.useGameStateTextures) {
@@ -150,6 +155,8 @@ public:
         const ERQTable *table = data->GetTable("Sim::SimPartsTSC6");
         return (const CasSimTextureInfo *)data->GetRow(table, male ? "male" : "female");
     }
+    // Wii's name: how many textures a tattoo location has for one sex.
+    static u8 GetNumTattooTextures(bool male, Sim::eTattooLocation location); // 0x12A1E8
     // One clothing set of one body part, or null. 0x129D30.
     static Sim::BodyPartGeometryTSC6 *GetClothingSetData(int male, Character::eBodyPart part,
                                                          u8 setIndex);

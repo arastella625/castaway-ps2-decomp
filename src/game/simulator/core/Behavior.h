@@ -65,23 +65,39 @@ public:
 // as the interpreter reaches. The class is abstract; the resource and IFF forms derive from it.
 class ObjectDataBehaviorTree : public IConsoleUnknown {
 public:
+    // The pure slots are __pure_virtual in this class's own vtable (0x4BD7F8).
     virtual ObjectDataID GetDataID() const; // slot 0, 0x25BE40: a copy of mID
-    virtual int LoadFromDataID(const ObjectDataID &id);
+    virtual int LoadFromDataID(const ObjectDataID &id) = 0;
     // Slot 5: the resource and IFF trees' LoadOnlyNameAndIDFromIndex pass both arguments on.
-    virtual int LoadFromIndex(u32 index, int a);
-    virtual void SaveDataByID();
+    virtual int LoadFromIndex(u32 index, int a) = 0;
+    virtual int SaveDataByID(const ObjectDataID &id) = 0;
     virtual int GetResourceName(StringBuffer &name) const;
     virtual int SetResourceName(const StringBuffer &name);
-    virtual void GetDataSourceType();
-    virtual void LoadOnlyNameAndIDFromIndex();
-    virtual ~ObjectDataBehaviorTree();
-    virtual int GetFromDataID(const ObjectDataID &id);
+    virtual int GetDataSourceType() const = 0;
+    virtual int LoadOnlyNameAndIDFromIndex(u32 index, int a) = 0;
+    // Inline: the subclasses' destructors store this vtable without a call, and the copy the
+    // vtable points at is 0x25BE80.
+    virtual ~ObjectDataBehaviorTree() {}
+    virtual int GetFromDataID(const ObjectDataID &id) = 0;
 
-    u8 pad_0x4[0x8];
+    s16 mResID;              // 0x04  Wii: SetResID, from the IFF file's own ID for the tree
+    u8 pad_0x6[0x2];
+    s32 mLoaded;             // 0x08  Wii a byte at +6; the subclasses free their data when set
     u8 mResourceName[0x48];  // 0x0c  a StringBuffer: GetResourceName and SetResourceName
     BehaviorHeader *mHeader; // 0x54
     ObjectDataID mID;        // 0x58
 
+    void SetResID(s16 id) { mResID = id; }
+    // Wii: GetStructVersion and GetTreeVersion, the header's signature and its byte at +8.
+    s16 GetStructVersion() const { return mHeader->mSignature; }
+    u8 GetTreeVersion() const { return mHeader->field_0x8; }
+    // Inline copies of the out-of-line bodies in Behavior.cpp, for IFFBehaviorTree::SaveDataByID.
+    s16 GetNumNodesInline() const { return mHeader->mNumNodes; }
+    u8 GetTypeInline() const { return mHeader->mType; }
+    BehaviorNode *GetNodeInline(u32 index) const
+    {
+        return (BehaviorNode *)((u8 *)mHeader + 0xc + index * sizeof(BehaviorNode));
+    }
     u8 GetType() const;
     s16 GetNumNodes() const;
     u8 GetNumParams() const;

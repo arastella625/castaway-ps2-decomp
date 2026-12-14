@@ -61,6 +61,11 @@ struct IngredientToken {
 };
 STATIC_ASSERT(IngredientToken_size, sizeof(IngredientToken) == 0x44);
 
+// One row of the "IngredientType" quickdata table, 0x14 bytes (GetIngredientTypes' stride).
+struct IngredientType {
+    u8 pad_0x0[0x14];
+};
+
 // Wii: IngredientManager. It's made the first time it's asked for.
 class IngredientManager {
 public:
@@ -68,6 +73,11 @@ public:
     u32 mFoodResultCount; // 0x04  the "FoodResult" table's
 
     IngredientManager(); // 0x1FC380
+
+    // Fill `out` with up to `max` row pointers; 0 for a null or empty `out`.
+    bool GetIngredientTypes(const IngredientType **out, u32 max) const;   // 0x24F6D8
+    // The same for "Ingredient"; true when every row fit.
+    bool GetIngredientTokens(const IngredientToken **out, u32 max) const; // 0x24F7A0
 
     // 0x24F898; the body under the second name is what InterpValue inlines.
     const IngredientToken *FindIngredientToken(s16 id) const;

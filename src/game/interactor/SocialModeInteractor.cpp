@@ -6,6 +6,7 @@
 #include "engine/utility/EController.h"
 #include "game/interactor/InteractorManager.h"
 #include "game/GameData.h"
+#include "game/simulator/core2/cXPerson.h"
 
 InteractorModule::SocialModeInteractor::~SocialModeInteractor()
 {
@@ -40,6 +41,13 @@ void InteractorModule::SocialModeInteractor::OnStart(const InteractorParams *par
 }
 
 // Closes the HUD's menu, drops both filters and ends the player's input session.
+// The cursor follows the player's Sim.
+void InteractorModule::SocialModeInteractor::Update(float seconds)
+{
+    Interactor::Update(seconds);
+    mPos = _globals.mPlayerPerson->mAnimator->GetEngineFormatPos();
+}
+
 void InteractorModule::SocialModeInteractor::OnStop()
 {
     if (_gd.mHudTarget)

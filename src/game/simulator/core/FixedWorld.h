@@ -211,6 +211,7 @@ public:
     void SetFlags(const CTilePt &tile, s8 flags) { mFlags->mRows[tile.GetXOutOfLine()][tile.GetYOutOfLine()] = flags; }
     // Wii's name; WallManipulator::OnStop calls it with no walls.
     void DestroyWallUndoBuffer(class CWallArray *walls); // 0x1E4948
+    void DestroyFloorUndoBuffer(); // 0x1E4C38  Wii's name; FloorPainter::OnStop calls it
 };
 extern cFixedWorld *gFixedWorld;
 // Wii: CheckWallFlags, whether the walls at a tile suit an object's facing and wall flags.

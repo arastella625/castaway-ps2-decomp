@@ -22,7 +22,7 @@ class NghResFile {
 public:
     u8 pad_0x0[0x14];
     StringBuffer mFileName;  // 0x14  Wii: GetFileName copies it out
-    u8 pad_0x18[0x128];
+    u8 pad_0x1c[0x124];
     NghResNode *mCurrent;    // 0x140  GetID reads it whatever the handle (Wii 0x43C)
 
     void reset();                               // 0x2083E8
@@ -61,6 +61,10 @@ public:
     // list's index test is sltu (MMUTarget::GetLotListItemName). The variable's name is ours.
     static u32 sNumHouses; // 0x4927BC
     static u32 GetNumHouses() { return sNumHouses; }
+    // Wii: s_nNumSimsPerFamily and GetNumSimsPerFamily, inlined the same way; unsigned, as
+    // the divu in CAFTarget::EnterSimSelectorMode shows.
+    static u32 s_nNumSimsPerFamily; // 0x4927C4
+    static u32 GetNumSimsPerFamily() { return s_nNumSimsPerFamily; }
 };
 
 #endif

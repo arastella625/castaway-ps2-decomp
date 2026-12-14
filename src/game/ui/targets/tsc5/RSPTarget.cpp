@@ -2,6 +2,7 @@
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 #include "common/EGlobal.h"
+#include "game/simulator/core/ObjectModule.h"
 #include "game/ui/core/UIQDTarget.h"
 #include "game/ui/core/UIScreenManager.h"
 
@@ -72,4 +73,50 @@ int RSPTarget::GetLocalizable(const char *name)
     ewcscpy(result, text);
     SimsAptFreeFunc(text);
     return (int)result;
+}
+// Wii's shape: the player, the panel and the object module each checked in turn; a change of
+// player or a pending change forces the refresh, otherwise the timer runs it.
+void RSPTarget::UpdateRelationshipSidePanel()
+{
+    if (!mActive)
+        return;
+    if (!IsRelationshipSidePanelActive())
+        return;
+    if (!_globals.mPlayerPerson)
+        return;
+    if (!GetObjectModule())
+        return;
+    if (!GetObjectModule()->IsSelectionSwitchingAllowed())
+        return;
+    if (mPlayer != _globals.mPlayerPerson) {
+        mDirty = 1;
+        mPlayer = _globals.mPlayerPerson;
+    }
+    if (!(mRefreshTimer > 0.0f) && !mDirty)
+        return;
+    mRefreshTimer = mRefreshTimer - mRefreshStep;
+    if (!(mRefreshTimer <= 0.0f) && !mDirty)
+        return;
+    mDirty = 0;
+    mRefreshTimer = 10.0f;
+    RefreshRelationships();
+    char number[16];
+    Sprintf(number, "%d", mNumEntries);
+    _gpAptViewer->NewCallFunction("rspRefresh", 0, 0, 1, number);
+}
+
+int RSPTarget::IsRelationshipSidePanelActive()
+{
+    return mActive;
+}
+
+// The argument is unused on the Wii as well.
+void RSPTarget::SetTextButtonPressed(bool pressed)
+{
+    mTextButtonPressed = 0;
+}
+
+void RSPTarget::RelationshipChangeOccured()
+{
+    mDirty = 1;
 }

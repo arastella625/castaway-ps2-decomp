@@ -11,6 +11,8 @@ public:
     u16 **mStrings; // 0x0
     int mCount;     // 0x4
 
+    // The string at i, or 0 out of range. Declared for INGTarget::UpdatePlateShaders.
+    const char *GetString(int i) const; // 0x2E8688
     ~UIStringGenerator(); // 0x2E86B8
 };
 

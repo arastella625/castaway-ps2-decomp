@@ -1,25 +1,20 @@
 #include "game/cas/CasUtils.h"
+#include "game/QuickdataTable.h"
 
 // The out-of-line copies of the three inlines in CasUtils.h; ClothingItem's inlines call them.
 // Each is the inline body again: compiled through a wrapper, the compiler merges the byte
 // truncations of the returns into one at the end, where the game truncates on each path.
 
-#ifdef NON_MATCHING
-// Three of 26 words by the aligned diff, and one word longer: the register copy that parks
-// SimBodyPart::GetCharacterType. The game tests GetTable's result in v0, copies it to v1 in
-// the branch's delay slot, reads the count through v0 and the rows through v1; this compiler
-// copies first and tests the copy. Sixteen spellings tried here: the || test, nested ifs, a
-// result variable, inline accessors for the count and the rows (together and apart), the
-// assignment inside the condition, a second pointer variable, and three inlined out-parameter
-// wrappers in the Wii's GetTable<T> shape. None keeps a copy that CSE can see through.
+// Parked rounds 4 to 6 (3 of 26 words: the game tests GetTable's result in v0 and reads the
+// rows through a copy in v1); the copy is GetTableOut's out-parameter.
 const CasSimTypeInfo *CasUtils::GetBodyPartTypeInfoTable()
 {
-    const ERQTable *table = GetQuickdata()->GetTable("Sim::BodyPartTypeInfoTableTSC6");
+    const ERQTable *table;
+    GetTableOut(GetQuickdata(), "Sim::BodyPartTypeInfoTableTSC6", &table);
     if (table == 0 || table->count == 0)
         return 0;
     return (const CasSimTypeInfo *)table->rows;
 }
-#endif
 
 u8 CasUtils::GetBodyPartIndex(Character::eBodyPart part)
 {
@@ -94,4 +89,14 @@ EString CasUtils::GetArchetypeCostumeName(Sim::eArchetype archetype)
         break;
     }
     return name;
+}
+
+// The game masks the location to a byte where it indexes; the cast gives that.
+u8 CasUtils::GetNumTattooTextures(bool male, Sim::eTattooLocation location)
+{
+    const CasSimTextureInfo *body = GetBodyData(male);
+    u8 count = 0;
+    if (body)
+        count = body->tattooTextures[(u8)location].size();
+    return count;
 }

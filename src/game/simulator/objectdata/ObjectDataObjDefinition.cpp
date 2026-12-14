@@ -1,5 +1,8 @@
 #include "game/simulator/objectdata/ObjectDataObjDefinition.h"
 #include "game/simulator/utility/StackString.h"
+#include "game/simulator/core2/iResFile.h"
+#include "game/simulator/core2/ResFileData.h"
+#include "game/simulator/objectdata/XObjLang.h"
 
 ObjectDataObjDefinition &ObjectDataObjDefinition::operator=(const ObjDefinition &definition)
 {
@@ -29,4 +32,50 @@ void ObjectDataObjDefinition::SetResourceName(StringBuffer *name)
 void ObjectDataObjDefinition::SetResID(s16 id)
 {
     mResID = id;
+}
+
+// Wii: FindResIndirect<const ObjDefinition *>, a binary search of the definition pointers by
+// the ID each points at. The same shape as EGlobal.cpp's FindRes; the recursion is a loop.
+template <>
+const ObjDefinition *const *FindResIndirect(const ObjDefinition *const *begin,
+                                            const ObjDefinition *const *end, int id)
+{
+    // One variable holds the count and then the difference, as the game's v1 does.
+    int count = end - begin;
+    if (count <= 0)
+        return 0;
+    if (count == 1) {
+        if ((*begin)->mResourceID == id)
+            return begin;
+        return 0;
+    }
+    const ObjDefinition *const *middle = begin + count / 2;
+    count = id - (*middle)->mResourceID;
+    if (count == 0)
+        return middle;
+    if (count > 0)
+        return FindResIndirect(middle + 1, end, id);
+    return FindResIndirect(begin, middle, id);
+}
+
+// operator=, as LoadFromQDataByID inlines it: written in place, the string's buffer address
+// comes out as `ori`, the game's out-of-line copy's shape, where the inlined one has `addiu`.
+static inline void AssignDefinition(ObjectDataObjDefinition *data, const ObjDefinition &definition)
+{
+    data->Reset();
+    data->mDefinition = (ObjDefinition *)&definition;
+    StackString<64> name("??????????????????");
+    data->SetResourceName(&name);
+    data->SetResID(definition.mResourceID);
+}
+
+int ObjectDataObjDefinition::LoadFromQDataByID(u32 namespaceID, s16 id)
+{
+    Reset();
+    ResFileData *data = GetObjectFolder()->GetFileByID(namespaceID)->GetResFileData();
+    const ObjDefinition *const *entry = FindResIndirect<const ObjDefinition *>(
+        (const ObjDefinition *const *)data->mObjDefinitions.begin(),
+        (const ObjDefinition *const *)data->mObjDefinitions.end(), id);
+    AssignDefinition(this, **entry);
+    return 1;
 }

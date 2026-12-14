@@ -16,12 +16,16 @@ class O2TTarget : public UIObjectBase {
 public:
     u32 pad_0x88;
     int mTab;            // 0x8c  the options tab: 0 audio, 1 music, 2 other
-    u8 pad_0x90[0x18];
+    u32 pad_0x90;
+    bool field_0x94;     // 0x94  Wii 0xB0: ShowHelp does nothing while it is set
+    u8 pad_0x98[0x10];
     UIDialog field_0xa8;       // 0xa8   Wii 0xC4
     UIDialog field_0x13c;      // 0x13c  Wii 0x164
     u32 mFilter;               // 0x1d0  Wii 0x204, the button filter the destructor pops
     HelpDialog mHelpDialog;    // 0x1d4  Wii 0x208
-    u8 pad_0x274[0xc];
+    u32 pad_0x274;
+    bool field_0x278;          // 0x278  Wii 0x2B1: ShowHelp does nothing while it is set
+    u32 pad_0x27c;
     UIObjectBase *field_0x280; // 0x280  Wii 0x2B4, deleted with the screen
 
     // Wii: m_pSingletonPtr, cleared by the destructor.
@@ -50,6 +54,7 @@ public:
     // Flash commands; the first argument is the command's name.
     void StartScreenWizard(const char *a, const char *b); // 0x2BF2E0
     void ExitScreenWizard(const char *a, const char *b);  // 0x2BF370
+    void ShowHelp();                                      // 0x2BF240
 };
 
 #endif

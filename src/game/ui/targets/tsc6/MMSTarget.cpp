@@ -16,3 +16,15 @@ void MMSTarget::Draw(ERC *rc)
 {
     mMap->Draw(rc);
 }
+
+void MMSTarget::PauseSlideshow()
+{
+    if (mMap)
+        mMap->PauseSlideshow();
+}
+
+void MMSTarget::UnpauseSlideshow()
+{
+    if (mMap)
+        mMap->UnpauseSlideshow();
+}

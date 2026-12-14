@@ -1,27 +1,31 @@
 #ifndef GAME_SIMULATOR_OBJECTDATA_RESOURCEBEHAVIORTREE_H
 #define GAME_SIMULATOR_OBJECTDATA_RESOURCEBEHAVIORTREE_H
 
+#pragma interface
+
 #include "common/types.h"
 #include "base/core/FastAllocPool.h"
+#include "game/simulator/core/Behavior.h"
 
-class ObjectDataID;
+class EREdithTreeSet;
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
-class ResourceBehaviorTree {
+// Wii: ResourceBehaviorTree, a tree loaded from a game resource (vtable 0x4BD780). The
+// virtual functions are in its vtable's order; the ones not written yet are only declared.
+class ResourceBehaviorTree : public ObjectDataBehaviorTree {
 public:
-    u8 pad_0x0[0x64];
-    s32 field_0x64; // 0x64
+    EREdithTreeSet *mResource; // 0x60  Wii +0x5C; dropped with DelRef when the tree is unloaded
+    s32 field_0x64;            // 0x64  the reference count
 
-    int GetDataSourceType() const;
-    int SaveDataByID(const ObjectDataID &a);
-    void AddRef();
-    int Release();
-    int QueryInterface(u32 id, void **out);
-    int LoadOnlyNameAndIDFromIndex(u32 index, int a);
+    virtual int QueryInterface(u32 id, void **out);
+    virtual int AddRef();
+    virtual int Release();
+    virtual int LoadFromDataID(const ObjectDataID &id);
+    virtual int LoadFromIndex(u32 index, int a);
+    virtual int SaveDataByID(const ObjectDataID &a);
+    virtual int GetDataSourceType() const;
+    virtual int LoadOnlyNameAndIDFromIndex(u32 index, int a);
+    virtual ~ResourceBehaviorTree();
+    virtual int GetFromDataID(const ObjectDataID &id);
 
     // Trees of this class's size come from g_poolResourceBehaviorTree, the rest from the heap.
     static void *operator new(unsigned int size);

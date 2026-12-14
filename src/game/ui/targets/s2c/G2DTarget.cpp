@@ -1,5 +1,6 @@
 #include "game/ui/targets/s2c/G2DTarget.h"
 #include "common/EGlobal.h"
+#include "game/simulator/core/UIDialog.h"
 #include "game/GameData.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIScreenManager.h"
@@ -20,36 +21,41 @@ G2DTarget::~G2DTarget()
     UIObjectBaseClean();
 }
 
+// Tells Flash which button is selected, only for the buttons whose state changed.
+void G2DTarget::ReflowButtonSelection()
+{
+    mReflow.OpenReflowBlock();
+    bool selected[3];
+    for (int i = 0; i < 3; i++)
+        selected[i] = mSelection == i;
+    for (int i = 0; i < 3; i++) {
+        if (mButtonSelected[i] != selected[i]) {
+            mButtonSelected[i] = selected[i];
+            mReflow.Reflow_Id(G2D_buttonN_Table[i]);
+            mReflow.Reflow_Action(selected[i] ? "Select" : "Unselect");
+        }
+    }
+    mReflow.SubmitReflowBlock();
+}
+
 void G2DTarget::HideDialog()
 {
-    if (mState != 3) {
-        G2DDummyPrintf("G2DTarget::HideDialog - can only hide when dialog is visible");
-        return;
-    }
-    if (!field_0xc8)
-        field_0x138 = 0;
-    field_0x130 = 0;
-    field_0x134 = 0;
-    mState = 4;
+    HideDialogInline();
 }
 
 void G2DTarget::HideDialogRunCallbacks()
 {
-    if (mState != 3) {
-        G2DDummyPrintf("G2DTarget::HideDialogRunCallbacks - can only hide when dialog is not visible");
-        return;
-    }
-    mState = 4;
+    HideDialogRunCallbacksInline();
 }
 
 bool G2DTarget::IsG2DActive() const
 {
-    return mActive;
+    return IsG2DActiveInline();
 }
 
 bool G2DTarget::IsG2DSpawned() const
 {
-    return mSpawned;
+    return IsG2DSpawnedInline();
 }
 
 // From state 5 to 6. Wii skips the cursor call when a _globals byte (+0x3B7) is set and calls
@@ -67,4 +73,88 @@ void G2DTarget::UnloadUI()
 void G2DTarget::PushAptButtonFilters()
 {
     PushAptButtonFiltersForPlayer();
+}
+
+void G2DTarget::ExecuteSelectionCallback(int selection)
+{
+    if (mSelectionCallback) {
+        CBFunctor1<int> *callback = mSelectionCallback;
+        mSelectionCallback = 0;
+        (*callback)(selection);
+    }
+}
+
+void G2DTarget::ExecuteZeroInputCallback()
+{
+    if (mZeroInputCallback) {
+        CBFunctor0 *callback = mZeroInputCallback;
+        mZeroInputCallback = 0;
+        (*callback)();
+    }
+}
+
+void G2DTarget::ExecuteDialogClosedCallback()
+{
+    if (mDialogClosedCallback) {
+        if (field_0xc8) {
+            G2DDummyPrintf("G2DTarget::ExecuteDialogClosedCallback - executing callback\n");
+            CBFunctor0 *callback = mDialogClosedCallback;
+            mDialogClosedCallback = 0;
+            (*callback)();
+        } else {
+            G2DDummyPrintf("G2DTarget::ExecuteDialogClosedCallback - ignored, DialogClosedCallback "
+                           "is disabled\n");
+            mDialogClosedCallback = 0;
+        }
+    } else {
+        G2DDummyPrintf("G2DTarget::ExecuteDialogClosedCallback - ignored, DialogClosedCallback is "
+                       "null (taken/inactive)\n");
+    }
+}
+
+bool G2DTarget::CheckPlayerInput(const char *name) const
+{
+    return field_0xa8 != 0;
+}
+
+// True while the dialog is still on its way out: anything from spawned to unloading, or while
+// field_0xa0 holds it. A dialog still showing is hidden here first.
+bool G2DTarget::ServiceG2DShutdown()
+{
+    bool busy = false;
+    switch (mState) {
+    case 0:
+        busy = false;
+        break;
+    case 3:
+        HideDialogRunCallbacksInline();
+        busy = true;
+        break;
+    case 1:
+    case 2:
+    case 4:
+    case 5:
+    case 6:
+        busy = true;
+        break;
+    }
+    if (field_0xa0)
+        busy = true;
+    return busy;
+}
+
+// UIDialog's own two functions sit here in the game, between its destructor and the s2c code
+// after it: the s2c unity compiled them, with G2DTarget::HideDialog inline.
+void UIDialog::SpawnDialog()
+{
+    _globals.mG2D->SpawnDialog(this);
+}
+
+void UIDialog::HideDialog()
+{
+    field_0x2c.erase(0, (u32)-1);
+    field_0x34.erase(0, (u32)-1);
+    field_0x38.erase(0, (u32)-1);
+    field_0x3c.erase(0, (u32)-1);
+    _globals.mG2D->HideDialogInline();
 }
