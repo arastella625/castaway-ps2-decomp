@@ -1,5 +1,6 @@
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 #include "game/simulator/core2/cXPerson.h"
+#include "game/ui/core/UIAUDIO.h"
 
 // Catalog ratings 7 to 13 are skills; 0 to 6 and 14 to 17 are not. Anything outside 0 to 17
 // counts as a skill.
@@ -60,4 +61,13 @@ int UISimulatorSupport::GetSimoleonsPerPetPoint()
 float UISimulatorSupport::GetPlazaSellBackRate()
 {
     return 0.5f;
+}
+
+// Wii's body: the second Instance() folds into the first's load.
+int UISimulatorSupport::play_sound(u32 sound)
+{
+    if (UIAUDIO::Instance() == 0)
+        return 0;
+    UIAUDIO::Instance()->PlaySound(sound);
+    return 1;
 }

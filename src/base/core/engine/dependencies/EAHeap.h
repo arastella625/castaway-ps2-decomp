@@ -77,4 +77,8 @@ public:
     static AllocPoolManager<ProtectedAllocPool> *s_protectedPoolManager; // 0x50A754
 };
 
+// Wii: MainHeap, the heap everything allocates from by default (0x3BD250). Also declared
+// in game/simulator/core2/TreeStack.h, over that file's stand-in EAHeap.
+EAHeap *MainHeap();
+
 #endif

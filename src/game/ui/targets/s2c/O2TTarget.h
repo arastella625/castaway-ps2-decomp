@@ -1,0 +1,55 @@
+#ifndef GAME_UI_TARGETS_S2C_O2TTARGET_H
+#define GAME_UI_TARGETS_S2C_O2TTARGET_H
+
+#pragma interface
+
+#include "common/types.h"
+#include "game/simulator/core/UIDialog.h"
+#include "game/statemachine/UIObjectBase.h"
+#include "game/ui/core/HelpDialog.h"
+
+// Wii: O2TTarget, the options screen in s2c ("O2T"). PS2 vtable 0x4CE1D8: the destructor
+// (0x2ACEB0) stores it at +0x84; Update and Draw are UIObjectBase's on PS2 (Wii overrides
+// Update). No second base. From the filter on, the fields are Wii's less 0x34 (Wii's
+// UIDialog is 0xA0 bytes, PS2's 0x94); PS2 has no WiiMoteToGridInteractor. Names ours.
+class O2TTarget : public UIObjectBase {
+public:
+    u32 pad_0x88;
+    int mTab;            // 0x8c  the options tab: 0 audio, 1 music, 2 other
+    u8 pad_0x90[0x18];
+    UIDialog field_0xa8;       // 0xa8   Wii 0xC4
+    UIDialog field_0x13c;      // 0x13c  Wii 0x164
+    u32 mFilter;               // 0x1d0  Wii 0x204, the button filter the destructor pops
+    HelpDialog mHelpDialog;    // 0x1d4  Wii 0x208
+    u8 pad_0x274[0xc];
+    UIObjectBase *field_0x280; // 0x280  Wii 0x2B4, deleted with the screen
+
+    // Wii: m_pSingletonPtr, cleared by the destructor.
+    static O2TTarget *m_pSingletonPtr; // 0x499830
+    // The options as they were when the screen opened, so Restore can undo the player's
+    // changes. Wii's statics, in the Wii's order; the flags are words here (bytes on Wii).
+    static u8 m_CurrentSFXVolume;      // 0x499834
+    static u8 m_CurrentMusicVolume;    // 0x499835
+    static u8 m_CurrentAmbientVolume;  // 0x499836
+    static u8 m_CurrentVoiceVolume;    // 0x499837
+    static bool m_bRumbleOn;           // 0x499838
+    static bool m_bCameraRotateDC;     // 0x49983C
+    static bool m_bCameraRotate;       // 0x499840
+    static bool m_bFreeWill;           // 0x499844
+    static bool m_bFreeWillClassic;    // 0x499848
+    static u8 m_DelayInitiateFreeWill; // 0x49984C
+
+    virtual ~O2TTarget();                                          // 0x2ACEB0
+    virtual void SetVariable(const char *name, const char *value); // 0x2AD0F8
+    virtual int GetVariable(const char *name);                     // 0x2AD6F8, a char *
+    virtual int GetLocalizable(const char *name);                  // 0x2ADBF0, a u16 *
+
+    static void RememberAudioOptions(); // 0x2BEF88
+    static void RememberGameOptions();  // 0x2BEFC8
+    static void RestoreGameOptions();   // 0x2BF020
+    // Flash commands; the first argument is the command's name.
+    void StartScreenWizard(const char *a, const char *b); // 0x2BF2E0
+    void ExitScreenWizard(const char *a, const char *b);  // 0x2BF370
+};
+
+#endif

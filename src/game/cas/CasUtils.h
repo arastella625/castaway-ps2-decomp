@@ -153,6 +153,8 @@ public:
     // One clothing set of one body part, or null. 0x129D30.
     static Sim::BodyPartGeometryTSC6 *GetClothingSetData(int male, Character::eBodyPart part,
                                                          u8 setIndex);
+    // The costume an archetype wears, or an empty string. 0x12A590.
+    static EString GetArchetypeCostumeName(Sim::eArchetype archetype);
 };
 
 #endif

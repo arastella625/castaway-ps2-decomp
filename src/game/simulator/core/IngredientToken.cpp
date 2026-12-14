@@ -23,3 +23,19 @@ u32 IngredientToken::GetSmallShaderSymbol() const
     }
     return 0x7515FCF3;
 }
+
+// Wii body: the "IngredientType" table is fetched and dropped; the other two tables' row
+// counts are kept.
+IngredientManager::IngredientManager()
+{
+    if (GetObjectFolder()->mDatabase) {
+        const ERQTable *types;
+        GetTableOf(GetObjectFolder()->mDatabase, "IngredientType", &types);
+        const ERQTable *ingredients;
+        GetTableOf(GetObjectFolder()->mDatabase, "Ingredient", &ingredients);
+        mIngredientCount = ingredients->count;
+        const ERQTable *results;
+        GetTableOf(GetObjectFolder()->mDatabase, "FoodResult", &results);
+        mFoodResultCount = results->count;
+    }
+}

@@ -1,0 +1,32 @@
+#ifndef GAME_STATEMACHINE_INLEVELBASESTATE_H
+#define GAME_STATEMACHINE_INLEVELBASESTATE_H
+
+#pragma interface
+
+#include "game/statemachine/StateMachineFlow.h"
+
+class EResource;
+
+// Wii: InLevelBaseState, the flow state that runs a lot. PS2 vtable 0x4BF138: its destructor
+// (0x266A08, 436 bytes against the Wii's 512) stores it, and its slots hold this class's
+// Shutdown, Reset, Update (0x265150) and Draw. The name list had the two swapped:
+// 0x4BF0F0 is InLevelStoryState's, whose implicit destructor (0x26F980) only calls 0x266A08.
+//
+// The Wii constructor builds a UIDialog at +0x7C and zeroes words from +0x11C to +0x154 and
+// bytes at +0x158 and +0x159. The last four are at PS2 +0x144 to +0x150, the bytes as words:
+// Reset clears the same four in the same order. The rest is not laid out yet.
+class InLevelBaseState : public StateMachineFlow {
+public:
+    u8 pad_0x78[0x144 - 0x78];
+    int field_0x144;        // 0x144  Wii +0x150; Reset and Shutdown clear it
+    EResource *mResource;   // 0x148  Wii +0x154; Reset and Shutdown drop the reference
+    int field_0x14c;        // 0x14c  Wii +0x158, a byte; Reset clears it
+    int field_0x150;        // 0x150  Wii +0x159, a byte; Reset clears it
+
+    virtual void Shutdown();
+    virtual void Reset();
+    virtual void Update(float seconds); // 0x265150, 5,668 bytes, not written yet
+    virtual void Draw(ERC *erc);        // 0x26FAE8, not written yet
+};
+
+#endif

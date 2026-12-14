@@ -1,6 +1,7 @@
 #ifndef GAME_INTERACTOR_INTERACTORVISUALIZER_H
 #define GAME_INTERACTOR_INTERACTORVISUALIZER_H
 
+#include "game/EHouse.h"
 #include "common/types.h"
 #include "common/eastl.h"
 
@@ -16,11 +17,6 @@ struct EOrderTableData {
     u8 pad_0x30[0xc];
 };
 
-// Wii: EHouse. Only the draw-table insert is declared.
-class EHouse {
-public:
-    void InsertHouseObject(EOrderTableData *data); // 0x347AB0
-};
 
 namespace InteractorModule {
 

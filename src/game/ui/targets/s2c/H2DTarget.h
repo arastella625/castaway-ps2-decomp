@@ -21,6 +21,8 @@ public:
     // Wii: ReleasePause, static. GOLTarget's destructor calls it with true; H2DTarget's calls it
     // with false while the pause count at 0x4997EC is not 0.
     static void ReleasePause(bool a); // 0x2A0268
+    // Wii: IncPause, static; SequenceManager::StartSequence calls it with true.
+    static void IncPause(bool a);     // 0x2BB960
     static int s_PauseCount;          // 0x4997EC, name ours
     // The UI objects the HUD owns; the destructor deletes each through its vtable. PS2 offsets
     // here are Wii's less 0x1C. Names ours where Wii gives none.

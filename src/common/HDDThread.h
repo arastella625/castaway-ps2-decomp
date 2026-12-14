@@ -5,6 +5,7 @@
 class HDDThread {
 public:
     void SetPriorityHigh(); // 0x456440
+    void SetPriorityLow();  // 0x456498
 };
 extern HDDThread g_hddThread; // 0x5A8340
 

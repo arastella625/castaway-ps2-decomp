@@ -107,7 +107,7 @@ public:
     u32 mListenerFilter; // 0x30  the controller filter's handle, 0 for none (Wii 0x2c)
     u32 pad_0x34;      // 0x34
     s16 mGlobals[0x30]; // 0x38  scope 6
-    u32 pad_0x98;      // 0x98
+    f32 field_0x98;    // 0x98  Wii +0x94; Pause clears it
     int mTicks;        // 0x9c  Wii: GetTicks
     u32 pad_0xa0[2];   // 0xa0
     class PassiveInfluenceSystem *mPassiveInfluence; // 0xa8
@@ -135,6 +135,14 @@ public:
     int AddListener(u16 listenerID, u16 simID, ECTRL_CMD command, u16 input);     // 0x1BF5E0
     void RemoveListener(u16 listenerID, u16 simID, ECTRL_CMD command, u16 input); // 0x1BF708
     void AddFunds(int amount) { SetFunds(mFunds + amount); }
+    // Wii: SetMode and Pause, inlined on PS2 (ChangeHouseDemolishHouse::Update). The Wii's
+    // mode (+0x58) and pause flags (+0x54) are simulator globals 0x13 and 0x11 here.
+    void SetMode(s16 mode) { mGlobals[0x13] = mode; }
+    void Pause()
+    {
+        mGlobals[0x11] |= 1;
+        field_0x98 = 0.0f;
+    }
 
     bool GetGlobalRef(s16 index, const s16 **ref)
     {

@@ -440,11 +440,37 @@ RoutingSlot::RoutingSlot()
     mResolution = 16;
 }
 
-// Wii: cXPortal::FailedPortalTree, static.
-class cXPortal {
+// Wii: cXPortal, a door or other portal object. Only its statics are declared here.
+class cXPortal : public cXObject {
 public:
     static void FailedPortalTree(ObjectModule *module, cXObject *object, cXPortal *portal);
+    static int InitPortalRoute(ObjectModule *module, cXObject *object, cXObject *dest);        // 0x1DE7A0
+    static cXPortal *FindBestPortal(ObjectModule *module, cXObject *object, cXObject *dest);   // 0x1B60C0
+    static void BeginningPortalTree(ObjectModule *module, cXObject *object, cXPortal *portal); // 0x1B6808
 };
+
+// cXObject.cpp's body: an inline has to be defined in each unit that inlines it.
+inline int cXObject::GetTreeID(ObjEntryPoint entry)
+{
+    return mSelector->GetFnTable()->HasFunction(entry);
+}
+
+// Wii: TryRoomRouting. A route to another room goes through a portal: the best one runs its
+// portal tree with the Sim and becomes the route's current portal.
+int cXPerson::TryRoomRouting(XRoute *route)
+{
+    if (route->mCurPortal == 0 && !cXPortal::InitPortalRoute(mModule, this, route->mDest))
+        return 0;
+    cXPortal *portal = cXPortal::FindBestPortal(mModule, this, route->mDest);
+    if (portal == 0)
+        return 0;
+    s16 tree = portal->GetTreeID(kObjEntryPortal);
+    if (tree == 0 || !GosubObjectTree(portal, 0, tree, false))
+        return 0;
+    cXPortal::BeginningPortalTree(mModule, this, portal);
+    route->mCurPortal = portal;
+    return 1;
+}
 
 // Through a portal: done once the Sim is in the destination's room, else route again.
 cXPerson::RoutingState cXPerson::Routing_WaitingForPortal(bool &done, TreeReturnCode &code)
@@ -1438,4 +1464,293 @@ long cXPerson::TryElement(StackElem *elem, s16 opcode, XPrimParam *param)
         break;
     }
     return result;
+}
+
+// The Sim's out-of-line inlines, in the game's order (0x1DCA20 to 0x1DD5E0).
+
+// What GetCurrentAction returns with nothing queued; Wii's name. Built elsewhere.
+extern Interaction s_emptyCurrentInteraction;
+
+XRoute *cXPerson::GetCurrentRoute()
+{
+    eastl::vector<XRoute, eastl::allocator> &routes = mRoutes;
+    if (routes.empty())
+        return 0;
+    return routes.mpEnd - 1;
+}
+
+f32 cXPerson::GetMotive(int index)
+{
+    return mMotives[index];
+}
+
+f32 *cXPerson::GetMotiveRef(int index)
+{
+    return &mMotives[index];
+}
+
+// A pending action is left out unless all is set.
+Interaction *cXPerson::GetIndAction(int index, bool all)
+{
+    if (!all && field_0x538)
+        index++;
+    if (index < 0 || (u32)index >= mActionQueue.Count())
+        return 0;
+    return mActionQueue.At(index);
+}
+
+Interaction *cXPerson::GetCurrentAction()
+{
+    if (!field_0x538)
+        return &s_emptyCurrentInteraction;
+    return mActionQueue.At(0);
+}
+
+// Primitive 0x25: whether the object in the frame is one whose tree the Sim is running.
+long cXPerson::TryTestInteractingWith(StackElem *elem, XPrimParam *param)
+{
+    s16 id = elem->mStackObject;
+    for (ObjectRecord *record = mObjectRecords.begin(); record != mObjectRecords.end(); record++) {
+        if (record->mObject->GetID() == id)
+            return 1;
+    }
+    return 0;
+}
+
+// The action leaves the queue, and its object runs its queue-skipped tree.
+//
+// NON_MATCHING: 31 of 42 words, the same length. The game reads the queue's tail inside the
+// search loop and keeps tail - head for the bottom test, with the queue's address copied to a2;
+// here the tail is read at the bottom. Tried: the loop as written, a reference or pointer to the
+// queue, the compare either way round, an if around a do-while (48 words), and a Peek with its
+// own bounds check (48 and 55 words).
+#ifdef NON_MATCHING
+void cXPerson::ActionSkipped(const Interaction &action)
+{
+    cXObject *object = action.GetStackObjectOutOfLine();
+    for (u32 i = 0; i < mActionQueue.Count(); i++) {
+        if (&action == mActionQueue.At(i)) {
+            mActionQueue.Remove(i);
+            break;
+        }
+    }
+    if (object)
+        object->RunTree(kObjEntryQueueSkipped, GetID(), 0);
+}
+#endif
+
+void cXPerson::SetNeighbor(Neighbor *neighbor)
+{
+    mNeighbor = neighbor;
+    GetMotives()->InitDecayRates();
+}
+
+// Motive 11 below -30.
+bool cXPerson::IsSleeping()
+{
+    return mMotives[11] < -30.0f;
+}
+
+int cXPerson::GetSimType()
+{
+    if (GetNeighbor())
+        return GetNeighbor()->GetSimType();
+    return 0;
+}
+
+bool cXPerson::IsPet()
+{
+    if (GetNeighbor())
+        return GetNeighbor()->IsPet();
+    return 0;
+}
+
+bool cXPerson::IsBoar()
+{
+    if (GetSimDescription())
+        return 0;
+    if (GetServiceNPC()->mType == 5)
+        return 1;
+    if (GetNeighbor())
+        return GetNeighbor()->IsBoar();
+    return 0;
+}
+
+bool cXPerson::IsDog()
+{
+    if (GetNeighbor())
+        return GetNeighbor()->IsDog();
+    return 0;
+}
+
+bool cXPerson::IsCat()
+{
+    if (GetNeighbor())
+        return GetNeighbor()->IsCat();
+    return 0;
+}
+
+// Wii's body here is IsChild, which the Wii's IsChimp calls: a service NPC of type 1.
+bool cXPerson::IsChimp()
+{
+    if (GetSimDescription())
+        return 0;
+    return GetServiceNPC()->mType == 1;
+}
+
+inline bool cXPerson::IsMaleInline()
+{
+    if (GetSimDescription())
+        return ((CasSimDescription *)GetSimDescription())->GetFlag(0);
+    return GetServiceNPC()->mGender == 0;
+}
+
+// The same test as IsMaleInline, but the gender goes through an int local: written as the
+// inline, the service NPC's pointer and its word share one register.
+bool cXPerson::IsMale()
+{
+    if (GetSimDescription())
+        return ((CasSimDescription *)GetSimDescription())->GetFlag(0);
+    int gender = GetServiceNPC()->mGender;
+    return gender == 0;
+}
+
+bool cXPerson::IsFemale()
+{
+    return !IsMaleInline();
+}
+
+// Wii asks for the description and ignores it.
+bool cXPerson::IsAdult()
+{
+    return 1;
+}
+
+void cXPerson::InvalidateRoutes()
+{
+    for (XRoute *route = mRoutes.begin(); route != mRoutes.end(); route++)
+        route->mValid = 0;
+}
+
+// Wii: PopFromRoutingQueue. Only the Sim at the head leaves; it stops counting as queued
+// unless it is in the queue again further back.
+bool cXPerson::PopFromRoutingQueue(cXPerson *person)
+{
+    if (!person)
+        return false;
+    if (IsRoutingQueueEmpty())
+        return true;
+    if (s_RoutingQueue.Peek(0) == person) {
+        s_RoutingQueue.Dequeue(person);
+        if (!s_RoutingQueue.Contains(person))
+            person->mInRoutingQueue = 0;
+        return true;
+    }
+    return false;
+}
+
+// Wii: ShouldInterrupt. Not while person data 0x1F is set; otherwise when the current action
+// was cancelled and need not run, a waiting action outranks the Sim's priority (person data
+// 0xE) or continues it, motive 5, 7 or 9 is below -99, or the first action runs as a sub.
+int cXPerson::ShouldInterrupt()
+{
+    if (GetPersonData(0x1f) != 0)
+        return 0;
+    int interrupt = 0;
+    if (field_0x538) {
+        Interaction *current = mActionQueue.At(0); // GetCurrentAction, inlined
+        if (current->GetCancelled() && !current->GetMustRun())
+            interrupt = 1;
+    }
+    if (!interrupt) {
+        u32 pending = GetPendingAction();
+        if (pending < mActionQueue.Count()) {
+            Interaction *next = mActionQueue.At(pending);
+            interrupt = 0;
+            s16 priority = GetPersonData(0xe);
+            if (next->GetPriority() > priority || next->GetContinuation())
+                interrupt = 1;
+        }
+    }
+    if (!interrupt) {
+        if (mMotives[7] < -99.0f)
+            interrupt = 1;
+        else if (mMotives[9] < -99.0f)
+            interrupt = 1;
+        else if (mMotives[5] < -99.0f)
+            interrupt = 1;
+    }
+    if (!interrupt) {
+        if (mActionQueue.Count() != 0)
+            interrupt = mActionQueue.At(0)->GetRunAsSub();
+    }
+    return interrupt;
+}
+
+// Primitive 0x3E. A stub on PS2 as on Wii: it stops the tree with error 0x63. Written as a
+// check that always fails: TREE_ERROR without the do/while is 12 words off, and with it 4.
+long cXPerson::TrySocialMode(StackElem *elem, XPrimParam *param)
+{
+    TREE_CHECK(this, false, 0x63, return -1);
+    return -1;
+}
+
+// Primitive 0x1E. The frame's object (error 0x15 without one) runs the action tree of its
+// tree-table entry at variable 0x14 (error 0x16 when there is none), and that becomes the
+// Sim's current action.
+//
+// NON_MATCHING: 81 of 98 game words aligned. The game shares one tail (the mError store and
+// the Error call) between the two error paths and loads the frame's object ID twice; here
+// each error path is whole and the ID stays in a1, and the GosubObjectTree test branches the
+// other way. Tried: TREE_ERROR (86 words off), this TREE_ERROR_LOOP form, TREE_CHECK on
+// each test, the always-failing TREE_CHECK that matched TrySocialMode inside each if, and the
+// success path inside if (GosubObjectTree(...)).
+#ifdef NON_MATCHING
+long cXPerson::TryGosubFoundAction(StackElem *elem)
+{
+    if (elem->mStackObject == 0) {
+        TREE_ERROR_LOOP(0x15);
+        return -1;
+    }
+    cXObject *object = GetObjectFromID(elem->mStackObject);
+    if (object == 0)
+        return 0;
+    TreeTab *tab = object->mSelector->GetTreeTab();
+    if (tab == 0)
+        return 0;
+    s16 index = GetData(0x14);
+    TreeTableEntry *entry = (TreeTableEntry *)tab->GetEntry(index);
+    if (entry == 0) {
+        TREE_ERROR_LOOP(0x16);
+        return -1;
+    }
+    s16 tree = entry->GetActionTreeID();
+    s16 params[4];
+    memset(params, 0, sizeof(params));
+    if (!GosubObjectTree(object, params, tree, false))
+        return -1;
+    InteractionStorage storage;
+    Interaction *action = (Interaction *)&storage;
+    action->ConstructOutOfLine(this, object, index, 2);
+    action->SetStackVars(params);
+    SetCurrentAction(*action);
+    action->DestroyOutOfLine(2);
+    return 3;
+}
+#endif
+
+void cXPerson::SetMotive(int index, f32 value)
+{
+    mMotives[index] = value;
+}
+
+// Wii body: removes the queued actions from the back, stopping at the first that won't go.
+// The running action stays.
+bool cXPerson::CancelAllButLastActions()
+{
+    for (int i = CountActions(false) - 1; i >= 0; i--) {
+        if (!RemoveAction(GetIndAction(i, false)->GetID()))
+            return false;
+    }
+    return true;
 }

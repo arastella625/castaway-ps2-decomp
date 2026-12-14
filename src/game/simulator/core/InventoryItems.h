@@ -119,6 +119,9 @@ public:
     // UICatalogItemObject::AddToInventory calls.
     int AddOwnableItem(int guid); // 0x24E0D8
     static const struct ClothingItemsRow *GetClothingItemsRow(s16 id);
+    // The out-of-line copies of the two inline lookups (0x24DF50, 0x24DFE8) by second names.
+    static const struct InventoryTokens *GetTokenFromIDOutOfLine(s16 id);
+    static const struct ClothingItemsRow *GetClothingItemsRowOutOfLine(s16 id);
     void GimmeAllFood(s16 count);
     void GimmeAllResources(s16 count);
     void GimmeAllTools();

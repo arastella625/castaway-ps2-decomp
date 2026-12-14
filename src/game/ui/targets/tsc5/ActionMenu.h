@@ -35,6 +35,7 @@ public:
     virtual void Update();                                         // 0x2C2370
 
     void SetupHarvestCount(int count);
+    void CloseMenu(bool a); // 0x2DFCA0; SequenceManager::StartSequence passes false
     void SetBackdrop(bool on);         // 0x2E04C8
     void PopControllerButtonFilter();  // 0x2E0478
 };

@@ -69,6 +69,10 @@ def probe_table(obj_path):
     obj = verify.Elf32(obj_path)
     symbols = obj.symbols()
     found = [s for s in symbols if s[0].startswith('_vt') and 'Probe' in s[0] and 0 < s[4] < len(obj.sections)]
+    # A second base with virtuals of its own gives the probe a second table,
+    # _vt$5Probe$<base>; the primary one is the class's own.
+    if len(found) > 1:
+        found = [s for s in found if s[0] == '_vt$5Probe']
     if len(found) != 1:
         raise verify.VerifyError('%s: expected one Probe vtable, found %d' % (obj_path.name, len(found)))
     _, value, size, _, shndx = found[0]

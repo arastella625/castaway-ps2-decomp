@@ -3,6 +3,12 @@
 
 #include "common/types.h"
 
+// What a Sim without a CAS description is, from cXPerson's IsMale, IsChild and IsBoar on Wii.
+struct ServiceNPCData {
+    int mGender; // 0x0  0 male
+    int mType;   // 0x4  1 child, 5 boar
+};
+
 // Wii: the table read through ObjSelector::GetFnTable. Only the slot InterpValue calls is
 // declared; the ones before it keep it in place.
 class ObjectFunctionTable {
@@ -82,7 +88,8 @@ public:
     class CatalogResource *mCachedCatalogResource; // 0xb0  Wii: GetCachedSelectorCatalogResource
     u8 pad_0xb4[8];        // 0xb4
     void *mSimDescription; // 0xbc
-    u32 pad_0xc0[5];       // 0xc0
+    struct ServiceNPCData *mServiceNPC; // 0xc0  Wii: GetServiceNPC, read when there is no description
+    u32 pad_0xc4[4];       // 0xc4
     ObjSelector *mNext;    // 0xd4  the next selector in ObjectFolder's hash bucket
 
     ObjectFunctionTable *GetFnTable();

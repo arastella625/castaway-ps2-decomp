@@ -13,6 +13,10 @@ public:
     u32 field_0x4;       // 0x04
     f32 mBlinkTime;      // 0x08
     bool mBlinkOn;       // 0x0c  Wii byte; flips every 0.43 seconds
+    u32 pad_0x10[7];
+    int field_0x2c;      // 0x2c  Wii +0x26, a byte; StartScreenStartState::Startup sets it
+    u32 pad_0x30;
+    f32 field_0x34;      // 0x34  Wii +0x28; Startup fades the copyright in while it is 0
 
     void Update(float seconds)
     {

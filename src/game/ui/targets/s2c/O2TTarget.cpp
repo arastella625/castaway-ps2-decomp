@@ -1,0 +1,111 @@
+#include "game/ui/targets/s2c/O2TTarget.h"
+#include "common/EGlobal.h"
+#include "game/simulator/core/UIDialogInline.h"
+#include "common/StringFunctions.h"
+#include "game/ui/core/CURTarget.h"
+#include "game/ui/core/OptionsRecon.h"
+#include "game/ui/core/UIQDTarget.h"
+#include "game/ui/core/UIScreenManager.h"
+#include "game/AptViewer.h"
+
+// The options screen (0x28) goes with it. Wii also turns off analog-only navigation, and
+// calls DelVisibilityRef where PS2 calls AddVisibilityRef.
+O2TTarget::~O2TTarget()
+{
+    if (mFilter) {
+        UIObjectBase::popAptButtonFilter(mFilter);
+        mFilter = 0;
+    }
+    m_pSingletonPtr = 0;
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x28);
+    UIObjectBaseClean();
+    if (field_0x280)
+        delete field_0x280;
+    field_0x280 = 0;
+    CURTarget::Instance()->AddVisibilityRef(mCursorRef, "O2TTarget::~O2TTarget");
+}
+
+void O2TTarget::RememberAudioOptions()
+{
+    OptionsRecon *options = _globals.mOptionsRecon;
+    m_CurrentAmbientVolume = options->mAmbientVolume;
+    m_CurrentVoiceVolume = options->mVoiceVolume;
+    m_CurrentSFXVolume = options->mSFXVolume;
+    m_CurrentMusicVolume = options->mMusicVolume;
+}
+
+void O2TTarget::RememberGameOptions()
+{
+    OptionsRecon *options = _globals.mOptionsRecon;
+    m_bRumbleOn = options->mRumbleOn;
+    m_bCameraRotate = options->mCameraRotate;
+    m_bCameraRotateDC = options->mCameraRotateDC;
+    m_bFreeWill = options->mFreeWill;
+    m_bFreeWillClassic = options->mFreeWillClassic;
+    m_DelayInitiateFreeWill = options->mDelayInitiateFreeWill;
+}
+
+void O2TTarget::RestoreGameOptions()
+{
+    _globals.mOptionsRecon->mRumbleOn = m_bRumbleOn;
+    _globals.mOptionsRecon->mCameraRotate = m_bCameraRotate;
+    _globals.mOptionsRecon->mCameraRotateDC = m_bCameraRotateDC;
+    _globals.mOptionsRecon->mFreeWill = m_bFreeWill;
+    _globals.mOptionsRecon->mFreeWillClassic = m_bFreeWillClassic;
+    _globals.mOptionsRecon->mDelayInitiateFreeWill = m_DelayInitiateFreeWill;
+}
+
+// "1" shows the wizard's first sprite, anything else its second.
+void O2TTarget::StartScreenWizard(const char *a, const char *b)
+{
+    if (AtoI(b) == 1)
+        Install2DObject("O2T_ScreenWizard", 0x788d4620, 0);
+    else
+        Install2DObject("O2T_ScreenWizard", 0x8d366486, 0);
+}
+
+void O2TTarget::ExitScreenWizard(const char *a, const char *b)
+{
+    Install2DObject("O2T_ScreenWizard", 0x9f93ff74, 0);
+}
+
+int O2TTarget::GetLocalizable(const char *name)
+{
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    text[0] = 0;
+    if (UIObjectBase::varcmp("O2T_TabName", name)) {
+        if (mTab == 0)
+            ewcscpy(text, _globals.GetPDAString("header_options_audio"));
+        else if (mTab == 2)
+            ewcscpy(text, _globals.GetPDAString("header_options_other"));
+        else if (mTab == 1)
+            ewcscpy(text, _globals.GetPDAString("header_options_music"));
+    } else if (UIObjectBase::varcmp("O2T_Vibrate_Text", name)) {
+        ewcscpy(text, _globals.GetNewUIString("option_rumble", 0));
+    } else if (UIObjectBase::varcmp("O2T_Music_Vol_Text", name)) {
+        ewcscpy(text, _globals.GetNewUIString("option_music_volume", 0));
+    } else if (UIObjectBase::varcmp("O2T_Invert_DC_Cam_Text", name)) {
+        ewcscpy(text, _globals.GetNewUIString("option_invert_camera_dc", 0));
+    } else if (UIObjectBase::varcmp("O2T_Sound_FX_Vol_Text", name)) {
+        ewcscpy(text, _globals.GetNewUIString("option_sfx_volume", 0));
+    } else if (UIObjectBase::varcmp("O2T_Invert_CM_Cam_Text", name)) {
+        ewcscpy(text, _globals.GetNewUIString("option_invert_camera", 0));
+    } else if (UIObjectBase::varcmp("O2T_Screen_Pos_Text", name)) {
+        ewcscpy(text, _globals.GetNewUIString("option_calib_position", 0));
+    } else if (UIObjectBase::varcmp("O2T_Free_Will_Text", name)) {
+        ewcscpy(text, _globals.GetNewUIString("option_freewill", 0));
+    } else if (UIObjectBase::varcmp("O2T_Classic_Free_Will_Text", name)) {
+        ewcscpy(text, _globals.GetNewUIString("option_freewill_classic", 0));
+    } else if (UIObjectBase::varcmp("O2T_TitleText", name)) {
+        const u16 *title = _globals.GetPDAString("main_game_options");
+        if (title)
+            ewcscpy(text, title);
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    SimsAptFreeFunc(text);
+    return (int)result;
+}
