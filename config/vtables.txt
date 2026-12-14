@@ -324,3 +324,5 @@
 0x00501848 EShaderManager             engine/manager/EShaderManager.h
 0x005016A8 ESocialAnimationSetManager engine/manager/ESocialAnimationSetManager.h
 0x00501640 ESoundTrackDataManager     engine/manager/ESoundTrackDataManager.h
+0x004FEB90 EGlobalManagerClient       base/core/EGlobalManager.h
+0x00500A00 EGraphics                  engine/graphics/EGraphics.h

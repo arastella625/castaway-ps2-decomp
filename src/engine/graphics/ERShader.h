@@ -16,6 +16,9 @@ public:
 
     virtual ~EShader();
     virtual void Select(ERC *erc, u32 a);
+
+    // Wii: m_gLastShaderSet__7EShader. EGraphics::DeselectTextures clears it.
+    static EShader *m_gLastShaderSet; // 0x50A6B8
 };
 
 // Wii: ERShader, a resource (IconItem::ReleaseShader drops one with EResource::DelRef).
