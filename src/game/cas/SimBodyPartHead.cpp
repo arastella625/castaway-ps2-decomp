@@ -47,19 +47,17 @@ int SimBodyPartHead::GetImageModelSetType() const
     return 2;
 }
 
-#ifdef NON_MATCHING
-// Two of 28 words differ: the last add puts its result in v0, and the game uses v1
-// (addu v1,v1,v0 then andi v0,v1,0xff). Five phrasings tried; this is the closest.
+// The u16 index is what puts the last add's result in v1 (addu v1,v1,v0 then andi v0,v1,0xff);
+// with an int it lands in v0. Found by decomp-permuter after five phrasings by hand.
 u8 SimBodyPartHead::CalculateModelIndexFromModelCodeIndexAndStyleIndex(u8 modelCodeIndex, u8 styleIndex) const
 {
     if (modelCodeIndex == 0)
         return 0;
     // The cast to plain char, which is signed here, is what the game does.
-    int index = GetNumPossibleStyles(modelCodeIndex) * (modelCodeIndex - 1) + 1;
+    u16 index = GetNumPossibleStyles(modelCodeIndex) * (modelCodeIndex - 1) + 1;
     index += (char)styleIndex;
     return index;
 }
-#endif
 
 u8 SimBodyPartHead::CalculateModelCodeIndexFromModelIndex(u8 modelIndex) const
 {
