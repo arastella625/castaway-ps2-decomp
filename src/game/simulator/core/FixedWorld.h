@@ -108,6 +108,7 @@ public:
     cArray<TileWallStorage> *mWalls; // 0x24  Wii: HasWalls, GetWallStorage
 
     void DeleteArrays();                                       // 0x1C4CB8
+    void ComputeRooms(int a);                                  // 0x1C64E8
     void SetSize(int x, int y, bool clear);                    // 0x1C4790
     int GetMaxSize() const;                                    // 0x1E4388  always 0x40
     FloorPattern SetFloor(const CTilePt &tile, FloorPattern floor); // 0x1E4480  returns the old one

@@ -1,6 +1,8 @@
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core/ObjSelector.h"
+#include "game/simulator/core/FixedWorld.h"
+#include "common/EGlobal.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "game/animation/SAnimator2.h"
 #include "game/simulator/core2/RelMatrix.h"
@@ -231,4 +233,55 @@ int Neighborhood::GetFamilyFriendsCount(Family *family)
     if (impl->mFriendCountDirty)
         UpdateFamilyFriendsCount(family);
     return impl->mFriendCount;
+}
+
+// 0x24A7E0. Wii: GetFamily, slot 2 of House's vtable.
+Family *House::GetFamily()
+{
+    return mFamily;
+}
+
+// 0x24C0E8. Wii: RefreshHouse, the rooms and the lot's figures again after the house changed.
+void House::RefreshHouse()
+{
+    GetRoomManager()->AllRoomsScoreChanged();
+    GetFixedWorld()->ComputeRooms(0);
+    GetRoomManager()->ComputeRooms();
+    _globals.RecalcHouse();
+    GetHouse()->ComputeAndStoreLotData();
+}
+
+// 0x24C148. Wii: IsNative.
+bool House::IsNative(cXPerson *person)
+{
+    Family *family = GetHouse()->GetFamily();
+    if (family && family->TestMember(person))
+        return true;
+    return false;
+}
+
+// 0x24C1B8. Wii: IsResident, the same test.
+bool House::IsResident(cXPerson *person)
+{
+    Family *family = GetHouse()->GetFamily();
+    if (family && family->TestMember(person))
+        return true;
+    return false;
+}
+
+// 0x24C228. Wii: EnterLiveMode.
+void House::EnterLiveMode()
+{
+    GetRoomManager()->ClearRoomPartitions();
+    GetRoomManager()->AllRoomsScoreChanged();
+    GetRoomManager()->ComputeRooms();
+    GetObjectModule()->InvalidateAllRoutes();
+    ComputeAndStoreLotData();
+}
+
+// 0x24C280. Wii: PrepareForBudgetWindow. Mode 1 keeps the figures as they are.
+void House::PrepareForBudgetWindow()
+{
+    if (GetSimulator()->GetMode() != 1)
+        ComputeAndStoreLotData();
 }

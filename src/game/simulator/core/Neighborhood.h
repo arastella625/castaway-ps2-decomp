@@ -2,6 +2,7 @@
 #define GAME_SIMULATOR_CORE_NEIGHBORHOOD_H
 
 #include "common/BitFlags.h"
+#include "game/simulator/core/Commander.h"
 #include "common/eastl.h"
 #include "common/types.h"
 #include "game/simulator/core/Family.h"
@@ -258,14 +259,31 @@ public:
     static class NghResFile *pNghResFile; // 0x4924B8  Wii: GetNghResFile
 };
 
-class House {
+// Wii: House, the lot being played. A Commander (vtable 0x4BB900), so its first 0x10 bytes
+// are the command list link, a word, the ID and the vtable pointer.
+class House : public Commander {
 public:
-    u32 pad_0x0[4];
     class Family *mFamily; // 0x10  Wii: SetFamilyToNull, inlined on PS2
 
     void SetFamilyToNull() { mFamily = 0; }
     void ComputeAndStoreLotData();
+    void RefreshHouse();
+    void EnterLiveMode();
+    void PrepareForBudgetWindow();
+
+    virtual ~House();                          // 0x24BFA8
+    virtual int DoCommand(s16 command, int arg); // 0x1F5110
+    virtual class Family *GetFamily();
+    // Both ask whether the person belongs to the current house's family.
+    virtual bool IsNative(class cXPerson *person);
+    virtual bool IsResident(class cXPerson *person);
 };
+
+// Wii: GetHouse, inlined on PS2.
+inline House *GetHouse()
+{
+    return Globs::pHouse;
+}
 
 inline Neighborhood *GetNeighborhood()
 {

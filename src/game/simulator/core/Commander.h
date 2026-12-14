@@ -43,4 +43,18 @@ public:
 // commander is asked, even after one has.
 int GlobalDispatch(s16 command, int arg);
 
+// The same, as cXObject::TryUpdate inlines it.
+inline int GlobalDispatchInline(s16 command, int arg)
+{
+    int handled = 0;
+    Commander *commander = Commander::sList;
+    while (commander) {
+        Commander *next = commander->mNext;
+        if (commander->DoCommand(command, arg))
+            handled = 1;
+        commander = next;
+    }
+    return handled;
+}
+
 #endif

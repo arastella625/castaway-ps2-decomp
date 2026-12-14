@@ -4939,3 +4939,16 @@
 0x0024BEA8 reset__8cGZMusic
 0x0024BEF8 getLRVolume__8cGZMusic
 0x0024BF10 getPanSetting__8cGZMusic
+0x004BB900 _vt$5House
+0x0024BFA8 _$_5House
+0x001F5110 DoCommand__5Housesi
+0x0024A7E0 GetFamily__5House
+0x0024C0E8 RefreshHouse__5House
+0x0024C148 IsNative__5HouseP8cXPerson
+0x0024C1B8 IsResident__5HouseP8cXPerson
+0x0024C228 EnterLiveMode__5House
+0x0024C280 PrepareForBudgetWindow__5House
+0x001C64E8 ComputeRooms__11cFixedWorldi
+0x001B8DC8 ComputeRooms__11RoomManager
+0x001B96F0 ClearRoomPartitions__11RoomManager
+0x0034B0D8 RecalcHouse__7EGlobal
