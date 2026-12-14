@@ -106,7 +106,35 @@ public:
     u32 mSegments;        // 0x00  one bit per segment that has a wall or fence; 0x30 the diagonals
     u32 pad_0x4[0xf];     // 0x04  styles from +8, a u16 per segment index (Wii GetStyle)
 
+    // Wii core2; these bodies are in core2/TileWallsCore2.cpp and its neighbours. The
+    // constructors and assignment move 0x38 bytes (the Wii's 0x2C).
+    TileWalls();                                          // 0x1E2AC0
     TileWalls(const TileWalls &other);                    // 0x1E2AF0
+    TileWalls &operator=(const TileWalls &other);         // 0x1E2B48
+    // Wii: IsSingleWall, one segment bit no higher than 0x20. PS2 inlines it in the functions
+    // that assert it, where only its loop survives.
+    static int IsSingleWall(int segment);                 // 0x1E2A70
+    static int IsSingleWallInline(int segment)
+    {
+        int count = 0;
+        for (int bits = segment; bits; bits &= bits - 1)
+            count++;
+        if (count == 1 && segment <= 0x20)
+            return 1;
+        return 0;
+    }
+    int CanAdd(int segment) const;                        // 0x1C1E78
+    void RemoveWall(int segment);                         // 0x1E2F80
+    void RemoveAllWalls();                                // 0x1E2FC0
+    int First() const;                                    // 0x1E2FC8
+    int Next(int segment) const;                          // 0x1E3030
+    // Wii: Get/SetFloorValue(DiagonalSideSelector): sides 1 and 2 use the first style word,
+    // the rest the one at 0x14.
+    int GetFloorValue(int side) const;                    // 0x1E3090
+    int SetFloorValue(int floor, int side);               // 0x1E30B0
+    static int DirToWallSeg(int dir);                     // 0x1E2948
+    static int GetWallBetween(int dir);                   // 0x1E2998
+    static int GetOppositeSegment(int segment);           // 0x1E28E8
     ~TileWalls();                                         // 0x1E2B20
     int HasWall(int segment) const;                       // 0x1E2B78
     int HasWall() const;                                  // 0x1E2B90  any segment
@@ -120,8 +148,9 @@ public:
     void Rotate(int quarterTurns);                        // 0x1C1B50
     // Wii: RotateSegment(TileWallsSegment, int), one segment turned by quarter turns.
     static int RotateSegment(int segment, int quarterTurns); // 0x1E30E0
-    void AddWall(int segment);                            // 0x1E2EF0
-    void SetStyle(int style, int segment);                // 0x1E2EB8
+    // Both return the segment.
+    int AddWall(int segment);                             // 0x1E2EF0
+    int SetStyle(int style, int segment);                 // 0x1E2EB8
     void SetPattern(int pattern, int segment, int side);  // 0x1E2D60
     static int GetWallSegsBetweenTiles(CTilePt *a, CTilePt *b, int &segmentA, int &segmentB); // 0x1C1F98
 };

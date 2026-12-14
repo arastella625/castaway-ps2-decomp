@@ -503,4 +503,7 @@ public:
     inline bool IsMaleInline();
 };
 
+// Wii core2: one 3-bit memory out of a word that packs several.
+int GetIndividualMemory(int memories, int index); // 0x1E0668
+
 #endif

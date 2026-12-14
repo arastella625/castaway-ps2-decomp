@@ -382,6 +382,7 @@ public:
 
     // Wii: SpriteSlot(SlotDescriptor *, cXObject *), inlined by SlotLoader::Load on PS2.
     inline SpriteSlot(const SlotDescriptor *descriptor, cXObject *object); // in SlotLoader.cpp
+    SpriteSlot(cXObject *object); // 0x1E19A0, in core2/SpriteSlot.cpp
     virtual ~SpriteSlot() {}
     virtual void WriteSlot(SlotDescriptor *descriptor) const;
 

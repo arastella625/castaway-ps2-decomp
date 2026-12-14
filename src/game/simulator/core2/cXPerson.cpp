@@ -1950,3 +1950,8 @@ int cXPerson::TranslasteToNewPersonDataIndex(int index, bool toNew)
 {
     return sOldPersondataIndexArray[index];
 }
+
+int GetIndividualMemory(int memories, int index)
+{
+    return (memories >> (index * 3)) & 7;
+}

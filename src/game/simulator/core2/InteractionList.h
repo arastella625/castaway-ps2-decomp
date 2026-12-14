@@ -1,0 +1,41 @@
+#ifndef GAME_SIMULATOR_CORE2_INTERACTIONLIST_H
+#define GAME_SIMULATOR_CORE2_INTERACTIONLIST_H
+
+#include "common/types.h"
+#include "game/simulator/core/Interaction.h"
+
+class cXPerson;
+class cXObject;
+
+// Wii: InteractionList, a singly linked list of interactions it owns. The link is the word at
+// 0x04 of each Interaction (field_0x4 in Interaction.h); push_back copies or builds the
+// interaction on the heap and adds it at the tail.
+class InteractionList {
+public:
+    Interaction *mHead; // 0x00
+    Interaction *mTail; // 0x04
+
+    InteractionList();  // 0x1DA8F0
+    ~InteractionList(); // 0x1DA900
+    int size() const;   // 0x1DA948
+    void push_back(const Interaction &action);                                  // 0x1DA978
+    void push_back(cXPerson *person, cXObject *object, int index, int priority); // 0x1DA9D8
+    void push_back(cXPerson *person, cXPerson *other);                          // 0x1DAA68
+    void clear();       // 0x1DAAD8
+
+    static Interaction *Next(const Interaction *action) { return (Interaction *)action->field_0x4; }
+    // Wii: push_back(Interaction *), inlined into the three push_backs.
+    void push_back(Interaction *action)
+    {
+        action->field_0x4 = 0;
+        if (mTail) {
+            mTail->field_0x4 = (u32)action;
+            mTail = action;
+        } else {
+            mHead = action;
+            mTail = action;
+        }
+    }
+};
+
+#endif
