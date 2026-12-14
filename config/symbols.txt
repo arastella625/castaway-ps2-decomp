@@ -5779,7 +5779,6 @@
 0x00248A90 GetXf__C7CTilePt
 0x00248AA8 GetYf__C7CTilePt
 0x00248AC0 __7CTilePt
-0x00248AF0 __7CTilePtRC7FTilePti
 0x00248B20 __7CTilePtiii
 0x00248B50 __7CTilePtffi
 0x00248B90 __7CTilePt11eCTilePtDiri
@@ -5809,8 +5808,6 @@
 0x002512E8 GetRelationshipById__C8NeighboriRi
 0x00251380 SetSimType__8NeighborQ214PersistentData8tSimType
 0x002455B8 GetSimDescription__C11ObjSelector
-0x001DF4E8 CreateInstance__9RelMatrix
-0x001DF528 DestroyInstance__9RelMatrixP9RelMatrix
 0x00250DD0 GetRelations__C8Neighbor
 0x00250DD8 GetLatestPersDataVersion__8Neighbor
 0x00250EC0 RelCountsAsRel__8Neighbor17tRelationshipTypeT1
