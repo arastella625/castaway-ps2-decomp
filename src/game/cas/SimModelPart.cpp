@@ -1,5 +1,6 @@
 #include "game/cas/SimModelPart.h"
 #include "game/cas/SimBodyPart.h"
+#include "game/cas/SimModelTSC6.h"
 
 // The base class's empty and constant slots.
 u32 SimModelPart::GetAltShaderID() const
@@ -219,4 +220,178 @@ void SimModelPart::SwapChangingData(EIStaticModel *model, BitFlags<u32> flags)
 {
     mStaticModel = model;
     mFlags = flags;
+}
+
+// The body parts a part's model is welded to, at most `max` of them; the rest of `parts` is
+// set to 0x7f. The base has none.
+void SimModelPart::GetWeldableBodyPartConnections(u32 *parts, u32 &count, u32 max) const
+{
+    if (max == 0 || parts == 0)
+        return;
+    for (u32 i = 0; i < max; i++)
+        parts[i] = 0x7f;
+    count = 0;
+}
+
+int SimModelPartHead::GetMaxNumMorphTargetsInAnyRegion() const
+{
+    return 3;
+}
+
+int SimModelPartHead::GetNumMorphTargetsInRegion(Sim::eMorphTargetRegion region)
+{
+    return 3;
+}
+
+int SimModelPartHead::GetNumMorphTargetRegions() const
+{
+    return 4;
+}
+
+bool SimModelPartHead::VerifyRequiredModels() const
+{
+    return mStaticModel != 0;
+}
+
+bool SimModelPartHair::VerifyRequiredModels() const
+{
+    return mStaticModel != 0;
+}
+
+bool SimModelPartTorso::VerifyRequiredModels() const
+{
+    return mStaticModel != 0;
+}
+
+bool SimModelPartLowerBody::VerifyRequiredModels() const
+{
+    return mStaticModel != 0;
+}
+
+bool SimModelPartShoes::VerifyRequiredModels() const
+{
+    return mStaticModel != 0;
+}
+
+void SimModelPartHead::GetWeldableBodyPartConnections(u32 *parts, u32 &count, u32 max) const
+{
+    if (max == 0 || parts == 0)
+        return;
+    for (u32 i = 0; i < max; i++)
+        parts[i] = 0x7f;
+    count = 0;
+    if (max >= 3) {
+        parts[0] = 0x1c;
+        count = 1;
+        parts[1] = 0x1e;
+        count = 2;
+        parts[2] = 0x21;
+        count = 3;
+    }
+}
+
+void SimModelPartHair::GetWeldableBodyPartConnections(u32 *parts, u32 &count, u32 max) const
+{
+    if (max == 0 || parts == 0)
+        return;
+    for (u32 i = 0; i < max; i++)
+        parts[i] = 0x7f;
+    count = 0;
+    if (max >= 2) {
+        parts[0] = 0x1a;
+        count = 1;
+        parts[1] = 0x21;
+        count = 2;
+    }
+}
+
+void SimModelPartTorso::GetWeldableBodyPartConnections(u32 *parts, u32 &count, u32 max) const
+{
+    if (max == 0 || parts == 0)
+        return;
+    for (u32 i = 0; i < max; i++)
+        parts[i] = 0x7f;
+    count = 0;
+    if (max >= 3) {
+        parts[0] = 0x1f;
+        count = 1;
+        parts[1] = 0x1a;
+        count = 2;
+        parts[2] = 0x27;
+        count = 3;
+    }
+}
+
+void SimModelPartLowerBody::GetWeldableBodyPartConnections(u32 *parts, u32 &count, u32 max) const
+{
+    if (max == 0 || parts == 0)
+        return;
+    for (u32 i = 0; i < max; i++)
+        parts[i] = 0x7f;
+    count = 0;
+    if (max >= 2) {
+        parts[0] = 0x1e;
+        count = 1;
+        parts[1] = 0x20;
+        count = 2;
+    }
+}
+
+void SimModelPartShoes::GetWeldableBodyPartConnections(u32 *parts, u32 &count, u32 max) const
+{
+    if (max == 0 || parts == 0)
+        return;
+    for (u32 i = 0; i < max; i++)
+        parts[i] = 0x7f;
+    count = 0;
+    if (max >= 1) {
+        parts[0] = 0x1f;
+        count = 1;
+    }
+}
+
+void SimModelPartHat::GetWeldableBodyPartConnections(u32 *parts, u32 &count, u32 max) const
+{
+    if (max == 0 || parts == 0)
+        return;
+    for (u32 i = 0; i < max; i++)
+        parts[i] = 0x7f;
+    count = 0;
+    if (max >= 2) {
+        parts[0] = 0x1c;
+        count = 1;
+        parts[1] = 0x1a;
+        count = 2;
+    }
+}
+
+void SimModelPartSleeves::GetWeldableBodyPartConnections(u32 *parts, u32 &count, u32 max) const
+{
+    if (max == 0 || parts == 0)
+        return;
+    for (u32 i = 0; i < max; i++)
+        parts[i] = 0x7f;
+    count = 0;
+    if (max >= 1) {
+        parts[0] = 0x1e;
+        count = 1;
+    }
+}
+
+// A shader id picked by flag 0 of the Sim's description.
+u32 SimModelPartFacialFeature::GetAltShaderID() const
+{
+    return !mModel->GetSimDescriptionRef().GetFlag(0) ? 0x4CC81175 : 0xB428EA82;
+}
+
+// A shader id picked by flag 0 of the Sim's description.
+u32 SimModelPartHair::GetAltShaderID() const
+{
+    return !mModel->GetSimDescriptionRef().GetFlag(0) ? 0x568CA34B : 0x75AD240F;
+}
+
+// A shader id picked by flag 0 of the Sim's description.
+u32 SimModelPartHat::GetAltShaderID() const
+{
+    return !mModel->GetSimDescriptionRef().GetFlag(0) ? 0x4CC81175 : 0xB428EA82;
 }

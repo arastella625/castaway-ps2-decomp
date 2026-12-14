@@ -33,3 +33,46 @@ f32 BoarAnimator::GetMovementVelocityFromStyle(SAnimator2::eWalkRunStyle style)
     }
     return velocity;
 }
+
+void BoarAnimator::DrawCensor(ERC *erc)
+{
+}
+
+f32 BoarAnimator::GetMinWalkTurnRadius() const
+{
+    return 0.12125f;
+}
+
+f32 BoarAnimator::GetFrontBackMulFactorForRaycast()
+{
+    return 2.0f;
+}
+
+bool BoarAnimator::IsSmoothRouteEnabled()
+{
+    return false;
+}
+
+void BoarAnimator::handleMoodAnimations()
+{
+}
+
+f32 BoarAnimator::GetWalkToRunDistance()
+{
+    return 8.0f;
+}
+
+f32 BoarAnimator::GetRunToWalkDistance()
+{
+    return 64.0f;
+}
+
+// The facing, kept in (-pi, pi].
+void BoarAnimator::UpdateSimDirection(f32 direction)
+{
+    mRealDir = direction;
+    while (mRealDir > 3.14159265f)
+        mRealDir -= 6.2831853f;
+    while (mRealDir <= -3.14159265f)
+        mRealDir += 6.2831853f;
+}

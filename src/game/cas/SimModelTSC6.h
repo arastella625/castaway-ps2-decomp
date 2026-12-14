@@ -73,6 +73,13 @@ public:
     virtual void SetModelFlag(Character::eBodyPart part, int flag, bool value);
 
     CasSimDescription *GetSimDescription();
+    // Wii: a function, inlined on PS2: the description, made on first use.
+    CasSimDescription &GetSimDescriptionRef()
+    {
+        if (!mSimDescription)
+            mSimDescription = new CasSimDescription(false);
+        return *mSimDescription;
+    }
     // The overloads the virtual ones pass the part array to.
     void UpdateReweld(bool a, SimModelPart **parts);              // 0x132D78
     bool VerifyRequiredModels(SimModelPart **parts);              // 0x145D50
