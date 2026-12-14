@@ -1,5 +1,17 @@
 #include "game/simulator/core2/RelMatrixImpl.h"
 
+#include "common/ReconBuffer.h"
+
+RelMatrix *RelMatrix::CreateInstance()
+{
+    return new RelMatrixImpl;
+}
+
+void RelMatrix::DestroyInstance(RelMatrix *matrix)
+{
+    delete matrix;
+}
+
 int RelMatrixImpl::Init()
 {
     return 1;
@@ -37,6 +49,30 @@ int RelMatrixImpl::GetArraySize(int key)
 int RelMatrixImpl::GetValue(int key, int index)
 {
     return (*FindArrayInline(key))->mValues[index];
+}
+
+void ResetRelMatrixStats()
+{
+    numMatricies = 0;
+    numKeys = 0;
+    numEntries = 0;
+}
+
+// Wii: a function-static bool, firstRun (a word on PS2, starting at 1). A named global here,
+// declared only, so the rebuild links the game's copy.
+extern int firstRun; // 0x4923CC
+
+void LogRelMatrixStats()
+{
+    if (firstRun)
+        firstRun = 0;
+}
+
+void RelArray::DoStream(ReconBuffer *buffer, int version)
+{
+    if (version >= 1)
+        buffer->Recon32(&mKey, 1);
+    DoContainerStream(*this, mValues.begin(), buffer, version);
 }
 
 RelMatrixImpl::~RelMatrixImpl()

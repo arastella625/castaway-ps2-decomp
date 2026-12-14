@@ -283,3 +283,9 @@
 0x004C55A8 UIAUDIO                    game/ui/core/UIAUDIO.h
 0x004C53F0 UIAMBIENT                  game/ui/core/UIAMBIENT.h
 0x004D3A68 HUDTarget                  game/GameData.h
+
+# area core2 (round 10): the constructors store these at +0xC.
+0x004B74F0 QuickResFile               game/simulator/core2/QuickResFile.h
+0x004B82F0 iResFile                   game/simulator/core2/iResFile.h
+0x004BDCA8 MemFile                    game/simulator/utility/MemFile.h
+0x004BD870 ObjectDataObjDefinition    game/simulator/objectdata/ObjectDataObjDefinition.h

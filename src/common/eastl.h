@@ -524,6 +524,13 @@ public:
     }
     basic_string &assign(const T *first, const T *last);
     basic_string &operator=(const T *p) { return assign(p, p + CharStrlen(p)); }
+    // Wii: DeallocateSelf: the empty string's one-byte sentinel is never freed
+    // (~ObjectDataObjDefinition, round 10).
+    ~basic_string()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            delete[] mpBegin;
+    }
 };
 
 template <class T1, class T2>

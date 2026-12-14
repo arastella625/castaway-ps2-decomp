@@ -25,6 +25,13 @@ public:
     void copy(const char *text);          // 0x262CE8
     int length() const;                   // 0x262BB0, strlen of the text
     void erase();                         // 0x262BD0, an empty string
+    int compare(const StringBuffer &other) const;       // 0x262EB8, strcmp
+    int compareNoCase(const StringBuffer &other) const; // 0x262ED8
+    // The first count characters without case (ASCII only), then the length difference.
+    int compareNoCase(const char *text, int count) const; // 0x262F20
+    char charAt(int index) const;         // 0x262FE0, 0 out of range
+    void appendChar(char c);              // 0x263040
+    void appendNum(int value);            // 0x2630F0, as %d
 
     // The game has erase and append both as functions and inlined (copy inlines both, the
     // constructor calls erase), so the inline bodies have their own names.

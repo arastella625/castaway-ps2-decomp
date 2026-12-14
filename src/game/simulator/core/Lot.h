@@ -220,6 +220,19 @@ public:
     GameTime(const GameTime &other); // 0x1E3138
     void SetToCurrentTime(); // 0x1C20D8
     int GetSecondsSinceEpoch() const { return mSeconds; }
+    // Wii core2: the rest of the class, in core2/GameTime.cpp.
+    enum {
+        kSecondsPerDay = 86400,
+        kSecondsPerMonth = 28 * kSecondsPerDay,
+        kSecondsPerYear = 12 * kSecondsPerMonth
+    };
+    GameTime(const int &seconds); // 0x1E3148
+    void SetTime(s16 year, s16 month, s16 day, s16 hour, s16 minute, s16 second); // 0x1E3158
+    void AddTime(s16 years, s16 months, s16 days, s16 hours, s16 minutes, s16 seconds); // 0x1E31F8
+    void GetTimeParts(s16 &year, s16 &month, s16 &day, s16 &hour, s16 &minute,
+        s16 &second); // 0x1E3290
+    int GetDeltaSeconds(GameTime later); // 0x1E3338
+    static GameTime Now();               // 0x1E3348
 
     int mSeconds; // 0x00
 };

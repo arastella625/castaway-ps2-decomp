@@ -21,6 +21,8 @@ class ERQuickdata {
 public:
     const ERQTable *GetTable(const char *typeName);
     const void *GetRow(const ERQTable *table, const char *rowName);
+    // Wii: findRow, the table holding a row and the row's index in it (0x455258).
+    const ERQTable *findRow(const void *row, u32 *index);
 };
 
 // Wii: EQuickdataManager and its global _quickdataman.

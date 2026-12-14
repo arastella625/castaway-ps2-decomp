@@ -138,6 +138,11 @@ struct ObjectTypeAttrBlock {
     int mGUID;     // 0x00  Wii: GetGUID
     int mNumAttr;  // 0x04  Wii: GetNumAttr
     s16 *mAttrs;   // 0x08
+
+    // A count of 0x7D00 or more (or a negative one) leaves the block empty.
+    ObjectTypeAttrBlock(int guid, int numAttr); // 0x1D8900
+    ~ObjectTypeAttrBlock();                     // 0x1D8958
+    void Clear();                               // 0x1D89A8
 };
 
 // Wii: ObjectFolder, reached through a global on PS2.

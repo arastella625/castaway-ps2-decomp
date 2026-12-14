@@ -42,6 +42,8 @@ public:
 
 // Wii: Swizzle4, which reverses four bytes in place.
 void Swizzle4(void *p); // 0x263FE0
+// Wii: Swizzle2, which swaps two bytes in place.
+void Swizzle2(void *p); // 0x264030
 
 // Wii: scheme8, scheme16 and scheme32, file statics of ReconBuffer's source. Declared extern
 // here so that the rebuild links the game's copies.

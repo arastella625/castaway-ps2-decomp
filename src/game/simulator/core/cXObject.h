@@ -728,6 +728,7 @@ public:
     // Wii: Place(PlacementSpec *), a function on Wii that PS2 inlines into Pickup and Place:
     // into the hierarchy at the spec's site, or out of it for an invalid spec.
     inline void Place(PlacementSpec *spec); // defined in cXObject.cpp
+    void SetHilite(int hilite); // 0x20FBB0, Wii's name (cXPerson::SetHilite calls it)
     // Wii: SimObjectPlaced, for a single-tile object once Place is done.
     static void SimObjectPlaced(IBaseSimInstance *instance); // 0x21A750
     void UpdateSimFlags();                               // 0x253DC0

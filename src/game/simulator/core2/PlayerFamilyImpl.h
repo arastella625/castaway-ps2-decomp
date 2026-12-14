@@ -16,6 +16,8 @@ class PlayerFamilyImpl : public FamilyImpl {
 public:
     s16 mStats[25]; // 0x5c  cleared by ClearFamily, streamed as 25 shorts
 
+    PlayerFamilyImpl(int number);        // 0x1DE438
+    PlayerFamilyImpl(FamilyImpl *other); // 0x1DE470
     bool ShouldSerializeMotives();
     int GetResfileStorageId(s16 id);
     int GetStatValue(int index) const;

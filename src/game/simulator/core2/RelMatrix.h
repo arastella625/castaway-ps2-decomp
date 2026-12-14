@@ -26,6 +26,17 @@ public:
     virtual void DoStream(ReconBuffer *buffer, int version); // 9  cXObject::ReconStream
     virtual int CountKeys();                                // 10
     virtual int GetNthKey(int n);                           // 11
+
+    // Wii's names. The only way the game makes one: a RelMatrixImpl.
+    static RelMatrix *CreateInstance();            // 0x1DF4E8
+    static void DestroyInstance(RelMatrix *matrix); // 0x1DF528
 };
+
+// Wii: counters for a statistics log the PS2 build doesn't print.
+extern int numMatricies; // 0x4923C0
+extern int numKeys;      // 0x4923C4
+extern int numEntries;   // 0x4923C8
+void ResetRelMatrixStats(); // 0x1DF790
+void LogRelMatrixStats();   // 0x1DF7B0
 
 #endif

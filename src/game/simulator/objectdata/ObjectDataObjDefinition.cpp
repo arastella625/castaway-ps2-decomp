@@ -4,9 +4,28 @@
 #include "game/simulator/core2/ResFileData.h"
 #include "game/simulator/objectdata/XObjLang.h"
 
-ObjectDataObjDefinition &ObjectDataObjDefinition::operator=(const ObjDefinition &definition)
+ObjectDataObjDefinition::~ObjectDataObjDefinition()
 {
     Reset();
+}
+
+void ObjectDataObjDefinition::Detach()
+{
+    mOwnsDefinition = 0;
+}
+
+void ObjectDataObjDefinition::Reset()
+{
+    if (mOwnsDefinition) {
+        delete mDefinition;
+        mDefinition = 0;
+        mOwnsDefinition = 0;
+    }
+}
+
+ObjectDataObjDefinition &ObjectDataObjDefinition::operator=(const ObjDefinition &definition)
+{
+    ResetInline();
     mDefinition = (ObjDefinition *)&definition;
     StackString<64> name("??????????????????");
     SetResourceName(&name);
@@ -16,7 +35,7 @@ ObjectDataObjDefinition &ObjectDataObjDefinition::operator=(const ObjDefinition 
 
 void ObjectDataObjDefinition::SetOwnDefinition(ObjDefinition *definition)
 {
-    Reset();
+    ResetInline();
     mDefinition = definition;
     mOwnsDefinition = definition != 0;
     StackString<64> name("????");
@@ -62,7 +81,7 @@ const ObjDefinition *const *FindResIndirect(const ObjDefinition *const *begin,
 // comes out as `ori`, the game's out-of-line copy's shape, where the inlined one has `addiu`.
 static inline void AssignDefinition(ObjectDataObjDefinition *data, const ObjDefinition &definition)
 {
-    data->Reset();
+    data->ResetInline();
     data->mDefinition = (ObjDefinition *)&definition;
     StackString<64> name("??????????????????");
     data->SetResourceName(&name);
@@ -71,11 +90,59 @@ static inline void AssignDefinition(ObjectDataObjDefinition *data, const ObjDefi
 
 int ObjectDataObjDefinition::LoadFromQDataByID(u32 namespaceID, s16 id)
 {
-    Reset();
+    ResetInline();
     ResFileData *data = GetObjectFolder()->GetFileByID(namespaceID)->GetResFileData();
     const ObjDefinition *const *entry = FindResIndirect<const ObjDefinition *>(
         (const ObjDefinition *const *)data->mObjDefinitions.begin(),
         (const ObjDefinition *const *)data->mObjDefinitions.end(), id);
     AssignDefinition(this, **entry);
     return 1;
+}
+
+int ObjectDataObjDefinition::GetResourceName(StringBuffer *name) const
+{
+    if (mName.mpEnd == mName.mpBegin)
+        return 0;
+    name->copy(mName.mpBegin);
+    return 1;
+}
+
+u32 ObjectDataObjDefinition::GetResourceType() const
+{
+    return 0x4F424A44;
+}
+
+int ObjectDataObjDefinition::LoadFromDBByID(u32 namespaceID, s16 id)
+{
+    return 0;
+}
+
+int ObjectDataObjDefinition::SaveToDB(u32 namespaceID, s16 id, StringBuffer &name)
+{
+    return 0;
+}
+
+int ObjectDataObjDefinition::QueryInterface(u32 id, void **out)
+{
+    if (out == 0)
+        return 0;
+    if (id == 1 || id == 0x4BFB20D4) {
+        AddRef();
+        *out = this;
+        return 1;
+    }
+    return 0;
+}
+
+int ObjectDataObjDefinition::AddRef()
+{
+    return ++mRefCount;
+}
+
+int ObjectDataObjDefinition::Release()
+{
+    if (--mRefCount != 0)
+        return mRefCount;
+    delete this;
+    return 0;
 }
