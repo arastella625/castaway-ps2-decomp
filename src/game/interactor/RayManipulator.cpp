@@ -13,3 +13,8 @@ void InteractorModule::RayManipulator::GetInteractorInfo(InteractorInfo &info)
     info.extents = mExtents;
     info.extents.y = mPos.z;
 }
+
+int InteractorModule::RayManipulator::AllowCursorNavigate() const
+{
+    return m_blueprintMode;
+}

@@ -1,12 +1,15 @@
 #ifndef GAME_CAS_SIMBODYPARTFACIALFEATURE_H
 #define GAME_CAS_SIMBODYPARTFACIALFEATURE_H
 
+#pragma interface
+
 #include "game/cas/SimBodyPart.h"
 
 // Declares every virtual function this class overrides, in vtable order.
 // The ones not defined in the .cpp are not decompiled yet.
 class SimBodyPartFacialFeature : public SimBodyPart {
 public:
+    virtual ~SimBodyPartFacialFeature();
     s32 currentHitPoints; // 0x24
     s32 isDamaged;        // 0x28
 

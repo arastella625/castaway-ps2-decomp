@@ -44,3 +44,7 @@ BitFlags<u32> SimBodyPartNecklaceEarring::ApplyDamage(const Weather::DamageEvent
 {
     return BitFlags<u32>(0);
 }
+
+SimBodyPartNecklaceEarring::~SimBodyPartNecklaceEarring()
+{
+}

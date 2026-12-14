@@ -5,6 +5,7 @@
 #include "common/types.h"
 
 class Room;
+class FTilePt;
 class cHitControlGroup;
 class cTrack;
 class ERSoundEvent;
@@ -16,6 +17,7 @@ public:
 
     ~CTilePt();                                // 0x248BE0
     CTilePt(const CTilePt &other);             // 0x248AD0
+    CTilePt(const FTilePt &pt, int level);     // 0x248AF0
     bool operator<(const CTilePt &other) const; // 0x248C80
 };
 struct DiagonalNode {

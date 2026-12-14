@@ -15,26 +15,30 @@ So **1.8 tiles a second** means 1.8 of the clip's own length units a second.
 **A speed, not the clip's root motion.** The route step moves the position by speed × dt in a straight line towards the next route point. It never reads the clip's root track.
 
 - **`advanceAlongNode`** (Wii name; PS2 `0x106A10`) calls **`moveTowardsDestination`** (PS2 `0x106EA0`).
-- **The speed** is `GetMovementVelocityFromStyle(style)` × `GetTrackScaleVelocityFactor()`. These are vtable slots 53 and 52 (`+0x1B0`, `+0x1A8`) of the adult Sim animator's vtable at `0x4A7B18`. The style is the animator's `+0x1B4`.
+- **The speed** is `GetMovementVelocityFromStyle(style)` × `GetTrackScaleVelocityFactor()`. These are vtable slots 53 and 52 (`+0x1B0`, `+0x1A8`) of the Sim's animator vtable (the adult's is `0x4A8458`). The style is the animator's `+0x1B4`.
 - **The step:** the distance to the next route point (an `FTilePt` from the route vector at `+0x98`, index `+0xA0`).
   - Under 1e-4: the Sim snaps to the point.
   - Otherwise it moves by speed × dt along the direction.
   - If that would overshoot, it lands on the point and the unused part of dt goes on to the next segment.
 - **`sidestepAlongNode`** (PS2 `0x106860`) is the same, without acceleration.
 
-**The speeds** (`AdultSimAnimator::GetMovementVelocityFromStyle`, PS2 `0x123AA0`, **matched**, `fe1a444`):
+**Corrected in round 10:** the function first matched here (`0x123AA0`, with run 64 and style 9 folded into walk) is `BoarAnimator`'s, and `0x4A7B18` is the boar's vtable. The six animator vtables are proven by `verify_vtables.py`: `SAnimator2` `0x4A86A8` (slots 26 and 53 pure), `AdultSimAnimator` `0x4A8458`, the female `0x4A8208` (its destructor calls the adult's), the male `0x4A7FB8`, the chimp `0x4A7D68`, the boar `0x4A7B18`. Each overrides the same slots as its Wii class.
 
-| Style | Speed | Tiles a second |
-|---|---|---|
-| 0 walk, 8, 9, anything above 9 | 28.8 | **1.8** |
-| 1, 2 run | 64.0 | **4.0** |
-| 3, 4 | the speed measured from that style's clip (`+0x154`, `+0x158`) | — |
-| 5, 7 | 0 | 0 |
-| 6 sidestep | 24.0 | 1.5 |
+**The adult Sim's speeds** (`AdultSimAnimator::GetMovementVelocityFromStyle`, PS2 `0x121728`, **matched**). They are the tweak values, read from data, not constants; the table gives their initial values in the PS2 executable:
 
+| Style | Value | Speed | Tiles a second |
+|---|---|---|---|
+| 0 walk, anything above 9 | `MiscTweakTool::kSimMoveWalkVelocity` (`0x4A7928`) | 28.8 | **1.8** |
+| 1, 2 run | `MiscTweakTool::kSimMoveRunVelocity` (`0x4A792C`) | 60.8 | **3.8** |
+| 3, 4 | the speed measured from that style's clip (`+0x154`, `+0x158`) | | — |
+| 5, 7 | | 0 | 0 |
+| 6 sidestep | `DirectControlTweakTool::kRoutingSidestepVelocity` (`0x4A78E4`) | 24.0 | 1.5 |
+| 8 free-move walk | `DirectControlTweakTool::kFreeMoveWalkVelocity` (`0x4A78D8`) | 28.8 | 1.8 |
+| 9 free-move run | `DirectControlTweakTool::kFreeMoveRunVelocity` (`0x4A78D4`) | 60.8 | 3.8 |
+
+- These agree with the Wii's tuning.
 - `GetTrackScaleVelocityFactor` (PS2 `0x11D238`, **matched**) always returns 1.
-- **Wii differs:** its run speed is 60.8 (its `MiscTweakTool::kSimMoveRunVelocity`), and its style 9 is a separate free-move run at 60.8. PS2 has 64 and folds 9 into walk.
-- These are the adult animator's speeds. Other animator classes (the other vtables at `0x4A7FB8`, `0x4A8208`, `0x4A8458` and `0x4A86A8`) have their own slot 53, which wasn't read.
+- **The boar** (`BoarAnimator::GetMovementVelocityFromStyle`, `0x123AA0`, **matched**) uses constants: 28.8 for 0, 8, 9 and above, 64 (4 tiles a second) for 1 and 2, the clip speeds for 3 and 4, 0 for 5 and 7, 24 for 6. The chimp's (`0x122B78`) wasn't read.
 
 ## 2. The clip's playback rate (proven)
 
@@ -96,7 +100,31 @@ Whether the Port's 2.233 s for `af_walk_base` is that length depends on its N an
 
 - The Sim starts braking within 0.5 × speed × `a` of the destination.
 - Walking brakes over 1.44 sixteenths (under a tenth of a tile), so a walk stops almost dead.
-- A style-1 run brakes over 2 tiles.
+- A style-1 run brakes over 30.4 sixteenths (1.9 tiles; 2 tiles for the boar, whose run is 64).
 - With object data 9 set, it's instead `max(sqrt(distance / brakingDistance), 0.3)` × speed.
 
-**walk speed = 28.8 sixteenths of a tile per second = 1.8 tiles (clip length units) a second, constant once up to speed after 0.1 s, with the walk clip played at 1.8 ÷ (its own measured tiles a second); run = 4.0 tiles a second (PS2; Wii 3.8).**
+**walk speed = 28.8 sixteenths of a tile per second = 1.8 tiles (clip length units) a second, constant once up to speed after 0.1 s, with the walk clip played at 1.8 ÷ (its own measured tiles a second); run = 3.8 tiles a second (60.8; the boar runs at 4.0).**
+
+## 5. Doorways: portal mode (proven)
+
+**Proven by `SAnimator2::UpdatePortalMode` (`0x1054F0`), matched in round 10.** It runs once,
+then sets a done word (animator `0x66C`) that something else clears. It keeps a small state
+in the signed byte at animator `0x664`:
+
+- When the Sim has at least two routes stacked (`cXPerson::mRoutes`, 168-byte `XRoute`s) and
+  the tile path it walks (`0x98`, a vector of `FTilePt`) has more than two points, the
+  next-to-last point is made a `CTilePt` on the Sim's level and tested with
+  `Room::IsTileInRoom` against the Sim's current room (`cXPerson` `0x5E4`). With no such room
+  nothing changes.
+- Tile outside the room: state 1 (the path leaves through a door).
+- Tile inside the room, or no qualifying path: state 1 becomes 2, and unless bit 0 of the
+  animator's flags (`0x6AC`) is set it calls `UpdateNPCAutoRun` (`0x11EEE8`, not read yet).
+  Any other state, 2 included, resets to 0, so state 2 lasts one run.
+
+For the port: the Sim is "in a doorway" from the moment its path's last leg leaves the room
+until it is back inside, and that is when a non-player Sim may start running.
+
+**Likely, from Wii:** `UpdateNPCAutoRun` asks `UpdateNPCAutoRunState`; when that returns 1 it
+picks the walk or run clip again (`getWalkRunSkillID`) and swaps it onto track 2 over
+`BlendingTweakTool::kWalkRunBlendTime`, keeping the old track's position, so the gait changes
+in step instead of restarting the clip.

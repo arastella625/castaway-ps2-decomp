@@ -128,3 +128,7 @@ void SimBodyPartSleeves::CalculateModelOffset()
     else
         field_0x24 = 2;
 }
+
+SimBodyPartSleeves::~SimBodyPartSleeves()
+{
+}

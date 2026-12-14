@@ -4,6 +4,8 @@
 #include "common/types.h"
 #include "common/eastl.h"
 
+class CTilePt;
+
 // Wii: Room and RoomManager. Only what InterpValue reads.
 class Room {
 public:
@@ -23,6 +25,7 @@ public:
     void SetOverheadLights(bool on);  // 0x1E0000
     f32 GetAmbientLight() const;
     int GetArea();
+    int IsTileInRoom(const CTilePt &tile); // 0x1DFF90
 };
 
 // Wii: eastl::map<u16, Room *>, an rbtree. PS2 inlines begin, end and the iterators' compare,

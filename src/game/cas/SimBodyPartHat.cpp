@@ -90,3 +90,7 @@ void SimBodyPartHat::Validate()
         }
     }
 }
+
+SimBodyPartHat::~SimBodyPartHat()
+{
+}

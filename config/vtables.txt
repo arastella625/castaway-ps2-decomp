@@ -5,6 +5,7 @@
 # These addresses come from CasSimDescription's destructor, which stores each one.
 
 0x004ACBF0 CasSimDescription          game/cas/CasSimDescription.h
+0x004AF0E8 SimBodyPart                game/cas/SimBodyPart.h
 0x004AEE98 SimBodyPartHead            game/cas/SimBodyPartHead.h
 0x004AEC48 SimBodyPartFacialFeature   game/cas/SimBodyPartFacialFeature.h
 0x004AE9F8 SimBodyPartHair            game/cas/SimBodyPartHair.h
@@ -326,3 +327,31 @@
 0x00501640 ESoundTrackDataManager     engine/manager/ESoundTrackDataManager.h
 0x004FEB90 EGlobalManagerClient       base/core/EGlobalManager.h
 0x00500A00 EGraphics                  engine/graphics/EGraphics.h
+# The animators. SAnimator2's own table has __pure_virtual in slots 26 and 53, where the Wii's
+# has nulls. Destructors chain AdultFemale -> Adult, which tells 0x4A8208 from 0x4A8458.
+0x004A86A8 SAnimator2             game/animation/SAnimator2.h
+0x004A8458 AdultSimAnimator       game/animation/AdultSimAnimator.h
+0x004A8208 AdultFemaleSimAnimator game/animation/AdultSimAnimator.h
+0x004A7FB8 AdultMaleSimAnimator   game/animation/AdultMaleSimAnimator.h
+0x004A7B18 BoarAnimator           game/animation/BoarAnimator.h
+0x004A7D68 ChimpAnimator          game/animation/ChimpAnimator.h
+
+# CAS model parts: the base and its fifteen subclasses, 0x120 apart. GetType tells them apart
+# (0x1A head to 0x28 unused, as on the Wii), and the slots each overrides match the Wii's.
+0x004AC7E8 SimModelPart                game/cas/SimModelPart.h
+0x004AC6C8 SimModelPartHead            game/cas/SimModelPart.h
+0x004AC5A8 SimModelPartFacialFeature   game/cas/SimModelPart.h
+0x004AC488 SimModelPartHair            game/cas/SimModelPart.h
+0x004AC368 SimModelPartGlasses         game/cas/SimModelPart.h
+0x004AC248 SimModelPartTorso           game/cas/SimModelPart.h
+0x004AC128 SimModelPartLowerBody       game/cas/SimModelPart.h
+0x004AC008 SimModelPartShoes           game/cas/SimModelPart.h
+0x004ABEE8 SimModelPartHat             game/cas/SimModelPart.h
+0x004ABDC8 SimModelPartNecklaceEarring game/cas/SimModelPart.h
+0x004ABCA8 SimModelPartArmAccessory    game/cas/SimModelPart.h
+0x004ABB88 SimModelPartBelt            game/cas/SimModelPart.h
+0x004ABA68 SimModelPartAddonUpperBody  game/cas/SimModelPart.h
+0x004AB948 SimModelPartAddonLowerBody  game/cas/SimModelPart.h
+0x004AB828 SimModelPartSleeves         game/cas/SimModelPart.h
+0x004AB708 SimModelPartUnused          game/cas/SimModelPart.h
+0x004AB5B8 SimModelTSC6                game/cas/SimModelTSC6.h

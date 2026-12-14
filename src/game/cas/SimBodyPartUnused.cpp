@@ -270,3 +270,7 @@ u8 SimBodyPartUnused::GetClothingSetUIIndex() const
 {
     return 0;
 }
+
+SimBodyPartUnused::~SimBodyPartUnused()
+{
+}

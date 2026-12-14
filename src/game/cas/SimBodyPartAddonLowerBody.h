@@ -1,12 +1,15 @@
 #ifndef GAME_CAS_SIMBODYPARTADDONLOWERBODY_H
 #define GAME_CAS_SIMBODYPARTADDONLOWERBODY_H
 
+#pragma interface
+
 #include "game/cas/SimBodyPart.h"
 
 // Declares every virtual function this class overrides, in vtable order.
 // The ones not defined in the .cpp are not decompiled yet.
 class SimBodyPartAddonLowerBody : public SimBodyPart {
 public:
+    virtual ~SimBodyPartAddonLowerBody();
     virtual int GetType() const;
     virtual int GetBodyPartIndex() const;
     virtual int GetBodyPartDBIndex() const;

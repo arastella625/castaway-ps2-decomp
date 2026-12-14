@@ -54,3 +54,7 @@ u8 SimBodyPartLowerBody::CalculateStyleIndexFromModelIndex(u8 modelIndex) const
 {
     return modelIndex;
 }
+
+SimBodyPartLowerBody::~SimBodyPartLowerBody()
+{
+}

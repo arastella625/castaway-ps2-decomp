@@ -91,6 +91,7 @@ public:
             return;
         g_pBoxX->Event(0x17, 0, sourceID, 0, 0.0f, false);
     }
+    void PlayBySource(const char *name, s16 source, int volume, bool looped); // 0x24A200
     // Wii: PlayBySource(u32, s16, int, bool), inlined on PS2 (TryPlaySound). Queues a play
     // of the event from the source; nothing when the player is off, there is no event, or
     // the source is -2.

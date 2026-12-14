@@ -1,12 +1,15 @@
 #ifndef GAME_CAS_SIMBODYPARTSLEEVES_H
 #define GAME_CAS_SIMBODYPARTSLEEVES_H
 
+#pragma interface
+
 #include "game/cas/SimBodyPart.h"
 
 // Declares every virtual function this class overrides, in vtable order.
 // The ones not defined in the .cpp are not decompiled yet.
 class SimBodyPartSleeves : public SimBodyPart {
 public:
+    virtual ~SimBodyPartSleeves();
     u8 field_0x24; // 0x24
 
     virtual void Validate();
