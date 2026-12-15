@@ -1,6 +1,8 @@
 #ifndef GAME_SIMULATOR_CORE_NEIGHBORHOOD_H
 #define GAME_SIMULATOR_CORE_NEIGHBORHOOD_H
 
+#pragma interface
+
 #include "common/BitFlags.h"
 #include "game/simulator/core/Commander.h"
 #include "common/eastl.h"
@@ -8,6 +10,7 @@
 #include "game/simulator/core/Family.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "game/simulator/core2/RelMatrix.h"
+#include "game/simulator/utility/BString.h"
 
 class ObjSelector;
 
@@ -184,6 +187,7 @@ public:
     inline Family *MakeNewFreePlayFamily(int number);
     void SetNeighborhoodVar(int index, s16 value) { mVars[index] = value; }
     int GetNumFamilies();
+    void UpdateInstanceVisitorTypes(); // 0x206608, Wii's name
     // Wii: GetSimCache; SequenceManager::StartSequence calls it where the Wii does.
     class SimCache *GetSimCache(); // 0x251AE8
     int GetFamilyFriendsCount(Family *family); // 0x2519F0, Wii's name (FamilyImpl::GetFriendCount)
@@ -264,10 +268,18 @@ public:
 class House : public Commander {
 public:
     class Family *mFamily; // 0x10  Wii: SetFamilyToNull, inlined on PS2
+    BString mName;         // 0x14  streamed by DoStream; LoadFile empties it first. Name ours.
 
+    House(); // 0x24BF38
+    void Initialize();                                  // 0x24C048
+    void Destroy();                                     // 0x1F4CF8
+    void SetLotSize(int x, int y);                      // 0x1F4DB0
+    int LoadFile(class iResFile *file, int *version);   // 0x1F4EB0
+    void DoStream(class ReconBuffer *buffer, int version); // 0x24C2B8
     void SetFamilyToNull() { mFamily = 0; }
     void ComputeAndStoreLotData();
     void RefreshHouse();
+    inline void RefreshHouseInline(); // House.cpp
     void EnterLiveMode();
     void PrepareForBudgetWindow();
 

@@ -1,8 +1,12 @@
 #ifndef GAME_SIMULATOR_CORE_OBJECTMODULE_H
 #define GAME_SIMULATOR_CORE_OBJECTMODULE_H
 
+// The vtable stays an external symbol, so the rebuild links to the game's copy.
+#pragma interface
+
 #include "common/eastl.h"
 #include "common/types.h"
+#include "game/simulator/core/Commander.h"
 
 class CTilePt;
 class cXObject;
@@ -10,10 +14,10 @@ class cXPerson;
 class RoutingSlot;
 
 // Wii: ObjectModule. Holds every object in the world. Only what the decompiled code calls is
-// declared so far.
-class ObjectModule {
+// declared so far. A Commander: the first 0x10 bytes are Commander's.
+class ObjectModule : public Commander {
 public:
-    u32 pad_0x0[5];            // 0x0000
+    u32 pad_0x10;              // 0x0010
     int mRelationsDirty;       // 0x0014
     // One word per object ID (from 1): the idle status in the low half (GetIdleStatus loads
     // it with lh), SimFlag bits shifted up 16 in the high half. Wii's vector at 0x14; the
@@ -35,7 +39,16 @@ public:
     u32 pad_0x2084;            // 0x2084
     eastl::vector<cXObject *, eastl::allocator> mObjects; // 0x2088
     cXObject *mSpecialObjects[0x10]; // 0x2098  numbered from 0x4000
+    u32 pad_0x20d8;            // 0x20d8
 
+    ObjectModule();                                       // 0x220308
+    virtual ~ObjectModule();                              // 0x2452F0
+    virtual int DoCommand(s16 command, int arg);          // 0x222D18
+    void Init();                                          // 0x220F78
+    void Destroy();                                       // 0x221168
+    int Load(class iResFile *file);                       // 0x2205C8
+    void KillObjectsOutsideBounds(int x, int y, int x2, int y2); // 0x2226E8
+    void UpdateRooms(int room);                           // 0x222388
     cXObject *GetObjectFromID(int id);
     // The object ID on a tile, 0 off the 64 by 64 grid. The game also inlines it (the copy in
     // cXObjectPrims.cpp); Turn calls this one.
@@ -124,7 +137,7 @@ public:
     // The same as a function, which Cleanup calls. Defined in cXObject.cpp.
     bool SetTutorialObjectOutOfLine(cXObject *object); // 0x255478
     // Wii: KillAllObjects; ChangeHouseDemolishHouse::Update calls it where the Wii does.
-    void KillAllObjects(); // 0x2224E0
+    int KillAllObjects(); // 0x2224E0
 };
 
 extern ObjectModule *gObjectModule;

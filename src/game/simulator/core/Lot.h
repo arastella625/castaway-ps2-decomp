@@ -1,8 +1,12 @@
 #ifndef GAME_SIMULATOR_CORE_LOT_H
 #define GAME_SIMULATOR_CORE_LOT_H
 
+// The vtables stay external symbols, so the rebuild links to the game's copies.
+#pragma interface
+
 #include "common/types.h"
 #include "common/eastl.h"
+#include "game/simulator/core/Commander.h"
 
 class CTilePt;
 
@@ -65,7 +69,13 @@ public:
     int mDirty;        // 0x38  Wii: a byte the room-change functions set
     u32 pad_0x3c;
     f32 mOutsideScore; // 0x40
+    int field_0x44;    // 0x44  cleared by the constructor
 
+    RoomManager();                       // 0x1B8C00
+    ~RoomManager();                      // 0x1B8CA8
+    // Wii: CreateInstance and DestroyInstance, inlined on PS2 (House::Initialize, Destroy).
+    static RoomManager *CreateInstance() { return new RoomManager; }
+    static void DestroyInstance(RoomManager *manager) { delete manager; }
     static RoomManager *sRoomMgr;
     // Wii: a static function returning sRoomMgr, inlined on PS2 (cXPerson::Place).
     static RoomManager *GetRoomManager() { return sRoomMgr; }
@@ -78,6 +88,7 @@ public:
     void AllRoomsScoreChanged();         // 0x1DFE08
     void ComputeRooms();                 // 0x1B8DC8
     void ClearRoomPartitions();          // 0x1B96F0
+    void UpdateRooms();                  // 0x1DFF28
 
     f32 GetRoomEnvironmentScore(u16 id)
     {
@@ -106,7 +117,8 @@ enum ECTRL_CMD { ECTRL_CMD_NONE = 0 };
 // Wii: cSimulator. Reached through a global on PS2.
 class EController;
 
-class cSimulator {
+// A Commander: the first 0x10 bytes are Commander's, its vtable pointer at +0xC.
+class cSimulator : public Commander {
 public:
     // Wii: cSimulator::ListenPacket, an object listening for a controller command for a Sim.
     // 0x14 bytes: the Wii's two flag bytes are 4-byte bools here.
@@ -119,7 +131,6 @@ public:
         bool mRemoved;      // 0x10  removed while the listeners were being walked
     };
 
-    u32 pad_0x0[4];    // 0x00
     eastl::vector<ListenPacket, eastl::allocator> mListeners; // 0x10
     // While set, a removed listener is only marked (mRemoved); the vector stays as it is.
     bool mDispatching; // 0x20  Wii: a byte
@@ -137,6 +148,8 @@ public:
     f32 GetSpeedMultiplier() const { return field_0x98; }
     // Wii: GetMode, simulator global 0x13. Mode 1 is the budget window's "leave the figures".
     s16 GetMode() const { return mGlobals[0x13]; }
+    // Wii: GetSpeed, simulator global 0x10 (cGZSndSys::Update).
+    int GetSpeed() const { return mGlobals[0x10]; }
     int mTicks;        // 0x9c  Wii: GetTicks
     u32 pad_0xa0[2];   // 0xa0
     class PassiveInfluenceSystem *mPassiveInfluence; // 0xa8
@@ -148,14 +161,18 @@ public:
     int field_0xc4;    // 0xc4  counted up by command 0x83 when its argument equals it (Wii 0xc0)
     u32 pad_0xc8;      // 0xc8
     int mGameTime;     // 0xcc  Wii: GetCurrentGameTime, read as an int
+    u32 pad_0xd0[5];   // 0xd0
 
+    cSimulator();          // 0x1E0738
+    virtual ~cSimulator(); // 0x1E07E8
+    void Init();           // 0x1BEAB8
     int GetPlayerCheatsValue();
     EController *GetPlayersController(); // 0x1E11D0: a member, TurnOnEvent passes this
     void StartListenerFilter();                 // 0x1E1118
     void StopListenerFilter();                  // 0x1E1178
     void RemoveAllListeners();                  // 0x1BFA30
     // Commands 0x83 and 0x87 return 1; any other returns 0.
-    int DoCommand(s16 command, int arg);         // 0x1E0890
+    virtual int DoCommand(s16 command, int arg); // 0x1E0890
     void SetFunds(int funds); // 0x1E0E98
     int GetFunds() const;     // 0x1E0E90, out of line in GetSimulatorFunds
     PassiveInfluenceSystem *GetPassiveInfluenceSystem() { return mPassiveInfluence; }
@@ -204,6 +221,8 @@ public:
             return 0;
         return mGlobals[index];
     }
+    // Wii: SetGlobal, inlined on PS2 (House::LoadFile).
+    void SetGlobal(s16 index, s16 value) { mGlobals[index] = value; }
 };
 
 extern cSimulator *gSimulator;
