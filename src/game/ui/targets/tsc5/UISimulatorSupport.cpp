@@ -7,6 +7,26 @@
 #include "game/interactor/InteractorManager.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "game/ui/core/UIAUDIO.h"
+#include "base/core/ewcs.h"
+#include "game/interactor/GrabManipulator.h"
+#include "game/simulator/core/Family.h"
+#include "game/simulator/core/GoalUnlock.h"
+#include "game/simulator/core/InventoryItems.h"
+#include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/objectdata/XObjLang.h"
+#include "game/ui/targets/tsc5/UISimulatorSupportInline.h"
+
+// GetFamily gives a Family, but the two calls below reach slot 51, one past Family's own:
+// PlayerFamilyImpl adds it (0x4B6FA0 has SetStatValue there). Name ours.
+class PlayerFamily : public Family {
+public:
+    virtual int SetStatValue(int index, s16 value); // 51
+};
+
+inline IGoalUnlock *GetGoals()
+{
+    return (IGoalUnlock *)GetNeighborhood()->GetGoalAndUnlockData();
+}
 
 // Catalog ratings 7 to 13 are skills; 0 to 6 and 14 to 17 are not. Anything outside 0 to 17
 // counts as a skill.
@@ -36,6 +56,13 @@ bool UISimulatorSupport::IsSkillCatalogRating(int rating)
         return false;
     }
     return true;
+}
+
+inline bool IsPlazaShopObjectInline(u16 type, u16 category)
+{
+    if (type != 8)
+        return false;
+    return UISimulatorSupport::IsPlazaShopCategory(category);
 }
 
 // Object type 8 with one of the six plaza shop category bits.
@@ -107,4 +134,243 @@ bool UISimulatorSupport::ClearActionMenu()
         return true;
     }
     return false;
+}
+
+void UISimulatorSupport::MakeCatalogMoneyString(u16 *text, int amount, bool colour)
+{
+    if (colour) {
+        ewcscpy(text, gCatalogColourTag);
+        text += ewcslen(gCatalogColourTag);
+    }
+    UIObjectBase::makeMoneyString(amount, text, true);
+}
+
+void UISimulatorSupport::MakeCatalogPriceMoneyString(u16 *text, int amount, bool colour)
+{
+    if (colour)
+        ewcscpy(text, gCatalogColourTag);
+    else
+        ewcscpy(text, (const u16 *)"\0");
+    ewcscat(text, _globals.GetPDAString("label_price"));
+    u16 *end = (u16 *)(ewcslen(text) * 2 + (u32)text);
+    if (colour) {
+        ewcscpy(end, gCatalogColourTag);
+        end += ewcslen(gCatalogColourTag);
+    }
+    UIObjectBase::makeMoneyString(amount, end, true);
+    ConvertSpacesToUnderscores(text);
+}
+
+void UISimulatorSupport::MakeCatalogPricePetpointString(u16 *text, int amount, bool colour)
+{
+    if (colour)
+        ewcscpy(text, gCatalogColourTag);
+    else
+        ewcscpy(text, (const u16 *)"\0");
+    ewcscat(text, _globals.GetPDAString("label_price"));
+    UIObjectBase::makePetPointString(amount, text + ewcslen(text), true);
+    ConvertSpacesToUnderscores(text);
+}
+
+void UISimulatorSupport::ConvertSpacesToUnderscores(u16 *text)
+{
+    int length = ewcslen(text);
+    for (int i = 0; i < length; i++) {
+        if (text[i] == ' ')
+            text[i] = '_';
+    }
+}
+
+int UISimulatorSupport::get_name(ObjSelector *selector, u16 *name)
+{
+    return get_nameInline(selector, name);
+}
+
+int UISimulatorSupport::get_desc(ObjSelector *selector, u16 *desc)
+{
+    return get_descInline(selector, desc);
+}
+
+ObjSelector *UISimulatorSupport::get_obj_selector(int guid)
+{
+    ObjectFolder *folder = GetObjectFolder();
+    ObjSelector *selector;
+    if (folder)
+        selector = folder->GetSelectorByGUID(guid);
+    else
+        selector = 0;
+    return selector;
+}
+
+s16 *UISimulatorSupport::get_definition(ObjSelector *selector)
+{
+    return get_definitionInline(selector);
+}
+
+// Not matched: 3 of 16 words. The null test of the master selector is the other way round
+// (bnel and the load here, beql and the zero in our build). Tried: the definition through the
+// inline, a conditional expression both ways, if/else and a zero set first.
+#ifdef NON_MATCHING
+int UISimulatorSupport::get_price(ObjSelector *selector)
+{
+    if (selector) {
+        s16 *definition = get_definitionInline(selector->GetMasterSelector());
+        if (definition)
+            return definition[0x12];
+    }
+    return 0;
+}
+#endif
+
+int UISimulatorSupport::GetObjectValue(cXObject *object)
+{
+    if (object == 0)
+        return 0;
+    int value = object->GetCurrentValue();
+    if (object->GetSelector() == 0)
+        return value;
+    ObjSelector *master = object->GetSelector()->GetMasterSelector();
+    if (master == 0)
+        return value;
+    s16 *definition = master->GetDefinition();
+    if (definition && IsPlazaShopObjectInline(definition[0x45], definition[0x28]))
+        value = (int)(value * 0.5f);
+    return value;
+}
+
+void UISimulatorSupport::DeleteObjectInHand()
+{
+    InteractorModule::GrabManipulator *hand =
+        (InteractorModule::GrabManipulator *)InteractorModule::InteractorManager::GetSingleton()
+            ->GetPlayerInteractor(0, 3);
+    if (hand)
+        hand->DestroyObjectInHand(1);
+}
+
+void UISimulatorSupport::NotifyInventoryOfObjectDeletion(cXObject *object)
+{
+    if (object) {
+        InventoryItems *inventory = GetInventoryFromCurrentFamily();
+        if (inventory)
+            inventory->NotifyItemDestroyed(object);
+    }
+}
+
+void UISimulatorSupport::RecordPetPointsSpent(s16 points)
+{
+    PlayerFamily *family = (PlayerFamily *)GetNeighborhood()->GetFamily(_gd.GetSelectedFamily());
+    int total = family->GetStatValue(21) + points;
+    family->SetStatValue(21, total);
+}
+
+InventoryItems *UISimulatorSupport::GetInventoryFromCurrentFamily()
+{
+    InventoryItems *inventory = 0;
+    if (_globals.mPlayerPerson)
+        inventory = _globals.mPlayerPerson->mNeighbor->GetFamily()->GetInventory();
+    return inventory;
+}
+
+// Not matched: 2 of 31 words, the register of the definition (v1 in the game, v0 here). The
+// search is the one UICatalogItemObject::Initialize inlines, which matches. Tried: early return,
+// if/else, a conditional expression, and locals for the definition and the result.
+#ifdef NON_MATCHING
+UISimulatorSupport::ObjectResData *UISimulatorSupport::GetResDataFromSelector(ObjSelector *selector)
+{
+    ObjSelector *found = FindSelectorContainingResData(selector);
+    return found ? GetResData(found->GetDefinition()) : 0;
+}
+#endif
+
+// Not matched: 6 of 42 words. The game keeps the selector in the argument's register and loads
+// its folder in a branch-likely slot. Tried: the selector in a local (assigned before and inside
+// the test), nested ifs, one combined test, and the icon by a conditional expression.
+#ifdef NON_MATCHING
+u32 UISimulatorSupport::GetObjectIconFromObject(cXObject *object)
+{
+    if (object == 0 || object->GetSelector() == 0)
+        return 0;
+    return GetObjectIconFromSelector(object->GetSelector());
+}
+#endif
+
+void UISimulatorSupport::CreateObjectFolderSelectorArray(ObjSelector ***selectors, u32 *count)
+{
+    ObjSelector **array = 0;
+    u32 size = 0;
+    u32 i = 0;
+    ObjectFolder *folder = GetObjectFolder();
+    if (folder) {
+        size = folder->CountSelectors();
+        array = new ObjSelector *[size];
+        ObjSelector *selector = 0;
+        ObjSelector **next = array;
+        while ((selector = folder->GetNextSelector(selector)) != 0 && i < size) {
+            *next++ = selector;
+            i++;
+        }
+    }
+    *count = size;
+    *selectors = array;
+}
+
+// Not matched: 1 of 52 words. The test of the 0x20 item limit is a beql in the game and a beqz
+// here, with the same delay slot. Tried: one combined test, separate tests, the count compared
+// directly, and the result in a bool.
+#ifdef NON_MATCHING
+// An object that is in the inventory's own list (the definition's +0x88) is put back there;
+// anything else becomes an object item. The hand is emptied either way.
+bool UISimulatorSupport::PlaceObjectInHandToCurrentFamilyInventory()
+{
+    InteractorModule::GrabManipulator *hand =
+        (InteractorModule::GrabManipulator *)InteractorModule::InteractorManager::GetSingleton()
+            ->GetPlayerInteractor(0, 3);
+    if (!hand)
+        return false;
+    InventoryItems *inventory = GetInventoryFromCurrentFamily();
+    if (inventory == 0)
+        return false;
+    if (!inventory->CanHoldMoreNonTokens())
+        return false;
+    cXObject *object = hand->GetPlacementObject()->GetObjectInHand();
+    if (object == 0 || object->GetSelector() == 0)
+        return false;
+    if (object->GetSelector()->GetDefinition()[0x44])
+        inventory->AddOwnableItem(object);
+    else
+        inventory->AddObjectItem(object);
+    hand->DestroyObjectInHand(3);
+    return true;
+}
+#endif
+
+bool UISimulatorSupport::IsBookUnlocked(int book)
+{
+    return GetGoals()->IsUnlocked(book, -1, -1);
+}
+
+bool UISimulatorSupport::IsPageUnlocked(int book, int page)
+{
+    return GetGoals()->IsUnlocked(book, page, -1);
+}
+
+int UISimulatorSupport::GetGoalState(int book, int page, int goal)
+{
+    IGoalUnlock *goals = GetGoals();
+    return goals->IsUsed(book, page, goal) ? goals->IsCompleted(book, page, goal) : -1;
+}
+
+int UISimulatorSupport::IsMotiveUnlocked(int motive)
+{
+    return GetGoals()->IsMotiveUnlocked(motive);
+}
+
+bool UISimulatorSupport::IsDeathImminentOrNoSim()
+{
+    bool result = false;
+    if (_globals.mPlayerPerson == 0)
+        result = _gd.mAuthorMode == 0;
+    else if (_globals.mPlayerPerson->mMotives[7] <= -98.0f)
+        result = true;
+    return result;
 }

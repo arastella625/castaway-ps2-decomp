@@ -110,6 +110,7 @@ public:
     int AddOwnableItem(cXObject *object);
     int AddObjectItem(int guid);
     int AddObjectItem(cXObject *object);
+    void NotifyItemDestroyed(cXObject *object); // 0x24E650, Wii's name
     void CheckForAddGoals(int guid, s16 token); // 0x1F9AC0
     static s16 GetTokenIDFromGUID(int guid);
     static void RunOnAddTree(Family *family, cXObject *object, s16 index);    // 0x24E658
@@ -144,6 +145,8 @@ public:
     // Wii: AddOwnableItem__14InventoryItemsFi. The out-of-line copy of the body above, which
     // UICatalogItemObject::AddToInventory calls.
     int AddOwnableItem(int guid); // 0x24E0D8
+    // Wii's name: puts the item on that Sim; 0 when it could not.
+    int PutOnClothingItem(s16 neighborID, ClothingItem *item); // 0x1FAF88
     static const struct ClothingItemsRow *GetClothingItemsRow(s16 id);
     // The out-of-line copies of the two inline lookups (0x24DF50, 0x24DFE8) by second names.
     static const struct InventoryTokens *GetTokenFromIDOutOfLine(s16 id);

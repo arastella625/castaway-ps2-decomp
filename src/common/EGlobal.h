@@ -238,6 +238,8 @@ public:
     const RelationshipTable *GetRelationshipTableRow(u32 id); // 0x34A958
     ELocString GetMemCardString(const char *name);           // 0x34A9E8
     class cXPerson *GetSelectedPerson() const; // 0x34ABB0, returns mPlayerPerson
+    // Wii's name: the next Sim after this one that the player can select.
+    class cXPerson *FindNextSelectablePerson(class cXPerson *person, bool a); // 0x32AD88
     void AdvanceSelectedPerson();              // 0x34ABC8  Wii's name, by ObjectModule's wrapper
     // Wii: GetCursorPosAsFtile, the player's cursor as a tile position.
     void GetCursorPosAsFtile(FTilePt &tile); // 0x32B438

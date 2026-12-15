@@ -27,6 +27,9 @@ public:
     virtual void OnStart(const InteractorParams *params);
     virtual void OnCommandPressed(InteractorInputManager::InteractorCommand command, float value);
     virtual void OnCommandRepeated(InteractorInputManager::InteractorCommand command, float value);
+
+    // Wii's name; its parameter is the enum eDestroyObjectContext.
+    void DestroyObjectInHand(int context); // 0x15C0C8
 };
 
 }

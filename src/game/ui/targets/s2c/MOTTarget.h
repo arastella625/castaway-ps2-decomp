@@ -10,6 +10,8 @@
 // Wii: MOTTarget, the motives panel in s2c ("MOT"). PS2 vtable 0x4CE330: the destructor
 // (0x2AB528) stores it at +0x84; Draw is UIObjectBase's. The byte flags of the Wii (from
 // +0xA4) are 4-byte bools here. Names ours.
+class cXPerson;
+
 class MOTTarget : public UIObjectBase {
 public:
     bool mExists;        // 0x88  Wii 0xA4, set when Flash asks "MOT_exists"
@@ -20,11 +22,13 @@ public:
     bool mTextShown;     // 0x9c  Wii 0xA9
     u8 pad_0xa0[0x3c];
     int mAlarmLevel;     // 0xdc  Wii 0xE8: the alarm icon shows below 2
-    u8 pad_0xe0[0x80];
+    u8 pad_0xe0[0x40];
+    int mBarValues[8];   // 0x120 Wii 0x12C: the motive each bar last showed, -100 to 100
+    int mBarTrends[8];   // 0x140 Wii 0x14C: 0 steady, 1 rising, 2 falling
     bool mTweening;      // 0x160 Wii 0x16C
     bool mWantShown;     // 0x164 Wii 0x16D: Update tweens the panel to match it
-    int mAlarm;          // 0x168 Wii 0x170
-    u32 pad_0x16c;
+    cXPerson *mPerson;   // 0x168 Wii 0x170: the Sim whose motives are shown
+    bool mPersonChanged; // 0x16c
     UIReflow mReflow;    // 0x170 Wii 0x178
 
     virtual ~MOTTarget();                                          // 0x2AB528
@@ -32,6 +36,16 @@ public:
     virtual int GetVariable(const char *name);                     // 0x2BE660, a char *
     virtual int GetLocalizable(const char *name);                  // 0x2AB6B8, a u16 *
     virtual void Update();                                         // 0x2AB808
+
+    void UpdateMotiveBars(bool force);         // 0x2ABBE0
+    bool HideMotives();                        // 0x2BE790, whether they were shown
+    int ReadMotiveBar(int bar);                // 0x2BE7A0
+    void ResetRealMotiveValues();              // 0x2BE8D0
+    void SelectedPersonChanged(cXPerson *person); // 0x2BE960
+    void SetTextButtonPressed(bool pressed);   // 0x2BE970
+    int MapMotiveIDFromBar(int bar);           // 0x2BE978
+    inline int MapMotiveIDFromBarInline(int bar);
+    int CountUnlockedMotives();                // 0x2BE9E8
 };
 
 #endif

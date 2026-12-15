@@ -1,7 +1,17 @@
 #include "game/ui/targets/s2c/H2DTarget.h"
 #include "game/ui/targets/s2c/ACTTarget.h"
+#include "game/ui/targets/s2c/ITBTarget.h"
+#include "game/ui/targets/s2c/MDITarget.h"
+#include "game/ui/targets/s2c/MOTTarget.h"
+#include "game/ui/targets/tsc5/ActionMenu.h"
+#include "game/ui/targets/tsc5/RSPTarget.h"
 #include "game/ui/targets/tsc5/SWSTarget.h"
+#include "game/ui/targets/tsc6/MODTarget.h"
+#include "game/interactor/CameraManager.h"
+#include "game/simulator/core2/cXPerson.h"
 #include "game/GameData.h"
+#include "game/CameraDirector.h"
+#include "game/statemachine/LoadingScreenStateMachine.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIScreenManager.h"
 #include "common/StringFunctions.h"
@@ -32,22 +42,22 @@ H2DTarget::~H2DTarget()
     field_0xb4 = 0;
     delete mSimSwitcher;
     mSimSwitcher = 0;
-    delete field_0xa8;
-    field_0xa8 = 0;
-    delete field_0x8c;
-    field_0x8c = 0;
+    delete mModeless;
+    mModeless = 0;
+    delete mMood;
+    mMood = 0;
     delete mAction;
     mAction = 0;
-    delete field_0x9c;
-    field_0x9c = 0;
-    delete field_0x98;
-    field_0x98 = 0;
+    delete mRelationships;
+    mRelationships = 0;
+    delete mMotives;
+    mMotives = 0;
     delete mActionMenu;
     mActionMenu = 0;
     delete field_0xac;
     field_0xac = 0;
-    delete field_0xa4;
-    field_0xa4 = 0;
+    delete mThoughtBalloon;
+    mThoughtBalloon = 0;
     _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x39);
     UIObjectBaseClean();
     CURTarget::Instance()->AddVisibilityRef(mCursorRef, "H2DTarget::~H2DTarget");
@@ -196,3 +206,157 @@ void H2DTarget::RemoveAction(const Interaction *action) const
 void H2DTarget::NotifyLotEndOccured()
 {
 }
+
+void H2DTarget::NotifyLotStartOccured()
+{
+    if (mMotives)
+        mMotives->UpdateMotiveBars(true);
+}
+
+// The panels answer whether they were up.
+bool H2DTarget::CloseSidePanels() const
+{
+    bool closed = false;
+    if (mMotives) {
+        if (mMotives->HideMotives())
+            closed = true;
+    }
+    if (mRelationships) {
+        if (mRelationships->HideRelationshipSidePanel())
+            closed = true;
+    }
+    return closed;
+}
+
+// A pet has no relationship panel, so an open one closes and the d-pad icons go back. Wii also
+// switches the mood panel to its pet mode.
+void H2DTarget::SelectedPersonChanged(cXPerson *person)
+{
+    CleanupModelessDialogs();
+    if (mMotives)
+        mMotives->SelectedPersonChanged(person);
+    if (person->IsPet()) {
+        bool closed = false;
+        if (mSidePanel == 2) {
+            mRelationships->HideRelationshipSidePanel();
+            closed = true;
+        }
+        if (closed) {
+            mMood->SetDpadIcons((MODTarget::eSidePanelIcon)0);
+            mMood->SetTextButtonPressed(false);
+            mSidePanel = 0;
+        }
+    }
+    if (_gd.GetPlayerCamera())
+        _gd.GetPlayerCamera()->CenterOnSelectedSim();
+}
+
+void H2DTarget::ACTCancelModeExited()
+{
+    if (mActionCancelMode) {
+        mActionCancelMode = false;
+        if (mActionCancelFilter) {
+            _globals.mAptViewer->PopAptButtonFilter(mActionCancelFilter);
+            mActionCancelFilter = 0;
+            if (mMood)
+                mMood->RestoreLastDPadVisualState();
+        }
+    }
+}
+
+void H2DTarget::SpawnIntroThoughtBalloon(UIDialog *dialog)
+{
+    if (!mThoughtBalloon)
+        mThoughtBalloon = new ITBTarget;
+    mThoughtBalloon->SpawnIntroThoughtBalloon(dialog);
+}
+
+void H2DTarget::SpawnModelessDialog(UIDialog *dialog)
+{
+    if (mModeless)
+        mModeless->SpawnModelessDialog(dialog);
+}
+
+void H2DTarget::CleanupModelessDialogs()
+{
+    if (mModeless)
+        mModeless->CleanupModelessDialogs();
+}
+
+int H2DTarget::CountModelessDialogs()
+{
+    if (mModeless)
+        return mModeless->CountModelessDialogs();
+    return 0;
+}
+
+void H2DTarget::AddActionSimSwitcher(const Interaction *action, const BString2 &name, u32 icon,
+                                     ERShader *shader, u32 insertGUID) const
+{
+    if (mSimSwitcher)
+        mSimSwitcher->AddAction(action, name, icon, shader, insertGUID);
+}
+
+cXPerson *H2DTarget::GetSimSwitcherPlayer()
+{
+    if (mSimSwitcher)
+        return mSimSwitcher->GetSimSwitcherPlayer();
+    return 0;
+}
+
+bool H2DTarget::IsActionMenuFlashReady()
+{
+    bool ready = false;
+    if (mActionMenu) {
+        ready = mActionMenu->IsActionMenuFlashReady();
+        if (!ready && field_0xec > 3.0f)
+            ready = true;
+    }
+    return ready;
+}
+
+int H2DTarget::EnableSpeedControls(bool enable)
+{
+    mSpeedControlsEnabled = enable;
+    return 1;
+}
+
+void H2DTarget::RelationshipChangeOccured(int change)
+{
+    if (change < 0)
+        UIAUDIO::Instance()->PlaySound(0xE522567B);
+    else if (change > 0)
+        UIAUDIO::Instance()->PlaySound(0x31139249);
+    if (mRelationships && mRelationships->IsRelationshipSidePanelActive())
+        mRelationships->RelationshipChangeOccured();
+    if (mMood)
+        mMood->RelationshipChangeOccured();
+}
+
+// Not matched: 3 of 60 words, the end: the game tests LoadInProgress's answer with a branch over
+// `move v0,zero`, ours with sltiu. Tried: `return !...`, if/else, a conditional, one ||-chain,
+// one &&-chain and separate tests.
+// HUDTarget::ShouldHUDBeVisible's test with the HUD's own flags left out, and not during a load.
+#ifdef NON_MATCHING
+bool H2DTarget::ShouldH2DBeVisible() const
+{
+    if (_gd.mHudTarget == 0)
+        return false;
+    if (GetSimulator() && _gd.mDrawGameStates && _gd.mInLevel) {
+        CameraDirector *director = _globals.mCameraDirector;
+        if (director) {
+            if (director->IsInControl() && director->GetLetterBox())
+                return false;
+            if (director->IsForceDisableHud())
+                return false;
+        }
+        if (_globals.field_0x484 || _globals.field_0x480 || _gd.mHudTarget->GetHudTransitionTarget())
+            return false;
+        if (LoadingScreenStateMachine::LoadInProgressOutOfLine())
+            return false;
+        else
+            return true;
+    }
+    return false;
+}
+#endif

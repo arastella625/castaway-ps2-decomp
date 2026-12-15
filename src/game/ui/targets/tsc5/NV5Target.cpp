@@ -1,4 +1,100 @@
 #include "game/ui/targets/tsc5/NV5Target.h"
+#include "common/EGlobal.h"
+#include "game/GameData.h"
+#include "game/interactor/GrabManipulator.h"
+#include "game/interactor/InteractorManager.h"
+#include "game/simulator/core/InventoryItems.h"
+#include "game/simulator/core2/cXPerson.h"
+#include "game/ui/core/CURTarget.h"
+#include "game/ui/core/UIScreenManager.h"
+#include "game/ui/targets/s2c/BBHTarget.h"
+
+// Each mode's tabs, in the order the screen shows them (-1 ends a short list), and their
+// number. Names ours.
+extern int gInventoryTabCounts[4]; // 0x4D4008
+extern int gInventoryTabs[4][12];  // 0x4D4018
+
+inline void UIInventoryManager::RemoveItem(int tab, u32 index)
+{
+    mInventory->RemoveItem(GetItem(tab, index)->mIndex, 1);
+    RebuildAll();
+}
+
+inline void NV5InteractorManager::Initialize()
+{
+    if (!mBBH)
+        mBBH = new BBHTarget(true);
+}
+
+// Wii's UpdateBBHState, which the sell dialog's callback inlines on PS2.
+inline void NV5InteractorManager::UpdateBBHStateInline(BBHPriceInfo *price, u32 shader, int mode,
+                                                       bool sellingPig)
+{
+    mBBH->SetSellingPig(sellingPig);
+    mBBH->SetBBHMode(mode);
+    mBBH->SetCurrentPriceAndShaderID(price, shader);
+}
+
+inline void NV5InteractorManager::Update()
+{
+    if (mBBH && mBBH->IsBuildBuyHUDActive())
+        mBBH->UpdateBuildBuyHUD();
+}
+
+void NV5Target::ExitBBHMode()
+{
+    mInventory.RebuildAllInline();
+    mInteracting = false;
+    mSelectedItem = 0;
+    UpdatedSelectedItemInfo();
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "NV5Target::NV5VisibilityCallFunction Show");
+    UIObjectBase::AptViewer_CallFunction("catShow", 0, 0, 0, 0);
+    UISimulatorSupport::play_sound(0x76D81C2A);
+}
+
+void NV5InteractorManager::ExitInteractionMode()
+{
+    UISimulatorSupport::ClearActionMenu();
+    UISimulatorSupport::set_interactor_to_null();
+    mTarget->ExitBBHMode();
+    mBBH->HideBuildBuyHUD();
+    _gd.mBuildBuyMode = 0;
+    mTarget->ExitToolMode();
+}
+
+void NV5InteractorManager::UpdateBBHState(BBHPriceInfo *price, u32 shader, int mode, bool sellingPig)
+{
+    UpdateBBHStateInline(price, shader, mode, sellingPig);
+}
+
+// Button 0 sells the object in hand and button 2 puts it back in the inventory.
+void NV5InteractorManager::Sell_DialogSelectionCallback(int selection)
+{
+    mDialogOpen = false;
+    switch (selection) {
+    case 0:
+        UISimulatorSupport::SellObjectInHand();
+        break;
+    case 1:
+        return;
+    case 2: {
+        InteractorModule::GrabManipulator *manipulator =
+            (InteractorModule::GrabManipulator *)InteractorModule::InteractorManager::GetSingleton()
+                ->GetPlayerInteractor(0, 3);
+        if (manipulator) {
+            cXObject *object = manipulator->GetPlacementObject()->GetObjectInHand();
+            if (mTarget && mTarget->AddObject(object))
+                manipulator->DestroyObjectInHand(3);
+            else
+                mHelpDialog.SpawnHelpDialog("inv_full_dlg_title_shp", "inv_full_dlg_text_shp", 0, true, "ok");
+        }
+        break;
+    }
+    default:
+        return;
+    }
+    UpdateBBHStateInline(0, 0, -1, false);
+}
 
 // Tool mode silences the catalog's browse sound; leaving it puts the sound back. The name list
 // called 0x2E4D60 EnterToolMode too; the Wii's ExitToolMode is this body.
@@ -12,4 +108,129 @@ void NV5Target::ExitToolMode()
 {
     mToolMode = 0;
     InstallAudio("CAT_SND_BROWSE", 0x64AC15);
+}
+
+void NV5Target::Update()
+{
+    mInteractorManager.Update();
+    mFireMarshall.LaunchWarnings();
+}
+
+void NV5Target::NV5VisibilityCallFunction(bool visible, bool interacting)
+{
+    mInteracting = interacting;
+    if (visible) {
+        mSelectedItem = 0;
+        UpdatedSelectedItemInfo();
+        CURTarget::Instance()->DelVisibilityRef(mCursorRef, "NV5Target::NV5VisibilityCallFunction Show");
+        UIObjectBase::AptViewer_CallFunction("catShow", 0, 0, 0, 0);
+    } else {
+        mInteractorManager.Initialize();
+        if (field_0x15c)
+            UnInstall3DObject("CAT_ObjDisp3D");
+        CURTarget::Instance()->AddVisibilityRef(mCursorRef, "NV5Target::NV5VisibilityCallFunction Show");
+        UIObjectBase::AptViewer_CallFunction("catHide", 0, 0, 0, 0);
+    }
+}
+
+void NV5Target::RemoveItem(UIInventoryItem *item)
+{
+    if (GetCurrentItem() == item) {
+        mInventory.RemoveItem(mCurrentTab, mSelectedItem);
+        mFireMarshall.UpdateFireCode();
+    }
+}
+
+UIInventoryItem *NV5Target::GetCurrentItem()
+{
+    return mInventory.GetItem(mCurrentTab, mSelectedItem);
+}
+
+void NV5Target::SetCurrentTab(int tab)
+{
+    mCurrentTab = gInventoryTabs[m_Mode][tab];
+}
+
+bool NV5Target::IsItemChoosable(UIInventoryItem *item)
+{
+    if (item) {
+        switch (m_Mode) {
+        case 0:
+        default:
+            return item->GetItem()->GetSelector() != 0;
+        case 1:
+            return item->GetItem()->IsCarriable();
+        case 2:
+            return item->GetItem()->IsCultivatable();
+        }
+    }
+    return false;
+}
+
+int NV5Target::GetNumTabs()
+{
+    return gInventoryTabCounts[m_Mode];
+}
+
+bool NV5Target::AddObject(cXObject *object)
+{
+    int added;
+    if (object) {
+        if (object->mSelector->GetDefinition()[0x44])
+            added = mInventory.mInventory->AddOwnableItem(object);
+        else
+            added = mInventory.mInventory->AddObjectItem(object);
+    } else {
+        added = 0;
+    }
+    if (added) {
+        mFireMarshall.UpdateFireCode();
+        return true;
+    }
+    return false;
+}
+
+bool NV5Target::FlashScreenReady()
+{
+    UIScreenManager *manager = _globals.mScreenManager;
+    if (manager->IsScreenManaged((UIScreenID)0x47))
+        return false;
+    return manager->IsScreenManaged((UIScreenID)0x2e) == 0;
+}
+
+// Both run the Sim's own tree 0x20A0, with the item's ID as the second parameter and 1 or 0 as
+// the first: eat it, or take it in hand.
+void NV5Target::DoEatFromInventory(UIInventoryItem *item)
+{
+    if (_globals.mPlayerPerson && item) {
+        Behavior *behavior = _globals.mPlayerPerson->mSelector->mBehavior;
+        s16 params[4] = { 1, item->GetInventoryItem()->GetID(), 0, 0 };
+        _globals.mPlayerPerson->RunCheckTree(behavior, _globals.mPlayerPerson->mID, 0x20a0, params);
+    }
+}
+
+void NV5Target::DoPutInHand(UIInventoryItem *item)
+{
+    if (_globals.mPlayerPerson && item) {
+        Behavior *behavior = _globals.mPlayerPerson->mSelector->mBehavior;
+        s16 params[4] = { 0, item->GetInventoryItem()->GetID() };
+        _globals.mPlayerPerson->RunCheckTree(behavior, _globals.mPlayerPerson->mID, 0x20a0, params);
+    }
+}
+
+bool NV5Target::DoWearFromInventory(UIInventoryItem *item)
+{
+    bool worn = true;
+    if (_globals.mPlayerPerson && item && item->GetItem()) {
+        ClothingItem *clothing = item->GetItem()->GetClothingItem();
+        if (clothing) {
+            InventoryItems *inventory = UISimulatorSupport::GetInventoryFromCurrentFamily();
+            if (inventory &&
+                !inventory->PutOnClothingItem(_globals.mPlayerPerson->mPersonData[12], clothing)) {
+                UIAUDIO::Instance()->PlaySound(0x3804219F);
+                worn = false;
+            }
+        }
+    }
+    return worn;
 }

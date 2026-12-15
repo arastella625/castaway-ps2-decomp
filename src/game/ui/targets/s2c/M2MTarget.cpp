@@ -1,4 +1,5 @@
 #include "game/ui/targets/s2c/M2MTarget.h"
+#include "base/core/EFileSystem.h"
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
@@ -344,4 +345,72 @@ void M2MTarget::UpdateSelection(int step)
         if (found && start != mSelection)
             ReflowButtonSelection();
     }
+}
+
+void M2MTarget::PushButtonFilters()
+{
+    mFilter = pushAptButtonFilterALL(mBankName);
+}
+
+// Asks the running save or load how it did.
+void M2MTarget::PollLoadSaveTarget()
+{
+    if (field_0x124) {
+        switch (field_0x124->Poll()) {
+        case 4:
+            if (field_0x128 == 0x10 || field_0x128 == 2)
+                OnSaveLoadSucceed();
+            else
+                OnSaveLoadFailed(false);
+            break;
+        case 1:
+            OnSaveLoadSucceed();
+            break;
+        case 2:
+        case 3:
+        case 5:
+        case 7:
+            OnSaveLoadFailed(false);
+            break;
+        case 9:
+            OnSaveLoadFailed(true);
+            break;
+        case 6:
+            ReturnFailureDestination();
+            break;
+        case 8:
+            break;
+        }
+    }
+}
+
+// Wii: the same global, +0x3C0 there, and the same next state, 0x22.
+void M2MTarget::StartLoadedGame()
+{
+    _globals.field_0x470 = 1;
+    mNextState = 0x22;
+    HideWidget();
+    field_0x1a0 = 3;
+}
+
+// The devices (the hard disk is a third when it is there), then a card's eight slots.
+inline int M2MTarget::OnGetNumItems(const MemoryDevicePort_t &port) const
+{
+    if (port.mDevice == 0xff) {
+        bool hdd = false;
+        if (_eorFileSys.HDDInitialized() && _eorFileSys.HDDReady())
+            hdd = true;
+        if (hdd)
+            return 3;
+        return 2;
+    }
+    return port.mSaveNum == 0xff ? 8 : 0;
+}
+
+void M2MTarget::CalcNumItems()
+{
+    if (field_0x1a0 == 0)
+        mNumItems = 1;
+    else
+        mNumItems = OnGetNumItems(mPort);
 }

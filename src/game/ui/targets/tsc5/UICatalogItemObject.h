@@ -12,6 +12,8 @@ class UICatalogItemObject : public UICatalogItemBase {
 public:
     ObjSelector *mSelector; // 0x08
 
+    UICatalogItemObject();     // 0x2E9E48
+    void Initialize(int guid); // 0x2E9E68, Wii's name
     virtual ~UICatalogItemObject();
     virtual void GetName(u16 *name) const;
     virtual void GetDesc(u16 *desc) const;

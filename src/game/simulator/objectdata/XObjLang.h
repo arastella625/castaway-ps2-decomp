@@ -173,6 +173,10 @@ public:
     // the item classes' MakeObject), so the inline body has its own name.
     ObjSelector *GetSelectorByGUIDInline(int guid) { return mSelectors.findItem(guid); }
     ObjSelector *GetSelectorByGUID(int guid);
+    // Wii's names, from UISimulatorSupport's two callers.
+    int CountSelectors();                               // 0x254538
+    ObjSelector *GetNextSelector(ObjSelector *selector); // 0x21B880, the first one for null
+    ObjSelector *GetNthSubSelector(ObjSelector *selector, int n); // 0x254638
 
     NamespaceSelector *GetNamespaceSelector(u32 namespaceID); // 0x21FD00
     ObjSelector *GetPlaceholder(); // 0x254AF8  Wii's name; PS2 by cXObject::PostLoad

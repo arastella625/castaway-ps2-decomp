@@ -503,6 +503,8 @@ public:
     int UnInstallAllEntries(const char *bank);        // 0x27A7C8
     bool ContainsEntry(const char *name);             // 0x27A8F0
     void Update3D();                                  // 0x27A9A0
+    // Wii's name: three words of what to show, then the bank.
+    int AddEntry(const char *name, u32 a, u32 b, u32 c, const char *bank, int d); // 0x272CE8
     CUnlockDisplay *GetDisplayObject(const char *name); // 0x27A9E0
 
     // FindEntry's body: the other functions inline it.

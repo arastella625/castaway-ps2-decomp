@@ -144,6 +144,7 @@ public:
             return s_pSM->IsLoading();
         return 0;
     }
+    static int LoadInProgressOutOfLine(); // 0x2704F8, H2DTarget::ShouldH2DBeVisible's
     static int IsFadedIn() { return GetSingleton()->IsIrisTransitionInComplete(); }
     static void StartingLoadInline(CLoadingScreen::eLoadingScreenMode mode)
     {

@@ -87,6 +87,13 @@ public:
             return mAudio->UnInstallEntry(name);
         return 0;
     }
+    // PCTTarget::update_object_shader
+    int Install3DObject(const char *name, u32 a, u32 b, u32 c, int d)
+    {
+        if (mEnabled && m3D)
+            return m3D->AddEntry(name, a, b, c, mBankName, d);
+        return 0;
+    }
     // Wii keeps it as a weak function too; PS2 inlines it (RMDTarget::~RMDTarget).
     int UnInstall3DObject(const char *name)
     {

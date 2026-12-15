@@ -36,6 +36,7 @@ public:
     virtual int GetVariable(const char *name); // a char *
     virtual int GetLocalizable(const char *name); // 0x2E6388
     virtual void Update();
+    void ShowKNLMenu(); // 0x2E67B8
     void ShowKNLMenu_Begin();
     void HideKNLMenu_Begin();
     void RefreshLocalizables(); // 0x2E66E8

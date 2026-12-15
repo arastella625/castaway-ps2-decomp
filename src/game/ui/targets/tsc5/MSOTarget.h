@@ -7,11 +7,26 @@
 #include "common/types.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/HelpDialogCallback.h"
+#include "game/ui/targets/tsc5/UICatalogItemBase.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 
 // Wii: MSOItemManager, the list of catalog entries a shop shows. Only what the shops call.
 class MSOItemManager {
 public:
+    UISimulatorSupport::UICatalogItemBase **mItems; // 0x0
+    u32 mCount;                                     // 0x4
+
+    // Wii: the filter's category, and not above its shop level.
+    bool TokenItemAllowable(const UISimulatorSupport::SelectorFilterFunctor *filter,
+                            const IngredientToken *token); // 0x2E2C80
+    UISimulatorSupport::UICatalogItemBase *GetItem(u32 i)
+    {
+        if (mItems == 0)
+            return 0;
+        if (i < mCount)
+            return mItems[i];
+        return 0;
+    }
     void Initialize(UISimulatorSupport::SelectorFilterFunctor *filter); // 0x2C9EA8
 };
 
@@ -21,7 +36,9 @@ public:
 // touches.
 class MSOTarget : public UIObjectBase, public HelpDialogCallback {
 public:
-    u8 pad_0x8c[0xcc];           // 0x08c
+    u8 pad_0x8c[0xb8];           // 0x08c
+    int mCurrentItem;            // 0x144
+    u8 pad_0x148[0x10];
     // The smoothie, ice cream and coffee shops set these to false and true; Wii bytes.
     bool field_0x158;            // 0x158 Wii +0x170
     bool field_0x15c;            // 0x15c Wii +0x171
@@ -42,6 +59,7 @@ public:
     virtual void onHelpDialogSelection(int selection);
 
     void UpdateSelectedItemInfo(); // 0x2CBB80
+    UISimulatorSupport::UICatalogItemBase *get_current_item(); // 0x2E2F18, Wii's name
 };
 
 #endif

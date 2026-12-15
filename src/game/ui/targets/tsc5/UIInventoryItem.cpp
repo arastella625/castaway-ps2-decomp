@@ -1,6 +1,7 @@
 #include "game/ui/targets/tsc5/UIInventoryItem.h"
 #include "common/EGlobal.h"
 #include "game/simulator/core/Interaction.h"
+#include "game/simulator/core/Inventory.h"
 #include "game/simulator/core/InventoryItems.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/ObjSelector.h"
@@ -21,4 +22,184 @@ bool UIInventoryItem::GetOwnerInfo(u16 *text)
         }
     }
     return true;
+}
+
+// Wii: the four "inventory_status_" string names, by InventoryItem::GetStatusText. Name ours.
+extern const char *gInventoryStatusNames[4]; // 0x492580
+
+bool UIInventoryItem::GetStatusInfo(u16 *text)
+{
+    if (mItem->GetStatusText() < 0)
+        return false;
+    if (text) {
+        const char *name = gInventoryStatusNames[mItem->GetStatusText()];
+        ELocString status = _globals.GetNewUIString(name, 0);
+        ewcscpy(text, status);
+    }
+    return true;
+}
+
+// An ingredient row's word at 4 is its "IngredientType" row, whose first short is the type.
+static inline const s16 *GetIngredientTypeRow(const IngredientToken *ingredient)
+{
+    return (const s16 *)ingredient->pad_0x4;
+}
+
+bool UIInventoryItem::IsItemFruit(InventoryItem *item)
+{
+    bool result = false;
+    IngredientManager *manager = GetIngredientManager();
+    if (manager && item->GetCategory() == 2) {
+        const InventoryTokens *token = item->GetToken();
+        if (token) {
+            u16 id = token->field_0xe;
+            if (id) {
+                const IngredientToken *ingredient = manager->FindIngredientToken(id);
+                if (ingredient) {
+                    const s16 *type = GetIngredientTypeRow(ingredient);
+                    if (type && (*type == 1 || *type == 2))
+                        result = true;
+                }
+            }
+        }
+    }
+    return result;
+}
+
+bool UIInventoryItem::IsItemVeggieNutsGrains(InventoryItem *item)
+{
+    bool result = false;
+    IngredientManager *manager = GetIngredientManager();
+    if (manager && item->GetCategory() == 2) {
+        const InventoryTokens *token = item->GetToken();
+        if (token) {
+            u16 id = token->field_0xe;
+            if (id) {
+                const IngredientToken *ingredient = manager->FindIngredientToken(id);
+                if (ingredient) {
+                    const s16 *type = GetIngredientTypeRow(ingredient);
+                    if (type && (*type == 9 || *type == 3))
+                        result = true;
+                }
+            }
+        }
+    }
+    return result;
+}
+
+bool UIInventoryItem::IsItemSmallFish(InventoryItem *item)
+{
+    bool result = false;
+    IngredientManager *manager = GetIngredientManager();
+    if (manager && item->GetCategory() == 2) {
+        const InventoryTokens *token = item->GetToken();
+        if (token) {
+            u16 id = token->field_0xe;
+            if (id) {
+                const IngredientToken *ingredient = manager->FindIngredientToken(id);
+                if (ingredient) {
+                    const s16 *type = GetIngredientTypeRow(ingredient);
+                    if (type && (*type == 7))
+                        result = true;
+                }
+            }
+        }
+    }
+    return result;
+}
+
+bool UIInventoryItem::IsItemMediumFish(InventoryItem *item)
+{
+    bool result = false;
+    IngredientManager *manager = GetIngredientManager();
+    if (manager && item->GetCategory() == 2) {
+        const InventoryTokens *token = item->GetToken();
+        if (token) {
+            u16 id = token->field_0xe;
+            if (id) {
+                const IngredientToken *ingredient = manager->FindIngredientToken(id);
+                if (ingredient) {
+                    const s16 *type = GetIngredientTypeRow(ingredient);
+                    if (type && (*type == 6))
+                        result = true;
+                }
+            }
+        }
+    }
+    return result;
+}
+
+bool UIInventoryItem::IsItemLargeFish(InventoryItem *item)
+{
+    bool result = false;
+    IngredientManager *manager = GetIngredientManager();
+    if (manager && item->GetCategory() == 2) {
+        const InventoryTokens *token = item->GetToken();
+        if (token) {
+            u16 id = token->field_0xe;
+            if (id) {
+                const IngredientToken *ingredient = manager->FindIngredientToken(id);
+                if (ingredient) {
+                    const s16 *type = GetIngredientTypeRow(ingredient);
+                    if (type && (*type == 5))
+                        result = true;
+                }
+            }
+        }
+    }
+    return result;
+}
+
+bool UIInventoryItem::IsItemMeat(InventoryItem *item)
+{
+    bool result = false;
+    IngredientManager *manager = GetIngredientManager();
+    if (manager && item->GetCategory() == 2) {
+        const InventoryTokens *token = item->GetToken();
+        if (token) {
+            u16 id = token->field_0xe;
+            if (id) {
+                const IngredientToken *ingredient = manager->FindIngredientToken(id);
+                if (ingredient) {
+                    const s16 *type = GetIngredientTypeRow(ingredient);
+                    if (type && (*type == 4))
+                        result = true;
+                }
+            }
+        }
+    }
+    return result;
+}
+
+bool UIInventoryItem::IsItemSpice(InventoryItem *item)
+{
+    bool result = false;
+    IngredientManager *manager = GetIngredientManager();
+    if (manager && item->GetCategory() == 2) {
+        const InventoryTokens *token = item->GetToken();
+        if (token) {
+            u16 id = token->field_0xe;
+            if (id) {
+                const IngredientToken *ingredient = manager->FindIngredientToken(id);
+                if (ingredient) {
+                    const s16 *type = GetIngredientTypeRow(ingredient);
+                    if (type && (*type == 8))
+                        result = true;
+                }
+            }
+        }
+    }
+    return result;
+}
+
+void UIInventoryTab::ClearArray()
+{
+    delete[] mItems;
+    mItems = 0;
+}
+
+void UIInventoryManager::RebuildAll()
+{
+    for (int i = 0; i < 12; i++)
+        mTabs[i].Rebuild();
 }

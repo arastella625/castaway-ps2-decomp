@@ -5,6 +5,7 @@
 #include "game/ui/core/UIScreenManager.h"
 #include "game/ui/core/UIQDTarget.h"
 #include "game/simulator/core2/cXPerson.h"
+#include "game/ui/targets/tsc5/UISimulatorSupport.h"
 
 // Moves the panel off screen (x 900) before unloading it.
 MOTTarget::~MOTTarget()
@@ -15,6 +16,42 @@ MOTTarget::~MOTTarget()
     mReflow.SubmitReflowBlock();
     _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x3b);
     UIObjectBaseClean();
+}
+
+// The eight bars' motives, as cXPerson numbers them.
+inline int MOTTarget::MapMotiveIDFromBarInline(int bar)
+{
+    switch (bar) {
+    case 0:
+        return 14;
+    case 1:
+        return 9;
+    case 2:
+        return 8;
+    case 3:
+        return 7;
+    case 4:
+        return 15;
+    case 5:
+        return 5;
+    case 6:
+        return 6;
+    case 7:
+        return 13;
+    }
+    return 0;
+}
+
+// Up here so that its jump table and MapMotiveIDFromBar's don't end up side by side:
+// rebuild.py reads a table to the first word that isn't a pointer into the code.
+int MOTTarget::CountUnlockedMotives()
+{
+    int count = 0;
+    for (int i = 0; i < 8; i++) {
+        if (UISimulatorSupport::IsMotiveUnlocked(MapMotiveIDFromBarInline(i)))
+            count++;
+    }
+    return count;
 }
 
 void MOTTarget::SetVariable(const char *name, const char *value)
@@ -56,7 +93,7 @@ int MOTTarget::GetVariable(const char *name)
         Sprintf(result, "%d", 0);
     } else if (strcmp("MOT_icon_alarm", name) == 0) {
         strcpy(result, sZero);
-        if (mAlarm != 0 && mAlarmLevel < 2)
+        if (mPerson != 0 && mAlarmLevel < 2)
             strcpy(result, sOne);
     }
     strlen(result);
@@ -137,4 +174,71 @@ void MOTTarget::Update()
         mReflow.SubmitTweenBlock();
     }
     mTextTweening = true;
+}
+
+bool MOTTarget::HideMotives()
+{
+    bool shown = mWantShown;
+    mWantShown = false;
+    mWantTextShown = false;
+    return shown;
+}
+
+void MOTTarget::SelectedPersonChanged(cXPerson *person)
+{
+    mPersonChanged = true;
+}
+
+void MOTTarget::SetTextButtonPressed(bool pressed)
+{
+    mWantTextShown = pressed;
+}
+
+float floorf(float value); // 0x35D708
+
+// The bar's level, 0 to 10, from a motive of -100 to 100 rounded to the nearest twentieth. The
+// bar's trend arrow changes only when the motive has moved by 4 or more since the last change.
+int MOTTarget::ReadMotiveBar(int bar)
+{
+    int level = 0;
+    cXPerson *person = mPerson;
+    if (person) {
+        int value = (int)person->GetMotive(MapMotiveIDFromBar(bar));
+        int change = value - mBarValues[bar];
+        if (abs(change) >= 4) {
+            if (change < 0)
+                mBarTrends[bar] = 2;
+            else
+                mBarTrends[bar] = 1;
+            mBarValues[bar] = value;
+        } else {
+            mBarTrends[bar] = 0;
+        }
+        float scaled = (value + 100.0f) * 0.05f;
+        float whole = floorf(scaled);
+        level = (int)scaled;
+        if (scaled - whole > 0.5f)
+            level++;
+        if (level > 10)
+            level = 10;
+        if (level < 0)
+            level = 0;
+    }
+    return level;
+}
+
+int MOTTarget::MapMotiveIDFromBar(int bar)
+{
+    return MapMotiveIDFromBarInline(bar);
+}
+
+void MOTTarget::ResetRealMotiveValues()
+{
+    cXPerson *person = mPerson;
+    if (person) {
+        for (int i = 0; i < 8; i++) {
+            mBarValues[i] = (int)person->GetMotive(MapMotiveIDFromBar(i));
+            mBarTrends[i] = 0;
+        }
+    }
 }

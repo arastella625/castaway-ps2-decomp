@@ -735,6 +735,7 @@ public:
     // setter is inlined on PS2 (EdithDialogPrimitive::SelectionCallback).
     static s16 overrideDialogReturnCode; // 0x4928A8
     ObjSelector *GetSelector() { return mSelector; }
+    int GetCurrentValue(); // 0x20FC98, Wii's name
     // Wii: GetBehavior, the selector's tree set.
     inline Behavior *GetBehavior(); // defined in cXObject.cpp
     // Wii: GetPlacementInfo, PlacementSpec(this)'s fields one by one; the last is a bool on Wii.

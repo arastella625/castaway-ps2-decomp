@@ -33,6 +33,7 @@ public:
     virtual int GetVariable(const char *name);    // a char *
     virtual int GetLocalizable(const char *name); // 0x2E5A68, a u16 *
     virtual void Update();
+    void ShowPPCMenu(); // 0x2E5F00
     void ShowPPCMenu_Begin();
     void HidePPCMenu_Begin();
     void RefreshLocalizables(); // 0x2E5E00

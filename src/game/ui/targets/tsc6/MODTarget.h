@@ -17,7 +17,7 @@ public:
     int field_0x9c;   // 0x9c  Wii +0xB0; UpdateMood counts it down to 0, SetMeterValue sets 10
     int mMeterMuted;  // 0xa0  Wii +0xB4, a byte: SetMeterValue skips one sound and clears it.
                       //       Name ours.
-    u32 pad_0xa4;
+    int mRelationshipChanged; // 0xa4  RelationshipChangeOccured sets it. Name ours.
     int mMeterValue;  // 0xa8  Wii +0xB8, what SetMeterValue keeps. Name ours.
     int mWarningBar;  // 0xac  Wii +0xBC, the motive bar warned about or -1. Name ours.
     int mWarning;     // 0xb0  Wii +0xC0, the last SetWarning argument. Name ours.
@@ -41,6 +41,10 @@ public:
     int GetMoonDisplayValue();             // 0x2FB4A0
     int GetMeterDisplayValueInline();
     int GetMoonDisplayValueInline() { return GetWeatherManager()->GetMoonPhase(); }
+    int IsMoodActive();                     // 0x2FB540
+    void RelationshipChangeOccured();       // 0x2FB5B8
+    void RestoreLastDPadVisualState();      // 0x2FB5D0, empty
+    void SetTextButtonPressed(bool pressed); // 0x2FB5D8, empty
     void SetDpadIcons(eSidePanelIcon icon); // 0x2FB5C8, empty
     void SetMeterValue(f32 value, bool a); // 0x2FB390
     void SetWarning(int bar);              // 0x2F61F8

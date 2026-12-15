@@ -315,3 +315,8 @@ void KNLTarget::UpdateSelectionState(int selection)
         UpdateSwfArrowState((KNLArrowState)0, (KNLArrowState)0, false);
     mReflow.SubmitReflowBlock();
 }
+
+void KNLTarget::ShowKNLMenu()
+{
+    field_0xa8 = true;
+}

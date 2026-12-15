@@ -44,6 +44,8 @@ public:
     void RefreshRelationships();           // 0x2D58E0
     int IsRelationshipSidePanelActive();   // 0x2E6FB8
     void SetTextButtonPressed(bool pressed); // 0x2E6FC0
+    void ShowRelationshipSidePanel();      // 0x2E6F90
+    int HideRelationshipSidePanel();       // 0x2E6FA8, whether it was shown
     void RelationshipChangeOccured();      // 0x2E6FE8  sic, Wii's spelling
 };
 

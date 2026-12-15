@@ -13,6 +13,11 @@ namespace UISimulatorSupport {
 class TutorialGUIManager : public UIObjectBase {
 public:
     UIDialog mDialog; // 0x88  Wii 0xA4
+    int mDialogOpen;                 // 0x11c  both callbacks clear it. Name ours.
+    void (*mCallback)(int selection); // 0x120  told the choice, or -1 for a closed dialog. Name ours.
+
+    void DialogSelectionCallback(int selection); // 0x2E9DB8, Wii's name
+    void DialogClosedCallback();                 // 0x2E9E00
 
     virtual ~TutorialGUIManager();             // 0x2E9B18
     virtual int GetVariable(const char *name); // 0x2E9C60, a char *

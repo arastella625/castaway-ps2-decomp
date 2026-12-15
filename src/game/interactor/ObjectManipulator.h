@@ -24,6 +24,7 @@ public:
     ~PlacementObject();  // 0x179620
     // Wii: Rotate(RotateDirection): 1 for EICMD_CURSOR_ROTATE_CW, 0 for CCW.
     void Rotate(int direction); // 0x15DAB0
+    cXObject *GetObjectInHand(); // 0x178B50, Wii's name
     void Initialize();   // 0x179A70  Wii: GrabManipulator::OnStart calls it
 };
 

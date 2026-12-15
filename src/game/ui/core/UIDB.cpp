@@ -1,4 +1,5 @@
 #include "game/UIDB.h"
+#include "base/core/engine/dependencies/EAHeap.h"
 #include "common/EGlobal.h"
 
 extern "C" int strcmp(const char *a, const char *b);
@@ -76,3 +77,19 @@ UIDBData *UIDB::UIDBFindRecord(const char *name, UIDBData::eUIDBDataType type)
     return 0;
 }
 #endif
+
+// Frees every string's characters.
+void UIDB::UIDBShutdown()
+{
+    for (int i = 0; i < 49; i++) {
+        UIDBData *record = &s_UIDBTable[i];
+        if (record->mType == UIDBData::UIDB_STRING) {
+            if (record->mString) {
+                MainHeap()->Free(record->mString);
+                record->mString = 0;
+            }
+            record->mType = (UIDBData::eUIDBDataType)0;
+        }
+    }
+    s_UIDBInitialized = false;
+}

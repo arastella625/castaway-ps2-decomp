@@ -233,3 +233,21 @@ void MODTarget::SetMeterValue(f32 value, bool a)
         mMeterValue = meter;
     }
 }
+
+int MODTarget::IsMoodActive()
+{
+    return mMoodShown;
+}
+
+void MODTarget::RelationshipChangeOccured()
+{
+    mRelationshipChanged = 1;
+}
+
+void MODTarget::RestoreLastDPadVisualState()
+{
+}
+
+void MODTarget::SetTextButtonPressed(bool pressed)
+{
+}

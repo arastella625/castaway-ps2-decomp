@@ -12,25 +12,35 @@ class EVoice;
 // UpdateAmbientSounds(); the PS2 body inlines Instance() and allocates 0x6C bytes. PS2 vtable 0x4C53F0. Names ours.
 class UIAMBIENT {
 public:
-    u32 field_0x0;       // 0x00
+    int mCurrent;        // 0x00  the voice the next sound takes
     EVoice *mVoices[3];  // 0x04
-    u32 field_0x10[3];   // 0x10
-    u32 field_0x1c[3];   // 0x1c
+    void *mSamples[3];   // 0x10  the loaded sample each voice plays, as in UIAUDIO
+    u32 mSampleIds[3];   // 0x1c
     f32 field_0x28[3];   // 0x28
     f32 field_0x34[3];   // 0x34
-    int field_0x40[3];   // 0x40  Wii bytes
+    int mPlaying[3];     // 0x40  Wii bytes
     int field_0x4c;      // 0x4c  Wii a byte
     f32 field_0x50;      // 0x50
-    int field_0x54;      // 0x54  starts at 2
-    int field_0x58;      // 0x58
-    int field_0x5c;      // 0x5c
+    int mScreen;         // 0x54  starts at 2, the one with no sounds
+    const u32 *mSounds;  // 0x58  the screen's table of sound ids
+    int mSoundCount;     // 0x5c
     int field_0x60;      // 0x60  UpdateAmbientSounds sets 4
     int field_0x64;      // 0x64
     // vptr                 0x68
 
     UIAMBIENT();                // 0x273158
     virtual ~UIAMBIENT();       // 0x27AAA8
+    // Wii: eUIAMBIENT_screen. 0 is the front end and 1 Create A Sim; names ours.
+    enum eUIAMBIENT_screen { UIAMBIENT_FRONTEND = 0, UIAMBIENT_CAS = 1, UIAMBIENT_NONE = 2 };
+    void InitAmbientSounds(eUIAMBIENT_screen screen); // 0x27AC20
+    void PlaySound(u32 sound);                        // 0x273210
+    void StopSound(int voice);                        // 0x27AB68
+    void UpdateAmbientAudioLoad(int voice);           // 0x273458
     void UpdateAmbientSounds(); // 0x27ACD0
+
+    static u32 UIAMBIENT_frontend[];    // 0x4BFA20, Wii's names
+    static u32 UIAMBIENT_cas[];         // 0x4BFAE0
+    static int AMBIENT_Store_lengths[]; // 0x492920: 47 and 24
 
     static UIAMBIENT *s_pInstance; // 0x492928
     static UIAMBIENT *Instance()

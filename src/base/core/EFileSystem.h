@@ -17,6 +17,7 @@ public:
     // Wii names. EResourceManager::GetArchiveFile opens from the HDD cache only when both hold.
     bool HDDInitialized();    // 0x3DA158
     bool HDDTmpInitialized(); // 0x3DA170
+    bool HDDReady();          // 0x3DA180: the word at +0x20 is 0xB. PS2 only; name ours.
 };
 
 extern EFileSystem _eorFileSys; // 0x5311B0

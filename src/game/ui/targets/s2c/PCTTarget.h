@@ -6,29 +6,110 @@
 #include "common/types.h"
 #include "game/statemachine/UIObjectBase.h"
 
+#include "game/interactor/Interactor.h"
+#include "game/ui/core/HelpDialog.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 
 class BBHTarget;
 class EController;
+
+// Wii's class names for the rows of the build catalog. Only what the catalog reads is here.
+struct FenceData {
+    u32 mIconShader;  // 0x0
+    int mPrice;       // 0x4
+    ELocString mName; // 0x8
+    int mID;          // 0xc
+};
+
+// A wallpaper (Wii WallTile) and a floor (FloorTile) have the same head.
+struct CatalogTile {
+    int mPrice;       // 0x0
+    ELocString mName; // 0x4
+    u32 mIconShader;  // 0x8
+    int mTab;         // 0xc  the catalog tab it is listed under
+    u8 mListed;       // 0x10  0 leaves it out
+};
 
 // Wii: PCTTarget, the build/buy controller in s2c. PS2 vtable 0x4CE188: UIObjectBase's slots
 // with Draw inherited, then the two dialog callbacks. Fields are mapped from the Wii's offsets
 // as the functions below use them; the gaps are not read yet. Names ours.
 class PCTTarget : public UIObjectBase {
 public:
+    // Wii: ePCTType. Names ours.
+    enum ePCTType {
+        PCT_NONE,
+        PCT_OBJECT,
+        PCT_FENCE,
+        PCT_WALLPAPER,
+        PCT_FLOOR,
+        PCT_HUT
+    };
+
+    // Wii: PCTTabInfo, one tab of the catalog.
+    struct PCTTabInfo {
+        int mType;           // 0x0  ePCTType
+        s16 mCategory;       // 0x4  the object's category, or the tile's tab
+        u16 mSubcategories;  // 0x6  a mask; 0 takes every object of the category
+        u32 field_0x8[3];    // 0x8
+    };
+
+    // Wii: cCellInfo, one thing for sale.
+    struct cCellInfo {
+        int mType;       // 0x00  ePCTType
+        int mID;         // 0x04  a GUID, or the fence's or tile's number
+        u32 mIconShader; // 0x08
+        bool mDisabled;  // 0x0c  can_afford_selection refuses it. Name ours.
+        int field_0x10;  // 0x10
+        void *mData;     // 0x14  an ObjSelector, a FenceData or a CatalogTile
+
+        int GetPrice() const;           // 0x2BF8B8
+        int GetName(u16 *name) const;  // 0x2AE650
+        int GetPriceInline() const
+        {
+            switch (mType) {
+            case PCT_NONE:
+                return 0;
+            case PCT_OBJECT:
+                return UISimulatorSupport::get_price((ObjSelector *)mData);
+            case PCT_FENCE:
+                return mData ? ((FenceData *)mData)->mPrice : 0;
+            case PCT_WALLPAPER:
+            case PCT_FLOOR:
+                return mData ? ((CatalogTile *)mData)->mPrice : 0;
+            }
+            return 0;
+        }
+    };
+
     u8 pad_0x88[0x10];
     u32 mFilter;         // 0x98  Wii 0xB4, the controller filter Update reads the button with
     u32 pad_0x9c;
     bool field_0xa0;     // 0xa0  Wii 0xBC, set by exit_build_buy
-    u8 pad_0xa4[0x54];
+    u8 pad_0xa4[0xc];
+    PCTTabInfo *mTabs;   // 0xb0
+    u32 mTabCount;       // 0xb4
+    u32 mTab;            // 0xb8
+    int mRow;            // 0xbc  the first row shown, six cells to a row
+    int mSelection;      // 0xc0  the cell within the grid
+    cCellInfo *mCells;   // 0xc4
+    u32 mCellCount;      // 0xc8
+    u8 pad_0xcc[8];
+    int mMotiveKinds[4]; // 0xd4  the selected object's ratings (get_motive_rating_value)
+    int mMotiveValues[4]; // 0xe4
+    bool mPlacing;       // 0xf4  on_PCT_EnterPlaceMode sets it. Name ours.
     bool field_0xf8;     // 0xf8  Wii 0x10D: exit_build_buy closes the dialog instead of leaving
     u32 field_0xfc;      // 0xfc  cleared by both dialog callbacks
-    u8 pad_0x100[0x140];
+    u8 pad_0x100[0x94];
+    HelpDialog mHelp;    // 0x194
+    bool mCanAfford;     // 0x234  can_afford_selection's last answer
+    u8 pad_0x238[8];
     BBHTarget *mBBH;     // 0x240  Wii 0x264, the build/buy HUD
     u8 pad_0x244[0x10];
     UISimulatorSupport::FireMarshall mFireMarshall; // 0x254  Wii 0x278
     EController *mController; // 0x304  Wii 0x320
-    u8 pad_0x308[0x30];
+    u32 pad_0x308;
+    int mMode;           // 0x30c  Wii ePCTMode
+    u8 pad_0x310[0x28];
     u32 mBBSFilter;      // 0x338  Wii 0x350, the "BBS" button filter launch_bbs pushes
     u32 pad_0x33c;
     bool field_0x340;    // 0x340  Wii 0x355, set_dialog_visible's third argument
@@ -50,6 +131,52 @@ public:
         return true;
     }
 
+    // Wii's names, here to the end.
+    bool set_dialog_visible(bool visible, bool b, bool c); // 0x2BFD60
+    bool set_control_visible(const char *name, bool visible); // 0x2BFD58, does nothing
+    cCellInfo *get_cell_info_at_gridindex(u32 index) const; // 0x2BFBC8
+    cCellInfo *get_cell_info_at_gridindexInline(u32 index) const
+    {
+        u32 cell = mRow * 6 + index;
+        if (cell < mCellCount)
+            return &mCells[cell];
+        return 0;
+    }
+    // can_afford_selection and on_PCT_EnterPlaceMode have the test the other way round.
+    cCellInfo *GetSelectedCell() const
+    {
+        u32 cell = mRow * 6 + mSelection;
+        if (cell >= mCellCount)
+            return 0;
+        return &mCells[cell];
+    }
+    bool get_motive_rating_value(u32 index, u16 *text) const; // 0x2BFCE8
+    bool can_afford_selection() const; // 0x2B2288
+    bool update_object_shader();       // 0x2B1F78
+    bool on_PCT_EnterPlaceMode();      // 0x2B1C88
+    bool on_PCT_ShowHelp(int a);       // 0x2BFDC8
+    bool on_tab_changed();             // 0x2BFC08
+    bool on_tab_changed_objects(ePCTType type); // 0x2B11B0
+    bool on_tab_changed_wall();        // 0x2B1488, the fences
+    bool on_tab_changed_wallpaper();   // 0x2B1630
+    bool on_tab_changed_floor();       // 0x2B1840
+    void delete_dialog_selection_callback(int selection); // 0x2BFF20
+    void sell_dialog_selection_callback(int selection);   // 0x2BFF98
+    bool PickedUpObject(cXObject *object, bool sell);     // 0x2C0060
+
+    void GrabManipulatorCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2B2630
+    void PlaceModeCallback(const InteractorModule::Interactor::CallbackData *data);       // 0x2B3270
+    void HutPlaceModeCallback(const InteractorModule::Interactor::CallbackData *data);    // 0x2B3480
+    void WallManipulatorCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2B38C0
+    void WallPainterCallback(const InteractorModule::Interactor::CallbackData *data);     // 0x2B42C8
+    void FloorPainterCallback(const InteractorModule::Interactor::CallbackData *data);    // 0x2B47B0
+    static void static_GrabManipulatorCallback(const InteractorModule::Interactor::CallbackData *data);     // 0x2BF778
+    static void static_PlaceManipulatorCallback(const InteractorModule::Interactor::CallbackData *data);    // 0x2BF7A8
+    static void static_HutPlaceManipulatorCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2BF7D8
+    static void static_WallManipulatorCallback(const InteractorModule::Interactor::CallbackData *data);     // 0x2BF808
+    static void static_WallPainterCallback(const InteractorModule::Interactor::CallbackData *data);         // 0x2BF838
+    static void static_FloorPainterCallback(const InteractorModule::Interactor::CallbackData *data);        // 0x2BF868
+
     bool exit_build_buy(); // 0x2C0150
     // Wii: what the build/buy interactor is doing; Update leaves the button alone in states
     // 2, 4, 6 and 8.
@@ -57,5 +184,14 @@ public:
     bool launch_bbs();     // 0x2C01F0
     bool FlashScreenReady(); // 0x2C0290
 };
+
+// Orders for qsort over the cells. Wii's names; the cost ones put equal prices in name order.
+int sort_selectors_by_name(const void *a, const void *b); // 0x2BF420
+int sort_cellinfo_by_cost(const void *a, const void *b);  // 0x2BF4E8
+int sort_walls_by_name(const void *a, const void *b);     // 0x2BF548
+int sort_wallpaper_by_name(const void *a, const void *b); // 0x2BF598
+int sort_wallpaper_by_cost(const void *a, const void *b); // 0x2BF5E8
+int sort_floors_by_name(const void *a, const void *b);    // 0x2BF688
+int sort_floors_by_cost(const void *a, const void *b);    // 0x2BF6D8
 
 #endif

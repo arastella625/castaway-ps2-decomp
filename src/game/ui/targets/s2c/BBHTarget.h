@@ -19,6 +19,13 @@
 // global with our name, so the rebuild can place it.
 extern int gBBHRecordOfDollars; // 0x4997D4
 
+// Wii: BBHPriceInfo, what SetCurrentPriceAndShaderID shows: the three numbers go to
+// SetCurrentPrice and the flag picks the second icon set. Field names ours.
+struct BBHPriceInfo {
+    int mPrice[3]; // 0x0
+    bool mToolSet; // 0xc
+};
+
 class BBHTarget : public UIObjectBase {
 public:
     bool mLoaded;          // 0x88  set by "BBH_loaded"; SetCurrentPrice does nothing before it
@@ -45,6 +52,8 @@ public:
     void SetCurrentPrice(int a, int b, int c); // 0x2B9570
     u32 IsBuildBuyHUDActive() const;
     u32 IsBuildBuyHUDActiveInline() const { return mHUDActive; }
+    // Wii's name. No price info hides the price.
+    void SetCurrentPriceAndShaderID(BBHPriceInfo *price, u32 shader); // 0x2974B8
     void ShowBuildBuyHUD();                    // 0x2B9740
     void HideBuildBuyHUD();                    // 0x2B9788
     // Inline where PCTTarget calls it; the out-of-line copy calls this.
@@ -73,6 +82,17 @@ public:
             mFireCodeMeter->UpdateFireCodeMeter();
     }
     void SetSellingPig(bool sellingPig);       // 0x2B98B8
+    // Inline in PCTTarget's callbacks.
+    void SetSellingPigInline(bool sellingPig)
+    {
+        if (sellingPig != mSellingPig)
+            mSellingPig = sellingPig;
+    }
+    void SetBBHModeInline(u32 mode)
+    {
+        if (mode < 10)
+            mNextMode = mode;
+    }
     // The "BBH_item" icon's shader; 0, and modes 6 to 8, show the blank one.
     void SetCurrentShader(u32 shader);         // 0x2B9660
     void SetBBHMode(u32 mode);                 // 0x2B98D0, Wii's parameter is the enum eBBHMode

@@ -107,3 +107,9 @@ int UIAUDIO::UnInstallAllEntries(const char *bank)
     }
     return found;
 }
+
+void UIAUDIO::Update()
+{
+    for (int i = 0; i < 5; i++)
+        UpdateAudioLoad(i);
+}
