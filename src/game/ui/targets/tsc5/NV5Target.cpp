@@ -1,6 +1,8 @@
 #include "game/ui/targets/tsc5/NV5Target.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
+#include "game/interactor/PlaceManipulator.h"
+#include "game/simulator/core/ObjectModule.h"
 #include "common/EGlobal.h"
 #include "game/GameData.h"
 #include "game/interactor/GrabManipulator.h"
@@ -54,7 +56,7 @@ void NV5Target::ExitBBHMode()
     UISimulatorSupport::play_sound(0x76D81C2A);
 }
 
-void NV5InteractorManager::ExitInteractionMode()
+inline void NV5InteractorManager::ExitInteractionModeInline()
 {
     UISimulatorSupport::ClearActionMenu();
     UISimulatorSupport::set_interactor_to_null();
@@ -62,6 +64,11 @@ void NV5InteractorManager::ExitInteractionMode()
     mBBH->HideBuildBuyHUD();
     _gd.mBuildBuyMode = 0;
     mTarget->ExitToolMode();
+}
+
+void NV5InteractorManager::ExitInteractionMode()
+{
+    ExitInteractionModeInline();
 }
 
 void NV5InteractorManager::UpdateBBHState(BBHPriceInfo *price, u32 shader, int mode, bool sellingPig)
@@ -281,4 +288,35 @@ char *NV5Target::GetCountList()
         end += strlen(end);
     }
     return list;
+}
+
+// The placed object takes its item's state and the item leaves the inventory; then grabbing
+// goes on, unless something blocks build and buy mode.
+int NV5InteractorManager::PlaceModeCallback(const InteractorModule::Interactor::CallbackData *data)
+{
+    InteractorModule::PlaceManipulator::CallbackData *place =
+        (InteractorModule::PlaceManipulator::CallbackData *)data;
+    switch (place->mState) {
+    case 4:
+        ExitInteractionModeInline();
+        return 1;
+    case 0:
+        place->field_0xc = 0;
+        UISimulatorSupport::GetInventoryFromCurrentFamily()->LoadItemInfo(
+            mItem->mIndex, (cXObject *)place->field_0x14);
+        mTarget->RemoveItem(mItem);
+        if (GetObjectModule()->mModeBlockers.size() != 0)
+            ExitInteractionModeInline();
+        else
+            EnterGrabMode();
+        return 1;
+    case 7:
+        if (_gd.mHud)
+            _gd.mHud->ToggleHutObjectTransparency();
+        return 1;
+    case 8:
+        ExitInteractionModeInline();
+        return 1;
+    }
+    return 0;
 }

@@ -1,5 +1,6 @@
 #include "game/ui/core/UIAMBIENT.h"
 #include "common/EGlobal.h"
+#include "common/StringFunctions.h"
 #include "engine/core/EAudio.h"
 #include "game/level/EResourceManager.h"
 
@@ -95,5 +96,33 @@ void UIAMBIENT::InitAmbientSounds(eUIAMBIENT_screen screen)
         mSoundCount = 0;
         field_0x60 = 0;
         break;
+    }
+}
+
+// A random sound, not the last one if two more tries help, every 5 to 10 seconds. It goes
+// quiet when no screen has asked for ambient sounds for four updates.
+void UIAMBIENT::Update()
+{
+    for (int i = 0; i < 3; i++)
+        UpdateAmbientAudioLoad(i);
+    if (field_0x60) {
+        field_0x60--;
+        if (field_0x60 == 0)
+            field_0x4c = 0;
+    }
+    if (field_0x4c && field_0x50 > 0.0f) {
+        field_0x50 -= _dt;
+        if (field_0x50 <= 0.0f) {
+            int tries = 3;
+            u32 sound;
+            do {
+                sound = (field_0x64 + (rand() >> 2)) % (u32)mSoundCount;
+                tries--;
+            } while (sound == field_0x64 && tries);
+            field_0x64 = sound;
+            PlaySound(mSounds[sound]);
+            field_0x50 = 5.0f;
+            field_0x50 += (rand() >> 2) % 500 * 0.01f;
+        }
     }
 }

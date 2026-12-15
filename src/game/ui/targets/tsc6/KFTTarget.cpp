@@ -12,6 +12,8 @@
 #include "game/ui/core/UIScreenManager.h"
 #include "game/ui/core/UIAUDIO.h"
 #include "game/ui/core/UIQDTarget.h"
+#include "game/simulator/core/Inventory.h"
+#include "game/simulator/core/InventoryItems.h"
 #include "game/simulator/core/Plan.h"
 #include "game/interactor/BlueprintInteractor.h"
 #include "game/interactor/CameraManager.h"
@@ -551,4 +553,84 @@ void KFTInteractorManager::Update()
         if (mExitTimer <= 0.0f)
             ExitInteractionMode(true);
     }
+}
+
+// One plan's row: what it takes and how much of it the tribe has, what it requires and whether
+// the bench meets it, up to three motives, its name, description and icons. With the resource
+// cheat, or in author mode, the tribe has everything.
+int KFTTarget::AddRecord(const Plan *plan)
+{
+    BString2 text;
+    KFTRecord *record = new KFTRecord;
+    mRecords.push_back(record);
+    InventoryItems *inventory = UISimulatorSupport::GetInventoryFromCurrentFamily();
+    ELocString string;
+    char level_text[0x410];
+    char value[32];
+    int i;
+    for (i = 0; i < plan->GetNumberOfResources(); i++) {
+        const InventoryTokens *token = plan->GetResourceOutOfLine(i);
+        int need = plan->GetResourceCount(i);
+        if (need) {
+            KFTResourceRecord *resource = new KFTResourceRecord;
+            if (token->GetName(string))
+                resource->mName.assign(string);
+            resource->mShader = token->GetSmallShaderSymbol(false);
+            if (resource->mShader == 0) {
+                resource->mShader = token->GetLargeShaderSymbol(false);
+                if (resource->mShader == 0)
+                    resource->mShader = 0xD59C7BB5;
+            }
+            resource->mNeed = need;
+            resource->mHave = 0;
+            if (inventory)
+                resource->mHave = inventory->GetTokenItemCount((s16)token->mID);
+            if (PlanManager::cheatIgnoreResources || _gd.IsAuthorMode())
+                resource->mHave = resource->mNeed;
+            record->mResources[i] = resource;
+        }
+    }
+    for (i = 0; i < plan->GetNumberOfRequirements(); i++) {
+        int level = plan->GetRequirementLevel(i);
+        KFTPlaceToolSkillRecord *requirement = new KFTPlaceToolSkillRecord;
+        if (plan->GetRequirementName(i, string)) {
+            requirement->mName.assign(string);
+            if (level > 0) {
+                requirement->mName.append((const u16 *)":\0 \0");
+                Sprintf(level_text, "%d", level);
+                text.assignDebug(level_text);
+                requirement->mName.append(text, 0, 0xFFFFFFFF);
+            }
+        } else {
+            requirement->mName.assign((const u16 *)"\0");
+        }
+        requirement->mShader = plan->GetRequirementShader(i);
+        requirement->mMet = plan->DoesSimFillRequirement(i, mBench);
+        record->mRequirements[i] = requirement;
+    }
+    for (i = 0; i < 3; i++) {
+        if (i < plan->GetNumberOfMotivesForCatalog()) {
+            record->mMotives[i] = plan->GetCatalogMotive(i);
+            Sprintf(value, "%d", plan->GetCatalogValue(i));
+            record->mMotiveValues[i].assignDebug(value);
+        } else {
+            record->mMotives[i] = -1;
+        }
+    }
+    record->mPlanID = plan->mID;
+    record->mPlanType = plan->mType;
+    int guid = plan->mGUID;
+    record->mGUID = guid;
+    record->mNew = 0;
+    if (plan->GetName(string))
+        record->mName.assign(string);
+    else
+        record->mName.assign((const u16 *)"\0");
+    if (plan->GetDescription(string))
+        record->mDescription = string;
+    else
+        record->mDescription.assign((const u16 *)"\0");
+    record->mSmallShader = plan->GetSmallShaderSymbol();
+    record->mLargeShader = plan->GetLargeShaderSymbol();
+    return 1;
 }

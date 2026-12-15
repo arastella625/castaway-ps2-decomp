@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "common/types.h"
+#include "game/interactor/Interactor.h"
 #include "game/simulator/core/UIDialog.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/HelpDialog.h"
@@ -23,11 +24,14 @@ public:
     UIDialog mDialog;       // 0x00
     HelpDialog mHelpDialog; // 0x94  the inventory-full message
     bool mDialogOpen;       // 0x134 cleared when the sell dialog is answered. Name ours.
-    u32 pad_0x138;
+    UIInventoryItem *mItem; // 0x138 the item being placed. Name ours.
     NV5Target *mTarget;     // 0x13c
     BBHTarget *mBBH;        // 0x140
 
     void ExitInteractionMode(); // 0x2E4848
+    inline void ExitInteractionModeInline();
+    void EnterGrabMode();       // 0x2CD5D8
+    int PlaceModeCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2CD4C0
     void UpdateBBHState(BBHPriceInfo *price, u32 shader, int mode, bool sellingPig); // 0x2E48D0
     void Sell_DialogSelectionCallback(int selection); // 0x2E49A0
     // Wii keeps these as functions; PS2 inlines them in NV5Target.

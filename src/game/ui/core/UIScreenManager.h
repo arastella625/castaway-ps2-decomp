@@ -84,6 +84,7 @@ public:
         return index;
     }
     int SuspendAllActiveScreens();                         // 0x27EDE0, the new group or 0
+    int SuspendScreenList(const UIScreenID *screens);      // 0x277568, the list ends with 0x54
     bool GetScreenFlashName(char *name, UIScreenID id);    // 0x27EF90, "BOGUS" when unnamed
     // Wii: SetHandlesInput, tells the screen's Flash movie whether it takes input (Apt call
     // with three strings). The names list calls 0x2776C8 GetScreenFlashName, which PS2

@@ -26,6 +26,8 @@ public:
     void assign(const u16 *text);
     // Wii's name: the text of 8-bit characters, widened.
     void assignDebug(const char *text); // 0x261FB8
+    void append(const u16 *text); // 0x2618F8
+    void append(const BString2 &other, u32 position, u32 count); // 0x261850
     void erase(u32 position, u32 count); // 0x25EC88 (FamilyImpl::LoadFamily clears with 0, -1)
     const u16 *c_str() const;
 };

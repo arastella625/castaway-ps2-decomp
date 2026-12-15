@@ -19,13 +19,13 @@ public:
     f32 field_0x28[3];   // 0x28
     f32 field_0x34[3];   // 0x34
     int mPlaying[3];     // 0x40  Wii bytes
-    int field_0x4c;      // 0x4c  Wii a byte
-    f32 field_0x50;      // 0x50
+    int field_0x4c;      // 0x4c  Wii a byte: sounds play while it is set
+    f32 field_0x50;      // 0x50  seconds to the next sound (Update)
     int mScreen;         // 0x54  starts at 2, the one with no sounds
     const u32 *mSounds;  // 0x58  the screen's table of sound ids
     int mSoundCount;     // 0x5c
-    int field_0x60;      // 0x60  UpdateAmbientSounds sets 4
-    int field_0x64;      // 0x64
+    int field_0x60;      // 0x60  UpdateAmbientSounds sets 4; Update counts it down to quiet
+    u32 field_0x64;      // 0x64  the last sound's place in mSounds
     // vptr                 0x68
 
     UIAMBIENT();                // 0x273158
@@ -37,6 +37,7 @@ public:
     void StopSound(int voice);                        // 0x27AB68
     void UpdateAmbientAudioLoad(int voice);           // 0x273458
     void UpdateAmbientSounds(); // 0x27ACD0
+    void Update();              // 0x273308
 
     static u32 UIAMBIENT_frontend[];    // 0x4BFA20, Wii's names
     static u32 UIAMBIENT_cas[];         // 0x4BFAE0

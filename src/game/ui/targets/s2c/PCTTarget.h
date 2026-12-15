@@ -50,7 +50,9 @@ public:
         int mType;           // 0x0  ePCTType
         s16 mCategory;       // 0x4  the object's category, or the tile's tab
         u16 mSubcategories;  // 0x6  a mask; 0 takes every object of the category
-        u32 field_0x8[3];    // 0x8
+        u32 mIconShader;     // 0x8
+        u32 field_0xc;       // 0xc
+        const char *mIconName; // 0x10  the movie's icon
     };
 
     // Wii: cCellInfo, one thing for sale.
@@ -163,6 +165,8 @@ public:
     void delete_dialog_selection_callback(int selection); // 0x2BFF20
     void sell_dialog_selection_callback(int selection);   // 0x2BFF98
     bool PickedUpObject(cXObject *object, bool sell);     // 0x2C0060
+
+    bool install_bbs_icons(const PCTTabInfo *tabs, int count); // 0x2B5128
 
     void GrabManipulatorCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2B2630
     void PlaceModeCallback(const InteractorModule::Interactor::CallbackData *data);       // 0x2B3270

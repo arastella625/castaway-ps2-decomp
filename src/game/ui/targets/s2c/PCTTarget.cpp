@@ -8,6 +8,32 @@
 #include "game/ui/targets/s2c/BBHTarget.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 
+// By the catalog name of the master selector, a leading quote left out.
+int sort_selectors_by_name(const void *a, const void *b)
+{
+    const PCTTarget::cCellInfo *first = (const PCTTarget::cCellInfo *)a;
+    const PCTTarget::cCellInfo *second = (const PCTTarget::cCellInfo *)b;
+    if (first == second)
+        return 0;
+    ObjSelector *selector1 = ((ObjSelector *)first->mData)->GetMasterSelector();
+    ObjSelector *selector2 = ((ObjSelector *)second->mData)->GetMasterSelector();
+    const u16 *name1 = selector1->GetSelectorCatalogName();
+    const u16 *text1 = name1;
+    const u16 *name2 = selector2->GetSelectorCatalogName();
+    const u16 *text2 = name2;
+    if (text1 == text2)
+        return 0;
+    if (text1 == 0)
+        return -1;
+    if (text2 == 0)
+        return 1;
+    if (*name1 == '"')
+        text1++;
+    if (*name2 == '"')
+        text2++;
+    return ewcscmp(text1, text2);
+}
+
 int sort_cellinfo_by_cost(const void *a, const void *b)
 {
     const PCTTarget::cCellInfo *first = (const PCTTarget::cCellInfo *)a;
@@ -474,4 +500,48 @@ void PCTTarget::Update()
     if (mBBH && mBBH->IsBuildBuyHUDActiveInline())
         mBBH->UpdateBuildBuyHUDInline();
     mFireMarshall.LaunchWarnings();
+}
+
+// Wii's names, with static linkage there. The build tools' tabs, a mode in each category.
+extern const PCTTarget::PCTTabInfo BB5TabInfoForTools[10]; // 0x4CF078
+
+static inline const PCTTarget::PCTTabInfo *find_tab_info(int mode, const PCTTarget::PCTTabInfo *tabs,
+                                                         u32 count)
+{
+    for (u32 i = 0; i < count; i++) {
+        const PCTTarget::PCTTabInfo *tab = &tabs[i];
+        if (tab && tab->mCategory == mode)
+            return tab;
+    }
+    return 0;
+}
+
+static inline u32 get_title_icon(int mode)
+{
+    u32 icon = 0x679C2F42;
+    switch (mode) {
+    case 100:
+    case 300:
+    case 400:
+    case 700: {
+        const PCTTarget::PCTTabInfo *tab = find_tab_info(mode, BB5TabInfoForTools, 10);
+        if (tab)
+            icon = tab->mIconShader;
+        break;
+    }
+    }
+    return icon;
+}
+
+bool PCTTarget::install_bbs_icons(const PCTTabInfo *tabs, int count)
+{
+    if (tabs == 0 || count <= 0)
+        return false;
+    Install2DObject("BBS_titleIcn", get_title_icon(mMode), 0);
+    for (int i = 0; i < count; i++) {
+        const PCTTabInfo *tab = &tabs[i];
+        if (tab && tab->mIconName)
+            Install2DObject(tab->mIconName, tab->mIconShader, 0);
+    }
+    return true;
 }

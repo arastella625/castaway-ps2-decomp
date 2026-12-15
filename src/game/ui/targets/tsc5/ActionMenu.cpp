@@ -174,6 +174,33 @@ ActionMenu::MenuItem::~MenuItem()
     ClearMenu();
 }
 
+// Wii: CUCS2ToUTF8.
+void CUCS2ToUTF8(const u16 *text, u32 size, char *utf8); // 0x2E1018
+
+// Takes the entry's text; after a slash, only what follows it shows. The Apt string is the
+// whole name.
+void ActionMenu::MenuItem::Setup(cXObject *object, const Interaction *action, const BString2 &name,
+                                 u32 icon, ERShader *shader, bool a)
+{
+    mObject = object;
+    if (action)
+        (Interaction &)mInteraction = *action;
+    mText = name;
+    int size = mText.length() + 1;
+    mAptString = SimsAptMalloc(size * 4);
+    CUCS2ToUTF8(mText.c_str(), size, (char *)mAptString);
+    const u16 *slash = ewcsstr(mText.c_str(), (const u16 *)"/\0");
+    if (slash && ewcslen(slash) > 1)
+        mText.assign(slash + 1);
+    mIconShader = icon;
+    if (shader)
+        ((EResource *)shader)->AddRef();
+    if (mIcon)
+        mIcon->DelRef();
+    mIcon = (EResource *)shader;
+    pad_0x54 = a;
+}
+
 void ActionMenu::MenuItem::AddSubItem(MenuItem *item)
 {
     if (mSubMenu == 0) {
