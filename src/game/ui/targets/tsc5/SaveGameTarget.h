@@ -30,6 +30,7 @@ public:
     void SpawnFormatCancelDialog();   // 0x2D74D8
     void SpawnFormatFailDialog();     // 0x2D75D8
     void SpawnFormatSuccessDialog();  // 0x2D76B8
+    void SpawnOverwriteDialog();      // 0x2D79B8
     void SpawnSaveConfirmDialog();    // 0x2D7AF8
     void SpawnSavingDialog();         // 0x2D7C38
     void SpawnSaveFailedDialog();     // 0x2D7D40

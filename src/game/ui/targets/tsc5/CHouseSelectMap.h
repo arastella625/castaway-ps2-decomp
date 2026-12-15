@@ -4,6 +4,7 @@
 #include "common/types.h"
 
 class ERC;
+class HouseSelectLevelObject;
 
 // Wii: CHouseSelectMap, the island map the house selection screens draw. Only what callers use.
 class CHouseSelectMap {
@@ -11,7 +12,10 @@ public:
     u8 pad_0x0[0xc];
     void *mLevel;           // 0x0c  the shown lot's level, once loaded. Names ours.
     u32 mLevelID;           // 0x10
-    u8 pad_0x14[0x48];
+    u8 pad_0x14[0x10];
+    HouseSelectLevelObject *field_0x24; // 0x24  owned; DeallocateCurrentLot deletes it
+    int field_0x28;         // 0x28
+    u8 pad_0x2c[0x30];
     u32 mDatasetID;         // 0x5c  its dataset
     u32 pad_0x60;
     int mLevelPending;      // 0x64  Wii +0x61, a byte: the level is loading
@@ -32,6 +36,7 @@ public:
     // Wii's names.
     bool UpdateLoad();       // 0x2E0F48, false while the dataset or the level is loading
     void DeallocateNextLot(); // 0x2E0ED8
+    void DeallocateCurrentLot(); // 0x2C46F0
     void Reset();            // 0x2C4850
     void Update();      // 0x2C4CA0
     void Draw(ERC *rc); // 0x2C57E8

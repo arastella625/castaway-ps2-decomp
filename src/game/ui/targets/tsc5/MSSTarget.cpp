@@ -1,10 +1,45 @@
 #include "game/ui/targets/tsc5/MSSTarget.h"
 #include "common/EGlobal.h"
+#include "common/StringFunctions.h"
+#include "engine/core/EAudio.h"
 #include "game/AptViewer.h"
 #include "game/ui/core/OptionsRecon.h"
 
 // "loaded" through strcpy is a call only when the compiler cannot see the string.
 static const char sLoaded[] = "loaded";
+
+// Wii: what EAudio::PlayMusic takes. Field names ours; only what its constructor sets is known.
+struct EPMDesc {
+    u32 mID;       // 0x0
+    int field_0x4; // 0x4
+    int field_0x8; // 0x8
+    bool field_0xc; // 0xc
+    int field_0x10; // 0x10
+
+    EPMDesc(u32 id, bool a); // 0x4315A8
+};
+
+// Wii: gMSSMusicIDs, each genre's songs, 16 to a genre.
+extern u32 gMSSMusicIDs[6][16]; // 0x499AB8
+
+// The movie: "MSS_hilite" with "<genre>_<song>", the song counted from 1; "MSS_enable" with 0
+// or 1 for the highlighted song; "MSS_play" and "MSS_stop".
+void MSSTarget::SetVariable(const char *name, const char *value)
+{
+    if (varcmp("MSS_hilite", name)) {
+        Sscanf(value, "%d_%d", &mGenre, &mSong);
+        mSong--;
+    } else if (varcmp("MSS_enable", name)) {
+        setIsMusicEnabled(mGenre, mSong, AtoI(value) != 0);
+    } else if (varcmp("MSS_play", name)) {
+        if (mGenre < 0)
+            return;
+        if (mGenre < 6 && (u32)mSong < (u32)getSongCount(mGenre))
+            _pActualAudio->PlayMusic(EPMDesc(gMSSMusicIDs[mGenre][mSong], true));
+    } else if (varcmp("MSS_stop", name)) {
+        _pActualAudio->StopMusic();
+    }
+}
 
 int MSSTarget::GetVariable(const char *name)
 {

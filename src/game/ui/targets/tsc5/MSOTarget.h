@@ -19,6 +19,7 @@ public:
     // Wii: the filter's category, and not above its shop level.
     bool TokenItemAllowable(const UISimulatorSupport::SelectorFilterFunctor *filter,
                             const IngredientToken *token); // 0x2E2C80
+    int GetNumItems() const { return mCount; }
     UISimulatorSupport::UICatalogItemBase *GetItem(u32 i)
     {
         if (mItems == 0)
@@ -38,15 +39,21 @@ class MSOTarget : public UIObjectBase, public HelpDialogCallback {
 public:
     u8 pad_0x8c[0xb8];           // 0x08c
     int mCurrentItem;            // 0x144
-    u8 pad_0x148[0x10];
+    u8 pad_0x148[0xc];
+    bool mClosing;               // 0x154 Wii +0x16f: end_dialog acts once. Name ours.
     // The smoothie, ice cream and coffee shops set these to false and true; Wii bytes.
     bool field_0x158;            // 0x158 Wii +0x170
     bool field_0x15c;            // 0x15c Wii +0x171
     int field_0x160;             // 0x160 Wii +0x174; the emporium sets it to 3, a word on both
     MSOItemManager mItemManager; // 0x164
+    u8 pad_0x16c[0x20];
+    UISimulatorSupport::UICatalogItemBase *mBought; // 0x18c Wii +0x1a0, what end_dialog returns
+                                                    //       to the tree. Name ours.
 
     // Wii: m_ShopLevel, the plaza's shop level; the catalog filter takes it.
-    static s16 m_ShopLevel; // 0x499AB0
+    static int m_ShopLevel; // 0x499AB0
+    static u32 m_ReturnGUID;    // 0x499AA4  the bought object's GUID. Name ours.
+    static s16 m_ReturnTokenID; // 0x499AAC  Wii's name: the bought ingredient's ID
 
     MSOTarget();          // 0x2CA190
     virtual ~MSOTarget(); // 0x2CAD00
@@ -59,6 +66,9 @@ public:
     virtual void onHelpDialogSelection(int selection);
 
     void UpdateSelectedItemInfo(); // 0x2CBB80
+    // Wii's names.
+    bool end_dialog(bool accepted); // 0x2CBA40
+    char *GetNewlyAvailableList();  // 0x2CBDE8, the new items' numbers with commas
     UISimulatorSupport::UICatalogItemBase *get_current_item(); // 0x2E2F18, Wii's name
 };
 

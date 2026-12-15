@@ -94,6 +94,28 @@ void SaveGameTarget::SpawnFormatSuccessDialog()
     SpawnDialog();
 }
 
+void SaveGameTarget::SpawnOverwriteDialog()
+{
+    HideDialog();
+    switch (mM2M->GetDevice()) {
+    case 0:
+    case 1:
+        field_0x2c = _globals.GetMemCardString("ps2_yesno_overwrite_body");
+        break;
+    case 2:
+        field_0x2c = _globals.GetMemCardString("ps2_yesno_overwrite_hdd_body");
+        break;
+    }
+    field_0x34 = _globals.GetMemCardString("yes");
+    field_0x38 = _globals.GetMemCardString("no");
+    field_0x3c = (const u16 *)"\0";
+    field_0x1c = 1;
+    mNumButtons = 2;
+    UIDialog::field_0x4 = 1;
+    field_0xc = 0;
+    SpawnDialog();
+}
+
 void SaveGameTarget::SpawnSaveConfirmDialog()
 {
     HideDialog();

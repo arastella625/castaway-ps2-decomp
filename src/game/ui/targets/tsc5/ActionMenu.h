@@ -77,7 +77,7 @@ public:
     // each. Names ours.
     MenuItem *mMenuStack[8];   // 0xf0
     u32 mSelectedItem[8];      // 0x110
-    u32 pad_0x130[8];
+    int mFirstRow[8];          // 0x130  the list's first row in each, which imuRefresh gets
     int mMenuDepth;            // 0x150  Wii +0x16C, the top of mMenuStack. Name ours.
     int mIconShown;            // 0x154  Wii +0x170, a byte: an icon is installed. Name ours.
     u32 pad_0x158;
@@ -136,6 +136,7 @@ public:
     virtual void Update();                                         // 0x2C2370
 
     void SetupHarvestCount(int count);
+    void BackOutMenu();         // 0x2C1FE8, Wii's name
     void TerminateMenu(bool a); // 0x2C28A0
     // Wii: GetSelectedItemIndex, inlined on PS2 (UpdateIcon).
     int GetSelectedItemIndex() const { return field_0x8c; }

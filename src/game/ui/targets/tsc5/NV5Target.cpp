@@ -1,4 +1,6 @@
 #include "game/ui/targets/tsc5/NV5Target.h"
+#include "common/StringFunctions.h"
+#include "game/AptViewer.h"
 #include "common/EGlobal.h"
 #include "game/GameData.h"
 #include "game/interactor/GrabManipulator.h"
@@ -233,4 +235,50 @@ bool NV5Target::DoWearFromInventory(UIInventoryItem *item)
         }
     }
     return worn;
+}
+
+// An empty string strcpy copies through a call.
+static const char sEmpty[] = "";
+
+char *NV5Target::GetUnavailableList()
+{
+    if (m_Mode == 0 || m_Mode == 3)
+        return 0;
+    int count = mInventory.GetCount(mCurrentTab);
+    if (count == 0)
+        return 0;
+    char *list = (char *)SimsAptMalloc(count * 4 + 1);
+    strcpy(list, sEmpty);
+    char *end = list;
+    for (int i = 0; i < count; i++) {
+        if (!IsItemChoosable(mInventory.GetItem(mCurrentTab, i))) {
+            if (i < 10)
+                Sprintf(end, "0%d,", i);
+            else
+                Sprintf(end, "%d,", i);
+            end += strlen(end);
+        }
+    }
+    return list;
+}
+
+// A token counts its units; anything else is one. Tab 3 sends -1 for one, which shows none.
+char *NV5Target::GetCountList()
+{
+    int count = mInventory.GetCount(mCurrentTab);
+    if (count == 0)
+        return 0;
+    char *list = (char *)SimsAptMalloc(count * 4 + count + 1);
+    strcpy(list, sEmpty);
+    char *end = list;
+    for (int i = 0; i < count; i++) {
+        int units = mInventory.GetItem(mCurrentTab, i)->GetCountInline();
+        if (units < 1)
+            units = 1;
+        if (mCurrentTab == 3 && units < 2)
+            units = -1;
+        Sprintf(end, "%d,", units);
+        end += strlen(end);
+    }
+    return list;
 }

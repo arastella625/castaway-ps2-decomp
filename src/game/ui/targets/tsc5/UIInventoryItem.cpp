@@ -5,6 +5,33 @@
 #include "game/simulator/core/InventoryItems.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/ObjSelector.h"
+#include "game/ui/targets/tsc5/UICatalogItemClothing.h"
+#include "game/ui/targets/tsc5/UICatalogItemInventoryToken.h"
+#include "game/ui/targets/tsc5/UICatalogItemObject.h"
+
+void UIInventoryItem::Initialize(InventoryItem *item, int index)
+{
+    if (item) {
+        if (item->IsClothing()) {
+            UISimulatorSupport::UICatalogItemClothing *clothing =
+                new UISimulatorSupport::UICatalogItemClothing;
+            clothing->Initialize(item);
+            mCatalogItem = clothing;
+        } else if (item->GetToken()) {
+            UISimulatorSupport::UICatalogItemInventoryToken *token =
+                new UISimulatorSupport::UICatalogItemInventoryToken;
+            token->Initialize(item->GetToken());
+            mCatalogItem = token;
+        } else if (item->GetGuid()) {
+            UISimulatorSupport::UICatalogItemObject *object =
+                new UISimulatorSupport::UICatalogItemObject;
+            object->Initialize(item->GetGuid());
+            mCatalogItem = object;
+        }
+        mIndex = index;
+        mItem = item;
+    }
+}
 
 // "Owned by" and the owner's full name, for an item with an owner; false for one without.
 bool UIInventoryItem::GetOwnerInfo(u16 *text)

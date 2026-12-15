@@ -75,6 +75,10 @@ public:
     void SetCurrentTab(int tab);                 // 0x2E4FF0
     bool IsItemChoosable(UIInventoryItem *item); // 0x2E5020
     int GetNumTabs();                            // 0x2E50B0
+    // Wii's names; lists for the movie with a comma after each entry. The items that can't be
+    // chosen in mode 1 or 2, and how many there are of each item.
+    char *GetUnavailableList();                  // 0x2D02E8
+    char *GetCountList();                        // 0x2D0448
     bool AddObject(cXObject *object);            // 0x2E50D0
     bool FlashScreenReady();                     // 0x2E5140
     void DoEatFromInventory(UIInventoryItem *item);  // 0x2E5188

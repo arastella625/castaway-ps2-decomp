@@ -2,9 +2,9 @@
 #define GAME_UI_TARGETS_TSC5_UIINVENTORYITEM_H
 
 #include "common/types.h"
+#include "game/simulator/core/InventoryItems.h"
 #include "game/ui/targets/tsc5/UICatalogItemBase.h"
 
-class InventoryItem;
 class InventoryItems;
 
 // Wii: UIInventoryItem, one item in the inventory screen, 12 bytes. The name list's
@@ -26,6 +26,13 @@ public:
     bool GetOwnerInfo(u16 *text);
     bool GetStatusInfo(u16 *text); // 0x2E3FD0
 
+    // Wii: GetCount, inlined on PS2 (NV5Target::GetCountList). -1 for all but tokens.
+    int GetCountInline()
+    {
+        if (mItem && mItem->GetCategory() == 2)
+            return mItem->GetCount();
+        return -1;
+    }
     InventoryItem *GetInventoryItem() { return mItem; }
     UISimulatorSupport::UICatalogItemBase *GetItem() { return mCatalogItem; }
 
@@ -51,6 +58,7 @@ public:
     UIInventoryTab() : mInventory(0), mItems(0), mCount(0) {}
     void Rebuild();    // 0x2CCD48
     void ClearArray(); // 0x2E4748
+    u32 GetCount() { return mCount; }
     // Null past the end. Name ours; inlined on PS2.
     UIInventoryItem *GetItem(u32 index)
     {
@@ -68,6 +76,7 @@ public:
 
     UIInventoryManager(int mode); // 0x2CCEF8
     void RebuildAll();            // 0x2E47F0
+    u32 GetCount(int tab) { return mTabs[tab].GetCount(); }
     UIInventoryItem *GetItem(int tab, u32 index) { return mTabs[tab].GetItem(index); }
     inline void RemoveItem(int tab, u32 index); // one of the item. NV5Target.cpp. Name ours.
     // The same body, which NV5Target::ExitBBHMode inlines.

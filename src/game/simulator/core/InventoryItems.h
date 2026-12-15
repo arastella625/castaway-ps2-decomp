@@ -132,6 +132,9 @@ public:
     void MergeInventories(InventoryItems *other); // 0x1FA4D0
     // Wii keeps these as functions; TryFamilyInventory inlines every one. Inventory.h has them.
     int CountItems();
+    // Wii's names: the collection screen's pieces, the tribe's.
+    int GetHieroglyphPieceCount();  // 0x1FA0F0
+    int GetTreasureMapPieceCount(); // 0x1F9FE8
     u8 GetNonTokenCount() const;
     InventoryItem *GetItem(int index);
     int GetObjectItemIndex(int guid);

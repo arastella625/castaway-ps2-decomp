@@ -108,6 +108,7 @@ class EController;
 
 class cSimulator {
 public:
+    void NotifySimOfCancel(); // 0x1E1200
     // Wii: cSimulator::ListenPacket, an object listening for a controller command for a Sim.
     // 0x14 bytes: the Wii's two flag bytes are 4-byte bools here.
     struct ListenPacket {

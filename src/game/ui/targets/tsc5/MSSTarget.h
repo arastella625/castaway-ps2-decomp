@@ -10,7 +10,9 @@
 // keeps at +0x280. A song is bit `song` of its genre's word; genre 0 is never listed.
 class MSSTarget : public UIObjectBase {
 public:
-    u8 pad_0x88[0xa0];
+    u8 pad_0x88[0x98];
+    int mGenre;         // 0x120  the line "MSS_hilite" names. Names ours.
+    int mSong;          // 0x124
     u32 mSelections[6]; // 0x128  Wii +0x150
 
     virtual ~MSSTarget();                                          // 0x2E3908

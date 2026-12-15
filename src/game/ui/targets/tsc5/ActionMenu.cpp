@@ -5,6 +5,7 @@
 #include "game/ui/core/UIScreenManager.h"
 #include "engine/utility/EController.h"
 #include "game/level/EResource.h"
+#include "game/simulator/core/ObjectModule.h"
 
 // GenericSimCall 0x11. Only a count of 1 to 9,998 is kept; Update shows it with imuShowCount
 // when it changes.
@@ -327,10 +328,11 @@ void ActionMenu::UpdateIcon()
     }
 }
 
-// Wii: FlashPiMenu, the pie menu; only the call TerminateMenu makes.
+// Wii: FlashPiMenu, the pie menu; only the calls TerminateMenu and BackOutMenu make.
 class FlashPiMenu {
 public:
     void ChooseAction(cXObject *object, Interaction *action, bool a); // 0x325F18
+    void BackedOutOfMenu();                                           // 0x349578
 };
 
 // Ends the menu. An item chosen while no interactor of type 3 is up goes to the pie menu;
@@ -365,5 +367,43 @@ void ActionMenu::TerminateMenu(bool a)
         PopControllerButtonFilter();
     } else {
         DoHide();
+    }
+}
+
+// One submenu back, to the row it was opened from; from the root, the menu ends and the
+// simulator hears of the cancel. A submenu whose object is gone ends the menu as well.
+void ActionMenu::BackOutMenu()
+{
+    if (GetCurrentSubMenu() == 0)
+        return;
+    field_0x88 = GetCurrentSubMenu()->GetMenuItemCount();
+    if (mMenuDepth == 0) {
+        FlashPiMenu *pie = _gd.mPlayer.GetPiMenu();
+        if (pie)
+            pie->BackedOutOfMenu();
+        field_0x8c = 0;
+        TerminateMenu(false);
+        GetSimulator()->NotifySimOfCancel();
+    } else {
+        int firstRow = mFirstRow[mMenuDepth];
+        mMenuDepth--;
+        field_0x8c = mSelectedItem[mMenuDepth];
+        MenuItem *menu = GetCurrentSubMenu();
+        if (menu) {
+            field_0x88 = menu->GetMenuItemCount();
+            if (field_0x88) {
+                MenuItem *item = menu->GetNthItem(field_0x8c);
+                bool gone = true;
+                if (item && item->mObject && GetObjectModule()->IsValidObject(item->mObject)) {
+                    UpdateIcon();
+                    gone = false;
+                }
+                if (gone)
+                    TerminateMenu(false);
+            }
+        }
+        DoRefresh(field_0x8c, firstRow);
+        UpdateGetLocalizationItems(field_0x8c);
+        UpdateIcon();
     }
 }
