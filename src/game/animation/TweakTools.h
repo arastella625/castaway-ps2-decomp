@@ -10,11 +10,28 @@ class DirectControlTweakTool {
 public:
     static f32 kFreeMoveRunVelocity;     // 0x4A78D4  60.8
     static f32 kFreeMoveWalkVelocity;    // 0x4A78D8  28.8
+    static f32 kTurnRateInPlace;         // 0x4A78DC  anim state 12's turn rate; our name
+    static f32 kTurnRateMoving;          // 0x4A78E0  states 13 and 14's; our name
     static f32 kRoutingSidestepVelocity; // 0x4A78E4  24.0
+};
+
+class BlendingTweakTool {
+public:
+    static f32 kExitIdleOverlayBlend; // 0x4A78A0  0.4
+    static f32 kExitCarryBlend;       // 0x4A78A4  0.2; our name
+    static f32 kWalkRunBlendTime;     // 0x4A78AC  0.1
+    static f32 kFastRemoveBlendTime;  // 0x4A78D0  0.1
+};
+
+class AwarenessTweakTool {
+public:
+    static f32 kAwarenessLookupDelay; // 0x4A787C  5.0
 };
 
 class MiscTweakTool {
 public:
+    static f32 kLowMotiveValue;          // 0x4A7914  -85
+    static f32 kTrackScale;              // 0x4A791C  0.485
     static f32 kSimMoveWalkVelocity;     // 0x4A7928  28.8
     static f32 kSimMoveRunVelocity;      // 0x4A792C  60.8
 };

@@ -12,6 +12,8 @@ namespace UISimulatorSupport {
 // with its own destructor (0x2E9B18) and GetVariable. H2DTarget keeps one at 0xF0.
 class TutorialGUIManager : public UIObjectBase {
 public:
+    enum TutorialUnlockIndex { };
+
     UIDialog mDialog; // 0x88  Wii 0xA4
 
     virtual ~TutorialGUIManager();             // 0x2E9B18

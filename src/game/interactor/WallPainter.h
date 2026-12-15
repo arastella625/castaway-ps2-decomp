@@ -12,6 +12,7 @@ namespace InteractorModule {
 class WallPainter : public RayManipulator {
 public:
     virtual void OnStop(); // 0x16A430, the one that passes "WallPainter::OnStop"
+    virtual void Draw(InteractorVisualizer &visualizer); // 0x17B6E0
 };
 
 }  // namespace InteractorModule

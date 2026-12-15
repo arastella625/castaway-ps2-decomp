@@ -83,6 +83,8 @@ inline int ClearCameraFilterInline(int player)
 // controller filter when the player has an input session; 1 if it did. FloorPainter::OnStop
 // calls the out-of-line copy (0x178640), ObjectManipulator::OnStop inlines it.
 int ClearCameraFilter(int player);
+// Wii: the opposite: gives the camera the session's filter.
+int SetCameraFilter(int player); // 0x1785D0
 
 void ShutdownInteractorModule(); // 0x178088
 

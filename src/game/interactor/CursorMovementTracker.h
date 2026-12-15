@@ -2,6 +2,7 @@
 #define GAME_INTERACTOR_CURSORMOVEMENTTRACKER_H
 
 #include "common/types.h"
+#include "game/ui/core/CURTarget.h"
 
 namespace InteractorModule {
 
@@ -11,9 +12,15 @@ namespace InteractorModule {
 class CursorMovementTracker {
 public:
     CursorMovementTracker(int a, int b, int c, int d); // 0x176ED8
+    // For the interactors' constructors, which inline the one above (InitInline).
+    CursorMovementTracker() {}
     void SetEdgeFuzziness(int size); // 0x176F48
     void SetCursor(int x, int y); // 0x176F50
     void Reset();                 // 0x176F98
+    // The three above are also inlined in the interactors.
+    inline void InitInline(int a, int b, int c, int d);
+    inline void SetCursorInline(int x, int y);
+    inline void ResetInline();
 
     f32 field_0x0;    // 0x00  400 after the constructor
     u32 pad_0x4;
@@ -28,6 +35,34 @@ public:
     int field_0x28;   // 0x28
     u32 pad_0x2c[2];
 };
+
+inline void CursorMovementTracker::InitInline(int a, int b, int c, int d)
+{
+    field_0x0 = 400.0f;
+    field_0x8 = 0;
+    mEdgeFuzziness = 20;
+    field_0x10 = a;
+    field_0x14 = b;
+    field_0x18 = c;
+    field_0x1c = d;
+    mX = 0;
+    mY = 0;
+    field_0x28 = 0;
+    CURTarget::Instance()->SetPosition(mX, mY);
+}
+
+inline void CursorMovementTracker::SetCursorInline(int x, int y)
+{
+    mX = x;
+    mY = y;
+    CURTarget::Instance()->SetPosition(x, y);
+}
+
+inline void CursorMovementTracker::ResetInline()
+{
+    field_0x8 = 0;
+    CURTarget::Instance()->SetPosition(mX, mY);
+}
 
 } // namespace InteractorModule
 

@@ -36,6 +36,9 @@ extern HeightFade g_heightFade; // 0x5A89A0
 
 namespace InteractorModule {
 
+// Wii: EVec3::operator[](int), which ClampPosToLot calls for each component.
+inline f32 &Component(EVec3 &v, int i) { return (&v.x)[i]; }
+
 class InteractorInfo;
 class InteractorVisualizer;
 
@@ -77,6 +80,7 @@ public:
     int field_0x64;           // 0x64
     // vptr                      0x68
 
+    Interactor(); // 0x14F3F0
     // Inline: the subclasses' destructors end with this vtable store. Copy at 0x175880.
     virtual ~Interactor() {}
     virtual void OnCreate() = 0;

@@ -195,3 +195,60 @@ void InteractorModule::FloorPainter::OnCommandReleased(InteractorInputManager::I
         break;
     }
 }
+
+InteractorModule::FloorPainter::~FloorPainter()
+{
+    if (GetFixedWorld())
+        GetFixedWorld()->DestroyFloorUndoBuffer();
+}
+
+void InteractorModule::FloorPainter::OnStart(const InteractorParams *params)
+{
+    mUndo.Erase();
+    mParams = *(const FloorPainterParams *)params;
+    if (!mParams.mStock)
+        mParams.mStock = &mOwnStock;
+    const InteractorInputManager::ButtonSemantic buttons[] = {
+        {5, (InteractorInputManager::InteractorCommand)0},
+        {6, (InteractorInputManager::InteractorCommand)4},
+        {0x12, (InteractorInputManager::InteractorCommand)0x19},
+        {0x13, (InteractorInputManager::InteractorCommand)0x1b},
+        {0x18, (InteractorInputManager::InteractorCommand)5},
+        {0x19, (InteractorInputManager::InteractorCommand)6},
+        {0x1c, (InteractorInputManager::InteractorCommand)3},
+        {0xa, (InteractorInputManager::InteractorCommand)2},
+        {0x2f, (InteractorInputManager::InteractorCommand)9},
+        {0x30, (InteractorInputManager::InteractorCommand)0xa},
+        {0x31, (InteractorInputManager::InteractorCommand)0xb},
+        {0x32, (InteractorInputManager::InteractorCommand)0xc},
+    };
+    const InteractorInputManager::StickSemantic sticks[] = {
+        {0, 0, (InteractorInputManager::InteractorCommand)7},
+        {0, 1, (InteractorInputManager::InteractorCommand)8},
+        {1, 0, (InteractorInputManager::InteractorCommand)0xf},
+        {1, 1, (InteractorInputManager::InteractorCommand)0x10},
+    };
+    mPlayer = mParams.mPlayer;
+    InteractorManager::GetInputManagerOutOfLine()->OpenSession(mPlayer, this, 12, buttons, 4, sticks,
+                                                               "FloorPainter", 100);
+    SetCameraFilter(mPlayer);
+    ESimsCam *camera = CameraManager::GetSingleton()->GetCamera();
+    mPos = *camera->GetTarget();
+    ClampPosToWorld(mPos);
+    camera->SetMode((ESimsCam::CameraMode)2);
+    mAxis[0] = EVec2(0.0f);
+    mAxis[1] = EVec2(0.0f);
+    mCamera = 0;
+    mBudget = mParams.mCount;
+    InteractorResourceSet *set = InteractorManager::GetVisualizerOutOfLine()->GetInteractorResourceSet(this);
+    if (set) {
+        set->AddShader(mParams.mShader->mShaderId);
+        mState = 0;
+        CURTarget::Instance()->AddVisibilityRef(field_0x64, "FloorPainter::OnStart");
+        if (BlueprintInteractor::m_blueprintMode)
+            CheckAndReapplyBlueprintMode();
+        SetBaseCursorStateOutOfLine(6);
+        _gd.mHud->TryCreateTutorialDialog((UISimulatorSupport::TutorialGUIManager::TutorialUnlockIndex)0x29,
+                                          "intro_tool_floors_title", "intro_tool_floors", true, true, 0);
+    }
+}

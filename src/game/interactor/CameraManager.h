@@ -4,11 +4,28 @@
 #include "common/types.h"
 #include "common/EVec3.h"
 
+// EMat4's copy constructor, four quadwords (0x11D0B8). Not declared in EMat4 itself, where it
+// would change how every other file copies one.
+extern "C" EMat4 *CopyMat4(EMat4 *to, const EMat4 &from) __asm__("__5EMat4RC5EMat4");
+
+// The two fields of the window EGlobal::GetWin returns that GetPositionAlongCamZ reads: the
+// camera's matrix, whose third row is the view direction reversed, and its position. Names ours.
+struct CameraWindow {
+    u8 pad_0x0[0xe0];
+    EMat4 mCameraMat;     // 0x0e0  Wii +0x0e8
+    u8 pad_0x120[0x160];
+    EVec3 mCameraPos;     // 0x280  Wii +0x288
+};
+
+
 // Wii: ESimsCam's static control parameters. SimInteractor::ResetSnapTimer reads the float
-// at +0x50, the offset the Wii build uses, which puts the PS2 block at 0x51397C.
+// at +0x54 and RayManipulator::ParseControls the one at +0x4C, through the block's address
+// 0x513978.
 struct ESimsCamControlParms {
-    u8 pad_0x0[0x50];
-    f32 mSnapTime;   // 0x50
+    u8 pad_0x0[0x4c];
+    f32 mDeadZone;   // 0x4c  a stick inside it is centred; our name
+    u32 pad_0x50;
+    f32 mSnapTime;   // 0x54
 };
 
 // Wii: ESimsCam, the live-mode camera. Only what the interactors use is declared.
@@ -48,6 +65,7 @@ public:
     void SetMode(CameraMode mode);      // 0x3457E8
     void SetZoom(f32 zoom);             // 0x308B58
     float GetCurZoomRatio() const; // 0x308258, 0 to 1
+    void SetTarget(const EVec3 &pos);   // 0x3455A0
     void ForceTarget(const EVec3 &pos); // 0x345CB8
     void CenterOnSelectedSim();         // 0x30C698
     int ClearControllerFilterId();      // 0x3460E0  clears the word at +0x6E4, returns 1

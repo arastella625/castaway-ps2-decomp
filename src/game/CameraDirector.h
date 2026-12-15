@@ -75,10 +75,13 @@ public:
             inControl = mState != 8;
         return inControl;
     }
+    // Wii: a function; inlined on PS2 (RayInteractor::Draw).
+    bool IsInSocialModePlayerControlledCameraMode() const { return mState == 8; }
     int GetLetterBox() const { return mLetterBox; }
     // Wii's name; out of line in HUDTarget::ShouldHUDBeVisible. Reads +0x29C.
     bool IsForceDisableHud() const; // 0x346670
     void ForceDisableHud(bool disable);
+    void ReleaseCurrentCamera();              // 0x30ED20
 
     // 0x346220: the same body as the Wii's (Enable, EnableControls, then three EMat4::Id at
     // +0x140, +0x100 and +0x80), and LiveModeChangeHouseStateMachine::Reset calls it through

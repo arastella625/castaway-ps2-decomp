@@ -19,6 +19,8 @@ public:
     static PlumbBob *GetPlumbob() { return s_pPlumbBob; }
     // Wii: SetState(PlumbBob_MotionState); SimInteractor::OnStop passes 3.
     void SetState(int state); // 0x34E4E0
+    void SetPlayerColor();      // 0x34E5E0
+    void Draw(class ERC *erc);  // 0x33AE28
 
     static PlumbBob *s_pPlumbBob; // 0x50A6B0
 };

@@ -25,6 +25,7 @@ public:
     virtual void AddRefSubResources();           // 0x453A38
     virtual int TryIncrementSubResources();      // 0x453AA0
 
+    void Draw(class ERC *erc); // 0x453E38  SAnimator2::DrawProps
     void LoadModel(EFile *file); // 0x4435F8  Wii: LoadFromFile when the file is not null
 
     // New, Construct and Destruct are the type-info object's callbacks (Wii names): a new

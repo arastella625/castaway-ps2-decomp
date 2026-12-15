@@ -83,6 +83,7 @@
 0x004B0F50 InteractorModule::PlaceManipulator game/interactor/PlaceManipulator.h
 0x004B0A38 InteractorModule::HutPlaceManipulator game/interactor/HutPlaceManipulator.h
 0x004B1528 InteractorModule::DirectInteractor game/interactor/DirectInteractor.h
+0x004B0B78 InteractorModule::RayInteractor game/interactor/RayInteractor.h
 
 # GoalUnlock's destructor (0x24A7F8) stores this address.
 0x004BC0B0 GoalUnlock                 game/simulator/core/GoalUnlock.h
@@ -368,3 +369,4 @@
 0x004BB900 House                      game/simulator/core/Neighborhood.h
 # area travel: ELiveMode's destructor (0x26FC10) stores it.
 0x004BF020 ELiveMode                  game/statemachine/ELiveMode.h
+0x004A8AC8 AwarenessManager game/animation/AwarenessManager.h

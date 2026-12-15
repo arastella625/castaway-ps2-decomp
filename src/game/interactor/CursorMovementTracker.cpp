@@ -3,20 +3,20 @@
 
 InteractorModule::CursorMovementTracker::CursorMovementTracker(int a, int b, int c, int d)
 {
-    field_0x8 = 0;
-    mX = 0;
-    mY = 0;
-    field_0x28 = 0;
-    field_0x18 = c;
-    field_0x1c = d;
-    field_0x0 = 400.0f;
-    field_0x10 = a;
-    field_0x14 = b;
-    mEdgeFuzziness = 20;
-    CURTarget::Instance()->SetPosition(mX, mY);
+    InitInline(a, b, c, d);
 }
 
 void InteractorModule::CursorMovementTracker::SetEdgeFuzziness(int size)
 {
     mEdgeFuzziness = size;
+}
+
+void InteractorModule::CursorMovementTracker::SetCursor(int x, int y)
+{
+    SetCursorInline(x, y);
+}
+
+void InteractorModule::CursorMovementTracker::Reset()
+{
+    ResetInline();
 }

@@ -237,6 +237,7 @@ public:
     ELocString GetPDAString(const char *name);  // 0x34A8F8, Wii's name
     const RelationshipTable *GetRelationshipTableRow(u32 id); // 0x34A958
     ELocString GetMemCardString(const char *name);           // 0x34A9E8
+    class E3DWindow *GetWin();                 // 0x34A420
     class cXPerson *GetSelectedPerson() const; // 0x34ABB0, returns mPlayerPerson
     void AdvanceSelectedPerson();              // 0x34ABC8  Wii's name, by ObjectModule's wrapper
     // Wii: GetCursorPosAsFtile, the player's cursor as a tile position.

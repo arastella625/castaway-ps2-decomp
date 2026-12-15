@@ -5,3 +5,11 @@ void InteractorModule::InteractorInputManager::CloseSessionOutOfLine(int player)
 {
     (player + mInstances.begin())->CloseSession();
 }
+
+bool InteractorModule::InteractorInputManager::OpenSession(int player, Interactor *interactor, int buttonCount,
+                                                           const ButtonSemantic *buttons, int stickCount,
+                                                           const StickSemantic *sticks, const char *name,
+                                                           int priority)
+{
+    return OpenSessionInline(player, interactor, buttonCount, buttons, stickCount, sticks, name, priority);
+}

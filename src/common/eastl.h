@@ -128,6 +128,13 @@ inline short *copy(short *first, short *last, short *result)
     return end + count;
 }
 
+// And for a vector of int (SAnimator2::DequeueAnimEvent).
+inline int *copy(int *first, int *last, int *result)
+{
+    const unsigned int size = (char *)last - (char *)first;
+    return (int *)((char *)memcpy(result, first, size) + size);
+}
+
 // EASTL's list: push_back (cSoundPlayer's queue, inlined in TryPlaySound), and what PlanManager's
 // lists use. The anchor node is the list's first member and the allocator follows it.
 struct ListNodeBase {

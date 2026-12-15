@@ -17,6 +17,9 @@ class BlueprintInteractor : public Interactor {
 public:
     int mBlueprintVisRef;  // 0x6c  Wii +0x6C; SetBlueprintModeInteractorChanging adds the cursor ref
 
+    BlueprintInteractor() : mBlueprintVisRef(0) {}
+    virtual ~BlueprintInteractor() {}
+
     // Wii's names. 0x17B868 passes the label "BlueprintInteractor::ExitBlueprintMode" on both
     // builds, but the Wii calls it SetBlueprintModeInteractorChanging at the same places
     // (ObjectManipulator::OnStop, FloorPainter::OnStop).

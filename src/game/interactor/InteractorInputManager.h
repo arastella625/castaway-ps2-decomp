@@ -29,6 +29,18 @@ public:
         int mCtrlCmd;                // 0x8  ECTRL_CMD
     };
 
+    // Wii: ButtonSemantic, a controller button and the command it gives.
+    struct ButtonSemantic {
+        int mCtrlCmd;                // 0x0  Wii ECTRL_CMD
+        InteractorCommand mCommand;  // 0x4
+    };
+    // Wii: StickSemantic, the same for one axis of a stick.
+    struct StickSemantic {
+        s16 mStick;                  // 0x0  0 the left stick, 1 the right
+        s16 mAxis;                   // 0x2
+        InteractorCommand mCommand;  // 0x4
+    };
+
     // Wii: InstanceData, one player's session (0x20 bytes: CloseSession indexes by player << 5).
     class InstanceData {
     public:
@@ -37,6 +49,34 @@ public:
         int mFilter;              // 0x14  the controller filter OpenSession adds; -1 when closed
         Interactor *mInteractor;  // 0x18  Wii OpenSession stores it
         int field_0x1c;           // 0x1c  Wii OpenSession clears it
+
+        // Wii: the two AddCommandMapping overloads, the second for a stick.
+        void AddCommandMapping(InteractorCommand command, int ctrlCmd);        // 0x14F4C0
+        void AddCommandMapping(InteractorCommand command, int stick, int axis); // 0x14F740
+
+        // Wii: InstanceData::OpenSession, inlined where SimInteractor::OnStart calls the
+        // manager's. Takes the controller's commands through a new filter.
+        bool OpenSession(int player, Interactor *interactor, int buttonCount,
+                         const ButtonSemantic *buttons, int stickCount, const StickSemantic *sticks,
+                         const char *name, int priority)
+        {
+            field_0x1c = 0;
+            mInteractor = interactor;
+            EController *controller = _pCtrlMan->GetPlayerController();
+            mFilter = controller->AddFilter(0, name ? name : "InteractorInputManager(UNKNOWN)", priority);
+            for (int i = 0; i < buttonCount; i++) {
+                AddCommandMapping(buttons[i].mCommand, buttons[i].mCtrlCmd);
+                controller->AddCmdToFilter(mFilter, buttons[i].mCtrlCmd);
+            }
+            for (int i = 0; i < stickCount; i++) {
+                AddCommandMapping(sticks[i].mCommand, sticks[i].mStick, sticks[i].mAxis);
+                u32 cmds = 0xf00000;
+                if (sticks[i].mStick == 0)
+                    cmds = 0xf0000;
+                controller->AddCmdToFilter(mFilter, cmds);
+            }
+            return true;
+        }
 
         // Wii: InstanceData::CloseSession, inlined on PS2 (SocialModeInteractor::OnStop). The
         // map's clear is an erase of the whole range.
@@ -59,6 +99,17 @@ public:
         if (!mInstances.mpBegin)
             return 0;
         return &mInstances[player];
+    }
+
+    // Wii: OpenSession. SimInteractor::OnStart inlines it, FloorPainter::OnStart calls it.
+    bool OpenSession(int player, Interactor *interactor, int buttonCount, const ButtonSemantic *buttons,
+                     int stickCount, const StickSemantic *sticks, const char *name, int priority); // 0x177718
+    bool OpenSessionInline(int player, Interactor *interactor, int buttonCount,
+                           const ButtonSemantic *buttons, int stickCount, const StickSemantic *sticks,
+                           const char *name, int priority)
+    {
+        return (player + mInstances.begin())->OpenSession(player, interactor, buttonCount, buttons,
+                                                          stickCount, sticks, name, priority);
     }
 
     // Wii: CloseSession(int), inlined on PS2. Index first: mInstances[player] adds the begin

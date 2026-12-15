@@ -66,6 +66,9 @@ public:
     void RewardMomentDialogClosed() { mRewardMomentClosed = true; }
     void RelationshipChangeOccured(int change);
     int CountModelessDialogs();
+    // Shows a tutorial dialog the first time its index is asked for.
+    bool TryCreateTutorialDialog(UISimulatorSupport::TutorialGUIManager::TutorialUnlockIndex index,
+                                 char *title, char *text, bool a, bool b, void (*callback)(int)); // 0x2BBBF0
     void CleanupModelessDialogs();
     void ActivateSimSwitcher(); // 0x2BBCB0; SimInteractor::OnCommandRepeated
     // Wii's names. Declared for HUDTarget's forwarders; the end one is empty on both builds.

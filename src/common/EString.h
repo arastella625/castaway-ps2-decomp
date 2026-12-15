@@ -53,6 +53,7 @@ public:
     void FreeBuffer(char *characters); // 0x3DE508: frees to the main heap
     char *AllocBuffer(int size);       // 0x3DE4D0: from the main heap
     int GetLength() const;             // strlen
+    int Compare(const char *text) const; // 0x3DE778
     void Empty();                      // 0x3DE730: frees the buffer and points at m_null
     EString &MakeUpper();
     EString &MakeLower();
