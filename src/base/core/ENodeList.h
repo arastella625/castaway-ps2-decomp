@@ -1,0 +1,35 @@
+#ifndef BASE_CORE_ENODELIST_H
+#define BASE_CORE_ENODELIST_H
+
+#include "common/types.h"
+#include "base/core/TLinkedList.h"
+
+// What callers hold a position with; the engine never defines it.
+class NLIteratorPtrType;
+
+struct ENodeListNode {
+    u32 mData;            // 0x0
+    ENodeListNode *mLast; // 0x4
+    ENodeListNode *mNext; // 0x8
+};
+
+// Wii: ENodeList, a doubly linked list of words.
+class ENodeList {
+public:
+    TLinkedList<ENodeListNode, 4, 8> mList; // 0x0
+
+    ENodeList() {}
+    ~ENodeList() { RemoveAll(); }
+
+    void Remove(NLIteratorPtrType *position);
+    void AddHead(u32 data);
+    void AddTail(u32 data);
+    void AddTail(const ENodeList &other);
+    NLIteratorPtrType *InsertAfter(NLIteratorPtrType *position, u32 data);
+    void RemoveAll();
+    int GetSize() const;
+    NLIteratorPtrType *Search(u32 data) const;
+    void MoveContents(ENodeList &other);
+};
+
+#endif
