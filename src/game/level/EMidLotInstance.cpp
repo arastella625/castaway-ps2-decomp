@@ -1,4 +1,8 @@
 #include "game/level/EMidLotInstance.h"
+#include "common/EQuat.h"
+#include "engine/graphics/E3DWindow.h"
+#include "engine/manager/EModelManager.h"
+#include "game/animation/SAnimator2.h"
 #include "game/level/EIStaticModel.h"
 
 const EBound3 *EMidLotInstance::GetBounds() const
@@ -26,19 +30,259 @@ void EMidLotInstance::FreezeAnimation()
     mAnimationFrozen = 1;
 }
 
+// The wind callbacks the two kinds of tree part give their animation controllers.
+class TreeManager {
+public:
+    static void AnimateTree(u32 id, EACTrack *track, const EMat4 &mat, ERCharacter *character,
+        struct EACNodeState *nodes); // 0x11A8C8
+};
+class TreeBranchManager {
+public:
+    static void AnimateBranch(u32 id, EACTrack *track, const EMat4 &mat, ERCharacter *character,
+        struct EACNodeState *nodes); // 0x119E28
+};
+
+// The model's own scale, 1 without a model. Wii reads it at +0x70.
+static inline f32 GetModelScale(const ERModel *model)
+{
+    return model ? *(const f32 *)((const u8 *)model + 0x98) : 1.0f;
+}
+
+// Wii: ANGLE_DTOR. The game's constant is one step above pi / 180 as a float, which is what
+// the rounded reciprocal gives.
+const f32 kDegreesToRadians = 3.14159265f * (1.0f / 180.0f);
+
+// Wii: __ml__5EVec3CFf.
+static inline EVec3 Scaled(const EVec3 &v, f32 scale)
+{
+    return EVec3(v.x * scale, v.y * scale, v.z * scale);
+}
+
+// Types 6 to 8 and 14 to 18 are packed into the cookie's low byte, with a subtype and a
+// number above them. The other types keep what the constructor was given.
+void EMidLotInstance::MagicCookieInit(u32 cookie)
+{
+    switch (mObjectType) {
+    case 6:
+    case 7:
+    case 8:
+    case 14:
+    case 15:
+    case 16:
+    case 17:
+    case 18:
+        break;
+    default:
+        mObjectType = cookie & 0xff;
+        mObjectSubType = (cookie & 0xff00) >> 8;
+        mObjectNumber = cookie >> 16;
+        break;
+    }
+}
+
+void EMidLotInstance::Init()
+{
+    MagicCookieInit(mObject->mMagicCookie);
+    mModelID = mObject->mModelID;
+    mFade = 1.0f;
+    mObject->mRotation = Scaled(mObject->mRotation, kDegreesToRadians);
+    EQuat quat;
+    quat.SetEuler(mObject->mRotation.x, mObject->mRotation.y, mObject->mRotation.z);
+    quat.ToMat4(mMatrix);
+    mMatrix.PreScale(mObject->mScale);
+    mMatrix.PostTranslate(mObject->mPosition);
+    mTranslation.Id();
+    mTranslation.PostTranslate(mObject->mPosition);
+    SetupModel();
+    SetupCharacter();
+    SetupAnimation();
+}
+
+void EMidLotInstance::SetupModel()
+{
+    if (mModelID) {
+        mModel = (ERModel *)_modelman.AddRef(mModelID, 0, 0);
+        if (mModel == 0)
+            return;
+        BuildDigests();
+    }
+    SetupBounds();
+    if (mObject->mCharacterID == 0)
+        mMatrix.PreScale(GetModelScale(mModel));
+    if (mModel->HasModifiableColor())
+        mModifiableColor = 0;
+}
+
+void EMidLotInstance::SetupCharacter()
+{
+    if (mObject->mCharacterID) {
+        mAnim.Controller()->Init(mObject->mCharacterID, 1, 0);
+        mAnim.SetModelScaler(mModel->mScale);
+    }
+}
+
+void EMidLotInstance::SetupAnimation()
+{
+    mAnim.Controller()->SetTrackAnim(1, mObject->mAnimID, -1, -1.0f, 0);
+    mAnim.Controller()->Enable(true, mMatrix);
+    if (mModel)
+        mAnim.SetModelScaler(mModel->mScale);
+    mLastNoteTime = 0;
+}
+
+void EMidLotInstance::Update()
+{
+    if (mObject->mCharacterID && !mAnimationFrozen) {
+        mAnim.Controller()->Update(0, 0, EVec3(1.0f));
+        ProcessAnimationNotes();
+    }
+    LightingCalculation();
+}
+
+int EMidLotInstance::VisibilityTest(E3DWindow &window)
+{
+    if (mVisibility == 1)
+        return 1;
+    return window.Test(mBounds);
+}
+
+void EMidLotInstance::SetupBounds()
+{
+    if (mModel) {
+        f32 scale = GetModelScale(mModel);
+        EMat4 mat(mMatrix);
+        mat.PreScale(scale);
+        mModel->CalcOrientedBoundSphere(mat, mBoundSphere);
+        EBound3 bounds;
+        bounds.mMin = bounds.mMax = EVec3(0.0f);
+        bounds.Transform(mModel->mBounds, mat); // Wii: ERModel::CalcOrientedBoundBox
+        mBounds = bounds;
+    }
+}
+
+void EMidLotInstance::Deallocate()
+{
+    if (mModel) {
+        mModel->DelRef();
+        mModel = 0;
+    }
+    for (int i = 0; i < mNumDigests; i++)
+        mDigests[i].mShader->DelRef();
+    mNumDigests = 0;
+    MainHeap()->Free(mDigests);
+    mDigests = 0;
+}
+
+void EMidLotInstance::SafeDelete()
+{
+    Deallocate();
+    delete this;
+}
+
+WallPostInstance::~WallPostInstance()
+{
+}
+
+// BUG: subtype 4 sets style 3 and has no break, so the style ends as 0.
+void BranchInstance::Init()
+{
+    EMidLotInstance::Init();
+    switch (mObjectSubType) {
+    case 1:
+        mBranchStyle = 0;
+        break;
+    case 2:
+        mBranchStyle = 1;
+        break;
+    case 3:
+        mBranchStyle = 2;
+        break;
+    case 4:
+        mBranchStyle = 3;
+    default:
+        mBranchStyle = 0;
+        break;
+    }
+}
+
+BranchInstance::~BranchInstance()
+{
+}
+
+void BranchInstance::UpdateDrawRotation(EVec3 &rotation)
+{
+    EQuat quat;
+    quat.SetEuler(rotation.x, -rotation.y, rotation.z);
+    quat.ToMat4(mMatrix);
+}
+
+void BranchInstance::SetupCharacter()
+{
+    if (mObject->mCharacterID) {
+        mAnim.Controller()->Init(mObject->mCharacterID, 6, 0);
+        mAnim.SetModelScaler(mModel->mScale);
+        RegisterBranchInstance();
+    }
+}
+
+void BranchInstance::RegisterBranchInstance()
+{
+    if (mObject->mCharacterID)
+        mAnim.Controller()->SetProceduralTrack(0x100, 0, TreeBranchManager::AnimateBranch, this);
+}
+
 void BranchInstance::SetLevel(ERLevel *level)
 {
     mLevel = level;
 }
 
+void TreeInstance::Init()
+{
+    EMidLotInstance::Init();
+}
+
+void TreeInstance::SetupCharacter()
+{
+    if (mObject->mCharacterID) {
+        mAnim.Controller()->Init(mObject->mCharacterID, 6, 0);
+        mAnim.SetModelScaler(mModel->mScale);
+        RegisterTreeInstance();
+        int style;
+        switch (mObjectSubType) {
+        case 1:
+            style = 0;
+            break;
+        case 2:
+            style = 1;
+            break;
+        case 3:
+            style = 2;
+            break;
+        case 4:
+            style = 3;
+            break;
+        default:
+            style = mBranchStyle;
+            break;
+        }
+        RegisterBranchStyle(style);
+    }
+}
+
+void TreeInstance::RegisterTreeInstance()
+{
+    if (mObject->mCharacterID)
+        mAnim.Controller()->SetProceduralTrack(0x100, 0, TreeManager::AnimateTree, this);
+}
+
 f32 TreeInstance::GetLength() const
 {
-    return mObject->mLength;
+    return mObject->mScale.z;
 }
 
 f32 TreeInstance::GetArea() const
 {
-    return mObject->mWidth * mObject->mDepth;
+    return mObject->mScale.x * mObject->mScale.y;
 }
 
 void EIStaticModel::ModifyColor(u32 color)

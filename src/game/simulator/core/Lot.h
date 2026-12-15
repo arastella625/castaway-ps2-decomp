@@ -184,6 +184,9 @@ public:
         mGlobals[0x26] = hours;
     }
     void Resume(); // 0x1E08F8, Wii's name
+    // Wii's names. The first is inlined on PS2 (LotManager::PerformLotToLotTransition).
+    const class GameTime &GetCurrentGameTime() const { return *(const class GameTime *)&mGameTime; }
+    void SetGameTime(class GameTime time); // 0x1E0DF0
     void Pause()
     {
         mGlobals[0x11] |= 1;
@@ -253,6 +256,37 @@ public:
     // Wii's name. The search CanSimGetToLot runs; what `a` is for isn't known.
     bool BuildTransitionList(u8 from, u8 to, s16 id, s16 &steps, float &distance, s16 *a,
         u8 *path); // 0x1FDD30
+    // Wii's name: the cost of one way, read from portal_sg's tables by its number.
+    void GetTransitionCost(s8 way, s16 simID, s16 &energy, float &hours, s16 &hygiene); // 0x24FEA8
+    static u8 GetTransitionEnd(s16 way);                  // 0x24FE48  Wii's name
+    static void UpdateAvailability(class Neighbor *neighbor); // 0x1FDC50  Wii's name
+
+    enum { kNumTransitions = 0x48 };
+
+    // Wii: LotToLotTransition::Transition, one way between two lots. Initialize fills the
+    // array from the portal's semi-global constant tables; each field names its table. The
+    // array needs the whole struct before it, or the compiler takes it for unaligned.
+    struct Transition {
+        s16 mHours;        // 0x00  table 0x2002
+        s16 mHygiene;      // 0x02  table 0x2003
+        s16 mEnergy;       // 0x04  table 0x2004
+        s16 field_0x6;     // 0x06  table 0x2006
+        s16 field_0x8;     // 0x08  table 0x2007
+        s16 mMinBody;      // 0x0a  table 0x2008, the body skill the discount needs
+        s16 mBodyDiscount; // 0x0c  table 0x2009, taken off the energy
+        u8 mFromLot;       // 0x0e  table 0x2000
+        u8 mToLot;         // 0x0f  table 0x2001
+        u8 mID;            // 0x10  1 to 71, this entry's number plus one
+        int mAvailable;    // 0x14  UpdateAvailability
+
+        bool IsAvailable() const;
+    };
+    struct LotNode; // these three are defined in LotToLotTransition.h
+    static Transition *FindTransition(Transition *transitions, u8 id);
+    static LotNode *FindLotNode(LotNode *nodes, u8 lot);
+
+    static Transition m_Transitions[kNumTransitions];
+    static bool m_Initialized;
 };
 
 // Wii: LotManager. It is made the first time it's asked for.
@@ -306,14 +340,8 @@ public:
         if (id <= 0 || id >= 0x48)
             return 0;
         u8 flags = mTransitions[id - 1];
-        if (both) {
-            int open = 0;
-            if (flags & 1) {
-                if (flags & 2)
-                    open = 1;
-            }
-            return open;
-        }
+        if (both)
+            return TestFlag(flags, 1) && TestFlag(flags, 2);
         return flags & 1;
     }
 
@@ -339,6 +367,9 @@ public:
     int DoesLotHaveTiki(s16 lot) const;     // 0x24FC80
     s16 WhereIsHomeTikiOutOfLine() const;   // 0x24FCB8
     void SetLotExitTimeNow();               // 0x24FD08
+    // Wii's names, in LotManagerTravel.cpp: the clock, weather and damage of a trip.
+    void PerformLotToLotTransition(s16 simID, s8 from, s8 to, s8 way); // 0x1FCF58
+    void ApplyDamageOverTimeOnLotLoad(s8 lot);                         // 0x1FD1B8
     void UnlockEverythingOutOfLine();       // 0x24FDF8
 
     bool HasTransitionBeenUsed(s16 id) const

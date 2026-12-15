@@ -32,6 +32,10 @@ struct HeapInfo {
 // Wii: EEngine. Only the heap getters are placed; the layout is not.
 class EEngine {
 public:
+    u8 pad_0x0[0x20];
+    class ERLevel *mCurrentLevel; // 0x20  GetCurrentLevel, inlined (SequenceManager)
+
+    class ERLevel *GetCurrentLevel() { return mCurrentLevel; }
     void GetDMARingMemoryUseInfo(HeapUseInfo *info);     // 0x3E4518
     void GetDMARingHeapInfo(HeapInfo *info);             // 0x3E4548
     void GetTextureRingMemoryUseInfo(HeapUseInfo *info); // 0x3E4568
@@ -39,6 +43,8 @@ public:
     void GetMemoryUseSystemInfo(HeapUseInfo *info);      // 0x3E45B8
     void GetSystemHeapInfo(HeapInfo *info);              // 0x3E45F0
 };
+
+extern EEngine *_pEngine; // 0x4A0708
 
 // Three counters for each ring, read only by the PS2 engine's getters, which address each
 // with its own lui (so three globals, not one struct). What each counts is open: the first

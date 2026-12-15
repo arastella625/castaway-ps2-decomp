@@ -49,6 +49,7 @@ public:
     void SetZoom(f32 zoom);             // 0x308B58
     float GetCurZoomRatio() const; // 0x308258, 0 to 1
     void ForceTarget(const EVec3 &pos); // 0x345CB8
+    void UpdateStaticCamera(const EVec3 &a, const EVec3 &b); // 0x346098
     void CenterOnSelectedSim();         // 0x30C698
     int ClearControllerFilterId();      // 0x3460E0  clears the word at +0x6E4, returns 1
 

@@ -1,0 +1,17 @@
+#ifndef ENGINE_GRAPHICS_E3DWINDOW_H
+#define ENGINE_GRAPHICS_E3DWINDOW_H
+
+#include "engine/graphics/EWindow.h"
+
+struct EBound3;
+struct EBoundSphere;
+
+// Wii: E3DWindow, a window with a camera. PS2 vtable 0x501008, not laid out yet; only what
+// the visibility tests call is declared.
+class E3DWindow {
+public:
+    int Test(const EBoundSphere &sphere); // 0x3EBB20
+    int Test(const EBound3 &box);         // 0x3EBC80
+};
+
+#endif

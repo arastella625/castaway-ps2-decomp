@@ -42,7 +42,7 @@ public:
     class cXPerson *mPlayerPerson; // 0x174  Wii: the Sim InventoryItems::GetTribeInventory asks
     class EHouse *mHouse;      // 0x178
     u8 field_0x17c[0x4];       // 0x17c
-    int field_0x180;           // 0x180  Wii too: ChangeHouseUnloadHouse::Reset clears it
+    class ESimsCam *mCam;      // 0x180  Wii too: SetCam; ChangeHouseUnloadHouse::Reset clears it
     // Wii: GetFloorSet, the floor tiles FloorPainter offers (FloorPainter::OnCreate).
     VECTOR<class FloorTile *> *mFloorSet; // 0x184
     u8 field_0x188[0x10];      // 0x188
@@ -76,7 +76,10 @@ public:
     u8 field_0x1fc[4];         // 0x1fc
     int mTransitionType;       // 0x200
     int mPreviousLot;          // 0x204
-    u8 field_0x208[0x8];       // 0x208
+    // Wii: GetTransitionID and SetTransitionID, the way between lots the Sims are taking (0 for
+    // none). LotManager::PerformLotToLotTransition clears it.
+    int mTransitionID;         // 0x208
+    u8 field_0x20c[0x4];       // 0x20c
     // H2DTarget::ToggleHutObjectTransparency steps it 0, 1, 2, 0. Name ours.
     int mHutTransparency;      // 0x210
     u8 field_0x214[0x140];     // 0x214  also cheats BOOT2, VER, VMODE, TEXT_TEST_STRING
@@ -191,6 +194,8 @@ public:
     s16 mTransitioningNeighbor; // 0x4c8
 
     int GetTransitioningNeighborID() const { return mTransitioningNeighbor; }
+    int GetTransitionID() const { return mTransitionID; }
+    void SetTransitionID(int way) { mTransitionID = way; }
     // Wii: ClearPlayerCheats, SetUIUpdateEnable and SetUIDrawEnable, inlined on PS2. The two
     // flags are globals, words on PS2 (bytes on Wii).
     void ClearPlayerCheats() { mPlayerCheats = 0; }

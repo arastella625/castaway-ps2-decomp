@@ -1,10 +1,10 @@
 #include "game/level/EBaseInstance.h"
 
-void EBaseInstance::DrawWithShadow(ELevelDrawData &a, EMat4 &b, f32 c)
+void EBaseInstance::DrawWithShadow(ELevelDrawData &data, EMat4 &mat, f32 c)
 {
 }
 
-void EBaseInstance::GetBoundSphere(EBoundSphere &a)
+void EBaseInstance::GetBoundSphere(EBoundSphere &sphere)
 {
 }
 
@@ -13,7 +13,7 @@ int EBaseInstance::GetInstanceFlags()
     return 0;
 }
 
-int EBaseInstance::GetInstanceData()
+void *EBaseInstance::GetInstanceData()
 {
     return 0;
 }

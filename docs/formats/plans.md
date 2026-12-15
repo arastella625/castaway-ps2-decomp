@@ -261,7 +261,73 @@ the code around 0x2A0F80, not read. A plan isn't involved.
 
 **Proven** (`LotManager::CanSimGetToLot`, 0x24FD60). Nobody can travel to a lot that hasn't been
 visited, whatever ways are open. For one that has, the lot graph is searched
-(`LotToLotTransition::BuildTransitionList`, 0x1FDD30, not read).
+(`LotToLotTransition::BuildTransitionList`, 0x1FDD30).
+
+**Proven by reading** (BuildTransitionList). It is a best-first search over the 27 lots, and it only
+follows ways somebody has **already used** (flag bit 2), not every open way. The cost of a step is:
+
+    1 + distance + (int)(energy + hours * 0.3)
+
+- `energy` is the way's energy, less the body discount when the Sim's body skill reaches the way's
+  minimum.
+- `distance` is 0 when the lot reached has a number between the two ends of the trip. Otherwise it is
+  how far its number is from the destination's.
+
+The answer is the list of ways in order, with the energy, hygiene and hours added up. In that total
+only, a way that takes no time counts as a quarter of an hour. So the map screen charges 15 minutes
+for each free way, and a portal charges nothing.
+
+## The order of a trip
+
+**Proven by reading on PS2**, unless a step says otherwise. Two state machines do the work:
+`ELiveMode::Update` (0x268F80) on the old lot, and `ChangeHouseLoadHouse::Update` (0x267C28), which
+has 27 numbered stages and runs one or more each frame.
+
+On the old lot:
+
+1. The portal's tree (or the map) runs LotTransition. It marks who is travelling (person data 0x2B,
+   the lot left; 0x2E, the way) and sets EGlobal's transition flag. Nothing else happens at once.
+2. After that tick's simulation, `ELiveMode::Update` sees the flag. It saves the house into the
+   neighbourhood file in memory (`SaveHouse`, 0x2063A8), then saves the neighbourhood, and starts the
+   loading screen.
+3. The old house is unloaded, and the time is stamped as that lot's exit time. The call graph proves
+   the stamp; **likely** for its place in the order.
+
+On the new lot, by stage:
+
+| Stage | What happens |
+|---|---|
+| 0 | The weather is suspended, the game mode becomes 3 and the UI stops updating |
+| 1 to 3 | Datasets load, the interactor and camera reset, and unused resources are freed |
+| 4 | `SetCurrentHouse`, then **`LotManager::LotEntered`**: the lot counts as visited before it exists |
+| 5 | The new house is made current |
+| 6 to 9 | Music and sounds stop, and the old family is taken off the house |
+| 10 | **The lot loads** (`Neighborhood::LoadHouse`). Its load trees run here: the scenario makes the Sim, out of the world, and queues the portal's Arrive |
+| 11 to 15 | Waits for the loader |
+| 16 | `EHouse::Init` |
+| 17 to 20 | The camera's window, then two house updates |
+| 21 | `House::EnterLiveMode`, then `GiveBasicItems` |
+| 22 | The game mode and the sounds resume |
+| 23 | The simulator gets its mode and resumes, and global 0x18 is set to 0 |
+| 24 | **The weather resumes**, at the time the trip began. The camera resets, the screen draws again, and the Sim who travelled becomes the selected one |
+| 25 | **`PerformLotToLotTransition`**: the weather plays through the trip's hours one at a time, the clock moves on, and the new lot's objects take the damage for the time since it was last left |
+| 26 | The HUD is told, and the state ends |
+
+Then live mode ticks again. The Sim's queued Arrive idles one tick, **stands the Sim on the portal's
+routing slot 1**, and charges the energy and hygiene. "Where Arrive puts the Sim" in
+[bhav.md](bhav.md) has the slots.
+
+For a port, the parts that are easy to get wrong:
+
+- The load trees see the clock from **before** the trip. So does `SetTimeSinceLastLotExit`, which fills
+  globals 0x25 and 0x26 during the load: the time away leaves out the trip itself.
+- The damage sees the clock from **after** the trip, so a long trip can bring damage of its own.
+- The damage lands on the lot **entered**. The one left behind takes its damage on the next visit.
+- The clock moves before the Sim is on a tile, and the needs are charged after.
+
+The first load into live mode (new game, saved game or free play) is another state,
+`LiveModeInitState::Update` (0x266BC0), with 33 stages. It calls `PerformLotToLotTransition` with no way
+(0), and only when the load type is 4, the map.
 
 ## Basic tools come back
 

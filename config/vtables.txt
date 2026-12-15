@@ -368,3 +368,8 @@
 0x004BB900 House                      game/simulator/core/Neighborhood.h
 # area travel: ELiveMode's destructor (0x26FC10) stores it.
 0x004BF020 ELiveMode                  game/statemachine/ELiveMode.h
+# area game (round 11): the destructors store these at +0x14.
+0x004B3318 EMidLotInstance            game/level/EMidLotInstance.h
+0x004B3270 BranchInstance             game/level/EMidLotInstance.h
+0x004B31D8 TreeInstance               game/level/EMidLotInstance.h
+0x004B28D0 WallPostInstance           game/level/EMidLotInstance.h
