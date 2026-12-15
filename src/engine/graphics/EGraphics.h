@@ -30,11 +30,17 @@ public:
     u8 pad_0x14[0x4];
     int mActualScreenXSize; // 0x18
     int mActualScreenYSize; // 0x1C
-    u8 pad_0x20[0x60];
+    int mScreenXOffset;     // 0x20
+    int mScreenYOffset;     // 0x24
+    u8 pad_0x28[0x58];
     EVec3 mBackgroundColor; // 0x80
     int mBackgroundAlpha;   // 0x8C
     u8 pad_0x90[0x220];
     f32 mScreenAspect; // 0x2B0
+
+    // Wii's names; inlined on PS2 (EGlobal::UseOptionsScreenAdjustXY).
+    void SetScreenXOffset(int offset) { mScreenXOffset = offset; }
+    void SetScreenYOffset(int offset) { mScreenYOffset = offset; }
 
     virtual ~EGraphics();
     virtual bool ManagedStartup();

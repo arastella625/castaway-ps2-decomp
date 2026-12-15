@@ -482,6 +482,7 @@ public:
     int IsSelected();
     // Wii: a Sim gaining or losing its hilite attaches to or leaves the HUD (0x1DCEF8).
     void SetHilite(int hilite);
+    bool IsSelectableByPlayer(); // 0x1B0898
     // Wii: whether this is the player's primary Sim; which is -1 or 0 to ask at all (0x1DCF80).
     int IsPrimarySim(int which);
     void SendActionQueueToSimSwitcher();                              // 0x1DD060

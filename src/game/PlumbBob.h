@@ -23,4 +23,10 @@ public:
     static PlumbBob *s_pPlumbBob; // 0x50A6B0
 };
 
+// Wii: PlumbBobOwner, the part of an ESimPerson (PS2 +0x4F0) that can hold the marker.
+class PlumbBobOwner {
+public:
+    void GrabPlumbBob(PlumbBobOwner *owner) const; // 0x34EB28
+};
+
 #endif

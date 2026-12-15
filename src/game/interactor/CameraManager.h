@@ -28,7 +28,8 @@ public:
 
     // Wii keeps a vptr first, so PS2 = Wii - 4 throughout.
     SimsCameraParameters *mParams; // 0x00  Wii +0x04
-    u8 pad_0x4[0x668];
+    u8 pad_0x4[0x1fc];
+    u8 mWindow[0x46c];             // 0x200  an E3DWindow first: GetWin
     EVec3 mUp;                     // 0x66c  Wii +0x670, GetUp and SetUp
     u8 pad_0x678[0x7c];
     int mMode;                     // 0x6f4  a CameraMode, what SetMode takes
@@ -40,6 +41,7 @@ public:
 
     // Wii: GetTarget, inlined on PS2 (PlaceManipulator::OnStart).
     const EVec3 *GetTarget() const { return &mTarget; }
+    class E3DWindow *GetWin() { return (class E3DWindow *)mWindow; } // Wii's name
     f32 GetZoom() const { return mZoom; }
     f32 GetTilt() const { return mTilt; }
     // Wii: SetTilt and SetUp, inlined on PS2 (BlueprintInteractor::ExitBlueprintMode).

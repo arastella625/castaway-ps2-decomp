@@ -26,6 +26,7 @@ public:
     bool AutolaunchCrafting(int station); // 0x2A0898
     s16 GetCraftingResult();              // 0x2BBF40, the plan the crafting screen accepted
     void ToggleHutObjectTransparency();   // 0x2BBF50
+    void SelectedPersonChanged(class cXPerson *person); // 0x2BBA60
     // Wii: IncPause, static; SequenceManager::StartSequence calls it with true.
     static void IncPause(bool a);     // 0x2BB960
     static int s_PauseCount;          // 0x4997EC, name ours

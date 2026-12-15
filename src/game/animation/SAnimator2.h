@@ -323,6 +323,9 @@ public:
     int getPersonX();
     int getPersonY();
     static void DeallocateStaticAnimationElements(); // 0x10E268
+    static bool s_bwallArrayDirty; // 0x491E94
+    static void SetWallArrayDirty() { s_bwallArrayDirty = true; } // Wii's name, inlined on PS2
+    void SetPlayerControl(bool control); // 0x120BD0
 };
 
 #endif

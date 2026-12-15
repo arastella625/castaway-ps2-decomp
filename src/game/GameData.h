@@ -57,6 +57,7 @@ public:
     H2DTarget *mHud;          // 0xc8  Wii +0xE0; CloseMenu reaches the action menu through it
 
     int GetHudTransitionTarget() const { return mHudTransitionTarget; }
+    u16 GetHUDMode() const { return mHUDMode; } // Wii's name, inlined on PS2
     void AttachControllers();  // 0x2E1298
     void ReleaseControllers(); // 0x2E1310
     void GotoMainMenu(); // 0x2E1D88

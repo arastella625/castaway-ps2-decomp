@@ -9,6 +9,28 @@
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core2/ResFileData.h"
 #include "game/NewUIStrings.h"
+#include "base/core/engine/dependencies/EAHeap.h"
+#include "common/EVec2.h"
+#include "common/EVec3.h"
+#include "engine/graphics/E3DWindow.h"
+#include "engine/graphics/EGraphics.h"
+#include "engine/resource/EResourceLoader.h"
+#include "game/CameraDirector.h"
+#include "game/EHouse.h"
+#include "game/EIFloor.h"
+#include "game/ESimsApp.h"
+#include "game/GameData.h"
+#include "game/PlumbBob.h"
+#include "game/animation/AwarenessManager.h"
+#include "game/animation/SAnimator2.h"
+#include "game/interactor/CameraManager.h"
+#include "game/simulator/core/Family.h"
+#include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core/ObjectIterator.h"
+#include "game/simulator/core/ObjectModule.h"
+#include "game/simulator/core2/cXPerson.h"
+#include "game/ui/core/OptionsRecon.h"
+#include "game/ui/targets/s2c/H2DTarget.h"
 
 // The quickdata rows these lookups read, named after the Wii's templates (GetRow<HouseData>
 // and so on). Only the fields read here are known.
@@ -57,6 +79,39 @@ struct WorldData {
 };
 }
 
+void EGlobal::SetCam(ESimsCam *cam)
+{
+    mCam = cam;
+}
+
+ESimsCam *EGlobal::GetCam()
+{
+    return mCam;
+}
+
+void EGlobal::SetCameraDirector(CameraDirector *director)
+{
+    field_0x190 = director;
+}
+
+inline E3DWindow *EGlobal::GetWinInline()
+{
+    if (mCam)
+        return mCam->GetWin();
+    return 0;
+}
+
+E3DWindow *EGlobal::GetWin()
+{
+    return GetWinInline();
+}
+
+void EGlobal::TransformToWorld(const EVec2 &screen, EVec3 &world)
+{
+    if (GetWinInline())
+        GetWinInline()->TransformToWorld(screen, world);
+}
+
 ELocString EGlobal::HouseNameText(const char *name)
 {
     if (name == 0)
@@ -93,13 +148,25 @@ u32 EGlobal::GetHouseGrassShaderId(const char *name)
 // The table comes through GetTableOut; with a plain GetTable the game's reload of
 // table->rows was 6 words off (parked rounds 4 to 6).
 // BUG: house - 1 == size passes the bounds test and reads past the end.
-const Level::LightingSequence *EGlobal::GetHouseLightingSequence(int house) const
+static inline const Level::LightingSequence *GetHouseLightingSequenceInline(int house)
 {
     const ERQTable *table;
     GetTableOut(_globals.mLevelQuickdata, "WorldData", &table);
     if (table->count < 1 || ((const Level::WorldData *)table->rows)->mLevels.size() < house - 1)
         return _globals.GetDefaultLightingSequence();
     return ((const Level::WorldData *)table->rows)->mLevels[house - 1].mLightingSequence;
+}
+
+const Level::LightingSequence *EGlobal::GetHouseLightingSequence(int house) const
+{
+    return GetHouseLightingSequenceInline(house);
+}
+
+const Level::LightingSequence *EGlobal::GetCurrentHouseLightingSequence() const
+{
+    if (mHouse == 0)
+        return GetDefaultLightingSequence();
+    return GetHouseLightingSequenceInline(mHouse->GetLotNum());
 }
 
 const Level::LightingSequence *EGlobal::GetDefaultLightingSequence() const
@@ -118,6 +185,23 @@ const Level::LevelData *EGlobal::GetLevelData(int house) const
     if (table->count < 1 || ((const Level::WorldData *)table->rows)->mLevels.size() < house - 1)
         return 0;
     return &((const Level::WorldData *)table->rows)->mLevels[house - 1];
+}
+
+// GetLevelData calling this too is 3 words off, so its body is written out above.
+static inline const Level::LevelData *GetLevelDataInline(int house)
+{
+    const ERQTable *table;
+    GetTableOut(_globals.mLevelQuickdata, "WorldData", &table);
+    if (table->count < 1 || ((const Level::WorldData *)table->rows)->mLevels.size() < house - 1)
+        return 0;
+    return &((const Level::WorldData *)table->rows)->mLevels[house - 1];
+}
+
+const Level::LevelData *EGlobal::GetCurrentLevelData() const
+{
+    if (mHouse == 0)
+        return 0;
+    return GetLevelDataInline(mHouse->GetLotNum());
 }
 
 const Level::WorldData *EGlobal::GetWorldData() const
@@ -350,4 +434,257 @@ void EGlobal::SetStartStallTimer()
 
 void EGlobal::TraceStallTimer(char *label)
 {
+}
+
+// Wii: ESpriteRender, one sprite's renderer; 0x130 bytes. Only what is read here.
+class ESpriteRender {
+public:
+    int mMarked;       // 0x00  Wii: Mark sets it. Name ours
+    u32 pad_0x4[5];
+    cXObject *mObject; // 0x18  Wii too
+    u8 pad_0x1c[0x114];
+
+    void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0); }
+    ESpriteRender(); // 0x322540
+    void Mark() { mMarked = 1; }
+};
+
+// Wii: ENodeList, the list under TNodeList<T>.
+class ENodeList {
+public:
+    struct Node {
+        void *mData; // 0x00
+        Node *mPrev; // 0x04
+        Node *mNext; // 0x08
+    };
+
+    Node *mHead; // 0x00
+    Node *mTail; // 0x04
+
+    void AddTail(void *data); // 0x3DCF30
+};
+
+// Wii: ESpriteRenderMan, the list of them.
+class ESpriteRenderMan : public ENodeList {
+public:
+    ESpriteRender *AddSprite(cXObject *object)
+    {
+        ESpriteRender *sprite = new ESpriteRender;
+        sprite->mObject = object;
+        AddTail(sprite);
+        return sprite;
+    }
+    void MarkSprite(cXObject *object)
+    {
+        for (Node *node = mHead; node; node = node->mNext) {
+            ESpriteRender *sprite = (ESpriteRender *)node->mData;
+            if (sprite->mObject == object)
+                sprite->Mark();
+        }
+    }
+};
+
+ESpriteRender *EGlobal::AllocSpriteRenderer(cXObject *object)
+{
+    return mSpriteRenderMan->AddSprite(object);
+}
+
+void EGlobal::FreeSpriteRenderer(cXObject *object)
+{
+    if (mSpriteRenderMan)
+        mSpriteRenderMan->MarkSprite(object);
+}
+
+int EGlobal::GetWallIndex(const WallTile *tile) const
+{
+    const VECTOR<WallTile *> &walls = *mWallSet;
+    int count = walls.size();
+    for (int i = 0; i < count; i++) {
+        if (walls[i] == tile)
+            return i;
+    }
+    return 0;
+}
+
+// Wii: EIObjectMan, the manager of the objects' instances. Only what RecalcHouse calls.
+class EIObjectMan {
+public:
+    void PostLoad(); // 0x34D230
+};
+
+void EGlobal::RecalcHouse()
+{
+    if (mHouse) {
+        mHouse->ReCalcHouse();
+        mHouse->mObjects->PostLoad();
+    }
+}
+
+void EGlobal::EndSaveGame() const
+{
+    if (_globals.mHouse)
+        _globals.mHouse->ReCalcHouse();
+    SAnimator2::SetWallArrayDirty();
+}
+
+// Bits 1 and 2 of the definition's word 0x5B.
+static inline int HasZeroExtentOverride(cXObject *object)
+{
+    return (object->GetDef()[0x5b] & 6) != 0;
+}
+
+// 2 of 29 words differ: the first test of the iterator is in v0 in the game, v1 here. Tried: while
+// and do loops, a result variable, the test of the pointer itself, with and without the local.
+#ifdef NON_MATCHING
+int EGlobal::CheckForZeroExtentOverride(const CTilePt &tile, const cXObject *object) const
+{
+    for (ObjectIterator it(tile, ObjectIterator::kAll); !it.finished(); ++it) {
+        cXObject *other = *it;
+        if (other != object && HasZeroExtentOverride(other))
+            return 1;
+    }
+    return 0;
+}
+#endif
+
+int EGlobal::CheckForZeroExtentOverride(const cXObject *object) const
+{
+    return HasZeroExtentOverride((cXObject *)object);
+}
+
+// 1 of 52 words differs: the last argument is copied as it is in the game, so
+// FrameBufferClearRequestFlag returns a bool; EGraphics.h declares it u32.
+#ifdef NON_MATCHING
+void EGlobal::SetBackgroundColor(float r, float g, float b) const
+{
+    EVec3 color;
+    int alpha;
+    _pGfx->GetBackgroundColor(color, alpha);
+    _pGfx->SetBackgroundColor(EVec3(r, g, b), alpha, _pGfx->FrameBufferClearRequestFlag());
+}
+#endif
+
+void EGlobal::UseOptionsScreenAdjustXY() const
+{
+    bool changed = false;
+    s8 x = _globals.mOptionsRecon->mScreenXOffset;
+    if (x < -25) {
+        x = -25;
+        changed = true;
+    } else if (x > 25) {
+        x = 25;
+        changed = true;
+    }
+    s8 y = _globals.mOptionsRecon->mScreenYOffset;
+    if (y < -25) {
+        y = -25;
+        changed = true;
+    } else if (y > 25) {
+        y = 25;
+        changed = true;
+    }
+    if (changed) {
+        _globals.mOptionsRecon->mScreenXOffset = x;
+        _globals.mOptionsRecon->mScreenYOffset = y;
+    }
+    _pGfx->SetScreenXOffset(x);
+    _pGfx->SetScreenYOffset(y);
+}
+
+bool EGlobal::IsSaveGameEnabled() const
+{
+    bool enabled = false;
+    if (_gd.mHudTarget->GetHUDMode() == 0) {
+        if (!_globals.mCameraDirector->IsLockedState() || !_globals.mCameraDirector->GetLetterBox())
+            enabled = true;
+    }
+    return enabled;
+}
+
+void EGlobal::AdvanceSelectedPerson()
+{
+    ObjectModule *module = GetObjectModule();
+    if (module == 0 || !module->IsSelectionSwitchingAllowed())
+        return;
+    cXPerson *person = FindNextSelectablePerson(_globals.mPlayerPerson, false);
+    if (person)
+        SetSelectedPerson(person);
+}
+
+void EGlobal::BeginSaveGame() const
+{
+    if (_app.IsCallingThread()) {
+        _pGfx->Flush();
+        _pResLoader->FlushCommandQueue();
+    }
+    _pGfx->Flush();
+    if (_globals.mHouse && _globals.mGameStateId == 1) {
+        _globals.mHouse->DestroyWalls();
+        EIFloor::DestroyFloors();
+    }
+    SAnimator2::SetWallArrayDirty();
+}
+
+// Wii: ESimPerson, whose PlumbBobOwner base is at +0x4F0.
+class ESimPersonFront {
+public:
+    u8 pad_0x0[0x4f0];
+};
+class ESimPerson : public ESimPersonFront, public PlumbBobOwner {
+};
+
+// Simulator global 3 is the selected Sim's object id, neighbourhood variable 4 its neighbour id.
+void EGlobal::SetSelectedPerson(cXPerson *person)
+{
+    if (person == 0) {
+        mPlayerPerson = 0;
+        GetSimulator()->mGlobals[3] = 0;
+    }
+    cXPerson *old = mPlayerPerson;
+    if (old == person)
+        return;
+    if (old) {
+        old->SetHilite(old->mMiscFlags & 0x1d);
+        ((SAnimator2 *)old->mAnimator)->SetPlayerControl(false);
+    }
+    if (person) {
+        mPlayerPerson = person;
+        person->SetHilite((person->mMiscFlags & 0x1f) | 2);
+        ((SAnimator2 *)person->mAnimator)->SetPlayerControl(true);
+        ESimPerson *sim = (ESimPerson *)person->mESimPerson;
+        ((ESimPerson *)person->mESimPerson)->GrabPlumbBob(sim);
+        ((SAnimator2 *)person->mAnimator)->mAwareness->Reset();
+    }
+    if (_gd.mHud)
+        _gd.mHud->SelectedPersonChanged(person);
+    s16 id = mPlayerPerson ? mPlayerPerson->mID : 0;
+    GetSimulator()->mGlobals[3] = id;
+    if (mPlayerPerson)
+        GetNeighborhood()->mVars[4] = mPlayerPerson->mPersonData[12];
+    GetSimulator()->mGlobals[3] = id;
+}
+
+// Variable 0xB holds the id of the object's first tile; a Sim is one tile, so it is its own.
+static inline bool IsLead(cXPerson *person)
+{
+    s16 id = person->mID;
+    return id == person->GetData(0xb);
+}
+
+bool EGlobal::SelectPrevInFamily(Family *family, int index)
+{
+    ObjectModule *module = GetObjectModule();
+    int count = family->CountMembers();
+    if (index == -1)
+        index = count;
+    for (int i = index - 1; i >= 0; i--) {
+        cXPerson *person = module->GetPersonByGUID(family->GetIndexedMember(i)->mGUID);
+        if (person && IsLead(person) && person != mPlayerPerson &&
+            !(person->mMiscFlags & 0x40) && person->IsInWorldOutOfLine() && !person->GetData(0x22) &&
+            person->IsSelectableByPlayer()) {
+            SetSelectedPerson(person);
+            return true;
+        }
+    }
+    return false;
 }
