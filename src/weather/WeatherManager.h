@@ -3,13 +3,34 @@
 
 #include "common/types.h"
 #include "common/EVec3.h"
+#include "common/ERQuickdata.h"
+#include "common/Vector.h"
+#include "game/simulator/core/Lot.h"
 #include "game/simulator/core/Neighborhood.h"
 
 // Wii: WeatherManager (weather/unity), the one instance at Globs::pWeatherManager. Only what
 // the decompiled functions use is declared.
 class WeatherManager {
 public:
-    u32 pad_0x0[0x32];
+    // Wii: Weather::WeatherSequence, one step of a weather state.
+    struct WeatherSequence {
+        int mSeconds; // 0x00  how long it lasts. Name ours
+    };
+    // Wii: Weather::WeatherState, a quickdata row.
+    struct WeatherState {
+        VECTOR<WeatherSequence> mSequences; // 0x00  Name ours
+    };
+
+    ERQuickdata *mQuickdata;          // 0x00  the table the states are in
+    u32 pad_0x4[0x12];
+    int mFlags;                       // 0x4c  Wii: a BitFlags<Ui>; AdvanceTime clears bit 0
+    u32 pad_0x50[6];
+    const WeatherState *mState;       // 0x68
+    const WeatherSequence *mSequence; // 0x6c
+    u32 pad_0x70;
+    int mSequenceIndex;               // 0x74
+    GameTime mSequenceStart;          // 0x78  when the step began. Names ours
+    u32 pad_0x7c[0x13];
     int mCloudLevel; // 0xc8
     u32 pad_0xcc[0xe9];
     int mMoonPhase; // 0x470  Wii +0x46C
@@ -25,7 +46,8 @@ public:
     void Reset();   // 0x356578, Wii's name
     // Wii's names, by LotManager::PerformLotToLotTransition's calls in the Wii's order.
     void Resume(class GameTime time);               // 0x353288
-    void AdvanceTime(class GameTime time);          // 0x353B28
+    int AdvanceTime(GameTime time);                 // 0x353B28
+    void ChooseNewWeatherState();                   // 0x354468
     void SetWeatherState(const char *name, int a, bool b); // 0x352ED8
     // Wii keeps it as a function; PS2 inlines it (SequenceManager::SetupInitialSequenceStage).
     void SetSunMoonAdditionalOffset(const EVec3 &offset) { mSunMoonAdditionalOffset = offset; }

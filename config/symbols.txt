@@ -6223,3 +6223,4 @@
 0x0034AC28 DestroyInstance__7EGlobalPP16IBaseSimInstance
 0x0034ACE8 AllocInstance__7EGlobalP8cXObject
 0x001BA990 GetAmbientLight__C4Room
+0x00354468 ChooseNewWeatherState__14WeatherManager
