@@ -10,13 +10,41 @@
 // Wii: EOrderTableData, one entry of the house's draw order table. 0x3C bytes: the resource
 // set's vector of them is indexed with a divide by 60 (ObjectManipulator::PreDraw).
 struct EOrderTableData {
-    u8 pad_0x0[0x14];
+    typedef void (*Callback)(class ELevelDrawData &data, EOrderTableData *entry);
+
+    int field_0x0;       // 0x00
+    int field_0x4;       // 0x04  0x2000 at the start
+    int field_0x8[3];    // 0x08
     const EVec3 *mPos;   // 0x14
-    u8 pad_0x18[0x14];
+    int field_0x18;      // 0x18
+    int field_0x1c;      // 0x1c
+    int field_0x20;      // 0x20
+    f32 field_0x24;      // 0x24
+    Callback mCallback;  // 0x28
     int mPlayer;         // 0x2c
-    u8 pad_0x30[0xc];
+    int field_0x30[3];   // 0x30
+
+    EOrderTableData()
+    {
+        field_0x0 = 0;
+        field_0x4 = 0x2000;
+        field_0x8[0] = 0;
+        field_0x8[1] = 0;
+        field_0x8[2] = 0;
+        mPos = 0;
+        field_0x18 = 0;
+        field_0x1c = 0;
+        field_0x20 = 0;
+        field_0x24 = 1.0f;
+        mCallback = 0;
+        mPlayer = 0;
+        field_0x30[0] = 0;
+        field_0x30[1] = 0;
+        field_0x30[2] = 0;
+    }
 };
 
+class ERC;
 
 namespace InteractorModule {
 
@@ -36,6 +64,7 @@ public:
     u8 pad_0x0[0x6c];
     eastl::vector<EOrderTableData, eastl::allocator> mOrderTable; // 0x6c
 
+    ~InteractorResourceSet(); // 0x150E60
     void AddModel(u32 id); // 0x1510C8
     void AddShader(u32 id); // 0x151660
     void RemoveShader(u32 id); // 0x151968  Wii's name, from WallManipulator::OnStop
@@ -55,6 +84,21 @@ class InteractorVisualizer {
 public:
     // Wii: one draw-table entry per player at the start; PreDraw fills the player's.
     EOrderTableData *mOrderData[2]; // 0x00
+    // One set per interactor. Wii: a vector of pairs.
+    struct ResourceEntry {
+        Interactor *mInteractor;    // 0x00
+        InteractorResourceSet mSet; // 0x04
+    };
+    eastl::vector<ResourceEntry, eastl::allocator> mSets; // 0x08
+
+    ~InteractorVisualizer(); // 0x1786B0
+    void Initialize();       // 0x1546B0
+    void Shutdown();         // 0x178750
+    static void InteractorOrderTableCallback(ELevelDrawData &data, EOrderTableData *entry); // 0x159410
+    void SetupDrawCallback(EHouse *house, int player); // 0x1789A8
+    void DrawBPVisuals(class ERC *rc, Interactor &i);  // 0x178828
+    void DrawBPGrid(class ERC *rc, Interactor &i);     // 0x158DE0
+    void DrawBPWallCaps(class ERC *rc, Interactor &i); // 0x158538
 
     InteractorResourceSet *CreateResourceSet(Interactor &i);          // 0x159B48
     InteractorResourceSet *GetInteractorResourceSet(Interactor *i);   // 0x15A078

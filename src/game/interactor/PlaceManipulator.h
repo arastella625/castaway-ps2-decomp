@@ -11,8 +11,17 @@ namespace InteractorModule {
 // implicit, like GrabManipulator's.
 class PlaceManipulator : public ObjectManipulator {
 public:
-    // Wii: PlaceManipulatorParams, what OnStart hands to StartPlacement. Not laid out.
-    class PlaceManipulatorParams;
+    // Wii: PlaceManipulatorParams, what OnStart hands to StartPlacement.
+    class PlaceManipulatorParams : public ObjectManipulatorParams {
+    public:
+        int field_0x1c; // 0x1c
+        u8 field_0x20;  // 0x20
+        int field_0x24; // 0x24
+        s16 field_0x28; // 0x28
+        int mCanCancel; // 0x2c  the cancel command does nothing while it is 0. Name ours.
+
+        PlaceManipulatorParams(); // 0x179280
+    };
 
     // Wii: PlaceManipulator::CallbackData. PS2 vtable 0x4B1048.
     class CallbackData : public Interactor::CallbackData {

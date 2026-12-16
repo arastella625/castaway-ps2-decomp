@@ -195,6 +195,7 @@ public:
         return looping;
     }
     void SetAllTrackSpeed(f32 speed); // 0x403FA0
+    void Update(EVec3 *a, EVec3 *b, EVec3 scale); // 0x3EDC78
     void CalcNodeOrient(int node, EMat4 &mat); // 0x3F4668
     f32 GetTrackPos(eTrackFlags track);            // 0x3F3790
     void SetTrackPos(eTrackFlags track, f32 pos, bool a); // 0x3F3940

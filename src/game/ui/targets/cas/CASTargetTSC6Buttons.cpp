@@ -1,0 +1,393 @@
+#include "game/ui/targets/cas/CASTargetTSC6.h"
+
+#include "common/EGlobal.h"
+#include "common/StringFunctions.h"
+#include "game/UIDB.h"
+#include "game/cas/CasEvents.h"
+#include "game/cas/CasSimDescription.h"
+#include "game/cas/CasSimRenderer.h"
+#include "game/cas/CasSimState.h"
+#include "game/cas/SimModelPart.h"
+#include "game/cas/SimModelTSC6.h"
+#include "game/cas/CasUtils.h"
+#include "game/simulator/core/InventoryItems.h"
+#include "game/ui/core/UIAUDIO.h"
+#include "game/ui/targets/cas/CasEventResetCharacter.h"
+#include "game/ui/targets/cas/CasEventSetMorphRegion.h"
+#include "game/ui/targets/cas/CasEventStoreCharacter.h"
+
+// What each screen does with the button that was pressed. The event classes' files have the
+// destructors; these callers contain them.
+inline CasEventResetCharacter::~CasEventResetCharacter()
+{
+}
+
+inline CasEventSetMorphRegion::~CasEventSetMorphRegion()
+{
+}
+
+inline CasEventStoreCharacter::~CasEventStoreCharacter()
+{
+}
+
+inline CasEventInitCharacter::~CasEventInitCharacter()
+{
+}
+
+// The event keeps its own copy of the Sim.
+inline CasEventInitCharacter::CasEventInitCharacter(CasSimDescription &description, bool render, int id, bool block)
+    : mSimDescription(0), mRenderCharacter(render), mId(id), mBlockOnLoad(block)
+{
+    field_0x0 = 0;
+    mSimDescription = new CasSimDescription(description);
+}
+
+void CASTargetTSC6::OnButtonSelect(const char *value)
+{
+    if (mFlags[10]) {
+        eCASMenuButtons button = (eCASMenuButtons)AtoI(value);
+        switch (mCurrentState.mScreenID) {
+        case 0:
+            OnButtonSelect_GenderScreen(button);
+            break;
+        case SCREEN_MAIN:
+            OnButtonSelect_MainScreen(button);
+            break;
+        case SCREEN_BODY:
+            OnButtonSelect_BodyScreen(button);
+            break;
+        case SCREEN_BODY_MORPH_BODY:
+            OnButtonSelect_BodyMorphBodyScreen(button);
+            break;
+        case SCREEN_BODY_MORPH_HEAD:
+            OnButtonSelect_BodyMorphHeadScreen(button);
+            break;
+        case SCREEN_PET_MAIN:
+            OnButtonSelect_FashionScreen(button);
+            break;
+        case 7:
+            OnButtonSelect_FashionHeadScreen(button);
+            break;
+        case 8:
+            OnButtonSelect_FashionTopScreen(button);
+            break;
+        case 9:
+            OnButtonSelect_FashionBottomScreen(button);
+            break;
+        case 10:
+            OnButtonSelect_FashionAccessoriesScreen(button);
+            break;
+        case 11:
+            OnButtonSelect_FashionDesignScreen(button);
+            break;
+        case 15:
+            break;
+        }
+        BroadcastNewFocus();
+    }
+}
+
+void CASTargetTSC6::OnButtonSelect_MainScreen(eCASMenuButtons button)
+{
+    switch (button) {
+    case 0:
+        OverlayNewFlashScreen(SCREEN_BODY, 0);
+        break;
+    case 1:
+        OverlayNewFlashScreen(SCREEN_PET_MAIN, 0);
+        break;
+    case 2:
+        OverlayPersonalScreen(true);
+        break;
+    case 3:
+        OverlayNewFlashScreenHidePrevious(SCREEN_KEYBOARD, 0);
+        LaunchKeyboard();
+        break;
+    case 4:
+        UIDB::UIDBSetString("FamilyName", UIDB::UIDBGetString("Player1LastName"));
+        BackoutAndShutdown(true);
+        break;
+    case BUTTON_BACK:
+    default:
+        if (mMediator->GetCasMode() == 8) {
+            BackoutAndShutdown(false);
+        } else if (mMediator->GetCasMode() == 7) {
+            OverlayArchetypeScreen();
+            RestorePreviousFlashScreen(true);
+        } else {
+            RestorePreviousFlashScreen(true);
+        }
+        break;
+    }
+}
+
+void CASTargetTSC6::OnButtonSelect_BodyMorphHeadScreen(eCASMenuButtons button)
+{
+    if (button == BUTTON_BACK) {
+        field_0xb8->mSimRenderer->mModel->GetSimModelPart(Character::BODY_PART_FIRST)->SetModelFlag(1, true);
+        field_0xb8->PostEvent(CasEventSetMorphRegion(8));
+        field_0xb8->PostEvent(CasEventResetCharacter(mSimStates[0]->GetSimDescription()->GetSpecies()));
+        BroadcastNewFocus();
+        RestorePreviousFlashScreen(true);
+    } else {
+        field_0xb8->PostEvent(CasEventStoreCharacter());
+        field_0xb8->PostEvent(CasEventSetMorphRegion(8));
+        RestorePreviousFlashScreen(true);
+    }
+}
+
+void CASTargetTSC6::OnButtonSelect_FashionHeadScreen(eCASMenuButtons button)
+{
+    if (mMediator->GetCasMode() == 1 || mMediator->GetCasMode() == 9) {
+        switch (button) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+            OverlayGridScreenHideCurrentScreen();
+            break;
+        case 4:
+            if (mSimStates[0]->GetSimDescription()->GetFlag(0))
+                OverlayGridScreenHideCurrentScreen();
+            else
+                RestorePreviousFlashScreen(true);
+            break;
+        case BUTTON_BACK:
+        case 5:
+        default:
+            RestorePreviousFlashScreen(true);
+            break;
+        }
+    } else {
+        switch (button) {
+        case 0:
+        case 1:
+        case 2:
+            OverlayGridScreenHideCurrentScreen();
+            break;
+        case 3:
+            if (mSimStates[0]->GetSimDescription()->GetFlag(0))
+                OverlayGridScreenHideCurrentScreen();
+            else
+                RestorePreviousFlashScreen(true);
+            break;
+        case BUTTON_BACK:
+        case 4:
+        case 5:
+        default:
+            RestorePreviousFlashScreen(true);
+            break;
+        }
+    }
+}
+
+// The highlighted button changed. On the face screen that also picks what the sliders move.
+void CASTargetTSC6::OnButtonChange(const char *value)
+{
+    if (mFlags[10]) {
+        int button = AtoI(value);
+        if (mCurrentState.mScreenID == SCREEN_BODY_MORPH_HEAD) {
+            switch ((u32)button) {
+            case 0: {
+                CasMediator *mediator = mMediator;
+                mediator->PostEvent(CasEventSetMorphRegion(2));
+                break;
+            }
+            case 1: {
+                CasMediator *mediator = mMediator;
+                mediator->PostEvent(CasEventSetMorphRegion(4));
+                break;
+            }
+            case 2: {
+                CasMediator *mediator = mMediator;
+                mediator->PostEvent(CasEventSetMorphRegion(5));
+                break;
+            }
+            case 3: {
+                CasMediator *mediator = mMediator;
+                mediator->PostEvent(CasEventSetMorphRegion(6));
+                break;
+            }
+            case 4: {
+                CasMediator *mediator = mMediator;
+                mediator->PostEvent(CasEventSetMorphRegion(7));
+                break;
+            }
+            }
+        }
+        mCurrentState.mScreen = button;
+        BroadcastNewFocus();
+    }
+}
+
+void CASTargetTSC6::SetVariable_CMU_Randomize(const char *value)
+{
+    if (mFlags[10] && mCurrentState.mScreenID == 0 && mMediator->GetEditSimDescription()) {
+        SetHandleInput(false);
+        UIAUDIO::Instance()->PlaySound(0x890d05f7);
+        CasSimDescription *sim = mMediator->GetEditSimDescription();
+        Character::eSpecies species = (Character::eSpecies)1;
+        if (mFlags[16])
+            species = (Character::eSpecies)0;
+        sim->Randomize(species, true, false);
+        CasMediator *mediator = mMediator;
+        mediator->PostEvent(CasEventInitCharacter(*sim, true, 0, false));
+    }
+}
+
+void CASTargetTSC6::SetVariable_CHT_Accept(const char *value)
+{
+    if (mFlags[10] && field_0x394) {
+        UIAUDIO::Instance()->PlaySound(0x1d172bee);
+        ChangeToSelectedArchetype();
+    }
+}
+
+void CASTargetTSC6::OnButtonSelect_GenderScreen(eCASMenuButtons button)
+{
+    switch (button) {
+    case 2:
+        OverlayArchetypeScreen();
+        break;
+    case BUTTON_BACK:
+    default:
+        if (_globals.mEnableSimNpcEditing || _globals.mEnableCasIconEditing)
+            SpawnYesNoDialog(1, _globals.GetNewUIString("cas_genetics_exit_prompt", 0), (const u16 *)"\0", 1, 0);
+        else
+            BackoutAndShutdown(false);
+        break;
+    }
+}
+
+void CASTargetTSC6::OnButtonSelect_BodyScreen(eCASMenuButtons button)
+{
+    switch (button) {
+    case 2:
+        OverlayNewFlashScreen(SCREEN_BODY_MORPH_BODY, 0);
+        break;
+    case 3:
+        OverlayNewFlashScreen(SCREEN_BODY_MORPH_HEAD, 0);
+        break;
+    case 4:
+        OverlayGridScreenHideCurrentScreen();
+        break;
+    case 0:
+    case 1:
+        break;
+    case BUTTON_BACK:
+    case 5:
+    default:
+        RestorePreviousFlashScreen(true);
+        break;
+    }
+}
+
+void CASTargetTSC6::OnButtonSelect_BodyMorphBodyScreen(eCASMenuButtons button)
+{
+    if (button == BUTTON_BACK) {
+        field_0xb8->PostEvent(CasEventResetCharacter(mSimStates[0]->GetSimDescription()->GetSpecies()));
+        RestorePreviousFlashScreen(true);
+    } else {
+        field_0xb8->PostEvent(CasEventStoreCharacter());
+        RestorePreviousFlashScreen(true);
+    }
+}
+
+void CASTargetTSC6::OnButtonSelect_FashionTopScreen(eCASMenuButtons button)
+{
+    if (button == 0)
+        OverlayGridScreenHideCurrentScreen();
+    else
+        RestorePreviousFlashScreen(true);
+}
+
+void CASTargetTSC6::OnButtonSelect_FashionBottomScreen(eCASMenuButtons button)
+{
+    switch (button) {
+    case 0:
+    case 1:
+        OverlayGridScreenHideCurrentScreen();
+        break;
+    default:
+        RestorePreviousFlashScreen(true);
+        break;
+    }
+}
+
+void CASTargetTSC6::OnButtonSelect_FashionAccessoriesScreen(eCASMenuButtons button)
+{
+    switch (button) {
+    case 0:
+    case 1:
+    case 2:
+        OverlayGridScreenHideCurrentScreen();
+        break;
+    default:
+        RestorePreviousFlashScreen(true);
+        break;
+    }
+}
+
+void CASTargetTSC6::OnButtonSelect_FashionScreen(eCASMenuButtons button)
+{
+    switch (button) {
+    case 0:
+        OverlayNewFlashScreen((eScreenName)7, 0);
+        break;
+    case 1:
+        OverlayNewFlashScreen((eScreenName)8, 0);
+        OnButtonSelect_FashionTopScreen((eCASMenuButtons)0);
+        break;
+    case 2:
+        OverlayNewFlashScreen((eScreenName)9, 0);
+        break;
+    case 3:
+        OverlayNewFlashScreen((eScreenName)10, 0);
+        break;
+    case 4:
+        if (mMediator->GetCasMode() == 9)
+            BackoutAndShutdown(true);
+        else if (mMediator->GetCasMode() == 1)
+            SpawnYesNoDialog(2, _globals.GetNewUIString("cas_genetics_exit_prompt", 0), (const u16 *)"", 1, 0);
+        else
+            RestorePreviousFlashScreen(true);
+        break;
+    case BUTTON_BACK:
+    default:
+        if (mMediator->GetCasMode() == 9)
+            BackoutAndShutdown(false);
+        else if (mMediator->GetCasMode() == 1)
+            SpawnYesNoDialog(3, _globals.GetNewUIString("cas_genetics_exit_prompt", 0), (const u16 *)"", 1, 0);
+        else
+            RestorePreviousFlashScreen(true);
+        break;
+    }
+}
+
+// Backing out puts the Sim and the dyes back the way they were; "done" keeps the new design.
+void CASTargetTSC6::OnButtonSelect_FashionDesignScreen(eCASMenuButtons button)
+{
+    if (button == BUTTON_BACK) {
+        field_0xb8->PostEvent(CasEventResetCharacter(mSimStates[0]->GetSimDescription()->GetSpecies()));
+        InventoryItems *inventory = CasUtils::GetCASInventory();
+        if (inventory) {
+            s16 held[10];
+            inventory->GetDyesInInventory(held);
+            for (s16 color = 1; color < 9; color++) {
+                s16 count = held[color] - mDyeCounts[color];
+                if (count > 0) {
+                    inventory->RemoveTokenItemOutOfLine(inventory->GetDyeTokenID((Sim::eDyeColor)color), count);
+                } else if (count < 0) {
+                    inventory->AddTokenItem(inventory->GetDyeTokenID((Sim::eDyeColor)color), -count);
+                }
+            }
+        }
+        RestorePreviousFlashScreen(false);
+        OverlayGridScreenHideCurrentScreen();
+    } else if (mCurrentState.mButtons[button] == 7) {
+        mMediator->PostEvent(CasEventStoreCharacter());
+        RestorePreviousFlashScreen(true);
+        if (mCurrentState.mScreenID == 8)
+            RestorePreviousFlashScreen(true);
+    }
+}

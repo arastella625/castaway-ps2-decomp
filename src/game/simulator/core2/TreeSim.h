@@ -55,6 +55,12 @@ public:
     virtual void Slot33();
     // At +0x110 on PS2; cXObject::ReconStream passes it the colour index. The name is ours.
     virtual void SetColorIndex(u8 index);
+    virtual void Slot35();
+    virtual void Slot36();
+    virtual void Slot37();
+    virtual void Slot38();
+    // At +0x138: whether the object has anything for the action menu, by its caller.
+    virtual int Slot39();
 };
 
 // Set when a tree stops on an error. A word on PS2 (sw), a byte on Wii.

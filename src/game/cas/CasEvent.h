@@ -8,8 +8,7 @@
 // Wii: CasEvent, an event of Create-a-Sim's undo history. Abstract: both slots of its vtable
 // (0x4AF3A0) are __pure_virtual (0x357458), so the destructor is pure too. One word, then the
 // vptr at +4. The out-of-line destructor is 0x141A48; the subclasses compiled beside its body
-// inline it (CasEventStoreCharacter, CasEventSetMorphRegion define it inline in their .cpp),
-// CasEventResetCharacter calls it.
+// inline it (CasEventInitCharacter.cpp defines it inline for that), the others call it.
 class CasEvent {
 public:
     int field_0x0; // 0x00  the category; CasListener::HandleEvent switches on it

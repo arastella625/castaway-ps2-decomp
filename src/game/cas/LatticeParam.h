@@ -33,6 +33,8 @@ public:
     f32 GetMorphValForBodyType(Character::eSpecies species, Sim::eLatticeMorphRegion region,
                                Sim::eBodyType bodyType) const;
     f32 GetMorphValEnd(Character::eSpecies species, Sim::eLatticeMorphRegion region) const;
+    // A morph value as the slider's 0 to 1.
+    f32 ConvertMorphValToScale(f32 value, Character::eSpecies species, Sim::eLatticeMorphRegion region) const; // 0x133F38
     Sim::eLatticeMorphRegion
     ConvertEventRegionToLatticeParamRegion(CasEventMorphCharacter::eMorphRegion region) const;
 };
@@ -50,6 +52,7 @@ public:
     f32 GetMorphValNormal(Character::eSpecies species, Sim::eMorphTargetRegion region) const;
     f32 GetMorphValEnd(Character::eSpecies species, Sim::eMorphTargetRegion region) const;
     f32 GetMorphValRange(Character::eSpecies species, Sim::eMorphTargetRegion region) const;
+    f32 ConvertMorphValToScale(f32 value, Character::eSpecies species, Sim::eMorphTargetRegion region) const; // 0x133BC8
     Sim::eMorphTargetRegion
     ConvertEventRegionToMorphTargetParamRegion(CasEventMorphCharacter::eMorphRegion region) const;
 };

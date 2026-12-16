@@ -1,6 +1,7 @@
 #ifndef GAME_INTERACTOR_CURSORMOVEMENTTRACKER_H
 #define GAME_INTERACTOR_CURSORMOVEMENTTRACKER_H
 
+#include "common/EVec2.h"
 #include "common/types.h"
 #include "game/ui/core/CURTarget.h"
 
@@ -22,8 +23,13 @@ public:
     inline void SetCursorInline(int x, int y);
     inline void ResetInline();
 
+    // Moves the cursor by the stick and clamps it to the box; `out` gets the stick, scaled by
+    // the speed when the stick moves it.
+    void Update(const EVec2 &stick, EVec2 &pos, EVec2 &out, bool raw); // 0x177170
+    void UpdateCursorPositionFromJoystick(); // 0x14F1F8, Wii's name
+
     f32 field_0x0;    // 0x00  400 after the constructor
-    u32 pad_0x4;
+    f32 field_0x4;    // 0x04  UpdateCurrentFuzzySpeed's result
     int field_0x8;    // 0x08
     int mEdgeFuzziness; // 0x0c  Wii SetEdgeFuzziness; 20 after the constructor
     int field_0x10;   // 0x10  the constructor's four: the box's left, right, top and bottom,
@@ -33,7 +39,7 @@ public:
     int mX;           // 0x20  the cursor
     int mY;           // 0x24
     int field_0x28;   // 0x28
-    u32 pad_0x2c[2];
+    EVec2 mStick;     // 0x2c
 };
 
 inline void CursorMovementTracker::InitInline(int a, int b, int c, int d)

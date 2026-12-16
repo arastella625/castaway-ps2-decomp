@@ -134,3 +134,9 @@ void InteractorModule::PlaceManipulator::OnCommandPressed(InteractorInputManager
         break;
     }
 }
+
+InteractorModule::PlaceManipulator::PlaceManipulatorParams::PlaceManipulatorParams()
+    : field_0x1c(0), field_0x20(0), field_0x24(0), field_0x28(0), mCanCancel(1)
+{
+    field_0x0 = 7;
+}

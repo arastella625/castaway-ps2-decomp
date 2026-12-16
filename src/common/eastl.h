@@ -267,6 +267,7 @@ public:
         DoErase((ListNodeBase *)position.mpNode->mpPrev);
         return position;
     }
+    void remove(const T &value); // out of line in the game (0x124AB0 and 0x124B40)
     // EASTL keeps no count: size() walks the list, through const_iterators. Those have no copy
     // constructor of their own (the one above is a conversion for them), so they stay in
     // registers, and the end the loop compares with is a variable (PlanManager::DoStream).

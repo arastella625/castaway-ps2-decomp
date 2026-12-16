@@ -64,6 +64,7 @@ public:
     void ResetCursor();                 // 0x17BBC0
     void SetCameraRotationPoint(const EVec3 &point);   // 0x17BA38
     void ParseControls();               // 0x17BA78
+    EVec2 CalculateArrowPos(const EVec3 &pos);        // 0x170010
     void SetNewArrowPosition(const EVec2 &position);   // 0x17BB38
     void CalculateCameraRotationPoint(); // 0x17BC60
     f32 GetCameraSpeedScaledByZoom();   // 0x17BCF8

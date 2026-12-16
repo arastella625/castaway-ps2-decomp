@@ -62,3 +62,99 @@ int CASArchetypeTarget::GetLocalizable(const char *name)
     ewcscpy(result, text);
     return (int)result;
 }
+
+void CASArchetypeTarget::ParseDescriptionText(Sim::eArchetype archetype, u16 *text)
+{
+    switch (archetype) {
+    case 0:
+        ewcscpy(text, _globals.GetNewUIString("cas_arch_ranger_desc", 0));
+        break;
+    case 1:
+        ewcscpy(text, _globals.GetNewUIString("cas_arch_teacher_desc", 0));
+        break;
+    case 2:
+        ewcscpy(text, _globals.GetNewUIString("cas_arch_mechanic_desc", 0));
+        break;
+    case 3:
+        ewcscpy(text, _globals.GetNewUIString("cas_arch_executive_desc", 0));
+        break;
+    case 4:
+        ewcscpy(text, _globals.GetNewUIString("cas_arch_chef_desc", 0));
+        break;
+    case 5:
+        ewcscpy(text, _globals.GetNewUIString("cas_arch_musician_desc", 0));
+        break;
+    case 6:
+        ewcscpy(text, _globals.GetNewUIString("cas_arch_doctor_desc", 0));
+        break;
+    default:
+        ewcscpy(text, (const u16 *)"");
+        break;
+    }
+}
+
+inline bool CASArchetypeTarget::IsCharacterMale() const
+{
+    if (mMediator)
+        return mMediator->GetEditSimDescription()->GetFlag(0);
+    return false;
+}
+
+void CASArchetypeTarget::ParseNameText(Sim::eArchetype archetype, u16 *text)
+{
+    if (IsCharacterMale()) {
+        switch (archetype) {
+        case 0:
+            ewcscpy(text, _globals.GetNewUIString("cas_arch_ranger_m", 0));
+            break;
+        case 1:
+            ewcscpy(text, _globals.GetNewUIString("cas_arch_teacher_m", 0));
+            break;
+        case 2:
+            ewcscpy(text, _globals.GetNewUIString("cas_arch_mechanic_m", 0));
+            break;
+        case 3:
+            ewcscpy(text, _globals.GetNewUIString("cas_arch_executive_m", 0));
+            break;
+        case 4:
+            ewcscpy(text, _globals.GetNewUIString("cas_arch_chef_m", 0));
+            break;
+        case 5:
+            ewcscpy(text, _globals.GetNewUIString("cas_arch_musician_m", 0));
+            break;
+        case 6:
+            ewcscpy(text, _globals.GetNewUIString("cas_arch_doctor_m", 0));
+            break;
+        default:
+            ewcscpy(text, (const u16 *)"");
+            break;
+        }
+    } else {
+        switch (archetype) {
+        case 0:
+            ewcscpy(text, _globals.GetNewUIString("cas_arch_ranger_f", 0));
+            break;
+        case 1:
+            ewcscpy(text, _globals.GetNewUIString("cas_arch_teacher_f", 0));
+            break;
+        case 2:
+            ewcscpy(text, _globals.GetNewUIString("cas_arch_mechanic_f", 0));
+            break;
+        case 3:
+            ewcscpy(text, _globals.GetNewUIString("cas_arch_executive_f", 0));
+            break;
+        case 4:
+            ewcscpy(text, _globals.GetNewUIString("cas_arch_chef_f", 0));
+            break;
+        case 5:
+            ewcscpy(text, _globals.GetNewUIString("cas_arch_musician_f", 0));
+            break;
+        case 6:
+            ewcscpy(text, _globals.GetNewUIString("cas_arch_doctor_f", 0));
+            break;
+        default:
+            ewcscpy(text, (const u16 *)"");
+            break;
+        }
+    }
+}

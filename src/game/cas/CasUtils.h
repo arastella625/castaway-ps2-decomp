@@ -49,6 +49,7 @@ extern u8 zodiacPersonalityValues[][PERSONALITY_COUNT];
 class CasUtils {
 public:
     static Character::eBodyPart GetS2CEquivalentBodyPart(Character::eBodyPart part);
+    static class InventoryItems *GetCASInventory(); // 0x12A4B0
     static u8 GetClothingSetIndexByName(bool a, Character::eBodyPart part, const char *name);
     static const char *GetBodyPartName(Character::eBodyPart part);
     static Character::eBodyPart GetBodyPartByName(const char *name);

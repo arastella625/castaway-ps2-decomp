@@ -5,7 +5,7 @@
 #include "game/cas/CasSimState.h"
 
 CasMediator::CasMediator()
-    : mListeners(eastl::allocator("EASTL vector")), mEditSimState(0), field_0x14(0), mScene(0),
+    : mListeners(eastl::allocator("EASTL vector")), mEditSimState(0), mSimRenderer(0), mScene(0),
       mNavTarget(0), mCAFTarget(0), mCasMode(0)
 {
     mListeners.resize(0);

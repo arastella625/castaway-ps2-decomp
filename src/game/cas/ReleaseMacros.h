@@ -15,6 +15,27 @@
         }                                                                                          \
     } while (0)
 
+// Deletes an object or an array, and drops a reference to a COM-style interface.
+#define DELETE_OBJECT(object)                                                                      \
+    do {                                                                                           \
+        delete object;                                                                             \
+        object = 0;                                                                                \
+    } while (0)
+
+#define DELETE_ARRAY(array)                                                                        \
+    do {                                                                                           \
+        delete[] array;                                                                            \
+        array = 0;                                                                                 \
+    } while (0)
+
+#define RELEASE_INTERFACE(object)                                                                  \
+    do {                                                                                           \
+        if (object) {                                                                              \
+            object->Release();                                                                     \
+            object = 0;                                                                            \
+        }                                                                                          \
+    } while (0)
+
 // Destroys a graphics object, and waits for the device when it is still being used.
 #define DESTROY_GFX(resource)                                                                      \
     do {                                                                                           \

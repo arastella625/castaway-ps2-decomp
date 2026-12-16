@@ -36,7 +36,7 @@ public:
     u8 field_0x158[0xc];       // 0x158
     // ESimsApp::SetNghName sets it: 10 for Island02.ngh, 20 for Island03.ngh, else 0. Name ours.
     int field_0x164;           // 0x164
-    u8 field_0x168[0x4];       // 0x168
+    int mCasMode;              // 0x168  CasMediator::GetCasMode, set by StartupMediator. Name ours.
     class AptViewer *mAptViewer; // 0x16c  the Flash player; UIObjectBase's filter helpers use it
     u8 field_0x170[0x4];       // 0x170
     class cXPerson *mPlayerPerson; // 0x174  Wii: the Sim InventoryItems::GetTribeInventory asks
@@ -246,7 +246,9 @@ public:
     const struct SpriteIdToResIdNode *ConvertSpriteIdToResId(u32 spriteId); // 0x34AE88
     // Wii: AllocSpriteRenderer, called for each sprite slot an object gets.
     void AllocSpriteRenderer(class cXObject *object); // 0x34AD90
+    void AllocInstance(class cXObject *object); // 0x34ACE8
     // Wii: CheckForZeroExtentOverride, whether something on the tile stops the object.
+    int CheckForZeroExtentOverride(const class cXObject *object) const; // 0x34B200
     int CheckForZeroExtentOverride(const class CTilePt &tile, const class cXObject *object) const; // 0x34B188
     // Wii: TraceStallTimer, empty on both (a profiling marker with a label).
     void TraceStallTimer(char *label); // 0x34B3F0

@@ -12,6 +12,7 @@ class CASTargetTSC6;
 class CasListener;
 class CasScene;
 class CasSimDescription;
+class CasSimRenderer;
 class CasSimState;
 
 // Wii: CasMediator, which passes Create-a-Sim events between the listeners. The PS2 offsets are
@@ -20,7 +21,7 @@ class CasMediator {
 public:
     eastl::vector<CasListener *, eastl::allocator> mListeners; // 0x00
     CasSimState *mEditSimState; // 0x10  GetEditSimDescription asks it
-    int field_0x14;             // 0x14
+    CasSimRenderer *mSimRenderer; // 0x14  Wii: GetSimRenderer
     CasScene *mScene;           // 0x18  counted: SetScene and the destructor release it
     CASTargetTSC6 *mNavTarget;  // 0x1c  Wii: GetNavTarget and SetNavTarget(CASTargetTSC6 *)
     CAFTarget *mCAFTarget;      // 0x20  Wii GetCAFTarget, inlined on PS2 (CasSceneDefault::PlayClosingSequence)
@@ -41,6 +42,8 @@ public:
 
     int GetCasMode() const { return mCasMode; }
     CAFTarget *GetCAFTarget() { return mCAFTarget; }
+    void SetCAFTarget(CAFTarget *target) { mCAFTarget = target; }
+    void SetNavTarget(CASTargetTSC6 *target) { mNavTarget = target; }
     inline CasSimDescription *GetEditSimDescriptionInline(); // in CasMediatorInline.h
     CasSimDescription *GetEditSimDescription(); // 0x142EE8, 0 when no Sim is being edited
 };

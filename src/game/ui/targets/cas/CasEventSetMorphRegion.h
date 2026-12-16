@@ -6,15 +6,21 @@
 #include "common/types.h"
 #include "game/cas/CasEvent.h"
 
-// Wii: CasEventSetMorphRegion, a Create-a-Sim undo event. PS2 vtable 0x4C7F08 (the copy beside
-// CasEventResetCharacter's; the game has a second one from game/cas), slots: destructor, Log.
+// Wii: CasEventSetMorphRegion, which part of the face the sliders move. Category 7, which CasListener::HandleEvent sends
+// to the handler of the same name; CASTargetTSC6 posts it with PS2 vtable 0x4C7CB0.
+// Slots: destructor, Log.
 class CasEventSetMorphRegion : public CasEvent {
 public:
     int mMorphRegion; // 0x08  4 to 8; Wii: GetMorphRegion
 
     int GetMorphRegion() const { return mMorphRegion; }
-    virtual ~CasEventSetMorphRegion(); // 0x144AA0
-    virtual void Log() const; // 0x144AD0, empty on PS2
+    CasEventSetMorphRegion(int region)
+    {
+        field_0x0 = 7;
+        mMorphRegion = region;
+    }
+    virtual ~CasEventSetMorphRegion(); // 0x293780
+    virtual void Log() const; // 0x2937A8, empty on PS2
 };
 
 #endif

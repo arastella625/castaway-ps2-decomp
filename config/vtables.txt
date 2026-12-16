@@ -113,9 +113,9 @@
 0x004C5318 CURTarget                  game/ui/core/CURTarget.h
 # cas events (round 3): ResetCharacter's destructor stores its own; the other two are the
 # copies beside it holding their destructors and Log.
-0x004C7EE8 CasEventResetCharacter     game/ui/targets/cas/CasEventResetCharacter.h
-0x004C7EC8 CasEventStoreCharacter     game/ui/targets/cas/CasEventStoreCharacter.h
-0x004C7F08 CasEventSetMorphRegion     game/ui/targets/cas/CasEventSetMorphRegion.h
+0x004C7C90 CasEventResetCharacter     game/ui/targets/cas/CasEventResetCharacter.h
+0x004C7C70 CasEventStoreCharacter     game/ui/targets/cas/CasEventStoreCharacter.h
+0x004C7CB0 CasEventSetMorphRegion     game/ui/targets/cas/CasEventSetMorphRegion.h
 0x004CE560 FCMTarget                  game/ui/targets/s2c/FCMTarget.h
 0x004CE2F0 ITBTarget                  game/ui/targets/s2c/ITBTarget.h
 0x004CE0F0 R2LTarget                  game/ui/targets/s2c/R2LTarget.h
@@ -385,3 +385,9 @@
 0x004AB3E8 CharacterImageMaker        game/cas/SimImageMaker.h
 0x004AB390 SimImageMaker              game/cas/SimImageMaker.h
 0x004AC920 CasNpcEditor               game/cas/CasNpcEditor.h
+0x004A7A58 AngularSpring              game/animation/WindTree.h
+0x004A7A40 LinearSpring2D             game/animation/WindTree.h
+0x004C7EE8 CasEventChangeFocus        game/cas/CasEvents.h
+0x004AC988 CasEventInitCharacter      game/cas/CasEvents.h
+0x004AB440 CasEventResetCharacterDraw game/cas/CasEvents.h
+0x004C7E88 CASPersonalTarget          game/ui/targets/cas/CASPersonalTarget.h

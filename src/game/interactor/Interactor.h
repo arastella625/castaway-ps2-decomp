@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "common/types.h"
+#include "common/ENodeList.h"
 #include "common/EBound3.h"
 #include "common/EVec2.h"
 #include "common/EVec3.h"
@@ -12,6 +13,7 @@
 class ESimsCam;
 class EIObjectMan;
 class Interaction;
+class IBaseSimInstance;
 class cXObject;
 
 // Wii: PyramidFade. Only SetInterestFade (a store at +0xC0), inlined on PS2.
@@ -49,6 +51,14 @@ const char *Debug_GetNameFromCommand(InteractorInputManager::InteractorCommand c
 class BluePrintGrid {
 public:
     ~BluePrintGrid(); // 0x17B980
+
+    static int m_bGridModeHasChanged; // 0x4920B0  Wii's names, both
+    static cXObject *m_pObjectInHand; // 0x4920B4
+    static void SetObjectInHand(cXObject *object)
+    {
+        m_pObjectInHand = object;
+        m_bGridModeHasChanged = 1;
+    }
 };
 
 // Wii: Interactor, the base of the player's cursor modes (Sim, social, build manipulators).
@@ -198,6 +208,9 @@ inline void Interactor::Update(float seconds)
 class EIObjectMan {
 public:
     void TurnOffAllHighlights(u32 player); // 0x34D0D8
+    // Wii's names.
+    void ReOrientHouse(bool a);            // 0x34D250
+    void GetObjectsWithCursorHighlight(u32 flags, TNodeList<IBaseSimInstance *> &objects); // 0x337308
 };
 
 #endif

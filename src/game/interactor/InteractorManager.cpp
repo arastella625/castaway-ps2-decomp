@@ -80,3 +80,26 @@ const InteractorModule::InteractorInfo &InteractorModule::InteractorManager::Get
         id = 0;
     return mInfos.mpBegin[id];
 }
+
+void InteractorModule::InteractorManager::Shutdown()
+{
+    if (field_0x0) {
+        DestroyPlayerInteractorSets();
+        s_pVisualizer->Shutdown();
+        delete s_pVisualizer;
+        s_pVisualizer = 0;
+        delete s_pInputManager;
+        s_pInputManager = 0;
+        field_0x0 = 0;
+    }
+}
+
+void InteractorModule::InteractorManager::Update(f32 seconds)
+{
+    if (field_0x0) {
+        InteractorInputManager *input = s_pInputManager;
+        for (int i = 0; i < input->mCount; i++)
+            input->mInstances[i].Update(seconds);
+        UpdateActivePlayerInteractors(seconds);
+    }
+}

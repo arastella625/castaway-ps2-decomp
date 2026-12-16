@@ -14,6 +14,7 @@ namespace UISimulatorSupport {
 
 // Plays a UI sound through UIAUDIO's instance, made on first use; 1 when it had one.
 int play_sound(u32 sound); // 0x2E90C0
+bool IsG2DSpawned(); // 0x2E8BD8, name ours: asks _globals.mG2D when there is one
 bool ClearActionMenu();        // 0x2E92C8, returns 0 or 1 (PCTTarget::exit_build_buy)
 void set_interactor_to_null(); // 0x2E8CD0 (PCTTarget::exit_build_buy)
 

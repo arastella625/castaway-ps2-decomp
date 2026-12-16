@@ -19,9 +19,26 @@ public:
         int field_0x1c;      // 0x1c  Wii byte +0x19
         int mHasPos;         // 0x20  Wii byte +0x1A; OnStart moves the cursor to mPos when set
         EVec3 mPos;          // 0x24  Wii +0x1C
+
+        GrabManipulatorParams(); // 0x178E30
+    };
+
+    // Wii: GrabManipulator::CallbackData. PS2 vtable 0x4B1158.
+    class CallbackData : public Interactor::CallbackData {
+    public:
+        int field_0xc;      // 0x0c  the params' field_0x1c
+        cXObject *mObject;  // 0x10
+        int field_0x14;     // 0x14
+
+        CallbackData(int a) : field_0xc(a), mObject(0), field_0x14(0) {}
+        CallbackData(int a, cXObject *object) : field_0xc(a), mObject(object), field_0x14(0) {}
     };
 
     GrabManipulatorParams mParams; // 0x1f0  Wii +0x1F8; vptr at +0x200
+
+    void CancelCurrentGrab();               // 0x179090
+    void TryRemoveCurrentObjectFromWorld(); // 0x179148
+    int CanPickupObject(cXObject *object);  // 0x1791F8
 
     virtual void OnCreate();
     virtual void OnStart(const InteractorParams *params);

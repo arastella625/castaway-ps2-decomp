@@ -17,7 +17,13 @@ struct EVec3 {
         z += other.z;
         return *this;
     }
+    void Set(f32 v) { x = y = z = v; } // Wii: Set__5EVec3Ff
 };
+
+inline EVec3 operator+(const EVec3 &a, const EVec3 &b) { return EVec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline EVec3 operator-(const EVec3 &a, const EVec3 &b) { return EVec3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline EVec3 operator*(f32 s, const EVec3 &v) { return EVec3(s * v.x, s * v.y, s * v.z); }
+
 STATIC_ASSERT(EVec3_size, sizeof(EVec3) == 0xc);
 
 // Rows of four. Only what routing and Snap use.

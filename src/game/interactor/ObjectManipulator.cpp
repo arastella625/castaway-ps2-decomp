@@ -121,11 +121,25 @@ void InteractorModule::ObjectManipulator::UpdateOverlapIntersection(OverlapData 
 InteractorModule::PlacementObject::PlacementObject()
 {
     mObject = 0;
-    field_0x4 = 0;
+    mGridObject = 0;
     field_0x14 = 0;
 }
 
 InteractorModule::PlacementObject *InteractorModule::ObjectManipulator::GetPlacementObject()
 {
     return &mPlacement;
+}
+
+// Puts the cursor back where the object was grabbed.
+int InteractorModule::ObjectManipulator::ResetGrab()
+{
+    int reset;
+    if (mPlacement.mObject) {
+        EVec3 pos = mPos - mGrabOffset;
+        SetNewArrowPosition(CalculateArrowPos(pos));
+        reset = 1;
+    } else {
+        reset = 0;
+    }
+    return reset;
 }

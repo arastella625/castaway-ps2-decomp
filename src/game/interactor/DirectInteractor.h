@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "common/ENodeList.h"
 #include "game/interactor/Interactor.h"
 
 class PlumbBob;
@@ -29,7 +30,8 @@ public:
     int field_0x9c;           // 0x9c  Wii +0x8C
     u32 pad_0xa0;
     int field_0xa4;           // 0xa4  Wii byte +0x94; set when the left stick moves
-    u32 pad_0xa8[5];
+    u32 pad_0xa8[2];
+    TNodeList<IBaseSimInstance *> mMenuObjects; // 0xb0  name ours
     IBaseSimInstance *mAdvanceRightISim; // 0xbc  Wii's names for the three, by their setters
     IBaseSimInstance *mAdvanceLeftISim;  // 0xc0
     IBaseSimInstance *mExpandedMenuISim; // 0xc4
@@ -63,6 +65,11 @@ public:
     void SetExpandedMenuISim(cXObject *object); // 0x1760E8
     void SetLeftArrow(bool on);                 // 0x176128
     void SetRightArrow(bool on);                // 0x176150
+    // The two with their bodies: ResetDisplayArrows contains them.
+    inline void SetLeftArrowInline(bool on);
+    inline void SetRightArrowInline(bool on);
+    void ResetDisplayArrows(TNodeList<IBaseSimInstance *> &objects, NLIteratorPtrType *&current); // 0x176178
+    void GetInteractionMenuObjects(TNodeList<IBaseSimInstance *> &objects); // 0x14B7D0
     bool IsSimulatorPaused();                   // 0x1761D8
     void StartCancelTimer();                    // 0x176240
     void ClearCancelTimer();                    // 0x176250

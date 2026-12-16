@@ -62,6 +62,8 @@ public:
 
     CasNpcEditor();          // 0x124E48
     virtual ~CasNpcEditor(); // 0x1433F8
+    void Update(f32 dt);     // 0x124F48
+    void Draw(class ERC *erc);     // 0x125590
     void Enable(eNPCEditTypeFlag type);
     void ReadIconConfig();   // 0x127C08
     void DoInitialLoad();

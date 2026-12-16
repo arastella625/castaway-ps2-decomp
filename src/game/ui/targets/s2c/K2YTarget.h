@@ -21,6 +21,9 @@ public:
         char *mName;         // 0x0  the entry's title string name
         const u16 *mText;    // 0x4  the starting text, used when under 19 characters
         u16 *mResult;        // 0x8  where CommitEntry copies the typed text
+
+        KeyboardWorkOrder();                                         // 0x2BCE18
+        void Initialize(char *name, const u16 *text, u16 *result);   // 0x2BCE38
     };
 
     // Wii: K2YTarget::KeyboardInputItem, 0x10 bytes, made with new[]. Its destructor is empty,
@@ -48,6 +51,7 @@ public:
     // the entries.
     static u16 *m_currentEntryPtr; // 0x499800
 
+    K2YTarget();                                                   // 0x2A4B60
     virtual ~K2YTarget();                                          // 0x2A53D8
     virtual void SetVariable(const char *name, const char *value); // 0x2A5688
     virtual int GetVariable(const char *name);                     // 0x2A5A18, a char *
@@ -57,6 +61,7 @@ public:
     unsigned int GetCurrentMaxLength(); // 0x2BD220
     u16 *GetCurrentEntry();             // 0x2BD200
     unsigned int CalculateMaxLengthFromEnum(K2Y_INPUT_MAXIMUM maximum); // 0x2BD178
+    void SetRouterCompletionString(char *text);                    // 0x2BD0F8
     void StartUp(KeyboardWorkOrder *orders, int count, K2Y_INPUT_MAXIMUM maximum); // 0x2A6030
     void CommitEntry();                // PS2 inlines it in SetVariable
     void InvokeRouterAcceptCommand();  // PS2 inlines it in SetVariable

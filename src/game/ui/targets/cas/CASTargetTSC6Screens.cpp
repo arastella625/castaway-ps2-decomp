@@ -1,0 +1,587 @@
+#include "game/ui/targets/cas/CASTargetTSC6.h"
+
+#include "common/EGlobal.h"
+#include "common/StringFunctions.h"
+#include "engine/manager/EAnimManager.h"
+#include "engine/manager/ECharacterManager.h"
+#include "engine/manager/EShaderManager.h"
+#include "game/level/EResource.h"
+#include "game/GameData.h"
+#include "game/UIDB.h"
+#include "game/cas/CasEvents.h"
+#include "game/cas/CasNpcEditor.h"
+#include "game/cas/CasScene.h"
+#include "game/cas/CasSceneDefault.h"
+#include "game/cas/CasSceneInGame.h"
+#include "game/cas/CasSimRenderer.h"
+#include "game/cas/CasSimState.h"
+#include "base/core/ewcs.h"
+#include "game/cas/LatticeParam.h"
+#include "game/cas/ReleaseMacros.h"
+#include "game/simulator/core/NghResFile.h"
+#include "game/simulator/core/UIDialog.h"
+#include "game/statemachine/LoadingScreenStateMachine.h"
+#include "game/statemachine/StateMachineFlow.h"
+#include "game/ui/targets/cas/CAFTarget.h"
+#include "game/ui/targets/cas/CASArchetypeTarget.h"
+#include "game/ui/targets/cas/CASGridTarget.h"
+#include "game/ui/targets/cas/CASPersonalTarget.h"
+#include "game/ui/targets/s2c/K2YTarget.h"
+
+// Wii: vector::back, whose value the assignment copies through a temporary.
+static inline CASTargetTSC6::CASUIScreenState
+LastState(eastl::vector<CASTargetTSC6::CASUIScreenState, eastl::allocator> &states)
+{
+    return *(states.end() - 1);
+}
+
+inline CasEventChangeFocus::~CasEventChangeFocus()
+{
+}
+
+inline void CASTargetTSC6::RefreshFlashUIScreenInline(CASUIScreenState state)
+{
+    char screen[0x10];
+    Sprintf(screen, "%d", state.mScreen);
+    const char *const args[] = { state.mScreenName, screen };
+    AptViewer_CallFunction("cmuRefresh", 0, 0, 2, args);
+}
+
+void CASTargetTSC6::InitializeToScreen(CASUIScreenState &state, eScreenName screen)
+{
+    state.mScreenID = screen;
+    state.mScreen = 0;
+    state.field_0x0 = BuildButtonString(screen, state.mScreenName, (eCASMenuButtons *)state.mButtons);
+}
+
+// Opens a screen that is drawn over the current one: only the buttons go away.
+void CASTargetTSC6::OverlayNewFlashScreenHidePrevious(eScreenName screen, u32 selected)
+{
+    CASUIScreenState state;
+    state.mScreen = selected;
+    state.mScreenID = screen;
+    state.field_0x0 = BuildButtonString(screen, state.mScreenName, (eCASMenuButtons *)state.mButtons);
+    mPreviousStates.push_back(mCurrentState);
+    mCurrentState = state;
+    HideFlashUIScreen();
+}
+
+void CASTargetTSC6::RestorePreviousFlashScreen(bool refresh)
+{
+    if (!mPreviousStates.empty()) {
+        mCurrentState = LastState(mPreviousStates);
+        mPreviousStates.pop_back();
+        if (refresh)
+            RefreshFlashUIScreenInline(mCurrentState);
+    }
+}
+
+void CASTargetTSC6::OverlayGridScreenHideCurrentScreen()
+{
+    HideFlashUIScreen();
+    mFlags.setFlag(17, true);
+    mGridTarget = new CASGridTarget(*field_0xb8);
+}
+
+void CASTargetTSC6::OverlayPersonalScreen(bool a)
+{
+    HideFlashUIScreen();
+    mPersonalTarget = new CASPersonalTarget(*field_0xb8, a);
+}
+
+// The face or body region a button of the two morph screens stands for; 8 is none.
+int CASTargetTSC6::ConvertIndexToMorphRegion(eScreenName screen, u32 index)
+{
+    switch (screen) {
+    case SCREEN_BODY_MORPH_BODY:
+        switch ((int)index) {
+        case 0:
+            return 0;
+        case 1:
+            return 1;
+        case 2:
+            return 3;
+        }
+        break;
+    case SCREEN_BODY_MORPH_HEAD:
+        switch (index) {
+        case 0:
+            return 2;
+        case 1:
+            return 4;
+        case 2:
+            return 5;
+        case 3:
+            return 6;
+        case 4:
+            return 7;
+        }
+        break;
+    }
+    return 8;
+}
+
+Character::eBodyPart CASTargetTSC6::ConvertPartUIFocusToBodyPart(int focus)
+{
+    switch (focus) {
+    case 18:
+    case 19:
+    case 20:
+    case 21:
+    case 22:
+    case 24:
+    case 33:
+        return (Character::eBodyPart)0x1a;
+    case 32:
+        return (Character::eBodyPart)0x1b;
+    case 12:
+    case 29:
+        return (Character::eBodyPart)0x1c;
+    case 35:
+    case 44:
+        return (Character::eBodyPart)0x1e;
+    case 37:
+        return (Character::eBodyPart)0x1f;
+    case 38:
+        return (Character::eBodyPart)0x20;
+    case 30:
+        return (Character::eBodyPart)0x21;
+    case 31:
+        return (Character::eBodyPart)0x1d;
+    case 40:
+        return (Character::eBodyPart)0x23;
+    case 41:
+        return (Character::eBodyPart)0x24;
+    case 42:
+        return (Character::eBodyPart)0x22;
+    case 45:
+        return (Character::eBodyPart)0x27;
+    }
+    return (Character::eBodyPart)0x28;
+}
+
+void CASTargetTSC6::LaunchKeyboard()
+{
+    K2YTarget::KeyboardWorkOrder orders[2];
+    orders[0].Initialize("k2y_enter_first_name", UIDB::UIDBGetString("Player1FirstName"),
+                         (u16 *)UIDB::UIDBGetString("Player1FirstName"));
+    orders[1].Initialize("k2y_enter_last_name", UIDB::UIDBGetString("FamilyName"),
+                         (u16 *)UIDB::UIDBGetString("Player1LastName"));
+    delete mKeyboard;
+    mKeyboard = 0;
+    mKeyboard = new K2YTarget;
+    field_0xb8->AddListener(mKeyboard);
+    mKeyboard->StartUp(orders, 2, (K2YTarget::K2Y_INPUT_MAXIMUM)0);
+    mKeyboard->SetRouterCompletionString("K2Y_done");
+}
+
+void CASTargetTSC6::RemoveKeyboard()
+{
+    if (mKeyboard) {
+        if (field_0xb8)
+            field_0xb8->RemoveListener(mKeyboard);
+        delete mKeyboard;
+    }
+    mKeyboard = 0;
+}
+
+CasScene *CASTargetTSC6::CreateScene(const int mode)
+{
+    CasScene *scene;
+    switch (mode) {
+    case 0:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+        scene = new CasSceneDefault;
+        break;
+    case 1:
+        scene = new CasSceneInGame;
+        break;
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    default:
+        return 0;
+    }
+    if (scene)
+        scene->Init();
+    return scene;
+}
+
+void CASTargetTSC6::BroadcastNewFocus()
+{
+    int focus = GetCurrentUIFocus(mCurrentState);
+    if (focus) {
+        field_0xb8->PostEvent(
+            CasEventChangeFocus(ConvertUIFocusToEventFocus(focus), focus, field_0xa0, field_0xa4));
+    }
+}
+
+void CASTargetTSC6::GobackAndRestore()
+{
+    RefreshCurrentScreen();
+    SetHandleInput(true);
+}
+
+// True once the screen is on its way out, or there was none.
+bool CASTargetTSC6::UnloadLastScreen()
+{
+    UIScreenManager *manager = _globals.mScreenManager;
+    bool unloaded = false;
+    if (mScreen == UISCREEN_NONE) {
+        unloaded = true;
+    } else if (!manager->IsUIScreenUnloaded(mScreen) && !manager->IsUIScreenMarkedForUnloading(mScreen)) {
+        manager->UnloadUIScreen(mScreen);
+        unloaded = true;
+        mUnloadingScreen = mScreen;
+        mScreen = UISCREEN_NONE;
+    }
+    return unloaded;
+}
+
+#ifdef NON_MATCHING
+// 5 of 16 words differ: v0 and v1 are swapped between the flags word and the request's address.
+// Tried: the two calls swapped, do { } while (0), the bits cleared directly, a reference to the
+// flags, and locals for the flag and the request.
+void CASTargetTSC6::GotoGame()
+{
+    SaveCASDataToNeighborhood();
+    StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x21);
+    SetHandleInput(false);
+}
+#endif
+
+void CASTargetTSC6::Shutdown()
+{
+    if (!mFlags[12]) {
+        mShutdownStep = 0;
+        mFlags.setFlag(12, true);
+        if (mButtonFilter) {
+            popAptButtonFilter(mButtonFilter);
+            mButtonFilter = 0;
+        }
+        if (_gd.field_0x48)
+            LoadingScreenStateMachine::StartingLoad(CLoadingScreen::FROM_CAS);
+        if (mMediator->GetCasMode() == 1)
+            _gd.mG2DShown = false;
+    }
+}
+
+void CASTargetTSC6::DialogOKSelectionCallback(int selection)
+{
+    SetHandleInput(true);
+    ((UIDialog *)mDialog)->HideDialog();
+}
+
+void CASTargetTSC6::PreloadGridIconShaders()
+{
+    for (int i = 0; i < GRID_SHADER_COUNT; i++)
+        s_pGridIconShaders[i] = _shaderman.AddRef(kGRID_SHADERS_IDS[i], 0, 0);
+}
+
+void CASTargetTSC6::UnloadGridIconShaders()
+{
+    for (int i = 0; i < GRID_SHADER_COUNT; i++)
+        RELEASE_RESOURCE(s_pGridIconShaders[i]);
+}
+
+void CASTargetTSC6::PreloadIdleAnimations()
+{
+    UnloadIdleAnimations();
+    u32 count = CasSimRenderer::GetNumAnimationsPerGender();
+    s_pIdleAnimations = new EResource *[count * 2];
+    for (u32 i = 0; i < count; i++)
+        s_pIdleAnimations[i] = _animman.AddRef(CasSimRenderer::s_nCasFemaleSimAnimations[i], 0, 0);
+    for (u32 i = 0; i < count; i++)
+        s_pIdleAnimations[count + i] = _animman.AddRef(CasSimRenderer::s_nCasMaleSimAnimations[i], 0, 0);
+    s_pIdleCharacter = _characterman.AddRef(0x1fb80af4, 0, 0);
+}
+
+#ifdef NON_MATCHING
+// 12 of 52 words differ: s2 and s3 are swapped between the count and the array's address. Tried:
+// a plain if, the macro, the doubling in the loop condition, a separate total and a while loop.
+void CASTargetTSC6::UnloadIdleAnimations()
+{
+    if (s_pIdleAnimations) {
+        u32 count = CasSimRenderer::GetNumAnimationsPerGender() * 2;
+        for (u32 i = 0; i < count; i++) {
+            RELEASE_RESOURCE(s_pIdleAnimations[i]);
+        }
+        DELETE_ARRAY(s_pIdleAnimations);
+        RELEASE_RESOURCE(s_pIdleCharacter);
+    }
+}
+#endif
+
+// Leaves Create-a-Sim, keeping the Sim or not. Inside Create-a-Family the family screen goes on.
+void CASTargetTSC6::BackoutAndShutdown(bool keep)
+{
+    HideFlashUIScreen();
+    if (_gd.mCAFTarget) {
+        mFlags.setFlag(13, true);
+        mFlags.setFlag(14, keep);
+        SetHandleInput(false);
+    } else if (keep) {
+        GotoGame();
+    } else {
+        if (mMediator->GetCasMode() == 1)
+            SaveCASDataToNeighborhood();
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)2);
+    }
+}
+
+void CASTargetTSC6::Update()
+{
+    if (mFlags[15]) {
+        if (mGridTarget)
+            mGridTarget->Update();
+        if (field_0x394)
+            field_0x394->Update();
+        if (mScene) {
+            mScene->Update(_dt);
+            if (field_0xb8->GetCasMode() == 3) {
+                for (u32 i = 0; i < NghResFile::GetNumSimsPerFamily(); i++) {
+                    if (mRenderers[i])
+                        mRenderers[i]->Update(_dt);
+                }
+            } else {
+                mRenderers[mSlot]->Update(_dt);
+            }
+            if (mNpcEditor)
+                mNpcEditor->Update(_dt);
+        }
+    }
+}
+
+void CASTargetTSC6::Draw(ERC *rc)
+{
+    if (mScene) {
+        mScene->Draw(rc);
+        mRenderers[mSlot]->Draw(rc);
+        if (mNpcEditor) {
+            mNpcEditor->Draw(rc);
+            if (mFlags[mSlot % 6] && mRenderers[mSlot]->mFlags[3])
+                mRenderers[mSlot]->DrawFaceImage(rc);
+        }
+    }
+}
+
+// Asked every frame until it says yes: the first time it lets everything go, then it waits for
+// the Flash screen to be unloaded.
+bool CASTargetTSC6::IsShutdown()
+{
+    bool done = false;
+    if (_gd.mCAFTarget || LoadingScreenStateMachine::IsFadedIn()) {
+        if (mShutdownStep == 0) {
+            mShutdownStep = 1;
+            ShutdownMediator();
+            DELETE_OBJECT(mKeyboard);
+            RELEASE_INTERFACE(mScene);
+            UnloadLastScreen();
+        } else {
+            UIScreenManager *manager = _globals.mScreenManager;
+            if (mUnloadingScreen == UISCREEN_NONE || !manager->IsScreenManaged(mUnloadingScreen)) {
+                mUnloadingScreen = UISCREEN_NONE;
+                done = true;
+            }
+        }
+    }
+    return done;
+}
+
+void CASTargetTSC6::StartupMediator(bool keepScene)
+{
+    if (!mFlags[6]) {
+        field_0xb8->SetCasMode(UIDB::UIDBGetInt("CAS_mode"));
+        if (!keepScene) {
+            if (_gd.mCAFTarget)
+                mScene = _gd.mCAFTarget->GetScene();
+            else
+                mScene = CreateScene(field_0xb8->GetCasMode());
+            if (mScene)
+                mScene->AddRef();
+            field_0xb8->SetScene(mScene);
+            field_0xb8->AddListener(mScene);
+        }
+        field_0xb8->SetNavTarget(this);
+        field_0xb8->AddListener(this);
+        _globals.mCasMode = field_0xb8->GetCasMode();
+        mButtonFilter = pushAptButtonFilterALL(mBankName);
+        field_0xb8->SetControllerFilterId(mButtonFilter, 0);
+        mFlags.setFlag(6, true);
+    }
+}
+
+void CASTargetTSC6::ShutdownMediator()
+{
+    if (mFlags[6]) {
+        if (mFlags[7]) {
+            field_0xb8->RemoveListener(mRenderers[mSlot]);
+            field_0xb8->RemoveListener(mSimStates[mSlot]);
+        }
+        field_0xb8->SetNavTarget(0);
+        if (mKeyboard)
+            field_0xb8->RemoveListener(mKeyboard);
+        if (mNpcEditor)
+            field_0xb8->RemoveListener(mNpcEditor);
+        field_0xb8->RemoveListener(this);
+        if (mScene) {
+            field_0xb8->RemoveListener(mScene);
+            if (_gd.mCAFTarget)
+                mScene->SetMediator(_gd.mCAFTarget->mMediator);
+        }
+        mFlags.setFlag(7, false);
+        mFlags.setFlag(6, false);
+    }
+}
+
+// Which of CasEventChangeCharacter's changes a pad button makes on a button of the screens;
+// false when it makes none.
+bool CASTargetTSC6::ConvertPartUIFocusOptionToChangeEvent(int focus, int button, int &change)
+{
+    bool converted = true;
+    switch (focus) {
+    case 12:
+    case 29:
+        switch (button) {
+        case 4:
+            change = 16;
+            break;
+        case 6:
+            change = 14;
+            break;
+        default:
+            converted = false;
+            break;
+        }
+        break;
+    case 32:
+        if (button == 4)
+            change = 21;
+        else
+            converted = false;
+        break;
+    case 30:
+        switch (button) {
+        case 3:
+            change = 28;
+            break;
+        case 5:
+            change = 29;
+            break;
+        default:
+            converted = false;
+            break;
+        }
+        break;
+    case 31:
+        if (button == 4)
+            change = 31;
+        else
+            converted = false;
+        break;
+    case 35:
+        if (button == 5)
+            change = 2;
+        else
+            converted = false;
+        break;
+    case 37:
+        if (button == 5)
+            change = 8;
+        else
+            converted = false;
+        break;
+    case 38:
+        if (button == 5)
+            change = 11;
+        else
+            converted = false;
+        break;
+    case 40:
+        switch (button) {
+        case 5:
+            change = 34;
+            break;
+        case 3:
+            change = 33;
+            break;
+        default:
+            converted = false;
+            break;
+        }
+        break;
+    case 41:
+        if (button == 5)
+            change = 38;
+        else
+            converted = false;
+        break;
+    case 42:
+        if (button == 5)
+            change = 36;
+        else
+            converted = false;
+        break;
+    default:
+        converted = false;
+        break;
+    }
+    return converted;
+}
+
+// "CMU_iniMorph" and the button's number: where that slider starts.
+f32 CASTargetTSC6::GetVariable_CMU_iniMorph(const char *name)
+{
+    CasSimDescription *sim = mMediator->GetEditSimDescription();
+    if (!sim)
+        return 0.0f;
+    char number[3];
+    number[0] = name[13];
+    number[1] = name[14];
+    number[2] = 0;
+    f32 scale = 0.0f;
+    int region = ConvertIndexToMorphRegion((eScreenName)mCurrentState.mScreenID, AtoI(number));
+    Character::eSpecies species = sim->GetSpecies();
+    switch (region) {
+    case 0:
+    case 1:
+    case 2:
+    case 3: {
+        Sim::eLatticeMorphRegion lattice = LatticeParam::Instance()->ConvertEventRegionToLatticeParamRegion(
+            (CasEventMorphCharacter::eMorphRegion)region);
+        scale = LatticeParam::Instance()->ConvertMorphValToScale(sim->GetLatticeMorphValue(lattice), species, lattice);
+        break;
+    }
+    case 4:
+    case 5:
+    case 6:
+    case 7: {
+        Sim::eMorphTargetRegion target = MorphTargetParam::Instance()->ConvertEventRegionToMorphTargetParamRegion(
+            (CasEventMorphCharacter::eMorphRegion)region);
+        scale = MorphTargetParam::Instance()->ConvertMorphValToScale(sim->GetMorphTargetValue(target), species, target);
+        break;
+    }
+    }
+    return scale;
+}
+
+bool CASTargetTSC6::GetLocalizable_FashionTopScreen(const char *name, u16 *text)
+{
+    if (strcmp("CMU_title", name) == 0) {
+        if (mGridTarget) {
+            mGridTarget->SubGetLocalizable(name, text, 0x1000);
+        } else {
+            ewcscpy(text, _globals.GetNewUIString("cas_title_torso", 0));
+            Install2DObject("CMU_titleIcon", 0xF35C8D23, 0);
+        }
+    } else if (strcmp("CMU_button_00", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_tops_under", 0));
+        Install2DObject("CMU_buttonIcon00", 0xF35C8D23, 0);
+    } else if (strcmp("CMU_button_01", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_done", 0));
+    }
+}

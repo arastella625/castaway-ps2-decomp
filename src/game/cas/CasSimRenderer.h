@@ -66,6 +66,10 @@ public:
     void processEvents(u32 anim, int from, int count); // 0x12F948
     void DoSoundEvents(f32 dt);     // 0x144B28
     void DrawFaceImage(ERC *erc);   // 0x12FA30
+    void Update(f32 dt);            // 0x12F458
+    void Draw(ERC *erc);            // 0x12F710
+    static u32 GetNumAnimationsPerGender(); // 0x1451D0
+    void PlayPersonalityAnim(s16 trait);    // 0x12FB30
     bool AllMorphDataDeallocated(); // 0x144AE8
     ETexture *CreateImage(Sim::eImageModelSetType models, u32 width, u32 height, u32 depth,
                           u32 background); // 0x144C68

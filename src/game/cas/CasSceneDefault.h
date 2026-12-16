@@ -36,6 +36,7 @@ public:
     int mOwnsCELTarget;         // 0x10c Wii byte +0x108
     int mPaused;                // 0x110 Wii byte +0x109
 
+    static const u32 kSnapshotSimAnimations[][6];     // 0x491F48
     static const u32 kCASToCAFPositionMap[6][6];      // 0x4AAF88  Wii's names, all of these
     static const int kSimBoatLocatorBones[6];         // 0x4AB018
     static const f32 kSnapShotIntervalDuration[6];    // 0x4AB030

@@ -9,15 +9,24 @@
 class CasSimDescription;
 
 // The Create-a-Sim events that carry something. Field names are the Wii getters'
-// (GetNewFocus, GetRenderCharacter and so on), which PS2 inlines.
+// (GetNewFocus, GetRenderCharacter and so on), which PS2 inlines. Each one's destructor has the
+// same code, so the class behind an address comes from the category posted with its vtable:
+// ChangeFocus 0x4C7EE8 (2), InitCharacter 0x4AC988 (0), ResetCharacterDraw 0x4AB440 (6).
 
 // Wii: CasEventChangeFocus, the screen moved to another part of the Sim.
 class CasEventChangeFocus : public CasEvent {
 public:
-    int mNewFocus; // 0x08
+    int mNewFocus;   // 0x08  Wii: CasEventChangeFocus::FocusArea
+    int mUIFocus;    // 0x0c  the screen's own number for it. Names from here on ours
+    int field_0x10;  // 0x10
+    int field_0x14;  // 0x14
 
-    virtual ~CasEventChangeFocus();
-    virtual void Log() const;
+    CasEventChangeFocus(int newFocus, int uiFocus, int a, int b)
+        : CasEvent(2), mNewFocus(newFocus), mUIFocus(uiFocus), field_0x10(a), field_0x14(b)
+    {
+    }
+    virtual ~CasEventChangeFocus(); // 0x292998
+    virtual void Log() const;       // 0x2929C0, empty on PS2
     int GetNewFocus() const { return mNewFocus; }
 };
 
@@ -29,8 +38,9 @@ public:
     int mId;                            // 0x10  the slot
     int mBlockOnLoad;                   // 0x14
 
-    virtual ~CasEventInitCharacter();
-    virtual void Log() const;
+    inline CasEventInitCharacter(CasSimDescription &description, bool render, int id, bool block);
+    virtual ~CasEventInitCharacter(); // 0x142F68
+    virtual void Log() const;         // 0x142F98, empty on PS2
     CasSimDescription *GetSimDescription() const { return mSimDescription; }
     int GetRenderCharacter() const { return mRenderCharacter; }
     int getId() const { return mId; }
@@ -45,8 +55,8 @@ public:
     int mBlockOnLoad;     // 0x10
     int mCharID;          // 0x14
 
-    virtual ~CasEventResetCharacterDraw();
-    virtual void Log() const;
+    virtual ~CasEventResetCharacterDraw(); // 0x144AA0
+    virtual void Log() const;              // 0x144AD0, empty on PS2
     int DidSpeciesChange() const { return mSpeciesChanged; }
     int GetRenderCharacter() const { return mRenderCharacter; }
     int GetBlockOnLoad() const { return mBlockOnLoad; }

@@ -89,14 +89,26 @@ public:
             mCommands.erase(mCommands.begin(), mCommands.end());
             mInteractor = 0;
         }
+        // The copy the destructor calls.
+        void CloseSessionOutOfLine(); // 0x177678
+        void Update(f32 seconds);     // 0x14F9C8
+
+        ~InstanceData() { CloseSessionOutOfLine(); }
     };
 
-    eastl::vector<InstanceData, eastl::allocator> mInstances; // 0x00  one per player
+    InstanceData *mInstances; // 0x00  an array, one per player
+    int mCount;               // 0x04
+
+    ~InteractorInputManager()
+    {
+        delete[] mInstances;
+        mInstances = 0;
+    }
 
     // Wii: GetSessionData, inlined on PS2 (ClearCameraFilter): null when there are no sessions.
     InstanceData *GetSessionData(int player)
     {
-        if (!mInstances.mpBegin)
+        if (!mInstances)
             return 0;
         return &mInstances[player];
     }
@@ -108,13 +120,13 @@ public:
                            const ButtonSemantic *buttons, int stickCount, const StickSemantic *sticks,
                            const char *name, int priority)
     {
-        return (player + mInstances.begin())->OpenSession(player, interactor, buttonCount, buttons,
+        return (player + mInstances)->OpenSession(player, interactor, buttonCount, buttons,
                                                           stickCount, sticks, name, priority);
     }
 
     // Wii: CloseSession(int), inlined on PS2. Index first: mInstances[player] adds the begin
     // pointer first, one word off in SocialModeInteractor::OnStop.
-    void CloseSession(int player) { (player + mInstances.begin())->CloseSession(); }
+    void CloseSession(int player) { (player + mInstances)->CloseSession(); }
     // The out-of-line copy (0x177850), which FloorPainter::OnStop calls.
     void CloseSessionOutOfLine(int player);
 };
