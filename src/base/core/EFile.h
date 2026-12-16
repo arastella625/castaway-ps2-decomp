@@ -57,6 +57,18 @@ EFile &operator>>(EFile &file, EStorable *&object); // 0x3D9D68
 
 EFile &operator>>(EFile &file, EStorable &object);  // 0x3D9CD0
 
+// Wii names, inlined on PS2.
+inline EFile &operator>>(EFile &file, u32 &value)
+{
+    file.Read(&value, 4);
+    return file;
+}
+inline EFile &operator>>(EFile &file, u16 &value)
+{
+    file.Read(&value, 2);
+    return file;
+}
+
 // Cuts a path in four. Any of the last four may be null; the last three get 255 characters at most.
 void SplitPath(const char *path, char *drive, char *directory, char *name, char *extension); // 0x3C6008
 

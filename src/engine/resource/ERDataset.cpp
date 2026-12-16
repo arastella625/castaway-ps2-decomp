@@ -92,6 +92,11 @@ void ERDataset::Deallocate()
 }
 #endif
 
+ERDataset::~ERDataset()
+{
+    Deallocate();
+}
+
 EStorable *ERDataset::New()
 {
     return new ERDataset;

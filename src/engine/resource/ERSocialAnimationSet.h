@@ -4,12 +4,20 @@
 #pragma interface
 
 #include "game/level/EResource.h"
+#include "common/eastl.h"
+
+// One entry of an ERSocialAnimationSet: the file holds a byte and then four bytes. Wii name; the
+// field names are ours.
+struct AnimSetIndex {
+    u8 field_0x0;  // 0x0
+    u32 field_0x4; // 0x4
+};
 
 // Wii: ERSocialAnimationSet, a resource. PS2 vtable 0x504F60; its type-info object 0x5B9598 is named "ERSocialAnimationSet" by
-// the static initializer (0x3DF330 is called with the name string). Fields not laid out yet.
+// the static initializer (0x3DF330 is called with the name string).
 class ERSocialAnimationSet : public EResource {
 public:
-    u8 pad_0x14[0x10]; // 0x14  New allocates 0x24 bytes
+    eastl::vector<AnimSetIndex, eastl::allocator> mAnimations; // 0x14  New allocates 0x24 bytes
 
     static ETypeInfo m_typeInfo; // 0x5B9598
 

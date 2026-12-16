@@ -26,6 +26,7 @@ public:
     void Insert(const T *items, int position, int count);
     void SetSize(int count, int capacity);
     void FreeAll();
+    void SafeDeleteAll(); // an array of EStorable pointers: each is deleted through the first slot
 
     // Our names. PS2 takes the array's address before it reads the count
     // (EFileSystem::RegisterFileCreator), the sign of an inlined member.
@@ -73,6 +74,18 @@ public:
         Destruct(mData, mCount);
         Allocator::Free(mData);
         Init();
+    }
+
+    static inline void SafeDelete(T *item, int count)
+    {
+        while (count--)
+            (*item++)->SafeDelete();
+    }
+
+    inline void SafeDeleteAllBody()
+    {
+        SafeDelete(mData, mCount);
+        DeallocateBody();
     }
 
     inline void SetSizeBody(int count, int capacity)

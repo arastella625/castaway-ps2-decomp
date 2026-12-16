@@ -128,6 +128,14 @@ inline short *copy(short *first, short *last, short *result)
     return end + count;
 }
 
+// And for a vector of u32 (ERAmbientSound::Load's resize).
+inline unsigned int *copy(unsigned int *first, unsigned int *last, unsigned int *result)
+{
+    const unsigned int count = last - first;
+    unsigned int *const end = (unsigned int *)memcpy(result, first, count * sizeof(unsigned int));
+    return end + count;
+}
+
 // EASTL's list: push_back (cSoundPlayer's queue, inlined in TryPlaySound), and what PlanManager's
 // lists use. The anchor node is the list's first member and the allocator follows it.
 struct ListNodeBase {

@@ -11,6 +11,7 @@
 #include "game/simulator/core2/PassiveInfluenceTileVector.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "engine/resource/ERDataset.h"
+#include "engine/resource/ERSocialAnimationSet.h"
 
 // The vectors whose elements are copied one at a time. Each type's size comes from the
 // function's own element stride; the types below are known only by name and size.
@@ -25,9 +26,6 @@ struct FenceSellCount {
 }
 struct IPoint {
     int x, y;
-};
-struct AnimSetIndex {
-    int field_0x0, field_0x4;
 };
 struct TypedMotiveInc {
     int field_0x0, field_0x4, field_0x8, field_0xc;

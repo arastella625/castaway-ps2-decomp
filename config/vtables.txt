@@ -400,3 +400,4 @@
 0x00505080 ERMovie                    engine/resource/ERMovie.h
 0x00504FF0 ERQuickdata                common/ERQuickdata.h
 0x00501F00 ERAudioStream              engine/resource/ERAudioStream.h
+0x00505940 ERAnimBitArray             engine/resource/ERAnim.h

@@ -5,13 +5,14 @@
 // base/core/ENodeList.cpp keeps AddTail's out-of-line copy (0x3DCF30) and does not include this.
 #include "base/core/ENodeList.h"
 
-inline void ENodeList::AddTail(u32 data)
+inline NLIteratorPtrType *ENodeList::AddTail(u32 data)
 {
     ENodeListNode *node = new ENodeListNode;
     if (node) {
         node->mData = data;
         mList.AddTail(node);
     }
+    return (NLIteratorPtrType *)node;
 }
 
 // Inlined everywhere on PS2.

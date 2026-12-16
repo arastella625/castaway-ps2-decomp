@@ -23,8 +23,9 @@ public:
     ~ENodeList() { RemoveAll(); }
 
     void Remove(NLIteratorPtrType *position);
-    void AddHead(u32 data);
-    void AddTail(u32 data);
+    // Both return the new entry, as their callers' registers show (TNodeList's operator>>).
+    NLIteratorPtrType *AddHead(u32 data);
+    NLIteratorPtrType *AddTail(u32 data);
     void AddTail(const ENodeList &other);
     NLIteratorPtrType *InsertAfter(NLIteratorPtrType *position, u32 data);
     NLIteratorPtrType *InsertBefore(NLIteratorPtrType *position, u32 data); // in ENodeListInline.h

@@ -3,35 +3,20 @@
 #include "base/core/ENDummy.h"
 #include "base/core/SimsLightInfo.h"
 #include "engine/graphics/EAnimNodeData.h"
+#include "engine/graphics/ESubModel.h"
+#include "engine/resource/ERAnim.h"
+#include "engine/resource/ERCharacter.h"
 
 // The out-of-line copies of TArray that the resource unity has, for the arrays inside
 // resources. The bodies are base/core/TArray.h's; only the allocator differs.
 
 // Wii names; stand-ins. These copies use no more than the size, and where the vptr sits.
-struct EAnimEvent {
-    u8 field_0x0[4];
-};
-class ESubModel {
-public:
-    u8 pad_0x0[0x20];
-    ~ESubModel(); // 0x409BD0
-};
-class BSplineVolume {
-public:
-    u8 pad_0x0[0xdc];
-    // vptr 0xDC
-    virtual ~BSplineVolume();
-    virtual void Read(EStream &stream);
-    virtual void Read(EFile *file);
-};
 class ENLattice {
 public:
     u8 pad_0x0[0xac];
     // vptr 0xAC
     virtual ~ENLattice();
 };
-class ECharacterNode;
-class TArrayERCharacterAllocator;
 
 #define TARRAY_INIT(T, A)                                                                      \
     template <> TArray<T, A>::TArray()                                                         \
@@ -73,6 +58,12 @@ TARRAY_INIT(SimsLightInfo, TArrayERModelAllocator)
 TARRAY_DESTROY(SimsLightInfo, TArrayERModelAllocator)
 TARRAY_INIT(BSplineVolume, TArrayERModelAllocator)
 TARRAY_DESTROY(BSplineVolume, TArrayERModelAllocator)
+
+template <> void TArray<BSplineVolume, TArrayERModelAllocator>::FreeAll()
+{
+    Deallocate();
+}
+
 TARRAY_INIT(ENLattice, TArrayERModelAllocator)
 TARRAY_DESTROY(ENLattice, TArrayERModelAllocator)
 TARRAY_INIT(ENDummy, TArrayERModelAllocator)
@@ -99,3 +90,15 @@ COPY_TARRAY(SimsLightInfo)
 TARRAY_INIT(SndEvtHit, TArrayERSoundEventAllocator)
 TARRAY_DESTROY(SndEvtHit, TArrayERSoundEventAllocator)
 TARRAY_INIT(ECharacterNode, TArrayERCharacterAllocator)
+
+// A node's own array is freed inside the outer array's loops.
+template <> inline TArray<int, TArrayERCharacterAllocator>::TArray()
+{
+    Init();
+}
+template <> inline TArray<int, TArrayERCharacterAllocator>::~TArray()
+{
+    Deallocate();
+}
+
+TARRAY_DESTROY(ECharacterNode, TArrayERCharacterAllocator)

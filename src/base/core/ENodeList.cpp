@@ -7,22 +7,24 @@ void ENodeList::Remove(NLIteratorPtrType *position)
     delete node;
 }
 
-void ENodeList::AddHead(u32 data)
+NLIteratorPtrType *ENodeList::AddHead(u32 data)
 {
     ENodeListNode *node = new ENodeListNode;
     if (node) {
         node->mData = data;
         mList.AddHead(node);
     }
+    return (NLIteratorPtrType *)node;
 }
 
-void ENodeList::AddTail(u32 data)
+NLIteratorPtrType *ENodeList::AddTail(u32 data)
 {
     ENodeListNode *node = new ENodeListNode;
     if (node) {
         node->mData = data;
         mList.AddTail(node);
     }
+    return (NLIteratorPtrType *)node;
 }
 
 void ENodeList::AddTail(const ENodeList &other)

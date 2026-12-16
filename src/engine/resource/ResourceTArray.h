@@ -3,6 +3,7 @@
 
 #include "base/core/TArray.h"
 #include "engine/manager/EAnimManager.h"
+#include "engine/manager/ECharacterManager.h"
 #include "engine/manager/EModelManager.h"
 #include "engine/manager/ESoundEventManager.h"
 
@@ -18,6 +19,12 @@ class TArrayERModelAllocator {
 public:
     static void *Allocate(unsigned long size) { return _modelman.Alloc(size, 16); }
     static void Free(void *block) { _modelman.Free(block); }
+};
+
+class TArrayERCharacterAllocator {
+public:
+    static void *Allocate(unsigned long size) { return _characterman.Alloc(size, 16); }
+    static void Free(void *block) { _characterman.Free(block); }
 };
 
 class TArrayERSoundEventAllocator {
