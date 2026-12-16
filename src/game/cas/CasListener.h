@@ -7,6 +7,7 @@
 #include "game/cas/CasEvent.h"
 
 class CasMediator;
+class CasSimDescription;
 class CasEventChangeFocus;
 class CasEventChangeCharacter;
 class CasEventInitCharacter;
@@ -26,6 +27,7 @@ class CasListener {
 public:
     CasMediator *mMediator; // 0x00  Wii 0x4
 
+    CasListener() : mMediator(0) {}
     virtual ~CasListener();                                                  // 0x141A78
     virtual void HandleEvent(const CasEvent &event);                         // 0x124C10
     virtual void SetMediator(CasMediator *mediator);                         // 0x141AA8

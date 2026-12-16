@@ -10,6 +10,9 @@
 // CasEventResetCharacter's; the game has a second one from game/cas), slots: destructor, Log.
 class CasEventSetMorphRegion : public CasEvent {
 public:
+    int mMorphRegion; // 0x08  4 to 8; Wii: GetMorphRegion
+
+    int GetMorphRegion() const { return mMorphRegion; }
     virtual ~CasEventSetMorphRegion(); // 0x144AA0
     virtual void Log() const; // 0x144AD0, empty on PS2
 };

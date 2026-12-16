@@ -34,8 +34,8 @@ public:
     virtual u32 GetAltShaderID() const;
     virtual int GetAltBodyPart() const;
     virtual bool VerifyRequiredModels() const;
-    virtual void Update(bool a, bool b, bool c);
-    virtual void ChangeModel(u32 id, bool a, bool b, bool c);
+    virtual bool Update(bool a, bool b, bool c);
+    virtual bool ChangeModel(u32 id, bool a, bool b, bool c);
     virtual void DeallocateModel();
     virtual void RebuildModified();
     virtual void GetWeldableBodyPartConnections(u32 *parts, u32 &count, u32 max) const;
@@ -63,12 +63,19 @@ public:
     virtual void SwapChangingData(EIStaticModel *model, BitFlags<u32> flags);
 
     u32 GetExpectedModelID() const;
+    u32 GetExpectedModelIDInline() const { return mBodyPart->GetModelID(); }
     u32 GetCurrentModelID() const;
+    // Wii: a function, inlined on PS2: which of the four skin maps the part is drawn with.
+    Sim::eSimPartsMapLocation GetLayoutMapNumber() const
+    {
+        return (Sim::eSimPartsMapLocation)mBodyPart->GetLayoutMapNumber();
+    }
     void SetSimDescription(CasSimDescription &description); // 0x148E18
     // Wii: GetModel and GetModelFlags, inlined on PS2.
     EIStaticModel *GetModel() { return mStaticModel; }
     BitFlags<u32> *GetModelFlagsPtr() { return &mFlags; }
     bool GetModelFlag(int flag) const { return mFlags[flag]; }
+    void SetModelFlag(int flag, bool value) { mFlags.setFlag(flag, value); }
 };
 
 // The head: it alone has morph targets.

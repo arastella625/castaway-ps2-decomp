@@ -370,3 +370,18 @@
 # area travel: ELiveMode's destructor (0x26FC10) stores it.
 0x004BF020 ELiveMode                  game/statemachine/ELiveMode.h
 0x004A8AC8 AwarenessManager game/animation/AwarenessManager.h
+0x004AB6E8 SimTexturePart             game/cas/SimModelTSC6.h
+0x004ACB70 CasSimState                game/cas/CasSimState.h
+0x004ACBD8 CasMediator                game/cas/CasMediator.h
+0x004ACAE8 CasSimRenderer             game/cas/CasSimRenderer.h
+0x004A8928 SmoothRouteInterpolator    game/animation/SmoothRoute.h
+0x004A7AA0 SmoothRouteTester          game/animation/SmoothRoute.h
+# area cas (round 11): the CasScene family has two bases; these are the first base's tables,
+# which hold every virtual function. CasListener's (0x4AC9A8, 0x4AB538, 0x4AB328) sit at +8.
+0x004ACA10 CasScene                   game/cas/CasScene.h
+0x004AB460 CasSceneDefault            game/cas/CasSceneDefault.h
+0x004AB250 CasSceneInGame             game/cas/CasSceneInGame.h
+0x004AB5A0 CasTweakTool               game/cas/CasTweakTool.h
+0x004AB3E8 CharacterImageMaker        game/cas/SimImageMaker.h
+0x004AB390 SimImageMaker              game/cas/SimImageMaker.h
+0x004AC920 CasNpcEditor               game/cas/CasNpcEditor.h

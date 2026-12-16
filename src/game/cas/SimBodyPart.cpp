@@ -633,7 +633,7 @@ int SimBodyPart::GetValidClothingSetIndexes(
 {
     int count = 0;
     bool flag = GetCharacterFlag(0);
-    bool useArchetype = CasUtils::UseArchetype();
+    bool useArchetype = CasUtils::UseArchetypeInline();
     SimBodyPart *temp = CreateInstance((Character::eBodyPart)GetType(), flag);
     u8 total = GetNumPossibleClothingSets();
     u8 nude = GetNudeClothingSetIndex(flag);
@@ -703,7 +703,7 @@ int SimBodyPart::GetValidClothingSetIndexes(
 u8 SimBodyPart::GetClothingSetUIIndex() const
 {
     bool flag = GetCharacterFlag(0);
-    bool useArchetype = CasUtils::UseArchetype();
+    bool useArchetype = CasUtils::UseArchetypeInline();
     u8 total = GetNumPossibleClothingSets();
     u8 nude = GetNudeClothingSetIndex(flag);
     if (clothingSetIndex == nude)

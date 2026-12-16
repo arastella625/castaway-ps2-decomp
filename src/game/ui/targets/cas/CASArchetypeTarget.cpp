@@ -5,7 +5,7 @@
 #include "game/ui/core/UIAUDIO.h"
 #include "game/ui/core/UIQDTarget.h"
 #include "common/EGlobal.h"
-#include "game/ui/targets/cas/CasMediator.h"
+#include "game/cas/CasMediator.h"
 
 // "CHT_InitCell" asks which archetype cell to highlight: the edited Sim's. Without a Sim the
 // empty buffer goes back at once, as on the Wii.

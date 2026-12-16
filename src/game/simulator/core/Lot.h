@@ -184,6 +184,10 @@ public:
         mGlobals[0x26] = hours;
     }
     void Resume(); // 0x1E08F8, Wii's name
+    void UpdateSpeed(); // 0x1E0C50, Wii's name
+    // Wii: the same; inlined on PS2 (CasSimRenderer's constructor). Create-a-Sim runs at
+    // normal speed.
+    void SetSpeedForCASandCAP();
     void Pause()
     {
         mGlobals[0x11] |= 1;

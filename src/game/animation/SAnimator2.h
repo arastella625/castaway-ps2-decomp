@@ -149,7 +149,11 @@ public:
 // Wii: EACTrack, one clip being played. Only what SAnimator2 reads.
 class EACTrack {
 public:
-    u32 pad_0x0[0xe];   // 0x00
+    u32 pad_0x0[4];     // 0x00
+    u8 pad_0x10;        // 0x10
+    u8 field_0x11;      // 0x11  0 when the clip loops (ExecutingTrackIsLooping)
+    u8 pad_0x12[2];     // 0x12
+    u32 pad_0x14[9];    // 0x14
     u32 mFlags;         // 0x38  bit 1: UpdateWalkRunStyleForMovingTurns blends only such a track
     u32 pad_0x3c[0xf];  // 0x3c
     f32 field_0x78;     // 0x78
@@ -163,7 +167,15 @@ public:
     u32 mFlags;           // 0x00  bit 0 while the player controls the Sim
     u32 pad_0x4;          // 0x04
     int mMainTrack;       // 0x08  an index into mTracks, or -1
-    u32 pad_0xc[0x10];    // 0x0c
+    u32 pad_0xc[3];       // 0x0c
+    EMat4 *mNodeMatrices; // 0x18  Wii: GetNodeMatrices
+    u32 pad_0x1c[4];      // 0x1c
+    struct NodeInfo {     // name ours
+        u8 pad_0x0[0x18];
+        int mNodeCount;   // 0x18
+        int GetSize() const { return mNodeCount; } // Wii: TArray's
+    } *mNodeInfo;         // 0x2c
+    u32 pad_0x30[7];      // 0x30
     EACTrack *mTracks;    // 0x4c  0xD0 bytes each
     u32 pad_0x50[6];      // 0x50
     int mAnimValid;       // 0x68  UpdateAnimationValidity: there is a main track
@@ -171,6 +183,17 @@ public:
     int field_0x74;       // 0x74  not 0 while field_0x78 holds a track index
     s8 *field_0x78;       // 0x78
 
+    EAnimController();                 // 0x3ED128
+    ~EAnimController();                // 0x403270
+    u32 GetTrackAnimId(eTrackFlags track); // 0x3F1458
+    // Wii: a function, inlined on PS2 (CasSimRenderer::DoSoundEvents).
+    bool ExecutingTrackIsLooping()
+    {
+        bool looping = false;
+        if (mMainTrack != -1)
+            looping = mTracks[mMainTrack].field_0x11 == 0;
+        return looping;
+    }
     void SetAllTrackSpeed(f32 speed); // 0x403FA0
     void CalcNodeOrient(int node, EMat4 &mat); // 0x3F4668
     f32 GetTrackPos(eTrackFlags track);            // 0x3F3790
@@ -183,7 +206,15 @@ public:
     void BlendAllOutgoingTracks(f32 a, f32 b, bool c); // 0x4039E8
     void StopTrack(eTrackFlags track); // 0x3EDAE0  our name; TurnOffAnim ends a carry with it
     bool IsTrackAnimComplete(eTrackFlags track); // 0x3F3B20
+    void RestartTrack(eTrackFlags track); // 0x3F2ED8
     // Wii: functions, inlined on PS2.
+    bool HasNodeInfo() const { return mNodeInfo != 0; }
+    EMat4 *GetNodeMatrices() const { return mNodeMatrices; }
+    int GetNodeCount() const
+    {
+        const NodeInfo *info = mNodeInfo;
+        return info ? info->GetSize() : 0;
+    }
     u32 ExecutingFlags() { return mMainTrack != -1 ? mTracks[mMainTrack].mFlags : 0; }
     EACTrack *GetMainTrack() { return mMainTrack >= 0 ? &mTracks[mMainTrack] : 0; }
     void SetPlayerControl(bool control)
@@ -291,7 +322,8 @@ public:
     EVec3 mBone3Pos;     // 0x204  the centre of the Sim's animated sphere
     s16 field_0x210;     // 0x210
     eastl::vector<EPropItem *, eastl::allocator> mProps; // 0x214
-    u32 pad_0x224[5];    // 0x224
+    u32 pad_0x224[4];    // 0x224
+    int mMinMovementIndex; // 0x234  Wii: GetMinMovementIndex; the route is smoothed from here on
     int mAnimating;      // 0x238
     u32 pad_0x23c[0x100]; // 0x23c
     ParticleTrees mParticles; // 0x63c  Wii +0x634
@@ -418,6 +450,7 @@ public:
     void SetDesiredAnimState(int state) { mDesiredAnimState = state; }
 
     int PendingAnimationLoaded(long &result, const AnimateNewParam *param);
+    int GetMinMovementIndex() const { return mMinMovementIndex; }
     void EnableSmoothRoute();
     void DisableSmoothRoute();
     long resolveSkillForPrimitive(StackElem *elem, const AnimateNewParam *param, const AnimRef *&ref, bool &second);

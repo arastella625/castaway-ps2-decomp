@@ -9,8 +9,8 @@
 #include "game/cas/CasSimDescription.h"
 #include "game/simulator/core/NghResFile.h"
 #include "game/statemachine/UIObjectBase.h"
-#include "game/ui/targets/cas/CasSimRenderer.h"
-#include "game/ui/targets/cas/CasSimState.h"
+#include "game/cas/CasSimRenderer.h"
+#include "game/cas/CasSimState.h"
 
 // Wii: CAFTarget, the Create-a-Family screen's UI target ("caf" in its Flash calls). PS2
 // vtable 0x4C7F90, which the destructor (0x281D18) stores at +0x84; its CasListener vtable

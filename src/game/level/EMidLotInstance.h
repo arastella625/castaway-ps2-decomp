@@ -27,12 +27,16 @@ public:
     u8 pad_0x2c[0x344];
     MidLotObject *mObject;       // 0x370  Wii +0x36C, the constructor's first argument
     int mObjectType;             // 0x374  Wii +0x370, eMidLotObjectType
-    u8 pad_0x378[0x10];
+    u8 pad_0x378[0xc];
+    int mHidden;                 // 0x384  Wii: SetVisible, inlined on PS2
     EBound3 mBounds;             // 0x388  Wii +0x384: GetBounds
     ERLevel *mLevel;             // 0x3a0  Wii +0x39C: SetLevel
     u8 pad_0x3a4[0x10];
     int mAnimationFrozen;        // 0x3b4  Wii +0x3B0, a byte: FreezeAnimation. Name ours
 
+    // Wii: a function, inlined on PS2 (CasSceneDefault::GetSimOrient). The controller is at
+    // 0x2c0, still part of the padding above.
+    class EAnimController *GetAnimController() { return (EAnimController *)((char *)this + 0x2c0); }
     const EBound3 *GetBounds() const;
     void GetBoundSphere(EBoundSphere &sphere);
     int GetInstanceFlags();

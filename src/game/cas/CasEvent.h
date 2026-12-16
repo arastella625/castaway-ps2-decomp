@@ -17,6 +17,8 @@ public:
     // Wii: GetCategory, inlined on PS2 (CasListener::HandleEvent).
     int GetCategory() const { return field_0x0; }
 
+    CasEvent() {}
+    CasEvent(int category) : field_0x0(category) {}
     virtual ~CasEvent() = 0;
     virtual void Log() const = 0;
 };

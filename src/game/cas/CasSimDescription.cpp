@@ -488,7 +488,7 @@ bool CasSimDescription::UseDyesForTextureVariation(Character::eBodyPart part)
         return false;
     if (!(bodyParts[GetBodyPartIndex(part)]->flags.bits & 0x80))
         return false;
-    return !CasUtils::UseArchetype();
+    return !CasUtils::UseArchetypeInline();
 }
 
 // Puts on every clothing set the named costume lists. False when there is no such costume.
@@ -696,4 +696,35 @@ void CasSimDescription::InitQuickdataPointers()
 void CasSimDescription::InitBodyPartDataOutOfLine()
 {
     InitBodyPartData();
+}
+
+// The neighbour id stored ahead of a saved Sim, or 0 when the buffer is being written.
+s16 CasSimDescription::StreamReadUniqueIdentifier(ReconBuffer *buffer, int version)
+{
+    s16 id = 0;
+    if (buffer->IsReading())
+        buffer->Recon16(&id, 1);
+    return id;
+}
+
+// Gives the Sim the typical personality of a random star sign.
+void CasSimDescription::ChoosePersonalityTraits()
+{
+    u8 sign = rand() % 12;
+    for (u8 i = 0; i < PERSONALITY_COUNT; i++)
+        personalityValues[i] = zodiacPersonalityValues[sign][i];
+}
+
+BitFlags<u32> CasSimDescription::Repair(Character::eBodyPart part)
+{
+    SimBodyPart *bodyPart = bodyParts[GetBodyPartIndex(part)];
+    BitFlags<u32> result = bodyPart->Repair();
+    bodyPart->SetIsDamaged(false);
+    ClothingItem *item = bodyPart->clothingItem;
+    if (item) {
+        item->CopyFromSimBodyPart(bodyPart);
+        item->currentHitPoints = bodyPart->GetHitPointsPerDegradationState();
+        item->isDamaged = false;
+    }
+    return result;
 }

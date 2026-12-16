@@ -6,7 +6,7 @@
 #include "common/types.h"
 #include "game/cas/CasListener.h"
 #include "game/statemachine/UIObjectBase.h"
-#include "game/ui/targets/cas/CasMediator.h"
+#include "game/cas/CasMediator.h"
 
 class CasSimState;
 

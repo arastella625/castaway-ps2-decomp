@@ -287,6 +287,7 @@ public:
     s16 mIdleLoopCount;       // 0x5f4
 
     static int sbAllowingCheckTreeAds;
+    static class CCollisionGrid *GetStaticCollisionGrid(); // 0x1DDAC0  Wii's name
 
     long TryGotoRoutingSlot(StackElem *elem, XPrimParam *primParam);
     long TrySetMotiveDelta(StackElem *elem, XPrimParam *primParam);

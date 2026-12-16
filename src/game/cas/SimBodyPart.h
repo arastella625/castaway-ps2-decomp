@@ -168,10 +168,11 @@ public:
     virtual u8 GetClothingSetUIIndex() const;
     virtual u8 GetDegradationModelCodeIndex() const;
 
-    // Not virtual. The PS2 build inlines these five; the Wii build keeps them as functions.
+    // Not virtual. The PS2 build inlines these; the Wii build keeps them as functions.
     u8 GetClothingSetIndex() { return clothingSetIndex; }
     void SetClothingItem(ClothingItem *item) { clothingItem = item; }
     u8 &ModelCodeIndex() { return modelCodeIndex; }
+    u8 &ModelIndex() { return modelIndex; }
     u8 &StyleIndex() { return styleIndex; }
     u8 &TextureIndex() { return textureIndex; }
     u8 &DegradationState() { return degradationState; }

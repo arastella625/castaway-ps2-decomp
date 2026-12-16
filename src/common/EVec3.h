@@ -24,13 +24,15 @@ STATIC_ASSERT(EVec3_size, sizeof(EVec3) == 0xc);
 struct EMat4 {
     f32 m[4][4];
 
+    void Id(); // 0x3DB680  Wii's name: the identity
+
     EVec3 operator*(const EVec3 &v) const
     {
         return EVec3(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
                      v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
                      v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
     }
-};
+} __attribute__((aligned(16))); // copied in quadwords (CasSimRenderer::SetBaseOrient)
 
 inline EVec3 operator*(const EVec3 &v, const EMat4 &mat)
 {

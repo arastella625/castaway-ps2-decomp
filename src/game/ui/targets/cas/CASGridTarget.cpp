@@ -1,7 +1,7 @@
 #include "game/ui/targets/cas/CASGridTarget.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
-#include "game/ui/targets/cas/CasMediator.h"
+#include "game/cas/CasMediator.h"
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
 #include "game/UIDB.h"
