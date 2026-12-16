@@ -1,3 +1,4 @@
+#define CTILEPT_DECLARE_ONLY
 #include "game/ui/targets/tsc6/KFTTarget.h"
 #include "common/StringFunctions.h"
 #include "base/core/ewcs.h"
@@ -18,6 +19,7 @@
 #include "game/interactor/BlueprintInteractor.h"
 #include "game/interactor/CameraManager.h"
 #include "game/interactor/InteractorManager.h"
+#include "game/interactor/HutPlaceManipulator.h"
 #include "game/interactor/PlaceManipulator.h"
 #include "game/ui/targets/s2c/BBHTarget.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
@@ -681,4 +683,102 @@ void KFTInteractorManager::EnterPlaceMode()
         params.field_0x20 = 0;
         InteractorModule::InteractorManager::GetSingleton()->ChangeActiveInteractor(&params);
     }
+}
+
+// The hut tool for a hut plan, whose blueprint and object are in HutDataTable. A plan not in the
+// table gets the fallback pair.
+void KFTInteractorManager::EnterHutPlacementMode(int plan)
+{
+    if (mRecord) {
+        BBHPriceInfo price;
+        price.mPrice[1] = 1;
+        price.mToolSet = true;
+        UpdateBBHStateInline(&price, mRecord->mSmallShader, 0, false);
+        InteractorModule::HutPlaceManipulator::HutPlaceManipulatorParams params;
+        params.mPlayer = 0;
+        params.mUserData = (int)this;
+        params.mCallback = (void (*)(InteractorModule::Interactor::CallbackData &))static_HutPlaceManipulatorCallback;
+        params.mBlueprint = 0x57F67D7A;
+        params.mGUID = 0xB54AF253;
+        for (int i = 0; i < 39; i++) {
+            if (KFTTarget::HutDataTable[i].mPlanID == plan) {
+                params.mBlueprint = KFTTarget::HutDataTable[i].mBlueprint;
+                params.mGUID = KFTTarget::HutDataTable[i].mGUID;
+                if (_globals.mDisplayMotiveValues)
+                    params.mGUID = 0xB54AF253;
+                break;
+            }
+        }
+        params.field_0x20 = 0;
+        InteractorModule::InteractorManager::GetSingleton()->ChangeActiveInteractor(&params);
+    }
+}
+
+// Wii: cXObject::IsDoor, IsWindow and IsGate, inlined on PS2. cXObject.cpp has the members'
+// own inline bodies.
+static inline int GetPortalTree(cXObject *object)
+{
+    return object->mSelector->GetFnTable()->HasFunction(kObjEntryPortal);
+}
+
+static inline bool IsDoorInline(cXObject *object)
+{
+    bool door = false;
+    if (object->GetTypeOutOfLine() == 8 && object->GetHeightOutOfLine() == 2 && (s16)GetPortalTree(object) != 0)
+        door = true;
+    return door;
+}
+
+static inline bool IsGateInline(cXObject *object)
+{
+    bool gate = false;
+    if (object->GetTypeOutOfLine() == 8 && object->GetHeightOutOfLine() == 1 && (s16)GetPortalTree(object) != 0)
+        gate = true;
+    return gate;
+}
+
+static inline bool IsHutObject(cXObject *object) { return object->GetTypeOutOfLine() == 0x11; }
+
+static inline bool IsWindowInline(cXObject *object)
+{
+    bool window = false;
+    if (object->GetTypeOutOfLine() == 8 && (s16)GetPortalTree(object) == 0)
+        window = true;
+    return window;
+}
+
+// What the place tool reports: 0 placed, 4 and 8 leave, 7 shows or hides the huts. Placing
+// tells PlanManager the plan is made and starts the second after which the mode ends. In author
+// mode a placed part of a building also runs its tree 0x1FC.
+int KFTInteractorManager::PlaceModeCallback(const InteractorModule::Interactor::CallbackData *data)
+{
+    InteractorModule::PlaceManipulator::CallbackData *place =
+        (InteractorModule::PlaceManipulator::CallbackData *)data;
+    switch (place->mState) {
+    case 4:
+        ExitInteractionMode(false);
+        return 1;
+    case 0:
+        if (_gd.IsAuthorMode() && place->field_0x14) {
+            cXObject *object = ((cXObject *)place->field_0x14)->GetInteractionLeader();
+            if (object) {
+                if (IsHutObject(object) || IsDoorInline(object) || IsWindowInline(object)
+                    || object->IsStructure() || object->IsRoof() || IsGateInline(object))
+                    object->RunCheckTree(object->mSelector->mBehavior, object->GetID(), 0x1FC, 0);
+            }
+        }
+        PlanManager::GetInstance()->ObjectPlanPlaced(mRecord->mGUID);
+        UIAUDIO::Instance()->PlaySound(0x3A8DE294);
+        mTarget->mFireMarshall.UpdateFireCode();
+        mExitTimer = 1.0f;
+        return 1;
+    case 7:
+        if (_gd.mHud)
+            _gd.mHud->ToggleHutObjectTransparency();
+        return 1;
+    case 8:
+        ExitInteractionMode(false);
+        return 1;
+    }
+    return 0;
 }

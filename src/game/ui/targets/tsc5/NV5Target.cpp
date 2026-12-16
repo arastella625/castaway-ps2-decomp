@@ -353,13 +353,13 @@ void NV5InteractorManager::static_GrabManipulatorCallback(const InteractorModule
         manager->GrabModeCallback(data);
 }
 
-// Starts the place tool on the selected item, priced at what selling it gives: half for a
-// plaza shop object.
-// BUG: the price is never read from the item, so the half is half of 0 (the Wii sets it).
+// Starts the place tool on the selected item, at a price of 0. A plaza shop object's is
+// still multiplied by the sell back rate: the Wii starts from the item's price.
 void NV5InteractorManager::EnterPlaceMode()
 {
     BBHPriceInfo price;
     price.mPrice[1] = 1;
+    price.mPrice[0] = 0;
     ObjSelector *selector = mItem->GetItem()->GetSelector();
     s16 *definition = selector->GetDefinition();
     if (definition && UISimulatorSupport::IsPlazaShopObject(definition[0x45], definition[0x28]))
@@ -374,4 +374,44 @@ void NV5InteractorManager::EnterPlaceMode()
     params.field_0x18 = 1;
     params.field_0x20 = 0;
     InteractorModule::InteractorManager::GetSingleton()->ChangeActiveInteractor(&params);
+}
+
+// What the grab tool reports: 0 and 1 nothing in hand, 2 sell the object in hand, 3 one was
+// picked up and its value and icon go on the build and buy display, 4 and 8 leave, 7 show or
+// hide the huts.
+int NV5InteractorManager::GrabModeCallback(const InteractorModule::Interactor::CallbackData *data)
+{
+    InteractorModule::PlaceManipulator::CallbackData *grab =
+        (InteractorModule::PlaceManipulator::CallbackData *)data;
+    switch (grab->mState) {
+    case 4:
+        ExitInteractionModeInline();
+        return 1;
+    case 1:
+        UpdateBBHStateInline(0, 0, -1, false);
+        return 1;
+    case 0:
+        UpdateBBHStateInline(0, 0, -1, false);
+        return 1;
+    case 3: {
+        u32 shader = UISimulatorSupport::GetObjectIconFromObject((cXObject *)grab->field_0x10);
+        BBHPriceInfo price;
+        price.mPrice[1] = 1;
+        price.mPrice[0] = UISimulatorSupport::GetObjectValue((cXObject *)grab->field_0x10);
+        price.mToolSet = true;
+        UpdateBBHStateInline(&price, shader, 2, false);
+        return 1;
+    }
+    case 2:
+        CreateSellDialog((cXObject *)grab->field_0x10);
+        return 1;
+    case 7:
+        if (_gd.mHud)
+            _gd.mHud->ToggleHutObjectTransparency();
+        return 1;
+    case 8:
+        ExitInteractionModeInline();
+        return 1;
+    }
+    return 0;
 }

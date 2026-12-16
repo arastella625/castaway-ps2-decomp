@@ -37,6 +37,7 @@ public:
     int GrabModeCallback(const InteractorModule::Interactor::CallbackData *data);  // 0x2CD778
     int PlaceModeCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2CD4C0
     void UpdateBBHState(BBHPriceInfo *price, u32 shader, int mode, bool sellingPig); // 0x2E48D0
+    void CreateSellDialog(cXObject *object); // 0x2CD900
     void Sell_DialogSelectionCallback(int selection); // 0x2E49A0
     // Wii keeps these as functions; PS2 inlines them in NV5Target.
     inline void UpdateBBHStateInline(BBHPriceInfo *price, u32 shader, int mode, bool sellingPig);
