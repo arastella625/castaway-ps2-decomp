@@ -18,3 +18,15 @@ EStringTreeNode *EStringTree::Find(const char *key, u32 *value) const
     }
     return 0;
 }
+
+void EStringTree::RemoveAll()
+{
+    EStringTreeNode *node = mList.Tail();
+    while (node) {
+        EStringTreeNode *last = node->mLast;
+        delete node;
+        node = last;
+    }
+    mList.RemoveAll();
+    mRoot = &m_sentinel;
+}

@@ -11,6 +11,8 @@ struct EQuat {
     EQuat(f32 x_, f32 y_, f32 z_, f32 w_) : x(x_), y(y_), z(z_), w(w_) {}
     EQuat(const EQuat &other) : x(other.x), y(other.y), z(other.z), w(other.w) {}
 
+    EQuat &FromMat4(const EMat4 &mat);          // 0x3CAFC0
+    f32 ExtractAxisRotation(const EVec3 &axis) const; // 0x3CB1D0
     void ToMat4(EMat4 &out) const;              // 0x3DD280
     EQuat &SetEuler(f32 a, f32 b, f32 c);       // 0x3DD348
     EQuat &Scale(f32 amount, const EQuat &q);   // 0x3DD458

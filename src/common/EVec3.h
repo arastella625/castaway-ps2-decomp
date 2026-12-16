@@ -53,6 +53,10 @@ struct EMat4 {
     EMat4 &PreRotateZ(f32 angle);             // 0x3DBC28
     EMat4 &PostRotateZ(f32 angle);            // 0x3DBCF0
     EMat4 &PostTranslate(const EVec3 &offset); // 0x3DBDE0
+    EMat4 &Rotate(const EVec3 &axis, f32 angle); // 0x3C7C98
+    EMat4 &PostScale(const EVec3 &scale);     // 0x3C7DA8
+    EMat4 &BlendQuat(f32 amount, const EMat4 &from, const EMat4 &to); // 0x3C8320
+    f32 ExtractAxisRotation(const EVec3 &axis) const; // 0x3DBF58
     f32 GetMaxScale() const;                  // 0x3DBE18
     void GetHPR(f32 &heading, f32 &pitch, f32 &roll); // 0x3DBEB8
 

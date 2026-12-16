@@ -380,3 +380,6 @@
 0x004FE3F8 ProtectedAllocPool         base/core/engine/dependencies/EAHeap.h
 0x004FE488 ENDummy                    base/core/ENDummy.h
 0x004FE450 ENCamera                   base/core/ENDummy.h
+0x005055F0 EResourceLoader            engine/resource/EResourceLoader.h
+0x005053A0 EResourceLoaderImpl        engine/resource/EResourceLoaderImpl.h
+0x00506688 EController                engine/utility/EController.h

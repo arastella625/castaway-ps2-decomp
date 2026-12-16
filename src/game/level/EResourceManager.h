@@ -130,6 +130,7 @@ public:
     static u32 CalcId(const char *name, bool a);  // 0x412B08
     // Wii: IsValid(id), GetSize(id) != 0.
     bool IsValid(u32 id); // 0x412A50
+    void AddDelRefAll(); // 0x40D7D0
     bool FreeOverFlowUnreferencedResources();
     bool FreeUnreferencedResources();
     u32 GetUnreferencedResourceCount();

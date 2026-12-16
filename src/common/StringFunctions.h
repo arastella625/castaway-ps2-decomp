@@ -24,6 +24,7 @@ extern "C" int memcmp(const void *a, const void *b, unsigned int count); // 0x47
 // The C library's, at 0x47D128.
 extern "C" int atoi(const char *text);
 extern "C" void *bsearch(const void *key, const void *base, unsigned int count, unsigned int size, int (*compare)(const void *, const void *)); // 0x47D150
+extern "C" void qsort(void *base, unsigned int count, unsigned int size, int (*compare)(const void *, const void *)); // 0x47D228
 // PS2 kernel: FlushCache(0) writes the data cache back (syscall 0x64).
 extern "C" void FlushCache(int operation); // 0x4827E0
 
