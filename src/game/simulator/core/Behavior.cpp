@@ -1,9 +1,60 @@
 #include "game/simulator/core/Behavior.h"
 
 #include "game/simulator/core/ObjSelector.h"
+#include "game/simulator/core/ResourceBehavior.h"
 
 // Wii: ObjectFolder's global namespace ID, a static read by GetGlobNamespaceID.
 extern u32 sGlobNamespaceID;
+
+
+#ifdef NON_MATCHING
+// Not matched: 54 of 60 words line up, the same AddRef difference as ResourceBehavior::Init.
+// 0x246418. Wii: Init.
+void Behavior::Init(Language *language, ObjSelector *selector)
+{
+    InitInline(language, selector);
+}
+#endif
+
+// 0x1E8468. Wii: the destructor. The last behaviour to go frees the cached trees.
+Behavior::~Behavior()
+{
+    --s_count;
+    if (s_count <= 0) {
+        if (s_cachedTrees.size() != 0) {
+            for (int i = 0; i < (int)s_cachedTrees.size(); i++) {
+                if (s_cachedTrees[i]) {
+                    s_cachedTrees[i]->Release();
+                    s_cachedTrees[i] = 0;
+                }
+            }
+            do {
+                eastl::vector<ObjectDataBehaviorTree *, eastl::allocator> empty(eastl::allocator("Behavior"));
+                empty.swap(s_cachedTrees);
+            } while (0);
+        }
+        s_count = 0;
+    }
+}
+
+// 0x1E8820. Wii: IsNodeReachable. Whether any other node of the tree leads to this one; the
+// first node, which nothing need lead to, isn't a special case.
+bool Behavior::IsNodeReachable(s16 treeID, int node)
+{
+    ConsoleAutoRefCount<ObjectDataBehaviorTree> tree;
+    if (!GetTree(treeID, tree.AsPPTypeParam(), true))
+        return false;
+    if (node < 0 || node >= tree->GetNumNodes())
+        return false;
+    int count = tree->GetNumNodes();
+    for (int i = 0; i < count; i++) {
+        if (i != node) {
+            if (tree->GetNode(i)->mTrueTarget == node || tree->GetNode(i)->mFalseTarget == node)
+                return true;
+        }
+    }
+    return false;
+}
 
 u32 Behavior::GetNamespaceID()
 {

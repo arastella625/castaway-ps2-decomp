@@ -31,6 +31,11 @@ public:
 // Wii: Neighbor. Only what the decompiled code reads is declared so far.
 class Neighbor {
 public:
+    // Wii: the relationship flags of a pet, read by MotiveEffects::CalcRelationshipModifier.
+    static const int kMasterBit; // 0x4B9ACC
+    static const int kMineBit;   // 0x4B9AD0
+    static const int kPackBit;   // 0x4B9AD4
+
     u32 pad_0x0;            // 0x00
     s16 mID;                // 0x04
     int field_0x8;          // 0x08  the argument of Family's membership test
@@ -45,6 +50,7 @@ public:
 
     Family *GetFamily();
     int GetGUID() const; // 0x250DE0, Wii's name (FamilyImpl::RemoveFamilyFromLot)
+    int GetGUIDInline() const { return field_0x8; } // ObjectModule::SelectPlayerSims
     // Wii: GetSimType and the tests on it, in the Wii's order (0x2513A8 to 0x2513F0). Person
     // data 0x2C: 1 chimp, 2 cat, 3 and 4 dogs, 5 boar.
     int GetSimType() const;
@@ -241,13 +247,20 @@ public:
         if (mNeighbors.size() < (unsigned int)id)
             return 0;
         Neighbor *result = mNeighbors[id - 1];
+        // An assert with its body compiled out: Wii still reads the ID and throws it away. The
+        // comparison is what keeps the load in $v0 and a copy of it (SelectPlayerSims).
+        if (result && result->GetID() != id) {
+        }
         return result;
     }
     Neighbor *FindNeighborByIDInline(int id)
     {
         if (id <= 0 || mNeighbors.size() < (unsigned int)id)
             return 0;
-        return mNeighbors[id - 1];
+        Neighbor *result = mNeighbors[id - 1];
+        if (result && result->GetID() != id) {
+        }
+        return result;
     }
 };
 
@@ -258,6 +271,7 @@ public:
     static Neighborhood *pNeighborhood;
     static class House *pHouse;
     static class EGlobal *pEORGlobals; // 0x50A6A8  Wii: GetEORGlobals
+    static class EORCheats *pEORCheats; // 0x50A6E8  Wii: GetEORCheats
     static class cSoundPlayer *pSound; // 0x50A694  Wii: GetSoundPlayer
     static class WeatherManager *pWeatherManager; // 0x50A6A4  Wii: GetWeatherManager
     static class NghResFile *pNghResFile; // 0x4924B8  Wii: GetNghResFile

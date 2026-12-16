@@ -11,7 +11,9 @@ struct BehaviorHeader;
 // ResourceBehaviorTree, which takes a tree's body out of it; its own code is engine/resource.
 class EREdithTreeSet : public EResource {
 public:
-    u8 pad_0x14[0xc]; // 0x14  New allocates 0x20 bytes
+    u8 pad_0x14[0x4]; // 0x14  New allocates 0x20 bytes
+    int mNumTrees;    // 0x18  Wii: GetNumTrees (ResourceBehavior::CountTrees)
+    u8 pad_0x1c[0x4];
 
     // PS2 vtable 0x5054B0; the type-info object is named "EREdithTreeSet" by its static
     // initializer. The slots are engine/resource/EREdithTreeSet.cpp's.
@@ -30,6 +32,7 @@ public:
     BehaviorHeader *GetBehaviorTree(int id); // 0x451028
     // The ID of the tree at a 1-based index (Wii name; ResourceBehaviorTree::LoadFromIndex).
     int GetTreeIDByIndex(int index);         // 0x451090
+    int GetTreeIDByName(const char *name);   // 0x4510C8
     EREdithTreeSet();                                   // 0x450F08
 
     // New, Construct and Destruct are the type-info object's callbacks (Wii names): a new

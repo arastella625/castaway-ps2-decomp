@@ -135,6 +135,7 @@ public:
     cArray<u16> *mRooms;  // 0x1c  Wii: GetRoom, SetRoom; null before the rooms are built
     TileFlagGrid *mFlags; // 0x20
     cArray<TileWallStorage> *mWalls; // 0x24  Wii: HasWalls, GetWallStorage
+    class InfluenceMap *mInfluenceMap; // 0x28  Wii: GetInfluenceMap
 
     void DeleteArrays();                                       // 0x1C4CB8
     void ComputeRooms(int a);                                  // 0x1C64E8

@@ -72,7 +72,7 @@ struct AnimRefTable {
 
 // Wii: FloatConstantsData, 8 bytes. Only its ID is known.
 struct FloatConstantsData {
-    u8 pad_0x0[0x4];
+    VECTOR<struct FloatConstantItem> mItems; // 0x00  sorted by name (FloatConstantsQuickData)
     int mID;        // 0x04  what FindRes looks for
 };
 
@@ -93,6 +93,9 @@ struct ResFileData {
     u8 pad_0x20[0x8];
     VECTOR<SlotDescList> mSlotLists;  // 0x28
     VECTOR<ObjFnData> mObjFnTables;   // 0x2c  ObjFnTableQuickData::Load
+    VECTOR<FloatConstantsData> mFloatConstants; // 0x30  FloatConstantsQuickData::Load
+    // The semi-global file's data, or 0 (ResourceBehavior::Init). Name ours.
+    ResFileData *mSemiGlobal;         // 0x34
 };
 
 // Wii: FindRes<const T>, a search of a sorted table by resource ID; null when it is not there.

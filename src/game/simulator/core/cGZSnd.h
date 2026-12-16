@@ -31,6 +31,16 @@ struct EVoiceDesc {
         mLeft = left;
         mRight = right;
     }
+    void SetLeftVolume(f32 left)
+    {
+        mFlags |= 1;
+        mLeft = left;
+    }
+    void SetRightVolume(f32 right)
+    {
+        mFlags |= 2;
+        mRight = right;
+    }
     void SetPitch(f32 pitch)
     {
         mFlags |= 4;
@@ -82,12 +92,15 @@ public:
     virtual void Update() = 0;
     virtual cGZSnd *CreateSoundEffect(u32 id, f32 a, bool b) = 0;
     virtual cGZMusic *CreateAudioStream(u32 id, bool b, f32 a) = 0;
+
+    static cIGZSndSys *CreateInstance(); // 0x24B048
 };
 
 // Wii: cGZSndSys, the sound system: it makes the sounds and keeps them in lists
 // (vtable 0x4BC488).
 class cGZSndSys : public cIGZSndSys {
 public:
+    cGZSndSys(); // 0x24B0B0
     virtual ~cGZSndSys();
     int Initialize();
     void Update(); // 0x1F41F8

@@ -10,7 +10,9 @@
 // the static initializer (0x3DF330 is called with the name string). Fields not laid out yet.
 class ERSoundEvent : public EResource {
 public:
-    u8 pad_0x14[0x1c]; // 0x14  New allocates 0x30 bytes
+    u8 pad_0x14[0x2];  // 0x14  New allocates 0x30 bytes
+    u16 mTypeBits;     // 0x16  bits 0-4: the cBoxX::Event type (cSoundPlayer::Update). Name ours.
+    u8 pad_0x18[0x18];
 
     static ETypeInfo m_typeInfo; // 0x5B95C0
 

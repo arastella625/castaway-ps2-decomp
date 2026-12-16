@@ -611,7 +611,7 @@ cXPerson::RoutingState cXPerson::Routing_Waiting(bool &done, TreeReturnCode &cod
     if (!start)
         start = GetSimulator()->mTicks;
     if (GetSimulator()->mTicks - start < 30) {
-        s16 tree = mSelector->mBehavior->GetTreeIDByNameFast("sg_route waiting animation");
+        s16 tree = mSelector->mBehavior->GetTreeIDByName("sg_route waiting animation");
         if (tree && GosubObjectTree(this, 0, tree, false)) {
             code = 3;
             done = true;
@@ -632,7 +632,7 @@ cXPerson::RoutingState cXPerson::Routing_NeedFailureFeedback(bool &done, TreeRet
         route->mResult = 1;
     SetPersonData(0x1c, route->mResult);
     if ((route->GetRoutingSlot()->mFlags >> 14) & 1) {
-        s16 tree = route->mDest->mSelector->mBehavior->GetTreeIDByNameFast("gl_route failure feedback");
+        s16 tree = route->mDest->mSelector->mBehavior->GetTreeIDByName("gl_route failure feedback");
         s16 params[4] = {route->GetResult(), route->mBlockingObjectID, 0, 0};
         if (tree && GosubObjectTree(route->mDest, params, tree, false)) {
             SetPersonData(0x20, 0);
@@ -722,7 +722,7 @@ cXPerson::RoutingState cXPerson::Routing_WaitingForPersonToMove(bool &done, Tree
         return kRoutingInitial;
     }
     if (route->mWaitStartTicks == 0) {
-        s16 tree = mSelector->mBehavior->GetTreeIDByNameFast("sg_route ask to move animation");
+        s16 tree = mSelector->mBehavior->GetTreeIDByName("sg_route ask to move animation");
         if (tree && GosubObjectTree(this, 0, tree, false)) {
             GetCurElem()->mStackObject = route->mMovingPerson->mID;
             code = 3;
@@ -733,7 +733,7 @@ cXPerson::RoutingState cXPerson::Routing_WaitingForPersonToMove(bool &done, Tree
         return kRoutingTrapped;
     }
     if (GetSimulator()->mTicks - route->mWaitStartTicks < 300) {
-        s16 tree = mSelector->mBehavior->GetTreeIDByNameFast("sg_route waiting animation");
+        s16 tree = mSelector->mBehavior->GetTreeIDByName("sg_route waiting animation");
         if (tree && GosubObjectTree(this, 0, tree, false)) {
             code = 3;
             done = true;

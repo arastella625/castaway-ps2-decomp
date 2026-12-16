@@ -15,6 +15,7 @@ struct EPMDesc {
     bool field_0x10; // 0x10  false; Wii: a byte at 0xd
 
     EPMDesc(u32 streamID, bool loop); // 0x4315A8
+    EPMDesc(const char *name, bool loop); // 0x4315C8  by the stream's name
 };
 struct EVoiceDesc;
 

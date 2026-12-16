@@ -7,6 +7,7 @@
 #include "common/eastl.h"
 #include "common/types.h"
 #include "game/simulator/core/Commander.h"
+#include "game/simulator/core/Neighborhood.h"
 
 class CTilePt;
 class cXObject;
@@ -17,7 +18,7 @@ class RoutingSlot;
 // declared so far. A Commander: the first 0x10 bytes are Commander's.
 class ObjectModule : public Commander {
 public:
-    u32 pad_0x10;              // 0x0010
+    int mInitialized;          // 0x0010  Init and Destroy; name ours
     int mRelationsDirty;       // 0x0014
     // One word per object ID (from 1): the idle status in the low half (GetIdleStatus loads
     // it with lh), SimFlag bits shifted up 16 in the high half. Wii's vector at 0x14; the
@@ -29,17 +30,15 @@ public:
     // GenericSimCall 0xA and 0xB add and remove objects here. Buy and build are off while
     // anything is on it.
     eastl::vector<cXObject *, eastl::allocator> mModeBlockers; // 0x2030
-    u32 pad_0x2040[4];         // 0x2040
+    eastl::vector<s16, eastl::allocator> mKillQueue; // 0x2040  IDs KillQueueFlush kills
     eastl::vector<cXPerson *, eastl::allocator> mPeople; // 0x2050
     u32 pad_0x2060[4];         // 0x2060
-    RoutingSlot *mGlobalRoutingSlots;    // 0x2070
-    RoutingSlot *mGlobalRoutingSlotsEnd; // 0x2074
-    u32 pad_0x2078[2];         // 0x2078
+    eastl::vector<RoutingSlot, eastl::allocator> mGlobalRoutingSlots; // 0x2070
     cXObject *mTutorialObject; // 0x2080
-    u32 pad_0x2084;            // 0x2084
+    int mDeletingAll;          // 0x2084  1 while KillAllObjects deletes; name ours
     eastl::vector<cXObject *, eastl::allocator> mObjects; // 0x2088
     cXObject *mSpecialObjects[0x10]; // 0x2098  numbered from 0x4000
-    u32 pad_0x20d8;            // 0x20d8
+    int mKillingAll;           // 0x20d8  1 for all of KillAllObjects; name ours
 
     ObjectModule();                                       // 0x220308
     virtual ~ObjectModule();                              // 0x2452F0
@@ -47,7 +46,7 @@ public:
     void Init();                                          // 0x220F78
     void Destroy();                                       // 0x221168
     int Load(class iResFile *file);                       // 0x2205C8
-    void KillObjectsOutsideBounds(int x, int y, int x2, int y2); // 0x2226E8
+    int KillObjectsOutsideBounds(int x, int y, int x2, int y2); // 0x2226E8
     void UpdateRooms(int room);                           // 0x222388
     cXObject *GetObjectFromID(int id);
     // The object ID on a tile, 0 off the 64 by 64 grid. The game also inlines it (the copy in
@@ -60,6 +59,23 @@ public:
     void SetSimFlag(int id, SimFlag flag, bool set); // 0x255688
     bool GetSimFlag(int id, SimFlag flag);           // 0x2556D0
     void CleanupPeople(cXObject *object);            // 0x255290  Wii's name; PS2 by PostLoad
+    void killDemolishedObjects(class iResFile *file); // 0x220728
+    void LoadGlobalRoutingSlots();                   // 0x2210A0
+    void KillQueueFlush();                           // 0x222260
+    void UpdateSimObjects();                         // 0x222898
+    void RemoveObject(cXObject *object);             // 0x223298
+    void CheckIntegrity();                           // 0x2234D0
+    void PostLoad(class iResFile *file, int version, Globs::TransitionType type); // 0x254CC8
+    void SelectPlayerSims();                         // 0x254D58
+    void DoReconObject(class ReconBuffer *buffer, cXObject **object); // 0x254DE0
+    void DoReconPerson(class ReconBuffer *buffer, cXPerson **person); // 0x254E60
+    inline void DoReconObjectInline(class ReconBuffer *buffer, cXObject **object);
+    int PostSim(bool a);                             // 0x254F90
+    void DayChanged();                               // 0x255008
+    void UpdateInteractionInfluences();              // 0x255050
+    bool IsFamilyMemberAwakeAndVisible();            // 0x2550D8
+    void EnableBuyAndBuild(cXObject *object);        // 0x255190
+    void ClearAwarenessOfObject(cXObject *object);   // 0x255210
     s16 MakeNewOutOfWorldObject(class ObjSelector *selector, s16 *a); // 0x2215D0
 
     // The game has this as a function and also inlines it in TryAnimate.

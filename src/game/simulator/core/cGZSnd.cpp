@@ -409,6 +409,20 @@ f32 cGZMusic::getPanSetting()
     return (mPan - 0x200) * (1.0f / 512.0f);
 }
 
+// 0x24B048. Wii: CreateInstance.
+cIGZSndSys *cIGZSndSys::CreateInstance()
+{
+    _gzSndSys = new cGZSndSys;
+    return _gzSndSys;
+}
+
+// 0x24B0B0. Wii: the constructor.
+cGZSndSys::cGZSndSys()
+    : mSounds(0), mMusic(0), mCurrentMusic(0), mFadeOutSteps(1), field_0x14(false), mMusicPaused(false)
+{
+    g_soundThatIsLoading = 0;
+}
+
 // 0x24B0E8. Wii: ~cGZSndSys. The call to Update is direct, as a virtual call inside a
 // destructor is.
 cGZSndSys::~cGZSndSys()

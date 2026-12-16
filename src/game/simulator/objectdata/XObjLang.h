@@ -52,7 +52,7 @@ public:
     virtual void Slot25();
     virtual void Slot26();
     virtual void Slot27();
-    virtual void Slot28();
+    virtual int LoadRes(u32 resFile, s16 id); // MotiveCurveSet::LoadFromFile; name from Wii's QuickStringSet
     virtual int Load(u32 namespaceID, s16 id);
 
     static StringSet *CreateInstance();
@@ -176,6 +176,9 @@ public:
 
     NamespaceSelector *GetNamespaceSelector(u32 namespaceID); // 0x21FD00
     ObjSelector *GetPlaceholder(); // 0x254AF8  Wii's name; PS2 by cXObject::PostLoad
+    void PrepareForModuleLoad(iResFile *file);              // 0x21E440
+    // Wii: GetNextSelector, the selector after this one in hash order; the first for 0.
+    ObjSelector *GetNextSelector(ObjSelector *selector);     // 0x21B880
     // Wii: FreeUnusedData and ForceDataPreload, the preload primitive's two operations.
     void FreeUnusedData();                                   // 0x21EC60
     int ForceDataPreload(ObjSelector *selector, bool a);     // 0x21E218

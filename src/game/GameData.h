@@ -173,6 +173,7 @@ public:
     int IsAuthorMode() const { return mAuthorMode; }
     // Wii: SetAuthorMode(bool), inlined on PS2 (TheSimsEnterMainMenuState::Reset).
     void SetAuthorMode(bool on) { mAuthorMode = on; }
+    int GetInitialSimSelection() const { return mInitialSimSelection; }
     void SetInitialSimSelection(int id) { mInitialSimSelection = id; }
     void CopyrightFadeIn() { mCopyrightFlags = (mCopyrightFlags & ~0xE) | 1; }
     void CopyrightDraw(class ERC *erc); // 0x349B98

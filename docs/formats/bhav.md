@@ -856,7 +856,7 @@ The primitive only queues. The object goes when the queue is flushed.
 6. Misc flag 0x1000 (`+0xE4`) is set when `cleanupAll` is false and cleared when it's true.
 7. The ID is pushed onto the s16 vector at ObjectModule `+0x2040` (Wii `+0x203C`).
 
-**`KillQueueFlush`**, run by `ObjectModule::PostSim` (after each simulation step) and by `PostLoad`. **Proven on Wii, likely on PS2:** PS2's flush hasn't been located yet. It takes IDs from the front of the queue until it's empty. For each one that still exists, a dynamic multi-tile object is first removed from the dynamic list, then `ObjectModule::KillObject(id)` runs:
+**`KillQueueFlush`**, run by `ObjectModule::PostSim` (after each simulation step) and by `PostLoad`. **Proven, PS2** (`0x222260`, matched). It takes IDs from the front of the queue until it's empty. For each one that still exists, a dynamic multi-tile object is first removed from the dynamic list, then `ObjectModule::KillObject(id)` runs:
 
 1. The object, and every part of a multi-tile one, is marked as being killed, and Sims inside each are taken out (`ExtractContainedSims`).
 2. `Pickup()` again.
@@ -881,6 +881,54 @@ The primitive only queues. The object goes when the queue is flushed.
 11. Global event 0x84 with the ID.
 
 **For a port:** queue in the primitive and pick the object up at once. Flush after the step: run Cleanup (entry point 3), kill slot contents, then remove the object and its relationships.
+
+**`KillAllObjects`** (`0x2224E0`, matched): what happens to a lot's objects when another takes its place.
+
+1. `+0x20D8` is set for the whole call. A camera animation still loading is dropped.
+2. **Every object runs its entry point 0x11 tree**, first object to last, while all of them still exist.
+3. `+0x2084` is set, and the first object in the list is killed until there is none. Killing one can take others with it, so it always starts again from the front.
+4. The list's lookup tables and marked sprites are cleared, and the passive influence system is flushed.
+
+**`KillObjectsOutsideBounds(x, y, x2, y2)`** (`0x2226E8`, matched) kills what stands on a tile outside x + 1 to x2 - 2 and y + 1 to y2 - 2. Objects out of the world, at (-1, -1), stay. For a multi-tile object it skips the rest of that object's parts before it goes on, because killing one part kills them all.
+
+## Objects a loaded lot always gets or loses
+
+**Proven, PS2** (`ObjectModule::Load` `0x2205C8`, `UpdateSimObjects` `0x222898`, `PostLoad` `0x254CC8`, `killDemolishedObjects` `0x220728`, all matched).
+
+1. `Load` kills every object, streams the saved ones in, then rebuilds the tile map from every object that stands on a tile below 64 by 64 and whose variable 0x1A, its container, is 0.
+2. Only if the stream gave no error, `UpdateSimObjects` runs. A **controller type** (definition type 7) whose definition word 0x2A isn't 0 **has exactly one object**: spares are killed and a missing one is made out of the world.
+3. `PostLoad` runs each object's own `PostLoad`. Then resource `DUMP` 1 of the lot's file, an array of GUIDs, lists the types whose objects are killed. Their IDs are collected before the first is killed. Then the kill queue is flushed.
+
+**After every simulator step** (`PostSim` `0x254F90`) the kill queue is flushed, and if nobody is selected the selection moves on.
+
+## An object's age and value
+
+**Proven, PS2.** `ObjectModule::DayChanged` (`0x255008`) calls `UpdateAge` and then `ApplyDepreciation` on every object, once a day.
+
+**`ApplyDepreciation`** (`0x20FDB8`) lowers the object's value, variable 0x29:
+
+| Definition word | Meaning |
+|---|---|
+| 0x12 | The price |
+| 0x23 | The first drop, taken while the value still equals the price. 0 means word 0x24 is used at once |
+| 0x24 | Each later drop |
+| 0x25 | Not 0: the value never drops |
+| 0x26 | The value never goes below this |
+
+Simulator global 0x29 not 0 turns it off for everything. Of a multi-tile object, only the first part drops, and by the master type's words.
+
+**`GetCurrentValue`** (`0x20FC98`) is variable 0x29 of the first part, **halved if variable 0xF of any part isn't 0**. A single-tile object of a type whose GUID `GuidIsOk` refuses is worth 0.
+
+## Two objects that wait for each other
+
+**Proven, PS2** (`cXObject::SyncObjectIsReady`, `0x214C50` with an operand and `0x253F20` without). The sync object of Animate, AnimateObject and IdleAnimate. Each object has the partner at `+0x124`, the seconds waited at `+0x128`, a waiting flag at `+0x12C` and the frame it began at `+0x130`.
+
+1. The operand gives the partner's ID. No such object, or the object itself, clears all of it and returns -1.
+2. A new partner is stored, the time set to 0 and the waiting flag to 1. The same partner as before adds this frame's seconds to the time.
+3. **If the partner names me too, I'm ready:** the result is 1 and my flag and time are cleared.
+   - If the partner has stopped waiting, both forget each other, and `elapsed` is set to this frame's seconds times the frames since my start frame, so the later one can start its clip that far in.
+   - If the partner is still waiting, its start frame is set to this frame, which is what that count starts from.
+4. **After 3 seconds without that, the result is 1 anyway.** Otherwise it's 2, run again next tick.
 
 ## CallFunctionalTree (opcode 0x14)
 
@@ -1243,6 +1291,16 @@ Which type the castaways are is likely 0 (see the Sim's type above).
 | `hurricane` | 21600 ± 3600, 2, 0 · 21600 ± 10800, 3, 0 · 10800 ± 900, 4, 4 · 1800 ± 300, 0, 0 · 9900 ± 300, 4, 4 · 21600 ± 900, 3, 2 · 21600 ± 900, 2, 1 |
 
 So an unsheltered castaway in a rainy state's peak (wind 1, rain 4) loses motive 6 six times as fast as in clear weather. How the next state is chosen (`ChooseNewWeatherState`) isn't read.
+
+**What an advertised motive is worth to a Sim** (`MotiveEffects`, `0x1FF228` on). **Proven, PS2** for these two, matched. Until it's loaded from a string set, each of its 11 curves is a straight line from (-100; -100) to (100; 100). `CalcRelationshipModifier` (`0x1FF7F8`) gives an ad's **minimum**, or its **maximum** when the ad's personality word names a relationship the Sim has with the object:
+
+| Personality word | Relationship bit | Who |
+|---|---|---|
+| 0x17 | master | dogs |
+| 0x18 | mine | cats |
+| 0x19 | pack | dogs |
+
+So for the castaways, who are neither, it's always the minimum of such an ad.
 
 **Motive 0: the aspiration decrement** (`Motives::Sim`, `0x1FEF10`). **Proven, PS2.** Each run, if motive 0 is above -80 it loses `aspiration decrement` × 1/150 (`0x3BDA740F`).
 - `aspiration decrement` is the float at `0x510960`. A tuning loader (`0x1FE380`, slot 2 of the vtable at `0x4BB1E8`) reads it by name with a default of 0.1.

@@ -9,7 +9,9 @@
 // the static initializer (0x3DF330 is called with the name string). Fields not laid out yet.
 class ERAmbientScore : public EResource {
 public:
-    u8 pad_0x14[0x28]; // 0x14  New allocates 0x3C bytes
+    u8 pad_0x14[0x16]; // 0x14  New allocates 0x3C bytes
+    u8 mVolume;        // 0x2a  percent, AmbientSoundPlayer::UpdateSoundVolume. Name ours.
+    u8 pad_0x2b[0x11];
 
     static ETypeInfo m_typeInfo; // 0x5B9408
 

@@ -8,6 +8,8 @@
 // here. The type names are the Wii's.
 namespace eastl {
 
+void RBTreeErase(rbtree_node_base *node, rbtree_node_base *anchor); // 0x46B8B8
+
 enum RBTreeSide {
     kRBTreeSideLeft = 0,
     kRBTreeSideRight = 1
@@ -68,6 +70,33 @@ public:
     rbtree_node_base mAnchor; // 0x04
     unsigned int mnSize;      // 0x14
     Allocator mAllocator;     // 0x18
+
+    // Every copy inlines these.
+    rbtree(const Allocator &allocator)
+        : mCompare(), mAnchor(), mnSize(0), mAllocator(allocator)
+    {
+        DoReset();
+    }
+    void DoReset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    ~rbtree() { DoNukeSubtree((node_type *)mAnchor.mpNodeParent); }
+    iterator begin() { return iterator((node_type *)mAnchor.mpNodeLeft); }
+    iterator end() { return iterator((node_type *)&mAnchor); }
+    iterator erase(iterator position)
+    {
+        iterator erased(position);
+        --mnSize;
+        ++position;
+        RBTreeErase(erased.mpNode, &mAnchor);
+        mAllocator.deallocate(erased.mpNode);
+        return position;
+    }
 
     // unique keys
     insert_result DoInsertValue(const Value &value, true_type);
@@ -229,6 +258,21 @@ public:
         }
         return insert_impl(rangeEnd, value, false);
     }
+};
+
+// EASTL's multimap, a tree whose keys may repeat.
+template <class Key, class T, class Compare, class Allocator>
+class multimap : public rbtree<Key, pair<const Key, T>, Compare, Allocator,
+                               use_first<pair<const Key, T> >, true, false> {
+public:
+    typedef rbtree<Key, pair<const Key, T>, Compare, Allocator, use_first<pair<const Key, T> >,
+                   true, false> base_type;
+    typedef pair<const Key, T> value_type;
+    typedef typename base_type::iterator iterator;
+
+    multimap(const Allocator &allocator = Allocator()) : base_type(allocator) {}
+    iterator insert(const value_type &value) { return this->DoInsertValue(value, false_type()); }
+    iterator erase(iterator position) { return base_type::erase(position); }
 };
 
 }  // namespace eastl

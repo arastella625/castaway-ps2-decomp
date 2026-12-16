@@ -78,6 +78,8 @@ public:
     virtual void GetNumTiles(int &width, int &height);
     // Wii: IsDynamic, whether the object has entry point 8.
     int IsDynamic();
+    // Its body, for KillQueueFlush, which inlines it. Defined in ObjectModule.cpp.
+    inline int IsDynamicInline();
     void RemoveFromChain();   // 0x2501E8, Wii order and body
     void RemoveFromDynamic(); // 0x200818
     void MergeInPlace();      // 0x200B20

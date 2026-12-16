@@ -371,3 +371,8 @@
 0x004BC800 ObjectModule               game/simulator/core/ObjectModule.h
 # area travel: ELiveMode's destructor (0x26FC10) stores it.
 0x004BF020 ELiveMode                  game/statemachine/ELiveMode.h
+# area sim: cSoundPlayer::Initialize (0x1EEDE8) stores it at +0x70, after the fields.
+0x004BC610 cBoxX                      game/simulator/core/SoundPlayer.h
+0x004BC430 Behavior                   game/simulator/core/Behavior.h
+0x004BC3D8 ResourceBehavior           game/simulator/core/ResourceBehavior.h
+0x004BB938 FloatConstantsQuickData    game/simulator/core/FloatConstants.h

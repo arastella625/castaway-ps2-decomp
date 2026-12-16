@@ -128,6 +128,14 @@ inline short *copy(short *first, short *last, short *result)
     return end + count;
 }
 
+// And of int (ObjectModule::Init's flags).
+inline int *copy(int *first, int *last, int *result)
+{
+    const unsigned int count = last - first;
+    int *const end = (int *)memcpy(result, first, count * sizeof(int));
+    return end + count;
+}
+
 // EASTL's list: push_back (cSoundPlayer's queue, inlined in TryPlaySound), and what PlanManager's
 // lists use. The anchor node is the list's first member and the allocator follows it.
 struct ListNodeBase {

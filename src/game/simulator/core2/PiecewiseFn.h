@@ -13,6 +13,11 @@ struct PiecewisePt {
 // reciprocal for the slope (Wii UpdateReciprocals). Only SetMaxPoints is matched so far.
 class PiecewiseFn {
 public:
+    PiecewiseFn();                             // 0x1DDC18
+    void Reset();                              // 0x1DDC78
+    void AddPoint(const PiecewisePt &point);   // 0x1B19C8
+    void AddPointsFromText(const char *text);  // 0x1B1B20
+
     PiecewisePt *mPoints; // 0x00
     f32 *mReciprocals;    // 0x04  one fewer than the points
     int mNumPoints;       // 0x08
