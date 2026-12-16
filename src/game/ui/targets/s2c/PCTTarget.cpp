@@ -7,7 +7,9 @@
 #include "common/EGlobal.h"
 #include "common/Vector.h"
 #include "game/interactor/FloorPainter.h"
+#include "game/interactor/GrabManipulator.h"
 #include "game/interactor/HutPlaceManipulator.h"
+#include "game/interactor/PlaceManipulator.h"
 #include "game/interactor/InteractorManager.h"
 #include "game/interactor/WallManipulator.h"
 #include "game/interactor/WallPainter.h"
@@ -1016,4 +1018,239 @@ BBHPriceInfo PCTTarget::calc_floor_tile_value(const InteractorModule::Interactor
         price.mPrice[2] = mPrice;
     }
     return price;
+}
+
+void PCTTarget::NotifyWantsFearsSystemOfPurchase(ObjSelector *selector)
+{
+}
+
+// What the place tool reports: 0 placed, 4 left, 7 the catalog wanted, 8 backed out, 10 undo.
+// After a placing the grab tool takes over where the cursor was; keeping the place tool for
+// another of the same (`another`) is written but never asked for.
+bool PCTTarget::PlaceModeCallback(const InteractorModule::Interactor::CallbackData *callback)
+{
+    InteractorModule::PlaceManipulator::CallbackData *data =
+        (InteractorModule::PlaceManipulator::CallbackData *)callback;
+    switch (data->mState) {
+    case 4:
+        UISimulatorSupport::set_interactor_to_null();
+        set_dialog_visible_shown(false);
+        SetUIStatusText(0);
+        UISimulatorSupport::play_sound(0x048AE94F);
+        return true;
+    case 0: {
+        bool another = false;
+        Globs::pHouse->ComputeAndStoreLotData();
+        ObjSelector *selector = UISimulatorSupport::get_obj_selector(data->field_0x10);
+        int price = UISimulatorSupport::get_price(selector);
+        NotifyWantsFearsSystemOfPurchase(selector);
+        if (_globals.mEnableFreeItems) {
+            mCanAfford = true;
+        } else {
+            int funds = GetSimulatorFunds() - price;
+            SetSimulatorFunds(funds);
+            if (funds < price)
+                another = false;
+            mCanAfford = can_afford_selection();
+        }
+        UISimulatorSupport::play_sound(0x80E1A9CD);
+        mFireMarshall.UpdateFireCode();
+        if (another && !mFireMarshall.AllowPlacement())
+            another = false;
+        data->field_0xc = another;
+        if (another)
+            return true;
+        if (mBBH)
+            mBBH->SetCurrentPriceAndShaderID(0, 0);
+        enter_tool_mode(PCT_OBJECT, true);
+        return true;
+    }
+    case 7:
+        launch_bbs();
+        return true;
+    case 8:
+        UISimulatorSupport::play_sound(0x048AE94F);
+        UISimulatorSupport::set_interactor_to_null();
+        if (mMode == 100) {
+            set_dialog_visible_shown(false);
+        } else {
+            mMode = 600;
+            mTabs = (PCTTabInfo *)BB5TabInfoForTools;
+            mTabCount = 10;
+            launch_bbs();
+        }
+        return true;
+    case 10:
+        return on_undo();
+    }
+    return false;
+}
+
+// The same for a hut.
+bool PCTTarget::HutPlaceModeCallback(const InteractorModule::Interactor::CallbackData *callback)
+{
+    InteractorModule::HutPlaceManipulator::CallbackData *data =
+        (InteractorModule::HutPlaceManipulator::CallbackData *)callback;
+    switch (data->mState) {
+    case 4:
+        UISimulatorSupport::set_interactor_to_null();
+        set_dialog_visible_shown(false);
+        SetUIStatusText(0);
+        UISimulatorSupport::play_sound(0x048AE94F);
+        return true;
+    case 0: {
+        bool another = false;
+        Globs::pHouse->ComputeAndStoreLotData();
+        ObjSelector *selector = UISimulatorSupport::get_obj_selector(data->field_0x10);
+        int price = UISimulatorSupport::get_price(selector);
+        NotifyWantsFearsSystemOfPurchase(selector);
+        if (_globals.mEnableFreeItems) {
+            mCanAfford = true;
+        } else {
+            int funds = GetSimulatorFunds() - price;
+            SetSimulatorFunds(funds);
+            if (funds < price)
+                another = false;
+            mCanAfford = can_afford_selection();
+        }
+        UISimulatorSupport::play_sound(0x80E1A9CD);
+        mFireMarshall.UpdateFireCode();
+        if (another && !mFireMarshall.AllowPlacement())
+            another = false;
+        data->field_0xc = another;
+        if (!another) {
+            if (mBBH)
+                mBBH->SetCurrentPriceAndShaderID(0, 0);
+            enter_tool_mode(PCT_OBJECT, true);
+        }
+        return true;
+    }
+    case 7:
+        launch_bbs();
+        return true;
+    case 8:
+        UISimulatorSupport::play_sound(0x048AE94F);
+        UISimulatorSupport::set_interactor_to_null();
+        set_dialog_visible_shown(false);
+        return true;
+    case 10:
+        return on_undo();
+    }
+    return false;
+}
+
+// Starts a kind of thing's removing tool (for objects the grab tool) with nothing in hand. The
+// grab tool starts where the place tool's cursor is when asked to.
+bool PCTTarget::enter_tool_mode(ePCTType type, bool atCursor)
+{
+    SetUIStatusText(0);
+    mPrice = 0;
+    mShader = 0;
+    if (mBBH) {
+        mBBH->ShowBuildBuyHUDInline();
+        mBBH->SetCurrentPriceAndShaderID(0, 0);
+        mBBH->SetSellingPigInline(false);
+    }
+    switch (type) {
+    case PCT_OBJECT: {
+        if (mBBH)
+            mBBH->SetBBHModeInline(2);
+        InteractorModule::GrabManipulator::GrabManipulatorParams params;
+        params.mUserData = (int)this;
+        params.mPlayer = 0;
+        params.mCallback = (void (*)(InteractorModule::Interactor::CallbackData &))static_GrabManipulatorCallback;
+        params.field_0x14 = (int)&mFireMarshall;
+        if (atCursor) {
+            InteractorModule::Interactor *interactor =
+                InteractorModule::InteractorManager::GetSingleton()->GetPlayerInteractor(0, 7);
+            if (interactor) {
+                params.mHasPos = 1;
+                params.mPos = *interactor->GetPosOutOfLine();
+            }
+        }
+        return InteractorModule::InteractorManager::GetSingleton()->ChangeActiveInteractor(&params);
+    }
+    case PCT_HUT:
+        return enter_hut_mode(0, false);
+    case PCT_FENCE:
+        return enter_wall_mode(0, false);
+    case PCT_WALLPAPER:
+        return enter_wallpaper_mode(0, false);
+    case PCT_FLOOR:
+        return enter_floor_mode(0, false);
+    case PCT_NONE:
+        break;
+    }
+    return false;
+}
+
+// The tools undo by themselves; this brings the fire code, the lot's figures and the HUD up to
+// date.
+bool PCTTarget::on_undo()
+{
+    mFireMarshall.UpdateFireCode();
+    if (Globs::pHouse)
+        Globs::pHouse->ComputeAndStoreLotData();
+    if (mBBH)
+        mBBH->UpdateBuildBuyHUDInline();
+    return true;
+}
+
+// What the player's hands are doing: 0 no tool, 1 the hand, 2 holding an object, 3 and 4 the
+// fence tool, 5 and 6 the floor tool, 7 and 8 the wallpaper tool. The even ones are halfway
+// through something, and Update leaves the button alone then.
+int PCTTarget::get_interactor_state() const
+{
+    int state = 0;
+    InteractorModule::InteractorManager *manager = InteractorModule::InteractorManager::GetSingleton();
+    switch (manager->GetPlayerInteractorType(0)) {
+    case -1:
+    case 0:
+    case 1:
+    case 2:
+    case 8:
+        break;
+    case 4: {
+        InteractorModule::WallManipulator *tool =
+            (InteractorModule::WallManipulator *)manager->GetPlayerInteractor(0, -1);
+        if (!tool)
+            return 0;
+        state = 3;
+        if (tool->IsAnchored() || tool->IsRoomPreview())
+            state = 4;
+        break;
+    }
+    case 5: {
+        InteractorModule::WallPainter *tool =
+            (InteractorModule::WallPainter *)manager->GetPlayerInteractor(0, -1);
+        if (!tool)
+            return 0;
+        state = 7;
+        if (tool->IsAnchored() || tool->IsRoomPreview())
+            state = 8;
+        break;
+    }
+    case 6: {
+        InteractorModule::FloorPainter *tool =
+            (InteractorModule::FloorPainter *)manager->GetPlayerInteractor(0, -1);
+        if (!tool)
+            return 0;
+        state = 5;
+        if (tool->IsInAnchorState() || tool->IsInFillState())
+            state = 6;
+        break;
+    }
+    case 3:
+    case 7: {
+        InteractorModule::ObjectManipulator *tool =
+            (InteractorModule::ObjectManipulator *)manager->GetPlayerInteractor(0, -1);
+        if (!tool)
+            return 0;
+        state = 1;
+        if (tool->GetPlacementObject()->GetObjectInHand())
+            state = 2;
+        break;
+    }
+    }
+    return state;
 }

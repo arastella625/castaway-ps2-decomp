@@ -51,6 +51,10 @@ public:
     u8 pad_0x1f4[0x2c];
     int field_0x220;         // 0x220  Wii byte +0x238; OnStop removes the wall shader when set
 
+    // Wii's names, inlined in PCTTarget::get_interactor_state.
+    bool IsAnchored() const { return mFlags & 1; }
+    bool IsRoomPreview() const { return ((int)mFlags >> 4) & 1; }
+
     virtual ~WallManipulator();  // 0x165348, not written yet
     virtual void OnCreate();
     virtual void OnDestroy();

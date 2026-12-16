@@ -189,6 +189,8 @@ public:
 
     // The tools of the catalog. cell is what to build, 0 for the first of its kind; place is
     // false for the removing tool, whose price then counts as a sale.
+    bool enter_tool_mode(ePCTType type, bool atCursor);     // 0x2B2380
+    void NotifyWantsFearsSystemOfPurchase(ObjSelector *selector); // 0x2C0138, empty
     bool enter_hut_mode(cCellInfo *cell, bool place);       // 0x2B3DB8
     bool enter_wall_mode(cCellInfo *cell, bool place);      // 0x2B3658
     bool enter_wallpaper_mode(cCellInfo *cell, bool place); // 0x2B3FA0
@@ -200,8 +202,8 @@ public:
     bool install_bbs_icons(const PCTTabInfo *tabs, int count); // 0x2B5128
 
     void GrabManipulatorCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2B2630
-    void PlaceModeCallback(const InteractorModule::Interactor::CallbackData *data);       // 0x2B3270
-    void HutPlaceModeCallback(const InteractorModule::Interactor::CallbackData *data);    // 0x2B3480
+    bool PlaceModeCallback(const InteractorModule::Interactor::CallbackData *data);       // 0x2B3270
+    bool HutPlaceModeCallback(const InteractorModule::Interactor::CallbackData *data);    // 0x2B3480
     bool WallManipulatorCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2B38C0
     bool WallPainterCallback(const InteractorModule::Interactor::CallbackData *data);     // 0x2B42C8
     bool FloorPainterCallback(const InteractorModule::Interactor::CallbackData *data);    // 0x2B47B0

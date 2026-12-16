@@ -71,6 +71,11 @@ public:
     void SetCurrentPriceAndShaderID(BBHPriceInfo *price, u32 shader); // 0x2974B8
     void ShowBuildBuyHUD();                    // 0x2B9740
     void HideBuildBuyHUD();                    // 0x2B9788
+    void ShowBuildBuyHUDInline()
+    {
+        AptViewer_CallFunction("hideBlackPoly", 0, 0, 0, 0);
+        mBlackPolyHidden = true;
+    }
     // Inline where PCTTarget calls it; the out-of-line copy calls this.
     void HideBuildBuyHUDInline()
     {

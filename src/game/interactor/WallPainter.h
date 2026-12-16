@@ -44,6 +44,12 @@ public:
 
     static int CalculateAvailableItemCount(int price); // 0x17B808
 
+    u8 pad_0x18c[0x28];
+    int mFlags;             // 0x1b4  bits: 0 anchored, 4 the whole room (Wii's two below)
+
+    bool IsAnchored() const { return mFlags & 1; }
+    bool IsRoomPreview() const { return (mFlags >> 4) & 1; }
+
     virtual void OnStop(); // 0x16A430, the one that passes "WallPainter::OnStop"
 };
 
