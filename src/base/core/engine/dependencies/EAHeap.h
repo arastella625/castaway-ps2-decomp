@@ -1,6 +1,8 @@
 #ifndef BASE_CORE_ENGINE_DEPENDENCIES_EAHEAP_H
 #define BASE_CORE_ENGINE_DEPENDENCIES_EAHEAP_H
 
+#pragma interface
+
 #include "base/core/GeneralAllocator.h"
 #include "base/core/FastAllocPool.h"
 #include "base/core/EThreadMutex.h"
@@ -33,9 +35,11 @@ public:
 // (our placement: the Wii inlines it and no PS2 name list places the address).
 class ProtectedAllocPool : public FastAllocPool {
 public:
-    EThreadMutex mMutex; // 0x1C
+    EMutex mMutex; // 0x1C
 
-    ProtectedAllocPool(char *name, void *block, int size, int count);
+    ProtectedAllocPool(char *name, void *block, int size, int count); // 0x3DF8D0
+    virtual ~ProtectedAllocPool();                                    // 0x3DF980
+    void *Alloc();          // 0x3DDC48, out of line like Free
     void Free(void *block); // 0x3DDC70
 };
 

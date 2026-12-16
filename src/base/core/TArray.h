@@ -27,6 +27,12 @@ public:
     void SetSize(int count, int capacity);
     void FreeAll();
 
+    // Our names. PS2 takes the array's address before it reads the count
+    // (EFileSystem::RegisterFileCreator), the sign of an inlined member.
+    inline int GetCount() const { return mCount; }
+    inline T &operator[](int index) { return mData[index]; }
+    inline const T &operator[](int index) const { return mData[index]; }
+
     inline void Init()
     {
         mData = 0;
@@ -64,7 +70,9 @@ public:
             *to-- = *from--;
     }
 
-    inline void Deallocate()
+    inline void Deallocate() { DeallocateBody(); }
+
+    inline void DeallocateBody()
     {
         Destruct(mData, mCount);
         Allocator::Free(mData);

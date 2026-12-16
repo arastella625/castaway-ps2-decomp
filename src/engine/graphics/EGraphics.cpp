@@ -5,7 +5,7 @@
 #include "game/level/EResourceManager.h"
 
 // The base's inline destructor is all there is: the copy stores EGlobalManagerClient's vtable
-// and calls EGlobalManager::ShutdownIfIncomplete.
+// and calls its ShutdownIfIncomplete.
 EGraphics::~EGraphics()
 {
 }

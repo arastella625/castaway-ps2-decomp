@@ -229,3 +229,71 @@ EString &EString::operator+=(const char *text)
     *this = *this + text;
     return *this;
 }
+
+// The result is strcmp's when both have characters.
+int EString::Compare(const char *text) const
+{
+    if (!*data) {
+        if (!text || !*text)
+            return 0;
+        return -1;
+    }
+    if (!text || !*text)
+        return 1;
+    return strcmp(data, text);
+}
+
+int EString::CompareNoCase(const char *text) const
+{
+    if (!*data) {
+        if (!text || !*text)
+            return 0;
+        return -1;
+    }
+    if (!text || !*text)
+        return 1;
+    return stricmp(data, text);
+}
+
+EString EString::Mid(int start, int count) const
+{
+    if (count == -1)
+        return EString(data + start);
+    return EString(data + start).Left(count);
+}
+
+// The characters a Windows file name cannot have become underscores. Our name.
+EString &EString::ReplaceReserved()
+{
+    char *to = data;
+    for (char *from = data; *from; from++, to++) {
+        u8 c;
+        switch (*from) {
+        case '"':
+        case '#':
+        case '*':
+        case '/':
+        case ':':
+        case '<':
+        case '>':
+        case '?':
+        case '\\':
+        case '|':
+            c = '_';
+            break;
+        default:
+            c = *from;
+            break;
+        }
+        *to = c;
+    }
+    return *this;
+}
+
+void EString::SlashesToBackslashes()
+{
+    for (char *c = data; *c; c++) {
+        if (*c == '/')
+            *c = '\\';
+    }
+}

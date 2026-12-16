@@ -1,13 +1,21 @@
 #ifndef BASE_CORE_EBOUNDTREENODE_H
 #define BASE_CORE_EBOUNDTREENODE_H
 
+#pragma interface
+
+#include "common/EBound3.h"
 #include "game/level/EStorable.h"
 
 // Wii: EBoundTreeNode, streamable (an EStorable). PS2 vtable 0x4FE770; the type-info object 0x5B80D0 is
 // registered under the name "EBoundTreeNode" (0x3DF330), with New making 0x28 bytes.
 class EBoundTreeNode : public EStorable {
 public:
-    u8 pad_0x4[0x24]; // 0x04  New allocates 0x28 bytes
+    EBound3 mBound;           // 0x04
+    // Our names. Read passes the last two to EStream's own operator for an EStorable pointer and
+    // the first to the one below, so their types differ.
+    EBoundTreeNode *mNode;    // 0x1C
+    EStorable *mFirst;        // 0x20
+    EStorable *mSecond;       // 0x24
 
     static ETypeInfo m_typeInfo; // 0x5B80D0
 
@@ -27,5 +35,9 @@ public:
     static void Construct(EBoundTreeNode *object);      // 0x3D95C8
     static void Destruct(EBoundTreeNode *object);       // 0x3D95E8
 };
+
+EStream &operator<<(EStream &stream, EBoundTreeNode *node);  // 0x3D96A8
+EStream &operator>>(EStream &stream, EBoundTreeNode *&node); // 0x3D96C8
+EFile &operator>>(EFile &file, EBoundTreeNode *&node);       // 0x3D9708
 
 #endif

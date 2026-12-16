@@ -36,6 +36,11 @@ public:
     EString operator+(const char *text) const { return EString(data, text); }
     EString &operator+=(const char *text); // 0x3DE970
     EString Left(int count) const; // 0x3DE8B0
+    EString Mid(int start, int count) const; // 0x3DE838: to the end when count is -1
+    void SlashesToBackslashes();             // 0x3DEDC0, our name
+    EString &ReplaceReserved();              // 0x3DECB8, our name
+    int Compare(const char *text) const;       // 0x3DE778: null text is empty text
+    int CompareNoCase(const char *text) const; // 0x3DE7D8
     // The name after the last '/' or ':', with backslashes read as slashes.
     EString ExtractFilename() const; // 0x3DEBD8
 

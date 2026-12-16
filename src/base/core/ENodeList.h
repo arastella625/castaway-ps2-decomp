@@ -26,6 +26,7 @@ public:
     void AddTail(u32 data);
     void AddTail(const ENodeList &other);
     NLIteratorPtrType *InsertAfter(NLIteratorPtrType *position, u32 data);
+    NLIteratorPtrType *InsertBefore(NLIteratorPtrType *position, u32 data); // in ENodeListInline.h
     void RemoveAll();
     int GetSize() const;
     NLIteratorPtrType *Search(u32 data) const;

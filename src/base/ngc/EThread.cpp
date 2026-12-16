@@ -78,6 +78,21 @@ int EThread::GetCurrentThreadId()
     return GetThreadId();
 }
 
+void EThread::AttachToCallingThread()
+{
+    Attach(GetCurrentThreadId());
+}
+
+void EThread::ValidateAllStacks()
+{
+}
+
+void EThread::PrintAllThreads()
+{
+    for (EThread *thread = _threadList.mHead; thread; thread = thread->mNext) {
+    }
+}
+
 // Wii: the given stack, or one from the main heap (64-byte aligned) that the thread then
 // owns; either way filled with 0xDB.
 bool EThread::SetupStack(int size, void *stack)

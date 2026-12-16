@@ -42,6 +42,10 @@ public:
     static int GetCurrentThreadId(); // 0x3E2580
     // Wii: checks the painted stack; empty on PS2. BackgroundImpl::Main calls it per command.
     void ValidateStack(); // 0x3DF2E8
+    static void ValidateAllStacks(); // 0x3DF2F0, empty
+    static void PrintAllThreads();   // 0x3DF2F8, walks the list and prints nothing
+    void AttachToCallingThread();    // 0x3DF208
+    void Attach(int threadId);       // 0x3E2310
 };
 
 // Wii: _threadList, every EThread that has a kernel thread, newest at the head.

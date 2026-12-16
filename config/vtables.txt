@@ -368,3 +368,15 @@
 0x004BB900 House                      game/simulator/core/Neighborhood.h
 # area travel: ELiveMode's destructor (0x26FC10) stores it.
 0x004BF020 ELiveMode                  game/statemachine/ELiveMode.h
+# area engine (round 11): the constructor stores it at +0x10.
+0x004FE648 EFileStream                base/core/EFileStream.h
+0x004FE690 EFileSystem                base/core/EFileSystem.h
+0x004FE708 EFile                      base/core/EFile.h
+0x004FE7C8 EBitArray                  base/core/EBitArray.h
+0x004FE7F0 EStream                    base/core/EStream.h
+0x004FE600 EMemoryReadStream          base/core/EMemoryStream.h
+0x004FE5B8 EMemoryBufferWriteStream   base/core/EMemoryStream.h
+0x004FE570 EMemoryWriteStream         base/core/EMemoryStream.h
+0x004FE3F8 ProtectedAllocPool         base/core/engine/dependencies/EAHeap.h
+0x004FE488 ENDummy                    base/core/ENDummy.h
+0x004FE450 ENCamera                   base/core/ENDummy.h

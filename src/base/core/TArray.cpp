@@ -1,18 +1,15 @@
 #include "base/core/TArray.h"
+#include "base/core/EFileSystem.h"
+#include "common/EVec3.h"
 #include "common/types.h"
 
 // The game's out-of-line copies of TArray. Stand-ins for the element types: these copies use no
 // more than their size.
 struct ENDummyPoint {};
 struct ENCameraPoint {};
-struct EVec3 {};
 struct EShaderRenderPassDef {};
 struct EACTrackMorphWeightChannelStreams {
     void *field_0x0;
-};
-class EFileSystem {
-public:
-    struct FileCreator {};
 };
 class ERTexture;
 class EFontPage;
@@ -79,6 +76,10 @@ TARRAY_ADD(u32)
 TARRAY_ADD(ESubModelShader *)
 TARRAY_ADD(EILight *)
 TARRAY_FREE_ALL(u8 *)
+template <> void TArray<EFileSystem::FileCreator, TArrayDefaultAllocator>::Deallocate()
+{
+    DeallocateBody();
+}
 TARRAY_INIT(u8 *)
 TARRAY_INIT(int)
 TARRAY_INIT(EFileSystem::FileCreator)
