@@ -376,3 +376,4 @@
 0x004BC430 Behavior                   game/simulator/core/Behavior.h
 0x004BC3D8 ResourceBehavior           game/simulator/core/ResourceBehavior.h
 0x004BB938 FloatConstantsQuickData    game/simulator/core/FloatConstants.h
+0x004BB7D8 IFFResFile2                game/simulator/core/IFFResFile2.h

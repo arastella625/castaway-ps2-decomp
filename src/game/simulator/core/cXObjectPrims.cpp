@@ -1372,7 +1372,7 @@ long cXObject::TryCheckObject(StackElem *elem, XPrimParam *primParam)
         break;
     case 4: {
         // How many relationships of the type in temp 0 the Sim has, back into temp 0.
-        s16 count = 0;
+        int count = 0;
         OBJECT_ERROR_CHECK(mTemps[0] > 0 && mTemps[0] < 10, 0x14);
         s16 type = mTemps[0];
         cXObject *object = GetObjectFromID(id);

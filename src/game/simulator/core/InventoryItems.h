@@ -144,6 +144,14 @@ public:
     // Wii: AddOwnableItem__14InventoryItemsFi. The out-of-line copy of the body above, which
     // UICatalogItemObject::AddToInventory calls.
     int AddOwnableItem(int guid); // 0x24E0D8
+    // The out-of-line copies of two of the bodies above.
+    int RemoveObjectItemOutOfLine(int guid);             // 0x24E400
+    int RemoveTokenItemOutOfLine(s16 id, s16 count);     // 0x24E4B0
+    // 0 when no item has that instance ID.
+    int RemoveItemByInstanceID(s16 id, s16 count);       // 0x24E5D8
+    int NotifyItemDestroyed(cXObject *object);           // 0x24E650, always 0
+    void GetAllClothingItems(eastl::vector<ClothingItem *, eastl::allocator> &items); // 0x24E858
+    int PutOnClothingItem(s16 neighborID, ClothingItem *item); // 0x1FAF88
     static const struct ClothingItemsRow *GetClothingItemsRow(s16 id);
     // The out-of-line copies of the two inline lookups (0x24DF50, 0x24DFE8) by second names.
     static const struct InventoryTokens *GetTokenFromIDOutOfLine(s16 id);

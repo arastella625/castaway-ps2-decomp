@@ -20,6 +20,8 @@ public:
     BString();                           // 0x261040
     ~BString();                          // 0x261160
     BString &operator=(const char *text); // 0x2611E0
+    BString &operator=(const BString &other); // 0x25DEF0
+    bool operator==(const BString &other) const; // 0x2612C8
     const char *c_str() const;           // 0x261248
     int length() const;                  // 0x2612F0
 };

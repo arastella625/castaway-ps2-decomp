@@ -10,6 +10,12 @@ struct Scheme;
 // decompiled code uses is declared so far.
 class ReconBuffer {
 public:
+    // Wii: ReconBuffer::Mode, as field_0xc holds it. The enumerators' names are ours.
+    enum Mode { kRead, kWrite, kCount };
+
+    ReconBuffer(void *data, int size, Mode mode, bool compressed); // 0x1DEEB0
+    ~ReconBuffer();                                                // 0x1DEEE8
+
     u8 *mBuffer;       // 0x00  the bytes being read or written
     u32 field_0x4;     // 0x04
     int mPos;          // 0x08  the offset in mBuffer

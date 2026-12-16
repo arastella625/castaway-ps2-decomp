@@ -94,7 +94,7 @@ public:
     bool IsCat() const;
     bool IsChimp() const;
     bool IsBoar() const;
-    s16 CountRelationshipsOfType(int type, bool a) const;
+    int CountRelationshipsOfType(int type, bool charactersOnly) const;
     s16 *GetPersonDataArray() { return mPersonData; }
     s16 GetID() const { return mID; }
     // Wii keeps it as a function; PS2 inlines it (KBXTarget::SetVariable).
