@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "common/EVec3.h"
+#include "engine/graphics/ELights.h"
 #include "common/types.h"
 #include "game/cas/CasSimRenderer.h"
 #include "game/cas/CasSimDescription.h"
@@ -29,7 +30,7 @@ public:
     u8 pad_0x90[0x34];               // 0x090  the rest of the controller
     Character::eSpecies mSpecies;    // 0x0c4
     EShader *mShader;                // 0x0c8  0 for the models' own
-    u8 pad_0xcc[0xf8];               // 0x0cc  the lights
+    ELights mLights;                 // 0x0cc
     EVec3 field_0x1c4;               // 0x1c4
     EVec3 field_0x1d0;               // 0x1d0
     EVec3 field_0x1dc;               // 0x1dc
@@ -60,6 +61,7 @@ public:
     const EIStaticModel *mModels[15]; // 0x1fc  one per body part index
     u8 pad_0x238[0x8];                // 0x238  by CasSimRenderer::CreateImage's stack frame
 
+    static const u32 kSkeletonID[2];    // 0x4AA698  the same; Wii's name
     static const u32 kDefaultAnimID[2]; // 0x4AA690  by the species' index
 
     SimImageMaker(SimModelTSC6 *model);                // 0x146F58

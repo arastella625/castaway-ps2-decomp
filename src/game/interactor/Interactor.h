@@ -8,6 +8,7 @@
 #include "common/EBound3.h"
 #include "common/EVec2.h"
 #include "common/EVec3.h"
+#include "game/simulator/core/cXObject.h"
 #include "game/interactor/InteractorInputManager.h"
 
 class ESimsCam;
@@ -170,10 +171,15 @@ inline void Interactor::NotifyClient(int state, CallbackData &data, const Intera
     params.mCallback(data);
 }
 
-// Wii: UndoRedoCommand, the last thing a build tool did. Only its size is known.
+// Wii: UndoRedoCommand, the last thing a build tool did.
 class UndoRedoCommand {
 public:
-    u32 pad_0x0[6];
+    int mType;      // 0x00  0x65 to 0x6a the grab tool's, 0xc8 (undo) and 0xc9 (redo) the floor tool's
+    u32 mGUID;      // 0x04  the object's
+    s16 mObjectID;  // 0x08  the one that was put down
+    s16 mDirection; // 0x0a
+    FTilePt mTile;  // 0x0c  where the object was
+    int mFunds;     // 0x14  what it cost
 
     UndoRedoCommand(); // 0x1772F8
     void Erase();      // 0x177320
@@ -183,6 +189,17 @@ public:
 // Wii: InvStock, how many tiles of one floor pattern a floor-painting session holds.
 struct InvStock {
     int mIndex;      // 0x0
+    int mCount;      // 0x4
+};
+
+// Wii: PatternSellCount and FenceSellCount, how many of one wallpaper or wall style a build
+// tool sells back.
+struct PatternSellCount {
+    int mPattern;    // 0x0
+    int mCount;      // 0x4
+};
+struct FenceSellCount {
+    int mStyle;      // 0x0
     int mCount;      // 0x4
 };
 

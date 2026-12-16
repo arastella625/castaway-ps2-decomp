@@ -162,6 +162,8 @@ public:
 STATIC_ASSERT(EACTrack_size, sizeof(EACTrack) == 0xd0);
 
 // Wii: EAnimController, an ESim's animation tracks.
+enum eAnimatedObjectType { kAnimatedObjectType0 }; // Wii's name
+
 class EAnimController {
 public:
     u32 mFlags;           // 0x00  bit 0 while the player controls the Sim
@@ -175,9 +177,13 @@ public:
         int mNodeCount;   // 0x18
         int GetSize() const { return mNodeCount; } // Wii: TArray's
     } *mNodeInfo;         // 0x2c
-    u32 pad_0x30[7];      // 0x30
+    u32 pad_0x30[2];      // 0x30
+    int mLastComputeFrame[2]; // 0x38  -1 after ClearLastComputeFrame. Name ours
+    u32 pad_0x40[3];      // 0x40
     EACTrack *mTracks;    // 0x4c  0xD0 bytes each
-    u32 pad_0x50[6];      // 0x50
+    u32 pad_0x50[4];      // 0x50
+    f32 mModelScale;      // 0x60  Wii: SetModelScaler
+    u32 pad_0x64;         // 0x64
     int mAnimValid;       // 0x68  UpdateAnimationValidity: there is a main track
     u32 pad_0x6c[2];      // 0x6c
     int field_0x74;       // 0x74  not 0 while field_0x78 holds a track index
@@ -185,6 +191,16 @@ public:
 
     EAnimController();                 // 0x3ED128
     ~EAnimController();                // 0x403270
+    // Wii's names.
+    void Init(u32 skeleton, eAnimatedObjectType type, u32 a); // 0x3ED388
+    static void CalcOrientMatrix(const EVec3 &pos, const EVec3 &rotation, const EVec3 &scale, EMat4 &mat); // 0x403470
+    void Compute(const EMat4 &mat, u32 frame); // 0x3EED48
+    void SetModelScaler(f32 scale) { mModelScale = scale; }
+    void ClearLastComputeFrame()
+    {
+        mLastComputeFrame[1] = -1;
+        mLastComputeFrame[0] = -1;
+    }
     u32 GetTrackAnimId(eTrackFlags track); // 0x3F1458
     // Wii: a function, inlined on PS2 (CasSimRenderer::DoSoundEvents).
     bool ExecutingTrackIsLooping()

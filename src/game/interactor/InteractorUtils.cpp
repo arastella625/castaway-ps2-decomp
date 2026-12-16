@@ -1,4 +1,5 @@
 #include "game/interactor/InteractorManager.h"
+#include "game/interactor/CreateObject.h"
 
 
 #include "common/EGlobal.h"
@@ -94,12 +95,7 @@ int InteractorModule::SetDirection(int direction, cXObject *object)
 
 void InteractorModule::UpdateAllObjectsInWorldAfterFirstPickupOrFinalPlace(cXObject *object)
 {
-    GetFixedWorld()->ComputeRooms(0);
-    EHouse *house = _globals.mHouse;
-    if (house->mObjectMan)
-        house->mObjectMan->ReOrientHouse(false);
-    if (object->GetPortal() || object->GetData(0x10) == 1 || _globals.CheckForZeroExtentOverride(object))
-        house->ReCalcHouse();
+    UpdateAllObjectsInWorldInline(object);
 }
 
 // A tile cut by a diagonal wall has the room on its first side.
@@ -153,3 +149,36 @@ void InteractorModule::GetObjectInstancesList(cXObject *object, TNodeList<IBaseS
         }
     }
 }
+
+#ifdef NON_MATCHING
+// 2 of 85 words differ: the switch's range check is in v1 and the game's in v0.
+void InteractorModule::SnapPositionToTile(const EVec3 &pos, EVec3 &snapped, IMSnapType type)
+{
+    if (type) {
+        FTilePt tile((int)pos.x, (int)pos.y);
+        switch (type) {
+        case kSnapNone:
+            break;
+        case kSnapCenter:
+            FTilePt::SetFrac(&tile.mX, 8);
+            FTilePt::SetFrac(&tile.mY, 8);
+            break;
+        case kSnapCenterY:
+            FTilePt::SetFrac(&tile.mY, 8);
+            break;
+        case kSnapCenterX:
+            FTilePt::SetFrac(&tile.mX, 8);
+            break;
+        case kSnapCorner:
+            tile.Set((int)(pos.x + 0.5f), (int)(pos.y + 0.5f));
+            break;
+        }
+        snapped.x = tile.mX * 0.0625f;
+        snapped.y = tile.mY * 0.0625f;
+    } else {
+        snapped.x = pos.x;
+        snapped.y = pos.y;
+    }
+    snapped.z = pos.z;
+}
+#endif

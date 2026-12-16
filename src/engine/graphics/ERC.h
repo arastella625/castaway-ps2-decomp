@@ -13,6 +13,9 @@ class ETexture;
 // mode 0; the names of the values are unknown.
 enum RCMode {};
 
+class ELights;
+struct EMat4;
+
 // Wii: ERC, the render context every Draw takes. The vptr is at +0x60. The slots are the
 // Wii's, in its order, up to the one the decompiled code calls; the ones before it have no
 // parameters here, and the Wii's overloads of one name got a letter.
@@ -49,7 +52,7 @@ public:
     virtual void Viewport();
     virtual void ClipRect();
     virtual void Scissor();
-    virtual void ModelMatrixList();
+    virtual void ModelMatrixList(const EMat4 *matrices, int count);
     virtual void ModelMatrixIndex();
     virtual void ModelMatrices();
     virtual void ModelMatrixId();
@@ -68,7 +71,7 @@ public:
     virtual void SetRasterModes();
     virtual void SaveState();
     virtual void RestoreState();
-    virtual void Lights();
+    virtual void Lights(const ELights &lights);
     virtual void LightsRadiosity();
     virtual void Material();
     virtual void VertexMorphWeightsList();

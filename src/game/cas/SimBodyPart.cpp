@@ -851,3 +851,10 @@ void SimBodyPart::CopyFromClothingItem(ClothingItem *item)
 SimBodyPart::~SimBodyPart()
 {
 }
+
+SimBodyPart::SimBodyPart()
+    : description(0), flags(0), geometryVector(0), bodyPartTypeInfo(0), clothingSetData(0), clothingItem(0),
+      clothingSetIndex(0), modelCodeIndex(0), modelIndex(0), styleIndex(0), textureIndex(0),
+      degradationState(0), characterFlags(0)
+{
+}

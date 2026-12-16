@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "game/interactor/RayManipulator.h"
+#include "game/simulator/core/FixedWorld.h"
 
 class FloorTile;
 
@@ -59,6 +60,10 @@ public:
     void UpdateStockChanges(int *used, int count); // 0x176AA8
     void GetSelectedRectPoints(int &top, int &left, int &bottom, int &right); // 0x176CC8
     void SwapTools();      // 0x176E60
+    // Wii's names.
+    bool IsValidFloorPlacement(const CTilePt &tile, FloorPattern floor); // 0x14DEA0
+    int SetFloorTile(const CTilePt *tile, FloorPattern floor, int *used); // 0x14DF88
+    int OnUndoButton();    // 0x14EED0
 
     virtual ~FloorPainter();  // 0x1767C8
     virtual void OnCreate();

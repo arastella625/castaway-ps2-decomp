@@ -143,3 +143,33 @@ int InteractorModule::ObjectManipulator::ResetGrab()
     }
     return reset;
 }
+
+// Puts the cursor on the carried object and keeps the distance between the object's tile and
+// its drawn centre as the grab offset.
+int InteractorModule::ObjectManipulator::GradualCenterToObject()
+{
+    cXObject *object = mPlacement.mObject;
+    int centered;
+    if (object) {
+        EVec3 center = object->GetISimInstance()->GetCenter();
+        center.z = 0.0f;
+        f32 height;
+        {
+            EVec3 pos(object->GetLocationRef().mY * 0.0625f, object->GetLocationRef().mX * 0.0625f, 0.0f);
+            EVec3 offset;
+            offset.z = height = center.z;
+            offset.x = pos.x - center.x;
+            offset.y = pos.y - center.y;
+            UpdateObjectGrabOffset(offset);
+        }
+        mPos = center;
+        mCamera->SetTarget(mPos);
+        SetNewArrowPosition(CalculateArrowPos(mPos));
+        mPos += mGrabOffset;
+        SetArrowHeight(height);
+        centered = 1;
+    } else {
+        centered = 0;
+    }
+    return centered;
+}

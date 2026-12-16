@@ -116,6 +116,18 @@ void ShutdownInteractorModule(); // 0x178088
 // Wii: ClampPosToWorld(EVec3 &), a free function in the namespace. Return type not known.
 void ClampPosToWorld(EVec3 &pos); // 0x152EA8
 // The same: the tools' helpers, Wii's names.
+enum IMSnapType {
+    kSnapNone = 0,
+    kSnapCenter = 1,
+    kSnapCorner = 2,
+    kSnapCenterY = 3,
+    kSnapCenterX = 4
+};
+// Wii: which side of a wall line the camera sees; the point it can return is optional.
+int GetVisibleSideOfWall(ESimsCam *camera, const EVec3 &from, const EVec3 &to, EVec3 *point); // 0x153DF0
+extern EVec3 white; // 0x50ABD0  Wii's name
+extern f32 kCursorBaseAdditionalRotation; // 0x50AC44  Wii's name
+void SnapPositionToTile(const EVec3 &pos, EVec3 &snapped, IMSnapType type); // 0x152390
 int IsPosOutsideWorld(const EVec3 &pos);                  // 0x178268
 cXObject *CreateObjectFromGUID(u32 guid);                 // 0x178338
 void UpdateAllObjectsInWorldAfterFirstPickupOrFinalPlace(cXObject *object); // 0x1783C0

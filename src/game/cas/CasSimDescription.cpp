@@ -728,3 +728,30 @@ BitFlags<u32> CasSimDescription::Repair(Character::eBodyPart part)
     }
     return result;
 }
+
+void CasSimDescription::AssertWithInfoOutOfLine(const char *info) const
+{
+    AssertWithInfo(info);
+}
+
+void CasSimDescription::Init()
+{
+    textureInfo = 0;
+    typeInfo = 0;
+    bodyParts[0] = (SimBodyPart *)&bodyPartStorage[0x0];
+    bodyParts[1] = (SimBodyPart *)&bodyPartStorage[0x24];
+    bodyParts[2] = (SimBodyPart *)&bodyPartStorage[0x50];
+    bodyParts[3] = (SimBodyPart *)&bodyPartStorage[0x7c];
+    bodyParts[4] = (SimBodyPart *)&bodyPartStorage[0xa0];
+    bodyParts[5] = (SimBodyPart *)&bodyPartStorage[0xc4];
+    bodyParts[6] = (SimBodyPart *)&bodyPartStorage[0xe8];
+    bodyParts[7] = (SimBodyPart *)&bodyPartStorage[0x10c];
+    bodyParts[8] = (SimBodyPart *)&bodyPartStorage[0x130];
+    bodyParts[9] = (SimBodyPart *)&bodyPartStorage[0x154];
+    bodyParts[10] = (SimBodyPart *)&bodyPartStorage[0x178];
+    bodyParts[11] = (SimBodyPart *)&bodyPartStorage[0x19c];
+    bodyParts[12] = (SimBodyPart *)&bodyPartStorage[0x1c0];
+    bodyParts[13] = (SimBodyPart *)&bodyPartStorage[0x1e4];
+    bodyParts[14] = (SimBodyPart *)&bodyPartStorage[0x20c];
+    InitBodyPartData();
+}

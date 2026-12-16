@@ -5,17 +5,65 @@
 
 #include "game/interactor/RayManipulator.h"
 
+class EIWallPart;
+
 namespace InteractorModule {
 
 // Wii: WallManipulator, the wall tool. PS2 vtable 0x4B0D30.
 class WallManipulator : public RayManipulator {
 public:
-    u8 pad_0x18c[0xc];
+    // Wii: WallManipulatorParams, what OnStart gets. PS2 vtable 0x4B0E10.
+    class WallManipulatorParams : public InteractorParams {
+    public:
+        int field_0x14;      // 0x14  Wii bytes +0x14 and +0x15
+        int field_0x18;      // 0x18
+        int field_0x1c;      // 0x1c
+        int field_0x20;      // 0x20
+        int field_0x24;      // 0x24
+        int field_0x28;      // 0x28
+
+        WallManipulatorParams(); // 0x17AF38
+    };
+
+    // Wii: WallManipulator::CallbackData. PS2 vtable 0x4B0E28.
+    class CallbackData : public Interactor::CallbackData {
+    public:
+        int field_0xc;       // 0x0c
+        int mCount;          // 0x10
+        int mArmed;          // 0x14  a line or a room is being drawn
+        eastl::vector<FenceSellCount, eastl::allocator> mSold; // 0x18
+        eastl::vector<PatternSellCount, eastl::allocator> mSoldPaper; // 0x28
+        eastl::vector<InvStock, eastl::allocator> mSoldFloors; // 0x38
+
+        CallbackData() : mSold(static_cast<const eastl::allocator &>(eastl::allocator())),
+                         mSoldPaper(static_cast<const eastl::allocator &>(eastl::allocator())),
+                         mSoldFloors(static_cast<const eastl::allocator &>(eastl::allocator())) {}
+    };
+
+    EVec3 mAnchor;           // 0x18c
     EVec3 mAnchorDrawPos;    // 0x198  Wii GetAnchorDrawPos
-    u8 pad_0x1a4[0x4c];
+    eastl::vector<FenceSellCount, eastl::allocator> mSold; // 0x1a4  walls taken down
+    u8 pad_0x1b4[0x20];
+    eastl::vector<EIWallPart *, eastl::allocator> mFadedWalls; // 0x1d4  ClearWallFadeOffList
+    u8 pad_0x1e4[0xc];
     u32 mFlags;              // 0x1f0  Wii +0x208; bit 0x80 picks texgen mode 2
-    u8 pad_0x1f4[0x2c];
-    int field_0x220;         // 0x220  Wii byte +0x238; OnStop removes the wall shader when set
+    u8 pad_0x1f4[0x18];
+    // +0x14 of the params is the Wii byte +0x238; OnStop removes the wall shader when it's set.
+    WallManipulatorParams mParams; // 0x20c
+    u32 pad_0x238[2];
+    UndoRedoCommand mUndo;   // 0x240
+
+    // Wii's names.
+    static int CalculateAvailableItemCount(int price); // 0x17AF70
+    bool IsAnchored() const { return mFlags & 1; }
+    bool IsRoomPreview() const { return ((int)mFlags >> 4) & 1; }
+    void ClearWallFadeOffList();    // 0x166CD8
+    bool DoesNotConflictWithExistingArchitecture(const CTilePt &tile, int segment); // 0x167FA0
+    bool LegalWallTile(const CTilePt &tile, int segment); // 0x1690E8
+    bool CanChangeTileAdd(const CTilePt &tile, int segment); // 0x17B270
+    void IncrementSellCountForStyle(int style); // 0x17B320
+    void SendBuildItemCountChangeEvent(int count); // 0x169D18
+    bool OnUndoButton();            // 0x169E20
 
     virtual ~WallManipulator();  // 0x165348, not written yet
     virtual void OnCreate();

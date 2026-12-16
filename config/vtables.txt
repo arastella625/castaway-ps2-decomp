@@ -78,6 +78,7 @@
 0x004B1170 InteractorModule::ObjectManipulator game/interactor/ObjectManipulator.h
 0x004B1250 InteractorModule::SimInteractor game/interactor/SimInteractor.h
 0x004B1338 InteractorModule::FloorPainter game/interactor/FloorPainter.h
+0x004B0E40 InteractorModule::WallPainter game/interactor/WallPainter.h
 0x004B0D30 InteractorModule::WallManipulator game/interactor/WallManipulator.h
 0x004B1060 InteractorModule::GrabManipulator game/interactor/GrabManipulator.h
 0x004B0F50 InteractorModule::PlaceManipulator game/interactor/PlaceManipulator.h

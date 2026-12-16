@@ -6,6 +6,9 @@
 #include "common/eastl.h"
 
 #include "common/EVec3.h"
+#include "engine/graphics/ELights.h"
+
+class ERShader;
 
 // Wii: EOrderTableData, one entry of the house's draw order table. 0x3C bytes: the resource
 // set's vector of them is indexed with a divide by 60 (ObjectManipulator::PreDraw).
@@ -67,6 +70,7 @@ public:
     ~InteractorResourceSet(); // 0x150E60
     void AddModel(u32 id); // 0x1510C8
     void AddShader(u32 id); // 0x151660
+    ERShader *GetShader(u32 id); // 0x151AE8
     void RemoveShader(u32 id); // 0x151968  Wii's name, from WallManipulator::OnStop
 
     // Wii: GetOrderTableData(index), inlined on PS2 (ObjectManipulator::PreDraw).
@@ -90,6 +94,11 @@ public:
         InteractorResourceSet mSet; // 0x04
     };
     eastl::vector<ResourceEntry, eastl::allocator> mSets; // 0x08
+    u32 pad_0x18;
+    ELights mLights; // 0x1c
+
+    bool SelectShader(Interactor &i, int id); // 0x178A58
+    void SetDefaultLights(); // 0x178AE0
 
     ~InteractorVisualizer(); // 0x1786B0
     void Initialize();       // 0x1546B0
@@ -105,6 +114,7 @@ public:
     int CreateResources(ObjectManipulator &m);      // 0x158380
     void CreateResources(WallManipulator &m);       // 0x156258
     void CreateResources(FloorPainter &p);          // 0x1547A0
+    void CreateResources(WallPainter &p);           // 0x1559B0
     // Wii: CreateResources(SimInteractor &), inlined into SimInteractor::OnCreate.
     int CreateResources(SimInteractor &s);
     int CreateResources(RayInteractor &r);          // the same, into RayInteractor::OnCreate

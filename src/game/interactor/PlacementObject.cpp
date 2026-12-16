@@ -179,3 +179,40 @@ cXMTObject *InteractorModule::PlacementObject::CreateGridTile(ObjSelector *selec
     InitializeGridObject(object);
     return object;
 }
+
+// A part of a larger object grabs the whole of it.
+int InteractorModule::PlacementObject::GrabExistingObjectInstanceFromId(s16 id)
+{
+    cXObject *object = GetObjectModule()->GetObjectFromID(id);
+    if (object) {
+        object = GetLeadObjectImpl(object);
+        if (object) {
+            if (object->UserCanPickup()) {
+                mObject = object;
+                mStartTile = object->GetLocationRef();
+                mDrawTile = mStartTile;
+                mStartDirection = mObject->GetData(1);
+                CreateGridObject(mStartTile, object);
+                UpdateAllObjectsInWorldInline(mObject);
+                return 1;
+            }
+            object->UserCanPickup();
+        }
+    }
+    return 0;
+}
+
+// The grid object decides whether the place is free; then both go there.
+void InteractorModule::PlacementObject::Place(const FTilePt &tile, PlacementData &data)
+{
+    if (mObject && mGridObject->CanPlace(tile, 1, 0, 0)) {
+        Globs::s_handlingPlacementObject = 1;
+        if (data.mInSlot)
+            mObject->Place(tile, 1, mObject->GetObjectFromID(data.mObjectID), data.mSlot);
+        else
+            mObject->Place(tile, 1, 0, 0);
+        Globs::s_handlingPlacementObject = 0;
+        if (mGridObject)
+            mGridObject->Place(tile, 1, 0, 0);
+    }
+}

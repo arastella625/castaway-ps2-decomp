@@ -10,11 +10,19 @@ class ObjectDefinition;
 
 // Wii: the free functions of namespace UISimulatorSupport that the catalog entries use. The Wii
 // keeps the small ones as functions; PS2 inlines them, so their bodies are here.
+class IBaseSimInstance;
+class cXObject;
+template <class T> class TNodeList;
+
 namespace UISimulatorSupport {
 
 // Plays a UI sound through UIAUDIO's instance, made on first use; 1 when it had one.
 int play_sound(u32 sound); // 0x2E90C0
+int GetObjectValue(class cXObject *object); // 0x2E8C28, Wii's names, all three
+void NotifyInventoryOfObjectDeletion(class cXObject *object); // 0x2E8DA0
+void CreateGrabObjectMenu(TNodeList<class IBaseSimInstance *> &objects); // 0x2DBD78
 bool IsG2DSpawned(); // 0x2E8BD8, name ours: asks _globals.mG2D when there is one
+int get_price(class ObjSelector *selector); // 0x2E8AE0  Wii's name
 bool ClearActionMenu();        // 0x2E92C8, returns 0 or 1 (PCTTarget::exit_build_buy)
 void set_interactor_to_null(); // 0x2E8CD0 (PCTTarget::exit_build_buy)
 

@@ -93,6 +93,7 @@ public:
     BitFlags<u16> characterFlags;                     // 0x1e  used when description is null
     // vtable pointer                                 // 0x20  GCC 2.95 puts it after the data
 
+    SimBodyPart(); // 0x147620
     virtual ~SimBodyPart();
     virtual void DoStream(ReconBuffer *buffer, int version);
     virtual void CopyFrom(const SimBodyPart *other);

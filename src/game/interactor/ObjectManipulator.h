@@ -9,6 +9,10 @@
 class ObjSelector;
 class cXMTObject;
 
+namespace UISimulatorSupport {
+class FireMarshall;
+}
+
 namespace InteractorModule {
 
 // Wii: PlacementData, where an object goes besides its tile.
@@ -16,6 +20,9 @@ struct PlacementData {
     s16 mObjectID; // 0x00  the object whose slot takes it
     s16 mSlot;     // 0x02
     int mInSlot;   // 0x04
+    int field_0x8; // 0x08
+
+    PlacementData() : mObjectID(0), mSlot(0), mInSlot(0), field_0x8(0) {}
 };
 
 // Wii: PlacementObject, the object a grab or place tool carries. The Wii constructor sets two
@@ -37,6 +44,7 @@ public:
     void Rotate(int direction); // 0x15DAB0
     void Initialize();   // 0x179A70  Wii: GrabManipulator::OnStart calls it
     int CreateNewPlacementObjectFromGuid(u32 guid, u8 color); // 0x179648
+    int GrabExistingObjectInstanceFromId(s16 id);             // 0x15D1F0
     cXMTObject *CreateGridTile(ObjSelector *selector);        // 0x179750
     int InitializeGridObject(cXMTObject *object);             // 0x1797D0
     void AssignOffsetsToGridObject(cXMTObject *grid, cXObject *object); // 0x179828
@@ -47,12 +55,14 @@ public:
     void Reset();        // 0x15D878
     int Destroy();       // 0x15D7D0
     int Drop(PlacementData *data);                            // 0x15D720
-    int Place(const FTilePt &tile, PlacementData &data);      // 0x15D5E8
+    void Place(const FTilePt &tile, PlacementData &data);      // 0x15D5E8
     int IsLegalToPlaceAtLocation(FTilePt &tile, PlacementData &data); // 0x179970
     int CanObjectBeDestroyed();     // 0x179AA0
     void ResetDirection();          // 0x179AC8
     void SetDirection(int direction); // 0x179B08
-    // Wii: both, inlined on PS2.
+    // Wii: all inlined on PS2.
+    cXObject *GetObjectInHand() { return mObject; }
+    s16 GetOriginalDir() const { return mStartDirection; }
     void ClearDrawOverride()
     {
         field_0x14 = 0;
@@ -69,10 +79,10 @@ public:
     // operator); the byte is a word here.
     class ObjectManipulatorParams : public InteractorParams {
     public:
-        int field_0x14;      // 0x14  Wii +0x14
+        UISimulatorSupport::FireMarshall *mFireMarshall; // 0x14  Wii too
         int field_0x18;      // 0x18  Wii byte +0x18
 
-        ObjectManipulatorParams() : field_0x14(0), field_0x18(0) {}
+        ObjectManipulatorParams() : mFireMarshall(0), field_0x18(0) {}
     };
 
     // Wii +0x1A4: the name the subclasses' OnStart give InteractorInputManager::OpenSession
@@ -102,7 +112,7 @@ public:
 
     PlacementObject *GetPlacementObject();
     int ResetGrab();             // 0x178D88
-    void GradualCenterToObject(); // 0x15AEA8
+    int GradualCenterToObject(); // 0x15AEA8
     virtual void OnCommandReleased(InteractorInputManager::InteractorCommand command);
     virtual void OnCommandUpdate(InteractorInputManager::InteractorCommand command, float value);
     virtual void UpdateOverlapIntersection(OverlapData *data);

@@ -21,6 +21,11 @@ public:
     void ApplyLattice(CasEventMorphCharacter::eMorphRegion region, f32 value); // 0x1341D8
     void ApplySimHeadLatticeToBodyPart(Character::eBodyPart part,
                                        LatticeParam::eMorphLattice lattice, f32 value); // 0x134400
+    // Wii's names: which lattice keyframes a slider value falls between and how much of each.
+    void GetSimBodyLatticeKeyframeIndicesAndWeights(f32 value, Sim::eLatticeMorphRegion region, f32 &weightA,
+                                                    int &indexA, f32 &weightB, int &indexB); // 0x134AE8
+    void GetSimHeadLatticeKeyframeIndicesAndWeights(f32 value, f32 &weightA, int &indexA, f32 &weightB,
+                                                    int &indexB); // 0x134BD0
     int GetLatticeIndex(Character::eBodyPart part, LatticeParam::eMorphLattice lattice); // 0x146D58
 };
 

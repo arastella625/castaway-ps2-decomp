@@ -200,6 +200,7 @@ public:
     void SetAuthorModeCheats();      // 0x34A268  Wii's name
     u32 GetGameFontID() const;       // 0x34A280  Wii's name
     void ClearCurHouse();            // 0x34A3B8  Wii's name
+    int GetWallIndex(const class WallTile *tile) const; // 0x34AB58  Wii's name
     void RecalcHouse();              // 0x34B0D8  Wii's name (House::RefreshHouse)
     bool IsPlayerCheatOn(int cheat) const; // 0x34B390, bit `cheat` of mPlayerCheats
     void SetUIUpdateEnable(int enable) const;

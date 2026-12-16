@@ -86,7 +86,9 @@ STATIC_ASSERT(BodyPartSkinTSC6_size, sizeof(BodyPartSkinTSC6) == 0xc);
 
 // Wii: Sim::LatticeMorphTSC6, one body shape slider's numbers (LatticeParam reads them).
 struct LatticeMorphTSC6 {
-    u8 field_0x0[0x10];        // 0x00
+    u8 field_0x0[0x8];         // 0x00
+    s32 lastKeyframe;          // 0x08  name ours
+    VECTOR<s32> normalKeyframe; // 0x0c  [0] is the one with no change, which has no mesh. Name ours
     f32 start;                 // 0x10
     f32 end;                   // 0x14
     VECTOR<f32> forBodyType;   // 0x18  by Sim::eBodyType; the first is the normal value
@@ -261,6 +263,8 @@ public:
     BitFlags<u32> Repair(Character::eBodyPart part);                         // 0x1447D0
     void FillInTextureBlendInfo(Character::eBodyPart part, bool a, TextureBlendInfo *info) const;
     void InitQuickdataPointers();
+    void Init(); // 0x12ABC0
+    void AssertWithInfoOutOfLine(const char *info) const; // 0x143D80
 
     // Builds "<info> <first name> <last name>" plus a line break for an assert. The release build throws
     // the text away, but the code that builds it is still inlined wherever a body part

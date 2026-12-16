@@ -1,7 +1,11 @@
 #include "game/interactor/GrabManipulator.h"
+#include "game/interactor/CreateObject.h"
 #include "game/interactor/InteractorManager.h"
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/interactor/BlueprintInteractor.h"
+#include "common/EGlobal.h"
+#include "game/EHouse.h"
+#include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/cXMTObject.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 
@@ -90,25 +94,147 @@ void InteractorModule::GrabManipulator::TryRemoveCurrentObjectFromWorld()
     }
 }
 
-// Wii: GetLeadObjectImpl, a free function: the first part of an object of several tiles.
-static inline cXObject *GetLeadObjectImpl(cXObject *object)
-{
-    if (object) {
-        if (object->IsMultiTile()) {
-            cXObject *lead = object->GetMTObject()->GetFirstMultiTileObject();
-            if (lead)
-                return lead;
-            return object;
-        }
-        return object;
-    }
-    return 0;
-}
-
 int InteractorModule::GrabManipulator::CanPickupObject(cXObject *object)
 {
     cXObject *lead = GetLeadObjectImpl(object);
     if (!lead || !lead->UserCanPickup())
         return 0;
     return 1;
+}
+
+#ifdef NON_MATCHING
+// 42 of the 93 words here have no partner in the game's when the two are aligned: the game builds
+// the low half of m_UndoRedoCommand's address again in each case, this keeps the whole address
+// in a saved register and needs a larger frame. Tried: EraseInline, the memset written out, its
+// size as a local, a Set() member, a pointer for each case, and the fields' own addresses.
+// Takes the carried object out of the world for good, with a command to undo it.
+void InteractorModule::GrabManipulator::DestroyObjectInHand(eDestroyObjectContext context)
+{
+    cXObject *object = mPlacement.mObject;
+    int size = sizeof(UndoRedoCommand);
+    memset(&m_UndoRedoCommand, 0, size);
+    if (object) {
+        u32 guid = 0;
+        ObjSelector *selector = object->GetSelector();
+        if (selector)
+            guid = selector->GetGUID();
+        switch (context) {
+        case kDestroyNoUndo:
+            break;
+        case kDestroyPlain:
+            m_UndoRedoCommand.mType = 0x65;
+            m_UndoRedoCommand.mGUID = guid;
+            m_UndoRedoCommand.mDirection = object->GetData(1);
+            m_UndoRedoCommand.mTile = mPlacement.mStartTile;
+            break;
+        case kDestroyForFunds:
+            m_UndoRedoCommand.mType = 0x67;
+            m_UndoRedoCommand.mGUID = guid;
+            m_UndoRedoCommand.mDirection = object->GetData(1);
+            m_UndoRedoCommand.mTile = mPlacement.mStartTile;
+            m_UndoRedoCommand.mFunds = UISimulatorSupport::GetObjectValue(object);
+            break;
+        case kDestroyThird:
+            m_UndoRedoCommand.mType = 0x6a;
+            m_UndoRedoCommand.mGUID = guid;
+            m_UndoRedoCommand.mDirection = object->GetData(1);
+            m_UndoRedoCommand.mTile = mPlacement.mStartTile;
+            break;
+        }
+    }
+    UISimulatorSupport::NotifyInventoryOfObjectDeletion(object);
+    mPlacement.Destroy();
+    int enabled = 1;
+    SetBaseCursorState(3);
+    mTrackOverlap = enabled;
+    mParams.field_0x1c = 0;
+}
+#endif
+
+// Wii: ISimInstance, what the cursor highlights. GetXOb gives the simulator's object.
+class ISimInstance {
+public:
+    u8 pad_0x0[0x390];
+    cXObject *mXOb; // 0x390
+
+    cXObject *GetXOb() { return mXOb; }
+};
+
+// Wii: is_object_cloneable: bit 5 of the object's data 0x2B forbids it.
+static inline int is_object_cloneable(cXObject *object)
+{
+    if (!object)
+        return 0;
+    return !(((u16)object->GetData(0x2b) >> 5) & 1);
+}
+
+// One object under the cursor is picked up; of several, the player chooses from a menu.
+void InteractorModule::GrabManipulator::TryGrabbingWorldObject()
+{
+    TNodeList<IBaseSimInstance *> objects(true);
+    objects.RemoveAll();
+    _globals.mHouse->mObjectMan->GetObjectsWithCursorHighlight(1, objects);
+    if (objects.Head() && objects.Head() == objects.Tail()) {
+        TryGrabbingWorldObjectFromId(((ISimInstance *)objects.Head()->mValue)->GetXOb()->GetID());
+    } else if (objects.Head()) {
+        ResetInputState();
+        if (mParams.field_0x1c) {
+            int count = 0;
+            cXObject *found = 0;
+            for (NLIteratorPtrType *node = objects.Head(); node; node = node->mNext) {
+                ISimInstance *instance = (ISimInstance *)node->mValue;
+                if (is_object_cloneable(instance ? instance->GetXOb() : 0)) {
+                    found = instance->GetXOb();
+                    count++;
+                }
+            }
+            switch (count) {
+            case 0:
+                UISimulatorSupport::play_sound(0x6E2778B7);
+                return;
+            case 1:
+                if (found)
+                    TryGrabbingWorldObjectFromId(found->GetID());
+                return;
+            }
+        }
+        UISimulatorSupport::CreateGrabObjectMenu(objects);
+    }
+}
+
+// Puts the carried object down, with a command to undo it: 0x68 for a new one, 0x64 for one
+// that was moved. Where it can't stand, it goes back with its slot data.
+// BUG: the object is read before the test for null.
+void InteractorModule::GrabManipulator::DropCurrentObject()
+{
+    cXObject *object = mPlacement.GetObjectInHand();
+    FTilePt tile = object->GetLocationRef();
+    PlacementData data;
+    if (object) {
+        if (mPlacement.Drop(&data)) {
+            m_UndoRedoCommand.EraseInline();
+            if (mParams.field_0x1c) {
+                m_UndoRedoCommand.mType = 0x68;
+                m_UndoRedoCommand.mObjectID = object->GetID();
+                m_UndoRedoCommand.mDirection = object->GetData(1);
+                m_UndoRedoCommand.mTile = object->GetLocationRef();
+                m_UndoRedoCommand.mFunds = UISimulatorSupport::get_price(object->GetSelector());
+            } else {
+                m_UndoRedoCommand.mType = 0x64;
+                m_UndoRedoCommand.mObjectID = object->GetID();
+                m_UndoRedoCommand.mDirection = mPlacement.GetOriginalDir();
+                m_UndoRedoCommand.mTile = mPlacement.mStartTile;
+            }
+            CallbackData callback(mParams.field_0x1c, object);
+            NotifyClient(0, callback, mParams);
+            mGrabOffset.Set(0.0f);
+            SetBaseCursorState(2);
+            mTrackOverlap = 1;
+            if (mParams.mFireMarshall)
+                mParams.mFireMarshall->UpdateFireCode();
+            mParams.field_0x1c = 0;
+        } else {
+            mPlacement.Place(tile, data);
+        }
+    }
 }

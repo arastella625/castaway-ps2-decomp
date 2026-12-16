@@ -1,6 +1,8 @@
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/interactor/FloorPainter.h"
 #include "common/EGlobal.h"
+#include "engine/graphics/ERC.h"
+#include "engine/graphics/ERShader.h"
 #include "game/interactor/InteractorManager.h"
 
 // Puts the floor cursor's draw entry in the house's list for the painter's player.
@@ -54,4 +56,25 @@ void InteractorModule::InteractorVisualizer::DrawBPVisuals(ERC *rc, Interactor &
 {
     DrawBPGrid(rc, i);
     DrawBPWallCaps(rc, i);
+}
+
+bool InteractorModule::InteractorVisualizer::SelectShader(Interactor &i, int id)
+{
+    InteractorResourceSet *set = GetInteractorResourceSet(&i);
+    if (!set)
+        return false;
+    ERShader *shader = set->GetShader(id);
+    if (!shader)
+        return false;
+    shader->Select(s_pERC, 0);
+    return true;
+}
+
+// White ambient light and nothing else.
+void InteractorModule::InteractorVisualizer::SetDefaultLights()
+{
+    mLights.mNumDirectional = 0;
+    mLights.mNumPoints = 0;
+    mLights.mAmbient = white;
+    s_pERC->Lights(mLights);
 }

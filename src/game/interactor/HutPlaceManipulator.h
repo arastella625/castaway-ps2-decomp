@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "game/interactor/ObjectManipulator.h"
+#include "game/simulator/core/CTilePt.h"
 
 namespace InteractorModule {
 
@@ -17,7 +18,19 @@ namespace InteractorModule {
 class HutPlaceManipulator : public ObjectManipulator {
 public:
     // Wii: HutPlaceManipulatorParams, what OnStart hands to StartPlacement.
-    class HutPlaceManipulatorParams;
+    class HutPlaceManipulatorParams : public ObjectManipulatorParams {
+    public:
+        int field_0x1c;      // 0x1c
+        u8 field_0x20;       // 0x20
+        int field_0x24;      // 0x24  Wii byte +0x21
+        s16 field_0x28;      // 0x28
+        int field_0x2c;      // 0x2c  Wii byte +0x24
+        u8 pad_0x30[4];
+        EVec3 mPos;          // 0x34  Wii +0x28
+        CTilePt mTile;       // 0x40  Wii +0x34
+
+        HutPlaceManipulatorParams(); // 0x179B48
+    };
 
     // Wii: HutPlaceManipulator::CallbackData. PS2 vtable 0x4B0B30.
     class CallbackData : public Interactor::CallbackData {
