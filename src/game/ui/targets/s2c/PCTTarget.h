@@ -11,6 +11,7 @@
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 
 class BBHTarget;
+struct BBHPriceInfo;
 class EController;
 
 // Wii's class names for the rows of the build catalog. Only what the catalog reads is here.
@@ -104,7 +105,8 @@ public:
     u8 pad_0x100[0x94];
     HelpDialog mHelp;    // 0x194
     bool mCanAfford;     // 0x234  can_afford_selection's last answer
-    u8 pad_0x238[8];
+    int mPrice;          // 0x238  Wii 0x25C, the price of one of what is being placed. Name ours.
+    u32 pad_0x23c;
     BBHTarget *mBBH;     // 0x240  Wii 0x264, the build/buy HUD
     u8 pad_0x244[0x10];
     UISimulatorSupport::FireMarshall mFireMarshall; // 0x254  Wii 0x278
@@ -165,6 +167,15 @@ public:
     void delete_dialog_selection_callback(int selection); // 0x2BFF20
     void sell_dialog_selection_callback(int selection);   // 0x2BFF98
     bool PickedUpObject(cXObject *object, bool sell);     // 0x2C0060
+
+    // The tools of the catalog. cell is what to build, 0 for the first of its kind; place is
+    // false for the removing tool, whose price then counts as a sale.
+    bool enter_hut_mode(cCellInfo *cell, bool place);       // 0x2B3DB8
+    bool enter_wall_mode(cCellInfo *cell, bool place);      // 0x2B3658
+    bool enter_wallpaper_mode(cCellInfo *cell, bool place); // 0x2B3FA0
+    bool enter_floor_mode(cCellInfo *cell, bool place);     // 0x2B4590
+    BBHPriceInfo calc_wall_value(const InteractorModule::Interactor::CallbackData *data);      // 0x2B3C58
+    BBHPriceInfo calc_wallpaper_value(const InteractorModule::Interactor::CallbackData *data); // 0x2B41C0
 
     bool install_bbs_icons(const PCTTabInfo *tabs, int count); // 0x2B5128
 

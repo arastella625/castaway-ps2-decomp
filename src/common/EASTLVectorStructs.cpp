@@ -3,6 +3,8 @@
 #include "game/Weather.h"
 #include "game/interactor/InteractorManager.h"
 #include "game/interactor/InteractorVisualizer.h"
+#include "game/interactor/WallManipulator.h"
+#include "game/interactor/WallPainter.h"
 #include "game/level/EResourceManager.h"
 #include "game/simulator/core/Family.h"
 #include "game/simulator/core/Lot.h"
@@ -14,15 +16,6 @@
 
 // The vectors whose elements are copied one at a time. Each type's size comes from the
 // function's own element stride; the types below are known only by name and size.
-namespace InteractorModule {
-// InvStock is in Interactor.h.
-struct PatternSellCount {
-    int field_0x0, field_0x4;
-};
-struct FenceSellCount {
-    int field_0x0, field_0x4;
-};
-}
 struct IPoint {
     int x, y;
 };

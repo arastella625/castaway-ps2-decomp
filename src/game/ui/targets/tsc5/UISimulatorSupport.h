@@ -8,6 +8,7 @@
 
 class InventoryItems;
 class ObjectDefinition;
+struct FenceData;
 class cXObject;
 
 // Wii: the free functions of namespace UISimulatorSupport that the catalog entries use. The Wii
@@ -138,6 +139,8 @@ void DeleteObjectInHand();            // 0x2E8D60
 void NotifyInventoryOfObjectDeletion(cXObject *object); // 0x2E8DA0
 bool PlaceObjectInHandToCurrentFamilyInventory();       // 0x2DB760
 void RecordPetPointsSpent(s16 points); // 0x2E8DE0, into the family's statistic 21
+
+FenceData *GetFenceDataFromWallStyle(int style); // 0x2DB510, 0 for a style that is not there
 
 // The resource data an object type's definition points to (+0xC0). Name ours.
 struct ObjectResData {

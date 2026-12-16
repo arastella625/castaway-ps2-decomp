@@ -1,7 +1,16 @@
+// CTilePt's members are called here, not inlined.
+#define CTILEPT_DECLARE_ONLY
 #include "game/ui/targets/s2c/PCTTarget.h"
 #include "engine/utility/EController.h"
 #include "game/statemachine/StateMachineFlow.h"
 #include "base/core/ewcs.h"
+#include "common/EGlobal.h"
+#include "common/Vector.h"
+#include "game/interactor/FloorPainter.h"
+#include "game/interactor/HutPlaceManipulator.h"
+#include "game/interactor/InteractorManager.h"
+#include "game/interactor/WallManipulator.h"
+#include "game/interactor/WallPainter.h"
 #include "game/simulator/core/cXObject.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIScreenManager.h"
@@ -541,4 +550,176 @@ bool PCTTarget::install_bbs_icons(const PCTTabInfo *tabs, int count)
             Install2DObject(tab->mIconName, tab->mIconShader, 0);
     }
     return true;
+}
+
+bool PCTTarget::enter_hut_mode(cCellInfo *cell, bool place)
+{
+    InteractorModule::HutPlaceManipulator::HutPlaceManipulatorParams params;
+    params.mPlayer = 0;
+    params.mUserData = (int)this;
+    params.mCallback = (void (*)(InteractorModule::Interactor::CallbackData &))static_HutPlaceManipulatorCallback;
+    params.field_0x14 = (int)&mFireMarshall;
+    mPlacing = place;
+    if (mBBH)
+        mBBH->SetBBHModeInline(1);
+    return InteractorModule::InteractorManager::GetSingleton()->ChangeActiveInteractor(&params);
+}
+
+bool PCTTarget::enter_wall_mode(cCellInfo *cell, bool place)
+{
+    InteractorModule::WallManipulator::WallManipulatorParams params;
+    params.mPlayer = 0;
+    params.mUserData = (int)this;
+    params.mCallback = (void (*)(InteractorModule::Interactor::CallbackData &))static_WallManipulatorCallback;
+    params.mFireMarshall = &mFireMarshall;
+    if (!cell || cell->mID == 1) {
+        params.mFence = 0;
+        params.mStyle = 1;
+        params.mData = UISimulatorSupport::GetFenceDataFromWallStyle(1);
+    } else {
+        if (cell->mType != PCT_FENCE || !cell->mData)
+            return false;
+        params.mFence = 1;
+        params.mStyle = cell->mID;
+        params.mData = (FenceData *)cell->mData;
+    }
+    params.mAvailable = InteractorModule::WallManipulator::CalculateAvailableItemCount(
+        cell ? cell->GetPriceInline() : 0);
+    mPlacing = place;
+    if (place)
+        params.mRemove = 0;
+    else
+        params.mRemove = 1;
+    if (mBBH) {
+        if (place)
+            mBBH->SetBBHModeInline(3);
+        else
+            mBBH->SetBBHModeInline(6);
+    }
+    return InteractorModule::InteractorManager::GetSingleton()->ChangeActiveInteractor(&params);
+}
+
+// EGlobal's wallpapers (Wii GetWallSet) and fences, next to its floors.
+static inline VECTOR<CatalogTile *> *GetWallSet()
+{
+    return *(VECTOR<CatalogTile *> **)&_globals.field_0x188[0];
+}
+
+static inline VECTOR<FenceData *> *GetFenceSet()
+{
+    return *(VECTOR<FenceData *> **)&_globals.field_0x188[4];
+}
+
+bool PCTTarget::enter_wallpaper_mode(cCellInfo *cell, bool place)
+{
+    InteractorModule::WallPainter::WallPainterParams params;
+    params.mPlayer = 0;
+    params.mUserData = (int)this;
+    params.mCallback = (void (*)(InteractorModule::Interactor::CallbackData &))static_WallPainterCallback;
+    if (cell) {
+        params.mIndex = cell->mID;
+        params.mTile = (CatalogTile *)cell->mData;
+    } else {
+        params.mTile = (*GetWallSet())[0];
+        params.mIndex = 0;
+    }
+    params.mAvailable = InteractorModule::WallPainter::CalculateAvailableItemCount(
+        cell ? cell->GetPriceInline() : 0);
+    mPlacing = place;
+    if (place)
+        params.mRemove = 0;
+    else
+        params.mRemove = 1;
+    if (place)
+        mBBH->SetBBHModeInline(5);
+    else
+        mBBH->SetBBHModeInline(8);
+    return InteractorModule::InteractorManager::GetSingleton()->ChangeActiveInteractor(&params);
+}
+
+bool PCTTarget::enter_floor_mode(cCellInfo *cell, bool place)
+{
+    InteractorModule::FloorPainter::FloorPainterParams params;
+    params.mPlayer = 0;
+    params.mUserData = (int)this;
+    params.mCallback = (void (*)(InteractorModule::Interactor::CallbackData &))static_FloorPainterCallback;
+    params.mStock = 0;
+    params.mPlaceMode = place;
+    if (cell) {
+        params.field_0x18 = cell->mID;
+        params.mShader = (InteractorModule::FloorPaintShader *)cell->mData;
+    } else {
+        params.mShader = (InteractorModule::FloorPaintShader *)(*_globals.mFloorSet)[0];
+        params.field_0x18 = 0;
+    }
+    params.mCount = InteractorModule::FloorPainter::CalculateAvailableItemCount(
+        cell ? cell->GetPriceInline() : 0);
+    mPlacing = place;
+    if (place)
+        mBBH->SetBBHModeInline(4);
+    else
+        mBBH->SetBBHModeInline(7);
+    return InteractorModule::InteractorManager::GetSingleton()->ChangeActiveInteractor(&params);
+}
+
+// The plain wall costs 1 a section.
+static inline int GetWallPrice(VECTOR<FenceData *> *fences, int style)
+{
+    if (style == 1)
+        return 1;
+    for (FenceData **fence = fences->begin(); fence != fences->end(); ++fence) {
+        if (*fence && (*fence)->mID == style)
+            return (*fence)->mPrice;
+    }
+    return 0;
+}
+
+BBHPriceInfo PCTTarget::calc_wall_value(const InteractorModule::Interactor::CallbackData *callback)
+{
+    BBHPriceInfo price;
+    InteractorModule::WallManipulator::CallbackData *data =
+        (InteractorModule::WallManipulator::CallbackData *)callback;
+    if (!data)
+        return price;
+    price.mToolSet = data->mToolSet;
+    if (mPlacing) {
+        price.mPrice[1] = abs(data->mCount);
+        price.mPrice[2] = mPrice;
+        price.mPrice[0] = abs(data->mCount * mPrice);
+    } else {
+        VECTOR<FenceData *> *fences = GetFenceSet();
+        for (InteractorModule::FenceSellCount *sold = data->mSold.mpBegin; sold != data->mSold.mpEnd; ++sold) {
+            price.mPrice[0] += GetWallPrice(fences, sold->mStyle) * sold->mCount;
+            price.mPrice[1] += sold->mCount;
+        }
+    }
+    return price;
+}
+
+BBHPriceInfo PCTTarget::calc_wallpaper_value(const InteractorModule::Interactor::CallbackData *callback)
+{
+    BBHPriceInfo price;
+    InteractorModule::WallPainter::CallbackData *data =
+        (InteractorModule::WallPainter::CallbackData *)callback;
+    if (!data)
+        return price;
+    price.mToolSet = data->mToolSet;
+    if (mPlacing) {
+        price.mPrice[0] = abs(data->mCount * mPrice);
+        price.mPrice[1] = data->mCount;
+        price.mPrice[2] = mPrice;
+    } else {
+        VECTOR<CatalogTile *> *walls = GetWallSet();
+        int count = walls->size();
+        for (InteractorModule::PatternSellCount *sold = data->mSold.mpBegin; sold != data->mSold.mpEnd; ++sold) {
+            if (sold->mIndex < count) {
+                CatalogTile *tile = (*walls)[sold->mIndex];
+                if (tile) {
+                    price.mPrice[0] += tile->mPrice * sold->mCount;
+                    price.mPrice[1] += sold->mCount;
+                }
+            }
+        }
+    }
+    return price;
 }
