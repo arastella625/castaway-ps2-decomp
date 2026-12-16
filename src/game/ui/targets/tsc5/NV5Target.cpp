@@ -320,3 +320,58 @@ int NV5InteractorManager::PlaceModeCallback(const InteractorModule::Interactor::
     }
     return 0;
 }
+
+// Starts the grab tool where the place tool's cursor is, if it was the one in use.
+void NV5InteractorManager::EnterGrabMode()
+{
+    UpdateBBHState(0, 0, 2, false);
+    InteractorModule::GrabManipulator::GrabManipulatorParams params;
+    params.mPlayer = 0;
+    params.mUserData = (int)this;
+    params.mCallback = (void (*)(InteractorModule::Interactor::CallbackData &))static_GrabManipulatorCallback;
+    params.field_0x18 = 1;
+    InteractorModule::Interactor *interactor =
+        InteractorModule::InteractorManager::GetSingleton()->GetPlayerInteractor(0, 7);
+    if (interactor) {
+        params.mHasPos = 1;
+        params.mPos = *interactor->GetPosOutOfLine();
+    }
+    InteractorModule::InteractorManager::GetSingleton()->ChangeActiveInteractor(&params);
+}
+
+void NV5InteractorManager::static_PlaceManipulatorCallback(const InteractorModule::Interactor::CallbackData *data)
+{
+    NV5InteractorManager *manager = (NV5InteractorManager *)data->mUserData;
+    if (manager)
+        manager->PlaceModeCallback(data);
+}
+
+void NV5InteractorManager::static_GrabManipulatorCallback(const InteractorModule::Interactor::CallbackData *data)
+{
+    NV5InteractorManager *manager = (NV5InteractorManager *)data->mUserData;
+    if (manager)
+        manager->GrabModeCallback(data);
+}
+
+// Starts the place tool on the selected item, priced at what selling it gives: half for a
+// plaza shop object.
+// BUG: the price is never read from the item, so the half is half of 0 (the Wii sets it).
+void NV5InteractorManager::EnterPlaceMode()
+{
+    BBHPriceInfo price;
+    price.mPrice[1] = 1;
+    ObjSelector *selector = mItem->GetItem()->GetSelector();
+    s16 *definition = selector->GetDefinition();
+    if (definition && UISimulatorSupport::IsPlazaShopObject(definition[0x45], definition[0x28]))
+        price.mPrice[0] = (int)(price.mPrice[0] * UISimulatorSupport::GetPlazaSellBackRate());
+    price.mToolSet = true;
+    UpdateBBHState(&price, mItem->GetItem()->GetSmallShader(), 0, false);
+    InteractorModule::PlaceManipulator::PlaceManipulatorParams params;
+    params.mPlayer = 0;
+    params.mUserData = (int)this;
+    params.mCallback = (void (*)(InteractorModule::Interactor::CallbackData &))static_PlaceManipulatorCallback;
+    params.mGUID = selector->GetGUID();
+    params.field_0x18 = 1;
+    params.field_0x20 = 0;
+    InteractorModule::InteractorManager::GetSingleton()->ChangeActiveInteractor(&params);
+}

@@ -338,10 +338,7 @@ bool PCTTarget::PickedUpObject(cXObject *object, bool sell)
         else
             mBBH->SetBBHModeInline(0);
         u32 shader = UISimulatorSupport::GetObjectIconFromObject(object);
-        BBHPriceInfo price;
-        price.mToolSet = true;
-        price.mPrice[0] = value;
-        price.mPrice[1] = 0;
+        BBHPriceInfo price(value, 0, true);
         mBBH->SetSellingPigInline(pig);
         mBBH->SetCurrentPriceAndShaderID(&price, shader);
     }

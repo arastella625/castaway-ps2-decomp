@@ -24,6 +24,20 @@ extern int gBBHRecordOfDollars; // 0x4997D4
 struct BBHPriceInfo {
     int mPrice[3]; // 0x0
     bool mToolSet; // 0xc
+
+    BBHPriceInfo() : mToolSet(false)
+    {
+        mPrice[0] = 0;
+        mPrice[1] = 0;
+        mPrice[2] = -1;
+    }
+    // What PCTTarget::PickedUpObject builds, without setting mPrice[2].
+    BBHPriceInfo(int price, int b, bool toolSet)
+    {
+        mToolSet = toolSet;
+        mPrice[0] = price;
+        mPrice[1] = b;
+    }
 };
 
 class BBHTarget : public UIObjectBase {

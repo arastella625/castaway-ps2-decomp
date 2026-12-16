@@ -133,6 +133,10 @@ int SVQTarget::GetLocalizable(const char *name)
     return (int)result;
 }
 
+// Both functions below compile to the game's words, but each reads a member function pointer
+// from .rodata, which rebuild.py links only for a function in rebuild/exceptions.txt. They stay
+// parked until the owner decides on those lines.
+#ifdef NON_MATCHING
 void SVQTarget::Setup_MainMenuPetPlazaDialog()
 {
     mDialog.field_0x30 = _globals.GetNewUIString("pause_quit", 0);
@@ -155,3 +159,4 @@ void SVQTarget::GetWantToSaveString()
     mDialog.mSelectionFunctor =
         makeFunctor((CBFunctor1<int> *)0, *this, &SVQTarget::OnSaveQuitDialogClose);
 }
+#endif

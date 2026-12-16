@@ -17,6 +17,8 @@
 #include "game/simulator/core/Plan.h"
 #include "game/interactor/BlueprintInteractor.h"
 #include "game/interactor/CameraManager.h"
+#include "game/interactor/InteractorManager.h"
+#include "game/interactor/PlaceManipulator.h"
 #include "game/ui/targets/s2c/BBHTarget.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
 #include "game/ui/targets/tsc6/PLNTarget.h"
@@ -633,4 +635,50 @@ int KFTTarget::AddRecord(const Plan *plan)
     record->mSmallShader = plan->GetSmallShaderSymbol();
     record->mLargeShader = plan->GetLargeShaderSymbol();
     return 1;
+}
+
+void KFTInteractorManager::static_PlaceManipulatorCallback(const InteractorModule::Interactor::CallbackData *data)
+{
+    KFTInteractorManager *manager = (KFTInteractorManager *)data->mUserData;
+    if (manager)
+        manager->PlaceModeCallback(data);
+}
+
+void KFTInteractorManager::static_HutPlaceManipulatorCallback(const InteractorModule::Interactor::CallbackData *data)
+{
+    KFTInteractorManager *manager = (KFTInteractorManager *)data->mUserData;
+    if (manager)
+        manager->HutPlaceModeCallback(data);
+}
+
+// Wii's UpdateBBHState, inlined on PS2.
+inline void KFTInteractorManager::UpdateBBHStateInline(BBHPriceInfo *price, u32 shader, int mode,
+                                                       bool sellingPig)
+{
+    mBBH->SetSellingPig(sellingPig);
+    mBBH->SetBBHMode(mode);
+    mBBH->SetCurrentPriceAndShaderID(price, shader);
+}
+
+// Starts the place tool on the plan's object: price 0 beside its icon. A plan whose object isn't
+// in the folder gets a fallback GUID, but the missing selector is still asked for its own.
+void KFTInteractorManager::EnterPlaceMode()
+{
+    if (mRecord && mRecord->mGUID) {
+        ObjSelector *selector = GetObjectFolder()->GetSelectorByGUID(mRecord->mGUID);
+        if (!selector)
+            mRecord->mGUID = 0xB54AF253;
+        BBHPriceInfo price;
+        price.mPrice[1] = 1;
+        price.mToolSet = true;
+        UpdateBBHStateInline(&price, mRecord->mSmallShader, 0, false);
+        InteractorModule::PlaceManipulator::PlaceManipulatorParams params;
+        params.mPlayer = 0;
+        params.mUserData = (int)this;
+        params.mCallback = (void (*)(InteractorModule::Interactor::CallbackData &))static_PlaceManipulatorCallback;
+        params.mGUID = selector->GetGUID();
+        params.field_0x18 = 1;
+        params.field_0x20 = 0;
+        InteractorModule::InteractorManager::GetSingleton()->ChangeActiveInteractor(&params);
+    }
 }

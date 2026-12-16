@@ -26,9 +26,13 @@ public:
         int mType;                 // 0x0
         Interactor *mInteractor;   // 0x4
     };
+    // Wii: eastl::pair<InteractorType, const InteractorParams *>, made from a pair of T.
     struct PendingInteractor {
         int mType;
         const Interactor::InteractorParams *mParams;
+        PendingInteractor() {}
+        template <class Params> PendingInteractor(const eastl::pair<int, Params *> &other)
+            : mType(other.first), mParams(other.second) {}
     };
 
     int field_0x0;                 // 0x00  Wii byte
@@ -49,6 +53,9 @@ public:
     // Wii's names.
     int GetPlayerInteractorType(int id);       // 0x177EC8
     void ChangeActiveInteractorToNull(int id); // 0x177E38
+    // Wii: ChangeActiveInteractor<T>(const T *, bool), inlined on PS2. The interactor of the
+    // params' type takes over at the next update; a player has one change waiting at a time.
+    template <class Params> bool ChangeActiveInteractor(const Params *params);
     // Wii: IsInitialized, a getter of field_0x0. Declared for ActionMenu::CloseMenu.
     int IsInitialized(); // 0x178030
     const InteractorInfo &GetPlayerInteractorInfo(int id) const;
@@ -66,6 +73,22 @@ public:
     static InteractorInputManager *s_pInputManager; // 0x491FE0
     static InteractorVisualizer *s_pVisualizer;     // 0x491FE4
 };
+
+template <class Params>
+inline bool InteractorManager::ChangeActiveInteractor(const Params *params)
+{
+    int id = params->mPlayer;
+    if (!IsValidPlayerId(id))
+        return false;
+    u8 mask = 1 << id;
+    if (field_0x3c & mask)
+        return false;
+    field_0x3c |= mask;
+    Params *copy = new Params;
+    *copy = *params;
+    mPending[id] = eastl::pair<int, Params *>(copy->field_0x0, copy);
+    return true;
+}
 
 inline int ClearCameraFilterInline(int player)
 {

@@ -31,6 +31,10 @@ public:
     void ExitInteractionMode(); // 0x2E4848
     inline void ExitInteractionModeInline();
     void EnterGrabMode();       // 0x2CD5D8
+    void EnterPlaceMode();      // 0x2CD2C8
+    static void static_PlaceManipulatorCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2E48A0
+    static void static_GrabManipulatorCallback(const InteractorModule::Interactor::CallbackData *data);  // 0x2E4940
+    int GrabModeCallback(const InteractorModule::Interactor::CallbackData *data);  // 0x2CD778
     int PlaceModeCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2CD4C0
     void UpdateBBHState(BBHPriceInfo *price, u32 shader, int mode, bool sellingPig); // 0x2E48D0
     void Sell_DialogSelectionCallback(int selection); // 0x2E49A0

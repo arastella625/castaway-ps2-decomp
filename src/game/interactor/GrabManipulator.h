@@ -19,6 +19,8 @@ public:
         int field_0x1c;      // 0x1c  Wii byte +0x19
         int mHasPos;         // 0x20  Wii byte +0x1A; OnStart moves the cursor to mPos when set
         EVec3 mPos;          // 0x24  Wii +0x1C
+
+        GrabManipulatorParams(); // 0x178E30
     };
 
     GrabManipulatorParams mParams; // 0x1f0  Wii +0x1F8; vptr at +0x200
