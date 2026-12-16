@@ -107,6 +107,9 @@ public:
     // Wii: GetNumHouses, static; PS2 inlines it as a read of this word. Unsigned: the lot
     // list's index test is sltu (MMUTarget::GetLotListItemName). The variable's name is ours.
     static u32 sNumHouses; // 0x4927BC
+    // Wii: s_nNumModifiableFamilies and GetNumModifiableFamilies, inlined as the one above.
+    static int s_nNumModifiableFamilies; // 0x4927C0
+    static int GetNumModifiableFamilies() { return s_nNumModifiableFamilies; }
     static u32 GetNumHouses() { return sNumHouses; }
     // Wii: s_nNumSimsPerFamily and GetNumSimsPerFamily, inlined the same way; unsigned, as
     // the divu in CAFTarget::EnterSimSelectorMode shows.

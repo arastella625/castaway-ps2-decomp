@@ -4,6 +4,8 @@
 #pragma interface
 
 #include "common/BitFlags.h"
+#include "game/simulator/core/Motives.h"
+#include "game/simulator/utility/StackString.h"
 #include "game/simulator/core/Commander.h"
 #include "common/eastl.h"
 #include "common/types.h"
@@ -28,6 +30,12 @@ public:
     };
 };
 
+// Wii: Interests, the fourteen interest values in a Sim's person data.
+class Interests {
+public:
+    static void SetInterests(s16 *personData); // 0x2016F0
+};
+
 // Wii: Neighbor. Only what the decompiled code reads is declared so far.
 class Neighbor {
 public:
@@ -43,10 +51,30 @@ public:
     class RelMatrix *mRelations; // 0x10
     u32 pad_0x14;           // 0x14
     class cXPerson *mPerson; // 0x18  Wii: GetPerson
-    u32 pad_0x1c;           // 0x1c
+    // Kept by RecalculateRelationshipData: relationships of type 6 and of type 2. Names ours.
+    s16 mFriendCount;       // 0x1c
+    s16 mType2Count;        // 0x1e
     int mDirty;             // 0x20
-    u8 pad_0x24[0x48];      // 0x24
-    s16 mPersonData[0x31];  // 0x6c  scopes 0x34 to 0x39
+    StackString<64> mName;  // 0x24  the selector's short file name; name ours
+    s16 mPersonData[0x32];  // 0x6c  scopes 0x34 to 0x39
+    Motives mMotives;       // 0xd0
+    u8 pad_0x194[0];        // 0x194, what AddNewNeighbor allocates
+
+    Neighbor() {}
+    // Inlined in AddNewNeighbor.
+    inline Neighbor(s16 id, ObjSelector *selector);
+    void *operator new(u32 size) { return MainHeap()->CallocWrapper(1, size, 0); }
+    void InitDefaultValues(); // 0x202F30
+    // Wii: how well this one knows the other, from the relationship row: 2 to 9.
+    int CalculateRelationshipLevel(Neighbor *other) const;       // 0x202058
+    static int CalculateRelationshipLevel(int value, int flags); // 0x201F08
+    void RecalculateRelationshipData();                          // 0x201DE0
+    // Wii's names. The range of relationship values for each level, and what memory 5 and 6 must
+    // reach for a lover and a crush; GatherRelationshipLevelValues reads them.
+    static int sRelationshipLevelMin[10]; // 0x5B8598
+    static int sRelationshipLevelMax[10]; // 0x5B8C80
+    static int sCrushMemoryThreshold;     // 0x50A6F0
+    static int sLoverMemoryThreshold;     // 0x50A6F4
 
     Family *GetFamily();
     int GetGUID() const; // 0x250DE0, Wii's name (FamilyImpl::RemoveFamilyFromLot)
@@ -57,6 +85,11 @@ public:
     // GetSimType's body: the tests below inline it.
     int GetSimTypeInline() const { return mPersonData[0x2c]; }
     bool IsPet() const;
+    bool IsPetInline() const
+    {
+        int type = GetSimTypeInline();
+        return type >= 2 && type <= 4;
+    }
     bool IsDog() const;
     bool IsCat() const;
     bool IsChimp() const;
@@ -68,6 +101,7 @@ public:
     ObjSelector *GetSelector() const { return mSelector; }
     // Wii: SetNeighborPersonData (0x251430) and GetNeighborPersonData, which PS2 inlines.
     void SetNeighborPersonData(int index, s16 value);
+    void SetNeighborPersonDataInline(int index, s16 value) { mPersonData[index] = value; }
     s16 GetNeighborPersonData(int index) const { return mPersonData[index]; }
     // Wii: SetIsGhost(bool), inlined on PS2. Bit 2 of word 0x2A is the ghost flag IsGhost reads.
     void SetIsGhost(bool ghost)
@@ -84,15 +118,33 @@ public:
 
     // Wii: TranslasteToNewNeighborPersonDataIndex. -1 is a field that doesn't exist, and the
     // second argument is ignored on PS2, where this is one table lookup.
+    // Wii: bit 6 of word 0x2A, set by InitDefaultValues.
+    void SetJustCreated(bool created)
+    {
+        if (created)
+            SetNeighborPersonData(0x2a, GetNeighborPersonData(0x2a) | 0x40);
+        else
+            SetNeighborPersonData(0x2a, GetNeighborPersonData(0x2a) & ~0x40);
+    }
+
     static int TranslateIndex(int index, bool toNew);
     static s8 sIndexTable[];
     static bool IsValidField(s16 index) { return TranslateIndex(index, false) != -1; }
 
     ~Neighbor();
+    // What `delete` comes to where the game has the destructor inlined.
+    static void DestroyInstance(Neighbor *neighbor)
+    {
+        if (neighbor) {
+            RelMatrix::DestroyInstance(neighbor->mRelations);
+            MainHeap()->Free(neighbor);
+        }
+    }
     // Wii: Neighbor::operator delete, inlined on PS2.
     void operator delete(void *block) { MainHeap()->Free(block); }
     // Wii: IsCharacter, made from a selector with a Sim description.
     bool IsCharacter();
+    inline bool IsCharacterInline(); // Neighborhood.cpp
     // Value 1 of the relationship row for id: flag bits, 0 while the row is shorter than two.
     // GetMiscRelFlags has a copy (0x250F58) and is inlined in the tests below, so the inlined
     // body has its own name.
@@ -161,10 +213,16 @@ public:
     virtual void Slot20(); // GenericSimCall 7
 };
 
+// Wii: NeighborList, the neighbours by ID; a removed one leaves a null.
+class NeighborList : public eastl::vector<Neighbor *, eastl::allocator> {
+public:
+    void DeleteAll(); // 0x203430
+};
+
 // Wii: Neighborhood. Its vptr comes after the fields, at 0x21ec.
 class Neighborhood {
 public:
-    eastl::vector<Neighbor *, eastl::allocator> mNeighbors; // 0x00
+    NeighborList mNeighbors;   // 0x00
     s16 mVars[0x24];           // 0x10  scope 0x22
     u32 pad_0x58[0x12];        // 0x58
     eastl::vector<int, eastl::allocator> mHouses; // 0xa0  lot numbers
@@ -173,7 +231,11 @@ public:
     // for the family whose house it is. Our name.
     int mCurrentHouse;         // 0xc0
     GoalAndUnlockData mGoals;  // 0xc4
-    u32 pad_0xc8[0x849];       // 0xc8
+    u32 pad_0xc8[0x21];        // 0xc8
+    // Wii: GetEventFlag(0) reads the first and GetEventFlag(1) the second. Names ours.
+    BitFlags<u32> mEventFlags;     // 0x14c
+    BitFlags<u32> mMoreEventFlags; // 0x150
+    u32 pad_0x154[0x826];      // 0x154
 
     virtual void Slot0();
     virtual s16 GetStackObjectValue(int id, s16 data, const s16 **ref);
@@ -183,8 +245,24 @@ public:
     GoalAndUnlockData *GetGoalAndUnlockData() { return &mGoals; }
     Neighbor *FindNeighborByID(int id);
     Neighbor *FindNeighborByGUID(int guid); // 0x2515B8
+    inline Neighbor *FindNeighborByGUIDInline(int guid); // Neighborhood.cpp
     Neighbor *FindNeighborByType(const ObjSelector *selector); // 0x251608
     void RemoveNeighborRelationships(Neighbor *neighbor);       // 0x251648
+    inline void RemoveNeighborRelationshipsInline(Neighbor *neighbor); // Neighborhood.cpp
+    ObjSelector *GetNeighborSelector(int id);                   // 0x2516E8
+    Neighbor *AddNewNeighbor(ObjSelector *selector);            // 0x2047D0
+    int AddNewCharacter(Neighbor **neighbor, bool a);           // 0x251980, 0 when it worked
+    void RemoveNeighbor(Neighbor *neighbor);                    // 0x204B38
+    int DeleteCharacter(Neighbor *neighbor);                    // 0x2057E0, 0 when it worked
+    int RemoveFamily(Family *family);                           // 0x2054F8, 0 when it worked
+    void UpdateFamilyNumbers();                                 // 0x204108
+    int GetNextUnusedFamilyNum();                               // 0x205048
+    int MoveIn(Family *family, int house, bool justMovedIn);    // 0x251B28, 0 when it worked
+    void Unload();                                              // 0x203868
+    static bool compareHouses(const int &a, const int &b);      // 0x251DF0
+    void GetLotPosition(int lot, int *x, int *y);               // 0x251EB8
+    bool GetEventFlag(int index);                               // 0x251EF8
+    void SetEventFlag(int index, bool value);                   // 0x251F38
     int RemoveFromFamily(Neighbor *neighbor, bool a); // GenericSimCall 6: 0 when it worked
     int AddToFamily(Neighbor *neighbor, Family *family); // 0x2055D8, 0 when it worked
     Family *MakeNewFamily(bool freePlay, int number);    // 0x205250, our name
@@ -201,7 +279,8 @@ public:
     int GetFamilyNetWorth(Family *family);     // 0x251A28, Wii's name (FamilyImpl::GetNetWorth)
     // Wii: Get/SetTotalAspirationPoints, inlined in TryBudget. Variables 12 and 13 hold the
     // points below and above 10,000, like the lot's funds in cSimulator's globals 13 and 14.
-    int GetTotalAspirationPoints() const { return mVars[12] + mVars[13] * 10000; }
+    int GetTotalAspirationPoints() const; // 0x251AF0
+    int GetTotalAspirationPointsInline() const { return mVars[12] + mVars[13] * 10000; }
     void SetTotalAspirationPoints(int points)
     {
         if (points > 999999)
@@ -228,7 +307,8 @@ public:
     }
 
     // The ID of the first neighbour after this one, or 0.
-    s16 GetNextNeighborID(s16 id)
+    s16 GetNextNeighborID(s16 id); // 0x251738
+    s16 GetNextNeighborIDInline(s16 id)
     {
         while ((unsigned int)id < mNeighbors.size()) {
             id++;
@@ -314,6 +394,16 @@ inline House *GetHouse()
 inline Neighborhood *GetNeighborhood()
 {
     return Globs::pNeighborhood;
+}
+
+// The family with this number, or null.
+inline Family *Neighborhood::GetFamilyInline(int number)
+{
+    for (Family **i = mFamilies.begin(); i != mFamilies.end(); ++i) {
+        if ((*i)->GetNumber() == number)
+            return *i;
+    }
+    return 0;
 }
 
 inline Family *Neighbor::GetFamilyInline()

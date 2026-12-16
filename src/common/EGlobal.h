@@ -31,6 +31,10 @@ public:
 // Wii: EGlobal and its instance _globals. Only what the decompiled code uses is declared.
 class EGlobal {
 public:
+    // Wii's names.
+    void LoadSelectorData(class ObjSelector *selector, bool a) const; // 0x34AED8
+    void UnloadSelectorData(class ObjSelector *selector) const;       // 0x34AFB8
+
     u8 field_0x0[0x154];       // 0x000
     int mPlayerCheats;         // 0x154  Wii ClearPlayerCheats
     u8 field_0x158[0xc];       // 0x158

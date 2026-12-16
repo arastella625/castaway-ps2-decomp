@@ -17,6 +17,7 @@ public:
     f32 mMotives[16];    // 0x44  -100 to 100
     f32 mOldMotives[16]; // 0x84  the values Cleanup last left; name ours
 
+    Motives() { Init(); }             // Wii: __ct__7MotivesFv
     void InitDecayRates();            // 0x1FEF80
     void Init();                      // 0x24FFA8
     void SetPerson(cXPerson *person); // 0x250040

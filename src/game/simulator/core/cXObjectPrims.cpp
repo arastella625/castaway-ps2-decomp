@@ -191,7 +191,7 @@ long cXObject::TryBudget(StackElem *elem, XPrimParam *xparam)
         current = 0;
         break;
     case 2:
-        current = GetNeighborhood()->GetTotalAspirationPoints();
+        current = GetNeighborhood()->GetTotalAspirationPointsInline();
         break;
     case 3:
         current = 0;
@@ -1058,14 +1058,14 @@ long cXObject::TrySetToNext(StackElem *elem, XPrimParam *primParam)
     }
     case 5: {
         Neighborhood *neighborhood = GetNeighborhood();
-        InterpWriteValue(param->GetTargetOwner(), param->GetTargetData(), &ref, neighborhood->GetNextNeighborID(*ref));
+        InterpWriteValue(param->GetTargetOwner(), param->GetTargetData(), &ref, neighborhood->GetNextNeighborIDInline(*ref));
         if (*ref)
             return 1;
         return 0;
     }
     case 7: {
         Neighborhood *neighborhood = GetNeighborhood();
-        InterpWriteValue(param->GetTargetOwner(), param->GetTargetData(), &ref, neighborhood->GetNextNeighborID(*ref));
+        InterpWriteValue(param->GetTargetOwner(), param->GetTargetData(), &ref, neighborhood->GetNextNeighborIDInline(*ref));
         while (*ref != 0) {
             Neighbor *neighbor = neighborhood->FindNeighborByIDInline(*ref);
             if (neighbor) {
@@ -1075,7 +1075,7 @@ long cXObject::TrySetToNext(StackElem *elem, XPrimParam *primParam)
                 if (guid == param->mGUID)
                     return 1;
             }
-            InterpWriteValue(param->GetTargetOwner(), param->GetTargetData(), &ref, neighborhood->GetNextNeighborID(*ref));
+            InterpWriteValue(param->GetTargetOwner(), param->GetTargetData(), &ref, neighborhood->GetNextNeighborIDInline(*ref));
         }
         return 0;
     }
@@ -2164,7 +2164,7 @@ long cXObject::TryLotTransition(StackElem *elem, XPrimParam *primParam)
     LotTransitionParam *param = (LotTransitionParam *)primParam;
     if (param->mListOnly) {
         Neighborhood *hood = GetNeighborhood();
-        s16 id = hood->GetNextNeighborID(0);
+        s16 id = hood->GetNextNeighborIDInline(0);
         s16 count = 0;
         s16 *temps = mTemps;
         for (int i = 5; i >= 0; i--)
@@ -2175,7 +2175,7 @@ long cXObject::TryLotTransition(StackElem *elem, XPrimParam *primParam)
             while (id && count < 6) {
                 if (hood->FindNeighborByIDInline(id)->mPersonData[0x2B])
                     temps[count++] = id;
-                id = hood->GetNextNeighborID(id);
+                id = hood->GetNextNeighborIDInline(id);
             }
         }
         if (_globals.mPlayerPerson)
@@ -2184,7 +2184,7 @@ long cXObject::TryLotTransition(StackElem *elem, XPrimParam *primParam)
     }
 
     Neighborhood *hood = GetNeighborhood();
-    s16 id = hood->GetNextNeighborID(0);
+    s16 id = hood->GetNextNeighborIDInline(0);
     s16 scope;
     s16 data;
     s16 destination = 0;
@@ -2207,7 +2207,7 @@ long cXObject::TryLotTransition(StackElem *elem, XPrimParam *primParam)
         Neighbor *other = hood->FindNeighborByIDInline(id);
         if (other != lead)
             other->mPersonData[0x2B] = 0;
-        id = hood->GetNextNeighborID(id);
+        id = hood->GetNextNeighborIDInline(id);
     }
 
     s16 transition = lead->mPersonData[0x2E];
@@ -2566,16 +2566,6 @@ inline bool IsGateInline(cXObject *object)
 {
     return object->GetTypeOutOfLine() == 8 && GetDefinitionKind(object) == 1
         && (s16)object->mSelector->GetFnTable()->HasFunction(0xf);
-}
-
-// The family with this number, or null.
-inline Family *Neighborhood::GetFamilyInline(int number)
-{
-    for (Family **i = mFamilies.begin(); i != mFamilies.end(); ++i) {
-        if ((*i)->GetNumber() == number)
-            return *i;
-    }
-    return 0;
 }
 
 // Nothing if the number is taken, otherwise 0x205250 with a 1 first.

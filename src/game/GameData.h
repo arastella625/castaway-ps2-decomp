@@ -125,6 +125,7 @@ public:
     // Wii: SetGameState(GameData::GameState), inlined on PS2 as a store to _gd + 0;
     // PreGameState::Reset sets 3.
     int mGameState;           // 0x00
+    void UnloadPlayerFamilyThumbnails(); // 0x326450, Wii's name
     u32 pad_0x4[0xf];
     int field_0x40;           // 0x40  TheSimsMainMenuState::Reset clears it (PS2 only)
     u32 pad_0x44[3];
