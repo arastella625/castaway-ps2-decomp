@@ -257,6 +257,8 @@ struct ObjectRecord {
 // A Sim. The fields are the ones InterpValue reads.
 class cXPerson : public cXObject {
 public:
+    cXPerson(ObjSelector *selector, ObjectModule *module); // not found yet; Wii's signature
+
     u32 pad_0x13c[0x11];      // 0x13c
     f32 mMotives[16];         // 0x180  scope 0xe, read through GetMotive
     u32 pad_0x1c0[0x10];      // 0x1c0

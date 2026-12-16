@@ -8,6 +8,18 @@ class ITreeTableAd;
 class cXObject;
 class cXPerson;
 
+// Wii: what GetMotiveConstantsClient returns. Only the call Init makes is declared.
+class MotiveConstantsClient {
+public:
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void UpdateConstants(); // +0x18; name ours
+};
+
+extern MotiveConstantsClient sMotiveConstantsClient; // 0x510800, name ours
+inline MotiveConstantsClient *GetMotiveConstantsClient() { return &sMotiveConstantsClient; }
+extern int sConstantsUpdated;                        // 0x4925A0
+
 // Wii: Motives, a Sim's sixteen motives and how fast each decays. A Sim holds one at +0x13C;
 // cXPerson.h has the fields under its own names.
 class Motives {
@@ -20,6 +32,17 @@ public:
     Motives() { Init(); }             // Wii: __ct__7MotivesFv
     void InitDecayRates();            // 0x1FEF80
     void Init();                      // 0x24FFA8
+    // Its body: Neighbor's constructor has it inline, after the call that Motives() makes.
+    void InitInline()
+    {
+        if (!sConstantsUpdated)
+            GetMotiveConstantsClient()->UpdateConstants();
+        for (int i = 0; i < 16; i++)
+            mMotives[i] = 0.0f;
+        for (int i = 0; i < 16; i++)
+            mOldMotives[i] = 0.0f;
+        mPerson = 0;
+    }
     void SetPerson(cXPerson *person); // 0x250040
     void Cleanup();                   // 0x250048
 };

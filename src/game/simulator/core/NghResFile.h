@@ -9,7 +9,7 @@
 #include "game/simulator/core/MemoryCardCache.h"
 #include "game/simulator/core2/HandleNode.h"
 #include "game/simulator/core2/iResFile.h"
-#include "game/simulator/utility/StringBuffer.h"
+#include "game/simulator/utility/StackString.h"
 
 // One resource in a type's list (Wii: NghResFile::NghResFileWriteInfo; FindListByResType returns
 // the list's head). Field names ours. The constructor and destructor are inline on PS2 (Add).
@@ -32,18 +32,73 @@ struct NghResNode {
     }
 };
 
+// Wii: NghSection, one kind of section in a save file: so many subsections of one size. A table
+// of them ends with an empty one. Field names ours.
+struct NghSection {
+    u32 mCount;     // 0x00  Wii: GetSubSectionCnt
+    u32 mSize;      // 0x04  Wii: GetSubSectionSize, of one subsection
+    u32 mOffset;    // 0x08  Wii: GetSectionOffset
+    u32 mTotalSize; // 0x0c  Wii: GetSectionTotalSize, the count times the size
+    u32 pad_0x10[2];
+};
+
+// Wii: NghLayout, where each part of a save file goes.
+class NghLayout {
+public:
+    u32 mVersion;          // 0x00  Wii: GetVersion
+    NghSection *mSections; // 0x04  Wii: GetSection
+    u32 mSectionCount;     // 0x08
+    u32 mSubSectionCount;  // 0x0c
+    u32 mTotalSize;        // 0x10  Wii: GetTotalSize
+    u32 mSectionMaxSize;   // 0x14  Wii: GetSectionMaxSize
+
+    u32 GetTotalSize() const { return mTotalSize; }
+    u32 GetSubSectionCnt() const { return mSubSectionCount; }
+    u32 GetSectionTotalSize(u32 section) const { return mSections[section].mTotalSize; }
+    // Sections are counted from 0, and subsections through the whole file.
+    int GetSectionNumberForOffset(u32 offset) const;    // 0x2531C8
+    int GetSubSectionNumberForOffset(u32 offset) const; // 0x253200
+};
+
+extern NghLayout s_nghLayout11; // 0x510860
+
 // Wii: NghResFile, the neighbourhood's resources. Its vtable is 0x4BC170.
 class NghResFile : public iResFile {
 public:
-    // What the vector at 0x120 holds, 0x10 bytes each; only freed here.
-    struct Entry {
-        u32 pad_0x0[4];
+    // Wii: RegistryID, SectionID and SaveRecord. The save file has room for data that other parts
+    // of the game register functions for. Their values aren't known.
+    enum RegistryID { kRegistryNone = 0 };
+    enum SectionID { kSectionNone = 0 };
+    struct SaveRecord;
+    typedef void (*SaveFn)(SectionID section, SaveRecord &record);
+    typedef void (*LoadFn)(SectionID section, const SaveRecord &record);
+    // Wii: RegistryNode. Field names ours.
+    struct RegistryNode {
+        u32 mID;              // 0x00
+        SaveFn mSave;         // 0x04
+        LoadFn mLoad;         // 0x08
+        LoadFn mSaveComplete; // 0x0c
+
+        RegistryNode()
+        {
+            mID = 0;
+            mSave = 0;
+            mLoad = 0;
+            mSaveComplete = 0;
+        }
+        RegistryNode(u32 id, SaveFn save, LoadFn load, LoadFn saveComplete)
+        {
+            mID = id;
+            mSave = save;
+            mLoad = load;
+            mSaveComplete = saveComplete;
+        }
     };
 
     u32 field_0x10;
     StringBuffer mFileName;  // 0x14  Wii: GetFileName copies it out
-    u8 pad_0x1c[0x104];
-    eastl::vector<Entry, eastl::allocator> mEntries; // 0x120
+    char mFileNameBuffer[0x104]; // 0x1c
+    eastl::vector<RegistryNode, eastl::allocator> mRegistry; // 0x120
     // The resource lists, one per type: FindListByResType picks the array by which table the
     // type is in. The house lists are per house. Wii 0x42C to 0x438. Names ours.
     int mHouse;                  // 0x130
@@ -52,7 +107,37 @@ public:
     NghResNode **mUserLists;     // 0x13c
     NghResNode *mCurrent;    // 0x140  GetID reads it whatever the handle (Wii 0x43C)
     MemoryCardCache *mCache; // 0x144
-    void **mThumbnails;      // 0x148  s_nNumThumbnails of them; reset clears them (Wii 0x444)
+    u32 *mThumbnails;        // 0x148  s_nNumThumbnails GUIDs; reset clears them (Wii 0x444)
+    NghLayout *mLayout;      // 0x14c
+    bool mStoreChecksum;     // 0x150
+    bool field_0x154;        // 0x154
+
+    NghResFile();                                                   // 0x252660
+    void Init();                                                    // 0x208208
+    // Houses count from 1 here, and mHouse from 0.
+    void SetCurrentHouse(u32 house);                                // 0x252978
+    void FlushHouseData(u32 house) const;                           // 0x252988
+    // Without `all`, only the User resources go: the thumbnails stay.
+    void FlushCharacterData(bool all);                              // 0x252A98
+    void FlushNeighborData();                                       // 0x252BF8
+    // The thumbnail's resource ID, from 1, or 0 when there is none with that GUID.
+    u16 GetResIDFromThumbGUID(u32 guid) const;                      // 0x252D00
+    void FlushHouseContents(u32 house) const;                       // 0x20BE20
+    void FlushAllHouseContents();                                   // 0x252D50
+    bool AreHouseContentsLoaded(u32 house) const;                   // 0x252DB8
+    void GetDefaultNghPath(const char *name, StackString<260> &path) const; // 0x252DE0
+    // False when the ID is already there.
+    bool RegisterSection(RegistryID id, SaveFn save, LoadFn load, LoadFn saveComplete); // 0x252E78
+    inline bool FindNodeInRegistry(RegistryID id, RegistryNode &node);
+    void SectionSaveViaRegistry(RegistryID id, SectionID section, SaveRecord &record);  // 0x252F38
+    void SaveCompleteViaRegistry(RegistryID id, SectionID section, SaveRecord &record); // 0x253008
+    void SectionLoadViaRegistry(RegistryID id, SectionID section, SaveRecord &record);  // 0x2530D8
+    void SetStoreChecksum(bool store);                              // 0x2531A8
+    static void ResetChecksums();                                   // 0x2531B0
+    MemoryCardCache *GetMemoryCardCache();                          // 0x20E748
+    NghLayout *GetLayout() { return mLayout; }
+    static u32 m_uBothSectionChecksum;     // 0x4927B0
+    static u32 m_uLastBothSectionChecksum; // 0x4927B4
 
     virtual ~NghResFile();                      // 0x207A80
     void reset();                               // 0x2083E8

@@ -112,8 +112,8 @@ public:
     cXObject *mIconObject;  // 0x10
     s32 mTreeTabIndex;      // 0x14
     s16 field_0x18[4];      // 0x18
-    u32 field_0x20;         // 0x20
-    char *mExtra;           // 0x24  the destructor frees it
+    int mExtraCount;        // 0x20  SetLocalVars: how many values mExtra has; name ours
+    s16 *mExtra;            // 0x24  SetLocalVars: the local variables; the destructor frees it
     u32 field_0x28;         // 0x28
     u32 field_0x2c;         // 0x2c
     u32 field_0x30;         // 0x30
@@ -127,7 +127,7 @@ public:
         mStackObject = 0;
         mIconObject = 0;
         mTreeTabIndex = -1;
-        field_0x20 = 0;
+        mExtraCount = 0;
         mExtra = 0;
         field_0x28 = 0;
         field_0x2c = 0;
@@ -190,6 +190,11 @@ public:
     u32 GetPerson() const;
     cXObject *GetStackObject() const { return mStackObject; }
     void SetStackVars(s16 *vars); // 0x24D4F0, Wii's name
+    void SetLocalVars(s16 *vars, int count); // 0x24D518; copies them
+    int GetTextColor() const;                // 0x24D798
+    void DoStream(class ReconBuffer *buffer, int version); // 0x1F9138
+    bool IsJoin() const { return (mFlags >> 16) & 1; } // Wii: IsJoin
+    void SetJoin(bool on) { SetFlag(0x10000, on); }
     // The out-of-line copy (0x24D720) by a second name: cXPerson::ActionSkipped calls it.
     cXObject *GetStackObjectOutOfLine() const;
     s32 GetTreeTabEntryIndex() const { return mTreeTabIndex; }

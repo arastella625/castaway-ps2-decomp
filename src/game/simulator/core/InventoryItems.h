@@ -26,6 +26,7 @@ public:
     s16 mInstanceID; // 0x00  Wii: GetInstanceID, given by InventoryItems::SetInstanceID
     u16 pad_0x2;
 
+    InventoryItem() : mInstanceID(0) {}
     s16 GetInstanceID() const { return mInstanceID; }
     void SetInstanceID(s16 id) { mInstanceID = id; }
 

@@ -256,6 +256,14 @@ int Neighborhood::GetFamilyFriendsCount(Family *family)
     return impl->mFriendCount;
 }
 
+// The motives are cleared twice: Motives() already calls Init.
+Neighbor::Neighbor() : mSelector(0), mFriendCount(0), mType2Count(0)
+{
+    mDirty = 1;
+    mRelations = RelMatrix::CreateInstance();
+    mMotives.InitInline();
+}
+
 inline Neighbor::Neighbor(s16 id, ObjSelector *selector) : mID(id), mSelector(selector)
 {
     field_0x8 = mSelector->GetGUID();

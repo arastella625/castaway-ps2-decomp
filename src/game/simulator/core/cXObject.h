@@ -626,6 +626,7 @@ public:
     // Wii: ReconHeader, inlined on PS2: the rectangle, tile, level, ID and flags.
     inline void ReconHeader(ReconBuffer *buffer, int version); // defined in cXObject.cpp
 
+    cXObject(ObjSelector *selector, ObjectModule *module); // 0x20EF58
     void HandleError();
     int GetIdleStatus() { return mModule->GetIdleStatus(mID); }
     void SetIdleStatus(int status) { mModule->SetIdleStatus(mID, status); }

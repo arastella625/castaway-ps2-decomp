@@ -60,7 +60,7 @@ public:
     Motives mMotives;       // 0xd0
     u8 pad_0x194[0];        // 0x194, what AddNewNeighbor allocates
 
-    Neighbor() {}
+    Neighbor(); // 0x250C88
     // Inlined in AddNewNeighbor.
     inline Neighbor(s16 id, ObjSelector *selector);
     void *operator new(u32 size) { return MainHeap()->CallocWrapper(1, size, 0); }

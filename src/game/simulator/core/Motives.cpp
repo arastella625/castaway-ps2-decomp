@@ -5,18 +5,6 @@
 #include "game/simulator/core2/cXPerson.h"
 #include "game/simulator/objectdata/XObjLang.h"
 
-// Wii: what GetMotiveConstantsClient returns. Only the call Init makes is declared.
-class MotiveConstantsClient {
-public:
-    virtual void Slot1();
-    virtual void Slot2();
-    virtual void UpdateConstants(); // +0x18; name ours
-};
-
-extern MotiveConstantsClient sMotiveConstantsClient; // 0x510800, name ours
-inline MotiveConstantsClient *GetMotiveConstantsClient() { return &sMotiveConstantsClient; }
-extern int sConstantsUpdated;                        // 0x4925A0
-
 // The decay of each motive by the Sim's type: an adult, a cat, a dog. Then what each
 // thousandth of four personality values adds to it. Names ours; Wii keeps them in one block
 // after zodiacPersonalityValues.
@@ -122,13 +110,7 @@ f32 MotiveEffects::CalcRelationshipModifier(cXObject *object, const ITreeTableAd
 // 0x24FFA8
 void Motives::Init()
 {
-    if (!sConstantsUpdated)
-        GetMotiveConstantsClient()->UpdateConstants();
-    for (int i = 0; i < 16; i++)
-        mMotives[i] = 0.0f;
-    for (int i = 0; i < 16; i++)
-        mOldMotives[i] = 0.0f;
-    mPerson = 0;
+    InitInline();
 }
 
 // 0x250040

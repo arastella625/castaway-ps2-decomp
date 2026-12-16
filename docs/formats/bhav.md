@@ -812,6 +812,19 @@ So there's no stored master GUID to decode. **On the disc:** 509 definitions are
 
 `TestObjectType`, with none of its flag bits set, is true if the object's GUID or its master's GUID equals the operand. The other primitives that ask for a master are SetBalloon and GenericSimCall calls 0x39 and 0x3C.
 
+## Multi-tile objects: turning, placing and joining
+
+Every part is an object of its own. The parts are a list from the first one, and each has an offset from it in tiles and levels. Directions are eighths of a turn.
+
+**`Turn(steps)`** (`cXMTObject::Turn`, `0x1FFA68`, **proven, matched**) picks the object up, then adds `steps` times this part's variable 0x17, in eighths, to variable 1 of every part, and works the offsets out again. If the object doesn't fit on its tile that way and the tile is in bounds, it turns back. Then it's placed again if it fits. So an object that fits neither way stays picked up. If the turn comes to 0 eighths, it's picked up and not placed again.
+
+**Likely**, read from the PS2 code; the C++ for these is parked, nearly matching:
+
+- **`Place`** (`0x2000A0`) takes the tile for the part it's called on and finds every other part's from the offsets. A part that would be out of bounds is picked up and the rest are placed. Then every part runs entry point 9, and a dynamic object joins its neighbours.
+- **`Pickup`** runs entry point 10 on every part, then takes every part out of the world. A dynamic object leaves the group first.
+- **Joining** (`MergeInPlace`, `0x200B20`): a **dynamic** object is one with a tree for entry point 8. It joins objects with the same definition on the four tiles next to it, on its own level, so the group is one multi-tile object. The parts that join face the way the group's first part does (`MergeDynamic`, `0x200620`).
+- **Adjacency** (`UpdateDynAdjacency`, `0x200900`): after joining, every part runs entry point 8 with one parameter, the neighbours that belong to the group. Bit 0 is the tile ahead of the part, and bit n is n eighths round from there, counted from variable 1. All eight tiles are tested, so diagonals set the odd bits, though only the four sides join.
+
 ## NotifyStackObject (opcode 0x31)
 
 **Proven**: `TryNotifyStackObject` matches the game byte for byte. 236 uses. No operands.
@@ -2578,6 +2591,29 @@ Then, with the list and the key:
 4. Otherwise the value needs an address, or it's error 0x13, and the field is written to it.
 5. **True.**
 
+### Relationship levels and types
+
+**Proven, matched:** `Neighbor::CalculateRelationshipLevel` (`0x201F08`, `0x202058`) and `GatherRelationshipLevelValues`. The level comes from field 0 of the list, the value, and field 2, the memories. A list with no field 0 is a stranger's: level 4.
+
+1. Level 9, a lover: the value is in level 9's range and memory 5 has reached the lover threshold.
+2. Level 8, a crush: the same with level 8's range, memory 6 and the crush threshold.
+3. Otherwise the first of levels 2, 3, 4, 6 and 7 whose range holds the value. Level 5 is never given.
+4. Otherwise 4.
+
+The ranges are in the global file's behaviour constants 0x132: the lowest and highest value for level 1, then for level 2, and so on to 9, then the crush and lover thresholds. **Levels 7 and 8 are stored the other way round** and swapped when they're read. Both ends of a range count.
+
+A relationship **type** is a question about a level (Wii `RelCountsAsRel`, inlined in `Neighbor::CountRelationshipsOfType`, `0x202120`, **proven, matched**):
+
+| Type | Levels that count |
+|---|---|
+| 0 | Any |
+| 1, 5 | None |
+| 2, 4, 7, 8, 9 | That level |
+| 3 | 2 or 3 |
+| 6 | 6 to 9, a friend or closer |
+
+A family's friend count (`UpdateFamilyFriendsCount`) is type 6.
+
 ## CallNamedTree (opcode 0x1C)
 
 **Proven** in all but name: the C++ for `0x226948` has 410 of its 411 words, and the other is a branch that behaves the same. It's parked under `NON_MATCHING`. 356 uses.
@@ -2602,7 +2638,7 @@ The stack object has to exist, or it's error 0x15.
 | 2 | Me | A subroutine: the tree is pushed and runs normally | Below |
 | Others | | Error 0x2D | |
 
-The tree comes from the stack object's `Behavior`, and `EREdithTreeSet::GetTreeIDByName` compares names with `strcmpi`, ignoring case. A name it doesn't have is **false**.
+The tree comes from the stack object's `Behavior`, and `EREdithTreeSet::GetTreeIDByName` compares names with `strcmpi`, ignoring case. A name it doesn't have is **false**. `ResourceBehavior::GetTreeIDByName` (`0x246630`, **proven, matched**) asks the object's private trees first, then its semi-global ones, then the global ones, and takes the first that has the name.
 
 `+4` counts from 1. The port's control proved it: only that reading finds a string for all 356 uses. Of those, 234 names match a tree exactly, 15 more match ignoring case, and 107 name no tree on the disc.
 
@@ -3013,6 +3049,12 @@ The disc has 13 neighbours in the 88 slots, all NPCs, and 7 have person data. Ea
 | 25 x s16 | `+0x5C` | Player families only: stats |
 
 Inventory items, read on Wii only and not tested, because the disc has none, start with a type byte. 0 is an object: s32 GUID, s8, s16 count of s16s, then 3 x s16. 1 is the same, then s16 count of s16 pairs for owners. 2 is a token: 2 x s16. 3 is clothing: s16, then 5 x s8.
+
+### Event flags and the lots' data sets
+
+**The second event flag never reads as set. Proven, matched** (`Neighborhood::GetEventFlag`, `0x251EF8`, and `SetEventFlag`, `0x251F38`; the Wii code is the same). There are two words of flags. Flag 0 is bit 0 of the first. Flag 1 is read from bit 0 of the second but written to bit 0 of the first, so setting flag 1 sets flag 0 instead. A port that fixes this changes what the game does.
+
+**Which lots use which data set** is a table in the neighbourhood (Wii `LotHelper`; `0x24FA20`, `0x1FC728` and `0x1FC618`, **proven, matched**): a GUID and a word with bit n - 1 for lot n, up to 1,024 of them sorted by GUID. New GUIDs wait unsorted at the end until `FinalizeQueuedResFileAdds` sorts them in. Nothing checks for a full table.
 
 ### Where the family's Sims come from
 
