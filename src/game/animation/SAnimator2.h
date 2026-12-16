@@ -211,6 +211,7 @@ public:
         return looping;
     }
     void SetAllTrackSpeed(f32 speed); // 0x403FA0
+    void SetTrackSpeed(EACTrack *track, f32 speed); // 0x403F40
     void Update(EVec3 *a, EVec3 *b, EVec3 scale); // 0x3EDC78
     void CalcNodeOrient(int node, EMat4 &mat); // 0x3F4668
     f32 GetTrackPos(eTrackFlags track);            // 0x3F3790
@@ -510,6 +511,16 @@ public:
     }
     StdAnimIdx GetLocomotionAnimIndex(StdAnimIdx index); // 0x1210E8
     void UpdateTrackScale(EACTrack *track, bool scaled); // 0x120F60
+    // Wii's names.
+    void getTurnSkillID(const AnimRef *&ref, int turn, bool &flipped, bool &mirrored); // 0x11EB50
+    inline bool getIsLeftFootUp();
+    // Wii: a function. The three free-move states and the three after them.
+    bool IsDirectControlEnabled() { return mAnimState >= 9 && mAnimState <= 14; }
+    inline EACTrack *StartSkill(const AnimRef *ref, u8 once);
+    void handleRunStopAnimation();       // 0x1094C0
+    void playFootprint(const char *text); // 0x107AF8
+    void footstepEvent(const char *text); // 0x11FD20
+    void eventHandler(const EAnimNote &note, int a, int b); // 0x10B530
     int shouldUseLowMotiveWalk();                        // 0x120A60
     void LoadSMOptionalMotionAnims();   // 0x11F518
     void LoadDCOptionalMotionAnims();   // 0x11F618

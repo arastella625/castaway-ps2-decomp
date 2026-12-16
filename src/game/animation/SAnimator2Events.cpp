@@ -19,7 +19,9 @@
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core2/StackElem.h"
 #include "game/simulator/core2/cXPerson.h"
+#include "game/simulator/objectdata/XObjLang.h"
 #include "game/ui/core/OptionsRecon.h"
+#include "common/StringFunctions.h"
 
 // A clip's events, and what they attach to the Sim: particles, props, rumble and outfits.
 
@@ -295,7 +297,7 @@ long SAnimator2::TurnOffAnim()
         mAnimFlags &= ~0x400;
         mESim->mAnimController.StopTrack((eTrackFlags)0x800);
         mESim->mAnimController.SetTrackBlendSmooth((eTrackFlags)0x800, 1.0f,
-                                                   BlendingTweakTool::kExitCarryBlend, 0.01f);
+                                                   BlendingTweakTool::kDefaultBlendTime, 0.01f);
     }
     UpdateAnimationValidityInline();
     return 1;
@@ -499,3 +501,75 @@ void SAnimator2::GetAnimSimSphere(EBoundSphere &sphere)
     sphere.mCenter = mBone3Pos;
     sphere.mRadius = 3.0f;
 }
+
+#ifdef NON_MATCHING
+// 42 of 111 words differ: the game loads mPerson, unused, for types 13 to 15, where the Wii's
+// HandleEffectNote runs its camera effects. Here the load goes with the empty body, which also
+// swaps the registers of `this` and the note. Tried: eleven bodies for HandleEffectNote, with
+// tests, loops and counters on the person. A volatile read keeps the load (27 of 114).
+// Wii: a function in the animation code's unnamed namespace. Its body is gone on PS2.
+static inline void HandleEffectNote(cXPerson *person, const EAnimNote &note, anim::PropKind kind)
+{
+    if (!person)
+        return;
+}
+
+// One event of a clip, by its type: footsteps, sounds, numbers for the tree that started the
+// clip, rumble, particles and inverse kinematics.
+void SAnimator2::eventHandler(const EAnimNote &note, int a, int b)
+{
+    ERQuickdata *database = GetObjectFolder()->mDatabase;
+    int event = 0;
+    switch (note.mType) {
+    case 0:
+        break;
+    case 1:
+        footstepEvent(note.mText.c_str());
+        break;
+    case 5:
+        PlayBySource(note.mText.c_str(), mPerson->GetID(), b);
+        break;
+    case 6:
+        event = AtoI(note.mText.c_str());
+        mAnimEvents.push_back(event);
+        break;
+    case 7: {
+        const ERQTable *table = database->GetTable("RumbleDataElement");
+        const RumbleDataElement *rumble = (const RumbleDataElement *)database->GetRow(table, note.mText.c_str());
+        if (rumble)
+            playRumble(rumble);
+        break;
+    }
+    case 9:
+        mPerson->GetCurrentAction()->GetStackObjectOutOfLine()->GetISimInstance();
+        break;
+    case 10:
+    case 16:
+    case 17:
+    case 18: {
+        REffectsAttachment *attachment = (REffectsAttachment *)g_effectsAttachmentMan.AddRef(note.mText.c_str(), 0, 0);
+        if (attachment) {
+            if (GetNodes(attachment).size())
+                _handleParticleEvent(attachment, (anim::PropKind)note.mType);
+            attachment->DelRef();
+        }
+        break;
+    }
+    case 13:
+        HandleEffectNote(mPerson, note, (anim::PropKind)0xe);
+        break;
+    case 14:
+        HandleEffectNote(mPerson, note, (anim::PropKind)0xd);
+        break;
+    case 15:
+        HandleEffectNote(mPerson, note, (anim::PropKind)0xf);
+        break;
+    case 19:
+    case 20:
+    case 21:
+    case 22:
+        HandleIKEvent(note);
+        break;
+    }
+}
+#endif

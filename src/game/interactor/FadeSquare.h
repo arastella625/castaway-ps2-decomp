@@ -30,6 +30,7 @@ public:
             _modelman.DelRefAsync(kModelId, 1);
     }
     bool ShouldDraw();       // 0x17A670
+    void Draw(class ERC *rc, EVec3 &color); // 0x1635C8
     void StopDraw();         // 0x17A660
     void StopDrawInline()
     {

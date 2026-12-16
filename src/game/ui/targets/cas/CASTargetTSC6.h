@@ -149,7 +149,17 @@ public:
     void SetVariable_CMU_Randomize(const char *value);     // 0x287600
     void SetVariable_CHT_Accept(const char *value);        // 0x293B40
     f32 GetVariable_CMU_iniMorph(const char *name);        // 0x2889B0
+    bool GetLocalizable_GenderScreen(const char *name, u16 *text); // 0x288CD8
+    bool GetLocalizable_MainScreen(const char *name, u16 *text); // 0x288E58
+    bool GetLocalizable_BodyScreen(const char *name, u16 *text); // 0x289130
+    bool GetLocalizable_BodyMorphBodyScreen(const char *name, u16 *text); // 0x2894E0
+    bool GetLocalizable_BodyMorphHeadScreen(const char *name, u16 *text); // 0x289708
+    bool GetLocalizable_FashionScreen(const char *name, u16 *text); // 0x289A20
+    bool GetLocalizable_FashionHeadScreen(const char *name, u16 *text); // 0x289D08
     bool GetLocalizable_FashionTopScreen(const char *name, u16 *text); // 0x28A348
+    bool GetLocalizable_FashionBottomScreen(const char *name, u16 *text); // 0x28A4B0
+    bool GetLocalizable_FashionAccessoriesScreen(const char *name, u16 *text); // 0x28A6E8
+    bool GetLocalizable_FashionDesignScreen(const char *name, u16 *text); // 0x28A920
     bool ConvertPartUIFocusOptionToChangeEvent(int focus, int button, int &change); // 0x28B8C0
     void OnButtonSelect(const char *value);                // 0x287978
     void OnButtonChange(const char *value);                // 0x2881D8

@@ -322,3 +322,36 @@ void InteractorModule::DirectInteractor::OnCommandRepeated(InteractorInputManage
         mSimSwitcherOn = 1;
     }
 }
+
+// Takes the pad, the marker and the Sim the player has selected.
+void InteractorModule::DirectInteractor::OnStart(const InteractorParams *params)
+{
+    const InteractorInputManager::ButtonSemantic buttons[] = {
+        {5, (InteractorInputManager::InteractorCommand)0},
+        {0xd, (InteractorInputManager::InteractorCommand)0x12},
+        {0xa, (InteractorInputManager::InteractorCommand)0x1c},
+        {6, (InteractorInputManager::InteractorCommand)4},
+        {0x1c, (InteractorInputManager::InteractorCommand)0x17},
+    };
+    const InteractorInputManager::StickSemantic sticks[] = {
+        {0, 0, (InteractorInputManager::InteractorCommand)0x15},
+        {0, 1, (InteractorInputManager::InteractorCommand)0x16},
+        {1, 0, (InteractorInputManager::InteractorCommand)0xf},
+        {1, 1, (InteractorInputManager::InteractorCommand)0x10},
+    };
+    InteractorManager::GetInputManagerOutOfLine()->OpenSession(0, this, 5, buttons, 4, sticks,
+                                                               "DirectInteractor", 90);
+    SetupCamera();
+    field_0x74 = 0;
+    mPos = s_invalidPos;
+    mPerson = _globals.mPlayerPerson;
+    ResetInputState();
+    mPlumbBob = PlumbBob::GetPlumbob();
+    mPlumbBob->SetBobbing(true);
+    mPlumbBob->SetRotating(true);
+    ResetIdleTime();
+    field_0x78 = 0;
+    ClearCancelTimer();
+    if (mPerson)
+        SendNeutralFreeMoveInput();
+}

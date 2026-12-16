@@ -78,6 +78,32 @@ public:
     virtual void Callback();
     virtual void Rect(const EVec2 &pos, const EVec2 &size, const EVec2 &a, const EVec2 &b,
                       const EVec4 &color, f32 c);
+    virtual void RectB();
+    virtual void RectList();
+    virtual void RectListRot();
+    virtual void DirectRect();
+    virtual void MipMapSetup();
+    virtual void SetMipMap();
+    virtual void RecalcMatrices();
+    virtual void ZTest();
+    virtual void AlphaTest();
+    virtual void Stencil();
+    virtual void RenderSurface();
+    virtual void ProcessFrameEffects();
+    virtual void Debug();
+    virtual void SaveImageData();
+    virtual void SetCombineMode();
+    virtual void SetColorModulation();
+    virtual void EnableColorModulation();
+    virtual void SetBlendMode();
+    virtual void SetBlendModePass3();
+    virtual void SetTextureAlphaValue();
+    virtual void Noop();
+    virtual void ZClear();
+    virtual void StencilClear();
+    virtual void SetDebugMarker();
+    virtual void MovieFrame();
+    virtual void SetAlpha(f32 alpha);
 };
 
 // Wii: _BLACK, the colour.

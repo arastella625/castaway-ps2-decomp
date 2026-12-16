@@ -457,7 +457,7 @@ void SAnimator2::handleImpatientIdleAnimation()
         if (mAnimFlags & 0x40000)
             _animman.DelRef(ref->mId, 1);
         EACTrack *track = mESim->mAnimController.SetTrackAnim((eTrackFlags)1, ref->mId, -1,
-                                                              BlendingTweakTool::kExitCarryBlend, 0);
+                                                              BlendingTweakTool::kDefaultBlendTime, 0);
         UpdateTrackScale(track, scaled);
         mAnimFlags |= 0x1000000;
         mAnimFlags &= ~0x40000;
@@ -468,3 +468,117 @@ void SAnimator2::handleImpatientIdleAnimation()
     }
     ClearLowMotivePendingAnimInline();
 }
+
+// The clip for a turn on the spot, by its size (1 to 5) and its side: a negative one is the same
+// clip with `flipped` set. At the start of a route, or under direct control, the set is another
+// one, whose two smallest turns share a clip and which has no fifth.
+void SAnimator2::getTurnSkillID(const AnimRef *&ref, int turn, bool &flipped, bool &mirrored)
+{
+    flipped = false;
+    mirrored = false;
+    if (mFollowStage == 1 || mFollowStage == 8 || IsDirectControlEnabled()) {
+        switch (turn) {
+        case -1:
+        case -2:
+            flipped = true;
+        case 1:
+        case 2:
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x1d), ref, mirrored);
+            break;
+        case -3:
+            flipped = true;
+        case 3:
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x1f), ref, mirrored);
+            break;
+        case -4:
+            flipped = true;
+        case 4:
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x21), ref, mirrored);
+            break;
+        case -5:
+            flipped = true;
+        case 5:
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x23), ref, mirrored);
+            break;
+        }
+    } else {
+        switch (turn) {
+        case -1:
+            flipped = true;
+        case 1:
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0xe), ref, mirrored);
+            break;
+        case -2:
+            flipped = true;
+        case 2:
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x8), ref, mirrored);
+            break;
+        case -3:
+            flipped = true;
+        case 3:
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x6), ref, mirrored);
+            break;
+        case -4:
+            flipped = true;
+        case 4:
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x11), ref, mirrored);
+            break;
+        case -5:
+            flipped = true;
+        case 5:
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x4), ref, mirrored);
+            break;
+        }
+    }
+}
+
+#ifdef NON_MATCHING
+// Which half of the run cycle the main track is in.
+inline bool SAnimator2::getIsLeftFootUp()
+{
+    f32 pos = mESim->mAnimController.GetTrackPos((eTrackFlags)0x20000);
+    bool left = true;
+    if (pos >= 0.25f && pos < 0.75f)
+        left = false;
+    return left;
+}
+
+// Wii: SetSkillName, then the start of the track.
+inline EACTrack *SAnimator2::StartSkill(const AnimRef *ref, u8 once)
+{
+    u32 flags = mAnimFlags | 0x10000;
+    f32 blend = BlendingTweakTool::kDefaultBlendTime;
+    mCurAnim = ref;
+    mEventFrame = 0;
+    mAnimFlags = flags;
+    field_0x17c = 0.0f;
+    EACTrack *track = mESim->mAnimController.SetTrackAnim((eTrackFlags)1, ref->mId, -1, blend, 0);
+    track->field_0x11 = once;
+    return track;
+}
+
+// Starts the clip that stops a run, the one for the foot that is up. Bit 23 of mAnimFlags keeps
+// it from starting twice.
+// 5 of 103 words differ, all in SetSkillName's stores: the game sets the flag before it loads the
+// blend time, and stores the event frame before the flags. Tried: the inline, the four stores in
+// every order, and the blend time and the flags as locals before and after them (34 spellings).
+void SAnimator2::handleRunStopAnimation()
+{
+    if (mAnimFlags & 0x800000)
+        return;
+    const AnimRef *ref;
+    bool scaled;
+    bool left = getIsLeftFootUp();
+    if (mLocomotionState == 1)
+        GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x54), ref, scaled);
+    else if (left)
+        GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x31), ref, scaled);
+    else
+        GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x32), ref, scaled);
+    EACTrack *track = StartSkill(ref, 1);
+    mESim->mAnimController.SetTrackPos(track, 0.0f, true);
+    mESim->mAnimController.SetTrackSpeed(track, mPlayRate * mPauseMultiplier);
+    UpdateTrackScale(track, scaled);
+    mAnimFlags |= 0x800000;
+}
+#endif

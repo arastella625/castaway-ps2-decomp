@@ -51,6 +51,9 @@ const char *Debug_GetNameFromCommand(InteractorInputManager::InteractorCommand c
 // Wii: BluePrintGrid, the grid drawn in blueprint mode. Only its destructor is declared.
 class BluePrintGrid {
 public:
+    u8 pad_0x0[0x18];
+
+    BluePrintGrid();  // 0x16D810
     ~BluePrintGrid(); // 0x17B980
 
     static int m_bGridModeHasChanged; // 0x4920B0  Wii's names, both
@@ -83,7 +86,7 @@ public:
     EVec2 mAxis[2];           // 0x34  commands 7 and 8
     int field_0x44;           // 0x44  ResetInputState sets it
     int field_0x48;           // 0x48  ResetInputState sets it
-    int field_0x4c;           // 0x4c
+    int field_0x4c;           // 0x4c  Wii GetDrawState
     EVec2 mExtents;           // 0x50  Wii SetExtents
     f32 mIdleTime;            // 0x58  Wii ResetIdleTime
     int mInterestFade;        // 0x5c  Wii +0x60: Update passes it to g_pyramidFade (a PyramidFade::InterestFadeType)
@@ -127,6 +130,8 @@ public:
     // Wii: NotifyClient, static; inlined on PS2 (FloorPainter::SwapTools).
     static void NotifyClient(int state, CallbackData &data, const InteractorParams &params);
     EVec3 *GetPos() { return &mPos; }
+    EVec3 &GetSnappedPos() { return mSnapPos; }
+    int GetDrawState() const { return field_0x4c; }
 
     // Wii: s_pBPG, the blueprint grid while one is shown.
     static BluePrintGrid *s_pBPG; // 0x491FD8

@@ -52,7 +52,7 @@ public:
     u8 pad_0x6f8[0x4];
     EVec3 mTarget;                 // 0x6fc  Wii +0x700
     f32 mZoom;                     // 0x708  what SetZoom sets
-    u8 pad_0x70c[0x4];
+    f32 mRotAng;                   // 0x70c  Wii GetRotAng
     f32 mTilt;                     // 0x710  Wii +0x714, GetTilt and SetTilt
 
     // Wii: GetTarget, inlined on PS2 (PlaceManipulator::OnStart).
@@ -62,6 +62,10 @@ public:
     // Wii: SetTilt and SetUp, inlined on PS2 (BlueprintInteractor::ExitBlueprintMode).
     void SetTilt(f32 tilt) { mTilt = tilt; }
     void SetUp(const EVec3 &up) { mUp = up; }
+    const EVec3 &GetUp() const { return mUp; }
+    f32 GetRotAng() const { return mRotAng; }
+    CameraMode GetMode() const { return (CameraMode)mMode; }
+    void AlignCameraToWorld();          // 0x345838  turns it to the nearest quarter
     void SetMode(CameraMode mode);      // 0x3457E8
     void SetZoom(f32 zoom);             // 0x308B58
     float GetCurZoomRatio() const; // 0x308258, 0 to 1

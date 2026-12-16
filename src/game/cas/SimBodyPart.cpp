@@ -858,3 +858,14 @@ SimBodyPart::SimBodyPart()
       degradationState(0), characterFlags(0)
 {
 }
+
+// For a part that belongs to no Sim: an icon's, or a picture's.
+void SimBodyPart::Init(bool male)
+{
+    description = 0;
+    if (GetBodyPartDBIndex() != 0x7f)
+        geometryVector = (VECTOR<Sim::BodyPartGeometryTSC6> *)CasUtils::GetBodyData(male) + GetBodyPartDBIndex();
+    bodyPartTypeInfo = &CasUtils::GetBodyPartTypeInfoTableInline()->bodyPartTypes[GetBodyPartIndex()];
+    characterFlags.setFlag(0, male);
+    SetClothingSetIndex(clothingSetIndex);
+}

@@ -57,6 +57,7 @@ public:
 
     void Reset();                        // 0x121A48
     void ClearPendingCarryAnim();        // 0x121B30
+    inline void ClearPendingCarryAnimInline();
     void AwarenessCheck(u32 time);       // 0x121C38
     // Wii's names.
     void MemoryAwarenessClearAction();    // 0x111BC0

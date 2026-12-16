@@ -264,6 +264,7 @@ public:
     void FillInTextureBlendInfo(Character::eBodyPart part, bool a, TextureBlendInfo *info) const;
     void InitQuickdataPointers();
     void Init(); // 0x12ABC0
+    bool WearClothingItem(u8 part, s16 neighborID, s16 itemID); // 0x12EC48  Wii's name
     void AssertWithInfoOutOfLine(const char *info) const; // 0x143D80
 
     // Builds "<info> <first name> <last name>" plus a line break for an assert. The release build throws

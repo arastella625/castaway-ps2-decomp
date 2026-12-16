@@ -172,6 +172,7 @@ public:
     // Not virtual. The PS2 build inlines these; the Wii build keeps them as functions.
     u8 GetClothingSetIndex() { return clothingSetIndex; }
     void SetClothingItem(ClothingItem *item) { clothingItem = item; }
+    ClothingItem *GetClothingItem() { return clothingItem; }
     u8 &ModelCodeIndex() { return modelCodeIndex; }
     u8 &ModelIndex() { return modelIndex; }
     u8 &StyleIndex() { return styleIndex; }
@@ -181,6 +182,7 @@ public:
     BodyPartTypeInfo *GetBodyPartTypeInfo() const;
     const char *GetCharacterType() const;
     void Init(CasSimDescription *description);
+    void Init(bool male); // 0x136F80
     static SimBodyPart *CreateInstance(Character::eBodyPart part, bool male);
     void CopyFromClothingItem(ClothingItem *item); // 0x137118
     // Inlined wherever the degradation state is clamped. The name is ours.

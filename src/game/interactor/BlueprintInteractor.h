@@ -37,6 +37,7 @@ public:
     static f32 m_lastMaxZoom;                   // 0x49209C
     static ESimsCam::CameraMode m_lastCamMode;  // 0x4920A0
     static f32 m_lastZoom;                      // 0x4920A4
+    static f32 m_lastRotAng;                    // 0x4920A8
     static EVec3 m_vUp;                         // 0x50AC48
     static int m_blueprintModeChangeInteractor; // 0x492094  Wii byte
 };

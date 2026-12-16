@@ -63,6 +63,7 @@ public:
     // Wii: all inlined on PS2.
     cXObject *GetObjectInHand() { return mObject; }
     s16 GetOriginalDir() const { return mStartDirection; }
+    int GetDrawOverrideFlag(); // 0x178B48
     void ClearDrawOverride()
     {
         field_0x14 = 0;
@@ -111,6 +112,7 @@ public:
     virtual void UpdateObjectHighlights(EIObjectMan *man);
 
     PlacementObject *GetPlacementObject();
+    int GetIsCursorModelEnabled() const; // 0x178E20  reads mTrackOverlap
     int ResetGrab();             // 0x178D88
     int GradualCenterToObject(); // 0x15AEA8
     virtual void OnCommandReleased(InteractorInputManager::InteractorCommand command);

@@ -64,6 +64,17 @@ void AwarenessManager::Init(SAnimator2 *animator, EAnimController *controller)
     mFlags &= ~0x800;
 }
 
+// The function's body; the destructor contains it too.
+inline void AwarenessManager::ClearPendingCarryAnimInline()
+{
+    if (mPendingCarryAnim) {
+        _animman.DelRefAsync(mPendingCarryAnim, 1);
+        mFlags &= ~0x1000;
+        field_0x54 = -1;
+        mPendingCarryAnim = 0;
+    }
+}
+
 void AwarenessManager::Reset()
 {
     ClearPendingCarryAnim();
@@ -84,12 +95,7 @@ void AwarenessManager::Reset()
 
 void AwarenessManager::ClearPendingCarryAnim()
 {
-    if (mPendingCarryAnim) {
-        _animman.DelRefAsync(mPendingCarryAnim, 1);
-        mFlags &= ~0x1000;
-        field_0x54 = -1;
-        mPendingCarryAnim = 0;
-    }
+    ClearPendingCarryAnimInline();
 }
 
 // Run while the Sim is in the world and its model is loaded, never for an animal. A paused game
@@ -108,4 +114,13 @@ void AwarenessManager::AwarenessCheck(u32 time)
         }
         UpdateAwarenessAngle(time);
     }
+}
+
+AwarenessManager::~AwarenessManager()
+{
+    ClearPendingCarryAnimInline();
+    MemoryAwarenessClearAction();
+    StopPassiveInfluenceAnimation();
+    if (mFlags & 0x200)
+        endAutoCarry();
 }

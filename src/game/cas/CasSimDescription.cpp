@@ -755,3 +755,41 @@ void CasSimDescription::Init()
     bodyParts[14] = (SimBodyPart *)&bodyPartStorage[0x20c];
     InitBodyPartData();
 }
+
+// Puts on an item of the Create-a-Sim inventory, if it is clothing for this body part and sex.
+// The item worn before loses its owner.
+bool CasSimDescription::WearClothingItem(u8 part, s16 neighborID, s16 itemID)
+{
+    if (neighborID <= 0)
+        return false;
+    if (part < 3 || part > 12)
+        return false;
+    if (CasUtils::UseArchetypeInline())
+        return false;
+    InventoryItems *inventory = CasUtils::GetCASInventory();
+    if (!inventory)
+        return false;
+    InventoryItem *item = inventory->GetItemByInstanceID(itemID);
+    if (!item)
+        return false;
+    ClothingItem *clothing = 0;
+    if (item->IsClothing())
+        clothing = (ClothingItem *)item;
+    if (!clothing)
+        return false;
+    if (clothing->IsMale() != GetFlag(0))
+        return false;
+    if (bodyParts[part]->GetBodyPartIndex() != part)
+        return false;
+    if (bodyParts[part]->GetBodyPartIndex() != part)
+        return false;
+    ClothingItem *worn = bodyParts[part]->GetClothingItem();
+    if (worn == clothing)
+        return true;
+    if (worn)
+        worn->SetNeighborID(0);
+    bodyParts[part]->CopyFromClothingItem(clothing);
+    bodyParts[part]->SetClothingItem(clothing);
+    clothing->SetNeighborID(neighborID);
+    return true;
+}

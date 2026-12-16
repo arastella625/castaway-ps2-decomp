@@ -6,6 +6,7 @@
 #include "engine/manager/ECharacterManager.h"
 #include "engine/manager/EShaderManager.h"
 #include "game/level/EResource.h"
+#include "game/AptViewer.h"
 #include "game/GameData.h"
 #include "game/UIDB.h"
 #include "game/cas/CasEvents.h"
@@ -22,6 +23,7 @@
 #include "game/simulator/core/UIDialog.h"
 #include "game/statemachine/LoadingScreenStateMachine.h"
 #include "game/statemachine/StateMachineFlow.h"
+#include "game/ui/core/UIQDTarget.h"
 #include "game/ui/targets/cas/CAFTarget.h"
 #include "game/ui/targets/cas/CASArchetypeTarget.h"
 #include "game/ui/targets/cas/CASGridTarget.h"
@@ -584,4 +586,55 @@ bool CASTargetTSC6::GetLocalizable_FashionTopScreen(const char *name, u16 *text)
     } else if (strcmp("CMU_button_01", name) == 0) {
         ewcscpy(text, _globals.GetNewUIString("cas_done", 0));
     }
+}
+
+// Wii: the same; each screen fills in its own strings.
+int CASTargetTSC6::GetLocalizable(const char *name)
+{
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    text[0] = 0;
+    switch ((u32)mCurrentState.mScreenID) {
+    case 0:
+        GetLocalizable_GenderScreen(name, text);
+        break;
+    case 1:
+        GetLocalizable_MainScreen(name, text);
+        break;
+    case 2:
+        GetLocalizable_BodyScreen(name, text);
+        break;
+    case 3:
+        GetLocalizable_BodyMorphBodyScreen(name, text);
+        break;
+    case 4:
+        GetLocalizable_BodyMorphHeadScreen(name, text);
+        break;
+    case 6:
+        GetLocalizable_FashionScreen(name, text);
+        break;
+    case 7:
+        GetLocalizable_FashionHeadScreen(name, text);
+        break;
+    case 8:
+        GetLocalizable_FashionTopScreen(name, text);
+        break;
+    case 9:
+        GetLocalizable_FashionBottomScreen(name, text);
+        break;
+    case 10:
+        GetLocalizable_FashionAccessoriesScreen(name, text);
+        break;
+    case 11:
+        GetLocalizable_FashionDesignScreen(name, text);
+        break;
+    case 15:
+        break;
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    SimsAptFreeFunc(text);
+    return (int)result;
 }

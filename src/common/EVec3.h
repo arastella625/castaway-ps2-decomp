@@ -32,6 +32,9 @@ struct EMat4 {
     f32 m[4][4];
 
     void Id(); // 0x3DB680  Wii's name: the identity
+    // Wii: Translate, Scale and PreScale. The Wii's take three floats.
+    void Translate(const EVec3 &v);                   // 0x3DB6D0
+    EMat4 &PreScale(const EVec3 &v);                  // 0x1757D0
 
     EVec3 operator*(const EVec3 &v) const
     {

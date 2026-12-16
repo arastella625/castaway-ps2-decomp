@@ -71,6 +71,7 @@ public:
     virtual float GetBeamScale();
     virtual void ResetSnapTimer();
 
+    FadeSquare *GetFadeSquare(int i) { return &mSquares[i]; } // Wii's name
     bool IsSimulatorPaused(); // 0x17ABE0
     void SetupCamera();       // 0x17AC10
 

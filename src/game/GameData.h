@@ -25,6 +25,7 @@ public:
 
     Neighbor *GetPrimaryNeighbor();
     ESimsCam *GetCamera() { return mCamera; }
+    const struct EVec3 &GetInteractorColor() const; // 0x34E178
     FlashPiMenu *GetPiMenu() { return mPiMenu; }
 };
 
