@@ -880,6 +880,7 @@ public:
     typedef rbtree_iterator<value_type, const value_type *, const value_type &> const_iterator;
 
     map() {}
+    explicit map(const Allocator &allocator) : base_type(Compare(), allocator) {}
     map(const Compare &compare, const Allocator &allocator) : base_type(compare, allocator) {}
     ~map() {}
     T &operator[](const Key &key)

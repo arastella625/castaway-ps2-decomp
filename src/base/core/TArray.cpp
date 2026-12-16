@@ -1,12 +1,11 @@
 #include "base/core/TArray.h"
 #include "base/core/EFileSystem.h"
+#include "base/core/ENDummy.h"
 #include "common/EVec3.h"
 #include "common/types.h"
 
 // The game's out-of-line copies of TArray. Stand-ins for the element types: these copies use no
 // more than their size.
-struct ENDummyPoint {};
-struct ENCameraPoint {};
 struct EShaderRenderPassDef {};
 struct EACTrackMorphWeightChannelStreams {
     void *field_0x0;

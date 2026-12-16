@@ -49,7 +49,7 @@ public:
     const char *c_str() const { return data; }
 
     void Format(const char *format, ...);
-    void MakeLegalSymbolName();
+    EString &MakeLegalSymbolName(); // 0x3DED30
     EString &Convert(int number); // 0x3DE9E8: the number as decimal text
 
     void SetToNull();                  // points data at m_null

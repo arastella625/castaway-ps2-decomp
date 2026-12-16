@@ -394,7 +394,7 @@ void EResourceLoaderImpl::PauseLoads()
 void EResourceLoaderImpl::UnPauseLoads()
 {
     mLoadsPaused = false;
-    if (mPauseSemaphore.GetMaxCount() < mPauseSemaphore.GetCount())
+    if (mPauseSemaphore.GetCount() < mPauseSemaphore.GetMaxCount())
         mPauseSemaphore.Release();
 }
 

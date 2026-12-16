@@ -8,7 +8,10 @@
 #include "engine/graphics/EScheduler.h"
 #include "engine/manager/EAmbientScoreManager.h"
 #include "engine/manager/EAnimManager.h"
+#include "engine/manager/EAudioSampleManager.h"
+#include "engine/manager/EAudioStreamManager.h"
 #include "engine/manager/EBinaryManager.h"
+#include "engine/manager/EMovieMan.h"
 #include "engine/manager/ECharacterManager.h"
 #include "engine/manager/EControllerManager.h"
 #include "engine/manager/EDatasetManager.h"
@@ -60,24 +63,10 @@ extern EffectsAttachmentManager g_effectsAttachmentMan;       // 0x582080
 extern EffectsEmitterManager g_effectsEmitterMan;             // 0x582DB8
 extern EffectsSequencerManager g_effectsSequencerMan;         // 0x583AF0
 extern EAmbientScoreManager g_ambientscoreman;                // 0x584828
-extern EBinaryManager _binaryman;                             // 0x586FD0
 extern EFontManager _fontman;                                 // 0x58B208
 extern ESocialAnimationSetManager g_socialanimationsetman;    // 0x58F448
 extern ESoundTrackDataManager g_soundtrackdataman;            // 0x590EB8
 
-class EAudioStreamManager : public EResourceManager {
-public:
-    virtual ~EAudioStreamManager();
-    virtual EResource *AllocateAndLoadResource(EFile *file, u32 id, u32 flags);
-};
-class EMovieManager : public EResourceManager {
-public:
-    virtual ~EMovieManager();
-    virtual EResource *AllocateAndLoadResource(EFile *file, u32 id, u32 flags);
-};
-extern EAudioStreamManager _audiostreamman; // 0x586298
-extern EMovieManager _movieman;             // 0x58CC78
-extern EResourceManager *_pAudiosampleman;  // 0x596FF0
 extern EResPrefetch _resPrefetch;           // 0x5A81F8
 
 // Wii: ENgcFileSystem, what _eorFileSys really is; the PS2 class's name is not known.
@@ -113,7 +102,7 @@ EEngine::EEngine() : EGlobalManagerClient(5)
 
 static inline void ReleaseIfBelowMax(ESemaphore &semaphore)
 {
-    if (semaphore.GetMaxCount() < semaphore.GetCount())
+    if (semaphore.GetCount() < semaphore.GetMaxCount())
         semaphore.ESemaphore::Release();
 }
 

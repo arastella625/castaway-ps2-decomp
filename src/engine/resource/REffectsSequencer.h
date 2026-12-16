@@ -6,7 +6,7 @@
 #include "game/level/EResource.h"
 
 // Wii: REffectsSequencer, a resource. PS2 vtable 0x504D20; its type-info object 0x5B9688 is named "REffectsSequencer" by
-// the static initializer (0x3DF330 is called with the name string). Fields not laid out yet.
+// the static initializer (0x3DF330 is called with the name string).
 class REffectsSequencer : public EResource {
 public:
     static ETypeInfo m_typeInfo; // 0x5B9688
@@ -29,6 +29,10 @@ public:
     static void Construct(REffectsSequencer *object);   // 0x456BD8
     static void Destruct(REffectsSequencer *object);    // 0x456BF8
 
+    void Deallocate();                                  // 0x456D88
+    // Deallocate's body, which the functions after it inline on PS2 (the destructor calls it).
+    void DeallocateInline();
+    void LoadInline(EFile *file);
     void Load(EFile *file);                             // 0x456DC8  Wii name and signature
 };
 

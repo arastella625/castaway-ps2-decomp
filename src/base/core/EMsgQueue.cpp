@@ -78,3 +78,16 @@ int EMsgQueue::GetCount()
         head += mCapacity;
     return head - mTail;
 }
+
+bool EMsgQueue::Receive(u32 *message, bool wait)
+{
+    if (!mMessages.Acquire(wait ? 0xFFFFFFFF : 0))
+        return false;
+    DI();
+    if (message)
+        *message = mBuffer[mTail];
+    mTail = (mTail + 1) % mCapacity;
+    EI();
+    mFreeSlots.Release();
+    return true;
+}

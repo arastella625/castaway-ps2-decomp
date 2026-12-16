@@ -31,3 +31,8 @@ void *ProtectedAllocPool::Alloc()
 {
     return FastAllocPool::Alloc();
 }
+
+void ProtectedAllocPool::Free(void *block)
+{
+    FastAllocPool::Free(block);
+}

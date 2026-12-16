@@ -292,6 +292,7 @@
 0x005058B0 ERAnim                     engine/resource/ERAnim.h
 0x00505820 ERAmbientScore             engine/resource/ERAmbientScore.h
 0x00505790 ERSoundEvent               engine/resource/ERSoundEvent.h
+0x005054B0 EREdithTreeSet             game/simulator/objectdata/EdithTreeSet.h
 0x00505700 ERBinary                   engine/resource/ERBinary.h
 0x00505230 ERFlash                    engine/resource/ERFlash.h
 0x00504F60 ERSocialAnimationSet       engine/resource/ERSocialAnimationSet.h
@@ -393,3 +394,9 @@
 0x00506660 EFrameAllocGroup           engine/utility/EFrameAllocGroup.h
 0x005065F8 EKeyboard                  engine/utility/EKeyboard.h
 0x00506748 EDebugMenuItem             engine/utility/EDebugMenuItem.h
+0x00501C28 EAudioStreamManager        engine/manager/EAudioStreamManager.h
+0x005017E0 EMovieMan                  engine/manager/EMovieMan.h
+0x00501778 EQuickdataManager          common/ERQuickdata.h
+0x00505080 ERMovie                    engine/resource/ERMovie.h
+0x00504FF0 ERQuickdata                common/ERQuickdata.h
+0x00501F00 ERAudioStream              engine/resource/ERAudioStream.h

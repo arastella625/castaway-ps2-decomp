@@ -35,3 +35,23 @@ void EGlobalManagerClient::ShutdownIfIncomplete()
         EGlobalManager::Shutdown();
     }
 }
+
+void EGlobalManager::Register(EGlobalManagerClient *client, int priority)
+{
+    Client *entry = &m_clients[m_nClients++];
+    entry->mClient = client;
+    entry->mPriority = priority;
+}
+
+// In the reverse of the order they started in.
+void EGlobalManager::Shutdown()
+{
+    if (m_shutdownComplete)
+        return;
+    m_shutdownComplete = 1;
+    m_startupComplete = 0;
+    while (m_nStartedUpClients > 0) {
+        m_clients[m_nStartedUpClients - 1].mClient->ManagedShutdown();
+        m_nStartedUpClients--;
+    }
+}

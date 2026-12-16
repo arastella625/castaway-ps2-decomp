@@ -46,6 +46,10 @@ public:
     static void PrintAllThreads();   // 0x3DF2F8, walks the list and prints nothing
     void AttachToCallingThread();    // 0x3DF208
     void Attach(int threadId);       // 0x3E2310
+    void SetPriority(int priority);  // 0x3E24B8
+    void Suspend();                  // 0x3E2470  sleeps if it is the caller
+    void *GetStack();                // 0x3E2510  the kernel's record of it
+    int GetStackSize();              // 0x3E2538
 };
 
 // Wii: _threadList, every EThread that has a kernel thread, newest at the head.

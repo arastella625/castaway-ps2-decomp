@@ -42,18 +42,14 @@ public:
 
     static inline void Construct(T *item, int count)
     {
-        while (count--) {
-            new ((void *)item) T;
-            item++;
-        }
+        while (count--)
+            new ((void *)item++) T;
     }
 
     static inline void Destruct(T *item, int count)
     {
-        while (count--) {
-            item->~T();
-            item++;
-        }
+        while (count--)
+            (item++)->~T();
     }
 
     static inline void Copy(T *to, const T *from, int count)

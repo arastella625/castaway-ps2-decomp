@@ -8,6 +8,9 @@ int Printf(const char *format, ...); // 0x3D68C0  formats into a 512-byte buffer
 int Sscanf(const char *text, const char *format, ...); // 0x3D6C98
 // Wii: Snprintf__FPcUlPCce, from base/core (Ul is 64 bits on the EE). The return type is a guess.
 int Snprintf(char *buffer, unsigned int size, const char *format, ...); // 0x3D6A70
+// The same with an argument list (common/VarArgs.h).
+int Vsnprintf(char *buffer, unsigned int size, const char *format, void *args); // 0x3E0060
+int Vsprintf(char *buffer, const char *format, void *args);                     // 0x3E00D8
 
 // The C library's, at 0x47CA6C, 0x47CBB0, 0x47CD78 and 0x47DC18.
 extern "C" unsigned int strlen(const char *text);

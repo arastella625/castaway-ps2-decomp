@@ -169,18 +169,18 @@ void ESemaphore::Destroy()
 
 #ifdef NON_MATCHING
 // ESemaphore::Create (0x3E1E38): 6 of 25 words differ (the game has 24). The game copies
-// count into a new register and overrides it with movn when maxCount is not -1; every
+// count into a new register and overrides it with movn when the second argument is not -1; every
 // spelling tried either does that into maxCount's own register (the ternary in either
 // order, a local set to count and then overridden, a u32 compare: 19 words) or keeps a
 // move more (this one), and the order of the statements or of the SemaParam stores
 // changes nothing.
-bool ESemaphore::Create(int count, int maxCount)
+bool ESemaphore::Create(int maxCount, int count)
 {
-    if (maxCount == -1)
-        maxCount = count;
-    mMaxCount = maxCount;
-    field_0xc = 0;
+    if (count == -1)
+        count = maxCount;
     mCount = count;
+    mWaiting = 0;
+    mMaxCount = maxCount;
     SemaParam param;
     param.initCount = 1;
     param.maxCount = 2;
@@ -195,12 +195,145 @@ bool ESemaphore::Create(int count, int maxCount)
 
 // A volatile read: the game keeps the load out of the return's delay slot, as GCC does only
 // for a volatile access. GetCount, below, fills the slot.
-int ESemaphore::GetMaxCount()
-{
-    return *(volatile int *)&mMaxCount;
-}
-
 int ESemaphore::GetCount()
 {
     return mCount;
+}
+
+int ESemaphore::GetMaxCount()
+{
+    return mMaxCount;
+}
+
+// Takes over a thread that something else made: its stack is not ours to free. Only the stack's
+// lowest 0xC00 bytes are painted, because the thread is running on the rest.
+void EThread::Attach(int threadId)
+{
+    if (mOwnsStack) {
+        MainHeap()->Free(mStack);
+        mOwnsStack = 0;
+    }
+    mThreadId = threadId;
+    mStack = 0;
+    mStackSize = 0;
+    mStackPainted = 0;
+    mStack = GetStack();
+    mStackSize = GetStackSize();
+    mOwnsStack = 0;
+    if (mStack) {
+        memset(mStack, 0xDBDBDBDB, 0xC00);
+        mStackPainted = 1;
+    }
+    EThreadList *list = &_threadList;
+    mPrev = list->mTail;
+    if (list->mTail)
+        list->mTail->mNext = this;
+    else
+        list->mHead = this;
+    mNext = 0;
+    list->mTail = this;
+}
+
+void EThread::Start()
+{
+    ThreadParam param;
+    ReferThreadStatus(mThreadId, &param);
+    switch (param.status) {
+    case THS_RUN:
+    case THS_READY:
+        break;
+    case THS_DORMANT:
+        StartThread(mThreadId, this);
+        break;
+    case THS_SUSPEND:
+        ResumeThread(mThreadId);
+        break;
+    case THS_WAIT:
+        WakeupThread(mThreadId);
+        break;
+    case THS_WAITSUSPEND:
+        WakeupThread(mThreadId);
+        ResumeThread(mThreadId);
+        break;
+    }
+}
+
+void EThread::Suspend()
+{
+    if (IsCallingThread())
+        SleepThread();
+    else
+        SuspendThread(mThreadId);
+}
+
+void EThread::SetPriority(int priority)
+{
+    ChangeThreadPriority(mThreadId, priority);
+}
+
+void *EThread::GetStack()
+{
+    ThreadParam param;
+    ReferThreadStatus(mThreadId, &param);
+    return param.stack;
+}
+
+int EThread::GetStackSize()
+{
+    if (!mStackSize) {
+        ThreadParam param;
+        ReferThreadStatus(mThreadId, &param);
+        mStackSize = param.stackSize;
+    }
+    return mStackSize;
+}
+
+#ifdef NON_MATCHING
+// Not compared: tools/asm_filter.py refuses DisableInterrupts' loop (see PPMMutexLock in
+// base/core/GeneralAllocator.cpp).
+// Waits only when the timeout is forever; any other value is a single try.
+bool ESemaphore::Acquire(u32 timeout)
+{
+    DisableInterrupts();
+    if (timeout == 0xFFFFFFFF) {
+        while (mCount == 0) {
+            mWaiting++;
+            EnableInterrupts();
+            WaitSema(mSemaId);
+            DisableInterrupts();
+        }
+    }
+    bool acquired = false;
+    if (mCount) {
+        mCount--;
+        acquired = true;
+    }
+    EnableInterrupts();
+    return acquired;
+}
+
+bool ESemaphore::Release()
+{
+    DisableInterrupts();
+    if (mCount < mMaxCount)
+        mCount++;
+    if (mWaiting) {
+        mWaiting--;
+        EnableInterrupts();
+        SignalSema(mSemaId);
+    } else {
+        EnableInterrupts();
+    }
+    return true;
+}
+#endif
+
+void ESemaphore::ReleaseFromInterrupt()
+{
+    if (mCount < mMaxCount)
+        mCount++;
+    if (mWaiting) {
+        mWaiting--;
+        iSignalSema(mSemaId);
+    }
 }

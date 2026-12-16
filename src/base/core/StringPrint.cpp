@@ -1,4 +1,5 @@
 #include "common/types.h"
+#include "common/VarArgs.h"
 
 extern "C" void *memcpy(void *to, const void *from, unsigned int size);
 
@@ -13,6 +14,8 @@ struct StringWriterContext {
     u32 position; // 0x4
     u32 size;     // 0x8
     int field_0xc;
+
+    StringWriterContext(char *to, u32 count) : buffer(to), position(0), size(count), field_0xc(0) {}
 };
 
 // Wii: keeps each character's low byte. Returns how many were copied.
@@ -42,11 +45,7 @@ bool StringWriter8(const char *text, u32 length, void *context)
 
 static inline int Print(char *buffer, u32 size, const char *format, void *args)
 {
-    StringWriterContext context;
-    context.buffer = buffer;
-    context.position = 0;
-    context.size = size;
-    context.field_0xc = 0;
+    StringWriterContext context(buffer, size);
     int length = VprintfCore8(StringWriter8, &context, format, args);
     if (buffer && length >= 0) {
         if ((u32)length < size)
@@ -70,4 +69,28 @@ int Vsprintf(char *buffer, const char *format, void *args)
 f32 AtoF(const char *text)
 {
     return local_atof(text, 0);
+}
+
+// The text is dropped: only its length comes back.
+int Printf(const char *format, ...)
+{
+    char buffer[512];
+    VaList args;
+    VaList *list = &args;
+    VA_START(*list, format);
+    return Print(buffer, sizeof(buffer), format, list);
+}
+
+int Sprintf(char *buffer, const char *format, ...)
+{
+    VaList args;
+    VA_START(args, format);
+    return Print(buffer, 0x7FFFFFFF, format, &args);
+}
+
+int Snprintf(char *buffer, u32 size, const char *format, ...)
+{
+    VaList args;
+    VA_START(args, format);
+    return Print(buffer, size, format, &args);
 }
