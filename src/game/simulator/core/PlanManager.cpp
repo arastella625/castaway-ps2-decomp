@@ -19,10 +19,10 @@ typedef PlanMapBase::iterator PlanMapIterator;
 template <> PlanMapIterator::rbtree_iterator(const PlanMapIterator::node_type *node);
 template <> PlanMapIterator::rbtree_iterator(const PlanMapIterator &other);
 template <> PlanMapBase::value_type &PlanMapIterator::operator*() const;
-template <> PlanMapIterator PlanMapBase::find(const s16 &key);
-template <> PlanMapIterator PlanMapBase::lower_bound(const s16 &key);
-template <> PlanMapIterator PlanMapBase::insert(PlanMapIterator position, const PlanMapBase::value_type &value);
-template <> void PlanMapBase::DoNukeSubtree(PlanMapBase::node_type *node);
+template <> PlanMapIterator PlanMapBase::base_type::find(const s16 &key);
+template <> PlanMapIterator PlanMapBase::base_type::lower_bound(const s16 &key);
+template <> PlanMapIterator PlanMapBase::base_type::insert(PlanMapIterator position, const PlanMapBase::value_type &value);
+template <> void PlanMapBase::base_type::DoNukeSubtree(PlanMapBase::node_type *node);
 template <> void *PlanManager::PlanList::Pool::allocate(unsigned int size, unsigned int alignment, unsigned int offset);
 
 // Wii: EdithDialogPrimitive::DoPlanThoughtBalloon. Its class is declared in a header of the UI.

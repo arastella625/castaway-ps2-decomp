@@ -17,7 +17,7 @@ eastl::rbtree_iterator<IdMap::value_type, IdMap::value_type *, IdMap::value_type
 template <>
 IdMap::value_type *
 eastl::rbtree_iterator<IdMap::value_type, IdMap::value_type *, IdMap::value_type &>::operator->() const;
-template <> IdMap::iterator IdMap::find(const u32 &key);
+template <> IdMap::iterator IdMap::base_type::find(const u32 &key);
 
 // The class is declared in game/level/EResourceManager.h, where the generated trivial slots
 // were first written; these are engine/manager code, as on Wii.
@@ -410,7 +410,7 @@ eastl::rbtree_iterator<IdMap::value_type, IdMap::value_type *, IdMap::value_type
 // EASTL's rbtree::find: the lowest node not less than the key, then a check that the key is
 // not less than it.
 template <>
-IdMap::iterator IdMap::find(const u32 &key)
+IdMap::iterator IdMap::base_type::find(const u32 &key)
 {
     node_type *current = (node_type *)mAnchor.mpNodeParent;
     eastl::rbtree_node_base *rangeEnd = &mAnchor;
