@@ -117,6 +117,7 @@ public:
     void UpdateCornerIcon();                   // 0x297B70
     bool ShowCloneToolCallout();               // 0x2B9AF0, false in modes 3 and 6
     // Wii: the size of text set at the given point size, within the given bounds.
+    void MakeBBHPriceInfoString(u16 *text); // 0x2978E0
     EVec2 GetOptionTextSize(u16 *text, EVec2 origin, EVec2 bounds, f32 size); // 0x297798
     void ReflowToolNameGadget(u16 *name);      // 0x2B95B8
     class ELocString GetCurrentToolName();     // 0x297A18

@@ -64,6 +64,7 @@ public:
     void SetCursor(u32 x, u32 y);        // 0x2FAB18
     int GetLotAtCursor(EVec2 &cursor);   // 0x2FACE8
     const u16 *GetLotName(int lot);
+    EVec2 GetTextSize(u16 *text, EVec2 origin, EVec2 bounds, f32 fontSize); // 0x2F50C8
 };
 
 #endif

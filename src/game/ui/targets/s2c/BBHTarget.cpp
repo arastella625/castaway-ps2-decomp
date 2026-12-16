@@ -1,11 +1,13 @@
 #include "game/ui/targets/s2c/BBHTarget.h"
 #include "common/StringFunctions.h"
+#include "game/AptParagraph.h"
 #include "game/AptViewer.h"
 #include "common/EGlobal.h"
 #include "game/ui/core/UIScreenManager.h"
 #include "game/UIDB.h"
 #include "game/simulator/core/Lot.h"
 #include "game/ui/core/MoneyString.h"
+#include "game/ui/targets/tsc5/UISimulatorSupport.h"
 #include "game/ui/core/UIQDTarget.h"
 #include "common/eastl.h"
 
@@ -240,5 +242,50 @@ void BBHTarget::Update()
         mReflow.SubmitTweenBlock();
         field_0x90 = true;
         mFireCodeMeter->HideFireCodeMeter();
+    }
+}
+
+EVec2 BBHTarget::GetOptionTextSize(u16 *text, EVec2 origin, EVec2 bounds, f32 fontSize)
+{
+    MEASURE_TEXT(text, origin, bounds, fontSize)
+}
+
+// The price by mode: 3 to 5 show "<each> x <count> = <total>", the total in colour when the
+// tribe can't pay it; 6 to 8 the total; 0 to 2 and 9 the total only with a tool set.
+void BBHTarget::MakeBBHPriceInfoString(u16 *text)
+{
+    switch (mMode) {
+    case 0:
+    case 1:
+    case 2:
+    case 9:
+        if (mToolSet)
+            makeMoneyString(mPrice[0], text, true);
+        break;
+    case 6:
+    case 7:
+    case 8:
+        makeMoneyString(mPrice[0], text, true);
+        break;
+    case 3:
+    case 4:
+    case 5: {
+        u16 number[0x800];
+        memset(number, 0, sizeof(number));
+        int each = 0;
+        if (mPrice[2] >= 0)
+            each = mPrice[2];
+        else if (mPrice[1] > 0)
+            each = mPrice[0] / mPrice[1];
+        makeMoneyString(each, number, true);
+        ewcscpy(text, number);
+        ewcscat(text, (const u16 *)" \0x\0 \0");
+        makeNumberString(mPrice[1], number);
+        ewcscat(text, number);
+        ewcscat(text, (const u16 *)" \0=\0 \0");
+        UISimulatorSupport::MakeCatalogMoneyString(number, mPrice[0], GetSimulatorFunds() < mPrice[0]);
+        ewcscat(text, number);
+        break;
+    }
     }
 }

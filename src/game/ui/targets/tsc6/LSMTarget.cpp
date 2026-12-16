@@ -1,4 +1,5 @@
 #include "game/ui/targets/tsc6/LSMTarget.h"
+#include "game/AptParagraph.h"
 #include "base/core/ewcs.h"
 #include "common/EGlobal.h"
 #include "game/AptViewer.h"
@@ -168,4 +169,9 @@ void LSMTarget::UpdateAllLotVisibility()
         }
     }
     mReflow.SubmitReflowBlock();
+}
+
+EVec2 LSMTarget::GetTextSize(u16 *text, EVec2 origin, EVec2 bounds, f32 fontSize)
+{
+    MEASURE_TEXT(text, origin, bounds, fontSize)
 }
