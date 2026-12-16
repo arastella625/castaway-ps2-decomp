@@ -13,6 +13,8 @@ class UIObjectBase;
 // header.
 class AptViewer {
 public:
+    u32 GetCurrentAptButtonFilter() const; // 0x344E98, Wii's name
+
     u8 pad_0x0[0x3a0];
     int mAllowControllerReading; // 0x3a0  AllowControllerReading stores it
     int mUseButtonFilters;       // 0x3a4  Wii: a byte at +0x3A4, SetUseButtonFilters

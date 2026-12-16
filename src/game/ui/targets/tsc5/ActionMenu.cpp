@@ -434,3 +434,8 @@ void ActionMenu::BackOutMenu()
         UpdateIcon();
     }
 }
+
+cXObject *ActionMenu::GetSelectedObject()
+{
+    return field_0x1a4;
+}

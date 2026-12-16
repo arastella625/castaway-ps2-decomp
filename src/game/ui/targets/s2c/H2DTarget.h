@@ -66,7 +66,9 @@ public:
     bool mSpeedControlsEnabled; // 0x214
     u32 pad_0x218[7];
     UIReflow mReflow;         // 0x234  Wii +0x270
-    u32 pad_0x24c[3];
+    u32 field_0x24c;
+    int mSpeedIconDelay;      // 0x250  ShowSpeedIcon sets 6, Update counts it down and calls again
+    int mSpeedIcon;           // 0x254  the speed the HUD shows: 1 fast, 2 very fast, 3 paused
     int mGameOver;           // 0x258
 
     virtual ~H2DTarget();                                          // 0x29EE60
@@ -90,6 +92,9 @@ public:
     void SpawnIntroThoughtBalloon(UIDialog *dialog); // 0x2BBB68
     bool IsActionMenuFlashReady();               // 0x2BBE00
     bool ShouldH2DBeVisible() const;             // 0x2A0318, Wii's name
+    void ShowSpeedIcon(int speed);               // 0x2A0408, name ours
+    void TryCreateTutorialDialog(UISimulatorSupport::TutorialGUIManager::TutorialUnlockIndex index,
+                                 char *title, char *body, bool a, bool b, void (*callback)(int)); // 0x2BBBF0
     int EnableSpeedControls(bool enable);        // 0x2BBF30
     void AddActionSimSwitcher(const Interaction *action, const BString2 &name, u32 icon,
                               ERShader *shader, u32 insertGUID) const; // 0x2BBC88

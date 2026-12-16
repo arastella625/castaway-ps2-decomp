@@ -17,6 +17,7 @@
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 #include "common/EGlobal.h"
+#include "game/ui/targets/s2c/G2DTarget.h"
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/Plan.h"
@@ -360,3 +361,59 @@ bool H2DTarget::ShouldH2DBeVisible() const
     return false;
 }
 #endif
+
+void H2DTarget::TryCreateTutorialDialog(UISimulatorSupport::TutorialGUIManager::TutorialUnlockIndex index,
+                                        char *title, char *body, bool a, bool b, void (*callback)(int))
+{
+    mTutorial.TryCreateTutorialDialog(index, title, body, a, b, callback);
+}
+
+// Hides the icon of the speed shown so far and shows the new one's; normal speed has none.
+// Nothing happens while a dialog is on its way up.
+void H2DTarget::ShowSpeedIcon(int speed)
+{
+    if (speed == mSpeedIcon) {
+        mSpeedIconDelay = 6;
+        return;
+    }
+    if (_globals.mG2D->mSpawned && !_globals.mG2D->mActive)
+        return;
+    mReflow.OpenReflowBlock();
+    switch (mSpeedIcon) {
+    case 0:
+        break;
+    case 1:
+        mReflow.Reflow_Id("H2D_fastforward_swf");
+        mReflow.Reflow_Visibility(false);
+        break;
+    case 2:
+        mReflow.Reflow_Id("H2D_veryfastforward_swf");
+        mReflow.Reflow_Visibility(false);
+        break;
+    case 3:
+        mReflow.Reflow_Id("H2D_pause_swf");
+        mReflow.Reflow_Visibility(false);
+        break;
+    }
+    mSpeedIcon = speed;
+    switch (speed) {
+    case 0:
+        break;
+    case 1:
+        mReflow.Reflow_Id("H2D_fastforward_swf");
+        mReflow.Reflow_Visibility(true);
+        mSpeedIconDelay = 6;
+        break;
+    case 2:
+        mReflow.Reflow_Id("H2D_veryfastforward_swf");
+        mReflow.Reflow_Visibility(true);
+        mSpeedIconDelay = 6;
+        break;
+    case 3:
+        mReflow.Reflow_Id("H2D_pause_swf");
+        mReflow.Reflow_Visibility(true);
+        mSpeedIconDelay = 6;
+        break;
+    }
+    mReflow.SubmitReflowBlock();
+}

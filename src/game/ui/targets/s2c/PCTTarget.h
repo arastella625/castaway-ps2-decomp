@@ -84,6 +84,12 @@ public:
         }
     };
 
+    static int m_SavedToolIndex;      // 0x499850, Wii's names
+    static int m_SavedObjectTabIndex; // 0x499854
+    static int m_SavedPaperTabIndex;  // 0x499858
+    static int m_SavedFloorTabIndex;  // 0x49985C
+    static bool InitializeStaticData(); // 0x2BF940
+
     u8 pad_0x88[0x10];
     u32 mFilter;         // 0x98  Wii 0xB4, the controller filter Update reads the button with
     u32 pad_0x9c;

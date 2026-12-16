@@ -250,6 +250,7 @@ public:
     int InstallCommand(const char *name, Functor &functor); // 0x27BA38
     // Removes every command bound to the functor (UIObjectBaseClean); 1 when there was one.
     int UnInstallAllCommands(Functor &functor); // 0x27BB08
+    u16 *ExecuteCommand(const char *key, const char *name); // 0x27BBB8
 
     void AddRecord(const char *name, Functor &functor)
     {

@@ -90,6 +90,8 @@ public:
     int GetBtnResultAny(u32 buttons, bool a, u32 mask);   // 0x462B48
     int GetCmdResult(u32 cmd, u32 a, u32 b, bool c);      // 0x462BB8
 
+    f32 GetStick(int stick, int axis, u32 handle);        // 0x4629A8, Wii's name
+
     // Wii keeps GetCmdDown as a function (in game/cas); PS2 inlines it
     // (NumericalInputSpinner::Update). The Wii calls GetBtnDownMask twice.
     int GetCmdDown(u32 cmd, u32 handle)

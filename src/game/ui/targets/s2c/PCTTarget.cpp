@@ -723,3 +723,13 @@ BBHPriceInfo PCTTarget::calc_wallpaper_value(const InteractorModule::Interactor:
     }
     return price;
 }
+
+// The catalog opens where it was left; a new game forgets the places.
+bool PCTTarget::InitializeStaticData()
+{
+    m_SavedToolIndex = 0;
+    m_SavedObjectTabIndex = 0;
+    m_SavedPaperTabIndex = 0;
+    m_SavedFloorTabIndex = 0;
+    return true;
+}
