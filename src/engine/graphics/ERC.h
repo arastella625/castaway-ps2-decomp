@@ -7,7 +7,9 @@
 #include "common/EVec2.h"
 #include "common/EVec4.h"
 
+class ELights;
 class ETexture;
+struct EMat4;
 
 // Wii: RCMode, what EGraphics::Open, AllocDL and AllocRC are asked for. DeselectTextures opens
 // mode 0; the names of the values are unknown.
@@ -51,7 +53,7 @@ public:
     virtual void Scissor();
     virtual void ModelMatrixList();
     virtual void ModelMatrixIndex();
-    virtual void ModelMatrices();
+    virtual void ModelMatrices(const EMat4 *matrices, int count); // PlumbBobModel::Draw passes 1
     virtual void ModelMatrixId();
     virtual void ViewMatrix();
     virtual void ProjectionMatrix();
@@ -68,7 +70,7 @@ public:
     virtual void SetRasterModes();
     virtual void SaveState();
     virtual void RestoreState();
-    virtual void Lights();
+    virtual void Lights(ELights *lights); // PlumbBob::DrawShadow
     virtual void LightsRadiosity();
     virtual void Material();
     virtual void VertexMorphWeightsList();

@@ -32,6 +32,7 @@ public:
 
     bool HasModifiableColor();   // 0x454A28
     void CalcOrientedBoundSphere(const EMat4 &mat, struct EBoundSphere &sphere); // 0x453C50
+    void Draw(class ERC *rc);    // 0x453E38
     void LoadModel(EFile *file); // 0x4435F8  Wii: LoadFromFile when the file is not null
 
     // New, Construct and Destruct are the type-info object's callbacks (Wii names): a new

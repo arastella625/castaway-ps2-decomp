@@ -21,6 +21,7 @@ public:
     void MapPlayerToController(u32 index); // 0x411170
     void UnmapPlayer();                    // 0x411180
     bool GetPlayerMapped();                // 0x411188
+    int FindActiveController();            // 0x4111F0  Wii: the pad in use, -1 for none
 };
 
 // Wii: _pCtrlMan, the one manager.

@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "base/core/ERedBlackTree.h"
 #include "common/types.h"
 #include "common/EBound3.h"
 #include "common/EVec2.h"
@@ -10,7 +11,11 @@
 #include "game/interactor/InteractorInputManager.h"
 
 class ESimsCam;
+class EHouse;
 class EIObjectMan;
+class ENodeList;
+class ERLevel;
+class ISimInstance;
 class Interaction;
 class cXObject;
 
@@ -195,6 +200,21 @@ inline void Interactor::Update(float seconds)
 class EIObjectMan {
 public:
     void TurnOffAllHighlights(u32 player); // 0x34D0D8
+
+    int field_0x0;       // 0x00
+    ERedBlackTree mTree; // 0x04  the lot's ISimInstances by object ID
+    EHouse *mHouse;      // 0x10
+
+    // Wii's names.
+    EIObjectMan(EHouse *house);                        // 0x34D040
+    ~EIObjectMan();                                    // 0x34D088
+    void RemoveObjectsFromHouse(ERLevel *level);       // 0x337728
+    void GetObjects(ENodeList &list);                  // 0x34D128
+    ISimInstance *AddObject(cXObject *object, ERLevel *level); // 0x337538
+    u32 GetHandle(const ISimInstance *instance);       // inlined on PS2
+    void FreeSimsObjectInstance(ISimInstance *instance); // 0x34D178
+    void PostLoad();                                   // 0x34D230
+    void ReOrientHouse(bool a);                        // 0x34D250
 };
 
 #endif

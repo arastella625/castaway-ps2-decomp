@@ -20,10 +20,12 @@
 #include "game/EIFloor.h"
 #include "game/ESimsApp.h"
 #include "game/GameData.h"
+#include "game/ISimInstance.h"
 #include "game/PlumbBob.h"
 #include "game/animation/AwarenessManager.h"
 #include "game/animation/SAnimator2.h"
 #include "game/interactor/CameraManager.h"
+#include "game/interactor/Interactor.h"
 #include "game/simulator/core/Family.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/ObjectIterator.h"
@@ -506,12 +508,6 @@ int EGlobal::GetWallIndex(const WallTile *tile) const
     return 0;
 }
 
-// Wii: EIObjectMan, the manager of the objects' instances. Only what RecalcHouse calls.
-class EIObjectMan {
-public:
-    void PostLoad(); // 0x34D230
-};
-
 void EGlobal::RecalcHouse()
 {
     if (mHouse) {
@@ -619,7 +615,7 @@ void EGlobal::BeginSaveGame() const
     }
     _pGfx->Flush();
     if (_globals.mHouse && _globals.mGameStateId == 1) {
-        _globals.mHouse->DestroyWalls();
+        _globals.mHouse->DestroyWallsInline();
         EIFloor::DestroyFloors();
     }
     SAnimator2::SetWallArrayDirty();
@@ -687,4 +683,48 @@ bool EGlobal::SelectPrevInFamily(Family *family, int index)
         }
     }
     return false;
+}
+
+// Wii: deletes the house first and stores 0, so nothing finds the old one while the new one
+// is built.
+void EGlobal::SetCurHouse(int lot)
+{
+    delete mHouse;
+    mHouse = 0;
+    mHouse = new EHouse(EVec2(_globals.field_0x15c, _globals.field_0x160), lot, 0, true, true,
+                        true, false);
+}
+
+void EGlobal::ClearCurHouse()
+{
+    delete mHouse;
+    mHouse = 0;
+}
+
+// The model leaves the level and the house's list before the object forgets it.
+void EGlobal::DestroyInstance(IBaseSimInstance **instance)
+{
+    if (*instance) {
+        ISimInstance *model = (ISimInstance *)(*instance)->GetISimInstance();
+        if ((cXObject *)mPlayerPerson == model->mObject)
+            mPlayerPerson = 0;
+        mHouse->GetRLevel()->RemoveInstance(model);
+        model->CleanupStuff(mHouse->GetRLevel());
+        model->RemoveSubModelsFromHouse(mHouse->GetRLevel());
+        mHouse->mObjects->FreeSimsObjectInstance(model);
+    }
+    *instance = 0;
+}
+
+// People get their models elsewhere. An object that already has one is only put in place.
+void EGlobal::AllocInstance(cXObject *object)
+{
+    if (!object->GetSelector()->GetIsPerson()) {
+        if (!object->GetISimInstance()) {
+            ISimInstance *model = mHouse->mObjects->AddObject(object, mHouse->GetRLevel());
+            object->mISimInstance = model ? model->BaseSimInstance() : 0;
+        } else {
+            ((ISimInstance *)object->GetISimInstance())->BaseSimInstance()->ApplyFlags();
+        }
+    }
 }

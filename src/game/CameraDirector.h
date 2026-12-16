@@ -5,7 +5,9 @@
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
 
+class AnimRef;
 class EMat4;
+class ESimsCam;
 
 // Wii: ENDummyPoint, one point of a dummy; AttachDummy takes the matrix at +0x10 of the first.
 struct ENDummyPoint {
@@ -26,27 +28,41 @@ public:
 // Field offsets are PS2's, Wii + 4 from 0x24C on (AttachDummy).
 class CameraDirector {
 public:
-    u8 pad_0x0[0xc0];
+    u8 pad_0x0[0x80];
+    u8 field_0x80[0x40];     // 0x80  an EMat4
     u8 mDefaultMat[0x40];    // 0xc0  an EMat4; AttachDummy falls back to it
-    u8 pad_0x100[0x14c];
+    u8 field_0x100[0x40];    // 0x100  an EMat4
+    u8 field_0x140[0x40];    // 0x140  an EMat4
+    u8 mAnimator[0xc8];      // 0x180  an EAnimController: InitAnim, StopAllTracks
+    u32 pad_0x248;
     EMat4 *mDummyMat;        // 0x24c  Wii +0x248
     EMat4 *mOffsetMat;       // 0x250  Wii +0x24C
-    int mControlsEnabled;    // 0x254  Wii +0x250; DisableControls filters only when set
-    int field_0x258;         // 0x258
-    u32 pad_0x25c[0xe];
+    ESimsCam *mCamera;       // 0x254  Wii +0x250; RegisterCurrentCamera stores it
+    const AnimRef *mAnim;    // 0x258  Wii +0x254; the animation StartAnim started
+    f32 mHoldTime;           // 0x25c  what SetHoldState takes. Name ours
+    u32 pad_0x260[7];
+    f32 field_0x27c;         // 0x27c
+    f32 field_0x280;         // 0x280
+    u32 pad_0x284;
+    f32 field_0x288;         // 0x288
+    f32 mAnimTicks;          // 0x28c  ProcessPropertyEventTags: milliseconds not used yet
+    f32 mAnimTime;           // 0x290  and the whole ones used so far. Names ours
     f32 field_0x294;         // 0x294  Wii +0x290
     u32 pad_0x298;
     int mForceDisableHud;    // 0x29c  Wii +0x298: ForceDisableHud, IsForceDisableHud
-    u32 mFlags;              // 0x2a0  Wii +0x29C; bit 0 set means disabled (IsEnabled)
+    int mFlags;              // 0x2a0  Wii +0x29C; bit 0 set means disabled (IsEnabled)
     u32 mControlFilter;      // 0x2a4  Wii +0x2A0; the stick filter DisableControls adds
     u32 pad_0x2a8;
     int mMode;               // 0x2ac  Wii +0x2A8; AttachDummy does nothing in mode 2
     int mState;              // 0x2b0  Wii +0x2AC; IsInControl
-    u32 pad_0x2b4[2];
+    int field_0x2b4;         // 0x2b4
+    int field_0x2b8;         // 0x2b8  Wii +0x2B4, a byte
     int mIntroPlaying;       // 0x2bc  Wii +0x2B5, a byte: SetIsIntroPlaying. Name ours
-    u32 pad_0x2c0[2];
+    int field_0x2c0;         // 0x2c0  Wii +0x2B6, a byte
+    int field_0x2c4;         // 0x2c4  Wii +0x2B7, a byte
     int field_0x2c8;         // 0x2c8  Wii byte +0x2B8; AttachDummy sets it
     int mLetterBox;          // 0x2cc  Wii +0x2B9, a byte
+    int field_0x2d0;         // 0x2d0  Wii +0x2BA, a byte
 
     bool IsEnabled() const { return !(mFlags & 1); }
     // Wii: SetLockState, Disable and SetIsIntroPlaying, inlined on PS2
@@ -58,7 +74,7 @@ public:
     // is driven.
     void DisableControls()
     {
-        if (!mControlFilter && mControlsEnabled && _pCtrlMan->GetPlayerMapped()) {
+        if (!mControlFilter && mCamera && _pCtrlMan->GetPlayerMapped()) {
             EController *controller = _pCtrlMan->GetController(_pCtrlMan->GetPlayerControllerIndex());
             if (controller)
                 mControlFilter = controller->AddFilter(0xf0000, "CameraDirector: mask LEFT stick control", 100);
@@ -86,6 +102,20 @@ public:
     // +0x140, +0x100 and +0x80), and LiveModeChangeHouseStateMachine::Reset calls it through
     // _globals + 0x1D0 where the Wii calls Reset.
     void Reset();
+
+    // Wii's names.
+    void Enable() { mFlags &= ~1; }
+    void RegisterCurrentCamera(ESimsCam *camera, bool force);     // 0x3462D8
+    void InitCurrentCamera();                                     // 0x346310
+    void InitSimsCamera();                                        // 0x30EBB0
+    void EnableControls();                                        // 0x346368
+    void SetHoldState(f32 time);                                  // 0x3464D8
+    void InitAnim(int character);                                 // 0x346500
+    bool StartAnim(int anim, bool a, bool b);                     // 0x3108F0
+    bool StartAnim(const AnimRef *anim, bool a, bool b);          // 0x346528
+    void LetterBox(bool on);                                      // 0x346590
+    void ProcessAnimEvents(const AnimRef *anim, int from, int ticks); // 0x311570
+    void ProcessPropertyEventTags();                              // 0x3465B0
 };
 
 #endif

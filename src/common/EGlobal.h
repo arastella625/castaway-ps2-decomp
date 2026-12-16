@@ -34,7 +34,8 @@ public:
     u8 field_0x0[0x154];       // 0x000
     int mPlayerCheats;         // 0x154  Wii ClearPlayerCheats
     int mGameStateId;          // 0x158  Wii too, a GameStateId; BeginSaveGame tests it for 1
-    u8 field_0x15c[0x8];       // 0x15c  two floats SetCurHouse gives EHouse's constructor
+    f32 field_0x15c;           // 0x15c  two floats SetCurHouse gives EHouse's constructor
+    f32 field_0x160;           // 0x160
     // ESimsApp::SetNghName sets it: 10 for Island02.ngh, 20 for Island03.ngh, else 0. Name ours.
     int field_0x164;           // 0x164
     u8 field_0x168[0x4];       // 0x168
@@ -211,6 +212,9 @@ public:
     bool InNPCEditorBasedToolMode() const { return mEnableSimNpcEditing || mEnableCasIconEditing; }
     void SetAuthorModeCheats();      // 0x34A268  Wii's name
     u32 GetGameFontID() const;       // 0x34A280  Wii's name
+    void SetCurHouse(int lot);      // 0x34A300  Wii's name
+    void DestroyInstance(class IBaseSimInstance **instance); // 0x34AC28  Wii's name
+    void AllocInstance(class cXObject *object);              // 0x34ACE8  Wii's name
     void ClearCurHouse();            // 0x34A3B8  Wii's name
     void RecalcHouse();              // 0x34B0D8  Wii's name (House::RefreshHouse)
     bool IsPlayerCheatOn(int cheat) const; // 0x34B390, bit `cheat` of mPlayerCheats
