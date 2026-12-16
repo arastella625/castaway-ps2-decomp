@@ -9,6 +9,7 @@
 #include "game/ui/core/MoneyString.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 #include "game/ui/core/UIQDTarget.h"
+#include "game/ui/core/UIAUDIO.h"
 #include "common/eastl.h"
 
 // Wii also reflows its widescreen widgets on "BBH_loaded" and "BBH_show_callback" and rumbles
@@ -288,4 +289,84 @@ void BBHTarget::MakeBBHPriceInfoString(u16 *text)
         break;
     }
     }
+}
+
+// Shows a price and what it is for. The icons whose state depends on the tool set close, to
+// open again in their new one. A price that drops to 0 sets field_0x98.
+void BBHTarget::SetCurrentPriceAndShaderID(BBHPriceInfo *price, u32 shader)
+{
+    int toolSet = 0;
+    if (price) {
+        if (mPrice[0] && !price->mPrice[0])
+            field_0x98 = 1;
+        if (price->mToolSet)
+            toolSet = 1;
+        SetCurrentPrice(price->mPrice[0], price->mPrice[1], price->mPrice[2]);
+    } else {
+        SetCurrentPrice(0, 0, -1);
+    }
+    if (mToolSet != toolSet) {
+        for (int i = 0; i < 5; i++) {
+            if (ToolStates[0][mMode][i] != ToolStates[1][mMode][i])
+                ReflowIconAnimation(i, mMode, "close");
+        }
+        if (mToolSet)
+            UIAUDIO::Instance()->PlaySound(0x80E1A9CD);
+        mToolSet = toolSet;
+    }
+    SetCurrentShader(shader);
+    ReflowPriceWidgets();
+}
+
+// The price's background is stretched to the text: turned a quarter, its height is the width.
+void BBHTarget::ReflowPriceWidgets()
+{
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("BBH_price");
+    mReflow.Reflow_FontSizeOverride(0xc);
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    text[0] = 0;
+    MakeBBHPriceInfoString(text);
+    EVec2 size = GetOptionTextSize(text, EVec2(0.0f, 0.0f), EVec2(640.0f, 488.0f), 14.0f);
+    int half = (int)(size.x * 0.5f);
+    SimsAptFreeFunc(text);
+    int width = half + 8;
+    mReflow.Reflow_Id("BBH_pricebg_center");
+    mReflow.Reflow_Rotation(0.0f);
+    mReflow.Reflow_X(width + 0x5e);
+    mReflow.Reflow_H(width * 2);
+    mReflow.Reflow_Rotation(90.0f);
+    mReflow.Reflow_Id("BBH_pricebg_endcap");
+    mReflow.Reflow_X(width * 2 + 0x66);
+    mReflow.Reflow_Id("BBH_PlayerMoney_Text");
+    mReflow.Reflow_FontSizeOverride(0xc);
+    mReflow.SubmitReflowBlock();
+}
+
+ELocString BBHTarget::GetCurrentToolName()
+{
+    switch (mMode) {
+    case 0:
+        return _globals.GetPDAString("cat_mode_place");
+    case 1:
+        return _globals.GetPDAString("cat_mode_place_hut");
+    case 2:
+        return _globals.GetPDAString("cat_mode_grab");
+    case 3:
+        return _globals.GetPDAString("cat_tool_wall");
+    case 4:
+        return _globals.GetPDAString("cat_tool_floor");
+    case 5:
+        return _globals.GetPDAString("cat_tool_wallpaper");
+    case 6:
+        return _globals.GetPDAString("cat_tool_wall_remove");
+    case 7:
+        return _globals.GetPDAString("cat_tool_floor_remove");
+    case 8:
+        return _globals.GetPDAString("cat_tool_wallpaper_remove");
+    case 9:
+        return _globals.GetPDAString("cat_tool_object_clone");
+    }
+    ELocString none = { 0 };
+    return none;
 }

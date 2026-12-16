@@ -224,6 +224,8 @@ struct LotEntry {
 // Wii: GameTime. Its constructor and SetToCurrentTime are out of line.
 class GameTime {
 public:
+    static s16 EpochHour;   // 0x4B672A
+    static s16 EpochMinute; // 0x4B672C
     GameTime();              // 0x1E3128
     // With a copy constructor the class is always in memory, and two in blocks of their own
     // share a stack slot (LotManager::SetTimeSinceLastLotExit).

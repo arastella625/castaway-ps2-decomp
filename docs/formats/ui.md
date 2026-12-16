@@ -313,7 +313,7 @@ A locked motive is held at 0 by `SimMotives`. If it were drawn, it would be a ha
 
 | Function | Value |
 |---|---|
-| `hudTod(n)` | **The time of day in 5-minute steps**, 0 to 287: (hour × 60 + minute) / 5, modulo 288 (`0x2F5CB0`). The hour and minute come from the clock object's `+0x38` and `+0x42`, or the lot's start time plus an offset table when that object is absent. The arithmetic is proven; the two fields are likely |
+| `hudTod(n)` | **The time of day in 5-minute steps**, 0 to 287: (hour × 60 + minute) / 5, modulo 288 (`0x2F5CB0`). On a lot the hour and minute are the simulator's globals 0 and 5. Without one they are the weather manager's own clock plus `GameTime`'s epoch (`0x4B672A`, `0x4B672C`), but only while it forces rain and isn't suspended; otherwise 0. Matched |
 | `hudMeter(n)` | `MODTarget +0xA8`, which `0x2FB390` sets from (the selected Sim's motive 3 + 100) × 0.5, so the mood as 0 to 100. Also stored as the UIDB int `MoodMeter`. What `0x2FB390` does on the way (rounding, smoothing) isn't read |
 | `hudMoon(n)` | The word at `+0x470` of the object at `0x50A6A4`. What it counts isn't read |
 
@@ -683,6 +683,23 @@ Matched (`MakeBBHPriceInfoString`, `0x2978E0`), by the HUD's mode:
 | 3, 4, 5 | `<each> x <count> = <total>`, the total coloured when the funds don't cover it |
 | 6, 7, 8 | the total |
 | 0, 1, 2, 9 | the total, and only when the price given says there's a thing to price |
+
+The same modes name the tool (`GetCurrentToolName`, `0x297A18`, matched), from the PDA string table:
+
+| Mode | String | Mode | String |
+|---|---|---|---|
+| 0 | `cat_mode_place` | 5 | `cat_tool_wallpaper` |
+| 1 | `cat_mode_place_hut` | 6 | `cat_tool_wall_remove` |
+| 2 | `cat_mode_grab` | 7 | `cat_tool_floor_remove` |
+| 3 | `cat_tool_wall` | 8 | `cat_tool_wallpaper_remove` |
+| 4 | `cat_tool_floor` | 9 | `cat_tool_object_clone` |
+
+- **The box behind the price** (`ReflowPriceWidgets`, `0x297630`, matched) is stretched to the text,
+  measured at size 14. With h half the text's width plus 8, the middle is 2h wide at x = h + 94, and
+  the end cap is at 2h + 102.
+- **When the HUD changes** between having a price to show and not (`SetCurrentPriceAndShaderID`, `0x2974B8`,
+  matched), the icons whose state differs play `close`. Going back to nothing also plays the sound
+  `0x80E1A9CD`.
 
 ### Selling and deleting
 

@@ -251,3 +251,24 @@ void MODTarget::RestoreLastDPadVisualState()
 void MODTarget::SetTextButtonPressed(bool pressed)
 {
 }
+
+// The time of day in 5-minute steps, 0 to 287: the simulator's clock on a lot, else the
+// weather's while it runs and rain is forced.
+int MODTarget::GetTimeOfDayDisplayValue()
+{
+    WeatherManager *weather = GetWeatherManager();
+    cSimulator *simulator = GetSimulator();
+    int minute = 0;
+    int hour = 0;
+    if (simulator && _globals.mHouse) {
+        minute = simulator->GetGlobal(5);
+        hour = simulator->GetGlobal(0);
+    } else if (weather) {
+        if (!weather->IsSuspended() && weather->IsForceRain()) {
+            hour = weather->mCurrentHour + GameTime::EpochHour;
+            minute = weather->mCurrentMinute + GameTime::EpochMinute;
+        }
+    }
+    minute += hour * 60;
+    return (int)((u32)minute / 5) % 288;
+}

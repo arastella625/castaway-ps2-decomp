@@ -3,6 +3,7 @@
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
+#include "game/cas/CasUtils.h"
 #include "game/UIDB.h"
 #include "game/ui/core/UIQDTarget.h"
 #include "game/simulator/core/UIDialogInline.h"
@@ -413,4 +414,65 @@ void M2MTarget::CalcNumItems()
         mNumItems = 1;
     else
         mNumItems = OnGetNumItems(mPort);
+}
+
+// After a load (0xA) the screen goes on to state 0xB; after a save (0x10) it leaves for the
+// place MEM_source names. Wii also handles state 2.
+void M2MTarget::OnSaveLoadSucceed()
+{
+    if (field_0x124)
+        delete field_0x124;
+    field_0x124 = 0;
+    switch (field_0x128) {
+    case 0x10:
+        UIDB::UIDBSetInt("MEM_result", 1);
+        switch (UIDB::UIDBGetInt("MEM_source")) {
+        case 2:
+            if (CasUtils::UseArchetypeOutOfLine())
+                mNextState = 7;
+            else
+                mNextState = 10;
+            break;
+        case 4:
+            mNextState = 0x1a;
+            break;
+        case 7:
+        case 8:
+        case 9:
+            mNextState = 1;
+            break;
+        case 10:
+            mNextState = 0x31;
+            break;
+        }
+        HideWidget();
+        field_0x1a0 = 3;
+        break;
+    case 0xa:
+        field_0x128 = 0xb;
+        HideWidget();
+        break;
+    case 2:
+        break;
+    }
+}
+
+// The device list: two memory cards and the hard disk.
+void M2MTarget::GetItemTextDeviceSelect(int item, u16 *text)
+{
+    switch (item) {
+    case 0:
+        field_0x150[item] = _globals.GetMemCardString("ps2_info_cardselect_memcard1");
+        break;
+    case 1:
+        field_0x150[item] = _globals.GetMemCardString("ps2_info_cardselect_memcard2");
+        break;
+    case 2:
+        field_0x150[item] = _globals.GetMemCardString("ps2_info_cardselect_hdd");
+        break;
+    default:
+        field_0x150[item] = sEmpty;
+        break;
+    }
+    ewcscpy(text, field_0x150[item].c_str());
 }
