@@ -112,17 +112,19 @@ public:
     HelpDialog mHelp;    // 0x194
     bool mCanAfford;     // 0x234  can_afford_selection's last answer
     int mPrice;          // 0x238  Wii 0x25C, the price of one of what is being placed. Name ours.
-    u32 pad_0x23c;
+    u32 mShader;         // 0x23c  its icon. Name ours.
     BBHTarget *mBBH;     // 0x240  Wii 0x264, the build/buy HUD
     u8 pad_0x244[0x10];
     UISimulatorSupport::FireMarshall mFireMarshall; // 0x254  Wii 0x278
     EController *mController; // 0x304  Wii 0x320
     u32 pad_0x308;
     int mMode;           // 0x30c  Wii ePCTMode
-    u8 pad_0x310[0x28];
+    u8 pad_0x310[0x24];
+    int mToolCell;       // 0x334  the tool the tools' tab opens on. Name ours.
     u32 mBBSFilter;      // 0x338  Wii 0x350, the "BBS" button filter launch_bbs pushes
     u32 pad_0x33c;
     bool field_0x340;    // 0x340  Wii 0x355, set_dialog_visible's third argument
+    u32 mNoFloorShader;  // 0x344  Wii 0x358: taking up this floor pays nothing. Name ours.
 
     virtual ~PCTTarget();                                          // 0x2AF9E8
     virtual void SetVariable(const char *name, const char *value); // 0x2AFDB0
@@ -140,6 +142,17 @@ public:
         AptViewer_CallFunction("catHide", 0, 0, 0, 0);
         return true;
     }
+
+    // The show branch, for constants.
+    bool set_dialog_visible_shown(bool keep)
+    {
+        field_0x340 = keep;
+        UISimulatorSupport::ClearActionMenu();
+        AptViewer_CallFunction("catShow", 0, 0, 0, 0);
+        return true;
+    }
+    inline void OpenTools();
+    inline bool on_tab_changedInline();
 
     // Wii's names, here to the end.
     bool set_dialog_visible(bool visible, bool b, bool c); // 0x2BFD60
@@ -181,6 +194,7 @@ public:
     bool enter_wallpaper_mode(cCellInfo *cell, bool place); // 0x2B3FA0
     bool enter_floor_mode(cCellInfo *cell, bool place);     // 0x2B4590
     BBHPriceInfo calc_wall_value(const InteractorModule::Interactor::CallbackData *data);      // 0x2B3C58
+    BBHPriceInfo calc_floor_tile_value(const InteractorModule::Interactor::CallbackData *data); // 0x2B4A30
     BBHPriceInfo calc_wallpaper_value(const InteractorModule::Interactor::CallbackData *data); // 0x2B41C0
 
     bool install_bbs_icons(const PCTTabInfo *tabs, int count); // 0x2B5128
@@ -188,9 +202,9 @@ public:
     void GrabManipulatorCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2B2630
     void PlaceModeCallback(const InteractorModule::Interactor::CallbackData *data);       // 0x2B3270
     void HutPlaceModeCallback(const InteractorModule::Interactor::CallbackData *data);    // 0x2B3480
-    void WallManipulatorCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2B38C0
-    void WallPainterCallback(const InteractorModule::Interactor::CallbackData *data);     // 0x2B42C8
-    void FloorPainterCallback(const InteractorModule::Interactor::CallbackData *data);    // 0x2B47B0
+    bool WallManipulatorCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2B38C0
+    bool WallPainterCallback(const InteractorModule::Interactor::CallbackData *data);     // 0x2B42C8
+    bool FloorPainterCallback(const InteractorModule::Interactor::CallbackData *data);    // 0x2B47B0
     static void static_GrabManipulatorCallback(const InteractorModule::Interactor::CallbackData *data);     // 0x2BF778
     static void static_PlaceManipulatorCallback(const InteractorModule::Interactor::CallbackData *data);    // 0x2BF7A8
     static void static_HutPlaceManipulatorCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2BF7D8
@@ -202,6 +216,7 @@ public:
     // Wii: what the build/buy interactor is doing; Update leaves the button alone in states
     // 2, 4, 6 and 8.
     int get_interactor_state() const; // 0x2B4B90
+    bool on_undo();        // 0x2B5010
     bool launch_bbs();     // 0x2C01F0
     bool FlashScreenReady(); // 0x2C0290
 };

@@ -36,7 +36,7 @@ public:
     // Wii: WallManipulator::CallbackData. mSold counts what removing gave back, by style.
     class CallbackData : public Interactor::CallbackData {
     public:
-        int field_0xc;
+        FenceData **mPicked; // 0xc   state 9: the fence the tool picked up from the lot
         int mCount;         // 0x10  sections being built
         bool mToolSet;      // 0x14  goes to BBHPriceInfo::mToolSet
         eastl::vector<FenceSellCount, eastl::allocator> mSold; // 0x18

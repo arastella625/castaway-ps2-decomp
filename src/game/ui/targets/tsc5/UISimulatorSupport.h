@@ -23,7 +23,7 @@ bool ClearActionMenu();        // 0x2E92C8, returns 0 or 1 (PCTTarget::exit_buil
 int SellObjectInHand();        // 0x2DB608, Wii's name
 // Wii's name: the family inventory of the selected Sim, or null with no Sim.
 InventoryItems *GetInventoryFromCurrentFamily(); // 0x2E8E60
-void set_interactor_to_null(); // 0x2E8CD0 (PCTTarget::exit_build_buy)
+bool set_interactor_to_null(); // 0x2E8CD0 (PCTTarget::exit_build_buy)
 
 // Wii: FireMarshall, the fire code's limits and warnings while a screen places things
 // (KFTTarget +0x2EC, PCTTarget +0x254). The fire value runs from 0 to 1 and is the larger of how

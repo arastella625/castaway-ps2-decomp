@@ -106,7 +106,7 @@ int UISimulatorSupport::play_sound(u32 sound)
 }
 
 // Leaves blueprint mode first when a build tool (interactor types 3 to 7, and 9) is up.
-void UISimulatorSupport::set_interactor_to_null()
+bool UISimulatorSupport::set_interactor_to_null()
 {
     InteractorModule::InteractorManager *manager = InteractorModule::InteractorManager::GetSingleton();
     int type = manager->GetPlayerInteractorType(0);
@@ -124,7 +124,7 @@ void UISimulatorSupport::set_interactor_to_null()
         break;
     }
     }
-    InteractorModule::InteractorManager::GetSingleton()->ChangeActiveInteractorToNull(0);
+    return InteractorModule::InteractorManager::GetSingleton()->ChangeActiveInteractorToNull(0);
 }
 
 bool UISimulatorSupport::ClearActionMenu()

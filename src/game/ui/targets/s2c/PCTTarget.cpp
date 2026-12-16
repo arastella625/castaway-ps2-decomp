@@ -208,7 +208,7 @@ PCTTarget::cCellInfo *PCTTarget::get_cell_info_at_gridindex(u32 index) const
 }
 
 // A tab past the last is refused; any other empties the grid and fills it for the tab's type.
-bool PCTTarget::on_tab_changed()
+inline bool PCTTarget::on_tab_changedInline()
 {
     if (mTab > mTabCount)
         return false;
@@ -237,6 +237,11 @@ bool PCTTarget::on_tab_changed()
         return true;
     }
     return true;
+}
+
+bool PCTTarget::on_tab_changed()
+{
+    return on_tab_changedInline();
 }
 
 // False for a rating of 0 and for the skill ratings, which the dialog shows without a number.
@@ -732,4 +737,283 @@ bool PCTTarget::InitializeStaticData()
     m_SavedPaperTabIndex = 0;
     m_SavedFloorTabIndex = 0;
     return true;
+}
+
+void SetUIStatusText(const char *format, ...); // 0x32BD38, Wii's name; a debug line
+
+// The catalog's tools tab, opened on the tool used last.
+inline void PCTTarget::OpenTools()
+{
+    mMode = 600;
+    mToolCell = m_SavedToolIndex;
+    mTabs = (PCTTabInfo *)BB5TabInfoForTools;
+    mTabCount = 10;
+    launch_bbs();
+}
+
+// What the fence tool reports: 0 built or removed, 4 left, 5 the next tool, 6 the price moved,
+// 7 the fence list wanted, 8 backed out, 9 a fence picked up from the lot, 10 undo.
+bool PCTTarget::WallManipulatorCallback(const InteractorModule::Interactor::CallbackData *callback)
+{
+    InteractorModule::WallManipulator::CallbackData *data =
+        (InteractorModule::WallManipulator::CallbackData *)callback;
+    if (data) {
+        switch (data->mState) {
+        case 4:
+            UISimulatorSupport::set_interactor_to_null();
+            set_dialog_visible_shown(false);
+            UISimulatorSupport::play_sound(0x048AE94F);
+            SetUIStatusText(0);
+            return true;
+        case 5:
+            enter_wallpaper_mode(0, false);
+            SetUIStatusText(0);
+            return true;
+        case 0: {
+            BBHPriceInfo price = calc_wall_value(data);
+            int total = price.mPrice[0];
+            if (mPlacing) {
+                SetSimulatorFunds(GetSimulatorFunds() - total);
+                UISimulatorSupport::play_sound(0xADC9A334);
+            } else {
+                total = (int)((f32)total * 1.0f);
+                SetSimulatorFunds(GetSimulatorFunds() + total);
+                UISimulatorSupport::play_sound(0x590D3A50);
+            }
+            mCanAfford = can_afford_selection();
+            if (mBBH) {
+                mBBH->SetCurrentPriceAndShaderID(0, 0);
+                mBBH->SetSellingPigInline(false);
+            }
+            SetUIStatusText(0);
+            return true;
+        }
+        case 6: {
+            BBHPriceInfo price = calc_wall_value(data);
+            if (!mPlacing)
+                price.mPrice[0] = (int)((f32)price.mPrice[0] * 1.0f);
+            if (mBBH) {
+                mBBH->SetCurrentPriceAndShaderID(&price, mShader);
+                mBBH->SetSellingPigInline(price.mPrice[0] != 0);
+            }
+            SetUIStatusText("WallManipulator: %d segments, $%d\n", data->mCount, price.mPrice[0]);
+            return true;
+        }
+        case 7:
+            mTab = 0;
+            {
+                bool keep = true;
+                on_tab_changedInline();
+                UISimulatorSupport::set_interactor_to_null();
+                set_dialog_visible_shown(keep);
+            }
+            return true;
+        case 9:
+            if (mBBH) {
+                mBBH->SetBBHModeInline(3);
+                if (data->mPicked && *data->mPicked) {
+                    mPrice = (*data->mPicked)->mPrice;
+                    mShader = (*data->mPicked)->mIconShader;
+                }
+            }
+            return true;
+        case 8:
+            UISimulatorSupport::play_sound(0x048AE94F);
+            UISimulatorSupport::set_interactor_to_null();
+            if (mMode == 200)
+                set_dialog_visible_shown(false);
+            else
+                OpenTools();
+            return true;
+        case 10:
+            return on_undo();
+        }
+    }
+    return false;
+}
+
+// The same for the wallpaper tool. 5 goes on to the floors.
+bool PCTTarget::WallPainterCallback(const InteractorModule::Interactor::CallbackData *callback)
+{
+    InteractorModule::WallPainter::CallbackData *data =
+        (InteractorModule::WallPainter::CallbackData *)callback;
+    if (data) {
+        switch (data->mState) {
+        case 4:
+            UISimulatorSupport::set_interactor_to_null();
+            set_dialog_visible_shown(false);
+            UISimulatorSupport::play_sound(0x048AE94F);
+            SetUIStatusText(0);
+            return true;
+        case 0: {
+            BBHPriceInfo price = calc_wallpaper_value(data);
+            if (!mPlacing)
+                price.mPrice[0] = (int)((f32)price.mPrice[0] * 1.0f);
+            if (price.mPrice[0]) {
+                int funds = GetSimulatorFunds();
+                u32 sound;
+                if (mPlacing) {
+                    funds -= price.mPrice[0];
+                    sound = 0x37E66560;
+                } else {
+                    funds += price.mPrice[0];
+                    sound = 0x590D3A50;
+                }
+                SetSimulatorFunds(funds);
+                UISimulatorSupport::play_sound(sound);
+            }
+            mCanAfford = can_afford_selection();
+            if (mBBH) {
+                mBBH->SetCurrentPriceAndShaderID(0, 0);
+                mBBH->SetSellingPigInline(false);
+            }
+            SetUIStatusText(0);
+            return true;
+        }
+        case 5:
+            enter_floor_mode(0, false);
+            SetUIStatusText(0);
+            return true;
+        case 6: {
+            BBHPriceInfo price = calc_wallpaper_value(data);
+            if (!mPlacing)
+                price.mPrice[0] = (int)((f32)price.mPrice[0] * 1.0f);
+            if (mBBH) {
+                mBBH->SetCurrentPriceAndShaderID(&price, mShader);
+                mBBH->SetSellingPigInline(price.mPrice[0] != 0);
+            }
+            return true;
+        }
+        case 7:
+            launch_bbs();
+            return true;
+        case 9:
+            if (mBBH) {
+                mBBH->SetBBHModeInline(5);
+                if (data->mPicked && *data->mPicked) {
+                    mPrice = (*data->mPicked)->mPrice;
+                    mShader = (*data->mPicked)->mIconShader;
+                }
+                mPlacing = true;
+            }
+            return true;
+        case 8:
+            UISimulatorSupport::play_sound(0x048AE94F);
+            UISimulatorSupport::set_interactor_to_null();
+            if (mMode == 300)
+                set_dialog_visible_shown(false);
+            else
+                OpenTools();
+            return true;
+        case 10:
+            return on_undo();
+        }
+    }
+    return false;
+}
+
+// FloorPainter's report with what state 9 adds: the floor picked up from the lot.
+struct FloorPickedData : InteractorModule::FloorPainter::CallbackData {
+    InteractorModule::FloorPaintShader **mPicked; // 0x1c
+};
+
+// The same for the floor tool. 5 goes round to the fences.
+bool PCTTarget::FloorPainterCallback(const InteractorModule::Interactor::CallbackData *callback)
+{
+    FloorPickedData *data = (FloorPickedData *)callback;
+    if (data) {
+        switch (data->mState) {
+        case 4:
+            UISimulatorSupport::set_interactor_to_null();
+            set_dialog_visible_shown(false);
+            SetUIStatusText(0);
+            UISimulatorSupport::play_sound(0x048AE94F);
+            return true;
+        case 5:
+            SetUIStatusText(0);
+            enter_wall_mode(0, false);
+            return true;
+        case 0: {
+            BBHPriceInfo price = calc_floor_tile_value(data);
+            if (price.mPrice[0]) {
+                if (data->mRemoveMode) {
+                    price.mPrice[0] = -price.mPrice[0];
+                    UISimulatorSupport::play_sound(0x590D3A50);
+                } else {
+                    UISimulatorSupport::play_sound(0xF0FF6936);
+                }
+                SetSimulatorFunds(GetSimulatorFunds() - price.mPrice[0]);
+                mCanAfford = can_afford_selection();
+                if (mBBH)
+                    mBBH->SetCurrentPriceAndShaderID(0, 0);
+            }
+            return true;
+        }
+        case 6: {
+            BBHPriceInfo price = calc_floor_tile_value(data);
+            if (mBBH) {
+                mBBH->SetCurrentPriceAndShaderID(&price, mShader);
+                mBBH->SetSellingPigInline(price.mPrice[0] != 0);
+            }
+            return true;
+        }
+        case 7:
+            launch_bbs();
+            return true;
+        case 9:
+            if (mBBH) {
+                mBBH->SetBBHModeInline(4);
+                if (data->mPicked && *data->mPicked) {
+                    mPrice = ((CatalogTile *)*data->mPicked)->mPrice;
+                    mShader = (*data->mPicked)->mShaderId;
+                }
+            }
+            return true;
+        case 8:
+            UISimulatorSupport::play_sound(0x048AE94F);
+            UISimulatorSupport::set_interactor_to_null();
+            if (mMode == 400)
+                set_dialog_visible_shown(false);
+            else
+                OpenTools();
+            return true;
+        case 10:
+            return on_undo();
+        }
+    }
+    return false;
+}
+
+// The stock's own empty(), which the game calls out of line here.
+bool IsStockEmpty(const eastl::vector<InteractorModule::InvStock, eastl::allocator> *stock); // 0x2C1358
+
+BBHPriceInfo PCTTarget::calc_floor_tile_value(const InteractorModule::Interactor::CallbackData *callback)
+{
+    BBHPriceInfo price;
+    InteractorModule::FloorPainter::CallbackData *data =
+        (InteractorModule::FloorPainter::CallbackData *)callback;
+    if (!data)
+        return price;
+    price.mToolSet = *(bool *)&data->mArmed;
+    if (data->mRemoveMode && data->mStock && !IsStockEmpty(data->mStock)) {
+        int total = 0;
+        VECTOR<CatalogTile *> *floors = (VECTOR<CatalogTile *> *)_globals.mFloorSet;
+        int count = floors->size();
+        for (InteractorModule::InvStock *stock = data->mStock->mpBegin; stock != data->mStock->mpEnd; ++stock) {
+            if (stock->mIndex < count) {
+                CatalogTile *tile = (*floors)[stock->mIndex];
+                if (tile && ((InteractorModule::FloorPaintShader *)tile)->mShaderId != mNoFloorShader) {
+                    int tiles = stock->mCount;
+                    total += tile->mPrice * tiles;
+                    price.mPrice[1] += tiles;
+                }
+            }
+        }
+        price.mPrice[0] = (int)((f32)total * 1.0f);
+    } else {
+        price.mPrice[0] = data->mCount * mPrice;
+        price.mPrice[1] = data->mCount;
+        price.mPrice[2] = mPrice;
+    }
+    return price;
 }

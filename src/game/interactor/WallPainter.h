@@ -39,6 +39,7 @@ public:
         bool mToolSet;      // 0x10
         int mCount;         // 0x14
         eastl::vector<PatternSellCount, eastl::allocator> mSold; // 0x18
+        CatalogTile **mPicked; // 0x28  state 9: the wallpaper the tool picked up from the lot
     };
 
     static int CalculateAvailableItemCount(int price); // 0x17B808

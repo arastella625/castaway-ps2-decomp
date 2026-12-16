@@ -52,7 +52,7 @@ public:
     int IsValidPlayerId(int id) const; // 0x178038
     // Wii's names.
     int GetPlayerInteractorType(int id);       // 0x177EC8
-    void ChangeActiveInteractorToNull(int id); // 0x177E38
+    bool ChangeActiveInteractorToNull(int id); // 0x177E38, false while a change waits
     // Wii: ChangeActiveInteractor<T>(const T *, bool), inlined on PS2. The interactor of the
     // params' type takes over at the next update; a player has one change waiting at a time.
     template <class Params> bool ChangeActiveInteractor(const Params *params);
