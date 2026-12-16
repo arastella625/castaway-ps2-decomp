@@ -5,30 +5,11 @@
 #pragma interface
 
 #include "common/types.h"
+#include "game/simulator/utility/BString2.h"
 
 class cXObject;
 class cXPerson;
 
-class BString2 {
-public:
-    u32 field_0x0;
-
-    BString2();
-    BString2(const u16 *text); // 0x25EA20
-    BString2(const BString2 &other);
-    ~BString2();
-    BString2 &operator=(const BString2 &other);
-    BString2 &operator=(const u16 *text);
-    BString2 &operator+=(const u16 *text);
-    int length() const;
-    // Wii: compare__8BString2CFPCUsUl, 0 when equal. 0x261EB8.
-    int compare(const u16 *text, unsigned int count) const;
-    void assign(const u16 *text);
-    // Wii's name: the text of 8-bit characters, widened.
-    void assignDebug(const char *text); // 0x261FB8
-    void erase(u32 position, u32 count); // 0x25EC88 (FamilyImpl::LoadFamily clears with 0, -1)
-    const u16 *c_str() const;
-};
 
 // One row of a tree table: only the slots AddAction and Interaction::GetName call.
 class TreeTableEntry {

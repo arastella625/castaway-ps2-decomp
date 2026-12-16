@@ -2488,6 +2488,8 @@ The route then walks to the best goal it can reach. **For a port:** the on-top c
 
 So if a port's data has x and y swapped from these axes, it has to swap a slot's offsets and object locations the same way before applying any of the rules below.
 
+**World vectors have both signs the other way round. Proven, matched** (`GetWorldDirectionVectorFromObjectDirection`, `0x25FF70`, and its inverse `0x25FE40`): an object in direction 0 faces world (0, 1), 2 faces (−1, 0), 4 faces (0, −1) and 6 faces (1, 0), with ±0.7071 for the odd ones. The inverse takes the nearest eighth: the angle from +x picks the pair, at 22.5, 67.5, 112.5 and 157.5 degrees, and the sign of y picks the side.
+
 **Directions** are in eighths, and all three functions agree on which way they turn:
 
 | Direction | `OffsetCoordsInDirection`: one step | `TransformToWorldCoords`: offset (x, y) becomes | `AssignOffsets`: part offset (x, y) becomes |

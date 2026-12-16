@@ -6,6 +6,7 @@
 #include "game/level/EResourceManager.h"
 #include "game/simulator/core/Family.h"
 #include "game/simulator/core/Lot.h"
+#include "game/simulator/core/NghResFile.h"
 #include "game/simulator/core/OwnableItem.h"
 #include "game/simulator/core/cXObject.h"
 #include "game/simulator/core2/PassiveInfluenceTileVector.h"
@@ -86,6 +87,7 @@ VECTOR_INSERT(SlotDescriptor, InlineAllocate, ElementCopy)
 VECTOR_INSERT(FamilyMember, AlignedAllocate, ElementCopy)
 VECTOR_INSERT(OwnableItem::OwnerInfo, InlineAllocate, ElementCopy)
 VECTOR_INSERT(ERDataset::ResourceInfo, AlignedAllocate, ElementCopy)
+VECTOR_INSERT(NghResFile::RegistryNode, InlineAllocate, ElementCopy)
 
 VECTOR_RESERVE(InteractorModule::InvStock, InlineAllocate, ElementCopy)
 VECTOR_RESERVE(InteractorModule::FenceSellCount, InlineAllocate, ElementCopy)
