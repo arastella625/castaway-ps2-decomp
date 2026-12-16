@@ -3,11 +3,12 @@
 
 #pragma implementation "engine/utility/EController.h"
 
-// How many pads the constructor has numbered, and two words Update copies for the first pad.
-// Our names.
-extern int gNumControllers;    // 0x50A760
-extern u32 gFrameInputStamp;     // 0x49FDBC
-extern u32 gControllerInputStamp; // 0x49FE58
+// How many pads the constructor has numbered, and the retrace count at the first pad's last
+// update. Our names.
+extern int gNumControllers;         // 0x50A760
+extern u32 gControllerRetraceCount; // 0x49FE58
+// Wii: _retracecount, the video frames shown since the start (EEngine::PreFrameUpdate).
+extern u32 _retracecount; // 0x49FDBC
 // Wii: _dt, the seconds since the last frame.
 extern f32 _dt; // 0x49FDC4
 // Not GCC's built-in: the game calls the function.
@@ -101,7 +102,7 @@ void EController::UpdateButtonData(u32 buttons)
 void EController::Update()
 {
     if (mIndex == 0)
-        gControllerInputStamp = gFrameInputStamp;
+        gControllerRetraceCount = _retracecount;
     mData->Reset(false);
     *mData = *mNextData;
     UpdateAutoRepeat();

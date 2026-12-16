@@ -20,6 +20,8 @@ class EScratchBuffMan {
 public:
     u8 pad_0x0[0x10];
     u32 mSize; // 0x10
+
+    void Init(); // 0x413498
 };
 extern EScratchBuffMan _scratchBuffMan; // 0x58E6F8
 
@@ -36,7 +38,8 @@ public:
     u32 mBufferSize;    // 0xD4  Wii 0x3F8: the scratch buffer's size
     u32 mBlockCount;    // 0xD8  Wii 0x3FC: buffer size / block size, 0 with no block size
 
-    bool Init(); // 0x452810
+    bool Init();     // 0x452810
+    void Shutdown(); // 0x4528E8
 };
 
 #endif

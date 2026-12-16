@@ -383,3 +383,13 @@
 0x005055F0 EResourceLoader            engine/resource/EResourceLoader.h
 0x005053A0 EResourceLoaderImpl        engine/resource/EResourceLoaderImpl.h
 0x00506688 EController                engine/utility/EController.h
+0x004FF508 EEngine                    engine/core/EEngine.h
+0x00501B20 EControllerManager         engine/manager/EControllerManager.h
+0x00500C68 ERC                        engine/graphics/ERC.h
+0x00500F58 EDL                        engine/graphics/EDL.h
+0x00501008 E3DWindow                  engine/graphics/E3DWindow.h
+0x00500F70 ETexture                   engine/graphics/ETexture.h
+0x005041B8 EPS2RC                     engine/graphics/EPS2RC.h
+0x00506660 EFrameAllocGroup           engine/utility/EFrameAllocGroup.h
+0x005065F8 EKeyboard                  engine/utility/EKeyboard.h
+0x00506748 EDebugMenuItem             engine/utility/EDebugMenuItem.h

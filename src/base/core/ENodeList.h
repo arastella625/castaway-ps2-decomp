@@ -17,8 +17,9 @@ struct ENodeListNode {
 class ENodeList {
 public:
     TLinkedList<ENodeListNode, 4, 8> mList; // 0x0
+    int field_0x8; // set to 1 and never read (EDL's and EAllocGroup's constructors)
 
-    ENodeList() {}
+    ENodeList() { field_0x8 = 1; }
     ~ENodeList() { RemoveAll(); }
 
     void Remove(NLIteratorPtrType *position);
