@@ -2,6 +2,7 @@
 #define GAME_LEVEL_EISTATICMODEL_H
 
 #include "common/types.h"
+#include "common/EVec3.h"
 #include "engine/graphics/EInstance.h"
 
 class EResource;
@@ -10,11 +11,14 @@ class EResource;
 // EIFloor's, GetInstName is probably a virtual of EInstance, which is not laid out yet.
 class EIStaticModel {
 public:
-    u8 pad_0x0[0x170];
+    u8 pad_0x0[0x110];
+    EMat4 mOrient;           // 0x110  Wii: GetOrient
+    u8 pad_0x150[0x20];
     u32 mModifiableColor;    // 0x170  Wii +0x160: ModifyColor, GetModifiableColor
     u8 pad_0x174[0x8];
     EResource *mModel;       // 0x17c  Wii +0x16C, GetModel
 
+    void GetOrient(EMat4 &mat) const { mat = mOrient; }
     const char *GetInstName(EInstance::InstType &type); // 0x194520
     void ModifyColor(u32 color);
     u32 GetModifiableColor();

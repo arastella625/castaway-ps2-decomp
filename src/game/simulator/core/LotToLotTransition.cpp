@@ -52,11 +52,12 @@ void LotToLotTransition::Initialize()
 
 // How far a lot's number is from the end of the trip, 0 for a lot between the two ends. Wii
 // has it inlined; the name is ours.
-static inline int Detour(u8 from, u8 to, u8 lot)
+static inline int Detour(u8 from, u8 to, const LotToLotTransition::LotNode *node)
 {
-    if ((from < lot && lot < to) || (to < lot && lot < from))
-        return 0;
-    return ABS(to - lot);
+    int detour = 0;
+    if (!((from < node->mLot && node->mLot < to) || (to < node->mLot && node->mLot < from)))
+        detour = ABS(to - node->mLot);
+    return detour;
 }
 
 // Which ways are open, for a Sim on the lot other than the player's. BuildTransitionList
@@ -73,17 +74,10 @@ void LotToLotTransition::UpdateAvailability(Neighbor *neighbor)
     }
 }
 
-// Not matching: 50 of 403 words differ (the game has 404). The loop that turns the path round
-// counts up in the game and down here (0x1FE0A4 to 0x1FE0D8), and Detour's test keeps its
-// answer in another register and reads the lot's number a second time (0x1FE208 to 0x1FE2AC).
-// Tried for the loop: an unsigned counter (it counts up, with sltu for the game's slt), a
-// separate last index, references, pointers, a while loop, the counter declared outside and
-// an inline function. For the test: in place, if and else, its parameter as a node, and the
-// plus 1 inside it.
-#ifdef NON_MATCHING
 // Finds the cheapest way from one lot to another by the ways somebody has already used, and
 // adds up what it costs. It is a best-first search: the open list holds the lots reached and
-// not yet left, and each turn leaves the one with the lowest cost.
+// not yet left, and each turn leaves the one with the lowest cost. The path is the ways' numbers
+// (Transition::mID), first to last, then a 0; it holds no lot.
 bool LotToLotTransition::BuildTransitionList(u8 from, u8 to, s16 id, s16 &energy, float &hours,
     s16 *hygiene, u8 *path)
 {
@@ -153,9 +147,11 @@ bool LotToLotTransition::BuildTransitionList(u8 from, u8 to, s16 id, s16 &energy
             if (path) {
                 path[count] = 0;
                 for (int i = 0; i < count / 2; i++) {
+                    // Without the second index GCC makes this a countdown loop.
+                    int j = count - 1 - i;
                     u8 other = path[i];
-                    path[i] = path[count - 1 - i];
-                    path[count - 1 - i] = other;
+                    path[i] = path[j];
+                    path[j] = other;
                 }
             }
             return true;
@@ -168,13 +164,14 @@ bool LotToLotTransition::BuildTransitionList(u8 from, u8 to, s16 id, s16 &energy
             if (transition->mFromLot == best->mLot && transition->IsAvailable()) {
                 LotNode *next = FindLotNode(nodes, transition->mToLot);
                 if (next->mState != LotNode::kDone) {
-                    int cost = Detour(from, to, next->mLot);
+                    int detour = Detour(from, to, next);
                     s16 wayEnergy;
                     if (body >= transition->mMinBody)
                         wayEnergy = transition->mEnergy - transition->mBodyDiscount;
                     else
                         wayEnergy = transition->mEnergy;
-                    cost = best->mCost + (cost + 1);
+                    detour++;
+                    int cost = best->mCost + detour;
                     cost += (int)((float)wayEnergy + (float)transition->mHours * 0.3f);
                     if (next->mState == LotNode::kOpen) {
                         if (cost < next->mCost) {
@@ -197,7 +194,6 @@ bool LotToLotTransition::BuildTransitionList(u8 from, u8 to, s16 id, s16 &energy
     }
     return false;
 }
-#endif
 
 // The lot a way leads to, 0 for a number that is no way.
 u8 LotToLotTransition::GetTransitionEnd(s16 way)

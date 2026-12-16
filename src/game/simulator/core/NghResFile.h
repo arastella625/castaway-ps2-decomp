@@ -112,6 +112,10 @@ public:
     // the divu in CAFTarget::EnterSimSelectorMode shows.
     static u32 s_nNumSimsPerFamily; // 0x4927C4
     static u32 GetNumSimsPerFamily() { return s_nNumSimsPerFamily; }
+    // Wii: GetNumModifiableFamilies, inlined the same way. The variable's name is ours.
+    static int s_nNumModifiableFamilies; // 0x4927C0
+    static int GetNumModifiableFamilies() { return s_nNumModifiableFamilies; }
+    int CopyDefaultNghToCache(const char *name); // 0x20CDD8  Wii's name
 };
 
 #endif

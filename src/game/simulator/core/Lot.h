@@ -253,8 +253,9 @@ public:
 class LotToLotTransition {
 public:
     static void Initialize(); // 0x1FD608
-    // Wii's name. The search CanSimGetToLot runs; what `a` is for isn't known.
-    bool BuildTransitionList(u8 from, u8 to, s16 id, s16 &steps, float &distance, s16 *a,
+    // Wii's name. The search CanSimGetToLot runs. `path` gets the ways' numbers, then a 0; the
+    // energy, hours and hygiene are the whole trip's.
+    bool BuildTransitionList(u8 from, u8 to, s16 id, s16 &energy, float &hours, s16 *hygiene,
         u8 *path); // 0x1FDD30
     // Wii's name: the cost of one way, read from portal_sg's tables by its number.
     void GetTransitionCost(s8 way, s16 simID, s16 &energy, float &hours, s16 &hygiene); // 0x24FEA8
@@ -360,6 +361,7 @@ public:
     // Out-of-line copies and the functions PlanManager::SendNotification calls.
     static LotManager *InstanceOutOfLine(); // 0x24FBC0
     void EventHappened(s16 event);          // 0x1FC9F0  Wii's name
+    void Reset();                           // 0x1FC830  Wii's name
     void LotEntered(s16 lot);               // 0x1FCCE8  Wii's name; PreGameSetupState::Startup calls it
     void TransitionUsed(s16 id);            // 0x24FCD0  Wii's name
     void SetTimeSinceLastLotExit();         // 0x1FCE78

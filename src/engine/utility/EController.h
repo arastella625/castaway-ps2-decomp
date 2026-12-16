@@ -85,6 +85,7 @@ public:
     void RemoveBtnFromFilter(u32 handle, u32 buttons);    // 0x462FD0
     u32 GetCmdButtonMask(u32 cmd);
     int GetFilterIndex(u32 handle);
+    float GetStick(int stick, int axis, u32 handle);      // 0x4629A8  Wii's name
     u32 GetBtnDownMask(u32 handle);                       // 0x4631D0
     u32 GetBtnPressedMask(u32 handle);                    // 0x463330  Wii's name, by GetCmdPressed
     int GetBtnResultAny(u32 buttons, bool a, u32 mask);   // 0x462B48

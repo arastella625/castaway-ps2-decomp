@@ -11,6 +11,8 @@ struct EBoundSphere;
 class E3DWindow {
 public:
     void TransformToWorld(const struct EVec2 &screen, struct EVec3 &world); // 0x3EC570
+    void TransformToScreen(const struct EVec3 &world, struct EVec2 &screen); // 0x3EC348
+    void SetViewport(const TRect<float> &rect); // 0x402E88
     int Test(const EBoundSphere &sphere); // 0x3EBB20
     int Test(const EBound3 &box);         // 0x3EBC80
 };

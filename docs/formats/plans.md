@@ -263,8 +263,9 @@ the code around 0x2A0F80, not read. A plan isn't involved.
 visited, whatever ways are open. For one that has, the lot graph is searched
 (`LotToLotTransition::BuildTransitionList`, 0x1FDD30).
 
-**Proven by reading** (BuildTransitionList). It is a best-first search over the 27 lots, and it only
-follows ways somebody has **already used** (flag bit 2), not every open way. The cost of a step is:
+**Proven: matched byte for byte** (BuildTransitionList). It is a best-first search over the 27 lots,
+and it only follows ways somebody has **already used** (flag bit 2), not every open way. The cost of
+a step is below; the `(int)` drops the fraction, and each step is rounded on its own:
 
     1 + distance + (int)(energy + hours * 0.3)
 
@@ -276,6 +277,27 @@ follows ways somebody has **already used** (flag bit 2), not every open way. The
 The answer is the list of ways in order, with the energy, hygiene and hours added up. In that total
 only, a way that takes no time counts as a quarter of an hour. So the map screen charges 15 minutes
 for each free way, and a portal charges nothing.
+
+For a port, in the order the code does it:
+
+1. No neighbour with that ID: false, and the three totals aren't touched. Otherwise they start at 0.
+2. One node for each lot, 1 to 27. The first lot goes on the open list with cost 0. Each lot's ways
+   are tried in the order of their numbers.
+3. Take the open lot with the lowest cost. The list is searched from its newest entry and only a
+   strictly lower cost wins, so **of two equal lots the one added last goes first**. An empty list is
+   false.
+4. If it is the destination, walk back to the start, adding up the totals, turn the list round, end it
+   with a 0, and return true. Asking for the lot you start on is true, with an empty list.
+5. Otherwise mark it done, and for each used way out of it to a lot not done yet: work out
+   `this lot's cost + the step`. A new lot goes on the list. One already on it takes the new cost and
+   way only if the cost is strictly lower.
+
+**The list holds the ways' numbers, 1 to 71, not lots.** So GenericSimCall 0x40, which gives its last
+entry, gives the way a visitor comes onto this lot by, and the caller can look for the portal with that
+number. The lot a way leads to is `GetTransitionEnd`.
+
+`UpdateAvailability` runs first and marks which ways are open for a Sim other than the player's, but
+the search doesn't read the mark. An open way nobody has used is never part of a route.
 
 ## The order of a trip
 

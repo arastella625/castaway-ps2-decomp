@@ -36,11 +36,21 @@ struct EGameStateNode {
     EGameState *mData; // 0x00
 };
 
+// Wii: EGameStateId. Its constructor and destructor are out of line there.
+class EGameStateId {
+public:
+    u32 mID; // 0x00
+
+    EGameStateId(u32 id) : mID(id) {}
+    EGameStateId(const EGameStateId &other) : mID(other.mID) {}
+};
+
 // Wii: EGameStateMan, at _app+0x46C there. PS2 reaches it through the pointer at 0x511A34.
 class EGameStateMan {
 public:
     EGameStateNode *mCurrent; // 0x00  Wii: the TNodeList's current node
 
+    void SetState(EGameStateId state); // 0x264FE0, by GameData::GotoLiveMode
     // Inlined on PS2 (InLevelBaseState::Draw).
     void Draw(ERC *erc) { mCurrent->mData->Draw(erc); }
 };

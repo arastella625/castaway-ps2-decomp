@@ -100,6 +100,7 @@ public:
     int GetGUID() const;
     // Wii: GetSimDescription, out of line on PS2 too (0x2455B8).
     void *GetSimDescription() const;
+    void DestroyThumbnail(); // 0x1DA1E0  Wii's name
     // Wii: FromUserObject, a selector with a Sim description: a character, not an object.
     bool FromUserObject() { return GetSimDescription() != 0; }
     const class BString2 &GetUserLastName() const;    // 0x1DA068

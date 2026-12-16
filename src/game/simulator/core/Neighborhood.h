@@ -41,6 +41,7 @@ public:
     s16 mPersonData[0x31];  // 0x6c  scopes 0x34 to 0x39
 
     Family *GetFamily();
+    void LoadFromCharacter(struct ENeighborhoodCustomChar &character); // 0x202330  Wii's name
     int GetGUID() const; // 0x250DE0, Wii's name (FamilyImpl::RemoveFamilyFromLot)
     // Wii: GetSimType and the tests on it, in the Wii's order (0x2513A8 to 0x2513F0). Person
     // data 0x2C: 1 chimp, 2 cat, 3 and 4 dogs, 5 boar.
@@ -171,6 +172,9 @@ public:
 
 
     s16 GetHouseNumber(); // 0x251EB0  mCurrentHouse
+    void Unload();                                 // 0x203868  Wii's names
+    int Load(class NghResFile *file);              // 0x203970
+    int Save(class NghResFile *file, int version); // 0x204220
     GoalAndUnlockData *GetGoalAndUnlockData() { return &mGoals; }
     Neighbor *FindNeighborByID(int id);
     Neighbor *FindNeighborByGUID(int guid); // 0x2515B8

@@ -112,6 +112,7 @@ public:
     // Wii: NotifyClient, static; inlined on PS2 (FloorPainter::SwapTools).
     static void NotifyClient(int state, CallbackData &data, const InteractorParams &params);
     EVec3 *GetPos() { return &mPos; }
+    EVec3 *GetPosOutOfLine(); // 0x177530
 
     // Wii: s_pBPG, the blueprint grid while one is shown.
     static BluePrintGrid *s_pBPG; // 0x491FD8

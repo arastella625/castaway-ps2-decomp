@@ -22,6 +22,7 @@ public:
     int GetMoonPhase() const { return mMoonPhase; }
     // Wii's name; CreateASimBaseState::Reset calls it at the same place.
     void Suspend(); // 0x353140
+    void Reset();   // 0x356578, Wii's name
     // Wii's names, by LotManager::PerformLotToLotTransition's calls in the Wii's order.
     void Resume(class GameTime time);               // 0x353288
     void AdvanceTime(class GameTime time);          // 0x353B28

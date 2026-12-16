@@ -131,6 +131,8 @@ public:
     void SetProceduralTrack(int flags, ProceduralFunc func, NodeFunc nodeFunc,
         void *context);                                                     // 0x3F2C60
     void Enable(bool enable, const EMat4 &mat);                             // 0x404368
+    u32 GetTrackAnimId(int flags);                                          // 0x3F1458
+    void StopAllTracks();                                                   // 0x4037B0
 };
 
 // Wii: ESim, what draws a Sim. Only what the decompiled code reads.

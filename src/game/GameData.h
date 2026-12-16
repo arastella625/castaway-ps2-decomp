@@ -24,6 +24,7 @@ public:
     class ESimsCam *mCamera; // 0x08  Wii GetCamera
 
     Neighbor *GetPrimaryNeighbor();
+    void Reset(int player); // 0x34E0A0
     ESimsCam *GetCamera() { return mCamera; }
     FlashPiMenu *GetPiMenu() { return mPiMenu; }
 };
@@ -134,7 +135,10 @@ public:
     UIObjectBase *field_0x58; // 0x58  Wii +0x4C
     UIObjectBase *mMainMenuUI; // 0x5c Wii +0x50; TheSimsMainMenuState::Shutdown deletes it
     EALTarget *mEALTarget;    // 0x60  Wii +0x54; the EA logo movie
-    u32 pad_0x64[4];
+    u32 pad_0x64[2];
+    // Wii +0x60: the Create-a-Family slots, Neighbor::LoadFromCharacter's argument. Name ours.
+    struct ENeighborhoodCustomChar *mCustomChars; // 0x6c
+    u32 pad_0x70;
     // Wii +0x65, a byte: TheSimsEnterMainMenuState::Reset clears it after SetAuthorMode(false).
     int field_0x74;           // 0x74
     int mDrawTopmost;        // 0x78  Wii +0x66 (a byte); StateMachine::DrawTopmost tests it
@@ -147,7 +151,7 @@ public:
     int field_0x88;           // 0x88  Wii +0x6A, a byte; ChangeHouseUnloadHouse::Reset sets it
     u32 pad_0x8c;
     int field_0x90;           // 0x90  Wii +0x6C, a byte; TheSimsMainMenuState::Reset clears it
-    u32 pad_0x94;
+    int field_0x94;           // 0x94  Wii +0x6D, a byte; GamePlayReset clears it
     int mChangeHouseFlag;     // 0x98  Wii +0x6e (a byte); ChangeHouseDemolishHouse::Reset clears it
     // Wii +0x70, _gd's ELiveMode: its constructor sets it, its destructor clears it.
     ELiveMode *mLoadInfo;     // 0x9c
@@ -166,6 +170,8 @@ public:
     // Wii +0xA8: CopyrightDraw draws the copyright line with it as the alpha, and only while
     // it is above 0. Name ours.
     f32 mCopyrightAlpha;      // 0xd8
+    u32 pad_0xdc[3];
+    int mBuildBuyPlayer;      // 0xe8  Wii +0xB8, -1 for none. Name ours.
 
     Player *GetPlayer() { return &mPlayer; }
     // Wii: GetPlayerCamera, inlined on PS2 (PlaceManipulator::OnStart).
@@ -202,8 +208,36 @@ public:
     void UseConfigOptions() const; // 0x349EC8
     void PlayerEnterHouse();       // 0x326658
     void GotoLiveMode() const;     // 0x349A30
+    // Wii's names from here.
+    void GamePlayShutdown() const;        // 0x349660
+    void LoadDefaultNeighborhood() const; // 0x326200
+    void LoadSavedNeighborhood() const;   // 0x3496D0
+    void LoadPlayerFamilyThumbnails(bool a); // 0x3262C0
+    void UnloadPlayerFamilyThumbnails();  // 0x326450
+    void ReplaceSimData(int id, bool a, int slot, int member); // 0x349720
+    void SetInitialSimSelectionFromSimulator(); // 0x3497D0
+    int SaveCreateAFamily(bool newGame, int slot); // 0x349920
+    int StoreCreateAFamilyDataNewGame(int slot);   // 0x326A90
+    int StoreCreateAFamilyDataExistingGame();      // 0x327608
+    int GotoXamMode(int mode, int lot, int level) const; // 0x349FC0
+    int CustomUiMode(int mode) const;     // 0x34A0A8
+    int SetBuildBuyPlayer(int player);    // 0x34A108  returns the old one
+    void StageOutputActualTimes(const char *name) const; // 0x349F90
 };
 extern GameData _gd;
+
+// Wii: ENeighborhoodCustomChar, one Create-a-Family slot. Only the test SaveCreateAFamily makes.
+struct ENeighborhoodCustomChar {
+    u8 pad_0x0[0x34];
+    int mInSlot;      // 0x34
+    u8 pad_0x38[0x8];
+
+    int IsSimInSlot() const { return mInSlot; } // Wii's name
+};
+
+// Wii: GetSaveFileVersion, inlined on PS2. The variable's name is ours.
+extern int g_SaveFileVersion; // 0x4924C0
+inline int GetSaveFileVersion() { return g_SaveFileVersion; }
 
 // Wii: _iVideoMode; GetLocalizedEAMovie's default case tests it against 1.
 extern int _iVideoMode; // 0x500638
