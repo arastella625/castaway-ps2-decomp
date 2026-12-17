@@ -1,7 +1,10 @@
 #include "game/ui/targets/cas/CAFTarget.h"
 
 #include "common/EGlobal.h"
+#include "engine/graphics/ERC.h"
+#include "game/PlumbBob.h"
 #include "game/UIDB.h"
+#include "game/cas/SimModelTSC6.h"
 #include "game/cas/CasSceneDefault.h"
 #include "game/cas/ReleaseMacros.h"
 #include "game/cas/SimBodyPart.h"
@@ -13,10 +16,20 @@
 #include "game/statemachine/LoadingScreenStateMachine.h"
 #include "game/ui/targets/cas/CASTargetTSC6.h"
 
-// Only its Update is known here.
+// The marker over the selected Sim, as a model of its own.
 class PlumbBobModel {
 public:
-    void Update(); // 0x33B060
+    u8 pad_0x0[0xc];
+    EVec3 mPos;        // 0x0c
+
+    void Update();     // 0x33B060
+    void Draw(ERC *rc); // 0x34E9A0
+};
+
+// Wii: CAFTargetPlumbBob, where the light on it comes from.
+class CAFTargetPlumbBob {
+public:
+    static EVec3 kCARPlumbBobLightDir; // 0x511580
 };
 
 // The family screen always uses the default Create-a-Sim scene, and one mediator for all its
@@ -93,7 +106,7 @@ void CAFTarget::Update()
         HandleCAS();
         mPlumbBob->Update();
         break;
-    case 3:
+    case CAF_MODE_DIALOG:
     case CAF_MODE_GAME:
         if (mScene)
             mScene->Update(_dt);
@@ -109,7 +122,7 @@ void CAFTarget::DialogOKSelectionCallback(int selection)
 }
 
 // "No": the family screen goes back to what it was doing before it asked.
-void CAFTarget::DialogNoSelectionCallback(int selection)
+void CAFTarget::DialogNoSelectionCallback()
 {
     switch (mDialogMode) {
     case 1:
@@ -346,3 +359,57 @@ void CAFTarget::DrawTarget(ERC *rc)
         break;
     }
 }
+
+// Draws the marker over the selected Sim's head: bone 16 of a person, bone 0 of a pet.
+void CAFTarget::DrawPlumbBob(ERC *rc)
+{
+    if (mPlumbBob) {
+        if (mPlumbBobLights.mNumDirectional == 0) {
+            mPlumbBobLights.mNumPoints = 0;
+            mPlumbBobLights.mNumDirectional = 1;
+            mPlumbBobLights.mDirectional[0].mColor = PlumbBob::s_plumbBobParms.mColor;
+            mPlumbBobLights.mDirectional[0].mDirection = CAFTargetPlumbBob::kCARPlumbBobLightDir;
+            mPlumbBobLights.mAmbient = mPlumbBobLights.mDirectional[0].mColor * PlumbBob::s_plumbBobParms.mAmbient;
+        }
+        CasSimRenderer *renderer = mRenderers[mSelectedSlot];
+        if (renderer) {
+            EVec3 pos(0.0f);
+            u32 bone = 0;
+            if (renderer->mModel && renderer->mModel->GetSimDescription()) {
+                switch (renderer->mModel->GetSimDescription()->GetSpecies()) {
+                case 0:
+                case 1:
+                    bone = 0x10;
+                    break;
+                }
+            }
+            renderer->GetBonePos(bone, pos);
+            mPlumbBob->mPos = pos;
+            rc->Lights(mPlumbBobLights);
+            mPlumbBob->Draw(rc);
+        }
+    }
+}
+
+#ifdef NON_MATCHING
+// 0 of 126 words differ, but the two pointers to member functions in .rodata can be linked only
+// with a `ptmf` line in rebuild/exceptions.txt, which is the owner's to add.
+void CAFTarget::SpawnOKDialog(const u16 *text, const u16 *title)
+{
+    mCAFMode = CAF_MODE_DIALOG;
+    SetFidgetModeForAllSims(false);
+    ((UIDialog *)mDialog)->field_0x4 = 0;
+    ((UIDialog *)mDialog)->field_0xc = 1;
+    ((UIDialog *)mDialog)->mNumButtons = 1;
+    ((UIDialog *)mDialog)->field_0x34 = _globals.GetNewUIString("ok", 0);
+    ((UIDialog *)mDialog)->field_0x2c = text;
+    ((UIDialog *)mDialog)->field_0x30 = title;
+    ((UIDialog *)mDialog)->field_0x20 = 0;
+    ((UIDialog *)mDialog)->mSelectionFunctor =
+        makeFunctor((CBFunctor1<int> *)0, *this, &CAFTarget::DialogOKSelectionCallback);
+    ((UIDialog *)mDialog)->mZeroInputFunctor =
+        makeFunctor((CBFunctor0 *)0, *this, &CAFTarget::DialogNoSelectionCallback);
+    ((UIDialog *)mDialog)->mClosedFunctor = makeFunctor((CBFunctor0 *)0, *(UIDialog *)mDialog, &UIDialog::DialogClosedCallback);
+    ((UIDialog *)mDialog)->SpawnDialog();
+}
+#endif

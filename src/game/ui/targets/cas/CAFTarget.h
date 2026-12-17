@@ -13,6 +13,7 @@
 #include "game/ui/core/UIScreenManager.h"
 #include "game/cas/CasSimRenderer.h"
 #include "game/cas/CasSimState.h"
+#include "engine/graphics/ELights.h"
 
 // Wii: CAFTarget, the Create-a-Family screen's UI target ("caf" in its Flash calls). PS2
 // vtable 0x4C7F90, which the destructor (0x281D18) stores at +0x84; its CasListener vtable
@@ -21,7 +22,7 @@
 class CAFTarget : public UIObjectBase, public CasListener {
 public:
     // Wii: CAFTarget::eCAFMode; only the values used are known.
-    enum eCAFMode { CAF_MODE_FIDGET = 2, CAF_MODE_GAME = 4 };
+    enum eCAFMode { CAF_MODE_FIDGET = 2, CAF_MODE_DIALOG = 3, CAF_MODE_GAME = 4 };
     // Wii: CAFTarget::eCharacterTargetMode and eCAFTargetState, SetTargetState's arguments;
     // the values are not known yet.
     enum eCharacterTargetMode { CHARACTER_TARGET_MODE_0 = 0 };
@@ -46,7 +47,7 @@ public:
     CasScene *mScene;     // 0x3b0  Wii: GetScene; Create-a-Sim borrows it
     u32 mButtonFilter;    // 0x3b4
     class PlumbBobModel *mPlumbBob; // 0x3b8
-    u8 pad_0x3bc[0xf8];
+    ELights mPlumbBobLights;        // 0x3bc
     Character::eSpecies mTargetSpecies; // 0x4b4  SetTargetState's arguments
     eCAFTargetState mTargetState;       // 0x4b8
     eCharacterTargetMode mTargetMode;   // 0x4bc
@@ -77,7 +78,7 @@ public:
     void UpdateSelectorMode();        // 0x2831B0
     void HandleCAS();                 // 0x283B38
     void DialogOKSelectionCallback(int selection); // 0x293680
-    void DialogNoSelectionCallback(int selection); // 0x285418
+    void DialogNoSelectionCallback(); // 0x285418
     int PickFreeSimPositionNum(CasSimRenderer *renderer); // 0x2936D0
     void FreezeSimAnimations();       // 0x292E50  CasSceneDefault::PlayClosingSequence calls it
     int CountFamilyMembers();         // 0x293038

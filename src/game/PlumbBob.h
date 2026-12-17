@@ -39,6 +39,8 @@ public:
     struct Parms {
         u8 pad_0x0[0x10];
         EVec3 mColor;   // 0x10  SetPlayerColor's result. Name ours.
+        u8 pad_0x1c[0xc];
+        f32 mAmbient;   // 0x28  how much of the colour is ambient light (DrawPlumbBob). Name ours.
     };
     static Parms s_plumbBobParms; // 0x525350
 };

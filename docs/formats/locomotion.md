@@ -63,7 +63,7 @@ run (1, 2):      rate = GetMovementVelocityFromStyle(style) / clipSpeed[+0x144] 
 ```
 
 - `speedRatio` is the current speed ÷ the style's full speed, which `moveTowardsDestination` writes while the Sim is in route state 3.
-- `timeMultiplier` is `+0x1A8 × +0x1B0`. Both are 1.0 from the animator's constructor (`0x11D3D0`). **Likely** they're the game-speed setting (Wii's `UpdateSetTimeMultiplier` reads `cSimulator::GetSpeedMultiplier`).
+- `timeMultiplier` is `+0x1A8 × +0x1B0`. Both are 1.0 from the animator's constructor (`0x11D3D0`). `UpdateSetTimeMultiplier` (`0x1032D0`, **matched**) sets the first to the simulator's speed (`cSimulator::GetSpeedMultiplier`), or to 0 while the game is paused, stopped or stalled, or while a clip is loading and the follow mode isn't 1. What sets the second is open.
 - **Nothing in the move or rate path reads motives, mood or terrain.** The speed depends only on the style.
 - The style comes from the Sim's object data 0x11 (see 4), which trees can set.
 
@@ -174,6 +174,20 @@ under direct control, a chimp or a boar. The clips load only when wanted, for a 
 | Boar | 3.770 |
 | Anyone else | 6.912 |
 
+**The clip for a turn on the spot** (`getTurnSkillID`, `0x11EB50`, **matched**), by the turn's size,
+1 to 5. A negative size is the same clip with a flip flag set:
+
+| Size | Follow stages 1 and 8, and animation states 9 to 14 (direct control) | Otherwise |
+|---|---|---|
+| 1 | `0x1D` | `0x0E` |
+| 2 | `0x1D` | `0x08` |
+| 3 | `0x1F` | `0x06` |
+| 4 | `0x21` | `0x11` |
+| 5 | `0x23` | `0x04` |
+
+Wading swaps these as section 8 says. **Open:** the angle each size stands for, which the caller
+(`handleTurnAnimation`, `0x10AE38`) decides.
+
 `UpdateSimDirection` has three bodies. The boar's and chimp's store the facing, wrapped into
 (−π, π]. The base one (`0x11F7E8`, **matched**) does that only while the Sim wades.
 
@@ -194,7 +208,7 @@ state (`0x7B4`) is 1:
 | `0x15` (run) | `0x56` |
 | Anything else | `0x54` |
 
-`GetCurrentLocomotionState` (`0x102F98`) sets the state from the Sim's height (`ESim` `0x484`),
+`GetCurrentLocomotionState` (`0x102F98`, **matched**) sets the state from the Sim's height (`ESim` `0x484`),
 when `enable_uneven_terrain` is on:
 
 - Below −1.75 the Sim starts to wade, and the "isWaterWake" particle starts.
@@ -217,6 +231,11 @@ the route in place, from the node being walked to onwards. Distances here are in
 3. **`MomentumSmooth`** (`0x1154F0`) walks the rest of the route in simulation with a limited turn
    rate, and lists the nodes where that walk fails. Those legs aren't smoothed.
 
+**Proven, matched:** `ClearPathBetweenEndPoints` (`0x123120`), the quick test of a straight line. It
+tests 11 points, 0.02 of the line's length apart, so it covers a fifth of the line, starting a tenth
+before the fraction it is given (never before 0). The name list has this name and
+`ClearPathBetweenEndPointsApproximateTest` (`0x1153A8`) the other way round.
+
 A point is clear when the static collision grid (`cXPerson::GetStaticCollisionGrid`, `0x1DDAC0`)
 doesn't answer 1 for it. Smooth routes are off while wading, for style 2, and while bit 31
 of the animator's flags is set (`DisableSmoothRoute`).
@@ -229,3 +248,38 @@ of the animator's flags is set (`DisableSmoothRoute`).
   it clears object data 0x11 and the auto-run word.
 - `DequeueAnimEvent` (`0x11D9A0`, **matched**) hands over the oldest clip event. The queue is a plain
   vector, so events are never dropped or reordered.
+- `FollowOneStep` and `EndFollow` are **matched** too.
+
+**A clip's events**, by type (`eventHandler`, `0x10B530`; proven by reading, not matched: 42 of 111
+words differ, though the logic is complete):
+
+| Type | Does |
+|---|---|
+| 1 | A footstep |
+| 5 | Plays the named sound from the Sim |
+| 6 | Queues a number for the tree that started the clip (`DequeueAnimEvent` hands it over) |
+| 7 | Rumble, from a row of the `RumbleDataElement` table |
+| 10, 16, 17, 18 | Particles, from a named effects attachment |
+| 13, 14, 15 | Nothing on PS2. **Likely** camera effects: the Wii's `HandleEffectNote` runs them |
+| 19 to 22 | Inverse kinematics switches |
+
+Type 0 does nothing, and type 9 only looks up the stack object and drops it.
+
+## 11. Stopping from a run
+
+**Proven, read on PS2, not matched** (`handleRunStopAnimation`, `0x1094C0`; 5 of 103 words differ,
+all in the order of four stores).
+
+- The clip is `0x32` while the main track's position is in [0.25, 0.75), and `0x31` otherwise (the
+  left foot is up); the Wii names that test `getIsLeftFootUp`. A wading Sim asks for `0x54` instead.
+- It starts at its first frame and blends in over `BlendingTweakTool::kDefaultBlendTime`
+  (`0x4A78A4`), 0.2 s. It plays at the time multiplier, with no scaling to the route speed.
+- Bit 23 of the animator's flags (`0x6AC`) is set when it starts and stops a second start.
+
+## 12. Ground height and awareness (proven)
+
+- `GetSimTerrainOffset` (`0x10EA28`, **matched**): how far the ground lifts or lowers the Sim. In a social
+  interaction it is the lower of the two Sims' offsets, so both stand at one height.
+- `AwarenessManager::AwarenessCheck` (`0x121C38`, **matched**) turns a Sim towards what it notices.
+  It runs only while the Sim is in the world with its model loaded, and never for the chimp or the
+  boar. In a paused game it only goes on turning the head.

@@ -129,6 +129,9 @@ public:
     void GotoGame();                                       // 0x294B98
     void Shutdown();                                       // 0x294BD8
     void DialogOKSelectionCallback(int selection);         // 0x294CE8
+    void DialogNoSelectionCallback();                      // 0x294CE0
+    void SpawnOKDialog(const u16 *text, const u16 *title); // 0x28D5C8
+    void SetVariable_CMU_sexSet(const char *value);        // 0x287438
     void SaveCASDataToNeighborhood();                      // 0x28DB48
     void ChangeToSelectedArchetype();                      // 0x28D148
     void BackoutAndShutdown(bool a);                       // 0x28CA80

@@ -10,7 +10,9 @@
 #include "game/cas/SimModelPart.h"
 #include "game/cas/SimModelTSC6.h"
 #include "game/cas/CasUtils.h"
+#include "engine/manager/EDatasetManager.h"
 #include "game/simulator/core/InventoryItems.h"
+#include "game/simulator/core/UIDialog.h"
 #include "game/ui/core/UIAUDIO.h"
 #include "game/ui/targets/cas/CasEventResetCharacter.h"
 #include "game/ui/targets/cas/CasEventSetMorphRegion.h"
@@ -391,3 +393,58 @@ void CASTargetTSC6::OnButtonSelect_FashionDesignScreen(eCASMenuButtons button)
             RestorePreviousFlashScreen(true);
     }
 }
+
+#ifdef NON_MATCHING
+// 2 of 114 words differ: the second event's category and vtable are stored in the other order.
+// Tried: the mediator as a local and read in the call (6 words).
+// Picks the sex. The costume's dataset for it is looked up and let go at once, which loads it.
+void CASTargetTSC6::SetVariable_CMU_sexSet(const char *value)
+{
+    if (mFlags[10] && mCurrentState.mScreenID == 0) {
+        SetHandleInput(false);
+        EString costume = CasUtils::GetArchetypeCostumeName((Sim::eArchetype)0);
+        EString name;
+        if (strcmp("male", value) == 0) {
+            name.Format("am_%s", costume.c_str());
+            EResource *dataset = _datasetman.AddRef(name.c_str(), 0, 0);
+            if (dataset)
+                _datasetman.DelRef(dataset, 0);
+            mFlags.setFlag(16, true);
+            CasMediator *mediator = field_0xb8;
+            mediator->PostEvent(CasEventResetCharacter((Character::eSpecies)0));
+        } else {
+            name.Format("af_%s", costume.c_str());
+            EResource *dataset = _datasetman.AddRef(name.c_str(), 0, 0);
+            if (dataset)
+                _datasetman.DelRef(dataset, 0);
+            mFlags.setFlag(16, false);
+            CasMediator *mediator = field_0xb8;
+            mediator->PostEvent(CasEventResetCharacter((Character::eSpecies)1));
+        }
+    }
+}
+#endif
+
+#ifdef NON_MATCHING
+// 0 of 126 words differ, but the two pointers to member functions in .rodata can be linked only
+// with a `ptmf` line in rebuild/exceptions.txt, which is the owner's to add.
+// The rebuild does not ask for one here: the callbacks are in another file, so it takes the
+// pointers for text and compares one zero byte.
+void CASTargetTSC6::SpawnOKDialog(const u16 *text, const u16 *title)
+{
+    SetHandleInput(false);
+    ((UIDialog *)mDialog)->field_0x4 = 0;
+    ((UIDialog *)mDialog)->field_0xc = 1;
+    ((UIDialog *)mDialog)->mNumButtons = 1;
+    ((UIDialog *)mDialog)->field_0x34 = _globals.GetNewUIString("ok", 0);
+    ((UIDialog *)mDialog)->field_0x2c = text;
+    ((UIDialog *)mDialog)->field_0x30 = title;
+    ((UIDialog *)mDialog)->field_0x20 = 0;
+    ((UIDialog *)mDialog)->mSelectionFunctor =
+        makeFunctor((CBFunctor1<int> *)0, *this, &CASTargetTSC6::DialogOKSelectionCallback);
+    ((UIDialog *)mDialog)->mZeroInputFunctor =
+        makeFunctor((CBFunctor0 *)0, *this, &CASTargetTSC6::DialogNoSelectionCallback);
+    ((UIDialog *)mDialog)->mClosedFunctor = makeFunctor((CBFunctor0 *)0, *(UIDialog *)mDialog, &UIDialog::DialogClosedCallback);
+    ((UIDialog *)mDialog)->SpawnDialog();
+}
+#endif

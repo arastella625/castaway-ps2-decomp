@@ -470,8 +470,8 @@ void SAnimator2::handleImpatientIdleAnimation()
 }
 
 // The clip for a turn on the spot, by its size (1 to 5) and its side: a negative one is the same
-// clip with `flipped` set. At the start of a route, or under direct control, the set is another
-// one, whose two smallest turns share a clip and which has no fifth.
+// clip with `flipped` set. In follow stages 1 and 8, or under direct control, the set is another
+// one, whose two smallest turns share a clip.
 void SAnimator2::getTurnSkillID(const AnimRef *&ref, int turn, bool &flipped, bool &mirrored)
 {
     flipped = false;
