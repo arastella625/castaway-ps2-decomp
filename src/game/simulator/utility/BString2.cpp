@@ -379,5 +379,16 @@ int BString2::compare(const u16 *text, u32 position) const
     return compare_str(position, text, string_wchar_baggage::length(text), compared);
 }
 
+BString2 &BString2::assignDebug(const char *text)
+{
+    text = text ? text : &sEmptyText;
+    u32 size = strlen(text) + 1;
+    u16 *wide = new u16[size];
+    CopyCharStrToWString(text, wide, size);
+    assign_str(wide, string_wchar_baggage::length(wide));
+    delete[] wide;
+    return *this;
+}
+
 int BString2::length() const { return mRef->mLength; }
 u32 BString2::reserve() const { return mRef->mSize; }
