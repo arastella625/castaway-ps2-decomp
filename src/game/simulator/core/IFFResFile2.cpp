@@ -239,18 +239,7 @@ int IFFResFile2::InvalBlockHeader(int offset)
 
 int IFFResFile2::GetBlockHeader(IFFHeader *header, int offset)
 {
-    int size = sizeof(IFFHeader);
-    int error = SetPos(offset);
-    if (error)
-        return error;
-    error = ReadBlock(header, &size);
-    if (error)
-        return error;
-    Swizzle4(&header->mType);
-    Swizzle4(&header->mSize);
-    Swizzle2(&header->mID);
-    Swizzle2(&header->mFlags);
-    return 0;
+    return GetBlockHeaderInline(header, offset);
 }
 
 // Writes the resources that have no block yet, the last ones first.

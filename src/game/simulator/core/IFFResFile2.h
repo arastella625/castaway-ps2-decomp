@@ -5,6 +5,7 @@
 
 #include "common/eastl.h"
 #include "common/types.h"
+#include "common/ReconBuffer.h"
 #include "game/simulator/core2/HandleNode.h"
 #include "game/simulator/core2/iResFile.h"
 #include "game/simulator/utility/MemFile.h"
@@ -221,6 +222,8 @@ public:
     int LowLevelRemove(IFFResNode *node);                          // 0x24D0D8
     int InvalBlockHeader(int offset);                              // 0x24D168
     int GetBlockHeader(IFFHeader *header, int offset);             // 0x24D1E8
+    // The same, inline (IFFBehResFile::IFFNodeSize). The body is after the class.
+    inline int GetBlockHeaderInline(IFFHeader *header, int offset);
     int SetBlockHeader(IFFHeader *header, int offset);             // 0x1F7CA8
     int LoadNode(IFFResNode *node, ResCallback callback, int type); // 0x1F77D8
     // Finds room for size bytes and writes a free block's header there.
@@ -238,4 +241,27 @@ public:
     inline int WriteHeaderInline(MemFile *file, int mapOffset);    // IFFResFile2.cpp
 };
 
+// Reads a block's header and turns it to the machine's byte order.
+inline int IFFResFile2::GetBlockHeaderInline(IFFHeader *header, int offset)
+{
+    int size = sizeof(IFFHeader);
+    int error = SetPos(offset);
+    if (error)
+        return error;
+    error = ReadBlock(header, &size);
+    if (error)
+        return error;
+    Swizzle4(&header->mType);
+    Swizzle4(&header->mSize);
+    Swizzle2(&header->mID);
+    Swizzle2(&header->mFlags);
+    return 0;
+}
+
+// Wii: IFFBehResFile, the IFF file the behaviors (BHAV trees) are read from.
+class IFFBehResFile : public IFFResFile2 {
+public:
+    virtual int Open(const StringBuffer &name);      // 0x1F80C0
+    int IFFNodeSize(u16 count, u32 type);            // 0x1F8638
+};
 #endif
