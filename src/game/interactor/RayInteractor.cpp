@@ -4,6 +4,8 @@
 #include "game/CameraDirector.h"
 #include "game/GameData.h"
 #include "game/PlumbBob.h"
+#include "game/ui/core/CURTarget.h"
+#include "game/ui/targets/tsc5/UISimulatorSupport.h"
 #include "game/interactor/InteractorManager.h"
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/simulator/core/FixedWorld.h"
@@ -26,6 +28,68 @@ inline int InteractorModule::InteractorVisualizer::CreateResources(RayInteractor
         return 0;
     set->AddModel(0x13187659);
     return 1;
+}
+
+// Player 0 takes the controller (four buttons and both sticks), the camera is set up, the cursor
+// starts nowhere, and the classic-control tutorial is offered.
+void InteractorModule::RayInteractor::OnStart(const InteractorParams *params)
+{
+    const InteractorInputManager::ButtonSemantic buttons[] = {
+        {5, (InteractorInputManager::InteractorCommand)0},
+        {9, (InteractorInputManager::InteractorCommand)2},
+        {0x39, (InteractorInputManager::InteractorCommand)0x14},
+        {0xd, (InteractorInputManager::InteractorCommand)0x12},
+    };
+    const InteractorInputManager::StickSemantic sticks[] = {
+        {0, 0, (InteractorInputManager::InteractorCommand)7},
+        {0, 1, (InteractorInputManager::InteractorCommand)8},
+        {1, 0, (InteractorInputManager::InteractorCommand)0xf},
+        {1, 1, (InteractorInputManager::InteractorCommand)0x10},
+    };
+    mPlayer = 0;
+    InteractorManager::GetInputManager()->OpenSessionInline(mPlayer, this, 4, buttons, 4, sticks,
+                                                            "RayInteractor", 100);
+    SetupCamera();
+    mPos = s_invalidPos;
+    ResetInputState();
+    mPlumbBob = PlumbBob::GetPlumbob();
+    mCamera = 0;
+    field_0xc4 = EVec3(0.0f);
+    field_0x78 = 0;
+    mSnapped = 0;
+    field_0x84 = 0;
+    mActive = 0;
+    field_0x70 = 0.0f;
+    CURTarget::Instance()->AddVisibilityRef(field_0x64, "RayInteractor::OnStart");
+    SetBaseCursorState(0);
+    CURTarget::Instance()->SetCursorHighlight(false);
+    m_SingletonRayInteractor = this;
+    field_0x114 = 0;
+    field_0xf0 = 0;
+    mMovingToSim = 0;
+    field_0xe8 = 0;
+    ResetCursor();
+    if (_gd.mHud)
+        _gd.mHud->TryCreateTutorialDialog((UISimulatorSupport::TutorialGUIManager::TutorialUnlockIndex)0x21,
+                                          "intro_classic_control_title", "intro_classic_control", true, true, 0);
+}
+
+// Ends the player's input session, puts the plumb bob to rest and empties the picking lists.
+void InteractorModule::RayInteractor::OnStop()
+{
+    _globals.field_0x170[mPlayer] = 1;
+    InteractorManager::GetInputManager()->CloseSession(mPlayer);
+    mPlumbBob = PlumbBob::GetPlumbob();
+    if (mPlumbBob)
+        mPlumbBob->SetState(3);
+    field_0xe4 = -1.0f;
+    CURTarget::Instance()->DelVisibilityRef(field_0x64, "RayInteractor::OnStop");
+    m_SingletonRayInteractor = 0;
+    field_0xf4.clear();
+    field_0x104.clear();
+    field_0x118.clear();
+    field_0x114 = 0;
+    field_0xf0 = 0;
 }
 
 void InteractorModule::RayInteractor::OnCreate()

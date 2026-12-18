@@ -161,6 +161,14 @@ void TreeBranchManager::SetLevel(ERLevel *level)
     mLevel = level;
 }
 
+// Moves every branch of both styles one frame (EMidLotInstance slot 11).
+void TreeBranchManager::DoAnimation()
+{
+    for (u32 style = 0; style < 2; style++)
+        for (u32 i = 0; i < 36; i++)
+            mBranches[style][i]->DoAnimation();
+}
+
 void TreeBranchManager::RemoveEdithObjectInstance(ISimInstance *instance)
 {
     for (u32 i = 0; i < 2; i++) {

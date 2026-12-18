@@ -1,3 +1,5 @@
+// The header's inline destructor gets its out-of-line copy here.
+#pragma implementation
 #include "game/cas/SimBodyPartHat.h"
 
 #include "game/cas/CasSimDescription.h"
@@ -91,6 +93,3 @@ void SimBodyPartHat::Validate()
     }
 }
 
-SimBodyPartHat::~SimBodyPartHat()
-{
-}

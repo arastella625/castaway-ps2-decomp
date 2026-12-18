@@ -1,3 +1,5 @@
+// The header's inline destructor gets its out-of-line copy here.
+#pragma implementation
 #include "game/cas/SimBodyPartHair.h"
 
 #include "common/ReconBuffer.h"
@@ -324,6 +326,3 @@ void SimBodyPartHair::Validate()
     }
 }
 
-SimBodyPartHair::~SimBodyPartHair()
-{
-}

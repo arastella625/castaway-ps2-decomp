@@ -67,6 +67,8 @@ public:
     virtual BitFlags<u32> Repair();
     virtual u8 GetClothingSetUIIndex() const;
 };
+// Inline so that CasSimDescription's destructor inlines it, as the game does.
+inline SimBodyPartUnused::~SimBodyPartUnused() {}
 STATIC_ASSERT(SimBodyPartUnused_size, sizeof(SimBodyPartUnused) == 0x24);
 
 #endif
