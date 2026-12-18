@@ -45,6 +45,8 @@ struct EOrderTableData {
         field_0x30[1] = 0;
         field_0x30[2] = 0;
     }
+    // Wii: SetDefaults__15EOrderTableDataFv; inlined on PS2 (PlumbBob's constructor).
+    inline void SetDefaults();
 };
 
 class ERC;

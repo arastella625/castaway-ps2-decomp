@@ -343,8 +343,9 @@ For a port, the parts that are easy to get wrong:
 
 - The load trees see the clock from **before** the trip. So does `SetTimeSinceLastLotExit`, which fills
   globals 0x25 and 0x26 during the load: the time away leaves out the trip itself.
-- The damage sees the clock from **after** the trip, so a long trip can bring damage of its own.
-- The damage lands on the lot **entered**. The one left behind takes its damage on the next visit.
+- The damage for the time away is meant to see the clock from **after** the trip and land on the
+  lot **entered**, but on a retail disc it **never lands at all**: `GetDamageEvents` returns at its
+  first test for every stretch. [weather.md](weather.md), "Damage for the time away", has the proof.
 - The clock moves before the Sim is on a tile, and the needs are charged after.
 
 The first load into live mode (new game, saved game or free play) is another state,

@@ -110,6 +110,8 @@ public:
     // Wii: GetSimDescription, out of line on PS2 too (0x2455B8).
     void *GetSimDescription() const;
     void DestroyThumbnail(); // 0x1DA1E0  Wii's name
+    // Wii's name; PS2's address in the name list (GameData::SaveSimDescriptionToNeighbor).
+    void SetSimDescription(class CasSimDescription *description); // 0x1DA480
     // Wii: FromUserObject, a selector with a Sim description: a character, not an object.
     bool FromUserObject() { return GetSimDescription() != 0; }
     const class BString2 &GetUserLastName() const;    // 0x1DA068
