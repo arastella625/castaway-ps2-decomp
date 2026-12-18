@@ -15,7 +15,7 @@ public:
     // vptr                0x20
 
     virtual ~ERenderSurface();
-    virtual void Create(const ERenderSurfaceDef &def);
+    virtual bool Create(const ERenderSurfaceDef &def); // EGraphics destroys it when this fails
     virtual void GetOutputRect(TRect<f32> &rect); // slot 2
 };
 
