@@ -511,15 +511,7 @@ RoutingSlot::RoutingSlot()
     mResolution = 16;
 }
 
-// Wii: cXPortal, a door or other portal object. Only its statics are declared here.
-class cXPortal : public cXObject {
-public:
-    cXPortal(ObjSelector *selector, cXMTObject *leader, ObjectModule *module);
-    static void FailedPortalTree(ObjectModule *module, cXObject *object, cXPortal *portal);
-    static int InitPortalRoute(ObjectModule *module, cXObject *object, cXObject *dest);        // 0x1DE7A0
-    static cXPortal *FindBestPortal(ObjectModule *module, cXObject *object, cXObject *dest);   // 0x1B60C0
-    static void BeginningPortalTree(ObjectModule *module, cXObject *object, cXPortal *portal); // 0x1B6808
-};
+#include "game/simulator/core2/cXPortal.h"
 
 // cXObject.cpp's body: an inline has to be defined in each unit that inlines it.
 inline int cXObject::GetTreeID(ObjEntryPoint entry)

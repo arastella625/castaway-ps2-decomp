@@ -1,3 +1,5 @@
+// GoalUnlock's destructor is inline in ~Neighborhood (GoalUnlock.h).
+#define GOALUNLOCK_DTOR_INLINE inline
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core/ObjSelector.h"
@@ -13,6 +15,7 @@
 #include "game/simulator/core/ObjectModule.h"
 #include "game/simulator/objectdata/XObjLang.h"
 #include "game/simulator/utility/Random.h"
+#include "game/SimCache.h"
 
 int Neighborhood::GetNumFamilies()
 {
@@ -40,6 +43,20 @@ Neighbor *Neighborhood::FindNeighborByID(int id)
     return mNeighbors[id - 1];
 }
 #endif
+
+// Wii: ~Neighborhood. The families are deleted here (Wii: Family::DestroyInstance on each); the
+// neighbours go in NeighborList's destructor, and the Sim cache in its own.
+Neighborhood::~Neighborhood()
+{
+    for (Family **it = mFamilies.begin(); it != mFamilies.end(); ++it) {
+        Family *family = *it;
+        if (family)
+            delete family;
+    }
+    mFamilies.clear();
+    // The member's destructor, as the game calls it after the body.
+    ((SimCache *)mSimCache)->~SimCache();
+}
 
 // Wii: FindNeighborByGUID. 0 finds nothing; otherwise the first neighbour with the GUID,
 // though the loop runs to the end.

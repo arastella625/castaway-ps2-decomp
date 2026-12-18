@@ -124,6 +124,14 @@ public:
     u16 GetResIDFromThumbGUID(u32 guid) const;                      // 0x252D00
     void FlushHouseContents(u32 house) const;                       // 0x20BE20
     void FlushAllHouseContents();                                   // 0x252D50
+    inline void FlushAllHouseContentsInline(); // LoadFromMemoryCardCache inlines it
+    // Wii's names. Each section is read from the memory card cache; 1 is success.
+    void FlushSection(u32 section);                                 // 0x2087A0
+    int ReadHostSection(void *buffer, bool a);                      // 0x209438
+    int ReadBothSection(void *buffer, bool a);                      // 0x2098B8
+    int ReadThumbSection(void *buffer, bool a);                     // 0x209B08
+    int LoadFromMemoryCardCache();                                  // 0x20E2D8
+    static const char *s_saveFileName;                              // 0x492654
     bool AreHouseContentsLoaded(u32 house) const;                   // 0x252DB8
     void GetDefaultNghPath(const char *name, StackString<260> &path) const; // 0x252DE0
     // False when the ID is already there.

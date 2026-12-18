@@ -693,6 +693,13 @@ public:
     // Wii: IsOccupied, bit 5 of variable 8. Inlined into UserCanPickup.
     int IsOccupied() const { return ((u16)mVars[8] >> 5) & 1; }
     bool IsMultiTile() const { return mDef[0xa] != 0; }
+    // Wii: SetMiscFlag. AddToKillQueue sets 0x1000 for a kill that doesn't clean up everything.
+    void SetMiscFlag(int flag, bool set)
+    {
+        mMiscFlags &= ~flag;
+        if (set)
+            mMiscFlags |= flag;
+    }
     bool IsInWorld() const
     {
         if (mTileX >> 4 < 1 || mTileY >> 4 < 1)

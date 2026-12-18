@@ -112,10 +112,57 @@ public:
     u32 mSoundEventID; // 0x4c  Wii: GetSoundEventID
 };
 
+class SelectorHashList;
+
+// Wii: HashIterator<ObjSelector, int, 256>, a position in the list: the bucket, and the node in
+// that bucket's chain. The end is bucket 256 with no node. The bodies are the Wii's; PS2
+// inlines all of them (ObjectFolder::FreeUnusedData).
+class SelectorHashIterator {
+public:
+    SelectorHashList *mList; // 0x00
+    int mBucket;             // 0x04
+    ObjSelector *mNode;      // 0x08
+
+    SelectorHashIterator()
+    {
+        mBucket = 0;
+        mNode = 0;
+    }
+    ObjSelector *&operator*() { return mNode; }
+    // The rest of the chain, then the next bucket that isn't empty.
+    inline SelectorHashIterator &operator++();
+    bool operator==(const SelectorHashIterator &other) const
+    {
+        return mBucket == other.mBucket && mNode == other.mNode && mList == other.mList;
+    }
+    bool operator!=(const SelectorHashIterator &other) const { return !(*this == other); }
+};
+
 // Wii: HashList<ObjSelector, int, 256>. A find moves what it finds to the front of its bucket.
 class SelectorHashList {
 public:
     ObjSelector *mBuckets[256];
+
+    // The first node of the first bucket that has one.
+    SelectorHashIterator begin()
+    {
+        SelectorHashIterator it;
+        it.mList = this;
+        for (it.mBucket = 0; it.mBucket < 256; it.mBucket++) {
+            if (it.mList->mBuckets[it.mBucket]) {
+                it.mNode = it.mList->mBuckets[it.mBucket];
+                break;
+            }
+        }
+        return it;
+    }
+    SelectorHashIterator end()
+    {
+        SelectorHashIterator it;
+        it.mList = this;
+        it.mBucket = 256;
+        return it;
+    }
 
     ObjSelector *findItem(const int &key)
     {
@@ -136,7 +183,43 @@ public:
         }
         return selector;
     }
+    // Wii: removeNode, which unlinks a selector from its bucket. Inline on PS2
+    // (ObjectFolder::DeleteUserSelectors).
+    void removeNode(ObjSelector *node)
+    {
+        ObjSelector **bucket = &mBuckets[node->GetGUID() & 0xff];
+        ObjSelector *previous = *bucket;
+        if (node == previous) {
+            *bucket = previous->mNext;
+        } else if (previous) {
+            ObjSelector *next;
+            while ((next = previous->mNext) != 0 && next != node)
+                previous = next;
+            if (next)
+                previous->mNext = node->mNext;
+        }
+    }
 };
+
+inline SelectorHashIterator &SelectorHashIterator::operator++()
+{
+    if (mNode) {
+        // Through a local: storing mNext and testing it as one value keeps the second test below.
+        ObjSelector *next = mNode->mNext;
+        mNode = next;
+        if (!next)
+            mBucket++;
+    }
+    if (!mNode) {
+        for (; mBucket < 256; mBucket++) {
+            if (mList->mBuckets[mBucket]) {
+                mNode = mList->mBuckets[mBucket];
+                break;
+            }
+        }
+    }
+    return *this;
+}
 
 // Wii: ObjectTypeAttrBlock, the type attributes shared by every object of one type.
 struct ObjectTypeAttrBlock {
@@ -216,6 +299,7 @@ public:
     ObjSelector *AddUserSelector(int guid, s16 number, bool a);   // 0x21C5A0
     void RemoveSelector(ObjSelector *selector);                   // 0x21E058
     void DeleteUserSelectors();                                   // 0x21EE60
+    void DestroySelector(ObjSelector *selector);                  // 0x21C338
     void DeleteSelectorAnimLists();                               // 0x21F158
     void DeletingInstance(ObjSelector *selector);                 // 0x254AB8
     void forceDataPreload(ObjSelector *selector, bool a);         // 0x2549C0

@@ -3315,7 +3315,7 @@ long cXObject::TryGenericSimCall(StackElem *elem, XPrimParam *primParam)
         break;
     }
     case 0x42: {
-        s16 value = GetNeighborhood()->mGoals.TryEvaluateGoals(mTemps[0]);
+        s16 value = GetNeighborhood()->GetGoalAndUnlockData()->TryEvaluateGoals(mTemps[0]);
         if (value) {
             mTemps[1] = value;
             break;
@@ -3329,7 +3329,7 @@ long cXObject::TryGenericSimCall(StackElem *elem, XPrimParam *primParam)
             _gd.mHud->mActionMenu->SetupHarvestCount(mTemps[0]);
         break;
     case 0x07: {
-        GoalAndUnlockData *goals = &GetNeighborhood()->mGoals;
+        GoalAndUnlockData *goals = GetNeighborhood()->GetGoalAndUnlockData();
         if (goals)
             goals->Slot20();
         break;
