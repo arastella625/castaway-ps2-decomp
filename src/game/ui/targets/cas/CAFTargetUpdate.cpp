@@ -2,7 +2,11 @@
 
 #include "common/EGlobal.h"
 #include "engine/graphics/ERC.h"
+#include "engine/graphics/ERShader.h"
+#include "engine/manager/EControllerManager.h"
+#include "engine/utility/EController.h"
 #include "game/PlumbBob.h"
+#include "game/GameData.h"
 #include "game/UIDB.h"
 #include "game/cas/SimModelTSC6.h"
 #include "game/cas/CasSceneDefault.h"
@@ -279,6 +283,90 @@ void CAFTarget::EnterCAS()
     }
 }
 
+// Wii: GetBtnPressed(mask, 0), inlined on PS2: the player's buttons pressed this frame.
+static inline bool SelectorButtonPressed(EController *controller, u32 mask)
+{
+    return controller->GetBtnResult(controller->GetBtnPressedMask(0), false, mask);
+}
+
+// The Sim picker: right and left step through the filled slots (wrapping, never past the last
+// filled one), back leaves the picker, and confirm edits the Sim, or asks before deleting it or
+// before starting with it. Wii also takes a second button for each step.
+void CAFTarget::UpdateSelectorMode()
+{
+    if (!mFlags[13])
+        return;
+    EController *controller = _pCtrlMan->GetController(_pCtrlMan->GetPlayerControllerIndex());
+    if (!controller)
+        return;
+    int last = LastFilledFamilyMemberSlot();
+    int start = mSelectedSlot;
+    if (SelectorButtonPressed(controller, 0x2000)) {
+        do {
+            if (++mSelectedSlot > last)
+                mSelectedSlot = 0;
+            if (mSelectedSlot == start)
+                return;
+        } while (!HasCharacterInSlot(mSelectedSlot));
+    } else if (SelectorButtonPressed(controller, 0x8000)) {
+        do {
+            if (--mSelectedSlot < 0)
+                mSelectedSlot = last;
+            if (mSelectedSlot == start)
+                return;
+        } while (!HasCharacterInSlot(mSelectedSlot));
+    } else if (SelectorButtonPressed(controller, 0x10)) {
+        if (mSelection == 8)
+            mSelection = 7;
+        ExitSimSelectorMode();
+    } else if (SelectorButtonPressed(controller, 0x40)) {
+        switch (mSelection) {
+        case 2:
+            if (mSimStates[mSelectedSlot]) {
+                SetTargetState(mSimStates[mSelectedSlot]->GetSimDescription()->GetSpecies(),
+                               (eCharacterTargetMode)1, (eCAFTargetState)0, mSelectedSlot);
+                mCasMediator.SetSimState(mSimStates[mSelectedSlot]);
+                mCasMediator.SetSimRenderer(mRenderers[mSelectedSlot]);
+                SetCAFMode(CAF_MODE_FIDGET);
+            }
+            break;
+        case 3:
+            SpawnYesNoDialog(CAF_DIALOG_DELETE_SIM, _globals.GetNewUIString("car_delete_sim_prompt", 0),
+                             (const u16 *)"", 1);
+            break;
+        case 8:
+            SpawnYesNoDialog(CAF_DIALOG_INITIAL_SIM,
+                             _globals.GetNewUIString("car_choose_initial_sim_prompt", 0), (const u16 *)"", 1);
+            break;
+        }
+    }
+}
+
+// The scene, then each slot's Sim placed where the scene puts its crew position (freeing the
+// morph data a Sim no longer needs), then, once the closing sequence starts, a black rectangle
+// over the screen at the scene's fade. Wii draws it white.
+void CAFTarget::DrawRenderer(ERC *rc)
+{
+    if (!mScene)
+        return;
+    mScene->Draw(rc);
+    for (u32 i = 0; i < NghResFile::GetNumSimsPerFamily(); i++) {
+        if (mRenderers[i]) {
+            EMat4 orient;
+            u32 position = mScene->MapSimIndexToCrewPosition(mRenderers[i]->mPositionNum);
+            mScene->GetSimOrient(position, orient);
+            mRenderers[i]->SetBaseOrient(orient);
+            mRenderers[i]->Draw(rc);
+            if (!mRenderers[i]->AllMorphDataDeallocated())
+                DeallocateMorphResources(i);
+        }
+    }
+    _globals.mDefaultShader->Select(rc, 0);
+    if (mScene && mScene->IsClosingSequenceStarted())
+        rc->Rect(EVec2(0.0f, 0.0f), EVec2(1.0f, 1.0f), EVec2(0.0f, 1.0f), EVec2(1.0f, 0.0f),
+                 EVec4(0.0f, 0.0f, 0.0f, mScene->GetSceneFade()), 0.0f);
+}
+
 void CAFTarget::EnterCASForEdit()
 {
     if (mCASTarget && !mCASTarget->GetCASTarget()) {
@@ -290,6 +378,43 @@ void CAFTarget::EnterCASForEdit()
     mCASTarget->GetCASTarget()->EnterCASEditMode(mSimStates[mTargetParam]);
     mCASTarget->GotoInitialScreen();
     SetCAFMode(CAF_MODE_FIDGET);
+}
+
+// Saves each filled slot's Sim and marks the others empty, names the family (the typed name, or
+// the first Sim's last name) and saves the neighbourhood. "MEM_source" 5 skips all of it.
+bool CAFTarget::SaveCASDataToNeighborhood()
+{
+    bool result = true;
+    if (UIDB::UIDBGetInt("MEM_source") != 5) {
+        int first = NghResFile::GetNumSimsPerFamily();
+        for (int i = 0; i < (int)NghResFile::GetNumSimsPerFamily(); i++) {
+            if (HasCharacterInSlot(i)) {
+                if (i < first)
+                    first = i;
+                SaveCharToFamilySlot(i);
+            } else {
+                // Wii: SetSimInSlot(false).
+                _gd.mCustomChars[i].mInSlot = 0;
+            }
+        }
+        if (first < (int)NghResFile::GetNumSimsPerFamily()) {
+            // After the slots: the family's name.
+            StringBuffer2 *name = *(StringBuffer2 **)&_gd.mCustomChars[6];
+            if (name) {
+                if (mFamilyName.length() > 0)
+                    name->copy(mFamilyName);
+                else
+                    name->copy(_gd.mCustomChars[first].GetCustomSimDescription()->lastName);
+            }
+            if (_gd.SaveCreateAFamily(true, mSelectedSlot)) {
+                mFlags.setFlag(15, true);
+                GetNeighborhood()->Save(Globs::pNghResFile, GetSaveFileVersion());
+            }
+        } else {
+            result = false;
+        }
+    }
+    return result;
 }
 
 // Takes every worn clothing item out of the family's inventory and off the Sim that wears it.

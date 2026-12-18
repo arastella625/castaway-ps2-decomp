@@ -239,6 +239,8 @@ public:
 };
 extern GameData _gd;
 
+class CasSimDescription;
+
 // Wii: ENeighborhoodCustomChar, one Create-a-Family slot. Only the test SaveCreateAFamily makes.
 struct ENeighborhoodCustomChar {
     u8 pad_0x0[0x34];
@@ -246,6 +248,8 @@ struct ENeighborhoodCustomChar {
     u8 pad_0x38[0x8];
 
     int IsSimInSlot() const { return mInSlot; } // Wii's name
+    // The class in game/simulator/core/NeighborhoodCustomChar.h declares it too (CAFTarget).
+    CasSimDescription *GetCustomSimDescription(); // 0x2509F8
 };
 
 // Wii: GetSaveFileVersion, inlined on PS2. The variable's name is ours.
