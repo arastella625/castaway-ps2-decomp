@@ -738,6 +738,114 @@ bool EGlobal::SelectPrevInFamily(Family *family, int index)
     return false;
 }
 
+inline int EGlobal::GetFamilyIndexOfPerson(ObjectModule *module, Family *family,
+                                           const cXPerson *person) const
+{
+    if (person) {
+        int count = family->CountMembers();
+        for (int i = 0; i < count; i++) {
+            if (module->GetPersonByGUID(family->GetIndexedMember(i)->mGUID) == person)
+                return i;
+        }
+    }
+    return -1;
+}
+
+// The selection steps back through the selected Sim's family, then through the families before
+// it, wrapping round; when nobody else can be selected it reselects the same Sim.
+void EGlobal::ReverseSelectedPerson()
+{
+    ObjectModule *module = GetObjectModule();
+    if (module == 0 || !module->IsSelectionSwitchingAllowed())
+        return;
+    cXPerson *person = _globals.mPlayerPerson;
+    int numFamilies = GetNeighborhood()->GetNumFamilies();
+    int index = -1;
+    int family = 0;
+    while (family < numFamilies) {
+        index = GetFamilyIndexOfPerson(module, GetNeighborhood()->GetFamilyByIndex(family), person);
+        if (index >= 0)
+            break;
+        family++;
+    }
+    if (index < 0) {
+        family = 0;
+        index = -1;
+    }
+    if (SelectPrevInFamily(GetNeighborhood()->GetFamilyByIndex(family), index))
+        return;
+    for (int i = 1; i < numFamilies + 1; i++) {
+        if (SelectPrevInFamily(GetNeighborhood()->GetFamilyByIndex((numFamilies + (family - i)) % numFamilies), -1))
+            return;
+    }
+    SetSelectedPerson(person);
+}
+
+inline cXPerson *EGlobal::FindNextInFamily(Family *family, int index, cXPerson *person, bool anywhere)
+{
+    ObjectModule *module = GetObjectModule();
+    int count = family->CountMembers();
+    for (int i = index + 1; i < count; i++) {
+        cXPerson *next = module->GetPersonByGUID(family->GetIndexedMember(i)->mGUID);
+        if (next && IsLead(next) && next != person && !(next->mMiscFlags & 0x40)) {
+            if (!anywhere) {
+                if (!next->IsSelectableByPlayer())
+                    continue;
+            } else {
+                if (!next->IsSelectableByPlayer() && next->IsInWorldOutOfLine() == 1)
+                    continue;
+            }
+            return next;
+        }
+    }
+    return 0;
+}
+
+// The selection steps forward through person's family, then through the families after it,
+// wrapping round. Without a person it starts at the first family.
+#ifdef NON_MATCHING
+// 7 of 231 words differ (dr.ps1 aligns 228): the game stores family = 0 in the delay slot of
+// the numFamilies test and sets index = -1 before GetNumFamilies; ours moves both. The game
+// sets family inside `if (person)` as the Wii does, but written that way family loses its
+// stack slot (197 aligned). Tried: family initialised at its declaration in four orders,
+// assigned in each branch, a for loop, no else branch; the helper's single `return next`
+// with continues is what brought the rest in.
+cXPerson *EGlobal::FindNextSelectablePerson(cXPerson *person, bool anywhere)
+{
+    ObjectModule *module = GetObjectModule();
+    if (module == 0 || !module->IsSelectionSwitchingAllowed())
+        return 0;
+    int numFamilies = GetNeighborhood()->GetNumFamilies();
+    int index = -1;
+    int family = 0;
+    if (person) {
+        while (family < numFamilies) {
+            index = GetFamilyIndexOfPerson(module, GetNeighborhood()->GetFamilyByIndex(family), person);
+            if (index >= 0)
+                break;
+            family++;
+        }
+        if (index < 0) {
+            family = 0;
+            index = -1;
+        }
+    } else {
+        family = 0;
+        index = -1;
+    }
+    cXPerson *next = FindNextInFamily(GetNeighborhood()->GetFamilyByIndex(family), index, person, anywhere);
+    if (next)
+        return next;
+    for (int i = 1; i < numFamilies + 1; i++) {
+        next = FindNextInFamily(GetNeighborhood()->GetFamilyByIndex((family + i) % numFamilies), -1,
+                                person, anywhere);
+        if (next)
+            return next;
+    }
+    return 0;
+}
+#endif
+
 // Wii: deletes the house first and stores 0, so nothing finds the old one while the new one
 // is built.
 // Points the end-of-run cheats at their block and makes the debug cheat lookup.

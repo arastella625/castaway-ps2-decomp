@@ -310,6 +310,15 @@ public:
     const Level::LightingSequence *GetCurrentHouseLightingSequence() const; // 0x32A7E0
     const Level::LevelData *GetCurrentLevelData() const;     // 0x34A748
     bool SelectPrevInFamily(class Family *family, int index); // 0x32B128
+    void ReverseSelectedPerson(); // 0x32B270  Wii's name
+    // Wii: a function; inlined twice on PS2 (FindNextSelectablePerson). The next lead Sim after
+    // index in family that is not person and can be selected; with anywhere, a Sim out of the
+    // world counts too.
+    inline class cXPerson *FindNextInFamily(class Family *family, int index, class cXPerson *person,
+                                            bool anywhere);
+    // Wii: a function; inlined on PS2 (ReverseSelectedPerson). Where person is in family, or -1.
+    inline int GetFamilyIndexOfPerson(class ObjectModule *module, class Family *family,
+                                      const class cXPerson *person) const;
 };
 extern EGlobal _globals;
 // Wii: _emptyString, what the string lookups return when there is no row.
