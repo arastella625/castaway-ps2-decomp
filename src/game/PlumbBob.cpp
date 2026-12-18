@@ -40,23 +40,6 @@ inline Physics::Physics()
     pad_0x2c = 0;
 }
 
-// Wii: a function of its own in game/interactor; the order of the stores is the Wii's.
-inline void EOrderTableData::SetDefaults()
-{
-    field_0x8[0] = 0;
-    field_0x4 = 0x2000;
-    mPos = 0;
-    field_0x18 = 0;
-    field_0x1c = 0;
-    mOwner = 0;
-    field_0x24 = 1.0f;
-    mCallback = 0;
-    mPlayer = 0;
-    field_0x30[0] = 0;
-    field_0x30[1] = 0;
-    field_0x30[2] = 0;
-}
-
 // Wii's order: one directional light, the shadow's entry drawn by the callback at layer
 // 0x800, and flags 0 and 4 set.
 PlumbBob::PlumbBob()

@@ -5,7 +5,7 @@
 #include "common/EVec3.h"
 #include "engine/graphics/ELights.h"
 #include "game/interactor/Physics.h"
-#include "game/interactor/InteractorVisualizer.h" // EOrderTableData
+#include "game/level/EOrderTableData.h"
 #include "common/BitFlags.h"
 
 class ERC;

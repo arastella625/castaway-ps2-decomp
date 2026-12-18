@@ -6,6 +6,12 @@
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core/NghResFile.h"
+#include "game/EIWallPart.h"
+#include "game/level/ELevelManager.h"
+#include "engine/core/EEngine.h"
+#include "engine/manager/EModelManager.h"
+#include "common/StringFunctions.h"
 
 // Wii: Level::LightingEntry, one row of a lighting sequence. Only what UpdateRoomAmbient reads.
 struct Level::LightingEntry {
@@ -15,6 +21,79 @@ struct Level::LightingEntry {
 };
 
 void SetupInterestFade(); // 0x3176B8, Wii's name
+
+// Wii: s_houseNames, the houses' names by number less one.
+extern const char *s_houseNames[]; // 0x49A9C0
+
+// Wii: GetHouseNameText; the out-of-line copy (0x347640) and EHouse::GetHouseName both inline it,
+// so it has an inline twin here. NghResFile's count is unsigned, but the compare is signed.
+static inline const char *GetHouseNameTextInline(int index)
+{
+    int i = index - 1;
+    if (i < 0)
+        i = 0;
+    else if (i > (int)NghResFile::GetNumHouses() - 1)
+        i = NghResFile::GetNumHouses() - 1;
+    return s_houseNames[i];
+}
+
+inline const char *EHouse::GetHouseNameInline()
+{
+    return GetHouseNameTextInline(mLot);
+}
+
+// Wii: EHouse(pos, lot, level, objects, walls, unused, last). The position's coordinates are
+// stored swapped, on the Wii too. Without a level it loads lot_NN, offset by _globals+0x164, by
+// name when that offset is set and by the house's level ID otherwise.
+EHouse::EHouse(const EVec2 &pos, int lot, ERLevel *level, bool objects, bool walls, bool c, bool d)
+{
+    mLevel = 0;
+    field_0x20 = 0;
+    mNumRoomLights = 0;
+    mRoomLights = 0;
+    field_0x0 = d;
+    mLot = lot;
+    mWallMode = 1;
+    mPos.x = pos.y;
+    mPos.y = pos.x;
+    field_0x14 = 0;
+    field_0x10 = 1;
+    mWalls = walls ? new ERoom : 0;
+    mObjects = objects ? new EIObjectMan(this) : 0;
+    if (!level) {
+        u32 id = _globals.GetHouseLevelId(GetHouseNameInline());
+        char name[64];
+        Sprintf(name, "lot_%02d", lot + _globals.field_0x164);
+        if (_globals.field_0x164)
+            mLevel = (ERLevel *)_levelman.AddRef(name, 0, 0);
+        else
+            mLevel = (ERLevel *)_levelman.AddRef(id, 0, 0);
+        _pEngine->mCurrentLevel = mLevel; // Wii: SetCurrentLevel, inlined, in each branch
+    } else {
+        mLevel = level;
+        level->AddRef();
+        _pEngine->mCurrentLevel = mLevel;
+    }
+    if (mLevel) {
+        mLevel->SetDayNightLightTable(_globals.GetHouseLightingSequence(mLot));
+        mLevel->SetSunYawOffset(0.0f);
+        field_0x20 = _modelman.GetRef(mLevel->GetResId());
+        mLevel->SetDrawWallShadowsFunc(EIWallPart::DrawOutsideShadows);
+    }
+    field_0xc = 0;
+    field_0x18 = 0;
+    mOrderEntry.SetDefaults();
+}
+
+const char *GetHouseNameText(int index)
+{
+    return GetHouseNameTextInline(index);
+}
+
+const char *EHouse::GetHouseName()
+{
+    return GetHouseNameInline();
+}
 
 // Walls up and walls cut away take turns. The ceiling is hidden in mode 2.
 void EHouse::SetNextWallMode()
