@@ -239,7 +239,9 @@ public:
     // Wii: GetEventFlag(0) reads the first and GetEventFlag(1) the second. Names ours.
     BitFlags<u32> mEventFlags;     // 0x14c
     BitFlags<u32> mMoreEventFlags; // 0x150
-    u32 pad_0x154;             // 0x154
+    // Save writes it as neighborhood variable 0x23 for the save and then puts that back. Name ours.
+    s16 field_0x154;           // 0x154  Wii +0x158
+    s16 pad_0x156;             // 0x156
     // A SimCache (game/SimCache.h; Wii: GetSimCache). This header can't include that one: it
     // brings in SAnimator2.h, whose CallFabsf clashes with RayManipulator.cpp's. Neighborhood.cpp
     // destroys it.
@@ -283,6 +285,8 @@ public:
     // GetFamilyInline's body, or GCC 2.95 calls an out-of-line copy of that instead of inlining.
     inline Family *MakeNewFreePlayFamily(int number);
     void SetNeighborhoodVar(int index, s16 value) { mVars[index] = value; }
+    // Wii: GetNeighborhoodVar, inlined on PS2 (Save).
+    s16 GetNeighborhoodVar(int index) const { return mVars[index]; }
     int GetNumFamilies();
     void UpdateInstanceVisitorTypes(); // 0x206608, Wii's name
     // Wii: GetSimCache; SequenceManager::StartSequence calls it where the Wii does.

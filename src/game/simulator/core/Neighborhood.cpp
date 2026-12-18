@@ -8,6 +8,7 @@
 #include "game/simulator/core2/cXPerson.h"
 #include "game/animation/SAnimator2.h"
 #include "game/simulator/core2/RelMatrix.h"
+#include "game/simulator/core2/ReconObject.h"
 #include "game/simulator/core2/FamilyImpl.h"
 #include "game/GameData.h"
 #include "game/cas/CasSimDescription.h"
@@ -248,6 +249,38 @@ bool Neighbor::UpdateSimModel(BitFlags<u32> changed)
 
 // Wii: gArchValueMultiplier, what a lot's architecture counts for in a family's net worth.
 extern float gArchValueMultiplier; // 0x510968
+
+// Wii: Save. The neighborhood's own record (0x4E474248) with variable 0x23 swapped for the save,
+// then the neighbors (0x4E425253), each family (the current house's gets its value first), and the
+// object folder.
+int Neighborhood::Save(NghResFile *file, int version)
+{
+    cSimulator *sim = GetSimulator();
+    file->FlushCharacterData(false);
+    file->FlushNeighborData();
+    // Stored directly: through SetNeighborhoodVar's s16 the value would be sign-extended first.
+    if (sim->GetGlobal(0x1a))
+        mVars[2] = mCurrentHouse;
+    s16 saved = GetNeighborhoodVar(0x23);
+    SetNeighborhoodVar(0x23, field_0x154);
+    int result = ReconSaveObject(this, file, 0x4E474248, 1, version);
+    SetNeighborhoodVar(0x23, saved);
+    if (result == 0) {
+        ResetRelMatrixStats();
+        result = ReconSavePtrVector<Neighbor>(mNeighbors, file, 0x4E425253, 1, version);
+        LogRelMatrixStats();
+    }
+    for (Family **it = mFamilies.begin(); it != mFamilies.end(); ++it) {
+        if ((*it)->GetHouseNumber() && (*it)->GetHouseNumber() == mCurrentHouse)
+            (*it)->SetHouseValue(sim->GetObjectsValue() + (int)(sim->GetArchValue() * gArchValueMultiplier) +
+                                 sim->GetLotValue());
+        GetFamilyFriendsCount(*it);
+        (*it)->SaveFamily(file, version);
+    }
+    gObjectFolder->Save(file);
+    gObjectFolder->SaveUserData(file);
+    return result;
+}
 
 // Funds plus house value; for the family living on the lot being played, the simulator's live
 // figures instead.

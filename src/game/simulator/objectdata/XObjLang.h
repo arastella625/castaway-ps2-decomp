@@ -308,6 +308,7 @@ public:
     void UnloadData(ObjSelector *selector);                       // 0x21F340
     u32 GetSemiGlobalID(u32 namespaceID);                         // 0x2547E0
     int Save(iResFile *file);                                     // 0x254BD8
+    int SaveUserData(iResFile *file);                             // 0x21DC98  Wii's name (Neighborhood::Save)
     int Load(iResFile *file);                                     // 0x254C00
 };
 

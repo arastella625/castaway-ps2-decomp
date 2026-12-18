@@ -72,6 +72,8 @@ public:
 
     IFFResList *GetResList(u32 type, bool create); // 0x1F53F8, end() when there is none
     IFFResNode *MakeNewNode(u32 type);             // 0x1F5510
+    // Wii: DoStream. The free bytes, then the lists.
+    void DoStream(ReconBuffer *buffer, int version); // 0x24C540
     void RemoveNode(IFFResNode *node);             // 0x1F5620
 
     int CountNodes(u32 type)

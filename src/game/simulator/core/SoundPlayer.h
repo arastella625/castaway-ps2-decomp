@@ -54,6 +54,9 @@ public:
 
 class AmbientScorePlayer;
 class cHitTimer;
+class cTrack;
+class ESimsCam;
+struct EVec3;
 
 // Wii: cBoxX, the sound mixer (0x74 bytes, from cSoundPlayer::Initialize). Its pauses are
 // counted: each kind of sound starts again when the count is back at 0.
@@ -82,6 +85,15 @@ public:
     }
     virtual ~cBoxX();      // 0x246968
     virtual void Update(u32 time); // 0x1E95E0
+    // Wii's name: the camera's position and facing, for the ambient score's ear.
+    static void GetListenerPosAndDir(const ESimsCam *camera, EVec3 &position, EVec3 &direction); // 0x1EB8F8
+    // Wii's names. The four volumes are the surround speakers'; person is the Sim's ID or 0.
+    static int GetSurroundVol(EVec3 &position, f32 near, f32 far, int &a, int &b, int &c, int &d, int person); // 0x1E9A00
+    static int GetInstanceSurroundVol(int id, u8 near, u8 far, int &a, int &b, int &c, int &d);      // 0x1E9FA8
+    // Wii: the cTrack overload, inlined on PS2 (GetSndobSurroundVols).
+    static inline int GetInstanceSurroundVol(int id, cTrack *track, int &a, int &b, int &c, int &d); // cBoxX.cpp
+    static int GetInstanceVolNoPan(int id, cTrack *track, int &volume); // 0x1EA190
+    int GetSndobSurroundVols(ERSoundEvent *event, int &a, int &b, int &c, int &d); // 0x1EB618
 
     int Init();     // 0x1E9330
     int Shutdown(); // 0x1E9440

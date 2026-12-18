@@ -1,5 +1,6 @@
 #include "game/simulator/core/IFFResFile2.h"
 #include "common/ReconBuffer.h"
+#include "game/simulator/core2/ReconObject.h"
 
 #include "common/StringFunctions.h"
 
@@ -609,4 +610,11 @@ int IFFResFile2::SetBlockHeader(IFFHeader *header, int offset)
     Swizzle2(&header->mID);
     Swizzle2(&header->mFlags);
     return error;
+}
+
+// 0x24C540
+void IFFResMap::DoStream(ReconBuffer *buffer, int version)
+{
+    buffer->Recon32(&mFragSize, 1);
+    DoContainerStream(mLists, begin(), buffer, version);
 }

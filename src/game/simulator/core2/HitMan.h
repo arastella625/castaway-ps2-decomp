@@ -25,6 +25,12 @@ public:
         return 1;
     }
     int Start();    // 0x1E5D60
+    // Wii: Update, inlined on PS2 (cBoxX::Update): counts frames while running.
+    void Update()
+    {
+        if (mRunning)
+            mCount++;
+    }
     int Shutdown(); // 0x1DB4C0
 };
 
@@ -45,6 +51,9 @@ public:
     int Stop();                   // 0x1DB990
     int GetControlGroup();        // 0x1DBDE0
     int CalculateCurrentVolume(); // 0x1A5760
+    // Wii's names: the sound's distances in quarter tiles, bytes of its event (cBoxX::GetSndobSurroundVols).
+    u8 GetMinRange();             // 0x1DBDC0
+    u8 GetMaxRange();             // 0x1DBDD0
 };
 
 // Wii: cSoundCache, the tracks by sound event (0x104 bytes).
@@ -71,6 +80,7 @@ public:
     cHitControlGroup *ControlGroup(int id); // 0x1A3218
     int RegisterSourceDataRequestHandler(bool (*handler)(int, int, int *)); // 0x1DB508
     void DuckMapRemoveAll(); // 0x1DB700
+    void TimerCallback();    // 0x1A36A0  Wii's name; cBoxX::Update calls it each frame
 
     cSoundCache *GetSoundCache() { return mSoundCache; }
     int NumActiveTracks() const { return mActiveTracks.size(); }
