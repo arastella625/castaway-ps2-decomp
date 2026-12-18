@@ -7,6 +7,7 @@
 #include "EAStringC.h"
 
 class AptArray;
+class AptCIH;
 class AptNativeHash;
 class AptString;
 class AptValue;
@@ -19,6 +20,8 @@ public:
     AptValue **mValues; // 0x8
 
     int IsVectorFull() const { return !(mCount < mCapacity); }
+    int GetNumValues() const { return mCount; }
+    void ReleaseValues(); // 0x3B35D8
     void PushValue(AptValue *value);
 };
 
@@ -45,7 +48,9 @@ public:
     int mGCMark : 1;                        // bit 1, Wii setGCMark
     int mReleaseAtEnd : 1;                  // bit 2, Wii IsReleaseAtEnd
     int mFlag3 : 1;                         // bit 3
-    int mIsDefined : 1;                     // bit 4, Wii setIsDefined
+    // Unsigned, unlike its neighbours: inlined isCIH reads it as sra 4, andi 1, which only an
+    // unsigned field gives (AptNativeHash::UpdateObjectMethods).
+    unsigned int mIsDefined : 1;            // bit 4, Wii setIsDefined
     int mAllowDelayedDeletion : 1;          // bit 5
     unsigned int mRefCount : 12;            // bits 6-17, saturating at 0xFFF
     unsigned int mGCRoot : 6;               // bits 18-23, Wii setGCRoot
@@ -60,6 +65,8 @@ public:
     int isUndefined() const;           // 0x3ACE70
     // Out of line on Wii, inlined on PS2; bodies in _Apt.h.
     int isCIH(bool evenIfUndefined) const;
+    // Wii: the value as a character instance, with no test (an empty function on Wii).
+    AptCIH *c_cih(bool evenIfUndefined) const;
     int isString() const;
     AptString *c_string() const;
     void setGCRoot(unsigned int root);

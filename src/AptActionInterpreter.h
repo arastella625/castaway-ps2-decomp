@@ -16,13 +16,53 @@ enum NameStringType {
 void _getNameString(AptCIH *cih, EAStringC &name, NameStringType type); // 0x367188
 
 #define APTACTIONS_H_FILE APT_SOURCE_DIR "_AptActions.h"
+#define APTBASEPTRSTACK_H_FILE APT_SOURCE_DIR "_AptBasePtrStack.h"
+
+// Wii: AptBasePtrStack<T> (_AptBasePtrStack.h), a stack of counted pointers. Its accessors
+// are out of line on Wii and inlined on PS2.
+template <class T> class AptBasePtrStack {
+public:
+    int mSize;     // 0x0
+    int mCapacity; // 0x4
+    T **mData;     // 0x8
+
+    int GetSize() const { return mSize; }
+    // Counts down from the top: 0 is the last one pushed.
+    T *At(int index) const { return mData[mSize - index - 1]; }
+    void PushNoInc(T *value) { mData[mSize++] = value; }
+    // Drops the top without releasing it, for a value that moves elsewhere.
+    void PopNoDec()
+    {
+        if (mSize > 0)
+            mSize--;
+    }
+    void Pop()
+    {
+        if (mSize > 0) {
+            mData[mSize - 1]->Release(__PRETTY_FUNCTION__, APTBASEPTRSTACK_H_FILE, 0xA0);
+            mSize--;
+        }
+    }
+};
 
 // Wii: AptActionInterpreter (AptActionInterpreter.cpp), the ActionScript bytecode
 // interpreter. Only what the matched functions use is placed.
 class AptActionInterpreter {
 public:
-    u8 pad_0x0[0x54];
+    // Wii: LocalContextT, what a run of actions works on.
+    struct LocalContextT {
+        int field_0x0;      // 0x0
+        AptValue *mScope;   // 0x4: the clip whose actions run (next/prevFrame step it)
+        AptValue *mContext; // 0x8
+        int field_0xC;      // 0xC
+        int field_0x10;     // 0x10
+        int mReturned;      // 0x14: set by the return action (a bool on Wii, a word here)
+    };
+
+    AptBasePtrStack<AptValue> mStack; // 0x0: the operand stack
+    u8 pad_0xC[0x48];
     AptValue *mThrownValue; // 0x54: what a throw action left, released after the run
+    int mStackFloor;        // 0x58: pop leaves the values below this alone
 
     // Wii: opens a register frame for a run of actions and returns the old frame's base,
     // which CleanupAfterExecution gives back.
@@ -35,6 +75,29 @@ public:
     // Wii: a clip or an object stands for itself; a string names a member to look up.
     // Anything else leaves *object alone.
     static void valueToObject(AptValue *scope, AptValue *context, AptValue *value, AptValue **object); // 0x367D80
+
+    // "FSCommand:" urls go to the game's callback instead of being loaded.
+    int isFSCommand(const char *url);                    // 0x36A908
+    int doFSCommand(const char *url, const char *args);  // 0x36A950
+
+    void _doEnumerate(AptValue *scope, AptValue *context); // 0x369AA0
+    // ASSetPropFlags does nothing in this build.
+    static AptValue *cbCallMethod_ASSetPropFlags(AptValue *object, int argCount); // 0x367178
+
+    // The action handlers, one per opcode.
+    static void _FunctionAptActionNextFrame(AptActionInterpreter *interp, LocalContextT *context);  // 0x36A9A8
+    static void _FunctionAptActionPrevFrame(AptActionInterpreter *interp, LocalContextT *context);  // 0x36A9F8
+    static void _FunctionAptActionPop(AptActionInterpreter *interp, LocalContextT *context);        // 0x36CE68
+    static void _FunctionAptActionRemoveSprite(AptActionInterpreter *interp, LocalContextT *context); // 0x36DBF8
+    static void _FunctionAptActionStackSwap(AptActionInterpreter *interp, LocalContextT *context);  // 0x373758
+    static void _FunctionAptActionReturn(AptActionInterpreter *interp, LocalContextT *context);     // 0x36F0A0
+    static void _FunctionAptActionEnumerate(AptActionInterpreter *interp, LocalContextT *context);  // 0x370360
+
+    // Out of line on Wii; inlined on PS2.
+    AptValue *stackAt(int index) const { return mStack.At(index); }
+    void stackPushNoInc(AptValue *value) { mStack.PushNoInc(value); }
+    void stackPopNoDec() { mStack.PopNoDec(); }
+    void stackPop() { mStack.Pop(); }
 
     // Out of line on Wii (_AptActions.h); inlined on PS2.
     int hasThrownValue() const { return mThrownValue != 0; }

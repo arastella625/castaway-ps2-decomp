@@ -375,10 +375,6 @@ AptHashItem *AptNativeHash::HashFindKey(const EAStringC *name) const
 }
 #endif
 
-// 45 of 47 words: the inlined isCIH(false) reads the defined bit as sra 4, andi 1 in the
-// game, and as sll 27, slti in this build. Tried: isCIH as nested if, assign of ||, ?:,
-// return of ||; isUndefined as !, == 0, & 1 == 0, ^ 1; the result in an int or bool local.
-#ifdef NON_MATCHING
 void AptNativeHash::UpdateObjectMethods(AptValue *object, const EAStringC *name, int remove)
 {
     if (object->isCIH(false))
@@ -397,7 +393,6 @@ void AptNativeHash::UpdateObjectMethods(AptValue *object, const EAStringC *name,
     else
         SetEventHandler(events);
 }
-#endif
 
 void AptNativeHash::RegisterReferences(const AptValue *owner) const
 {
