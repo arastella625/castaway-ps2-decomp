@@ -1,3 +1,4 @@
+#include "engine/resource/EResourceCtorInline.h"
 #include "engine/resource/EResourceInline.h"
 #include "engine/resource/ERTexture.h"
 #include "base/core/EDataHeader.h"
@@ -107,4 +108,8 @@ void ERTexture::Construct(ERTexture *object)
 void ERTexture::Destruct(ERTexture *object)
 {
     object->ERTexture::~ERTexture();
+}
+
+ERTexture::ERTexture() : mTexture(0)
+{
 }

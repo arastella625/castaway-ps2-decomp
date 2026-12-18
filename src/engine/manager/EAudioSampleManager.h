@@ -28,4 +28,6 @@ public:
     virtual int MakeSpace();
 };
 
+extern EAudioSampleManager *_pAudiosampleman; // 0x596FF0
+
 #endif

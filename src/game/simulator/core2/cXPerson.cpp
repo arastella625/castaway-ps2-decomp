@@ -1,4 +1,5 @@
 #include "game/simulator/core2/cXPerson.h"
+#include "engine/graphics/ERShader.h"
 
 #include "game/GameData.h"
 #include "game/simulator/core/Behavior.h"
@@ -232,12 +233,6 @@ long cXPerson::TryIdleForInput(StackElem *elem, XPrimParam *primParam)
     }
     return executeInterruptOnIdlePrimitve(elem, counter, param->mAllow != 0);
 }
-
-class EResource {
-public:
-    void DelRef();
-};
-class ERShader : public EResource {};
 
 // Wii: GetShaderForObject. Returns the icon, and the shader through the pointer.
 u32 GetShaderForObject(cXObject *object, ERShader **shader);

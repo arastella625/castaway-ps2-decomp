@@ -15,6 +15,10 @@
 class EChecksum {
 public:
     static u32 ComputeSymbol(const char *suffix, u32 id);
+    static u32 Compute(const void *data, int size); // 0x3D9878
+    static u32 Compute(const char *text);           // 0x3D98D0
+
+    static u32 m_table[256]; // 0x49F8D8
 };
 
 // Wii: _gd, the game's global data. Only the two words UseArchetype tests are known.

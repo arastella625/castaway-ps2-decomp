@@ -4,12 +4,31 @@
 #pragma interface
 
 #include "game/level/EResource.h"
+#include "common/eastl.h"
+
+// Wii: AttachmentNode, 8 bytes, and AttachmentNodeV1, the 0x20-byte one of version 1 files.
+// The fields are the ones OldLoad copies from one to the other.
+struct AttachmentNode {
+    u8 field_0x0;  // 0x0
+    u8 field_0x1;  // 0x1
+    u16 field_0x2; // 0x2  0 for a version 1 file
+    u32 field_0x4; // 0x4
+};
+struct AttachmentNodeV1 {
+    u8 pad_0x0[0xC];
+    u8 field_0xc;   // 0xC
+    u8 field_0xd;   // 0xD
+    u8 pad_0xe[0xE];
+    u32 field_0x1c; // 0x1C
+
+    AttachmentNodeV1() {}
+};
 
 // Wii: REffectsAttachment, a resource. PS2 vtable 0x504E40; its type-info object 0x5B9638 is named "REffectsAttachment" by
-// the static initializer (0x3DF330 is called with the name string). Fields not laid out yet.
+// the static initializer (0x3DF330 is called with the name string).
 class REffectsAttachment : public EResource {
 public:
-    u8 pad_0x14[0x10]; // 0x14  New allocates 0x24 bytes
+    eastl::vector<AttachmentNode, eastl::allocator> mNodes; // 0x14  New allocates 0x24 bytes
 
     static ETypeInfo m_typeInfo; // 0x5B9638
 
@@ -29,6 +48,7 @@ public:
     static void Destruct(REffectsAttachment *object);   // 0x456550
 
     void Load(EFile *file);                             // 0x44A3F0  Wii name and signature
+    void OldLoad(EFile *file);                          // 0x44A168  Wii name; version 1
 };
 
 #endif

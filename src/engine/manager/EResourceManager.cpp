@@ -1,3 +1,4 @@
+#pragma implementation "game/level/EResourceManager.h"
 #include "base/core/EThreadMutexInline.h"
 #include "game/level/EResourceManager.h"
 #include "game/level/EResource.h"
@@ -17,10 +18,145 @@ eastl::rbtree_iterator<IdMap::value_type, IdMap::value_type *, IdMap::value_type
 template <>
 IdMap::value_type *
 eastl::rbtree_iterator<IdMap::value_type, IdMap::value_type *, IdMap::value_type &>::operator->() const;
-template <> IdMap::iterator IdMap::find(const u32 &key);
+template <> IdMap::iterator IdMap::base_type::find(const u32 &key);
 
 // The class is declared in game/level/EResourceManager.h, where the generated trivial slots
 // were first written; these are engine/manager code, as on Wii.
+
+EResourceManager::EResourceManager() : mKind(0), mFree(&mMutex), mIdMap(eastl::allocator())
+{
+    field_0x44 = 0;
+    mArchive = 0;
+    field_0x48 = 0;
+    field_0x50 = 0;
+}
+
+// Wii: BinarySearch, the first position in a sorted list that holds the id, or -1.
+static inline int BinarySearch(u32 id, u32 *ids, int count)
+{
+    if (count) {
+        int low = 0;
+        int high = count - 1;
+        while (low < high) {
+            int middle = (low + high) >> 1;
+            if (ids[middle] < id)
+                low = middle + 1;
+            else
+                high = middle;
+        }
+        return ids[low] == id ? low : -1;
+    }
+    return -1;
+}
+
+// The "is it long" test is a variable of its own: without it DelRefAll's count and the short
+// count share a register.
+static inline int CountIds(EResourceManager::ResourceIndex *index)
+{
+    int count = index->mCount;
+    bool isLong = count == 0;
+    return isLong ? index->mLongCount : count;
+}
+
+static inline u32 *GetIds(EResourceManager::ResourceIndex *index)
+{
+    int start = 4;
+    if (!index->mCount)
+        start = 0x14;
+    return (u32 *)((u8 *)index + start);
+}
+
+inline int EResourceManager::GetIdIndex(u32 id)
+{
+    ResourceIndex *index = field_0x48;
+    int count = index->mCount;
+    bool isLong = count == 0;
+    int start = 4;
+    if (isLong)
+        start = 0x14;
+    u32 *ids = (u32 *)((u8 *)index + start);
+    return BinarySearch(id, ids, isLong ? index->mLongCount : count);
+}
+
+static inline void GetRecord(EResourceManager *manager, int index, u32 &offset, u32 &size)
+{
+    EResourceManager::ResourceIndex *header = manager->field_0x48;
+    if (header) {
+        u32 *record = (u32 *)((u8 *)GetIds(header) + manager->GetIdCount() * 4 + index * 8);
+        offset = record[0];
+        size = record[1];
+    }
+}
+
+bool EResourceManager::LookupId(u32 id, u32 &offset, u32 &size)
+{
+    if (field_0x48) {
+        int index = GetIdIndex(id);
+        if (index != -1) {
+            GetRecord(this, index, offset, size);
+            return true;
+        }
+    }
+    return false;
+}
+
+u32 EResourceManager::GetOffset(u32 id)
+{
+    u32 offset = 0;
+    u32 size = 0;
+    LookupId(id, offset, size);
+    return offset;
+}
+
+u32 EResourceManager::GetSize(u32 id)
+{
+    u32 offset = 0;
+    u32 size = 0;
+    LookupId(id, offset, size);
+    return size;
+}
+
+inline int EResourceManager::GetIdCount()
+{
+    int count = field_0x48->mCount;
+    if (!count)
+        count = field_0x48->mLongCount;
+    return count;
+}
+
+void EResourceManager::DelRefAll()
+{
+    if (field_0x48) {
+        int count = CountIds(field_0x48);
+        for (int i = 0; i < count; i++)
+            DelRef(GetIds(field_0x48)[i], 1);
+    }
+}
+
+EResource *EResourceManager::GetRef(const char *name)
+{
+    return GetRef(CalcId(name, true));
+}
+
+u32 EResourceManager::ReadData(void *buffer, u32 offset, u32 size)
+{
+    return _pResLoader->ReadData(this, buffer, offset, size, true, 0);
+}
+
+void EResourceManager::DelRefAsync(const char *name, DelRefMode mode)
+{
+    DelRefAsync(CalcId(name, true), mode);
+}
+
+// Wii: takes a resource out of the table without touching its references.
+void EResourceManager::Detach(EResource *resource)
+{
+    if (field_0x44) {
+        mMutex.Acquire(0xFFFFFFFF);
+        mMap.Remove(resource->field_0x8);
+        mMutex.Release();
+    }
+}
 
 // Wii: a manager still open is shut down first. The members follow: the id map's tree, the
 // resource map, the free list's mutex, the path and the lock (its destructor inlined).
@@ -137,6 +273,23 @@ void EResourceManager::CloseArchiveFile()
     mMutex.Release();
     if (file) {
         _eorFileSys.Destroy(file);
+    }
+}
+
+EResourceMap::EResourceMap() : mData(0), field_0x4(0), field_0x8(0), field_0xc(0), field_0x10(0)
+{
+}
+
+void EResourceMap::SetCapacity(int capacity, const char *name)
+{
+    if (field_0x8 < capacity) {
+        Entry *data = (Entry *)MainHeap()->MallocWrapper(capacity * sizeof(Entry), 0);
+        if (data) {
+            memcpy(data, mData, field_0x8 * sizeof(Entry));
+            MainHeap()->Free(mData);
+            mData = data;
+            field_0x8 = capacity;
+        }
     }
 }
 
@@ -410,7 +563,7 @@ eastl::rbtree_iterator<IdMap::value_type, IdMap::value_type *, IdMap::value_type
 // EASTL's rbtree::find: the lowest node not less than the key, then a check that the key is
 // not less than it.
 template <>
-IdMap::iterator IdMap::find(const u32 &key)
+IdMap::iterator IdMap::base_type::find(const u32 &key)
 {
     node_type *current = (node_type *)mAnchor.mpNodeParent;
     eastl::rbtree_node_base *rangeEnd = &mAnchor;
@@ -425,4 +578,45 @@ IdMap::iterator IdMap::find(const u32 &key)
     if (rangeEnd != &mAnchor && !(key < ((node_type *)rangeEnd)->mValue.first))
         return iterator((node_type *)rangeEnd);
     return iterator((node_type *)&mAnchor);
+}
+
+EResourceMap::~EResourceMap()
+{
+    RemoveAll();
+}
+
+bool EResourceMap::Find(u32 id, EResource **resource)
+{
+    int index = FindIndex(id);
+    if (index < field_0x4 && mData[index].mID == id) {
+        if (resource)
+            *resource = mData[index].mResource;
+        return true;
+    }
+    return false;
+}
+
+#ifdef NON_MATCHING
+// 17 of 60 words differ, all one swap: the game keeps `this` in $a3 and the search's low end in
+// $t0, this build the other way round. Tried: an unsigned index, a copy of the index, the test
+// reversed or as the success case, the search written out, and an Entry pointer.
+// The resource forgets its manager, and the entries above it move down.
+bool EResourceMap::Remove(u32 id)
+{
+    int index = FindIndex(id);
+    if (mData[index].mID != id)
+        return false;
+    mData[index].mResource->mManager = 0;
+    for (; index < field_0x4 - 1; index++)
+        mData[index] = mData[index + 1];
+    field_0x4--;
+    mData[field_0x4].mID = 0;
+    mData[field_0x4].mResource = 0;
+    return true;
+}
+#endif
+
+void EResourceManager::DelRef(const char *name, DelRefMode mode)
+{
+    DelRef(CalcId(name, true), mode);
 }

@@ -17,12 +17,52 @@ struct EVec3 {
         z += other.z;
         return *this;
     }
+    // Wii: Set__5EVec3Ffff.
+    void Set(f32 x_, f32 y_, f32 z_)
+    {
+        x = x_;
+        y = y_;
+        z = z_;
+    }
+
+    void ToU8s(u8 *out) const;  // 0x3DF4A8
+    void ToS8s(s8 *out) const;  // 0x3DF508
+    void FromS8s(const s8 *in); // 0x3DF568
 };
 STATIC_ASSERT(EVec3_size, sizeof(EVec3) == 0xc);
 
-// Rows of four. Only what routing and Snap use.
+// Wii: EMat4, rows of four, with a translation in the last row. The members that build a matrix
+// return it. PS2 copies one as four quadwords (E3DWindow::SetLookAt, 0x402DE8), so it is aligned
+// to 16 bytes.
 struct EMat4 {
     f32 m[4][4];
+
+    EMat4 &Fill(f32 v);                       // 0x3DB540, our name
+    void GetColumn(int column, EVec3 &out);   // 0x3DB588
+    const EMat4 &Transpose(const EMat4 &source); // 0x3DB5C8
+    EMat4 &Transpose();                       // 0x3DB618
+    EMat4 &Id();                              // 0x3DB680
+    EMat4 &Translate(const EVec3 &offset);    // 0x3DB6D0
+    EMat4 &Scale(const EVec3 &scale);         // 0x3DB740
+    f32 GetScaleX();                          // 0x3DB7A8
+    f32 GetScaleY();                          // 0x3DB7F0
+    EMat4 &RotateX(f32 angle);                // 0x3DB840
+    EMat4 &RotateY(f32 angle);                // 0x3DB8E8
+    EMat4 &RotateZ(f32 angle);                // 0x3DB990
+    EMat4 &PostRotateX(f32 angle);            // 0x3DBA40
+    EMat4 &PostRotateY(f32 angle);            // 0x3DBB38
+    EMat4 &PreRotateZ(f32 angle);             // 0x3DBC28
+    EMat4 &PostRotateZ(f32 angle);            // 0x3DBCF0
+    EMat4 &PostTranslate(const EVec3 &offset); // 0x3DBDE0
+    EMat4 &Rotate(const EVec3 &axis, f32 angle); // 0x3C7C98
+    EMat4 &PostScale(const EVec3 &scale);     // 0x3C7DA8
+    EMat4 &BlendQuat(f32 amount, const EMat4 &from, const EMat4 &to); // 0x3C8320
+    f32 ExtractAxisRotation(const EVec3 &axis) const; // 0x3DBF58
+    void Mult4x4(const EMat4 &a, const EMat4 &b); // 0x3DB2C8
+    EMat4 &Invert(const EMat4 &source);       // 0x3C7878
+    EMat4 &LookAtPos(const EVec3 &eye, const EVec3 &at, const EVec3 &up); // 0x3C7F50
+    f32 GetMaxScale() const;                  // 0x3DBE18
+    void GetHPR(f32 &heading, f32 &pitch, f32 &roll); // 0x3DBEB8
 
     EVec3 operator*(const EVec3 &v) const
     {
@@ -30,7 +70,7 @@ struct EMat4 {
                      v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
                      v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
     }
-};
+} __attribute__((aligned(16)));
 
 inline EVec3 operator*(const EVec3 &v, const EMat4 &mat)
 {

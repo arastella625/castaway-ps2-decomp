@@ -30,7 +30,8 @@ public:
     u8 pad_0x14[0x4];
     int mActualScreenXSize; // 0x18
     int mActualScreenYSize; // 0x1C
-    u8 pad_0x20[0x60];
+    u8 pad_0x20[0x20];
+    EMat4 mEnvironmentMatrix; // 0x40  ERC::EnvironmentMap's texture matrix
     EVec3 mBackgroundColor; // 0x80
     int mBackgroundAlpha;   // 0x8C
     u8 pad_0x90[0x220];
@@ -39,7 +40,7 @@ public:
     virtual ~EGraphics();
     virtual bool ManagedStartup();
     virtual void ManagedShutdown();
-    virtual void Init();
+    virtual bool Init(); // EEngine::InitSubsystems stops when it fails
     virtual void Shutdown();
     virtual void BeginFrame();
     virtual void EndFrame();
@@ -114,6 +115,8 @@ public:
     virtual EMovie *PlatformCreateMovie() = 0;
     virtual void PlatformDestroyMovie(EMovie *movie) = 0;
     virtual void SetUpNormalMapMatrix();
+
+    void DrawTiming(); // 0x3F62F0
 };
 
 extern EGraphics *_pGfx; // 0x4A0728

@@ -2,6 +2,20 @@
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "base/ngc/EEKernel.h"
 
+EMsgQueue::EMsgQueue()
+{
+    mCapacity = 0;
+    mOwnsBuffer = 0;
+    mSendCount = 0;
+    mMaxCount = 0;
+}
+
+EMsgQueue::~EMsgQueue()
+{
+    if (mCapacity)
+        Destroy();
+}
+
 // Wii: the buffer and both semaphores, all three or none: on a failure the ones made are
 // undone.
 bool EMsgQueue::Create(int count)
@@ -63,4 +77,17 @@ int EMsgQueue::GetCount()
     if (head < mTail)
         head += mCapacity;
     return head - mTail;
+}
+
+bool EMsgQueue::Receive(u32 *message, bool wait)
+{
+    if (!mMessages.Acquire(wait ? 0xFFFFFFFF : 0))
+        return false;
+    DI();
+    if (message)
+        *message = mBuffer[mTail];
+    mTail = (mTail + 1) % mCapacity;
+    EI();
+    mFreeSlots.Release();
+    return true;
 }

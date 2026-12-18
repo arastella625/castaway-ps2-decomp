@@ -4,6 +4,8 @@
 #include "common/types.h"
 #include "common/EVec3.h"
 
+struct EBoundSphere;
+
 // Wii: EBound3, a box.
 struct EBound3 {
     EVec3 mMin; // 0x00
@@ -28,6 +30,12 @@ struct EBound3 {
         mMax = other.mMax;
         return *this;
     }
+
+    // base/core
+    void GetCorners(EVec3 *corners) const;         // 0x3D9360
+    void Add(EVec3 *points, int count);            // 0x3D93C8
+    void Compute(const EVec3 &center, f32 radius); // 0x3D9448
+    void Compute(const EBoundSphere &sphere);      // 0x3D9498
 };
 
 #endif
