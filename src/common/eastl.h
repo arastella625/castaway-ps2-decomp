@@ -102,6 +102,15 @@ inline T *copy_backward(T *first, T *last, T *result)
     return result;
 }
 
+// EASTL 1.03's find (InteractorResourceSet::RemoveShader).
+template <class InputIterator, class T>
+inline InputIterator find(InputIterator first, InputIterator last, const T &value)
+{
+    while ((first != last) && !(*first == value))
+        ++first;
+    return first;
+}
+
 template <class InputIterator, class OutputIterator>
 inline OutputIterator copy(InputIterator first, InputIterator last, OutputIterator result)
 {
@@ -421,6 +430,18 @@ public:
     T *end() { return mpEnd; }
 
     void reserve(unsigned int count);
+    // EASTL 1.03's insert(position, value): at the end with room it constructs in place,
+    // otherwise DoInsertValue (InteractorResourceSet::GetShader, through compact_map).
+    T *insert(T *position, const T &value)
+    {
+        const int n = position - mpBegin;
+        if ((mpEnd == mpCapacity) || (position != mpEnd)) {
+            DoInsertValue(position, value);
+        } else {
+            new (mpEnd++) T(value);
+        }
+        return mpBegin + n;
+    }
     // Out of line: 0x1D1B80 for vector<RouteGoal>.
     vector &operator=(const vector &other);
     void DoInsertValue(T *position, const T &value);
@@ -557,9 +578,17 @@ struct pair {
     T1 first;
     T2 second;
 
-    pair() {}
+    // EASTL 1.03's: both members value-initialised, so a pointer and a bool start as zero
+    // (InteractorResourceSet::GetShader stores both before the insert's result).
+    pair() : first(), second() {}
     pair(const T1 &a, const T2 &b) : first(a), second(b) {}
 };
+
+template <class T1, class T2>
+inline pair<T1, T2> make_pair(const T1 &a, const T2 &b)
+{
+    return pair<T1, T2>(a, b);
+}
 
 // PS2: not having it changes how a map's empty compare object is zeroed (PlanManager's
 // constructor).
