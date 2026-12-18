@@ -382,7 +382,8 @@ static inline const char *UTF8_Skip(const char *text, int count)
 #ifdef NON_MATCHING
 // 57 of 67 words by the verifier, all register choice: the game keeps text in $a1 through the
 // loop and gives the inlined decoder one more temporary ($t0), so its delay slots fill
-// differently. The out-of-line decoder (0x3B5298) matches, so the decoder's source is right.
+// differently. The verifier does not count the decoder's own copy (0x3B5298), so its source is
+// proven only through the matched functions that use it.
 // Tried: the loop inline here, a pointer copy of text, the loop as an inline helper
 // (UTF8_Skip), the decoder advancing its own parameter, the lead byte as int.
 // Appends at most count characters of text.
