@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "base/core/ERedBlackTree.h"
 #include "common/types.h"
 #include "common/EBound3.h"
 #include "common/EVec2.h"
@@ -10,7 +11,11 @@
 #include "game/interactor/InteractorInputManager.h"
 
 class ESimsCam;
+class EHouse;
 class EIObjectMan;
+class ENodeList;
+class ERLevel;
+class ISimInstance;
 class Interaction;
 class cXObject;
 
@@ -112,6 +117,7 @@ public:
     // Wii: NotifyClient, static; inlined on PS2 (FloorPainter::SwapTools).
     static void NotifyClient(int state, CallbackData &data, const InteractorParams &params);
     EVec3 *GetPos() { return &mPos; }
+    EVec3 *GetPosOutOfLine(); // 0x177530
 
     // Wii: s_pBPG, the blueprint grid while one is shown.
     static BluePrintGrid *s_pBPG; // 0x491FD8
@@ -194,6 +200,32 @@ inline void Interactor::Update(float seconds)
 class EIObjectMan {
 public:
     void TurnOffAllHighlights(u32 player); // 0x34D0D8
+
+    // Wii: EIObjectMan::ISimInstanceHandleGenerator, the next object ID to hand out. PS2 inlines
+    // all three; the destructor's store is why ~EIObjectMan zeroes +0x0 after emptying mTree.
+    class ISimInstanceHandleGenerator {
+    public:
+        u32 mNext; // 0x00
+
+        ISimInstanceHandleGenerator() { mNext = 0; }
+        ~ISimInstanceHandleGenerator() { mNext = 0; }
+        u32 GetNewHandle() { return mNext++; }
+    };
+
+    ISimInstanceHandleGenerator mHandleGenerator; // 0x00
+    ERedBlackTree mTree; // 0x04  the lot's ISimInstances by object ID
+    EHouse *mHouse;      // 0x10
+
+    // Wii's names.
+    EIObjectMan(EHouse *house);                        // 0x34D040
+    ~EIObjectMan();                                    // 0x34D088
+    void RemoveObjectsFromHouse(ERLevel *level);       // 0x337728
+    void GetObjects(ENodeList &list);                  // 0x34D128
+    ISimInstance *AddObject(cXObject *object, ERLevel *level); // 0x337538
+    u32 GetHandle(const ISimInstance *instance);       // inlined on PS2
+    void FreeSimsObjectInstance(ISimInstance *instance); // 0x34D178
+    void PostLoad();                                   // 0x34D230
+    void ReOrientHouse(bool a);                        // 0x34D250
 };
 
 #endif

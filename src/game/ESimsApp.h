@@ -19,6 +19,9 @@ public:
     // Wii: GetStartLot, inlined on PS2 (NeighborhoodState::Update). The field is a static.
     int GetStartLot() const { return m_startLot; }
 
+    // Wii: GetNghName, inlined on PS2 (GameData::LoadDefaultNeighborhood).
+    const char *GetNghName() const { return m_nameOfNgh; }
+
     static int m_startLot;         // 0x49A6F8  name ours
     static char m_nameOfNgh[0x10]; // 0x5B7EC0
 };

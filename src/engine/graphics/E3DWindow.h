@@ -7,6 +7,10 @@
 #include "engine/graphics/EWindow.h"
 #include "engine/graphics/EViewport.h"
 
+struct EBound3;
+struct EBoundSphere;
+struct EVec2;
+
 // Wii: E3DWindow, a window with a camera. PS2 vtable 0x501008. Every field sits 8 bytes below
 // the Wii's, as in EWindow.
 class E3DWindow : public EWindow {
@@ -50,6 +54,10 @@ public:
     void CalcViewportRect();                          // 0x3EA6B8, our name
     void CalcViewportStructures();                    // 0x3EA738
     void LookAtMatrixChanged();                       // 0x3EC258
+    void TransformToWorld(const EVec2 &screen, EVec3 &world);  // 0x3EC570
+    void TransformToScreen(const EVec3 &world, EVec2 &screen); // 0x3EC348
+    int Test(const EBoundSphere &sphere);             // 0x3EBB20
+    int Test(const EBound3 &box);                     // 0x3EBC80
 };
 
 #endif

@@ -3274,7 +3274,8 @@ long cXObject::TryGenericSimCall(StackElem *elem, XPrimParam *primParam)
         break;
     }
     case 0x40: {
-        // t1 = the last lot on neighbour t0's way to this lot, or 0 when they're already here
+        // t1 = the last way neighbour t0 takes to this lot, the way's number and not a lot
+        // (BuildTransitionList stores Transition::mID in the path), or 0 when they're already here
         // or have no lot (both true). False if there's no way.
         s16 id = mTemps[0];
         mTemps[1] = 0;

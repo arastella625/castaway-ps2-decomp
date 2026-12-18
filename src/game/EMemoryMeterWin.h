@@ -10,6 +10,7 @@ public:
     u32 pad_0x0[2];
     f32 mLevel; // 0x08  how full the object memory is, 0 to 1. Name ours.
 
+    void Init();             // 0x34D670  Wii's name
     void PollMemoryLevels(); // 0x339300
     // Wii's name: whether things that cost this much would still fit. The crafting screen asks
     // with a hut's numbers before placing it.

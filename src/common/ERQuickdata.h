@@ -67,6 +67,7 @@ public:
 
     ERQuickdata *AddRef(u32 id, EFile *file, int a);
     int GetCurrentLanguage() const { return mLanguage; }
+    int MakeSpace(); // 0x412B78  Wii: EResourceManager's
 };
 extern EQuickdataManager _quickdataman; // 0x58D9B8
 

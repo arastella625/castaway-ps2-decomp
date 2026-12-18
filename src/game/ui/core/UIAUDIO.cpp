@@ -3,8 +3,7 @@
 #include "engine/core/EAudio.h"
 #include "game/level/EResourceManager.h"
 
-// Wii: _pAudiosampleman, the resource manager for sound samples.
-extern EResourceManager *_pAudiosampleman; // 0x596FF0
+#include "engine/manager/EAudioSampleManager.h"
 
 UIAUDIO::UIAUDIO()
 {

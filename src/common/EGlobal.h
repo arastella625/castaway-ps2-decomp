@@ -37,7 +37,9 @@ public:
 
     u8 field_0x0[0x154];       // 0x000
     int mPlayerCheats;         // 0x154  Wii ClearPlayerCheats
-    u8 field_0x158[0xc];       // 0x158
+    int mGameStateId;          // 0x158  Wii too, a GameStateId; BeginSaveGame tests it for 1
+    f32 field_0x15c;           // 0x15c  two floats SetCurHouse gives EHouse's constructor
+    f32 field_0x160;           // 0x160
     // ESimsApp::SetNghName sets it: 10 for Island02.ngh, 20 for Island03.ngh, else 0. Name ours.
     int field_0x164;           // 0x164
     u8 field_0x168[0x4];       // 0x168
@@ -46,10 +48,14 @@ public:
     class cXPerson *mPlayerPerson; // 0x174  Wii: the Sim InventoryItems::GetTribeInventory asks
     class EHouse *mHouse;      // 0x178
     u8 field_0x17c[0x4];       // 0x17c
-    int field_0x180;           // 0x180  Wii too: ChangeHouseUnloadHouse::Reset clears it
+    class ESimsCam *mCam;      // 0x180  Wii too: SetCam; ChangeHouseUnloadHouse::Reset clears it
     // Wii: GetFloorSet, the floor tiles FloorPainter offers (FloorPainter::OnCreate).
     VECTOR<class FloorTile *> *mFloorSet; // 0x184
-    u8 field_0x188[0x10];      // 0x188
+    VECTOR<class WallTile *> *mWallSet; // 0x188  GetWallIndex. Name ours
+    u8 field_0x18c[0x4];       // 0x18c
+    // Wii too: SetCameraDirector stores it here, not in the +0x1D0 everything else reads.
+    class CameraDirector *field_0x190; // 0x190
+    u8 field_0x194[0x4];       // 0x194
     // The game's string and house tables (HouseData, NewUIStrings, PDAStrings,
     // RelationshipTable, MemCardStrings); the name is ours.
     ERQuickdata *mGameQuickdata; // 0x198
@@ -82,7 +88,10 @@ public:
     u8 field_0x1fc[4];         // 0x1fc
     int mTransitionType;       // 0x200
     int mPreviousLot;          // 0x204
-    u8 field_0x208[0x8];       // 0x208
+    // Wii: GetTransitionID and SetTransitionID, the way between lots the Sims are taking (0 for
+    // none). LotManager::PerformLotToLotTransition clears it.
+    int mTransitionID;         // 0x208
+    u8 field_0x20c[0x4];       // 0x20c
     // H2DTarget::ToggleHutObjectTransparency steps it 0, 1, 2, 0. Name ours.
     int mHutTransparency;      // 0x210
     u8 field_0x214[0x140];     // 0x214  also cheats BOOT2, VER, VMODE, TEXT_TEST_STRING
@@ -197,6 +206,8 @@ public:
     s16 mTransitioningNeighbor; // 0x4c8
 
     int GetTransitioningNeighborID() const { return mTransitioningNeighbor; }
+    int GetTransitionID() const { return mTransitionID; }
+    void SetTransitionID(int way) { mTransitionID = way; }
     // Wii: ClearPlayerCheats, SetUIUpdateEnable and SetUIDrawEnable, inlined on PS2. The two
     // flags are globals, words on PS2 (bytes on Wii).
     void ClearPlayerCheats() { mPlayerCheats = 0; }
@@ -205,6 +216,9 @@ public:
     bool InNPCEditorBasedToolMode() const { return mEnableSimNpcEditing || mEnableCasIconEditing; }
     void SetAuthorModeCheats();      // 0x34A268  Wii's name
     u32 GetGameFontID() const;       // 0x34A280  Wii's name
+    void SetCurHouse(int lot);      // 0x34A300  Wii's name
+    void DestroyInstance(class IBaseSimInstance **instance); // 0x34AC28  Wii's name
+    void AllocInstance(class cXObject *object);              // 0x34ACE8  Wii's name
     void ClearCurHouse();            // 0x34A3B8  Wii's name
     void RecalcHouse();              // 0x34B0D8  Wii's name (House::RefreshHouse)
     bool IsPlayerCheatOn(int cheat) const; // 0x34B390, bit `cheat` of mPlayerCheats
@@ -250,7 +264,8 @@ public:
     // Wii: ConvertSpriteIdToResId, the sprite table's row for a sprite id, or null.
     const struct SpriteIdToResIdNode *ConvertSpriteIdToResId(u32 spriteId); // 0x34AE88
     // Wii: AllocSpriteRenderer, called for each sprite slot an object gets.
-    void AllocSpriteRenderer(class cXObject *object); // 0x34AD90
+    class ESpriteRender *AllocSpriteRenderer(class cXObject *object); // 0x34AD90
+    void FreeSpriteRenderer(class cXObject *object);  // 0x34AE00  Wii's name: marks its sprites
     // Wii: CheckForZeroExtentOverride, whether something on the tile stops the object.
     int CheckForZeroExtentOverride(const class CTilePt &tile, const class cXObject *object) const; // 0x34B188
     // Wii: TraceStallTimer, empty on both (a profiling marker with a label).
@@ -263,6 +278,25 @@ public:
     ELocString GetLiveModeMenuUIString(const char *name) const; // 0x34A4A8
     // Wii: SetDefaults, run by BGExec_SetDefaults on the background thread.
     void SetDefaults(); // 0x329890
+    // Wii's names from here on.
+    void SetCam(class ESimsCam *cam);                        // 0x34A440
+    class ESimsCam *GetCam();                                // 0x34A448
+    void SetCameraDirector(class CameraDirector *director);  // 0x34A450
+    class E3DWindow *GetWin();                               // 0x34A420
+    // PS2 inlines GetWin in it.
+    class E3DWindow *GetWinInline();
+    void TransformToWorld(const struct EVec2 &screen, struct EVec3 &world); // 0x34A460
+    void BeginSaveGame() const;                              // 0x32B698
+    void EndSaveGame() const;                                // 0x34B118
+    int CheckForZeroExtentOverride(const class cXObject *object) const; // 0x34B200
+    void SetBackgroundColor(float r, float g, float b) const; // 0x34B218
+    void UseOptionsScreenAdjustXY() const;                   // 0x34B2F0
+    bool IsSaveGameEnabled() const;                          // 0x34B3A8
+    int GetWallIndex(const class WallTile *tile) const;      // 0x34AB58
+    const Level::LightingSequence *GetCurrentHouseLightingSequence() const; // 0x32A7E0
+    const Level::LevelData *GetCurrentLevelData() const;     // 0x34A748
+    class cXPerson *FindNextSelectablePerson(class cXPerson *person, bool inWorld); // 0x32AD88
+    bool SelectPrevInFamily(class Family *family, int index); // 0x32B128
 };
 extern EGlobal _globals;
 // Wii: _emptyString, what the string lookups return when there is no row.

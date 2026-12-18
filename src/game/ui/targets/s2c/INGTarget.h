@@ -121,6 +121,7 @@ public:
     // Wii: ING_HelpBodyIDs, the body string of each help page.
     static const char *ING_HelpBodyIDs[2]; // 0x4CAFB8
     static void SetRefrigeratorLevel(int level) { s_RefrigeratorLevel = level; }
+    static void SetRefrigeratorLevelOutOfLine(int level); // 0x2BC1D0, GameData::GotoXamMode's
 };
 
 #endif

@@ -77,6 +77,7 @@ public:
     static int sLoverMemoryThreshold;     // 0x50A6F4
 
     Family *GetFamily();
+    void LoadFromCharacter(struct ENeighborhoodCustomChar &character); // 0x202330  Wii's name
     int GetGUID() const; // 0x250DE0, Wii's name (FamilyImpl::RemoveFamilyFromLot)
     int GetGUIDInline() const { return field_0x8; } // ObjectModule::SelectPlayerSims
     // Wii: GetSimType and the tests on it, in the Wii's order (0x2513A8 to 0x2513F0). Person
@@ -242,6 +243,9 @@ public:
 
 
     s16 GetHouseNumber(); // 0x251EB0  mCurrentHouse
+    void Unload();                                 // 0x203868  Wii's names
+    int Load(class NghResFile *file);              // 0x203970
+    int Save(class NghResFile *file, int version); // 0x204220
     GoalAndUnlockData *GetGoalAndUnlockData() { return &mGoals; }
     Neighbor *FindNeighborByID(int id);
     Neighbor *FindNeighborByGUID(int guid); // 0x2515B8
@@ -258,7 +262,6 @@ public:
     void UpdateFamilyNumbers();                                 // 0x204108
     int GetNextUnusedFamilyNum();                               // 0x205048
     int MoveIn(Family *family, int house, bool justMovedIn);    // 0x251B28, 0 when it worked
-    void Unload();                                              // 0x203868
     static bool compareHouses(const int &a, const int &b);      // 0x251DF0
     void GetLotPosition(int lot, int *x, int *y);               // 0x251EB8
     bool GetEventFlag(int index);                               // 0x251EF8

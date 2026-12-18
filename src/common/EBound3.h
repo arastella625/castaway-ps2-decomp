@@ -24,6 +24,8 @@ struct EBound3 {
         EVec3 sum = Add(mMin, mMax);
         return EVec3(sum.x * 0.5f, sum.y * 0.5f, sum.z * 0.5f);
     }
+    // The box that holds the other one's eight corners after the matrix. Name ours.
+    void Transform(const EBound3 &box, const EMat4 &mat); // 0x3C5930
     EBound3 &operator=(const EBound3 &other)
     {
         mMin = other.mMin;

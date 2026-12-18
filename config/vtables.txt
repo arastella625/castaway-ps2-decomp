@@ -413,3 +413,8 @@
 0x004BC3D8 ResourceBehavior           game/simulator/core/ResourceBehavior.h
 0x004BB938 FloatConstantsQuickData    game/simulator/core/FloatConstants.h
 0x004BB7D8 IFFResFile2                game/simulator/core/IFFResFile2.h
+# area game (round 11): the destructors store these at +0x14.
+0x004B3318 EMidLotInstance            game/level/EMidLotInstance.h
+0x004B3270 BranchInstance             game/level/EMidLotInstance.h
+0x004B31D8 TreeInstance               game/level/EMidLotInstance.h
+0x004B28D0 WallPostInstance           game/level/EMidLotInstance.h

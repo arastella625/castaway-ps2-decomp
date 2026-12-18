@@ -120,6 +120,19 @@ class EAnimController {
 public:
     void SetAllTrackSpeed(f32 speed); // 0x403FA0
     void CalcNodeOrient(int node, EMat4 &mat); // 0x3F4668
+    // Wii's names. flags is its eTrackFlags and type its eAnimatedObjectType.
+    typedef void (*ProceduralFunc)(u32, EACTrack *, class ERCharacter *, EVec3 &, EVec3 &);
+    typedef void (*NodeFunc)(u32, EACTrack *, const EMat4 &, class ERCharacter *,
+        struct EACNodeState *);
+    void Init(u32 character, int type, u32 a);                              // 0x3ED388
+    void Update(EVec3 *a, EVec3 *b, EVec3 scale);                           // 0x3EDC78
+    void SetTrackAnim(int flags, u32 anim, int a, f32 b, EACTrack **track); // 0x3F19B0
+    void SetTrackAnim(int flags, const char *name);                         // 0x4038E8
+    void SetProceduralTrack(int flags, ProceduralFunc func, NodeFunc nodeFunc,
+        void *context);                                                     // 0x3F2C60
+    void Enable(bool enable, const EMat4 &mat);                             // 0x404368
+    u32 GetTrackAnimId(int flags);                                          // 0x3F1458
+    void StopAllTracks();                                                   // 0x4037B0
 };
 
 // Wii: ESim, what draws a Sim. Only what the decompiled code reads.
@@ -312,6 +325,9 @@ public:
     int getPersonX();
     int getPersonY();
     static void DeallocateStaticAnimationElements(); // 0x10E268
+    static bool s_bwallArrayDirty; // 0x491E94
+    static void SetWallArrayDirty() { s_bwallArrayDirty = true; } // Wii's name, inlined on PS2
+    void SetPlayerControl(bool control); // 0x120BD0
 };
 
 #endif

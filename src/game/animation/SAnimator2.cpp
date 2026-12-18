@@ -2,7 +2,7 @@
 
 #include "game/simulator/core2/StackElem.h"
 #include "game/simulator/core2/cXPerson.h"
-#include "game/animation/EAnimManager.h"
+#include "engine/manager/EAnimManager.h"
 #include "engine/manager/EModelManager.h"
 #include "game/animation/AwarenessManager.h"
 #include "game/simulator/core/SoundPlayer.h"

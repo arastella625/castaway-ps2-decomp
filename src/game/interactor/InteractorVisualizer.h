@@ -12,7 +12,9 @@
 struct EOrderTableData {
     u8 pad_0x0[0x14];
     const EVec3 *mPos;   // 0x14
-    u8 pad_0x18[0x14];
+    u8 pad_0x18[8];
+    void *mOwner;        // 0x20  EHouse::InsertHouseObject points it into the house. Name ours
+    u8 pad_0x24[8];
     int mPlayer;         // 0x2c
     u8 pad_0x30[0xc];
 };

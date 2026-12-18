@@ -17,6 +17,7 @@ public:
     cXObject *mObject;    // 0x24  the object the Sim is aware of
     EVec3 mTarget;        // 0x28  cleared with the object
 
+    void Reset();                                 // 0x121A48
     int SetAwareOfObject(cXObject *object);       // 0x121F48
     int SetAwareOfObjectKilled(cXObject *object); // 0x121F90
     int ClearAwareOfObject(cXObject *object);     // 0x121FC0

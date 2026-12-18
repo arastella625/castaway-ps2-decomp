@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "common/EBound3.h"
 #include "game/level/EResource.h"
 #include "base/core/ENDummy.h"
 #include "base/core/MdfData.h"

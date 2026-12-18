@@ -43,7 +43,7 @@ public:
     bool field_0xc;         // 0x0C  1 from the constructor
     EClock mFrameClock;     // 0x10  restarted by every PreFrameUpdate
     EClock mCpuClock;       // 0x18  from PreFrameUpdate to PostFrameUpdate: _cputime
-    void *mCurrentLevel;    // 0x20
+    class ERLevel *mCurrentLevel; // 0x20  GetCurrentLevel, inlined (SequenceManager)
     ESemaphore mFrameReady; // 0x24  PreFrameUpdate waits on it, FrameComplete queues it
 
     EEngine(); // 0x3E2B28
@@ -73,6 +73,7 @@ public:
     virtual void ShutdownResourceManagers();                     // 0x3E34F0
     virtual void SignalShutdown();                               // 0x3E3EF0
 
+    class ERLevel *GetCurrentLevel() { return mCurrentLevel; }
     int GetMinRetraces();                // 0x3E4348
     void FrameComplete();                // 0x3E4460
     void ClearCurrentLevel(void *level); // 0x3E44E8

@@ -52,6 +52,7 @@ public:
     // Wii: the body parts in drawing order, 14 of them (0x4AA498).
     static Character::eBodyPart s_simBodyPartRenderOrder[14];
 
+    SimModelTSC6(); // 0x131AB8
     virtual ~SimModelTSC6();
     virtual void Init(CasSimDescription *description, bool a);
     virtual void Reset();

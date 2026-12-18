@@ -100,8 +100,12 @@ EMat4 &EMat4::BlendQuat(f32 amount, const EMat4 &from, const EMat4 &to)
     EQuat toRotation;
     fromRotation.FromMat4(from);
     toRotation.FromMat4(to);
-    EVec3 fromPosition = *(const EVec3 *)from.m[3];
-    EVec3 toPosition = *(const EVec3 *)to.m[3];
+    // Assigned, not initialized: the game copies the rows as words, as EVec3's implicit
+    // operator= does, where its copy constructor would copy floats.
+    EVec3 fromPosition;
+    fromPosition = *(const EVec3 *)from.m[3];
+    EVec3 toPosition;
+    toPosition = *(const EVec3 *)to.m[3];
     EQuat rotation;
     Blend(rotation, amount, fromRotation, toRotation);
     rotation.ToMat4(*this);

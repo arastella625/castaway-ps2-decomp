@@ -7,11 +7,8 @@
 #include "common/types.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "engine/core/EAudio.h"
+#include "engine/manager/EAudioSampleManager.h"
 
-class EResourceManager;
-
-// Wii: _pAudiosampleman, the resource manager that holds the sound samples.
-extern EResourceManager *_pAudiosampleman; // 0x596FF0
 
 // Wii: EVoiceDesc, what EAudio::GetVoiceState fills in and SetVoiceState applies. The flags say
 // which fields to apply: 1 and 2 the two volumes, 4 the pitch, 8 playing. The PS2 setters are

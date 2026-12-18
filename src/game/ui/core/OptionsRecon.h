@@ -22,7 +22,10 @@ public:
     s8 GetSFXVolume() const { return *(const s8 *)&mSFXVolume; }
     s8 GetVoiceVolume() const { return *(const s8 *)&mVoiceVolume; }
     s8 GetAmbientVolume() const { return *(const s8 *)&mAmbientVolume; }
-    u8 pad_0x22[0x6];
+    u8 pad_0x22;
+    s8 mScreenXOffset;           // 0x23  Wii 0xB: UseOptionsScreenAdjustXY keeps it to -25..25
+    s8 mScreenYOffset;           // 0x24  Wii 0xC
+    u8 pad_0x25[0x3];
     bool mCameraRotateDC;        // 0x28  Wii 0xD
     u8 mVoiceVolume;             // 0x2c  Wii 0xE
     u8 mAmbientVolume;           // 0x2d  Wii 0xF

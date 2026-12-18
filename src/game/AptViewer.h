@@ -13,9 +13,23 @@ class UIObjectBase;
 // header.
 class AptViewer {
 public:
-    u8 pad_0x0[0x3a0];
+    u8 pad_0x0[0x350];
+    int mLoaded;                 // 0x350  Wii +0x358, a byte; UnLoad clears it. Name ours
+    u8 pad_0x354[0x4c];
     int mAllowControllerReading; // 0x3a0  AllowControllerReading stores it
-    int mUseButtonFilters;       // 0x3a4  Wii: a byte at +0x3A4, SetUseButtonFilters
+    int mUseButtonFilters;       // 0x3a4  Wii: a byte at +0x3A4, // SetUseButtonFilters
+    int mController;             // 0x3a8  passed to OnePlayerReadController; -1 is none
+    struct ButtonFilter {
+        u32 mId;
+        const char *mName;
+    } mButtonFilters[10];        // 0x3ac
+    int mButtonFilter;           // 0x3fc  the one on top
+
+    // Wii's names.
+    void UnLoad();                                           // 0x344C08
+    int NewReadController(int a, bool b, int c, bool d);     // 0x344C78
+    void OnePlayerReadController(int controller, int pad);   // 0x306DF8
+    u32 GetCurrentAptButtonFilter() const;                   // 0x344E98
 
     // Wii: a function; inlined on PS2 as a word store (LiveModeInitState::Reset).
     void SetUseButtonFilters(bool use) { mUseButtonFilters = use; }
