@@ -1,23 +1,33 @@
 #ifndef GAME_LEVEL_EBASEINSTANCE_H
 #define GAME_LEVEL_EBASEINSTANCE_H
 
+#pragma interface
+
 #include "common/types.h"
 
-class EBoundSphere;
+class E3DWindow;
 class ELevelDrawData;
-class EMat4;
+struct EBound3;
+struct EBoundSphere;
+struct EMat4;
 
-// Generated from the Wii symbol names and the PS2 code of each function. Only the functions
-// decompiled so far are declared, as plain member functions: the base class, the vtable order
-// and the full layout are not known yet. Return types are guesses, and the fields are only
-// the ones these functions touch. The names come from pkg/castaway_ps2_names.csv, mostly its
-// vtable pairing tiers; a one-instruction body cannot confirm that a name is right.
+// Wii: EBaseInstance, the base of what a level draws. The slot order is the Wii's, and
+// EMidLotInstance's PS2 vtable (0x4B3318) has the same one. The four bodies are this class's
+// own, kept in EIStaticModel's family. The pointer to the table comes after the fields, as
+// always on PS2, so it sits at 0x14.
 class EBaseInstance {
 public:
-    void DrawWithShadow(ELevelDrawData &a, EMat4 &b, f32 c);
-    void GetBoundSphere(EBoundSphere &a);
-    int GetInstanceFlags();
-    int GetInstanceData();
+    f32 mFade;       // 0x00  Wii +4: EMidLotInstance::Init sets 1.0. Name ours
+    int field_0x4;   // 0x04  BranchInstance::VisibilityTest: 1 always passes
+    u32 pad_0x8[3];  // 0x08
+
+    virtual void DrawShadow(ELevelDrawData &data) = 0;
+    virtual void DrawWithShadow(ELevelDrawData &data, EMat4 &mat, f32 c); // 0x1913F0
+    virtual int VisibilityTest(E3DWindow &window) = 0;
+    virtual const EBound3 *GetBounds() const = 0;
+    virtual void GetBoundSphere(EBoundSphere &sphere); // 0x1913F8
+    virtual int GetInstanceFlags();                    // 0x191400
+    virtual void *GetInstanceData();                   // 0x191408
 };
 
 #endif

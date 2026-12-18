@@ -1,6 +1,7 @@
 #include "game/ui/targets/tsc5/UICatalogItemObject.h"
 #include "game/simulator/core/Inventory.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
+#include "game/ui/targets/tsc5/UISimulatorSupportInline.h"
 
 // Empty: only the inlined base destructor's vtable store survives, then the delete.
 UISimulatorSupport::UICatalogItemObject::~UICatalogItemObject()
@@ -33,12 +34,12 @@ void UISimulatorSupport::UICatalogItemObject::AddToInventory(InventoryItems *a, 
 
 void UISimulatorSupport::UICatalogItemObject::GetName(u16 *name) const
 {
-    get_name(mSelector, name);
+    get_nameInline(mSelector, name);
 }
 
 void UISimulatorSupport::UICatalogItemObject::GetDesc(u16 *desc) const
 {
-    get_desc(mSelector, desc);
+    get_descInline(mSelector, desc);
 }
 
 // Not matched: 5 of 16 words. Wii's get_price, the definition's word 0x12 from the master
@@ -117,4 +118,21 @@ bool UISimulatorSupport::UICatalogItemObject::IsRecentlyUnlocked() const
 
 void UISimulatorSupport::UICatalogItemObject::SetRecentlyUnlockedStatus(bool a)
 {
+}
+
+UISimulatorSupport::UICatalogItemObject::UICatalogItemObject()
+{
+    mSelector = 0;
+}
+
+// The icon is the type's own, or a stand-in when it has none.
+// BUG: an object type with no resource data at all reads the icon through a null pointer.
+void UISimulatorSupport::UICatalogItemObject::Initialize(int guid)
+{
+    mSelector = get_obj_selectorInline(guid);
+    ObjectResData *data = GetResDataFromSelectorInline(mSelector);
+    if (data->mIconShader)
+        mSmallShader = data->mIconShader;
+    else
+        mSmallShader = 0xd59c7bb5;
 }

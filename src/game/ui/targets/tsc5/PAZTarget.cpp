@@ -13,3 +13,9 @@ PAZTarget::~PAZTarget()
     mFilter = 0;
     CURTarget::Instance()->AddVisibilityRef(mCursorRef, "PAZTarget::~PAZTarget");
 }
+
+// Wii's name: the movie is ready once its screen has left the screen manager's list.
+bool PAZTarget::FlashScreenReady()
+{
+    return _globals.mScreenManager->IsScreenManaged((UIScreenID)0x33) == 0;
+}

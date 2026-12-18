@@ -1,0 +1,197 @@
+#ifndef GAME_ANIMATION_WINDTREE_H
+#define GAME_ANIMATION_WINDTREE_H
+
+#pragma interface
+
+#include "base/core/engine/dependencies/EAHeap.h"
+#include "common/EVec3.h"
+#include "common/eastl.h"
+#include "common/types.h"
+
+class BranchInstance;
+class ERLevel;
+class ISimInstance;
+class TreeInstance;
+
+// How trees move in the wind: a spring per branch direction and per kind of trunk.
+
+// Wii: the WindTree namespace, for these enums. Value names ours.
+namespace WindTree {
+enum eBranchStyle { BRANCH_STYLE_0, BRANCH_STYLE_1, BRANCH_STYLE_2, BRANCH_STYLE_3 };
+enum eBranchAnimControllers { BRANCH_CONTROLLER_0, BRANCH_CONTROLLER_1, NUM_BRANCH_CONTROLLERS };
+enum eBranchOrientation { NUM_BRANCH_ORIENTATIONS = 36 };
+enum eTreeType { NUM_TREE_TYPES = 4 };
+}
+
+// Wii: AngularSpring, a branch as a bar on a torsion spring. PS2 offsets are the Wii's less 4:
+// the vptr comes after the data here. Where the Wii names no field, the name is ours, from the
+// beam formulas in CalculateConstants.
+class AngularSpring {
+public:
+    EVec3 mDirection;       // 0x00  the branch at rest, normalized
+    EVec3 mRotationAxis;    // 0x0c  Wii: InitRotationalAxis
+    EVec3 mPlaneNormal;     // 0x18  Wii: InitPlaneNormal
+    EVec3 field_0x24;       // 0x24
+    EVec3 mCurrentOrient;   // 0x30  Wii: ComputeCurrentBranchOrient
+    f32 mGirth;             // 0x3c
+    f32 mModulus;           // 0x40
+    f32 mDamping;           // 0x44
+    f32 mLength;            // 0x48  the direction's length before it was normalized
+    f32 mMass;              // 0x4c
+    f32 mInertia;           // 0x50  mass * length squared / 3
+    f32 mInverseInertia;    // 0x54
+    f32 mStiffness;         // 0x58
+    f32 mAngle;             // 0x5c
+    f32 mTwistAngle;        // 0x60
+    f32 mAngularVelocity;   // 0x64
+    f32 mTwistVelocity;     // 0x68
+    f32 mAngularAccel;      // 0x6c
+    f32 mTwistAccel;        // 0x70
+    bool mActive;           // 0x74  a byte on Wii
+    EVec3 field_0x78;       // 0x78
+    EVec3 mWindForce;       // 0x84  the wind's direction times its speed
+    f32 field_0x90;         // 0x90
+    f32 field_0x94;         // 0x94
+
+    AngularSpring(const EVec3 &direction, f32 mass, f32 girth, bool active); // 0x117858
+    virtual ~AngularSpring();                                                // 0x123C40
+
+    void InitRotationalAxis();                                  // 0x123C90
+    void CalculateConstants(f32 modulus, f32 scale, f32 damping); // 0x123D40
+    void UpdateAngle(f32 dt);                                   // 0x123DE8
+    void UpdateAngularVelocity(f32 dt, f32 accel, f32 twistAccel); // 0x123E40
+
+    // Wii: a function, inlined on PS2 (TreeBranchManager::Reset).
+    void Reset()
+    {
+        mAngle = 0.0f;
+        mTwistAngle = 0.0f;
+        mAngularVelocity = 0.0f;
+        mTwistVelocity = 0.0f;
+        mAngularAccel = 0.0f;
+        mTwistAccel = 0.0f;
+        mActive = true;
+    }
+};
+
+// Wii: LinearSpring2D, a trunk whose tip moves in the plane. Offsets are the Wii's less 4.
+class LinearSpring2D {
+public:
+    f32 mLength;       // 0x00
+    f32 mGirth;        // 0x04
+    f32 mMass;         // 0x08
+    f32 mInverseMass;  // 0x0c
+    f32 mModulus;      // 0x10
+    f32 mArea;         // 0x14
+    f32 mStiffness;    // 0x18
+    f32 mDamping;      // 0x1c
+    EVec3 mPosition;   // 0x20
+    EVec3 mVelocity;   // 0x2c
+    EVec3 mAccel;      // 0x38
+    EVec3 mForce;      // 0x44
+
+    virtual ~LinearSpring2D(); // 0x123F00
+
+    void Init();                                                  // 0x123F30
+    void CalculateConstants(f32 modulus, f32 scale, f32 damping); // 0x123FD8
+    void UpdatePosition(f32 dt);                                  // 0x124058
+    void UpdateVelocity(f32 dt, EVec3 &accel);                    // 0x124108
+
+    // Wii: a function, inlined on PS2 (TreeManager::Reset).
+    void Reset()
+    {
+        mPosition.Set(0.0f);
+        mVelocity.Set(0.0f);
+        mAccel.Set(0.0f);
+    }
+};
+
+// Wii: BranchTreeInfo, who uses one branch.
+struct BranchTreeInfo {
+    eastl::list<TreeInstance *, eastl::allocator> mMopList;   // 0x00  Wii: GetMopList
+    eastl::list<ISimInstance *, eastl::allocator> mEdithList; // 0x0c  Wii: GetEdithObjList
+
+    void Remove(ISimInstance *instance) { mEdithList.remove(instance); }
+    void Remove(TreeInstance *instance) { mMopList.remove(instance); }
+};
+
+// What ComputeMidLotData fills in for each branch. Name ours.
+struct BranchMidLotData {
+    EVec3 mPosition;  // 0x00
+    EVec3 mRotation;  // 0x0c  Euler angles
+    EVec3 mScale;     // 0x18
+    u32 mCharacterID; // 0x24
+    u32 mModelID;     // 0x28
+    u32 mAnimID;      // 0x2c
+    int field_0x30;   // 0x30
+    int field_0x34;   // 0x34
+    int field_0x38;   // 0x38
+};
+
+// Wii: TreeBranchManager, two sets of 36 branches, one for each direction, that all trees share.
+class TreeBranchManager {
+public:
+    EVec3 mLastPositions[2][36];       // 0x0000
+    BranchInstance *mBranches[2][36];  // 0x0360
+    AngularSpring *mSprings[36];       // 0x0480
+    BranchMidLotData mMidLotData[2][36]; // 0x0510
+    u8 pad_0x15f0[0x448];              // 0x15f0
+    BranchTreeInfo mTreeInfo[2][36];   // 0x1a38
+    f32 mWindForceMultiplier;          // 0x20f8  Wii: GetWindForceMultiplier
+    int field_0x20fc;                  // 0x20fc
+    ERLevel *mLevel;                   // 0x2100
+
+    static TreeBranchManager *s_pTreeBranchManager; // 0x491EE0
+
+    void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 0x10, 0, 0); }
+
+    TreeBranchManager();                                                       // 0x118B90
+    static TreeBranchManager *GetManager();                                    // 0x1241A8
+    void ComputeMidLotData();                                                  // 0x124208
+    u32 GetBranchCharID(WindTree::eBranchAnimControllers controller);          // 0x124350
+    u32 GetBranchModelID(WindTree::eBranchAnimControllers controller);         // 0x124388
+    AngularSpring *CreateAngularSpring(EVec3 &direction, f32 mass, f32 girth, bool active); // 0x1243C8
+    EVec3 GetBranchCompositeEulerRotation(WindTree::eBranchOrientation orientation); // 0x119C30
+    AngularSpring *GetBranchSpring(WindTree::eBranchOrientation orientation);  // 0x124430
+    EVec3 &GetLastPosition(u32 style, u32 orientation);                        // 0x124440
+    void SetLastPosition(const EVec3 &position, u32 style, u32 orientation);   // 0x124488
+    void SetLevel(ERLevel *level);                                             // 0x1244E8
+    void DoAnimation();                                                        // 0x124590
+    void RemoveEdithObjectInstance(ISimInstance *instance);                    // 0x124630
+    void RemoveMidLotObjectInstance(TreeInstance *instance);                   // 0x1246D0
+    void Reset();                                                              // 0x124770
+
+    // Wii: a function, inlined on PS2. Only style 2 uses the second controller.
+    int GetBranchControllerForStyle(WindTree::eBranchStyle style)
+    {
+        switch (style) {
+        case WindTree::BRANCH_STYLE_0:
+            return 0;
+        case WindTree::BRANCH_STYLE_1:
+            return 0;
+        case WindTree::BRANCH_STYLE_2:
+            return 1;
+        case WindTree::BRANCH_STYLE_3:
+            return 0;
+        }
+        return 0;
+    }
+};
+
+// Wii: TreeManager, the four trunks' springs.
+class TreeManager {
+public:
+    LinearSpring2D *mSprings[4]; // 0x00
+    f32 mWindForceMultiplier;    // 0x10  Wii: GetWindForceMultiplier
+    u8 pad_0x14[8];              // 0x14  size 0x1c from GetManager's new
+
+    static TreeManager *s_pTreeManager; // 0x491EE4
+
+    TreeManager() { Init(); }
+    void Init();                                                  // 0x11A6B8
+    static TreeManager *GetManager();                             // 0x1247B8
+    LinearSpring2D *GetTreeTrunkSpring(WindTree::eTreeType type); // 0x124808
+    void Reset();                                                 // 0x124830
+};
+
+#endif

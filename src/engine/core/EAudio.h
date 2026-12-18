@@ -5,7 +5,18 @@
 
 class EMsgQueue;
 class EVoice;
-struct EPMDesc;
+
+// Wii: EPMDesc, what PlayMusic plays (cGZMusic::Play). Our names but the class's.
+struct EPMDesc {
+    u32 mStreamID; // 0x00
+    int field_0x4; // 0x04  0
+    int field_0x8; // 0x08  -1
+    bool mLoop;    // 0x0c  the constructor's bool; Wii: a byte
+    bool field_0x10; // 0x10  false; Wii: a byte at 0xd
+
+    EPMDesc(u32 streamID, bool loop); // 0x4315A8
+    EPMDesc(const char *name, bool loop); // 0x4315C8  by the stream's name
+};
 struct EVoiceDesc;
 
 // Wii: EAudio, the audio interface (ENgcAudio there). Slots in the Wii's order up to the one

@@ -1,4 +1,8 @@
 #include "game/CameraDirector.h"
+#include "common/EGlobal.h"
+#include "common/EVec3.h"
+#include "game/animation/SAnimator2.h"
+#include "game/simulator/core/Lot.h"
 
 // Wii: the camera follows the dummy's first point (or the default matrix), offset by mat (or
 // the default matrix again). With neither, it lets go.
@@ -14,7 +18,7 @@ void CameraDirector::AttachDummy(ENDummy *dummy, EMat4 *mat)
         return;
     }
     if (dummy)
-        mDummyMat = (EMat4 *)dummy->mPoints[0].mMat;
+        mDummyMat = &dummy->mPoints.mData[0].field_0x10; // the first point's matrix
     else
         mDummyMat = (EMat4 *)mDefaultMat;
     if (mat)
@@ -23,7 +27,7 @@ void CameraDirector::AttachDummy(ENDummy *dummy, EMat4 *mat)
         mOffsetMat = (EMat4 *)mDefaultMat;
     field_0x2c8 = 1;
     field_0x294 = 0.0f;
-    field_0x258 = 0;
+    mAnim = 0;
     DisableControls();
 }
 
@@ -40,4 +44,112 @@ void CameraDirector::ForceDisableHud(bool disable)
 bool CameraDirector::IsForceDisableHud() const
 {
     return mForceDisableHud == 1;
+}
+
+void CameraDirector::Reset()
+{
+    Enable();
+    EnableControls();
+    mState = 0;
+    field_0x2b4 = 0;
+    field_0x2b8 = 0;
+    ((EMat4 *)field_0x140)->Id();
+    ((EMat4 *)field_0x100)->Id();
+    mCamera = 0;
+    field_0x280 = 0.0f;
+    field_0x27c = 0.0f;
+    field_0x2c0 = 0;
+    ((EMat4 *)field_0x80)->Id();
+    field_0x288 = 0.0f;
+    mDummyMat = 0;
+    mOffsetMat = 0;
+    field_0x2c4 = 0;
+    mAnim = 0;
+    mAnimTicks = 0.0f;
+    mAnimTime = 0.0f;
+    field_0x2c8 = 1;
+    mLetterBox = 0;
+    field_0x294 = 0.0f;
+    mMode = 0;
+    field_0x2d0 = 0;
+    mFlags = 0;
+    ((EAnimController *)mAnimator)->StopAllTracks();
+    ForceDisableHud(false);
+}
+
+void CameraDirector::RegisterCurrentCamera(ESimsCam *camera, bool force)
+{
+    if ((camera && mCamera != camera) || force) {
+        mCamera = camera;
+        InitCurrentCamera();
+    }
+}
+
+#ifdef NON_MATCHING
+// 2 of 20 words: the 1 for field_0x2c8 is in v1 in the game and v0 here. Tried: the 1 stored
+// first and last, the Wii's order, chained zeros, a local zero, an int return type.
+void CameraDirector::InitCurrentCamera()
+{
+    InitSimsCamera();
+    ((EMat4 *)field_0x80)->Id();
+    field_0x288 = 0.0f;
+    mDummyMat = 0;
+    mOffsetMat = 0;
+    field_0x294 = 0.0f;
+    field_0x2c8 = 1;
+    mAnim = 0;
+    mAnimTicks = 0.0f;
+    mAnimTime = 0.0f;
+}
+#endif
+
+// Gives the left stick back to the player.
+void CameraDirector::EnableControls()
+{
+    if (mControlFilter && mCamera && _pCtrlMan->GetPlayerMapped()) {
+        EController *controller = _pCtrlMan->GetController(_pCtrlMan->GetPlayerControllerIndex());
+        if (controller) {
+            controller->RemoveFilter(mControlFilter);
+            mControlFilter = 0;
+        }
+    }
+}
+
+void CameraDirector::SetHoldState(f32 time)
+{
+    mHoldTime = time;
+    mState = 2;
+}
+
+void CameraDirector::InitAnim(int character)
+{
+    ((EAnimController *)mAnimator)->Init(character, (eAnimatedObjectType)2, 0);
+}
+
+bool CameraDirector::StartAnim(const AnimRef *anim, bool a, bool b)
+{
+    if (!StartAnim(*(const int *)anim, a, b))
+        return false;
+    mAnim = anim;
+    return true;
+}
+
+void CameraDirector::LetterBox(bool on)
+{
+    if (IsEnabled())
+        mLetterBox = on;
+}
+
+// Runs the animation's events a whole millisecond at a time, at the game's speed.
+void CameraDirector::ProcessPropertyEventTags()
+{
+    if (mAnim) {
+        mAnimTicks += _dt * (GetSimulator()->GetSpeedMultiplier() * 1000.0f);
+        int ticks = (int)mAnimTicks;
+        mAnimTicks -= ticks;
+        if (ticks) {
+            ProcessAnimEvents(mAnim, (int)mAnimTime, ticks);
+            mAnimTime += ticks;
+        }
+    }
 }

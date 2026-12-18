@@ -15,6 +15,7 @@ class EMutex : public ESyncObject {
 public:
     ESemaphore mSem; // 0x04
 
+    EMutex();                                                      // 0x3DC8B0
     virtual ~EMutex();                                             // 0x3DC908
     virtual bool Acquire(u32 timeout);                             // 0x3DC988
     virtual bool Release();                                        // 0x3DC9A8
@@ -33,6 +34,7 @@ public:
     int mOwner;   // 0x30  the owning thread's id (EThread::GetCurrentThreadId)
     int mCount;   // 0x34  how many times the owner has acquired it
 
+    EThreadMutex();                    // 0x3DC9F0
     virtual ~EThreadMutex();           // 0x3DC4C0
     virtual bool Acquire(u32 timeout); // 0x3DCA98, waits forever whatever it is given
     virtual bool Release();            // 0x3DCB78
@@ -42,9 +44,9 @@ public:
 // on each return (EResourceManager::GetRef); Wii inlines the same. The name is ours.
 class EMutexLock {
 public:
-    EThreadMutex *mMutex;
+    EMutex *mMutex;
 
-    EMutexLock(EThreadMutex *mutex) : mMutex(mutex) { mutex->Acquire(0xFFFFFFFF); }
+    EMutexLock(EMutex *mutex) : mMutex(mutex) { mutex->Acquire(0xFFFFFFFF); }
     ~EMutexLock() { mMutex->Release(); }
 };
 

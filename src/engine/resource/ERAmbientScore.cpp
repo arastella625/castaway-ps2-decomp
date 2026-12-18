@@ -1,4 +1,5 @@
 #include "engine/resource/ERAmbientScore.h"
+#include "base/core/EFile.h"
 
 // SafeDelete is the key function, so the vtable is emitted here.
 void ERAmbientScore::SafeDelete()
@@ -45,4 +46,68 @@ void ERAmbientScore::Construct(ERAmbientScore *object)
 void ERAmbientScore::Destruct(ERAmbientScore *object)
 {
     object->ERAmbientScore::~ERAmbientScore();
+}
+
+ERAmbientScore::ERAmbientScore()
+    : mSounds(eastl::allocator())
+{
+    field_0x14 = 0;
+    field_0x18 = 0;
+    field_0x1c = 0;
+    field_0x24 = 0;
+    field_0x20 = 0;
+    field_0x28 = 0;
+    field_0x29 = 0;
+    mVolume = 0;
+}
+
+ERAmbientScore::~ERAmbientScore()
+{
+    if (field_0x20)
+        delete[] field_0x20;
+}
+
+void ERAmbientSound::Load(EFile *file)
+{
+    u32 count = 0;
+    file->Read(&count, 4);
+    file->Read(&mPosition.x, 4);
+    file->Read(&mPosition.y, 4);
+    file->Read(&mPosition.z, 4);
+    file->Read(&field_0xc, 4);
+    file->Read(&field_0x10, 4);
+    file->Read(&field_0x14, 4);
+    file->Read(&mVolume, 1);
+    file->Read(&mFlags, 1);
+    file->Read(&mPlacement, 1);
+    file->Read(&mProbability, 1);
+    file->Read(&mDistance, 1);
+    file->Read(&mStartHour, 1);
+    file->Read(&mEndHour, 1);
+    file->Read(&mDirection, 1);
+    file->Read(&mDirectionRange, 1);
+    file->Read(&mSpeed, 1);
+    mSounds.resize(count);
+    for (int i = 0; i < (int)count; i++)
+        file->Read(&mSounds[i], 4);
+}
+
+void ERAmbientScore::Load(EFile *file, u32)
+{
+    file->Read(&field_0x14, 4);
+    file->Read(&field_0x18, 4);
+    file->Read(&field_0x1c, 4);
+    u32 size = 0;
+    file->Read(&size, 4);
+    field_0x20 = new char[size];
+    file->Read(field_0x20, size);
+    file->Read(&field_0x24, 4);
+    file->Read(&field_0x28, 1);
+    file->Read(&field_0x29, 1);
+    file->Read(&mVolume, 1);
+    u32 count = 0;
+    file->Read(&count, 4);
+    mSounds.resize(count);
+    for (int i = 0; i < (int)count; i++)
+        mSounds[i].Load(file);
 }

@@ -1,4 +1,8 @@
 #include "game/ui/targets/tsc5/KPKTarget.h"
+#include "base/core/ewcs.h"
+#include "common/StringFunctions.h"
+#include "game/AptViewer.h"
+#include "game/ui/core/UIQDTarget.h"
 #include "common/EGlobal.h"
 #include "game/ui/core/UIRouter.h"
 
@@ -33,3 +37,23 @@ void KPKTarget::CreateInvalidCodeDialog()
     mDialog.SpawnHelpDialog("warning", "cap_msg_code_invalid", 0, true, "ok");
 }
 #endif
+
+// The header and the typed code, with the UI database's substitutions made.
+int KPKTarget::GetLocalizable(const char *name)
+{
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    *text = 0;
+    if (!mWaiting)
+        return (int)text;
+    if (strcmp("KPK_user_text", name) == 0)
+        ewcscpy(text, mUserText);
+    else if (strcmp("KPK_header", name) == 0)
+        ewcscpy(text, mHeader);
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * 2);
+    ewcscpy(result, text);
+    SimsAptFreeFunc(text);
+    return (int)result;
+}

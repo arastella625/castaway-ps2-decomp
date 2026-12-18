@@ -4,12 +4,64 @@
 #pragma interface
 
 #include "game/level/EResource.h"
+#include "common/eastl.h"
+#include "common/EVec3.h"
+
+// Wii: ERAmbientSound, one sound of a score; 0x34 bytes. Load reads the fields in order. The
+// names are ours, from how AmbientSoundPlayer (game/simulator/core) uses them.
+class ERAmbientSound {
+public:
+    EVec3 mPosition;        // 0x00
+    u32 field_0xc;          // 0x0C
+    u32 field_0x10;         // 0x10
+    u32 field_0x14;         // 0x14
+    u8 mVolume;             // 0x18  percent
+    u8 mFlags;              // 0x19  1 looping, 2 only in a room
+    u8 mPlacement;          // 0x1A  SetInitialSoundPosition switches on it
+    u8 mProbability;        // 0x1B  percent, AddSoundBasedOnProbability
+    u8 mDistance;           // 0x1C
+    u8 mStartHour;          // 0x1D
+    u8 mEndHour;            // 0x1E  before the start when the range runs past midnight
+    u8 mDirection;          // 0x1F
+    u8 mDirectionRange;     // 0x20
+    u8 mSpeed;              // 0x21
+    eastl::vector<u32, eastl::allocator> mSounds; // 0x24  one is picked at random
+
+    ERAmbientSound() : mSounds(eastl::allocator())
+    {
+        mPosition.x = 0;
+        mPosition.y = 0;
+        mPosition.z = 0;
+        field_0xc = 0;
+        field_0x10 = 0;
+        field_0x14 = 0;
+        mVolume = 0;
+        mFlags = 0;
+        mPlacement = 0;
+        mProbability = 0;
+        mDistance = 0;
+        mStartHour = 0;
+        mEndHour = 0;
+        mDirection = 0;
+        mDirectionRange = 0;
+        mSpeed = 0;
+    }
+    void Load(EFile *file); // 0x43C138
+};
 
 // Wii: ERAmbientScore, a resource. PS2 vtable 0x505820; its type-info object 0x5B9408 is named "ERAmbientScore" by
-// the static initializer (0x3DF330 is called with the name string). Fields not laid out yet.
+// the static initializer (0x3DF330 is called with the name string).
 class ERAmbientScore : public EResource {
 public:
-    u8 pad_0x14[0x28]; // 0x14  New allocates 0x3C bytes
+    u32 field_0x14; // 0x14
+    u32 field_0x18; // 0x18
+    u32 field_0x1c; // 0x1C
+    char *field_0x20; // 0x20  an array Load allocates and fills
+    u32 field_0x24; // 0x24
+    u8 field_0x28;  // 0x28
+    u8 field_0x29;  // 0x29
+    u8 mVolume;     // 0x2A  percent, AmbientSoundPlayer::UpdateSoundVolume. Name ours.
+    eastl::vector<ERAmbientSound, eastl::allocator> mSounds; // 0x2C  New allocates 0x3C bytes
 
     static ETypeInfo m_typeInfo; // 0x5B9408
 

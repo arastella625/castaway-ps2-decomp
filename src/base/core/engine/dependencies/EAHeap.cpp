@@ -154,3 +154,21 @@ void EAHeap::Clear()
     SetOption(3, 0);
     SetOption(10, 0);
 }
+
+// Wii: this heap, or the one of its fallbacks that holds the address; 0 for none.
+EAHeap *EAHeap::FindHeapForAddress(const void *address) const
+{
+    if (FindCoreBlockForAddress(address))
+        return (EAHeap *)this;
+    if (mNextHeap) {
+        EAHeap *heap = mNextHeap->FindHeapForAddress(address);
+        if (heap)
+            return heap;
+    }
+    if (mNextHeap2) {
+        EAHeap *heap = mNextHeap2->FindHeapForAddress(address);
+        if (heap)
+            return heap;
+    }
+    return 0;
+}

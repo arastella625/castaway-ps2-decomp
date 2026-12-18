@@ -1,7 +1,9 @@
 #include "game/ui/targets/s2c/MDITarget.h"
 #include "base/core/ewcs.h"
 #include "common/StringFunctions.h"
+#include "engine/manager/EShaderManager.h"
 #include "game/AptViewer.h"
+#include "engine/graphics/ERShader.h"
 #include "game/ui/core/UIQDTarget.h"
 #include "game/ui/core/UIReflow.h"
 
@@ -62,4 +64,57 @@ int MDITarget::GetLocalizable(const char *name)
     ewcscpy(result, text);
     SimsAptFreeFunc(text);
     return (int)result;
+}
+
+void MDITarget::ShowModelessDialog()
+{
+    mWantShown = true;
+}
+
+void MDITarget::HideModelessDialog()
+{
+    mWantShown = false;
+}
+
+int MDITarget::CountModelessDialogs()
+{
+    return mCount;
+}
+
+inline MDITarget::ModelessDialog::~ModelessDialog()
+{
+    if (mShader) {
+        mShader->DelRef();
+        mShader = 0;
+    } else if (mShaderID) {
+        _shaderman.DelRefAsync(mShaderID, (EResourceManager::DelRefMode)1);
+        mShaderID = 0;
+    }
+    if (mShader2) {
+        mShader2->DelRef();
+        mShader2 = 0;
+    } else if (mShader2ID) {
+        _shaderman.DelRefAsync(mShader2ID, (EResourceManager::DelRefMode)1);
+        mShader2ID = 0;
+    }
+}
+
+inline void MDITarget::DeleteAllModelessDialogsInline()
+{
+    while (mText) {
+        ModelessDialog *next = mText->mNext;
+        delete mText;
+        mText = next;
+    }
+    mCount = 0;
+}
+
+void MDITarget::DeleteAllModelessDialogs()
+{
+    DeleteAllModelessDialogsInline();
+}
+
+void MDITarget::CleanupModelessDialogs()
+{
+    DeleteAllModelessDialogsInline();
 }

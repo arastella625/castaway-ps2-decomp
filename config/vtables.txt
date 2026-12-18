@@ -34,6 +34,9 @@
 0x004BB230 ClothingItem               game/simulator/core/ClothingItem.h
 0x004BB350 OwnableItem                game/simulator/core/OwnableItem.h
 
+# From its constructor (0x250860).
+0x004BC298 ENeighborhoodCustomChar    game/simulator/core/NeighborhoodCustomChar.h
+
 # The state machines. Each destructor stores its class's address (StateMachineState 0x26EAD8,
 # StateMachine 0x26EB40).
 0x004BF728 StateMachineState          game/statemachine/StateMachineState.h
@@ -78,11 +81,13 @@
 0x004B1170 InteractorModule::ObjectManipulator game/interactor/ObjectManipulator.h
 0x004B1250 InteractorModule::SimInteractor game/interactor/SimInteractor.h
 0x004B1338 InteractorModule::FloorPainter game/interactor/FloorPainter.h
+0x004B0E40 InteractorModule::WallPainter game/interactor/WallPainter.h
 0x004B0D30 InteractorModule::WallManipulator game/interactor/WallManipulator.h
 0x004B1060 InteractorModule::GrabManipulator game/interactor/GrabManipulator.h
 0x004B0F50 InteractorModule::PlaceManipulator game/interactor/PlaceManipulator.h
 0x004B0A38 InteractorModule::HutPlaceManipulator game/interactor/HutPlaceManipulator.h
 0x004B1528 InteractorModule::DirectInteractor game/interactor/DirectInteractor.h
+0x004B0B78 InteractorModule::RayInteractor game/interactor/RayInteractor.h
 
 # GoalUnlock's destructor (0x24A7F8) stores this address.
 0x004BC0B0 GoalUnlock                 game/simulator/core/GoalUnlock.h
@@ -112,9 +117,9 @@
 0x004C5318 CURTarget                  game/ui/core/CURTarget.h
 # cas events (round 3): ResetCharacter's destructor stores its own; the other two are the
 # copies beside it holding their destructors and Log.
-0x004C7EE8 CasEventResetCharacter     game/ui/targets/cas/CasEventResetCharacter.h
-0x004C7EC8 CasEventStoreCharacter     game/ui/targets/cas/CasEventStoreCharacter.h
-0x004C7F08 CasEventSetMorphRegion     game/ui/targets/cas/CasEventSetMorphRegion.h
+0x004C7C90 CasEventResetCharacter     game/ui/targets/cas/CasEventResetCharacter.h
+0x004C7C70 CasEventStoreCharacter     game/ui/targets/cas/CasEventStoreCharacter.h
+0x004C7CB0 CasEventSetMorphRegion     game/ui/targets/cas/CasEventSetMorphRegion.h
 0x004CE560 FCMTarget                  game/ui/targets/s2c/FCMTarget.h
 0x004CE2F0 ITBTarget                  game/ui/targets/s2c/ITBTarget.h
 0x004CE0F0 R2LTarget                  game/ui/targets/s2c/R2LTarget.h
@@ -292,6 +297,7 @@
 0x005058B0 ERAnim                     engine/resource/ERAnim.h
 0x00505820 ERAmbientScore             engine/resource/ERAmbientScore.h
 0x00505790 ERSoundEvent               engine/resource/ERSoundEvent.h
+0x005054B0 EREdithTreeSet             game/simulator/objectdata/EdithTreeSet.h
 0x00505700 ERBinary                   engine/resource/ERBinary.h
 0x00505230 ERFlash                    engine/resource/ERFlash.h
 0x00504F60 ERSocialAnimationSet       engine/resource/ERSocialAnimationSet.h
@@ -301,7 +307,6 @@
 0x00504D20 REffectsSequencer          engine/resource/REffectsSequencer.h
 0x00504C90 RParticle                  engine/resource/RParticle.h
 0x00505B70 ERShader                   engine/graphics/ERShader.h
-0x005054B0 EREdithTreeSet             game/simulator/objectdata/EdithTreeSet.h
 0x00505110 ERFont                     engine/graphics/ERFont.h
 0x004FE770 EBoundTreeNode             base/core/EBoundTreeNode.h
 0x00500908 EFontCharacter             engine/graphics/EFontData.h
@@ -366,5 +371,73 @@
 0x004BC568 cGZSnd                     game/simulator/core/cGZSnd.h
 0x004BC4C0 cGZMusic                   game/simulator/core/cGZSnd.h
 0x004BB900 House                      game/simulator/core/Neighborhood.h
+# cSimulator's and ObjectModule's constructors (0x1E0738, 0x220308) store these over Commander's.
+0x004B73C0 cSimulator                 game/simulator/core/Lot.h
+0x004BC800 ObjectModule               game/simulator/core/ObjectModule.h
 # area travel: ELiveMode's destructor (0x26FC10) stores it.
 0x004BF020 ELiveMode                  game/statemachine/ELiveMode.h
+# area engine (round 11): the constructor stores it at +0x10.
+0x004FE648 EFileStream                base/core/EFileStream.h
+0x004FE690 EFileSystem                base/core/EFileSystem.h
+0x004FE708 EFile                      base/core/EFile.h
+0x004FE7C8 EBitArray                  base/core/EBitArray.h
+0x004FE7F0 EStream                    base/core/EStream.h
+0x004FE600 EMemoryReadStream          base/core/EMemoryStream.h
+0x004FE5B8 EMemoryBufferWriteStream   base/core/EMemoryStream.h
+0x004FE570 EMemoryWriteStream         base/core/EMemoryStream.h
+0x004FE3F8 ProtectedAllocPool         base/core/engine/dependencies/EAHeap.h
+0x004FE488 ENDummy                    base/core/ENDummy.h
+0x004FE450 ENCamera                   base/core/ENDummy.h
+0x005055F0 EResourceLoader            engine/resource/EResourceLoader.h
+0x005053A0 EResourceLoaderImpl        engine/resource/EResourceLoaderImpl.h
+0x00506688 EController                engine/utility/EController.h
+0x004FF508 EEngine                    engine/core/EEngine.h
+0x00501B20 EControllerManager         engine/manager/EControllerManager.h
+0x00500C68 ERC                        engine/graphics/ERC.h
+0x00500F58 EDL                        engine/graphics/EDL.h
+0x00501008 E3DWindow                  engine/graphics/E3DWindow.h
+0x00500F70 ETexture                   engine/graphics/ETexture.h
+0x005041B8 EPS2RC                     engine/graphics/EPS2RC.h
+0x00506660 EFrameAllocGroup           engine/utility/EFrameAllocGroup.h
+0x005065F8 EKeyboard                  engine/utility/EKeyboard.h
+0x00506748 EDebugMenuItem             engine/utility/EDebugMenuItem.h
+0x00501C28 EAudioStreamManager        engine/manager/EAudioStreamManager.h
+0x005017E0 EMovieMan                  engine/manager/EMovieMan.h
+0x00501778 EQuickdataManager          common/ERQuickdata.h
+0x00505080 ERMovie                    engine/resource/ERMovie.h
+0x00504FF0 ERQuickdata                common/ERQuickdata.h
+0x00501F00 ERAudioStream              engine/resource/ERAudioStream.h
+0x00505940 ERAnimBitArray             engine/resource/ERAnim.h
+# area sim: cSoundPlayer::Initialize (0x1EEDE8) stores it at +0x70, after the fields.
+0x004BC610 cBoxX                      game/simulator/core/SoundPlayer.h
+0x004BC430 Behavior                   game/simulator/core/Behavior.h
+0x004BC3D8 ResourceBehavior           game/simulator/core/ResourceBehavior.h
+0x004BB938 FloatConstantsQuickData    game/simulator/core/FloatConstants.h
+0x004BB7D8 IFFResFile2                game/simulator/core/IFFResFile2.h
+# area game (round 11): the destructors store these at +0x14.
+0x004B3318 EMidLotInstance            game/level/EMidLotInstance.h
+0x004B3270 BranchInstance             game/level/EMidLotInstance.h
+0x004B31D8 TreeInstance               game/level/EMidLotInstance.h
+0x004B28D0 WallPostInstance           game/level/EMidLotInstance.h
+0x004A8AC8 AwarenessManager game/animation/AwarenessManager.h
+0x004AB6E8 SimTexturePart             game/cas/SimModelTSC6.h
+0x004ACB70 CasSimState                game/cas/CasSimState.h
+0x004ACBD8 CasMediator                game/cas/CasMediator.h
+0x004ACAE8 CasSimRenderer             game/cas/CasSimRenderer.h
+0x004A8928 SmoothRouteInterpolator    game/animation/SmoothRoute.h
+0x004A7AA0 SmoothRouteTester          game/animation/SmoothRoute.h
+# area cas (round 11): the CasScene family has two bases; these are the first base's tables,
+# which hold every virtual function. CasListener's (0x4AC9A8, 0x4AB538, 0x4AB328) sit at +8.
+0x004ACA10 CasScene                   game/cas/CasScene.h
+0x004AB460 CasSceneDefault            game/cas/CasSceneDefault.h
+0x004AB250 CasSceneInGame             game/cas/CasSceneInGame.h
+0x004AB5A0 CasTweakTool               game/cas/CasTweakTool.h
+0x004AB3E8 CharacterImageMaker        game/cas/SimImageMaker.h
+0x004AB390 SimImageMaker              game/cas/SimImageMaker.h
+0x004AC920 CasNpcEditor               game/cas/CasNpcEditor.h
+0x004A7A58 AngularSpring              game/animation/WindTree.h
+0x004A7A40 LinearSpring2D             game/animation/WindTree.h
+0x004C7EE8 CasEventChangeFocus        game/cas/CasEvents.h
+0x004AC988 CasEventInitCharacter      game/cas/CasEvents.h
+0x004AB440 CasEventResetCharacterDraw game/cas/CasEvents.h
+0x004C7E88 CASPersonalTarget          game/ui/targets/cas/CASPersonalTarget.h

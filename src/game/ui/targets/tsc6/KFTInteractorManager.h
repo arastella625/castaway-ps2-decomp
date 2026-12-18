@@ -7,6 +7,7 @@
 #include "game/ui/core/HelpDialog.h"
 
 class BBHTarget;
+struct BBHPriceInfo;
 class KFTRecord;
 class KFTTarget;
 
@@ -34,6 +35,9 @@ public:
     // Back to the crafting screen; true charges the Sim for the plan and refreshes the list.
     void ExitInteractionMode(bool placed); // 0x2F2560
     int PlaceModeCallback(const InteractorModule::Interactor::CallbackData *data);    // 0x2F2AB8
+    inline void UpdateBBHStateInline(BBHPriceInfo *price, u32 shader, int mode, bool sellingPig);
+    static void static_PlaceManipulatorCallback(const InteractorModule::Interactor::CallbackData *data);    // 0x2FA5E8
+    static void static_HutPlaceManipulatorCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2FA618
     int HutPlaceModeCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2FA648
 };
 

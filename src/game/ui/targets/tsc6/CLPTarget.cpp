@@ -91,3 +91,9 @@ void CLPTarget::Update()
         mClosing = 0;
     }
 }
+
+// Wii's name: the movie is ready once its screen has left the screen manager's list.
+bool CLPTarget::FlashScreenReady()
+{
+    return _globals.mScreenManager->IsScreenManaged((UIScreenID)0x30) == 0;
+}

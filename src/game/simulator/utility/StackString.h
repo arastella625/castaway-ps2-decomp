@@ -16,6 +16,10 @@ public:
     StackString() : StringBuffer(mBuffer, N) {}
     // Wii: StackString(const char *), the buffer constructor then append (inlined on PS2).
     StackString(const char *text) : StringBuffer(mBuffer, N) { append(text, -1); }
+    // Wii: StackString(const StringBuffer &) and the copy constructor, the same way. The
+    // compiler's own copy would point into the other one's array.
+    StackString(const StringBuffer &text) : StringBuffer(mBuffer, N) { append(text, -1); }
+    StackString(const StackString &text) : StringBuffer(mBuffer, N) { append(text, -1); }
 };
 
 #endif

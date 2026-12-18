@@ -7,19 +7,28 @@
 #include "base/ngc/EThread.h"
 #include "base/core/EMsgQueue.h"
 
-// Wii: EScratchBuffUser, what borrows the scratch buffer. Only the vptr is known on PS2:
-// EResPrefetch's thread base starts 4 bytes in. The slot is a placeholder.
+// Wii: EScratchBuffUser, what borrows the scratch buffer. EResPrefetch's thread base starts 4
+// bytes in, so it is a vptr alone. EScratchBuffMan calls slots 2 and 3 (both builds); our names.
 class EScratchBuffUser {
 public:
-    virtual bool CanReleaseBuffer();
+    virtual ~EScratchBuffUser();
+    virtual void ScratchBufferCallback(void *buffer, int event);
+    virtual void ScratchBufferReleased(EScratchBuffUser *user);
 };
 
 // Wii: _scratchBuffMan, the scratch buffer's owner. EResPrefetch::Init reads the buffer's
 // size from +0x10 on both builds.
 class EScratchBuffMan {
 public:
-    u8 pad_0x0[0x10];
-    u32 mSize; // 0x10
+    const char *mName;       // 0x00  the holder's name
+    int mRequested;          // 0x04  the size it asked for
+    EScratchBuffUser *mUser; // 0x08  the holder, 0 when the buffer is free
+    void *mBuffer;           // 0x0C
+    u32 mSize;               // 0x10
+
+    void Init(); // 0x413498
+    void TryAcquireBuffer(EScratchBuffUser *user, const char *name, int size); // 0x413510
+    bool ReleaseBuffer(EScratchBuffUser *user);                                // 0x4135C8
 };
 extern EScratchBuffMan _scratchBuffMan; // 0x58E6F8
 
@@ -36,7 +45,8 @@ public:
     u32 mBufferSize;    // 0xD4  Wii 0x3F8: the scratch buffer's size
     u32 mBlockCount;    // 0xD8  Wii 0x3FC: buffer size / block size, 0 with no block size
 
-    bool Init(); // 0x452810
+    bool Init();     // 0x452810
+    void Shutdown(); // 0x4528E8
 };
 
 #endif

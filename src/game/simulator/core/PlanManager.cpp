@@ -19,10 +19,10 @@ typedef PlanMapBase::iterator PlanMapIterator;
 template <> PlanMapIterator::rbtree_iterator(const PlanMapIterator::node_type *node);
 template <> PlanMapIterator::rbtree_iterator(const PlanMapIterator &other);
 template <> PlanMapBase::value_type &PlanMapIterator::operator*() const;
-template <> PlanMapIterator PlanMapBase::find(const s16 &key);
-template <> PlanMapIterator PlanMapBase::lower_bound(const s16 &key);
-template <> PlanMapIterator PlanMapBase::insert(PlanMapIterator position, const PlanMapBase::value_type &value);
-template <> void PlanMapBase::DoNukeSubtree(PlanMapBase::node_type *node);
+template <> PlanMapIterator PlanMapBase::base_type::find(const s16 &key);
+template <> PlanMapIterator PlanMapBase::base_type::lower_bound(const s16 &key);
+template <> PlanMapIterator PlanMapBase::base_type::insert(PlanMapIterator position, const PlanMapBase::value_type &value);
+template <> void PlanMapBase::base_type::DoNukeSubtree(PlanMapBase::node_type *node);
 template <> void *PlanManager::PlanList::Pool::allocate(unsigned int size, unsigned int alignment, unsigned int offset);
 
 // Wii: EdithDialogPrimitive::DoPlanThoughtBalloon. Its class is declared in a header of the UI.
@@ -308,7 +308,9 @@ void PlanManager::SendNotification(s8 notification, s16 value, cXPerson *person)
 
 #ifdef NON_MATCHING
 // 8 of 127 words: mBalloons' and mUnusedList's addresses have each other's register, s1 and s4.
-// Clearing the balloon's two words in the body instead is 27.
+// Clearing the balloon's two words in the body instead is 27. Naming the allocator, the last two
+// words in the initialiser list and a chained assignment change nothing; a plain list with DoInit
+// in the body is 51.
 PlanManager::PlanManager() : mBalloons(eastl::allocator()), mBalloonTime(0), mBalloon(0)
 {
     field_0x5e50 = 0;
@@ -505,7 +507,9 @@ void PlanManager::Reset()
 
 #ifdef NON_MATCHING
 // 9 of 97 words: the node pop_front frees is in v1 and its neighbours in a0, the other way
-// round from the game. Nothing else differs.
+// round from the game. Nothing else differs. The same 9 with the node named outside the loop or
+// in it, typed, unlinked by hand, through DoErase, or with pop_front in do/while(0); erase(i) is
+// 27, and a named plan or a reference to it 47 or more.
 void PlanManager::LockEverything()
 {
     while (mUnlocked.size()) {

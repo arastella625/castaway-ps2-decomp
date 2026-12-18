@@ -15,8 +15,9 @@ class BString2;
 // Wii: LSMTarget::LotRecord, one lot's state; the Wii has four bytes then two words. The PS2
 // reads the first as a word. Names ours.
 struct LotRecord {
-    int mVisible; // 0x0  DoesIslandHaveVisibleLot tests it
-    u32 pad_0x4[4];
+    bool mVisible; // 0x0  DoesIslandHaveVisibleLot tests it
+    u32 pad_0x4[3];
+    int mKind;    // 0x10  Wii +0x4: no icon for 0, its own icon for 2 (UpdateAllLotVisibility)
     int mState;   // 0x14  Wii +0x8: GetLotAtCursor skips a lot in state 6
 };
 
@@ -33,8 +34,8 @@ public:
     u32 mFilter;            // 0x88  Wii 0xA4, the Apt viewer's button filter id
     LotRecord *mLotData[27]; // 0x8c  Wii 0xA8, freed with plain deletes
     UIReflow mReflow;       // 0xf8  Wii 0x114
-    UIStringGenerator field_0x110; // 0x110  Wii 0x12C
-    UIStringGenerator field_0x118; // 0x118  Wii 0x134
+    UIStringGenerator field_0x110; // 0x110  Wii 0x12C, the lots' names in the movie
+    UIStringGenerator field_0x118; // 0x118  Wii 0x134, and their icons'
     int mLot;       // 0x120 Wii +0x13C, the lot under the cursor. Name ours.
     u32 pad_0x124[2];
     int mMapX;      // 0x12c Wii +0x148, the map's offset on screen, taken off the cursor
@@ -58,10 +59,12 @@ public:
     void GetLotCenterPoint(int lot, int &x, int &y); // 0x2FAEC8
 
     static LotRect m_LotRectTable[27];       // 0x49A520
+    void UpdateAllLotVisibility();       // 0x2F4AF0, Wii's name
     void ResetCursor();                  // 0x2FAAB8
     void SetCursor(u32 x, u32 y);        // 0x2FAB18
     int GetLotAtCursor(EVec2 &cursor);   // 0x2FACE8
     const u16 *GetLotName(int lot);
+    EVec2 GetTextSize(u16 *text, EVec2 origin, EVec2 bounds, f32 fontSize); // 0x2F50C8
 };
 
 #endif

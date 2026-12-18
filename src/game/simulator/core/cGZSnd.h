@@ -7,11 +7,8 @@
 #include "common/types.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "engine/core/EAudio.h"
+#include "engine/manager/EAudioSampleManager.h"
 
-class EResourceManager;
-
-// Wii: _pAudiosampleman, the resource manager that holds the sound samples.
-extern EResourceManager *_pAudiosampleman; // 0x596FF0
 
 // Wii: EVoiceDesc, what EAudio::GetVoiceState fills in and SetVoiceState applies. The flags say
 // which fields to apply: 1 and 2 the two volumes, 4 the pitch, 8 playing. The PS2 setters are
@@ -29,6 +26,16 @@ struct EVoiceDesc {
     {
         mFlags |= 3;
         mLeft = left;
+        mRight = right;
+    }
+    void SetLeftVolume(f32 left)
+    {
+        mFlags |= 1;
+        mLeft = left;
+    }
+    void SetRightVolume(f32 right)
+    {
+        mFlags |= 2;
         mRight = right;
     }
     void SetPitch(f32 pitch)
@@ -82,27 +89,32 @@ public:
     virtual void Update() = 0;
     virtual cGZSnd *CreateSoundEffect(u32 id, f32 a, bool b) = 0;
     virtual cGZMusic *CreateAudioStream(u32 id, bool b, f32 a) = 0;
+
+    static cIGZSndSys *CreateInstance(); // 0x24B048
 };
 
 // Wii: cGZSndSys, the sound system: it makes the sounds and keeps them in lists
 // (vtable 0x4BC488).
 class cGZSndSys : public cIGZSndSys {
 public:
+    cGZSndSys(); // 0x24B0B0
     virtual ~cGZSndSys();
     int Initialize();
     void Update(); // 0x1F41F8
     cGZSnd *CreateSoundEffect(u32 id, f32 a, bool b);
     cGZMusic *CreateAudioStream(u32 id, bool b, f32 a);
     void killDeadSounds(); // 0x1F3E38
+    void StartLoadingNextSound(); // 0x1F3F58  Wii's name
     void preloadMusic();
     void unloadMusic();
 
     cGZSnd *mSounds;          // 0x04  the first sound; each links to the next
     cGZMusic *mMusic;         // 0x08  the first music stream, linked the same way
     cGZMusic *mCurrentMusic;  // 0x0c  the stream _pActualAudio is playing
-    bool field_0x10;          // 0x10  cGZMusic::Stop sets it when it stops a playing stream
+    int mFadeOutSteps;        // 0x10  Update counts it down and lowers the music; Stop sets 1. Name ours.
     bool field_0x14;          // 0x14  set with it
     bool mMusicPaused;        // 0x18  Wii +0x15
+    s8 mSpeed;                // 0x1c  simulator global 0x10 at the last Update. Name ours.
 
     static void FreeUnusedSounds(); // 0x24B278
     // Wii: g_soundThatIsLoading, the sound whose sample is being read.

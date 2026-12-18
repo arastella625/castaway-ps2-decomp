@@ -1,3 +1,4 @@
+#include "common/VarArgs.h"
 #include "common/EString.h"
 #include "common/StringFunctions.h"
 #include "base/core/EStream.h"
@@ -229,3 +230,116 @@ EString &EString::operator+=(const char *text)
     *this = *this + text;
     return *this;
 }
+
+// The result is strcmp's when both have characters.
+int EString::Compare(const char *text) const
+{
+    if (!*data) {
+        if (!text || !*text)
+            return 0;
+        return -1;
+    }
+    if (!text || !*text)
+        return 1;
+    return strcmp(data, text);
+}
+
+int EString::CompareNoCase(const char *text) const
+{
+    if (!*data) {
+        if (!text || !*text)
+            return 0;
+        return -1;
+    }
+    if (!text || !*text)
+        return 1;
+    return stricmp(data, text);
+}
+
+EString EString::Mid(int start, int count) const
+{
+    if (count == -1)
+        return EString(data + start);
+    return EString(data + start).Left(count);
+}
+
+// The characters a Windows file name cannot have become underscores. Our name.
+EString &EString::ReplaceReserved()
+{
+    char *to = data;
+    for (char *from = data; *from; from++, to++) {
+        u8 c;
+        switch (*from) {
+        case '"':
+        case '#':
+        case '*':
+        case '/':
+        case ':':
+        case '<':
+        case '>':
+        case '?':
+        case '\\':
+        case '|':
+            c = '_';
+            break;
+        default:
+            c = *from;
+            break;
+        }
+        *to = c;
+    }
+    return *this;
+}
+
+void EString::SlashesToBackslashes()
+{
+    for (char *c = data; *c; c++) {
+        if (*c == '/')
+            *c = '\\';
+    }
+}
+
+EString &EString::MakeLegalSymbolName()
+{
+    for (char *text = data; *text; text++) {
+        if (*text >= 'a' && *text <= 'z')
+            *text = *text - 0x20;
+        else if (!(*text >= 'A' && *text <= 'Z') && !(*text >= '0' && *text <= '9'))
+            *text = '_';
+    }
+    return *this;
+}
+
+#ifdef NON_MATCHING
+// 75 of 97 words by the verifier, but almost all of it is one saved register: the game keeps the
+// address of the first unnamed argument in $s0 across Vsnprintf and only then copies it to $s6
+// for the second VA_START; this build copies it before the call, so it needs six saved
+// registers, not seven, and every later one is renamed. Tried: the list through a pointer, set
+// before or after the first VA_START, for one or both calls; the new size as a local.
+// Measures the text first, then makes room for it. An empty result leaves the shared empty
+// string, but the text is still written.
+void EString::Format(const char *format, ...)
+{
+    VaList args;
+    VaList *list = &args;
+    VA_START(*list, format);
+    int length = Vsnprintf(0, 0, format, list);
+    if (length) {
+        int oldLength = strlen(data);
+        if (oldLength < length) {
+            int size = length + 1;
+            char *buffer = (char *)MainHeap()->MallocWrapper(size, 0);
+            if (buffer) {
+                memcpy(buffer, data, oldLength + 1);
+                if (data != m_null)
+                    FreeBuffer(data);
+                data = buffer;
+            }
+        }
+    } else {
+        Empty();
+    }
+    VA_START(*list, format);
+    Vsprintf(data, format, list);
+}
+#endif

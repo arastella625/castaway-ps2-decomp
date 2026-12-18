@@ -1,4 +1,11 @@
 #include "engine/graphics/ERFont.h"
+#include "base/core/EDataHeader.h"
+#include "base/core/EFile.h"
+#include "common/EString.h"
+#include "engine/graphics/ERShader.h"
+#include "engine/manager/EShaderManager.h"
+#include "engine/resource/EResourceCtorInline.h"
+#include "engine/resource/EResourceInline.h"
 
 // SafeDelete is the key function, so the vtable is emitted here.
 void ERFont::SafeDelete()
@@ -49,4 +56,111 @@ void ERFont::Construct(ERFont *object)
 void ERFont::Destruct(ERFont *object)
 {
     object->ERFont::~ERFont();
+}
+
+ERFont::ERFont() : mHeight(-1.0f), field_0x50(1.0f), mSize(0), mColor(1.0f)
+{
+    field_0x70 = -1;
+}
+
+ERFont::~ERFont()
+{
+    Deallocate();
+}
+
+#ifdef NON_MATCHING
+// Neither is compared: asm_filter.py refuses the loop, which ends in a branch outside .set noreorder.
+inline void ERFont::DeallocateInline()
+{
+    for (ENodeListNode *node = mData.mSizes.mList.Head(); node; node = node->mNext)
+        ((EFontSize *)node->mData)->DeallocateShaders();
+}
+
+void ERFont::Deallocate()
+{
+    DeallocateInline();
+}
+
+// 'FONT' version 10. An older file has a name in place of the header.
+void ERFont::Load(EFile &file)
+{
+    DeallocateInline();
+    EDataHeader header;
+    if (header.Read(file, 0x464F4E54, 10, 10)) {
+        header.GetName();
+        field_0x10_a = header.field_0x10;
+    } else {
+        EString name;
+        file >> name;
+    }
+    file >> (EStorable &)mData;
+    ENodeListNode *node = mData.mSizes.mList.Head();
+    if (node) {
+        mSize = (EFontSize *)node->mData;
+        mHeight = mSize->mSize;
+    }
+}
+#endif
+
+// Asks for the shader of each page of the current size.
+inline void ERFont::LoadFontInline()
+{
+    for (int i = 0; i < mSize->mPages.GetCount(); i++) {
+        EFontPage *page = mSize->mPages[i];
+        if (!page->mShader)
+            page->mShader = _shaderman.AddRef(page->mShaderId, 0, 0);
+    }
+}
+
+void ERFont::LoadFont()
+{
+    LoadFontInline();
+}
+
+void ERFont::Select(ERC *erc)
+{
+    LoadFontInline();
+    field_0x70 = -1;
+}
+
+EVec2 ERFont::DoGetStringSize(void *text, bool wide, bool normalize, EWindow *window)
+{
+    EVec2 size;
+    if (normalize)
+        DoDrawNormalize(text, wide, false, false, EVec2(0.0f), 0, &size, window, 0, 0, (EFontMatrixType)0, 0);
+    else
+        DoDraw(text, wide, false, false, EVec2(0.0f), 0, &size, window, 0, 0, (EFontMatrixType)0, 0);
+    return size;
+}
+
+// UTF-8 to 16-bit characters; a byte that starts neither form is skipped. Our name.
+static inline void DecodeUtf8(const char *text, u16 *to, int size)
+{
+    memset(to, 0, size);
+    const u8 *from = (const u8 *)text;
+    u8 c;
+    while ((c = *from) != 0) {
+        if ((s8)c >= 0) {
+            *to++ = *from++;
+        } else if ((c & 0xE0) == 0xC0) {
+            *to++ = ((c & 0x1F) << 6) | (from[1] & 0x3F);
+            from += 2;
+        } else if ((c & 0xF0) == 0xE0) {
+            *to++ = ((c & 0xF) << 12) | ((from[1] & 0x3F) << 6) | (from[2] & 0x3F);
+            from += 3;
+        } else {
+            from++;
+        }
+    }
+    *to = 0;
+}
+
+void ERFont::Draw(ERC *erc, const char *text, const EVec2 &pos, EFontAlignX alignX, EFontAlignY alignY, EVec2 *size,
+                  EMat4 *matrix, EFontMatrixType type, fontFXcommand *command, bool a)
+{
+    if (!*text)
+        return;
+    u16 wide[0x1000];
+    DecodeUtf8(text, wide, sizeof(wide));
+    DoDrawAlign(erc, wide, true, pos, alignX, alignY, size, matrix, type, command, a);
 }

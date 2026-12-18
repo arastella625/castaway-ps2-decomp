@@ -1,25 +1,38 @@
 #ifndef ENGINE_GRAPHICS_ERFONT_H
 #define ENGINE_GRAPHICS_ERFONT_H
 
+#pragma interface
+
 #include "common/types.h"
 #include "common/EVec2.h"
 #include "common/EVec4.h"
+#include "engine/graphics/EFontData.h"
 #include "game/level/EResource.h"
 
 class ERC;
+class EWindow;
+struct EMat4;
+struct fontFXcommand;
 
 // Wii: the font's horizontal and vertical alignment. Values not mapped yet: GameData::
 // CopyrightDraw passes 2 and 0.
 enum EFontAlignX {};
 enum EFontAlignY {};
+// Wii names, for the matrix and effects the long form of Draw takes.
+enum EFontMatrixType {};
 
 // Wii: ERFont, a loaded font resource. PS2 vtable 0x505110; the type-info object is named
 // "ERFont" by its static initializer. Otherwise only what GameData::CopyrightDraw uses.
 class ERFont : public EResource {
 public:
-    u8 pad_0x14[0x4c];
-    EVec4 mColor; // 0x60  Wii: SetColor, inlined on PS2
-    u8 pad_0x70[0x10]; // 0x70  New allocates 0x80 bytes
+    EFontData mData;   // 0x14
+    f32 mHeight;       // 0x4C  the size in use, in pixels (SetSize's height, scaled)
+    f32 field_0x50;    // 0x50  SetSize's width
+    EFontSize *mSize;  // 0x54  the size of mData nearest to it
+    u8 pad_0x58[0x8];  // 0x58
+    EVec4 mColor;      // 0x60  Wii: SetColor, inlined on PS2
+    int field_0x70;    // 0x70  -1 from the constructor and Select
+    u8 pad_0x74[0xc];  // 0x74  New allocates 0x80 bytes
 
     static ETypeInfo m_typeInfo; // 0x5B9520
 
@@ -30,6 +43,20 @@ public:
     virtual u16 GetTypeVersion() const;
     virtual ~ERFont();               // 0x453438
     virtual void Load(EFile &file);  // 0x440450
+    void Deallocate();               // 0x4534C8  drops the shaders, not the sizes
+    inline void DeallocateInline();
+    void LoadFont();                 // 0x453758
+    inline void LoadFontInline();
+    EVec2 DoGetStringSize(void *text, bool wide, bool normalize, EWindow *window); // 0x453510
+    void DoDraw(void *text, bool wide, bool a, bool b, const EVec2 &pos, ERC *erc, EVec2 *size, EWindow *window,
+                EMat4 *matrix, EVec2 *c, EFontMatrixType type, fontFXcommand *command); // 0x440810
+    void DoDrawNormalize(void *text, bool wide, bool a, bool b, const EVec2 &pos, ERC *erc, EVec2 *size,
+                         EWindow *window, EMat4 *matrix, EVec2 *c, EFontMatrixType type,
+                         fontFXcommand *command); // 0x4414A0
+    void DoDrawAlign(ERC *erc, void *text, bool wide, EVec2 pos, EFontAlignX alignX, EFontAlignY alignY,
+                     EVec2 *size, EMat4 *matrix, EFontMatrixType type, fontFXcommand *command, bool a); // 0x442278
+    void Draw(ERC *erc, const char *text, const EVec2 &pos, EFontAlignX alignX, EFontAlignY alignY, EVec2 *size,
+              EMat4 *matrix, EFontMatrixType type, fontFXcommand *command, bool a); // 0x4535C8
 
     void SetColor(const EVec4 &color) { mColor = color; }
     void SetSize(f32 width, f32 height, bool a); // 0x440560  Wii's name

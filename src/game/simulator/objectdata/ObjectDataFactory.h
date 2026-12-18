@@ -2,10 +2,10 @@
 #define GAME_SIMULATOR_OBJECTDATA_OBJECTDATAFACTORY_H
 
 #include "common/types.h"
+#include "game/simulator/core/FloatConstants.h"
 
 class ITreeTable;
 class ObjFnTable;
-class FloatConstants;
 class StringSet;
 
 // The quick-data makers each kind's factory calls (Wii names, PS2 addresses from those calls in
@@ -14,11 +14,6 @@ class StringSet;
 class QuickStringSet {
 public:
     static StringSet *CreateInstance();
-};
-
-class FloatConstantsQuickData {
-public:
-    static FloatConstants *CreateInstance();
 };
 
 // Wii: the smart-data factory's three makers of one kind of data: from the game database, from

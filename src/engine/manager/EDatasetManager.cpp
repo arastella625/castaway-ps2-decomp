@@ -80,3 +80,11 @@ void EDatasetManager::AddRefAsyncIfNotLoaded(const char *name)
 EDatasetManager::~EDatasetManager()
 {
 }
+
+// The file and the third argument are ignored.
+EResource *EDatasetManager::AddRef(const char *name, EFile *file, int a)
+{
+    if (!m_loadEnabled)
+        return (EResource *)1;
+    return EResourceManager::AddRef(name, 0, 0);
+}

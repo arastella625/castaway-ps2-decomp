@@ -3,31 +3,26 @@
 #include "game/Weather.h"
 #include "game/interactor/InteractorManager.h"
 #include "game/interactor/InteractorVisualizer.h"
+#include "game/interactor/WallManipulator.h"
+#include "game/interactor/WallPainter.h"
 #include "game/level/EResourceManager.h"
 #include "game/simulator/core/Family.h"
 #include "game/simulator/core/Lot.h"
+#include "game/simulator/core/NghResFile.h"
 #include "game/simulator/core/OwnableItem.h"
 #include "game/simulator/core/cXObject.h"
 #include "game/simulator/core2/PassiveInfluenceTileVector.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "engine/resource/ERDataset.h"
+#include "engine/resource/ERSocialAnimationSet.h"
 
 // The vectors whose elements are copied one at a time. Each type's size comes from the
 // function's own element stride; the types below are known only by name and size.
 namespace InteractorModule {
-// InvStock is in Interactor.h.
-struct PatternSellCount {
-    int field_0x0, field_0x4;
-};
-struct FenceSellCount {
-    int field_0x0, field_0x4;
-};
+// InvStock, PatternSellCount and FenceSellCount are in Interactor.h.
 }
 struct IPoint {
     int x, y;
-};
-struct AnimSetIndex {
-    int field_0x0, field_0x4;
 };
 struct TypedMotiveInc {
     int field_0x0, field_0x4, field_0x8, field_0xc;
@@ -61,6 +56,7 @@ VECTOR_ASSIGN(ModelPair, AlignedAllocate, ElementCopy)
 VECTOR_ASSIGN(ShaderPair, AlignedAllocate, ElementCopy)
 VECTOR_ASSIGN(TexturePair, AlignedAllocate, ElementCopy)
 VECTOR_ASSIGN(InteractorModule::Interactor *, InlineAllocate, TrivialCopy)
+VECTOR_ASSIGN(InteractorModule::FenceSellCount, InlineAllocate, ElementCopy)
 VECTOR_ASSIGN(RouteGoal, AlignedAllocate, ElementCopy)
 VECTOR_INSERT(Sim::ClothingSetIndexInfo, InlineAllocate, ElementCopy)
 VECTOR_INSERT(InteractorModule::InvStock, InlineAllocate, ElementCopy)
@@ -86,6 +82,7 @@ VECTOR_INSERT(SlotDescriptor, InlineAllocate, ElementCopy)
 VECTOR_INSERT(FamilyMember, AlignedAllocate, ElementCopy)
 VECTOR_INSERT(OwnableItem::OwnerInfo, InlineAllocate, ElementCopy)
 VECTOR_INSERT(ERDataset::ResourceInfo, AlignedAllocate, ElementCopy)
+VECTOR_INSERT(NghResFile::RegistryNode, InlineAllocate, ElementCopy)
 
 VECTOR_RESERVE(InteractorModule::InvStock, InlineAllocate, ElementCopy)
 VECTOR_RESERVE(InteractorModule::FenceSellCount, InlineAllocate, ElementCopy)

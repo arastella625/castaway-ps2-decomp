@@ -1,6 +1,8 @@
 #ifndef GAME_SIMULATOR_OBJECTDATA_EDITHTREESET_H
 #define GAME_SIMULATOR_OBJECTDATA_EDITHTREESET_H
 
+#pragma interface
+
 #include "common/types.h"
 #include "game/level/EResource.h"
 #include "game/level/EResourceManager.h"
@@ -11,7 +13,16 @@ struct BehaviorHeader;
 // ResourceBehaviorTree, which takes a tree's body out of it; its own code is engine/resource.
 class EREdithTreeSet : public EResource {
 public:
-    u8 pad_0x14[0xc]; // 0x14  New allocates 0x20 bytes
+    // One tree, in order of ID (GetBehaviorTree searches them).
+    struct Entry {
+        int mID;               // 0x0
+        const char *mName;     // 0x4
+        BehaviorHeader *mTree; // 0x8
+    };
+
+    void *mData;     // 0x14  the block the entries point into
+    u32 mCount;      // 0x18  Wii: GetNumTrees (ResourceBehavior::CountTrees)
+    Entry *mEntries; // 0x1C
 
     // PS2 vtable 0x5054B0; the type-info object is named "EREdithTreeSet" by its static
     // initializer. The slots are engine/resource/EREdithTreeSet.cpp's.
@@ -30,6 +41,7 @@ public:
     BehaviorHeader *GetBehaviorTree(int id); // 0x451028
     // The ID of the tree at a 1-based index (Wii name; ResourceBehaviorTree::LoadFromIndex).
     int GetTreeIDByIndex(int index);         // 0x451090
+    int GetTreeIDByName(const char *name);   // 0x4510C8
     EREdithTreeSet();                                   // 0x450F08
 
     // New, Construct and Destruct are the type-info object's callbacks (Wii names): a new
@@ -38,6 +50,7 @@ public:
     static void Construct(EREdithTreeSet *object);      // 0x450E00
     static void Destruct(EREdithTreeSet *object);       // 0x450E20
 
+    void Deallocate();                                  // 0x450FB0
     void Load(EFile *file, u32 id);                     // 0x43E4C0  Wii name and signature
 };
 

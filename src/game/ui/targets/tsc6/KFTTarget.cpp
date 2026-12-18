@@ -1,3 +1,4 @@
+#define CTILEPT_DECLARE_ONLY
 #include "game/ui/targets/tsc6/KFTTarget.h"
 #include "common/StringFunctions.h"
 #include "base/core/ewcs.h"
@@ -12,9 +13,14 @@
 #include "game/ui/core/UIScreenManager.h"
 #include "game/ui/core/UIAUDIO.h"
 #include "game/ui/core/UIQDTarget.h"
+#include "game/simulator/core/Inventory.h"
+#include "game/simulator/core/InventoryItems.h"
 #include "game/simulator/core/Plan.h"
 #include "game/interactor/BlueprintInteractor.h"
 #include "game/interactor/CameraManager.h"
+#include "game/interactor/InteractorManager.h"
+#include "game/interactor/HutPlaceManipulator.h"
+#include "game/interactor/PlaceManipulator.h"
 #include "game/ui/targets/s2c/BBHTarget.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
 #include "game/ui/targets/tsc6/PLNTarget.h"
@@ -551,4 +557,228 @@ void KFTInteractorManager::Update()
         if (mExitTimer <= 0.0f)
             ExitInteractionMode(true);
     }
+}
+
+// One plan's row: what it takes and how much of it the tribe has, what it requires and whether
+// the bench meets it, up to three motives, its name, description and icons. With the resource
+// cheat, or in author mode, the tribe has everything.
+int KFTTarget::AddRecord(const Plan *plan)
+{
+    BString2 text;
+    KFTRecord *record = new KFTRecord;
+    mRecords.push_back(record);
+    InventoryItems *inventory = UISimulatorSupport::GetInventoryFromCurrentFamily();
+    ELocString string;
+    char level_text[0x410];
+    char value[32];
+    int i;
+    for (i = 0; i < plan->GetNumberOfResources(); i++) {
+        const InventoryTokens *token = plan->GetResourceOutOfLine(i);
+        int need = plan->GetResourceCount(i);
+        if (need) {
+            KFTResourceRecord *resource = new KFTResourceRecord;
+            if (token->GetName(string))
+                resource->mName.assign(string);
+            resource->mShader = token->GetSmallShaderSymbol(false);
+            if (resource->mShader == 0) {
+                resource->mShader = token->GetLargeShaderSymbol(false);
+                if (resource->mShader == 0)
+                    resource->mShader = 0xD59C7BB5;
+            }
+            resource->mNeed = need;
+            resource->mHave = 0;
+            if (inventory)
+                resource->mHave = inventory->GetTokenItemCount((s16)token->mID);
+            if (PlanManager::cheatIgnoreResources || _gd.IsAuthorMode())
+                resource->mHave = resource->mNeed;
+            record->mResources[i] = resource;
+        }
+    }
+    for (i = 0; i < plan->GetNumberOfRequirements(); i++) {
+        int level = plan->GetRequirementLevel(i);
+        KFTPlaceToolSkillRecord *requirement = new KFTPlaceToolSkillRecord;
+        if (plan->GetRequirementName(i, string)) {
+            requirement->mName.assign(string);
+            if (level > 0) {
+                requirement->mName.append((const u16 *)":\0 \0");
+                Sprintf(level_text, "%d", level);
+                text.assignDebug(level_text);
+                requirement->mName.append(text, 0, 0xFFFFFFFF);
+            }
+        } else {
+            requirement->mName.assign((const u16 *)"\0");
+        }
+        requirement->mShader = plan->GetRequirementShader(i);
+        requirement->mMet = plan->DoesSimFillRequirement(i, mBench);
+        record->mRequirements[i] = requirement;
+    }
+    for (i = 0; i < 3; i++) {
+        if (i < plan->GetNumberOfMotivesForCatalog()) {
+            record->mMotives[i] = plan->GetCatalogMotive(i);
+            Sprintf(value, "%d", plan->GetCatalogValue(i));
+            record->mMotiveValues[i].assignDebug(value);
+        } else {
+            record->mMotives[i] = -1;
+        }
+    }
+    record->mPlanID = plan->mID;
+    record->mPlanType = plan->mType;
+    int guid = plan->mGUID;
+    record->mGUID = guid;
+    record->mNew = 0;
+    if (plan->GetName(string))
+        record->mName.assign(string);
+    else
+        record->mName.assign((const u16 *)"\0");
+    if (plan->GetDescription(string))
+        record->mDescription = string;
+    else
+        record->mDescription.assign((const u16 *)"\0");
+    record->mSmallShader = plan->GetSmallShaderSymbol();
+    record->mLargeShader = plan->GetLargeShaderSymbol();
+    return 1;
+}
+
+void KFTInteractorManager::static_PlaceManipulatorCallback(const InteractorModule::Interactor::CallbackData *data)
+{
+    KFTInteractorManager *manager = (KFTInteractorManager *)data->mUserData;
+    if (manager)
+        manager->PlaceModeCallback(data);
+}
+
+void KFTInteractorManager::static_HutPlaceManipulatorCallback(const InteractorModule::Interactor::CallbackData *data)
+{
+    KFTInteractorManager *manager = (KFTInteractorManager *)data->mUserData;
+    if (manager)
+        manager->HutPlaceModeCallback(data);
+}
+
+// Wii's UpdateBBHState, inlined on PS2.
+inline void KFTInteractorManager::UpdateBBHStateInline(BBHPriceInfo *price, u32 shader, int mode,
+                                                       bool sellingPig)
+{
+    mBBH->SetSellingPig(sellingPig);
+    mBBH->SetBBHMode(mode);
+    mBBH->SetCurrentPriceAndShaderID(price, shader);
+}
+
+// Starts the place tool on the plan's object: price 0 beside its icon. A plan whose object isn't
+// in the folder gets a fallback GUID, but the missing selector is still asked for its own.
+void KFTInteractorManager::EnterPlaceMode()
+{
+    if (mRecord && mRecord->mGUID) {
+        ObjSelector *selector = GetObjectFolder()->GetSelectorByGUID(mRecord->mGUID);
+        if (!selector)
+            mRecord->mGUID = 0xB54AF253;
+        BBHPriceInfo price;
+        price.mPrice[1] = 1;
+        price.mToolSet = true;
+        UpdateBBHStateInline(&price, mRecord->mSmallShader, 0, false);
+        InteractorModule::PlaceManipulator::PlaceManipulatorParams params;
+        params.mPlayer = 0;
+        params.mUserData = (int)this;
+        params.mCallback = (void (*)(InteractorModule::Interactor::CallbackData &))static_PlaceManipulatorCallback;
+        params.mGUID = selector->GetGUID();
+        params.field_0x18 = 1;
+        params.field_0x20 = 0;
+        InteractorModule::InteractorManager::GetSingleton()->ChangeActiveInteractor(&params);
+    }
+}
+
+// The hut tool for a hut plan, whose blueprint and object are in HutDataTable. A plan not in the
+// table gets the fallback pair.
+void KFTInteractorManager::EnterHutPlacementMode(int plan)
+{
+    if (mRecord) {
+        BBHPriceInfo price;
+        price.mPrice[1] = 1;
+        price.mToolSet = true;
+        UpdateBBHStateInline(&price, mRecord->mSmallShader, 0, false);
+        InteractorModule::HutPlaceManipulator::HutPlaceManipulatorParams params;
+        params.mPlayer = 0;
+        params.mUserData = (int)this;
+        params.mCallback = (void (*)(InteractorModule::Interactor::CallbackData &))static_HutPlaceManipulatorCallback;
+        params.mBlueprint = 0x57F67D7A;
+        params.mGUID = 0xB54AF253;
+        for (int i = 0; i < 39; i++) {
+            if (KFTTarget::HutDataTable[i].mPlanID == plan) {
+                params.mBlueprint = KFTTarget::HutDataTable[i].mBlueprint;
+                params.mGUID = KFTTarget::HutDataTable[i].mGUID;
+                if (_globals.mDisplayMotiveValues)
+                    params.mGUID = 0xB54AF253;
+                break;
+            }
+        }
+        params.field_0x20 = 0;
+        InteractorModule::InteractorManager::GetSingleton()->ChangeActiveInteractor(&params);
+    }
+}
+
+// Wii: cXObject::IsDoor, IsWindow and IsGate, inlined on PS2. cXObject.cpp has the members'
+// own inline bodies.
+static inline int GetPortalTree(cXObject *object)
+{
+    return object->mSelector->GetFnTable()->HasFunction(kObjEntryPortal);
+}
+
+static inline bool IsDoorInline(cXObject *object)
+{
+    bool door = false;
+    if (object->GetTypeOutOfLine() == 8 && object->GetHeightOutOfLine() == 2 && (s16)GetPortalTree(object) != 0)
+        door = true;
+    return door;
+}
+
+static inline bool IsGateInline(cXObject *object)
+{
+    bool gate = false;
+    if (object->GetTypeOutOfLine() == 8 && object->GetHeightOutOfLine() == 1 && (s16)GetPortalTree(object) != 0)
+        gate = true;
+    return gate;
+}
+
+static inline bool IsHutObject(cXObject *object) { return object->GetTypeOutOfLine() == 0x11; }
+
+static inline bool IsWindowInline(cXObject *object)
+{
+    bool window = false;
+    if (object->GetTypeOutOfLine() == 8 && (s16)GetPortalTree(object) == 0)
+        window = true;
+    return window;
+}
+
+// What the place tool reports: 0 placed, 4 and 8 leave, 7 shows or hides the huts. Placing
+// tells PlanManager the plan is made and starts the second after which the mode ends. In author
+// mode a placed part of a building also runs its tree 0x1FC.
+int KFTInteractorManager::PlaceModeCallback(const InteractorModule::Interactor::CallbackData *data)
+{
+    InteractorModule::PlaceManipulator::CallbackData *place =
+        (InteractorModule::PlaceManipulator::CallbackData *)data;
+    switch (place->mState) {
+    case 4:
+        ExitInteractionMode(false);
+        return 1;
+    case 0:
+        if (_gd.IsAuthorMode() && place->field_0x14) {
+            cXObject *object = ((cXObject *)place->field_0x14)->GetInteractionLeader();
+            if (object) {
+                if (IsHutObject(object) || IsDoorInline(object) || IsWindowInline(object)
+                    || object->IsStructure() || object->IsRoof() || IsGateInline(object))
+                    object->RunCheckTree(object->mSelector->mBehavior, object->GetID(), 0x1FC, 0);
+            }
+        }
+        PlanManager::GetInstance()->ObjectPlanPlaced(mRecord->mGUID);
+        UIAUDIO::Instance()->PlaySound(0x3A8DE294);
+        mTarget->mFireMarshall.UpdateFireCode();
+        mExitTimer = 1.0f;
+        return 1;
+    case 7:
+        if (_gd.mHud)
+            _gd.mHud->ToggleHutObjectTransparency();
+        return 1;
+    case 8:
+        ExitInteractionMode(false);
+        return 1;
+    }
+    return 0;
 }

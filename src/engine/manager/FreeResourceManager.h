@@ -14,8 +14,12 @@ class EResource;
 class FreeResourceManager {
 public:
     EMutex mMutex; // 0x00
-    u8 pad_0x18[0xc84];
+    EThreadMutex *mManagerMutex; // 0x18  Wii 0x1C
+    EResource *mUnreferenced[800]; // 0x1C
     u32 mUnreferencedCount; // 0xC9C
+    u32 mMaxUnreferenced;   // 0xCA0  800
+
+    FreeResourceManager(EThreadMutex *mutex); // 0x413A88
 
     u32 GetUnreferencedResourceCount();
     // Wii: adds a resource with no references to the list, or takes one off (true if it was

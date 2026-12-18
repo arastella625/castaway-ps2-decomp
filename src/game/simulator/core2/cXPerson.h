@@ -1,6 +1,7 @@
 #ifndef GAME_SIMULATOR_CORE2_CXPERSON_H
 #define GAME_SIMULATOR_CORE2_CXPERSON_H
 
+#include "game/simulator/core/Motives.h"
 #include "common/types.h"
 #include "common/EVec3.h"
 #include "game/simulator/core/Interaction.h"
@@ -253,15 +254,11 @@ struct ObjectRecord {
     int mSetIcon;      // 0x8  a bool stored as a word on PS2 (a byte on Wii)
 };
 
-// Wii: Motives, the object at +0x13C (Wii +0x138) that holds the motive values at its +0x44.
-class Motives {
-public:
-    void InitDecayRates(); // 0x1FEF80
-};
-
 // A Sim. The fields are the ones InterpValue reads.
 class cXPerson : public cXObject {
 public:
+    cXPerson(ObjSelector *selector, ObjectModule *module); // not found yet; Wii's signature
+
     u32 pad_0x13c[0x11];      // 0x13c
     f32 mMotives[16];         // 0x180  scope 0xe, read through GetMotive
     u32 pad_0x1c0[0x10];      // 0x1c0
@@ -287,6 +284,7 @@ public:
     s16 mIdleLoopCount;       // 0x5f4
 
     static int sbAllowingCheckTreeAds;
+    static class CCollisionGrid *GetStaticCollisionGrid(); // 0x1DDAC0  Wii's name
 
     long TryGotoRoutingSlot(StackElem *elem, XPrimParam *primParam);
     long TrySetMotiveDelta(StackElem *elem, XPrimParam *primParam);
@@ -297,6 +295,7 @@ public:
     long GotoRoutingSlot(cXObject *object, const RoutingSlot *slot, int &state);
     int IsModelLoaded();
     bool IsPet(); // 0x1DD450, Wii's name
+    bool IsSelectableByPlayer(); // 0x1B0898, Wii's name
     int IsIdle();
     void SetCurrentActionText(const BString2 &text);
     int AddAction(Interaction *action);

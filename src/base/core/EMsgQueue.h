@@ -19,6 +19,8 @@ public:
     int mSendCount;        // 0x3C  Wii 0x44: every message Send has queued
     u32 mMaxCount;         // 0x40  Wii 0x48: the most messages waiting at once
 
+    EMsgQueue();            // 0x3DC510
+    ~EMsgQueue();           // 0x3DC558
     bool Create(int count); // 0x3DC5C0
     void Destroy();         // 0x3DC6C0
     // Wii: Send(message, wait); the return type is unproven.

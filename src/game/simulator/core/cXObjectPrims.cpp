@@ -191,7 +191,7 @@ long cXObject::TryBudget(StackElem *elem, XPrimParam *xparam)
         current = 0;
         break;
     case 2:
-        current = GetNeighborhood()->GetTotalAspirationPoints();
+        current = GetNeighborhood()->GetTotalAspirationPointsInline();
         break;
     case 3:
         current = 0;
@@ -327,7 +327,7 @@ long cXObject::TryCallNamedTree(StackElem *elem, XPrimParam *primParam)
 
     long result;
     Behavior *behavior = target->mSelector->mBehavior;
-    s16 tree = behavior->GetTreeIDByNameFast(name);
+    s16 tree = behavior->GetTreeIDByName(name);
     if (tree == 0) {
         result = 0;
     } else if (toTheEnd) {
@@ -587,26 +587,10 @@ cXObject *cXObject::GetInteractionLeader()
 }
 
 #ifdef NON_MATCHING
-// Not matched: 632 of the game's 732 words line up (with s1 and s4 swapped), and ours is 713.
-// Most of the rest is one pattern: the game loads each looked-up Neighbor into $v0 and copies it
-// into the saved register, and here the load goes straight there. About fifteen bodies for the
-// lookup were tried (early returns, one result variable, ?:, a reference, Wii's GetID check);
-// a single result variable brings the copies back but adds 22 words elsewhere. The game also
-// keeps the high half of pNeighborhood in $fp for the whole function, and `from` on the stack.
-// Wii: an object's or neighbour's relationships. Only the slots Relationship2 calls.
-class RelMatrix {
-public:
-    virtual void Slot0();
-    virtual void Slot1();
-    virtual void Slot2();
-    virtual int GetCount(s16 key);
-    virtual void SetCount(s16 key, int count);
-    virtual void Slot5();
-    virtual void Slot6();
-    virtual int Get(s16 key, int field);
-    virtual void Set(s16 key, int field, s16 value);
-};
-
+// Not matched: ours is 733 words to the game's 732 and 593 line up with s1 and s4 swapped. The
+// neighbour lookups match since FindNeighborByID got its compiled-out assert back. Left: the game
+// keeps the high half of pNeighborhood in $fp for the whole function and `from` on the stack,
+// where ours has `from` in $fp.
 // Primitive 0x1a: read or write one field of a relationship.
 class Relationship2Param {
 public:
@@ -770,11 +754,11 @@ long cXObject::TryRelationship2(StackElem *elem, XPrimParam *primParam)
         }
     }
 
-    if (matrix->GetCount(key) <= param->mField) {
+    if (matrix->GetArraySize(key) <= param->mField) {
         if (!param->GetCreate())
             return 0;
-        matrix->SetCount(key, param->mField + 1);
-        if (matrix->GetCount(key) <= param->mField)
+        matrix->SetArraySize(key, param->mField + 1);
+        if (matrix->GetArraySize(key) <= param->mField)
             return 1;
     }
     const s16 *ref;
@@ -782,8 +766,8 @@ long cXObject::TryRelationship2(StackElem *elem, XPrimParam *primParam)
     if (InterpValue(param->mScope, param->mData, &ref, 0, &value, 0) == -1)
         return -1;
     if (param->GetAssign()) {
-        s16 before = matrix->Get(key, param->mField);
-        matrix->Set(key, param->mField, value);
+        s16 before = matrix->GetValue(key, param->mField);
+        matrix->SetValue(key, param->mField, value);
         if (_globals.mPlayerPerson && from && from == _globals.mPlayerPerson->GetNeighbor()) {
             H2DTarget *target = *(H2DTarget **)((char *)&_gd + 0x54);
             if (target && before)
@@ -792,7 +776,7 @@ long cXObject::TryRelationship2(StackElem *elem, XPrimParam *primParam)
         return 1;
     }
     if (ref) {
-        InterpWriteValue(param->mScope, param->mData, &ref, matrix->Get(key, param->mField));
+        InterpWriteValue(param->mScope, param->mData, &ref, matrix->GetValue(key, param->mField));
         return 1;
     }
     OBJECT_ERROR_CHECK(false, 0x13);
@@ -1074,14 +1058,14 @@ long cXObject::TrySetToNext(StackElem *elem, XPrimParam *primParam)
     }
     case 5: {
         Neighborhood *neighborhood = GetNeighborhood();
-        InterpWriteValue(param->GetTargetOwner(), param->GetTargetData(), &ref, neighborhood->GetNextNeighborID(*ref));
+        InterpWriteValue(param->GetTargetOwner(), param->GetTargetData(), &ref, neighborhood->GetNextNeighborIDInline(*ref));
         if (*ref)
             return 1;
         return 0;
     }
     case 7: {
         Neighborhood *neighborhood = GetNeighborhood();
-        InterpWriteValue(param->GetTargetOwner(), param->GetTargetData(), &ref, neighborhood->GetNextNeighborID(*ref));
+        InterpWriteValue(param->GetTargetOwner(), param->GetTargetData(), &ref, neighborhood->GetNextNeighborIDInline(*ref));
         while (*ref != 0) {
             Neighbor *neighbor = neighborhood->FindNeighborByIDInline(*ref);
             if (neighbor) {
@@ -1091,7 +1075,7 @@ long cXObject::TrySetToNext(StackElem *elem, XPrimParam *primParam)
                 if (guid == param->mGUID)
                     return 1;
             }
-            InterpWriteValue(param->GetTargetOwner(), param->GetTargetData(), &ref, neighborhood->GetNextNeighborID(*ref));
+            InterpWriteValue(param->GetTargetOwner(), param->GetTargetData(), &ref, neighborhood->GetNextNeighborIDInline(*ref));
         }
         return 0;
     }
@@ -1388,7 +1372,7 @@ long cXObject::TryCheckObject(StackElem *elem, XPrimParam *primParam)
         break;
     case 4: {
         // How many relationships of the type in temp 0 the Sim has, back into temp 0.
-        s16 count = 0;
+        int count = 0;
         OBJECT_ERROR_CHECK(mTemps[0] > 0 && mTemps[0] < 10, 0x14);
         s16 type = mTemps[0];
         cXObject *object = GetObjectFromID(id);
@@ -2159,9 +2143,6 @@ inline void GetShortComboValue(u8 code, s16 *scope, s16 *data)
 }
 
 
-// Not matched: 2 words differ. The game loads the lead into a temporary and copies it, and every
-// form tried here loads it straight into the saved register.
-#ifdef NON_MATCHING
 // Only what LotTransition reads.
 class EHouse {
 public:
@@ -2183,7 +2164,7 @@ long cXObject::TryLotTransition(StackElem *elem, XPrimParam *primParam)
     LotTransitionParam *param = (LotTransitionParam *)primParam;
     if (param->mListOnly) {
         Neighborhood *hood = GetNeighborhood();
-        s16 id = hood->GetNextNeighborID(0);
+        s16 id = hood->GetNextNeighborIDInline(0);
         s16 count = 0;
         s16 *temps = mTemps;
         for (int i = 5; i >= 0; i--)
@@ -2194,7 +2175,7 @@ long cXObject::TryLotTransition(StackElem *elem, XPrimParam *primParam)
             while (id && count < 6) {
                 if (hood->FindNeighborByIDInline(id)->mPersonData[0x2B])
                     temps[count++] = id;
-                id = hood->GetNextNeighborID(id);
+                id = hood->GetNextNeighborIDInline(id);
             }
         }
         if (_globals.mPlayerPerson)
@@ -2203,7 +2184,7 @@ long cXObject::TryLotTransition(StackElem *elem, XPrimParam *primParam)
     }
 
     Neighborhood *hood = GetNeighborhood();
-    s16 id = hood->GetNextNeighborID(0);
+    s16 id = hood->GetNextNeighborIDInline(0);
     s16 scope;
     s16 data;
     s16 destination = 0;
@@ -2226,7 +2207,7 @@ long cXObject::TryLotTransition(StackElem *elem, XPrimParam *primParam)
         Neighbor *other = hood->FindNeighborByIDInline(id);
         if (other != lead)
             other->mPersonData[0x2B] = 0;
-        id = hood->GetNextNeighborID(id);
+        id = hood->GetNextNeighborIDInline(id);
     }
 
     s16 transition = lead->mPersonData[0x2E];
@@ -2245,7 +2226,6 @@ long cXObject::TryLotTransition(StackElem *elem, XPrimParam *primParam)
     }
     return -1;
 }
-#endif
 
 // Outside the parked block below: TrySyncAudio inlines both too.
 inline s16 cXObject::GetValueFromShortOwnerCombo(u8 code)
@@ -2268,18 +2248,9 @@ inline void cXObject::SetValueInShortOwnerCombo(u8 code, s16 value)
     InterpWriteValue(scope, data, &ref, value);
 }
 
-// Not matched: 2 of 2,020 words, with the logic complete and every register the game's. The game
-// loads the neighbour that FindNeighborByID finds into v0 and copies it to s4 (TryLotTransition
-// parks on the same copy of its lead), and the alignment nop after the error block that follows
-// moves with it. Tried for the copy: FindNeighborByIDInline and Joined, with and without the
-// `neighbor = 0`; the lookup written out by hand; a nested index inline; a local in the lookup
-// set on both paths (copies on both paths and rotates s2, s3 and s4); the result named before
-// the assignment (copies, rotates the registers and moves the zero onto the fail path); and
-// bitfields for the flags, which GCC reads with lw and a mask. What did match and is worth
-// keeping: the flags byte is signed (see FamilyInventoryParam), each add and remove sets the
-// result with an if/else (RESULT_IF), and GetItem's early return is written with >= so that
-// the load sits at the branch target.
-#ifdef NON_MATCHING
+// What gave the shape: the flags byte is signed (see FamilyInventoryParam), each add and remove
+// sets the result with an if/else (RESULT_IF), GetItem's early return is written with >= so that
+// the load sits at the branch target, and FindNeighborByID's compiled-out assert (Neighborhood.h).
 // Primitive 0x46: FamilyInventory. docs/formats/bhav.md has the operations, whose inventory is
 // used and where each error comes from. Wii's TryFamilyInventory names everything it calls; the
 // InventoryItems calls that Wii keeps as functions are inlined here, with their bodies in
@@ -2533,7 +2504,6 @@ long cXObject::TryFamilyInventory(StackElem *elem, XPrimParam *primParam)
     }
     return result;
 }
-#endif
 
 #ifdef NON_MATCHING
 // GenericSimCall 8 and 9. On PS2 the singleton is a static at 0x492904, which GetSingleton
@@ -2596,16 +2566,6 @@ inline bool IsGateInline(cXObject *object)
 {
     return object->GetTypeOutOfLine() == 8 && GetDefinitionKind(object) == 1
         && (s16)object->mSelector->GetFnTable()->HasFunction(0xf);
-}
-
-// The family with this number, or null.
-inline Family *Neighborhood::GetFamilyInline(int number)
-{
-    for (Family **i = mFamilies.begin(); i != mFamilies.end(); ++i) {
-        if ((*i)->GetNumber() == number)
-            return *i;
-    }
-    return 0;
 }
 
 // Nothing if the number is taken, otherwise 0x205250 with a 1 first.
@@ -3314,7 +3274,8 @@ long cXObject::TryGenericSimCall(StackElem *elem, XPrimParam *primParam)
         break;
     }
     case 0x40: {
-        // t1 = the last lot on neighbour t0's way to this lot, or 0 when they're already here
+        // t1 = the last way neighbour t0 takes to this lot, the way's number and not a lot
+        // (BuildTransitionList stores Transition::mID in the path), or 0 when they're already here
         // or have no lot (both true). False if there's no way.
         s16 id = mTemps[0];
         mTemps[1] = 0;
@@ -3870,15 +3831,6 @@ public:
 
 // 0x234CF8. Wii: TryPlaySound. Plays a sound of my tree's namespace, or of the global one,
 // from me or the stack object. True on every path.
-// Not matched: 7 of 165 words differ, all inside the inlined cSoundPlayer::PlayBySource.
-// The game loads _pClockMan into a2 (hi part in v1) before the SoundEventInfo constructor's
-// three zero stores, and here the load comes after them (hi part in v0); and the list
-// insert's second load of the anchor's mpPrev goes to v1 in the game, a0 here. Tried: the
-// namespace ID in a local first (matched the start), the conversion operator for both
-// tests (matched the single load of the pointer), EASTL's push_back, DoInsertValue,
-// DoCreateNode and DoAllocateNode layers, source stored before the event ID (9 words), and
-// a constructor that assigns in its body (no change). The logic is complete.
-#ifdef NON_MATCHING
 long cXObject::TryPlaySound(StackElem *elem, PlaySoundParam *param)
 {
     s16 sound = param->mSound;
@@ -3898,10 +3850,9 @@ long cXObject::TryPlaySound(StackElem *elem, PlaySoundParam *param)
         info = GetObjectFolder()->GetNamespaceSelector(sGlobNamespaceID)->GetSoundInfo(sound);
     if (!info)
         return 1;
-    GetSoundPlayer()->PlayBySource(info->mSoundEventID, source, -400, 0);
+    GetSoundPlayer()->PlayBySourceInline(info->mSoundEventID, source, -400, 0);
     return 1;
 }
-#endif
 
 // The operands of the snap object primitive.
 class SnapObjectParam {

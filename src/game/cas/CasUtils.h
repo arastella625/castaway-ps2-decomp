@@ -15,6 +15,10 @@
 class EChecksum {
 public:
     static u32 ComputeSymbol(const char *suffix, u32 id);
+    static u32 Compute(const void *data, int size); // 0x3D9878
+    static u32 Compute(const char *text);           // 0x3D98D0
+
+    static u32 m_table[256]; // 0x49F8D8
 };
 
 // Wii: _gd, the game's global data. Only the two words UseArchetype tests are known.
@@ -49,6 +53,7 @@ extern u8 zodiacPersonalityValues[][PERSONALITY_COUNT];
 class CasUtils {
 public:
     static Character::eBodyPart GetS2CEquivalentBodyPart(Character::eBodyPart part);
+    static class InventoryItems *GetCASInventory(); // 0x12A4B0
     static u8 GetClothingSetIndexByName(bool a, Character::eBodyPart part, const char *name);
     static const char *GetBodyPartName(Character::eBodyPart part);
     static Character::eBodyPart GetBodyPartByName(const char *name);
@@ -98,8 +103,10 @@ public:
         return id;
     }
 
-    // Also inlined on PS2. True in the Create-a-Sim modes that pick a ready-made archetype.
-    static bool UseArchetype()
+    // True in the Create-a-Sim modes that pick a ready-made archetype. Inlined into its
+    // callers, and also a function.
+    static bool UseArchetype(); // 0x143C58
+    static bool UseArchetypeInline()
     {
         bool use = false;
         if (_gd.field_0x4c != 0 || _gd.field_0x48 != 0) {

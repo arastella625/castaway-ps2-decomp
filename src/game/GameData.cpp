@@ -3,6 +3,21 @@
 #include "common/ERQuickdata.h"
 #include "engine/graphics/EGraphics.h"
 #include "engine/graphics/ERFont.h"
+#include "game/EMemoryMeterWin.h"
+#include "game/ESimsApp.h"
+#include "game/UIDB.h"
+#include "game/simulator/core/Family.h"
+#include "game/simulator/core/Lot.h"
+#include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core/NghResFile.h"
+#include "game/simulator/core/ObjSelector.h"
+#include "game/simulator/core/Plan.h"
+#include "game/simulator/core2/cXPerson.h"
+#include "game/statemachine/EGameState.h"
+#include "game/statemachine/LoadingScreenStateMachine.h"
+#include "game/statemachine/StateMachineFlow.h"
+#include "game/ui/targets/s2c/INGTarget.h"
+#include "weather/WeatherManager.h"
 
 // Wii's body without the Nintendo licence line it draws below.
 void GameData::CopyrightDraw(ERC *erc)
@@ -95,4 +110,182 @@ void GameData::SetBlackGraphicsBackgroundColor() const
 void GameData::SetUglyGraphicsBackgroundColor() const
 {
     _pGfx->SetBackgroundColor(EVec3(0.0f), 0xFF, true);
+}
+
+void GameData::GamePlayShutdown() const
+{
+    _globals.mHouse = 0;
+    GetNeighborhood()->Unload();
+}
+
+void GameData::GamePlayReset()
+{
+    mAuthorMode = 0;
+    mBuildBuyMode = 0;
+    field_0x74 = 0;
+    _gd.field_0x94 = 0;
+    mPlayer.Reset(0);
+    GetMemoryMeterWin(this)->Init();
+}
+
+// A new game: the default neighbourhood, with plans, lots, goals and weather started over. It
+// is saved to the cache at once.
+void GameData::LoadDefaultNeighborhood() const
+{
+    Globs::pNghResFile->CopyDefaultNghToCache(_app.GetNghName());
+    GetNeighborhood()->Load(Globs::pNghResFile);
+    _gd.LoadPlayerFamilyThumbnails(true);
+    PlanManager::GetInstance()->Reset();
+    LotManager::InstanceOutOfLine()->Reset();
+    GetNeighborhood()->GetGoalAndUnlockData()->Slot0(); // Wii: ClearGoalsAndUnlocks
+    GetNeighborhood()->mVars[1] = 0;
+    GetNeighborhood()->mVars[2] = 0;
+    GetWeatherManager()->Reset();
+    GetNeighborhood()->Save(Globs::pNghResFile, GetSaveFileVersion());
+}
+
+void GameData::LoadSavedNeighborhood() const
+{
+    GetNeighborhood()->Load(Globs::pNghResFile);
+    _gd.LoadPlayerFamilyThumbnails(false);
+    GetNeighborhood()->mVars[1] = 0;
+}
+
+void GameData::UnloadPlayerFamilyThumbnails()
+{
+    for (Neighbor **it = GetNeighborhood()->mNeighbors.begin();
+         it != GetNeighborhood()->mNeighbors.end(); ++it) {
+        if (*it && (*it)->GetSelector()) {
+            Family *family = (*it)->GetFamily();
+            if (family && family->GetNumber() > 0
+                && family->GetNumber() <= NghResFile::GetNumModifiableFamilies())
+                (*it)->GetSelector()->DestroyThumbnail();
+        }
+    }
+}
+
+// A negative id takes a member of the family being made, family 1 when there is none.
+void GameData::ReplaceSimData(int id, bool, int slot, int member)
+{
+    Neighbor *neighbor;
+    if (id < 0) {
+        int number = _globals.field_0x470;
+        if (number == 0)
+            number = 1;
+        Family *family = GetNeighborhood()->GetFamily(number);
+        int guid = family->GetIndexedMember(member)->GetGUID();
+        neighbor = GetNeighborhood()->FindNeighborByGUID(guid);
+    } else
+        neighbor = GetNeighborhood()->FindNeighborByID(id);
+    neighbor->LoadFromCharacter(mCustomChars[slot]);
+}
+
+// Simulator global 3 is the selected Sim.
+void GameData::SetInitialSimSelectionFromSimulator()
+{
+    cXObject *object = GetObjectModule()->GetObjectFromID(GetSimulator()->mGlobals[3]);
+    if (object && object->IsPerson())
+        mInitialSimSelection = object->GetPerson()->GetNeighborID();
+}
+
+// 0 for an empty slot, 1 when no slot has a Sim.
+int GameData::SaveCreateAFamily(bool newGame, int slot)
+{
+    if (newGame && slot < (int)NghResFile::GetNumSimsPerFamily()
+        && !mCustomChars[slot].IsSimInSlot())
+        return 0;
+    bool found = false;
+    for (u32 i = 0; i < NghResFile::GetNumSimsPerFamily(); i++) {
+        if (mCustomChars[i].IsSimInSlot()) {
+            found = true;
+            break;
+        }
+    }
+    if (found) {
+        if (newGame)
+            return StoreCreateAFamilyDataNewGame(slot);
+        return StoreCreateAFamilyDataExistingGame();
+    }
+    return 1;
+}
+
+void GameData::GotoLiveMode() const
+{
+    _gd.mDrawGameStates = 0;
+    g_pGameStateMan->SetState(EGameStateId(1));
+}
+
+void GameData::UseConfigOptions() const
+{
+    _globals.UseOptionsScreenAdjustXY();
+}
+
+void GameData::StageEnd(const char *, const char *next, bool a) const
+{
+    if (a) {
+        _globals.SetUIUpdateEnable(true);
+        _globals.SetUIDrawEnable(true);
+        LoadingScreenStateMachine::LoadFinishing();
+    }
+    StageOutputActualTimes(next);
+}
+
+// Mode 0xB opens the inventory of another lot; 0xC and 0xD the food screen, cooking and eating
+// by ING_Mode. The rest only set the variables.
+int GameData::GotoXamMode(int mode, int lot, int level) const
+{
+    if (mode < 0 || mode >= 0xe)
+        return 0;
+    if (mode == 0xb) {
+        UIDB::UIDBSetInt("INV_Mode", 1);
+        UIDB::UIDBSetInt("INV_LotNumber", lot);
+    } else
+        UIDB::UIDBSetInt("INV_Mode", 0);
+    int food = 0;
+    if (mode == 0xc)
+        food = 1;
+    else if (mode == 0xd)
+        food = 2;
+    UIDB::UIDBSetInt("ING_Mode", food);
+    UIDB::UIDBSetInt("ING_FoodID", lot);
+    switch (mode) {
+    case 0xc:
+    case 0xd:
+        INGTarget::SetRefrigeratorLevelOutOfLine(level);
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x1b);
+        break;
+    }
+    return 1;
+}
+
+int GameData::CustomUiMode(int mode) const
+{
+    switch (mode) {
+    case 2:
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0xb);
+        break;
+    case 5:
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0xc);
+        break;
+    case 3:
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x19);
+        break;
+    }
+    return 1;
+}
+
+int GameData::SetBuildBuyPlayer(int player)
+{
+    int old = mBuildBuyPlayer;
+    switch (player) {
+    case -1:
+    case 0:
+    case 1:
+        mBuildBuyPlayer = player;
+        break;
+    default:
+        mBuildBuyPlayer = -1;
+        break;
+    }
+    return old;
 }
