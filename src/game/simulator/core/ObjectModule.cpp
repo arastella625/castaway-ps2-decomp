@@ -10,12 +10,397 @@
 #include "game/simulator/core/Lot.h"
 #include "game/GameData.h"
 #include "common/EGlobal.h"
+#include "common/ReconBuffer.h"
+#include "engine/manager/EAnimManager.h"
+#include "game/simulator/core/CTilePt.h"
+#include "game/simulator/core/cXMTObject.h"
+#include "game/simulator/core/PassiveInfluenceSystem.h"
+#include "game/simulator/core2/HandleNode.h"
+#include "game/simulator/core2/iResFile.h"
+#include "game/simulator/core2/ReconObject.h"
+#include "game/simulator/core2/RelMatrix.h"
+#include "game/simulator/core2/SlotLoader.h"
+#include "game/simulator/objectdata/XObjLang.h"
+
+// Wii: InfluenceMap, what Sims find interesting near them. Only what this file calls.
+class InfluenceMap {
+public:
+    void AddObjectToMap(cXObject *object); // 0x32EEA0
+    void RemoveAll();                      // 0x34C0B0
+};
+
+class ESpriteRenderMan {
+public:
+    void RemoveMarkedSprites(); // 0x349140
+};
 
 // Wii: cXPortal::DirtyAllRoutes, a static. No header declares cXPortal's members yet.
 class cXPortal {
 public:
     static void DirtyAllRoutes(ObjectModule *module); // 0x1DE718
 };
+
+// Named so that an empty one can be made in an expression.
+typedef eastl::vector<cXObject *, eastl::allocator> ObjectVector;
+typedef eastl::vector<int, eastl::allocator> FlagVector;
+
+// This file's copies of three small functions the game inlines here.
+inline CTilePt cXObject::GetCTilePt() const
+{
+    return CTilePt(mTileX >> 4, mTileY >> 4, mLevel);
+}
+
+inline int cXObject::GetTreeID(ObjEntryPoint entry)
+{
+    return mSelector->GetFnTable()->HasFunction(entry);
+}
+
+inline int cXObject::RunTreeInline(ObjEntryPoint entry, s16 a, s16 *param)
+{
+    int tree = GetTreeID(entry);
+    if (tree != 0)
+        return RunCheckTree(mSelector->mBehavior, a, tree, param);
+    return 0;
+}
+
+inline int cXMTObject::IsDynamicInline()
+{
+    return (s16)mSelector->GetFnTable()->HasFunction(8) != 0;
+}
+
+// Wii: Load. The old objects go, the saved ones stream in, and the tile map is rebuilt from
+// every object that stands on a tile and in no slot (variable 0x1A). Returns the stream's error;
+// 0 is success, and only then are the missing controller objects made.
+int ObjectModule::Load(iResFile *file)
+{
+    ObjectFolder *folder = GetObjectFolder();
+    folder->FreeUnusedData();
+    folder->PrepareForModuleLoad(file);
+    KillAllObjects();
+    ResetRelMatrixStats();
+    int version;
+    int error = ReconLoadObject(this, file, 0x4F626A4D, 1, &version);
+    LogRelMatrixStats();
+    memset(mTileObjects, 0, sizeof(mTileObjects));
+    for (cXObject *object = mFirst; object != 0; object = object->GetNext()) {
+        CTilePt tile = object->GetCTilePt();
+        u32 x = tile.GetX();
+        u32 y = tile.GetY();
+        if (x < 0x40 && y < 0x40 && object->GetData(0x1a) == 0)
+            SetTileObjectID(tile, object->GetID());
+    }
+    if (error == 0) {
+        UpdateSimObjects();
+        CheckIntegrity();
+    }
+    mRelationsDirty = 1;
+    return error;
+}
+
+// Wii: killDemolishedObjects. Resource DUMP 1 lists the types whose objects go from this lot.
+// They are collected first, because killing one can take others with it.
+void ObjectModule::killDemolishedObjects(iResFile *file)
+{
+    Memory::HandleNode *node = file->GetByID(0x44554D50, 1, 0);
+    eastl::vector<s16, eastl::allocator> ids(eastl::allocator("ObjectModule"));
+    if (Memory::HGetSize(node)) {
+        int *guids = (int *)node->mData;
+        int count = (unsigned int)Memory::HGetSize(node) / sizeof(int);
+        for (cXObject *object = mFirst; object != 0; object = object->GetNext()) {
+            int guid = *(int *)&object->GetDef()[0xe];
+            for (int i = 0; i < count; i++) {
+                if (guids[i] == guid)
+                    ids.push_back(object->GetID());
+            }
+        }
+    }
+    int size = ids.size();
+    for (int i = 0; i < size; i++) {
+        if (GetObjectFromID(ids[i]))
+            KillObject(ids[i]);
+    }
+}
+
+void ObjectModule::Init()
+{
+    if (mInitialized == 0) {
+        mObjects.clear();
+        memset(mSpecialObjects, 0, sizeof(mSpecialObjects));
+        mSimFlags.clear();
+        mInitialized = 1;
+        LoadGlobalRoutingSlots();
+    }
+}
+
+// Wii: LoadGlobalRoutingSlots, list 100 of the global namespace.
+void ObjectModule::LoadGlobalRoutingSlots()
+{
+    mGlobalRoutingSlots.clear();
+    SlotLoader loader(sGlobNamespaceID);
+    loader.Load(100, 0, &mGlobalRoutingSlots, 0, 0);
+}
+
+void ObjectModule::Destroy()
+{
+    if (mInitialized) {
+        for (cXObject **it = mObjects.begin(); it != mObjects.end(); ++it) {
+            cXObject *object = *it;
+            if (object) {
+                RemoveObject(object);
+                delete object;
+            }
+        }
+        for (int i = 0; i < 0x10; i++) {
+            cXObject *object = mSpecialObjects[i];
+            if (object) {
+                RemoveObject(object);
+                delete object;
+            }
+        }
+        do {
+            ObjectVector empty(eastl::allocator("ObjectModule"));
+            empty.swap(mObjects);
+        } while (0);
+        memset(mSpecialObjects, 0, sizeof(mSpecialObjects));
+        do {
+            FlagVector empty(eastl::allocator("ObjectModule"));
+            empty.swap(mSimFlags);
+        } while (0);
+        mInitialized = 0;
+    }
+}
+
+// Wii: KillQueueFlush. A dynamic multi-tile object leaves its group first, so only the part
+// that was queued goes.
+void ObjectModule::KillQueueFlush()
+{
+    while (mKillQueue.size() != 0) {
+        s16 id = mKillQueue[0];
+        mKillQueue.erase(mKillQueue.begin());
+        cXObject *object = GetObjectFromID(id);
+        if (object) {
+            if (object->IsMultiTile()) {
+                cXMTObject *part = object->GetMTObject();
+                if (part && part->IsDynamicInline())
+                    part->RemoveFromDynamic();
+            }
+            KillObject(id);
+        }
+    }
+}
+
+// Wii: KillAllObjects. Every object's entry 0x11 tree runs first, while all of them still exist.
+int ObjectModule::KillAllObjects()
+{
+    mKillingAll = 1;
+    if (cXObject::sCameraAnimPending) {
+        _animman.DelRefAsync(cXObject::sCameraAnimPending, (EResourceManager::DelRefMode)1);
+        cXObject::sCameraAnimPending = 0;
+    }
+    for (cXObject *object = mFirst; object != 0; object = object->GetNext())
+        object->RunTreeInline((ObjEntryPoint)0x11, 0, 0);
+    mDeletingAll = 1;
+    while (GetFirst())
+        KillObject(GetFirst()->GetID());
+    mDeletingAll = 0;
+    do {
+        (ObjectVector(eastl::allocator("ObjectModule"))).swap(mObjects);
+    } while (0);
+    memset(mSpecialObjects, 0, sizeof(mSpecialObjects));
+    do {
+        FlagVector().swap(mSimFlags);
+    } while (0);
+    if (_globals.mSpriteRenderMan)
+        _globals.mSpriteRenderMan->RemoveMarkedSprites();
+    PassiveInfluenceSystem *influence = GetSimulator()->mPassiveInfluence;
+    if (influence)
+        influence->FlushSystem();
+    mKillingAll = 0;
+    return 0;
+}
+
+// Wii: KillObjectsOutsideBounds. Objects out of the world, at (-1, -1), stay. Killing one part
+// of a multi-tile object kills the rest, so the next object is the first that isn't one of them.
+int ObjectModule::KillObjectsOutsideBounds(int x, int y, int x2, int y2)
+{
+    cXObject *object = mFirst;
+    while (object) {
+        CTilePt tile = object->GetCTilePt();
+        cXObject *next = object->GetNext();
+        if (tile.GetX() != -1 || tile.GetY() != -1) {
+            bool outside = false;
+            if (tile.GetX() < x + 1 || tile.GetX() >= x2 - 1 || tile.GetY() < y + 1
+                || tile.GetY() >= y2 - 1)
+                outside = true;
+            if (outside) {
+                if (object->IsMultiTile()) {
+                    cXMTObject *leader = object->GetMTObject()->mFirstPart;
+                    while (next && next->IsMultiTile()
+                           && (leader == next || leader == next->GetMTObject()->mFirstPart))
+                        next = next->GetNext();
+                }
+                KillObject(object->GetID());
+            }
+        }
+        object = next;
+    }
+    return 0;
+}
+
+// Wii: UpdateSimObjects. Controller types (definition type 7) with definition word 0x2A set have
+// exactly one object each: spares are killed, missing ones made out of the world.
+void ObjectModule::UpdateSimObjects()
+{
+    eastl::vector<cXObject *, eastl::allocator> objects(eastl::allocator("ObjectModule"));
+    for (cXObject *object = mFirst; object != 0; object = object->GetNext()) {
+        if (object->GetDef()[0x2a])
+            objects.push_back(object);
+    }
+    ObjSelector *selector = 0;
+    while ((selector = GetObjectFolder()->GetNextSelector(selector)) != 0) {
+        if (selector->GetDefinition()[9] == 7) {
+            s16 *def = selector->GetDefinition();
+        again:
+            if (def[0x2a]) {
+                s16 found = 0;
+                for (cXObject **it = objects.begin(); it != objects.end(); ++it) {
+                    if ((*it)->GetSelector() == selector) {
+                        if (found) {
+                            KillObject((*it)->GetID());
+                            objects.erase(it);
+                            goto again;
+                        }
+                        found = (*it)->GetID();
+                    }
+                }
+                if (found == 0)
+                    MakeNewOutOfWorldObject(selector, 0);
+            }
+        }
+    }
+}
+
+void ObjectModule::PostLoad(iResFile *file, int version, Globs::TransitionType type)
+{
+    for (cXObject *object = mFirst; object != 0; object = object->GetNext())
+        object->PostLoad(version, type);
+    killDemolishedObjects(file);
+    KillQueueFlush();
+}
+
+// Wii: SelectPlayerSims, the Sim chosen before the lot loaded, or nobody.
+void ObjectModule::SelectPlayerSims()
+{
+    cXPerson *person = 0;
+    int id = _gd.GetInitialSimSelection();
+    if (id) {
+        Neighbor *neighbor = GetNeighborhood()->FindNeighborByIDJoined(id);
+        if (neighbor) {
+            int guid = neighbor->GetGUIDInline();
+            person = GetObjectModule()->GetPersonByGUID(guid);
+        }
+    }
+    _globals.SetSelectedPerson(person);
+}
+
+inline void ObjectModule::DoReconObjectInline(ReconBuffer *buffer, cXObject **object)
+{
+    s16 id;
+    if (!buffer->IsReading())
+        id = *object ? (*object)->GetID() : 0;
+    buffer->Recon16(&id, 1);
+    if (buffer->IsReading())
+        *object = GetObjectFromID(id);
+}
+
+// Wii: DoReconObject. A pointer to an object is saved as its ID.
+void ObjectModule::DoReconObject(ReconBuffer *buffer, cXObject **object)
+{
+    DoReconObjectInline(buffer, object);
+}
+
+void ObjectModule::DoReconPerson(ReconBuffer *buffer, cXPerson **person)
+{
+    cXObject *object = (cXObject *)*person;
+    DoReconObjectInline(buffer, &object);
+    if (buffer->IsReading()) {
+        if (object)
+            *person = object->GetPerson();
+        else
+            *person = 0;
+    }
+}
+
+cXPerson *ObjectModule::GetPersonByGUID(int guid)
+{
+    for (cXPerson **it = mPeople.begin(); it != mPeople.end(); ++it) {
+        if (((cXObject *)*it)->GetSelector()->GetGUID() == guid)
+            return *it;
+    }
+    return 0;
+}
+
+// Wii: PostSim, after every simulator tick: the kill queue empties, and somebody is selected.
+int ObjectModule::PostSim(bool a)
+{
+    if (!a) {
+        KillQueueFlush();
+        if (mRelationsDirty && GetSimulator()->mTicks % 0x28 == 0)
+            mRelationsDirty = 0;
+    }
+    if (GetSelectedPerson() == 0)
+        AdvanceSelectedPerson();
+    return 0;
+}
+
+void ObjectModule::DayChanged()
+{
+    for (cXObject *object = mFirst; object != 0; object = object->GetNext()) {
+        object->UpdateAge();
+        object->ApplyDepreciation();
+    }
+}
+
+// Wii: UpdateInteractionInfluences. The influence map is rebuilt from everything but Sims.
+void ObjectModule::UpdateInteractionInfluences()
+{
+    InfluenceMap *map = GetFixedWorld()->mInfluenceMap;
+    map->RemoveAll();
+    for (cXObject *object = mFirst; object != 0; object = object->GetNext()) {
+        if (!object->IsPersonBool())
+            map->AddObjectToMap(object);
+    }
+}
+
+bool ObjectModule::IsFamilyMemberAwakeAndVisible()
+{
+    for (cXPerson **it = mPeople.begin(); it != mPeople.end(); ++it) {
+        if (!(*it)->IsSleeping() && ((cXObject *)*it)->IsInWorld() && !(*it)->IsPet()
+            && (*it)->IsSelectableByPlayer())
+            return true;
+    }
+    return false;
+}
+
+// Wii: EnableBuyAndBuild. The object no longer blocks buy and build mode.
+void ObjectModule::EnableBuyAndBuild(cXObject *object)
+{
+    for (cXObject **it = mModeBlockers.begin(); it != mModeBlockers.end(); ++it) {
+        if (*it == object) {
+            mModeBlockers.erase(it);
+            return;
+        }
+    }
+}
+
+void ObjectModule::ClearAwarenessOfObject(cXObject *object)
+{
+    for (cXPerson **it = mPeople.begin(); it != mPeople.end(); ++it) {
+        cXPerson *person = ((cXObject *)*it)->GetPerson();
+        if (person)
+            person->SetAwareOfObjectKilled(object);
+    }
+}
 
 // Wii: BroadcastMessage. Every object that has a tree by this name runs it for one tick, with
 // the int as its first parameter.
@@ -28,7 +413,7 @@ void ObjectModule::BroadcastMessage(const char *treeName, int param)
     params[3] = 0;
     for (cXObject *object = mFirst; object != 0; object = object->mNext) {
         Behavior *behavior = object->mSelector->mBehavior;
-        s16 tree = behavior->GetTreeIDByNameFast(treeName);
+        s16 tree = behavior->GetTreeIDByName(treeName);
         if (tree)
             object->RunOneTickTree(behavior, 0, tree, params);
     }

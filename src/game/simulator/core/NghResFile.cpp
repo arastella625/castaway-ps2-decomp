@@ -1,4 +1,6 @@
+#include "engine/core/EApp.h"
 #include "game/simulator/core/NghResFile.h"
+#include "game/level/EResourceManager.h"
 
 inline int NghResFile::GetNghIndex(u32 type)
 {
@@ -285,4 +287,213 @@ Memory::HandleNode *NghResFile::GetByIndex(int type, s16 index, void (*callback)
         node = node->mNext;
     }
     return 0;
+}
+
+NghResFile::NghResFile() : field_0x10(1), mFileName(mFileNameBuffer, sizeof(mFileNameBuffer)), mRegistry(eastl::allocator())
+{
+    mStoreChecksum = true;
+    mHouse = 0;
+    mNghLists = 0;
+    mHouseLists = 0;
+    mUserLists = 0;
+    mCurrent = 0;
+    mCache = 0;
+    mThumbnails = 0;
+    mLayout = 0;
+    field_0x154 = false;
+    mCache = new MemoryCardCache;
+    mLayout = &s_nghLayout11;
+    Init();
+}
+
+void NghResFile::SetCurrentHouse(u32 house)
+{
+    mHouse = house - 1;
+}
+
+void NghResFile::FlushHouseData(u32 house) const
+{
+    for (int i = 0; i < 6; i++) {
+        DeleteList(mHouseLists[house - 1][i]);
+        mHouseLists[house - 1][i] = 0;
+    }
+}
+
+void NghResFile::FlushCharacterData(bool all)
+{
+    for (int i = 0; i < 2; i++) {
+        if (all || i != 1) {
+            DeleteList(mUserLists[i]);
+            mUserLists[i] = 0;
+        }
+    }
+    if (all) {
+        for (u32 i = 0; i < (u32)s_nNumThumbnails; i++)
+            mThumbnails[i] = 0;
+    }
+}
+
+void NghResFile::FlushNeighborData()
+{
+    for (int i = 0; i < 4; i++) {
+        DeleteList(mNghLists[i]);
+        mNghLists[i] = 0;
+    }
+}
+
+u16 NghResFile::GetResIDFromThumbGUID(u32 guid) const
+{
+    for (u32 i = 0; i < (u32)s_nNumThumbnails; i++) {
+        if (mThumbnails[i] == guid)
+            return i + 1;
+    }
+    return 0;
+}
+
+void NghResFile::FlushAllHouseContents()
+{
+    for (u32 i = 0; i < sNumHouses; i++)
+        FlushHouseContents(i + 1);
+}
+
+// The test is the third list, the Arry resources.
+bool NghResFile::AreHouseContentsLoaded(u32 house) const
+{
+    return mHouseLists[house - 1][2] != 0;
+}
+
+void NghResFile::GetDefaultNghPath(const char *name, StackString<260> &path) const
+{
+    path.copy(StackString<260>(_pApp->GetRootDirectory()));
+    path.append(name, -1);
+}
+
+bool NghResFile::RegisterSection(RegistryID id, SaveFn save, LoadFn load, LoadFn saveComplete)
+{
+    for (RegistryNode *node = mRegistry.begin(); node < mRegistry.end(); ++node) {
+        if (node->mID == id)
+            return false;
+    }
+    mRegistry.push_back(RegistryNode(id, save, load, saveComplete));
+    return true;
+}
+
+inline bool NghResFile::FindNodeInRegistry(RegistryID id, RegistryNode &node)
+{
+    bool found = false;
+    for (RegistryNode *i = mRegistry.begin(); i < mRegistry.end(); ++i) {
+        if (i->mID == id) {
+            node = *i;
+            found = true;
+            break;
+        }
+    }
+    return found;
+}
+
+void NghResFile::SectionSaveViaRegistry(RegistryID id, SectionID section, SaveRecord &record)
+{
+    RegistryNode node;
+    if (FindNodeInRegistry(id, node) && node.mSave)
+        node.mSave(section, record);
+}
+
+void NghResFile::SaveCompleteViaRegistry(RegistryID id, SectionID section, SaveRecord &record)
+{
+    RegistryNode node;
+    if (FindNodeInRegistry(id, node) && node.mSaveComplete)
+        node.mSaveComplete(section, record);
+}
+
+void NghResFile::SectionLoadViaRegistry(RegistryID id, SectionID section, SaveRecord &record)
+{
+    RegistryNode node;
+    if (FindNodeInRegistry(id, node) && node.mLoad)
+        node.mLoad(section, record);
+}
+
+void NghResFile::SetStoreChecksum(bool store)
+{
+    mStoreChecksum = store;
+}
+
+void NghResFile::ResetChecksums()
+{
+    m_uBothSectionChecksum = 0;
+    m_uLastBothSectionChecksum = 0;
+}
+
+int NghLayout::GetSectionNumberForOffset(u32 offset) const
+{
+    int left = offset;
+    int number = 0;
+    for (const NghSection *section = mSections; section->mSize; section++) {
+        left -= section->mTotalSize;
+        if (left < 0)
+            break;
+        number++;
+    }
+    return number;
+}
+
+int NghLayout::GetSubSectionNumberForOffset(u32 offset) const
+{
+    int left = offset;
+    int number = 0;
+    for (int section = 0; mSections[section].mSize; section++) {
+        for (u32 i = 0; i < mSections[section].mCount; i++) {
+            left -= mSections[section].mSize;
+            if (left < 0)
+                break;
+            number++;
+        }
+        if (left < 0)
+            break;
+    }
+    return number;
+}
+
+// Arry, Objt, ObjM and DUMP go; SIMI and HOUS stay loaded.
+void NghResFile::FlushHouseContents(u32 house) const
+{
+    DeleteList(mHouseLists[house - 1][2]);
+    mHouseLists[house - 1][2] = 0;
+    DeleteList(mHouseLists[house - 1][3]);
+    mHouseLists[house - 1][3] = 0;
+    DeleteList(mHouseLists[house - 1][4]);
+    mHouseLists[house - 1][4] = 0;
+    DeleteList(mHouseLists[house - 1][5]);
+    mHouseLists[house - 1][5] = 0;
+}
+
+inline int MemoryCardCache::Init(NghLayout *layout)
+{
+    if (mInitialized)
+        return 1;
+    field_0x14 = false;
+    mHasConfig = false;
+    mLayout = layout;
+    DestroySubsectionCache();
+    int size = layout->GetSubSectionCnt() * sizeof(void *);
+    mSubsections = (void **)MainHeap()->MallocAlignedWrapper(size, 4, 0, 0);
+    memset(mSubsections, 0, size);
+    mSubsectionSizes = (u32 *)MainHeap()->MallocWrapper(layout->GetSubSectionCnt() * sizeof(u32), 0);
+    memset(mSubsectionSizes, 0, layout->GetSubSectionCnt() * sizeof(u32));
+    if (!mBuffer) {
+        mBuffer = ResourceHeap()->MallocAlignedWrapper(0x2000, 0x40, 0, 0);
+        if (!mBuffer) {
+            mError = 2;
+            return 0;
+        }
+    }
+    mInitialized = true;
+    mError = 0;
+    return 1;
+}
+
+MemoryCardCache *NghResFile::GetMemoryCardCache()
+{
+    if (!mCache->mInitialized)
+        mCache->Init(mLayout);
+    return mCache;
 }

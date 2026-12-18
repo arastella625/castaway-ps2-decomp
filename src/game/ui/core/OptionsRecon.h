@@ -17,6 +17,11 @@ public:
     bool mCameraRotate;          // 0x1c  Wii 0x7
     u8 mSFXVolume;               // 0x20  Wii 0x8
     u8 mMusicVolume;             // 0x21  Wii 0x9
+    // Wii: the volume read as a signed byte (cGZMusic::Play).
+    s8 GetMusicVolume() const { return *(const s8 *)&mMusicVolume; }
+    s8 GetSFXVolume() const { return *(const s8 *)&mSFXVolume; }
+    s8 GetVoiceVolume() const { return *(const s8 *)&mVoiceVolume; }
+    s8 GetAmbientVolume() const { return *(const s8 *)&mAmbientVolume; }
     u8 pad_0x22[0x6];
     bool mCameraRotateDC;        // 0x28  Wii 0xD
     u8 mVoiceVolume;             // 0x2c  Wii 0xE

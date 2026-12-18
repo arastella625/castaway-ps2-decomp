@@ -15,6 +15,11 @@ class iResFile;
 template <class T>
 int ReconSaveObject(T *object, iResFile *file, int type, int id, int a);
 
+// Wii: ReconLoadObject<T>(T *, iResFile *, int type, short id, int *version), the reverse. The
+// cSimulator instance is 0x256290 and House's 0x2562F0.
+template <class T>
+int ReconLoadObject(T *object, iResFile *file, int type, s16 id, int *version);
+
 // Generated from the Wii symbol names and the PS2 code of each function. Only the functions
 // decompiled so far are declared, as plain member functions: the base class, the vtable order
 // and the full layout are not known yet. Return types are guesses, and the fields are only

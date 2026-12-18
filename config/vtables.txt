@@ -34,6 +34,9 @@
 0x004BB230 ClothingItem               game/simulator/core/ClothingItem.h
 0x004BB350 OwnableItem                game/simulator/core/OwnableItem.h
 
+# From its constructor (0x250860).
+0x004BC298 ENeighborhoodCustomChar    game/simulator/core/NeighborhoodCustomChar.h
+
 # The state machines. Each destructor stores its class's address (StateMachineState 0x26EAD8,
 # StateMachine 0x26EB40).
 0x004BF728 StateMachineState          game/statemachine/StateMachineState.h
@@ -367,6 +370,9 @@
 0x004BC568 cGZSnd                     game/simulator/core/cGZSnd.h
 0x004BC4C0 cGZMusic                   game/simulator/core/cGZSnd.h
 0x004BB900 House                      game/simulator/core/Neighborhood.h
+# cSimulator's and ObjectModule's constructors (0x1E0738, 0x220308) store these over Commander's.
+0x004B73C0 cSimulator                 game/simulator/core/Lot.h
+0x004BC800 ObjectModule               game/simulator/core/ObjectModule.h
 # area travel: ELiveMode's destructor (0x26FC10) stores it.
 0x004BF020 ELiveMode                  game/statemachine/ELiveMode.h
 # area engine (round 11): the constructor stores it at +0x10.
@@ -401,3 +407,9 @@
 0x00504FF0 ERQuickdata                common/ERQuickdata.h
 0x00501F00 ERAudioStream              engine/resource/ERAudioStream.h
 0x00505940 ERAnimBitArray             engine/resource/ERAnim.h
+# area sim: cSoundPlayer::Initialize (0x1EEDE8) stores it at +0x70, after the fields.
+0x004BC610 cBoxX                      game/simulator/core/SoundPlayer.h
+0x004BC430 Behavior                   game/simulator/core/Behavior.h
+0x004BC3D8 ResourceBehavior           game/simulator/core/ResourceBehavior.h
+0x004BB938 FloatConstantsQuickData    game/simulator/core/FloatConstants.h
+0x004BB7D8 IFFResFile2                game/simulator/core/IFFResFile2.h

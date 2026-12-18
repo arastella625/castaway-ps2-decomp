@@ -38,7 +38,7 @@ class TreeTab {
 public:
     virtual void Slot0();
     virtual void Slot1();
-    virtual void Slot2();
+    virtual int Release();
     virtual void Slot3();
     virtual void Slot4();
     virtual void Slot5();
@@ -66,7 +66,8 @@ public:
     u8 pad_0x10[0x28];     // 0x10
     s16 *mDefinition;      // 0x38
     TreeTab *mTreeTab;     // 0x3c  Wii: a ConsoleAutoRefCount<ITreeTable>
-    u8 pad_0x40[0x40];     // 0x40
+    class AnimTable *mAnimTables[8]; // 0x40  ObjectFolder::DeleteSelectorAnimLists
+    u8 pad_0x60[0x20];     // 0x60
     ObjectFolder *mFolder; // 0x80
 
     u32 GetNamespaceID() const { return mNamespaceID; }
@@ -85,7 +86,8 @@ public:
     // pointer here, so the class keeps its implicit destructor; GetFnTable writes out the
     // smart pointer's assignment.
     class ObjFnTable *mFnTable;
-    u8 pad_0x98[0xc];      // 0x98
+    int mInstanceCount;    // 0x98  Wii: objects made from it; ObjectFolder::DeletingInstance
+    u8 pad_0x9c[8];        // 0x9c
     int mInitTreeVersion;  // 0xa4  Wii: GetInitTreeVersion, -1 until asked
     int mMainTreeVersion;  // 0xa8  Wii: GetMainTreeVersion, -1 until asked
     int mFlags;            // 0xac  bit 1: GetNeedsReset; the high half is GetDefID
@@ -93,11 +95,18 @@ public:
     u8 pad_0xb4[8];        // 0xb4
     void *mSimDescription; // 0xbc
     struct ServiceNPCData *mServiceNPC; // 0xc0  Wii: GetServiceNPC, read when there is no description
-    u32 pad_0xc4[4];       // 0xc4
+    u32 pad_0xc4[2];       // 0xc4
+    // EGlobal::LoadSelectorData sets the first to 1; ForceDataPreload counts a type as ready
+    // when the second is 1. Names ours.
+    int mDataRequested;    // 0xcc
+    int mDataLoaded;       // 0xd0
     ObjSelector *mNext;    // 0xd4  the next selector in ObjectFolder's hash bucket
 
     ObjectFunctionTable *GetFnTable();
     int GetGUID() const;
+    bool TestFromSameFile(const ObjSelector *other) const; // 0x1D9E30, Wii's name
+    // Wii: the object file's name without its folder and extension.
+    void GetShortFilename(class StringBuffer *name);       // 0x1DA358
     // Wii: GetSimDescription, out of line on PS2 too (0x2455B8).
     void *GetSimDescription() const;
     // Wii: FromUserObject, a selector with a Sim description: a character, not an object.

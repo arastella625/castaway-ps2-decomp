@@ -136,6 +136,14 @@ inline unsigned int *copy(unsigned int *first, unsigned int *last, unsigned int 
     return end + count;
 }
 
+// And of int (ObjectModule::Init's flags).
+inline int *copy(int *first, int *last, int *result)
+{
+    const unsigned int count = last - first;
+    int *const end = (int *)memcpy(result, first, count * sizeof(int));
+    return end + count;
+}
+
 // EASTL's list: push_back (cSoundPlayer's queue, inlined in TryPlaySound), and what PlanManager's
 // lists use. The anchor node is the list's first member and the allocator follows it.
 struct ListNodeBase {
@@ -638,6 +646,7 @@ rbtree_node_base *RBTreeIncrement(const rbtree_node_base *node); // 0x46BDF8
 rbtree_node_base *RBTreeDecrement(const rbtree_node_base *node); // 0x46BE68
 void RBTreeInsert(rbtree_node_base *node, rbtree_node_base *parent, rbtree_node_base *anchor,
                   RBTreeSide side); // 0x46B658
+void RBTreeErase(rbtree_node_base *node, rbtree_node_base *anchor); // 0x46B8B8
 
 template <class Pair>
 struct use_first {
@@ -703,8 +712,18 @@ public:
         DoNukeSubtree((node_type *)mAnchor.mpNodeParent);
         DoReset();
     }
+    iterator begin() { return iterator((node_type *)mAnchor.mpNodeLeft); }
     iterator end() { return iterator((node_type *)&mAnchor); }
     const_iterator end() const { return const_iterator((const node_type *)&mAnchor); }
+    iterator erase(iterator position)
+    {
+        iterator erased(position);
+        --mnSize;
+        ++position;
+        RBTreeErase(erased.mpNode, &mAnchor);
+        mAllocator.deallocate(erased.mpNode);
+        return position;
+    }
 
     // EASTL picks the kind of insert by an empty object, which is passed as a zero.
     insert_result insert(const Value &value) { return DoInsertValue(value, true_type()); }
@@ -898,6 +917,21 @@ public:
             i = insert(i, value_type(key, T()));
         return (*i).second;
     }
+};
+
+// EASTL's multimap, a tree whose keys may repeat.
+template <class Key, class T, class Compare, class Allocator>
+class multimap : public rbtree<Key, pair<const Key, T>, Compare, Allocator,
+                               use_first<pair<const Key, T> >, true, false> {
+public:
+    typedef rbtree<Key, pair<const Key, T>, Compare, Allocator, use_first<pair<const Key, T> >,
+                   true, false> base_type;
+    typedef pair<const Key, T> value_type;
+    typedef typename base_type::iterator iterator;
+
+    multimap(const Allocator &allocator = Allocator()) : base_type(Compare(), allocator) {}
+    iterator insert(const value_type &value) { return this->DoInsertValue(value, false_type()); }
+    iterator erase(iterator position) { return base_type::erase(position); }
 };
 
 // The map with its nodes inside it, the same way.

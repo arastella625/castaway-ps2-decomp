@@ -83,6 +83,17 @@ inline void cXObject::UpdateChairFacing(ObjectModule *module, int x, int y, int 
     }
 }
 
+inline int cXObject::GetWallBlockFlagsInline()
+{
+    int flags = mVars[0x35];
+    if (flags) {
+        flags <<= mVars[1];
+        flags |= flags >> 8;
+        flags &= 0xff;
+    }
+    return flags;
+}
+
 inline int cXObject::RunTreeInline(ObjEntryPoint entry, s16 a, s16 *param)
 {
     int tree = GetTreeID(entry);
@@ -1291,10 +1302,10 @@ void cXObject::Pickup()
 // a single-tile object runs tree 0, and when asked outside author mode it simulates once.
 void cXObject::Reset(bool simulate)
 {
-    field_0x124 = 0;
-    field_0x128 = 0;
-    field_0x12c = 0;
-    mCreationFrame = _framecount;
+    mSyncObject = 0;
+    mSyncTime = 0;
+    mWaitingForSync = 0;
+    mSyncStartFrame = _framecount;
     HierarchySite site(this);
     HierSever();
     bool placed = GetWasPlacedByPlayer();
@@ -1681,10 +1692,10 @@ void cXObject::Turn(int amount)
 void cXObject::Initialize()
 {
     u32 namespaceID = GetSelector()->GetNamespaceID();
-    field_0x124 = 0;
-    field_0x128 = 0.0f;
-    field_0x12c = 0;
-    mCreationFrame = _framecount;
+    mSyncObject = 0;
+    mSyncTime = 0.0f;
+    mWaitingForSync = 0;
+    mSyncStartFrame = _framecount;
     GetObjectFolder()->GetNamespaceSelector(namespaceID);
     TreeSim::Initialize(GetSelector()->GetDefinition()[2], mTemps);
     ObjectSlot slot;
@@ -1984,13 +1995,7 @@ void cXObject::RewriteDialogParamIndices(DialogParam &param)
 // wrap round to the bottom.
 int cXObject::GetWallBlockFlags()
 {
-    int flags = mVars[0x35];
-    if (flags) {
-        flags <<= mVars[1];
-        flags |= flags >> 8;
-        flags &= 0xff;
-    }
-    return flags;
+    return GetWallBlockFlagsInline();
 }
 
 // 0x253E90. Wii: GetAverageLocation, the object's location as it is.
@@ -2017,4 +2022,197 @@ void cXObject::ClearAttributes()
 ELocString cXObject::GetObjectCatalogShortName()
 {
     return GetObjectCatalogResource()->GetShortName();
+}
+
+// Wii: GuidIsOk, false for the object types on a fixed list.
+int GuidIsOk(int guid); // 0x32BD70
+
+// 0x2542B8. Wii: IsOwnedBy. The object belongs to whoever its relationship matrix has the highest
+// first value for. The first of equal values wins, and an object nobody has a value with is
+// nobody's.
+bool cXObject::IsOwnedBy(Neighbor *neighbor)
+{
+    int best = 0x80000000;
+    int owner = -1;
+    for (int i = 0; i < mRelMatrix->CountKeys(); i++) {
+        int key = mRelMatrix->GetNthKey(i);
+        int value = mRelMatrix->GetValue(key, 0);
+        if (value > best) {
+            best = value;
+            owner = key;
+        }
+    }
+    if (best > (int)0x80000000 && owner == neighbor->GetID())
+        return true;
+    return false;
+}
+
+// 0x20FC98. Wii: GetCurrentValue, what the object sells for: variable 0x29, halved when it (or
+// any part of a multi-tile object) has variable 0xF set. 0 for a type GuidIsOk turns down.
+int cXObject::GetCurrentValue()
+{
+    bool halved = false;
+    int value;
+    cXObject *object = this;
+    if (object->IsMultiTile()) {
+        cXMTObject *part = object->GetMTObject();
+        if (part == 0)
+            return 0;
+        object = part->GetFirstMultiTileObject();
+        while (object) {
+            halved = halved || object->GetData(0xf) != 0;
+            object = ((cXMTObject *)object)->GetNextMultiTileObject();
+        }
+        value = part->GetFirstMultiTileObject()->mVars[0x29];
+    } else if (!GuidIsOk(object->GetSelector()->GetGUID())) {
+        value = 0;
+    } else {
+        value = object->mVars[0x29];
+        halved = object->mVars[0xf] != 0;
+    }
+    if (halved)
+        value /= 2;
+    return value;
+}
+
+// 0x20FDB8. Wii: ApplyDepreciation, once a day. Definition word 0x23 is the first drop, off the
+// price in word 0x12, word 0x24 each one after it and word 0x26 the floor; word 0x25 turns it
+// off, and so does simulator global 0x29. Only the first part of a multi-tile object drops, by
+// the master type's words.
+void cXObject::ApplyDepreciation()
+{
+    s16 *def;
+    if (IsMultiTile()) {
+        cXMTObject *part = GetMTObject();
+        if (part == 0 || part->GetFirstMultiTileObject() != part)
+            return;
+        ObjSelector *master = mSelector->mFolder->GetMasterSelector(mSelector);
+        if (master == 0)
+            return;
+        def = master->GetDefinition();
+    } else {
+        def = mDef;
+    }
+    if (def[0x25] == 0 && GetSimulator()->GetGlobal(0x29) == 0) {
+        int value = mVars[0x29];
+        s16 next;
+        if (value == def[0x12] && def[0x23] != 0)
+            next = value - def[0x23];
+        else
+            next = value - def[0x24];
+        s16 floor = def[0x26];
+        if (next >= floor)
+            floor = next;
+        SetData(0x29, floor);
+    }
+}
+
+// 0x214AC0. Wii: GetWallBlockFlagsAtTile, the directions a tile is closed in, one bit each: its
+// walls, and whatever the objects on it block (GetWallBlockFlags). Turned back by `direction`,
+// so that bit 0 is straight ahead.
+int cXObject::GetWallBlockFlagsAtTile(const CTilePt &tile, int direction)
+{
+    cFixedWorld *world = GetFixedWorld();
+    ObjectModule *module = GetObjectModule();
+    if (world->OutOfBounds(tile))
+        return 0;
+    u8 walls = *(u8 *)world->GetWallStorage(tile);
+    int flags = 0;
+    if (walls & 1)
+        flags |= 0x40;
+    if (walls & 2)
+        flags |= 1;
+    if (walls & 4)
+        flags |= 4;
+    if (walls & 8)
+        flags |= 0x10;
+    ObjectIterator it(module->GetObjectFromID(module->GetTileObjectID(tile)), ObjectIterator::kAll);
+    while (!it.finished()) {
+        if ((*it)->GetData(0x35))
+            flags |= (*it)->GetWallBlockFlagsInline();
+        ++it;
+    }
+    if (direction) {
+        flags <<= 8 - direction;
+        flags |= flags >> 8;
+        flags &= 0xff;
+    }
+    return flags;
+}
+
+// 0x253F20. Wii: SyncObjectIsReady(float *), the rest of a wait that the other overload began:
+// 1 when the partner waits for this object too, or after three seconds without it. Whichever of
+// the two sees the other ready second also gets how long ago its own animation started.
+bool cXObject::SyncObjectIsReady(f32 *elapsed)
+{
+    if (elapsed)
+        *elapsed = 0.0f;
+    mSyncTime += _dt;
+    if (mSyncObject->GetSyncObject() == this) {
+        mWaitingForSync = 0;
+        mSyncTime = 0.0f;
+        if (!mSyncObject->WaitingForSync()) {
+            mSyncObject->ClearSyncObject();
+            ClearSyncObject();
+            if (elapsed && (int)_framecount != mSyncStartFrame)
+                *elapsed = _dt * (int)(_framecount - mSyncStartFrame);
+        } else {
+            mSyncObject->SetSyncAnimStartFrame(_framecount);
+        }
+        return true;
+    }
+    if (mSyncTime >= 3.0f) {
+        mWaitingForSync = 0;
+        mSyncTime = 0.0f;
+        return true;
+    }
+    return false;
+}
+
+// 0x214C50. Wii: SyncObjectIsReady(signed char, float *). The operand names a variable with the
+// partner's ID. -1 without one, 1 when both are ready or three seconds have passed, 2 to wait.
+int cXObject::SyncObjectIsReady(s8 combo, f32 *elapsed)
+{
+    if (elapsed)
+        *elapsed = 0.0f;
+    s16 scope;
+    s16 data;
+    s16 id = 0;
+    GetShortComboValueOutOfLine((u8)combo, &scope, &data);
+    InterpValue(scope, data, 0, 0, &id, 0);
+    cXObject *object = GetObjectModule()->GetObjectFromID(id);
+    if (object == 0 || object == this) {
+        mSyncObject = 0;
+        mWaitingForSync = 0;
+        mSyncStartFrame = _framecount;
+        mSyncTime = 0.0f;
+        return -1;
+    }
+    if (mSyncObject != object) {
+        mSyncObject = object;
+        mSyncTime = 0.0f;
+        mWaitingForSync = 1;
+        mSyncStartFrame = _framecount;
+    } else {
+        mSyncTime += _dt;
+    }
+    if (mSyncObject->GetSyncObject() == this) {
+        mSyncTime = 0.0f;
+        mWaitingForSync = 0;
+        if (!mSyncObject->WaitingForSync()) {
+            mSyncObject->ClearSyncObject();
+            ClearSyncObject();
+            if (elapsed && (int)_framecount != mSyncStartFrame)
+                *elapsed = _dt * (int)(_framecount - mSyncStartFrame);
+        } else {
+            mSyncObject->SetSyncAnimStartFrame(_framecount);
+        }
+        return 1;
+    }
+    if (mSyncTime >= 3.0f) {
+        mSyncTime = 0.0f;
+        mWaitingForSync = 0;
+        return 1;
+    }
+    return 2;
 }

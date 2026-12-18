@@ -31,6 +31,10 @@ public:
 // Wii: EGlobal and its instance _globals. Only what the decompiled code uses is declared.
 class EGlobal {
 public:
+    // Wii's names.
+    void LoadSelectorData(class ObjSelector *selector, bool a) const; // 0x34AED8
+    void UnloadSelectorData(class ObjSelector *selector) const;       // 0x34AFB8
+
     u8 field_0x0[0x154];       // 0x000
     int mPlayerCheats;         // 0x154  Wii ClearPlayerCheats
     u8 field_0x158[0xc];       // 0x158
@@ -59,7 +63,9 @@ public:
     u8 field_0x1b4[0x4];       // 0x1b4
     // Wii +0x1B8 too: the font GameData::CopyrightDraw draws the copyright line with.
     class ERFont *mFont;       // 0x1b8
-    u8 field_0x1bc[0xc];       // 0x1bc
+    u8 field_0x1bc[0x4];       // 0x1bc
+    class ESpriteRenderMan *mSpriteRenderMan; // 0x1c0  ObjectModule::KillAllObjects, Wii +0x1C0 too
+    u8 field_0x1c4[0x4];       // 0x1c4
     // Wii +0x1C8 too: TheSimsEnterMainMenuState::Reset stops its rumble when it is set.
     class EVibrate *mVibrate;  // 0x1c8
     u8 field_0x1cc[0x4];       // 0x1cc

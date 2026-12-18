@@ -2,6 +2,9 @@
 #include "common/ReconBuffer.h"
 #include "game/simulator/core/cXMTObject.h"
 #include "game/simulator/core/ObjSelector.h"
+#include "game/simulator/core/ObjectIterator.h"
+#include "game/simulator/core/CTilePt.h"
+#include "game/simulator/core/FixedWorld.h"
 
 u32 cXMTObject::ReconType()
 {
@@ -249,7 +252,7 @@ void cXMTObject::ReconStream(ReconBuffer *buffer, int version, bool b)
     s16 firstID = mFirstPart ? mFirstPart->GetID() : 0;
     buffer->Recon16(&firstID, 1);
     if (buffer->field_0xc == 0 && firstID != 0)
-        SetLeader(GetObjectFromID(firstID)->GetMTObject());
+        SetLeaderInline(GetObjectFromID(firstID)->GetMTObject());
 }
 // Each part tests its own tile, found from the first part's: the tile and level given are
 // this part's, so the offset of this part comes off first.
@@ -319,5 +322,190 @@ IBaseSimInstance *cXMTObject::GetISimInstance()
             return instance;
     }
     return 0;
+}
+#endif
+
+cXMTObject::cXMTObject(ObjSelector *selector, cXMTObject *leader, ObjectModule *module)
+    : cXObject(selector, module)
+{
+    mMTObject = this;
+    SetLeader(leader);
+    mPartOffset[2] = 0;
+    mPartOffset[1] = 0;
+    mPartOffset[0] = 0;
+    mPartPos[2] = 0;
+    mPartPos[1] = 0;
+    mPartPos[0] = 0;
+}
+
+void cXMTObject::SetLeader(cXMTObject *leader)
+{
+    SetLeaderInline(leader);
+}
+
+// FixedWorld.h's returns an int, and Turn's test needs the xor that inverting a bool leaves.
+static inline bool IsOutOfBounds(const CTilePt &tile)
+{
+    return GetFixedWorld()->OutOfBounds(tile);
+}
+
+// Turns the whole object by this many steps of its definition's data 0x17, in eighths. If it
+// doesn't fit there, and this part's tile is in bounds, it turns back. Then it is placed again
+// if it fits.
+void cXMTObject::Turn(int steps)
+{
+    FTilePt tile = GetLocationRef();
+    int level = mLevel;
+    Pickup();
+    int turn = (mVars[0x17] * steps) & 7;
+    if (turn) {
+        cXMTObject *part = mFirstPart;
+        if (!part)
+            part = this;
+        for (; part; part = part->GetNextMultiTileObject())
+            part->SetData(1, (part->mVars[1] + turn) & 7);
+        AssignOffsets();
+        if (!CanPlace(tile, level, 0, 0) && !IsOutOfBounds(CTilePt(tile, 0))) {
+            part = mFirstPart;
+            if (!part)
+                part = this;
+            for (; part; part = part->GetNextMultiTileObject())
+                part->SetData(1, (part->mVars[1] - turn) & 7);
+            AssignOffsets();
+        }
+        if (CanPlace(tile, level, 0, 0))
+            Place(tile, level, 0, 0);
+    }
+}
+
+#ifdef NON_MATCHING
+// Not compared: asm_filter.py refuses the loop. It is six instructions and gcc leaves the
+// branch's delay slot to the assembler, as the game's does (a nop on each side of the bnez).
+static inline void UpdateAllParts(cXMTObject *object)
+{
+    if (object->IsInWorldOutOfLine()) {
+        for (object = object->GetFirstMultiTileObject(); object; object = object->GetNextMultiTileObject())
+            object->UpdateDynAdjacency();
+    }
+}
+
+void cXMTObject::UpdateAllAdjacecy()
+{
+    UpdateAllParts(this);
+}
+
+// Not compared: it ends with the same loop, inlined. Reads its own jump table, for FTilePt(int).
+// Joins the objects of the same type on the four tiles next to this one.
+void cXMTObject::MergeInPlace()
+{
+    if (IsInWorldOutOfLine()) {
+        FTilePt location = GetLocationRef();
+        int level = mLevel;
+        ObjSelector *selector = mSelector;
+        for (int direction = 0; direction < 8; direction += 2) {
+            FTilePt tile = location;
+            tile += FTilePt(direction);
+            for (ObjectIterator it = ObjectsAtTile(tile, level); !it.finished(); ++it) {
+                if ((*it)->mSelector == selector)
+                    (*it)->GetMTObject()->MergeDynamic(this);
+            }
+        }
+        if (IsInWorldOutOfLine()) {
+            for (cXMTObject *part = GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject())
+                part->UpdateDynAdjacency();
+        }
+    }
+}
+
+// 104 of 128 words are the game's at 0x2000A0, and the frame is one saved register bigger: the
+// address of the FTilePt(int, int) temporary stays in a register from the first use to the
+// loop's, and the game takes it again each time. Tried: GetFirstMultiTileObject() for the first
+// part (the game tests mFirstPart and then assigns this), partTile declared in the loop (its
+// stack slot comes first in the game).
+// The tile and the level are for this part; each other part goes to its offset from there, or is
+// picked up where that is out of bounds. Then every part runs its placement tree (entry point 9).
+void cXMTObject::Place(const FTilePt &tile, int level, cXObject *object, int slot)
+{
+    FTilePt partTile;
+    FTilePt where = tile;
+    cXMTObject *first = mFirstPart;
+    if (!first)
+        first = this;
+    where -= FTilePt(mPartOffset[0], mPartOffset[1]);
+    level -= mPartOffset[2];
+    cXMTObject *part;
+    for (part = first; part; part = part->GetNextMultiTileObject()) {
+        partTile = where;
+        partTile += FTilePt(part->mPartOffset[0], part->mPartOffset[1]);
+        int partLevel = level + part->mPartOffset[2];
+        if (IsOutOfBounds(CTilePt(partTile, 0)))
+            part->cXObject::Pickup();
+        else
+            part->cXObject::Place(partTile, partLevel, object, slot);
+    }
+    SimObjectPlaced(GetISimInstance());
+    for (part = first; part; part = part->GetNextMultiTileObject())
+        part->RunTree((ObjEntryPoint)9, 0, 0);
+    if (IsDynamic())
+        MergeInPlace();
+}
+
+// 125 of 128 words are the game's at 0x200620. The same difference as in Place: the address of
+// `offset` is taken before the loop and copied. Tried: FTilePt offset = FTilePt(x, y), offset
+// assigned after it is declared, and three forms of the loop that finds the last part.
+// The new parts face the way this object's first part does, and their positions in the object
+// are worked out from where they stand. The unused tests are probably what is left of asserts.
+void cXMTObject::MergeDynamic(cXMTObject *other)
+{
+    if (IsDynamic())
+        other->IsDynamic();
+    IsInWorldOutOfLine();
+    cXMTObject *first = GetFirstMultiTileObject();
+    cXMTObject *otherFirst = other->GetFirstMultiTileObject();
+    if (first != otherFirst) {
+        cXMTObject **link = &mNextPart;
+        while (*link)
+            link = &(*link)->mNextPart;
+        *link = otherFirst;
+        FTilePt location = first->GetLocationRef();
+        FTilePt offset(first->mPartOffset[0], first->mPartOffset[1]);
+        int direction = first->mVars[1];
+        for (cXMTObject *part = otherFirst; part; part = part->mNextPart) {
+            part->mFirstPart = first;
+            part->SetData(1, direction);
+            FTilePt tile = part->GetLocationRef();
+            tile -= location;
+            tile += offset;
+            part->mPartOffset[0] = tile.mX >> 4;
+            part->mPartOffset[1] = tile.mY >> 4;
+            part->mPartPos[0] = part->mPartOffset[0];
+            part->mPartPos[1] = part->mPartOffset[1];
+            CardinalRotateCoords(-direction, part->mPartPos[0], part->mPartPos[1]);
+        }
+        otherFirst->mFirstPart = first;
+    }
+}
+
+// 115 of 136 words are the game's at 0x200900. The game writes the tile's y and level through
+// its address, kept in s4, and ours straight to the stack, so the bits have s4 and not s5.
+// Tried: ObjectsAtTile returning the temporary, a local made in five ways, the tile by value,
+// and one ObjectsAtTile over another. Reads its own jump table, for FTilePt(int).
+// Bit 0 is ahead of the part, and the bits go round in eighths.
+void cXMTObject::UpdateDynAdjacency()
+{
+    if (IsInWorldOutOfLine()) {
+        s16 adjacent = 0;
+        for (int i = 0; i < 8; i++) {
+            int direction = (i + mVars[1]) & 7;
+            FTilePt tile = GetLocationRef();
+            tile += FTilePt(direction);
+            for (ObjectIterator it = ObjectsAtTile(tile, mLevel); !it.finished(); ++it) {
+                if (IsPartOfMe(*it))
+                    adjacent |= 1 << i;
+            }
+        }
+        s16 params[4] = {adjacent};
+        RunTree((ObjEntryPoint)8, 0, params);
+    }
 }
 #endif

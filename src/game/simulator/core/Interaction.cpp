@@ -2,6 +2,8 @@
 
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/cXObject.h"
+#include "game/simulator/core/ObjectModule.h"
+#include "common/ReconBuffer.h"
 
 cXObject *Interaction::GetStackObjectOutOfLine() const
 {
@@ -56,4 +58,45 @@ void Interaction::SetName(const BString2 &name)
 cXObject *Interaction::GetIconObject() const
 {
     return mIconObject;
+}
+
+void Interaction::SetLocalVars(s16 *vars, int count)
+{
+    if (mExtra)
+        delete[] mExtra;
+    mExtraCount = count;
+    mExtra = new s16[(count + 3) & -4];
+    for (int i = 0; i < mExtraCount; i++)
+        mExtra[i] = vars[i];
+}
+
+int Interaction::GetTextColor() const
+{
+    return (u32)(mFlags & 0x7000) >> 12;
+}
+
+// Before version 0x74 the join flag had an int of its own.
+void Interaction::DoStream(ReconBuffer *buffer, int version)
+{
+    ObjectModule *module = GetObjectModule();
+    bool join = false;
+    if (version < 0x74) {
+        int value = IsJoin() ? 1 : 0;
+        buffer->ReconInt(&value, 1);
+        join = value == 1;
+    }
+    buffer->Recon32((int *)&field_0x30, 1);
+    module->DoReconPerson(buffer, (cXPerson **)&field_0x8);
+    module->DoReconObject(buffer, &mStackObject);
+    module->DoReconObject(buffer, &mIconObject);
+    buffer->ReconInt(&mTreeTabIndex, 1);
+    buffer->Recon16(field_0x18, 4);
+    buffer->ReconInt((int *)&field_0x28, 1);
+    buffer->Recon16(&field_0x38, 1);
+    buffer->ReconFloat((f32 *)&field_0x2c, 1);
+    buffer->ReconInt(&mFlags, 1);
+    if (version < 0x74)
+        SetJoin(join);
+    if ((int)field_0x30 > sLastUniqueID)
+        sLastUniqueID = field_0x30;
 }

@@ -179,3 +179,9 @@ void ObjectItem::LoadItemInfo(cXObject *object, Family *family, s16 a)
 {
     LoadItemInfoInline(object, family, a);
 }
+
+ObjectItem::ObjectItem()
+    : field_0x8(0), field_0xc(-1), field_0xe(0), field_0x10(0), field_0x12(0),
+      mAttributes(eastl::allocator())
+{
+}

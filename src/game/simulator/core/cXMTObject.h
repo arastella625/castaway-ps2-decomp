@@ -63,6 +63,7 @@ public:
     virtual void Reset(bool a);                             // 0x2504F0
     virtual void Turn(int a);                               // 0x1FFA68
     virtual void Place(const FTilePt &tile, int level, cXObject *object, int slot);        // 0x2000A0
+    cXMTObject(ObjSelector *selector, cXMTObject *leader, ObjectModule *module); // 0x2500B0
     virtual int UserCanPlace(const FTilePt &tile, int level, cXObject *object, int slot);  // 0x200290
     virtual void UserPlace(const FTilePt &tile, int level, cXObject *object, int slot);    // 0x2502F8
     virtual void UserPickup(bool a);                        // 0x2003A0
@@ -78,17 +79,26 @@ public:
     virtual void GetNumTiles(int &width, int &height);
     // Wii: IsDynamic, whether the object has entry point 8.
     int IsDynamic();
+    // Its body, for KillQueueFlush, which inlines it. Defined in ObjectModule.cpp.
+    inline int IsDynamicInline();
     void RemoveFromChain();   // 0x2501E8, Wii order and body
     void RemoveFromDynamic(); // 0x200818
     void MergeInPlace();      // 0x200B20
+    // The other object's parts join this one's.
+    void MergeDynamic(cXMTObject *other); // 0x200620
+    // Runs entry point 8 with a bit for each direction that has a part of this object.
+    void UpdateDynAdjacency(); // 0x200900
+    void UpdateAllAdjacecy();  // 0x2506A0, Wii's spelling; every part, when this one is in the world
 
     cXMTObject *GetFirstMultiTileObject() { return mFirstPart ? mFirstPart : this; }
     cXMTObject *GetNextMultiTileObject() { return mNextPart; }
-    // Wii: SetLeader, inlined on PS2 (ReconStream): joins the end of the leader's list.
-    void SetLeader(cXMTObject *leader)
+    // Wii: SetLeader, joins the end of the leader's list. The constructor calls it; ReconStream
+    // has it inline.
+    void SetLeader(cXMTObject *leader); // 0x2501A8
+    void SetLeaderInline(cXMTObject *leader)
     {
-        mNextPart = 0;
         mFirstPart = leader;
+        mNextPart = 0;
         if (leader) {
             cXMTObject **link = &leader->mNextPart;
             while (*link)

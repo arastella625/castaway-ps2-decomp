@@ -812,6 +812,19 @@ So there's no stored master GUID to decode. **On the disc:** 509 definitions are
 
 `TestObjectType`, with none of its flag bits set, is true if the object's GUID or its master's GUID equals the operand. The other primitives that ask for a master are SetBalloon and GenericSimCall calls 0x39 and 0x3C.
 
+## Multi-tile objects: turning, placing and joining
+
+Every part is an object of its own. The parts are a list from the first one, and each has an offset from it in tiles and levels. Directions are eighths of a turn.
+
+**`Turn(steps)`** (`cXMTObject::Turn`, `0x1FFA68`, **proven, matched**) picks the object up, then adds `steps` times this part's variable 0x17, in eighths, to variable 1 of every part, and works the offsets out again. If the object doesn't fit on its tile that way and the tile is in bounds, it turns back. Then it's placed again if it fits. So an object that fits neither way stays picked up. If the turn comes to 0 eighths, it's picked up and not placed again.
+
+**Likely**, read from the PS2 code; the C++ for these is parked, nearly matching:
+
+- **`Place`** (`0x2000A0`) takes the tile for the part it's called on and finds every other part's from the offsets. A part that would be out of bounds is picked up and the rest are placed. Then every part runs entry point 9, and a dynamic object joins its neighbours.
+- **`Pickup`** runs entry point 10 on every part, then takes every part out of the world. A dynamic object leaves the group first.
+- **Joining** (`MergeInPlace`, `0x200B20`): a **dynamic** object is one with a tree for entry point 8. It joins objects with the same definition on the four tiles next to it, on its own level, so the group is one multi-tile object. The parts that join face the way the group's first part does (`MergeDynamic`, `0x200620`).
+- **Adjacency** (`UpdateDynAdjacency`, `0x200900`): after joining, every part runs entry point 8 with one parameter, the neighbours that belong to the group. Bit 0 is the tile ahead of the part, and bit n is n eighths round from there, counted from variable 1. All eight tiles are tested, so diagonals set the odd bits, though only the four sides join.
+
 ## NotifyStackObject (opcode 0x31)
 
 **Proven**: `TryNotifyStackObject` matches the game byte for byte. 236 uses. No operands.
@@ -856,7 +869,7 @@ The primitive only queues. The object goes when the queue is flushed.
 6. Misc flag 0x1000 (`+0xE4`) is set when `cleanupAll` is false and cleared when it's true.
 7. The ID is pushed onto the s16 vector at ObjectModule `+0x2040` (Wii `+0x203C`).
 
-**`KillQueueFlush`**, run by `ObjectModule::PostSim` (after each simulation step) and by `PostLoad`. **Proven on Wii, likely on PS2:** PS2's flush hasn't been located yet. It takes IDs from the front of the queue until it's empty. For each one that still exists, a dynamic multi-tile object is first removed from the dynamic list, then `ObjectModule::KillObject(id)` runs:
+**`KillQueueFlush`**, run by `ObjectModule::PostSim` (after each simulation step) and by `PostLoad`. **Proven, PS2** (`0x222260`, matched). It takes IDs from the front of the queue until it's empty. For each one that still exists, a dynamic multi-tile object is first removed from the dynamic list, then `ObjectModule::KillObject(id)` runs:
 
 1. The object, and every part of a multi-tile one, is marked as being killed, and Sims inside each are taken out (`ExtractContainedSims`).
 2. `Pickup()` again.
@@ -881,6 +894,54 @@ The primitive only queues. The object goes when the queue is flushed.
 11. Global event 0x84 with the ID.
 
 **For a port:** queue in the primitive and pick the object up at once. Flush after the step: run Cleanup (entry point 3), kill slot contents, then remove the object and its relationships.
+
+**`KillAllObjects`** (`0x2224E0`, matched): what happens to a lot's objects when another takes its place.
+
+1. `+0x20D8` is set for the whole call. A camera animation still loading is dropped.
+2. **Every object runs its entry point 0x11 tree**, first object to last, while all of them still exist.
+3. `+0x2084` is set, and the first object in the list is killed until there is none. Killing one can take others with it, so it always starts again from the front.
+4. The list's lookup tables and marked sprites are cleared, and the passive influence system is flushed.
+
+**`KillObjectsOutsideBounds(x, y, x2, y2)`** (`0x2226E8`, matched) kills what stands on a tile outside x + 1 to x2 - 2 and y + 1 to y2 - 2. Objects out of the world, at (-1, -1), stay. For a multi-tile object it skips the rest of that object's parts before it goes on, because killing one part kills them all.
+
+## Objects a loaded lot always gets or loses
+
+**Proven, PS2** (`ObjectModule::Load` `0x2205C8`, `UpdateSimObjects` `0x222898`, `PostLoad` `0x254CC8`, `killDemolishedObjects` `0x220728`, all matched).
+
+1. `Load` kills every object, streams the saved ones in, then rebuilds the tile map from every object that stands on a tile below 64 by 64 and whose variable 0x1A, its container, is 0.
+2. Only if the stream gave no error, `UpdateSimObjects` runs. A **controller type** (definition type 7) whose definition word 0x2A isn't 0 **has exactly one object**: spares are killed and a missing one is made out of the world.
+3. `PostLoad` runs each object's own `PostLoad`. Then resource `DUMP` 1 of the lot's file, an array of GUIDs, lists the types whose objects are killed. Their IDs are collected before the first is killed. Then the kill queue is flushed.
+
+**After every simulator step** (`PostSim` `0x254F90`) the kill queue is flushed, and if nobody is selected the selection moves on.
+
+## An object's age and value
+
+**Proven, PS2.** `ObjectModule::DayChanged` (`0x255008`) calls `UpdateAge` and then `ApplyDepreciation` on every object, once a day.
+
+**`ApplyDepreciation`** (`0x20FDB8`) lowers the object's value, variable 0x29:
+
+| Definition word | Meaning |
+|---|---|
+| 0x12 | The price |
+| 0x23 | The first drop, taken while the value still equals the price. 0 means word 0x24 is used at once |
+| 0x24 | Each later drop |
+| 0x25 | Not 0: the value never drops |
+| 0x26 | The value never goes below this |
+
+Simulator global 0x29 not 0 turns it off for everything. Of a multi-tile object, only the first part drops, and by the master type's words.
+
+**`GetCurrentValue`** (`0x20FC98`) is variable 0x29 of the first part, **halved if variable 0xF of any part isn't 0**. A single-tile object of a type whose GUID `GuidIsOk` refuses is worth 0.
+
+## Two objects that wait for each other
+
+**Proven, PS2** (`cXObject::SyncObjectIsReady`, `0x214C50` with an operand and `0x253F20` without). The sync object of Animate, AnimateObject and IdleAnimate. Each object has the partner at `+0x124`, the seconds waited at `+0x128`, a waiting flag at `+0x12C` and the frame it began at `+0x130`.
+
+1. The operand gives the partner's ID. No such object, or the object itself, clears all of it and returns -1.
+2. A new partner is stored, the time set to 0 and the waiting flag to 1. The same partner as before adds this frame's seconds to the time.
+3. **If the partner names me too, I'm ready:** the result is 1 and my flag and time are cleared.
+   - If the partner has stopped waiting, both forget each other, and `elapsed` is set to this frame's seconds times the frames since my start frame, so the later one can start its clip that far in.
+   - If the partner is still waiting, its start frame is set to this frame, which is what that count starts from.
+4. **After 3 seconds without that, the result is 1 anyway.** Otherwise it's 2, run again next tick.
 
 ## CallFunctionalTree (opcode 0x14)
 
@@ -1243,6 +1304,16 @@ Which type the castaways are is likely 0 (see the Sim's type above).
 | `hurricane` | 21600 ± 3600, 2, 0 · 21600 ± 10800, 3, 0 · 10800 ± 900, 4, 4 · 1800 ± 300, 0, 0 · 9900 ± 300, 4, 4 · 21600 ± 900, 3, 2 · 21600 ± 900, 2, 1 |
 
 So an unsheltered castaway in a rainy state's peak (wind 1, rain 4) loses motive 6 six times as fast as in clear weather. How the next state is chosen (`ChooseNewWeatherState`) isn't read.
+
+**What an advertised motive is worth to a Sim** (`MotiveEffects`, `0x1FF228` on). **Proven, PS2** for these two, matched. Until it's loaded from a string set, each of its 11 curves is a straight line from (-100; -100) to (100; 100). `CalcRelationshipModifier` (`0x1FF7F8`) gives an ad's **minimum**, or its **maximum** when the ad's personality word names a relationship the Sim has with the object:
+
+| Personality word | Relationship bit | Who |
+|---|---|---|
+| 0x17 | master | dogs |
+| 0x18 | mine | cats |
+| 0x19 | pack | dogs |
+
+So for the castaways, who are neither, it's always the minimum of such an ad.
 
 **Motive 0: the aspiration decrement** (`Motives::Sim`, `0x1FEF10`). **Proven, PS2.** Each run, if motive 0 is above -80 it loses `aspiration decrement` × 1/150 (`0x3BDA740F`).
 - `aspiration decrement` is the float at `0x510960`. A tuning loader (`0x1FE380`, slot 2 of the vtable at `0x4BB1E8`) reads it by name with a default of 0.1.
@@ -2417,6 +2488,8 @@ The route then walks to the best goal it can reach. **For a port:** the on-top c
 
 So if a port's data has x and y swapped from these axes, it has to swap a slot's offsets and object locations the same way before applying any of the rules below.
 
+**World vectors have both signs the other way round. Proven, matched** (`GetWorldDirectionVectorFromObjectDirection`, `0x25FF70`, and its inverse `0x25FE40`): an object in direction 0 faces world (0, 1), 2 faces (−1, 0), 4 faces (0, −1) and 6 faces (1, 0), with ±0.7071 for the odd ones. The inverse takes the nearest eighth: the angle from +x picks the pair, at 22.5, 67.5, 112.5 and 157.5 degrees, and the sign of y picks the side.
+
 **Directions** are in eighths, and all three functions agree on which way they turn:
 
 | Direction | `OffsetCoordsInDirection`: one step | `TransformToWorldCoords`: offset (x, y) becomes | `AssignOffsets`: part offset (x, y) becomes |
@@ -2520,6 +2593,29 @@ Then, with the list and the key:
 4. Otherwise the value needs an address, or it's error 0x13, and the field is written to it.
 5. **True.**
 
+### Relationship levels and types
+
+**Proven, matched:** `Neighbor::CalculateRelationshipLevel` (`0x201F08`, `0x202058`) and `GatherRelationshipLevelValues`. The level comes from field 0 of the list, the value, and field 2, the memories. A list with no field 0 is a stranger's: level 4.
+
+1. Level 9, a lover: the value is in level 9's range and memory 5 has reached the lover threshold.
+2. Level 8, a crush: the same with level 8's range, memory 6 and the crush threshold.
+3. Otherwise the first of levels 2, 3, 4, 6 and 7 whose range holds the value. Level 5 is never given.
+4. Otherwise 4.
+
+The ranges are in the global file's behaviour constants 0x132: the lowest and highest value for level 1, then for level 2, and so on to 9, then the crush and lover thresholds. **Levels 7 and 8 are stored the other way round** and swapped when they're read. Both ends of a range count.
+
+A relationship **type** is a question about a level (Wii `RelCountsAsRel`, inlined in `Neighbor::CountRelationshipsOfType`, `0x202120`, **proven, matched**):
+
+| Type | Levels that count |
+|---|---|
+| 0 | Any |
+| 1, 5 | None |
+| 2, 4, 7, 8, 9 | That level |
+| 3 | 2 or 3 |
+| 6 | 6 to 9, a friend or closer |
+
+A family's friend count (`UpdateFamilyFriendsCount`) is type 6.
+
 ## CallNamedTree (opcode 0x1C)
 
 **Proven** in all but name: the C++ for `0x226948` has 410 of its 411 words, and the other is a branch that behaves the same. It's parked under `NON_MATCHING`. 356 uses.
@@ -2544,7 +2640,7 @@ The stack object has to exist, or it's error 0x15.
 | 2 | Me | A subroutine: the tree is pushed and runs normally | Below |
 | Others | | Error 0x2D | |
 
-The tree comes from the stack object's `Behavior`, and `EREdithTreeSet::GetTreeIDByName` compares names with `strcmpi`, ignoring case. A name it doesn't have is **false**.
+The tree comes from the stack object's `Behavior`, and `EREdithTreeSet::GetTreeIDByName` compares names with `strcmpi`, ignoring case. A name it doesn't have is **false**. `ResourceBehavior::GetTreeIDByName` (`0x246630`, **proven, matched**) asks the object's private trees first, then its semi-global ones, then the global ones, and takes the first that has the name.
 
 `+4` counts from 1. The port's control proved it: only that reading finds a string for all 356 uses. Of those, 234 names match a tree exactly, 15 more match ignoring case, and 107 name no tree on the disc.
 
@@ -2955,6 +3051,12 @@ The disc has 13 neighbours in the 88 slots, all NPCs, and 7 have person data. Ea
 | 25 x s16 | `+0x5C` | Player families only: stats |
 
 Inventory items, read on Wii only and not tested, because the disc has none, start with a type byte. 0 is an object: s32 GUID, s8, s16 count of s16s, then 3 x s16. 1 is the same, then s16 count of s16 pairs for owners. 2 is a token: 2 x s16. 3 is clothing: s16, then 5 x s8.
+
+### Event flags and the lots' data sets
+
+**The second event flag never reads as set. Proven, matched** (`Neighborhood::GetEventFlag`, `0x251EF8`, and `SetEventFlag`, `0x251F38`; the Wii code is the same). There are two words of flags. Flag 0 is bit 0 of the first. Flag 1 is read from bit 0 of the second but written to bit 0 of the first, so setting flag 1 sets flag 0 instead. A port that fixes this changes what the game does.
+
+**Which lots use which data set** is a table in the neighbourhood (Wii `LotHelper`; `0x24FA20`, `0x1FC728` and `0x1FC618`, **proven, matched**): a GUID and a word with bit n - 1 for lot n, up to 1,024 of them sorted by GUID. New GUIDs wait unsorted at the end until `FinalizeQueuedResFileAdds` sorts them in. Nothing checks for a full table.
 
 ### Where the family's Sims come from
 

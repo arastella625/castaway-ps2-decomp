@@ -1,6 +1,9 @@
 #ifndef GAME_SIMULATOR_CORE_BEHAVIOR_H
 #define GAME_SIMULATOR_CORE_BEHAVIOR_H
 
+// The vtables stay external symbols, so the rebuild links the game's copies.
+#pragma interface
+
 #include "common/eastl.h"
 #include "common/types.h"
 
@@ -159,16 +162,37 @@ class ObjectDataBehaviorConstants;
 // Finds trees for an object: its own (private), its group's (semi-global) and the global ones.
 extern u32 sGlobNamespaceID;
 
+// Wii: Language, what Behavior::Init is given first. Only the slot it calls is declared, and that
+// slot's name is ours.
+class Language : public IConsoleUnknown {
+public:
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual int GetValue(); // +0x38
+};
+
 class Behavior : public IConsoleUnknown {
 public:
-    virtual ~Behavior();
-    virtual void Init();
+    virtual ~Behavior(); // 0x1E8468
+    virtual void Init(Language *language, ObjSelector *selector); // 0x246418
     virtual u32 GetResFileID(s16 treeID);
-    virtual void Slot6();
-    virtual void Slot7();
-    virtual s16 GetTreeIDByNameFast(const char *name);
+    virtual int CountTrees(s16 treeClass) = 0;
+    virtual int GetTreeByIndex(int index, s16 treeClass, ObjectDataBehaviorTree **result) = 0;
+    virtual s16 GetTreeIDByName(const char *name) = 0;
 
     ObjSelector *mSelector; // 0x04
+    Language *mLanguage;    // 0x08  Wii: GetLanguage
+    int field_0xc;          // 0x0c  mLanguage's +0x38 slot
+
+    // Wii: GetTreeIDByNameFast only calls GetTreeIDByName. The PS2 callers make the virtual call
+    // themselves: an inline wrapper would sign-extend the result again (BroadcastMessage).
+
+    // The behaviours alive: Init counts up, and the last destructor frees the cached trees.
+    static int s_count; // 0x49245C  Name ours.
+    // The body of Init, which ResourceBehavior::Init has inline.
+    inline void InitInline(Language *language, ObjSelector *selector);
+    bool IsNodeReachable(s16 treeID, int node); // 0x1E8820
 
     static eastl::vector<ObjectDataBehaviorTree *, eastl::allocator> s_cachedTrees;
 

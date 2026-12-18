@@ -1,6 +1,9 @@
 #ifndef GAME_SIMULATOR_CORE_OBJECTITEM_H
 #define GAME_SIMULATOR_CORE_OBJECTITEM_H
 
+// The vtable stays an external symbol, so the rebuild links to the game's copy at 0x4BB460.
+#pragma interface
+
 #include "common/types.h"
 #include "game/simulator/core/InventoryItems.h"
 
@@ -23,6 +26,7 @@ public:
     s16 field_0x12; // 0x12
     eastl::vector<s16, eastl::allocator> mAttributes; // 0x14  0x24 bytes in all: InventoryItems::AddObjectItem allocates that
 
+    ObjectItem(); // 0x24F170
     ObjectItem(int guid);
     ObjectItem(cXObject *object);
     ~ObjectItem();

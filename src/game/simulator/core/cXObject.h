@@ -556,6 +556,8 @@ public:
     ObjectModule *mModule;     // 0xb4
     cXObject *mNext;           // 0xb8  the next object in ObjectModule's list
     RelMatrix *mRelMatrix;     // 0xbc
+    // Wii: sCameraAnimPending, the resource ID of a camera animation still loading.
+    static u32 sCameraAnimPending; // 0x492820
     s16 mID;                   // 0xc0
     int mTileX;                // 0xc4  an FTilePt, GetLocationRef: fixed point, four bits of fraction
     int mTileY;                // 0xc8
@@ -570,10 +572,11 @@ public:
     eastl::vector<RoutingSlot, eastl::allocator> mRoutingSlots; // 0x100
     eastl::vector<SpriteSlot, eastl::allocator> mSpriteSlots; // 0x110
     int field_0x120;           // 0x120  a byte at 0x11c on Wii; TestPlace reads a word
-    int field_0x124;           // 0x124  Initialize clears these three
-    f32 field_0x128;           // 0x128
-    int field_0x12c;           // 0x12c  a byte on Wii, a word on PS2 (Initialize stores sw)
-    u32 mCreationFrame;        // 0x130  _framecount when Initialize ran
+    // Two objects that wait for each other (SyncObjectIsReady). Initialize clears them.
+    cXObject *mSyncObject;     // 0x124  Wii: GetSyncObject, the one this waits for
+    f32 mSyncTime;             // 0x128  seconds waited
+    int mWaitingForSync;       // 0x12c  Wii: WaitingForSync, a byte there
+    int mSyncStartFrame;       // 0x130  Wii: SetSyncAnimStartFrame, _framecount at the start
     s32 mGraphicsTagged;       // 0x134
     class CatalogResource *mCachedCatalogResource; // 0x138  Wii: GetCachedObjectCatalogResource
 
@@ -623,6 +626,7 @@ public:
     // Wii: ReconHeader, inlined on PS2: the rectangle, tile, level, ID and flags.
     inline void ReconHeader(ReconBuffer *buffer, int version); // defined in cXObject.cpp
 
+    cXObject(ObjSelector *selector, ObjectModule *module); // 0x20EF58
     void HandleError();
     int GetIdleStatus() { return mModule->GetIdleStatus(mID); }
     void SetIdleStatus(int status) { mModule->SetIdleStatus(mID, status); }
@@ -679,6 +683,13 @@ public:
     // The game has this inlined and as a function (0x254090, which UserCanPickup calls).
     bool IsPersonInline() const { return GetType() == 2; }
     bool IsPerson() const;
+    // ObjectModule::UpdateInteractionInfluences inlines it through a bool variable.
+    long IsPersonBool() const
+    {
+        if (GetType() == 2)
+            return 1;
+        return 0;
+    }
     // Wii: IsOccupied, bit 5 of variable 8. Inlined into UserCanPickup.
     int IsOccupied() const { return ((u16)mVars[8] >> 5) & 1; }
     bool IsMultiTile() const { return mDef[0xa] != 0; }
@@ -764,7 +775,19 @@ public:
     void HierSetSite(const HierarchySite *site);          // 0x210240
     // Wii: HierGetObject, whatever is at a site already.
     cXObject *HierGetObject(const HierarchySite *site);  // 0x210418
+    cXObject *GetSyncObject() { return mSyncObject; }
+    int WaitingForSync() { return mWaitingForSync; }
+    void ClearSyncObject() { mSyncObject = 0; }
+    void SetSyncAnimStartFrame(int frame) { mSyncStartFrame = frame; }
+    bool SyncObjectIsReady(f32 *elapsed);                 // 0x253F20
+    int SyncObjectIsReady(s8 combo, f32 *elapsed);        // 0x214C50
+    bool IsOwnedBy(Neighbor *neighbor);                   // 0x2542B8
+    int GetCurrentValue();                                // 0x20FC98
+    static int GetWallBlockFlagsAtTile(const CTilePt &tile, int direction); // 0x214AC0
+    // GetWallBlockFlags's body, which GetWallBlockFlagsAtTile inlines. Defined in cXObject.cpp.
+    inline int GetWallBlockFlagsInline();
     void UpdateAge();                                     // 0x20FEB0
+    void ApplyDepreciation();                             // 0x20FDB8
     // Wii: JustBorn, the creation date in variables 0x2D, 0x2E, 0x2F, 0x18 and 0x15.
     void JustBorn();                                      // 0x20F840
     int CanPlaceSingleTile(const FTilePt &tile, int level, cXObject *object, int slot); // 0x253958
@@ -951,7 +974,7 @@ inline bool cXObject::AllowIdleOptimization()
 
 inline int ObjectModule::GetNumGlobalRoutingSlots()
 {
-    return mGlobalRoutingSlotsEnd - mGlobalRoutingSlots;
+    return mGlobalRoutingSlots.size();
 }
 
 inline RoutingSlot *ObjectModule::GetGlobalRoutingSlot(int index)

@@ -13,7 +13,7 @@ class ERSoundEvent : public EResource {
 public:
     // The widths are the masks Load (0x4495B0) writes each field with.
     u16 field_0x14;        // 0x14
-    u32 field_0x16_a : 5;  // 0x16  bits 16-20 of the word at 0x14
+    u32 mType : 5;         // 0x16  bits 16-20 of the word at 0x14: the cBoxX::Event type (cSoundPlayer::Update). Name ours.
     u32 field_0x16_b : 2;  //       bits 21-22
     u32 field_0x16_c : 1;  //       bit 23
     u32 field_0x16_d : 5;  //       bits 24-28

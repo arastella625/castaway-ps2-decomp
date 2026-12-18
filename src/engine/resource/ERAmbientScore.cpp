@@ -58,7 +58,7 @@ ERAmbientScore::ERAmbientScore()
     field_0x20 = 0;
     field_0x28 = 0;
     field_0x29 = 0;
-    field_0x2a = 0;
+    mVolume = 0;
 }
 
 ERAmbientScore::~ERAmbientScore()
@@ -71,25 +71,25 @@ void ERAmbientSound::Load(EFile *file)
 {
     u32 count = 0;
     file->Read(&count, 4);
-    file->Read(&field_0x0, 4);
-    file->Read(&field_0x4, 4);
-    file->Read(&field_0x8, 4);
+    file->Read(&mPosition.x, 4);
+    file->Read(&mPosition.y, 4);
+    file->Read(&mPosition.z, 4);
     file->Read(&field_0xc, 4);
     file->Read(&field_0x10, 4);
     file->Read(&field_0x14, 4);
-    file->Read(&field_0x18, 1);
-    file->Read(&field_0x19, 1);
-    file->Read(&field_0x1a, 1);
-    file->Read(&field_0x1b, 1);
-    file->Read(&field_0x1c, 1);
-    file->Read(&field_0x1d, 1);
-    file->Read(&field_0x1e, 1);
-    file->Read(&field_0x1f, 1);
-    file->Read(&field_0x20, 1);
-    file->Read(&field_0x21, 1);
-    field_0x24.resize(count);
+    file->Read(&mVolume, 1);
+    file->Read(&mFlags, 1);
+    file->Read(&mPlacement, 1);
+    file->Read(&mProbability, 1);
+    file->Read(&mDistance, 1);
+    file->Read(&mStartHour, 1);
+    file->Read(&mEndHour, 1);
+    file->Read(&mDirection, 1);
+    file->Read(&mDirectionRange, 1);
+    file->Read(&mSpeed, 1);
+    mSounds.resize(count);
     for (int i = 0; i < (int)count; i++)
-        file->Read(&field_0x24[i], 4);
+        file->Read(&mSounds[i], 4);
 }
 
 void ERAmbientScore::Load(EFile *file, u32)
@@ -104,7 +104,7 @@ void ERAmbientScore::Load(EFile *file, u32)
     file->Read(&field_0x24, 4);
     file->Read(&field_0x28, 1);
     file->Read(&field_0x29, 1);
-    file->Read(&field_0x2a, 1);
+    file->Read(&mVolume, 1);
     u32 count = 0;
     file->Read(&count, 4);
     mSounds.resize(count);

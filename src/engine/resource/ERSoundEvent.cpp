@@ -63,7 +63,7 @@ void ERSoundEvent::Destruct(ERSoundEvent *object)
 }
 
 ERSoundEvent::ERSoundEvent()
-    : field_0x14(0), field_0x16_a(0), field_0x16_b(0), field_0x16_c(0), field_0x16_d(0), field_0x16_e(0),
+    : field_0x14(0), mType(0), field_0x16_b(0), field_0x16_c(0), field_0x16_d(0), field_0x16_e(0),
       field_0x16_f(0), field_0x18_a(0), field_0x18_b(0), field_0x18_c(0), field_0x1a(0), field_0x1b(0),
       field_0x1c(0), field_0x2c(0)
 {

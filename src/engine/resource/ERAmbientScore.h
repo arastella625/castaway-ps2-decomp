@@ -5,47 +5,46 @@
 
 #include "game/level/EResource.h"
 #include "common/eastl.h"
+#include "common/EVec3.h"
 
-// Wii: ERAmbientSound, one sound of a score; 0x34 bytes. The fields are read in order by Load
-// and have no known meaning yet.
+// Wii: ERAmbientSound, one sound of a score; 0x34 bytes. Load reads the fields in order. The
+// names are ours, from how AmbientSoundPlayer (game/simulator/core) uses them.
 class ERAmbientSound {
 public:
-    u32 field_0x0;  // 0x00
-    u32 field_0x4;  // 0x04
-    u32 field_0x8;  // 0x08
-    u32 field_0xc;  // 0x0C
-    u32 field_0x10; // 0x10
-    u32 field_0x14; // 0x14
-    u8 field_0x18;  // 0x18
-    u8 field_0x19;  // 0x19
-    u8 field_0x1a;  // 0x1A
-    u8 field_0x1b;  // 0x1B
-    u8 field_0x1c;  // 0x1C
-    u8 field_0x1d;  // 0x1D
-    u8 field_0x1e;  // 0x1E
-    u8 field_0x1f;  // 0x1F
-    u8 field_0x20;  // 0x20
-    u8 field_0x21;  // 0x21
-    eastl::vector<u32, eastl::allocator> field_0x24; // 0x24
+    EVec3 mPosition;        // 0x00
+    u32 field_0xc;          // 0x0C
+    u32 field_0x10;         // 0x10
+    u32 field_0x14;         // 0x14
+    u8 mVolume;             // 0x18  percent
+    u8 mFlags;              // 0x19  1 looping, 2 only in a room
+    u8 mPlacement;          // 0x1A  SetInitialSoundPosition switches on it
+    u8 mProbability;        // 0x1B  percent, AddSoundBasedOnProbability
+    u8 mDistance;           // 0x1C
+    u8 mStartHour;          // 0x1D
+    u8 mEndHour;            // 0x1E  before the start when the range runs past midnight
+    u8 mDirection;          // 0x1F
+    u8 mDirectionRange;     // 0x20
+    u8 mSpeed;              // 0x21
+    eastl::vector<u32, eastl::allocator> mSounds; // 0x24  one is picked at random
 
-    ERAmbientSound() : field_0x24(eastl::allocator())
+    ERAmbientSound() : mSounds(eastl::allocator())
     {
-        field_0x0 = 0;
-        field_0x4 = 0;
-        field_0x8 = 0;
+        mPosition.x = 0;
+        mPosition.y = 0;
+        mPosition.z = 0;
         field_0xc = 0;
         field_0x10 = 0;
         field_0x14 = 0;
-        field_0x18 = 0;
-        field_0x19 = 0;
-        field_0x1a = 0;
-        field_0x1b = 0;
-        field_0x1c = 0;
-        field_0x1d = 0;
-        field_0x1e = 0;
-        field_0x1f = 0;
-        field_0x20 = 0;
-        field_0x21 = 0;
+        mVolume = 0;
+        mFlags = 0;
+        mPlacement = 0;
+        mProbability = 0;
+        mDistance = 0;
+        mStartHour = 0;
+        mEndHour = 0;
+        mDirection = 0;
+        mDirectionRange = 0;
+        mSpeed = 0;
     }
     void Load(EFile *file); // 0x43C138
 };
@@ -61,7 +60,7 @@ public:
     u32 field_0x24; // 0x24
     u8 field_0x28;  // 0x28
     u8 field_0x29;  // 0x29
-    u8 field_0x2a;  // 0x2A
+    u8 mVolume;     // 0x2A  percent, AmbientSoundPlayer::UpdateSoundVolume. Name ours.
     eastl::vector<ERAmbientSound, eastl::allocator> mSounds; // 0x2C  New allocates 0x3C bytes
 
     static ETypeInfo m_typeInfo; // 0x5B9408

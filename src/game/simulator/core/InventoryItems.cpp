@@ -407,3 +407,75 @@ s16 InventoryItems::GetDyeTokenID(Sim::eDyeColor color)
     }
     return 0;
 }
+
+InventoryItems::~InventoryItems()
+{
+    Clear();
+    if (mCollectedBits)
+        delete[] mCollectedBits;
+}
+
+int InventoryItems::RemoveObjectItemOutOfLine(int guid)
+{
+    return RemoveObjectItem(guid);
+}
+
+int InventoryItems::RemoveTokenItemOutOfLine(s16 id, s16 count)
+{
+    return RemoveTokenItem(id, count);
+}
+
+int InventoryItems::RemoveItemByInstanceID(s16 id, s16 count)
+{
+    if (id <= 0)
+        return 0;
+    int index = 0;
+    for (InventoryItem **i = mItems.begin(); i != mItems.end(); ++i, ++index) {
+        if (*i && (*i)->GetInstanceID() == id) {
+            RemoveItem(index, count);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int InventoryItems::NotifyItemDestroyed(cXObject *object)
+{
+    return 0;
+}
+
+void InventoryItems::GetAllClothingItems(eastl::vector<ClothingItem *, eastl::allocator> &items)
+{
+    for (InventoryItem **i = mItems.begin(); i != mItems.end(); ++i) {
+        InventoryItem *item = *i;
+        if (item->GetCategory() == 3)
+            items.push_back((ClothingItem *)item);
+    }
+}
+
+// The neighbour wears the item, and what they wore there belongs to nobody again. 0 when the item
+// is for the other sex or someone else wears it.
+int InventoryItems::PutOnClothingItem(s16 neighborID, ClothingItem *item)
+{
+    if (neighborID <= 0 || !item)
+        return 0;
+    Neighbor *neighbor = GetNeighborhood()->FindNeighborByID(neighborID);
+    if (!neighbor)
+        return 0;
+    CasSimDescription *description = (CasSimDescription *)neighbor->mSelector->mSimDescription;
+    if (!description)
+        return 0;
+    if (item->IsMale() != description->GetFlag(0))
+        return 0;
+    if (item->field_0xc && item->field_0xc != neighborID)
+        return 0;
+    SimBodyPart *part = description->GetBodyPart((Character::eBodyPart)item->GetBodyPart());
+    if (part->clothingItem == item)
+        return 1;
+    if (part->clothingItem)
+        part->clothingItem->SetNeighborID(0);
+    part->CopyFromClothingItem(item);
+    part->clothingItem = item;
+    item->SetNeighborID(neighborID);
+    return neighbor->UpdateSimModel(BitFlags<u32>(1));
+}
