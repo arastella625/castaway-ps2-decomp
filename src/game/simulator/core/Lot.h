@@ -17,7 +17,8 @@ public:
     // (half of it without a roof), a roofed one from type 1 and the skin amount.
     int mEnclosed;   // 0x00
     int mRoofed;     // 0x04
-    u8 pad_0x8[0x34];
+    u16 mID;         // 0x08  Wii: GetRoomID
+    u8 pad_0xa[0x32];
     int mUsed;       // 0x3c  Wii: Used(), inlined in RoomManager::AllRoomsScoreChanged
     u8 pad_0x40[0x44];
     f32 mBasicScore; // 0x84  Wii: BasicScore(), inlined here
@@ -81,6 +82,8 @@ public:
     static RoomManager *GetRoomManager() { return sRoomMgr; }
 
     Room *GetRoom(u16 id);     // 0x1DFEA0
+    // Wii: the last two are Room::Sides. Declared for InteractorModule::GetRoomIdFromPoint.
+    void ResolveDiagonal(const class CTilePt &tile, Room **a, Room **b, int *sideA, int *sideB); // 0x1B9498
     void ResetRoomManager();             // 0x1B97A0
     void RoomScoreChanged(int id);       // 0x1DFCA8
     void RoomLightingChanged(int id);    // 0x1DFD10
@@ -205,6 +208,10 @@ public:
     // Wii's names. The first is inlined on PS2 (LotManager::PerformLotToLotTransition).
     const class GameTime &GetCurrentGameTime() const { return *(const class GameTime *)&mGameTime; }
     void SetGameTime(class GameTime time); // 0x1E0DF0
+    void UpdateSpeed(); // 0x1E0C50, Wii's name
+    // Wii: the same; inlined on PS2 (CasSimRenderer's constructor). Create-a-Sim runs at
+    // normal speed.
+    void SetSpeedForCASandCAP();
     void Pause()
     {
         mGlobals[0x11] |= 1;

@@ -76,6 +76,12 @@ void PlumbBob::Shutdown()
     mModel = 0;
 }
 
+// Physics' destructor. The interactors call it out of line (0x34DC58, just before this file's
+// code, as its constructor 0x34DC18 is); PlumbBob's destructor inlines it, so it is visible here.
+inline Physics::~Physics()
+{
+}
+
 PlumbBob::~PlumbBob()
 {
     mStack.Reset();
@@ -119,7 +125,7 @@ u32 PlumbBob::SetShadow(u32 id)
 
 void PlumbBob::SetPlayerColor()
 {
-    mLights.mColor = s_plumbBobParms.mColor;
+    mLights.mDirectional[0].mColor = s_plumbBobParms.mColor;
     mLights.mAmbient = EVec3(s_plumbBobParms.mColor.x * s_plumbBobParms.mAmbient,
                              s_plumbBobParms.mColor.y * s_plumbBobParms.mAmbient,
                              s_plumbBobParms.mColor.z * s_plumbBobParms.mAmbient);

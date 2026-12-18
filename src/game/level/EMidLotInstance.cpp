@@ -116,14 +116,14 @@ void EMidLotInstance::SetupModel()
 void EMidLotInstance::SetupCharacter()
 {
     if (mObject->mCharacterID) {
-        mAnim.Controller()->Init(mObject->mCharacterID, 1, 0);
+        mAnim.Controller()->Init(mObject->mCharacterID, (eAnimatedObjectType)1, 0);
         mAnim.SetModelScaler(mModel->mScale);
     }
 }
 
 void EMidLotInstance::SetupAnimation()
 {
-    mAnim.Controller()->SetTrackAnim(1, mObject->mAnimID, -1, -1.0f, 0);
+    mAnim.Controller()->SetTrackAnim((eTrackFlags)1, mObject->mAnimID, -1, -1.0f, 0);
     mAnim.Controller()->Enable(true, mMatrix);
     if (mModel)
         mAnim.SetModelScaler(mModel->mScale);
@@ -141,7 +141,7 @@ void EMidLotInstance::Update()
 
 int EMidLotInstance::VisibilityTest(E3DWindow &window)
 {
-    if (mVisibility == 1)
+    if (mHidden == 1)
         return 1;
     return window.Test(mBounds);
 }
@@ -219,7 +219,7 @@ void BranchInstance::UpdateDrawRotation(EVec3 &rotation)
 void BranchInstance::SetupCharacter()
 {
     if (mObject->mCharacterID) {
-        mAnim.Controller()->Init(mObject->mCharacterID, 6, 0);
+        mAnim.Controller()->Init(mObject->mCharacterID, (eAnimatedObjectType)6, 0);
         mAnim.SetModelScaler(mModel->mScale);
         RegisterBranchInstance();
     }
@@ -228,7 +228,7 @@ void BranchInstance::SetupCharacter()
 void BranchInstance::RegisterBranchInstance()
 {
     if (mObject->mCharacterID)
-        mAnim.Controller()->SetProceduralTrack(0x100, 0, TreeBranchManager::AnimateBranch, this);
+        mAnim.Controller()->SetProceduralTrack((eTrackFlags)0x100, 0, TreeBranchManager::AnimateBranch, this);
 }
 
 void BranchInstance::SetLevel(ERLevel *level)
@@ -244,7 +244,7 @@ void TreeInstance::Init()
 void TreeInstance::SetupCharacter()
 {
     if (mObject->mCharacterID) {
-        mAnim.Controller()->Init(mObject->mCharacterID, 6, 0);
+        mAnim.Controller()->Init(mObject->mCharacterID, (eAnimatedObjectType)6, 0);
         mAnim.SetModelScaler(mModel->mScale);
         RegisterTreeInstance();
         int style;
@@ -272,7 +272,7 @@ void TreeInstance::SetupCharacter()
 void TreeInstance::RegisterTreeInstance()
 {
     if (mObject->mCharacterID)
-        mAnim.Controller()->SetProceduralTrack(0x100, 0, TreeManager::AnimateTree, this);
+        mAnim.Controller()->SetProceduralTrack((eTrackFlags)0x100, 0, TreeManager::AnimateTree, this);
 }
 
 f32 TreeInstance::GetLength() const

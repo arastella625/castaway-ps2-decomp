@@ -70,9 +70,9 @@ void REffectsAttachment::OldLoad(EFile *file)
         file->Read(nodes.begin(), header.field_0x10);
         mNodes.resize(nodes.size());
         for (int i = 0; i < (int)nodes.size(); i++) {
-            mNodes[i].field_0x1 = nodes[i].field_0xd;
-            mNodes[i].field_0x4 = nodes[i].field_0x1c;
-            mNodes[i].field_0x0 = nodes[i].field_0xc;
+            mNodes[i].mBoneId = nodes[i].field_0xd;
+            mNodes[i].mEffect = nodes[i].field_0x1c;
+            mNodes[i].mFlags = nodes[i].field_0xc;
             mNodes[i].field_0x2 = 0;
         }
     }

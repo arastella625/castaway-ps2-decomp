@@ -1,4 +1,5 @@
 #include "game/ui/targets/tsc5/CHouseSelectMap.h"
+#include "weather/WeatherManager.h"
 #include "common/EGlobal.h"
 #include "engine/core/EEngine.h"
 #include "engine/effects/EffectsManager.h"
@@ -19,7 +20,6 @@ public:
 extern ELevelManager _levelman; // 0x50ACA0
 
 // Wii's: 0x3566A0, the default weather.
-void SetToDefaultWeather(WeatherManager *manager);
 
 extern EEngine *_pEngine; // 0x4A0708
 
@@ -141,7 +141,7 @@ bool CHouseSelectMap::UpdateLoad()
     if (mLevelPending && mLevel == 0) {
         mLevel = _levelman.GetRef(mLevelID);
         if (mLevel) {
-            SetToDefaultWeather(Globs::pWeatherManager);
+            Globs::pWeatherManager->SetToDefaultWeather();
             LoadingScreenStateMachine::LoadFinishing();
             Reset();
             return true;

@@ -565,7 +565,7 @@ bool PCTTarget::enter_hut_mode(cCellInfo *cell, bool place)
     params.mPlayer = 0;
     params.mUserData = (int)this;
     params.mCallback = (void (*)(InteractorModule::Interactor::CallbackData &))static_HutPlaceManipulatorCallback;
-    params.field_0x14 = (int)&mFireMarshall;
+    params.mFireMarshall = (UISimulatorSupport::FireMarshall *)&mFireMarshall;
     mPlacing = place;
     if (mBBH)
         mBBH->SetBBHModeInline(1);
@@ -688,7 +688,7 @@ BBHPriceInfo PCTTarget::calc_wall_value(const InteractorModule::Interactor::Call
         (InteractorModule::WallManipulator::CallbackData *)callback;
     if (!data)
         return price;
-    price.mToolSet = data->mToolSet;
+    price.mToolSet = *(bool *)&data->mArmed;
     if (mPlacing) {
         price.mPrice[1] = abs(data->mCount);
         price.mPrice[2] = mPrice;
@@ -710,7 +710,7 @@ BBHPriceInfo PCTTarget::calc_wallpaper_value(const InteractorModule::Interactor:
         (InteractorModule::WallPainter::CallbackData *)callback;
     if (!data)
         return price;
-    price.mToolSet = data->mToolSet;
+    price.mToolSet = *(bool *)&data->mArmed;
     if (mPlacing) {
         price.mPrice[0] = abs(data->mCount * mPrice);
         price.mPrice[1] = data->mCount;
@@ -719,8 +719,8 @@ BBHPriceInfo PCTTarget::calc_wallpaper_value(const InteractorModule::Interactor:
         VECTOR<CatalogTile *> *walls = GetWallSet();
         int count = walls->size();
         for (InteractorModule::PatternSellCount *sold = data->mSold.mpBegin; sold != data->mSold.mpEnd; ++sold) {
-            if (sold->mIndex < count) {
-                CatalogTile *tile = (*walls)[sold->mIndex];
+            if (sold->mPattern < count) {
+                CatalogTile *tile = (*walls)[sold->mPattern];
                 if (tile) {
                     price.mPrice[0] += tile->mPrice * sold->mCount;
                     price.mPrice[1] += sold->mCount;
@@ -1159,7 +1159,7 @@ bool PCTTarget::enter_tool_mode(ePCTType type, bool atCursor)
         params.mUserData = (int)this;
         params.mPlayer = 0;
         params.mCallback = (void (*)(InteractorModule::Interactor::CallbackData &))static_GrabManipulatorCallback;
-        params.field_0x14 = (int)&mFireMarshall;
+        params.mFireMarshall = (UISimulatorSupport::FireMarshall *)&mFireMarshall;
         if (atCursor) {
             InteractorModule::Interactor *interactor =
                 InteractorModule::InteractorManager::GetSingleton()->GetPlayerInteractor(0, 7);

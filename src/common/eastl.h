@@ -136,12 +136,13 @@ inline unsigned int *copy(unsigned int *first, unsigned int *last, unsigned int 
     return end + count;
 }
 
-// And of int (ObjectModule::Init's flags).
+// And of int (ObjectModule::Init's flags, SAnimator2::DequeueAnimEvent's erase). EASTL's own
+// shape: memcpy takes the bytes, the result adds the count, so where the result is unused
+// (vector::erase) no shift is left.
 inline int *copy(int *first, int *last, int *result)
 {
-    const unsigned int count = last - first;
-    int *const end = (int *)memcpy(result, first, count * sizeof(int));
-    return end + count;
+    const unsigned int size = (char *)last - (char *)first;
+    return (int *)memcpy(result, first, size) + (last - first);
 }
 
 // EASTL's list: push_back (cSoundPlayer's queue, inlined in TryPlaySound), and what PlanManager's
@@ -276,6 +277,7 @@ public:
         DoErase((ListNodeBase *)position.mpNode->mpPrev);
         return position;
     }
+    void remove(const T &value); // out of line in the game (0x124AB0 and 0x124B40)
     // EASTL keeps no count: size() walks the list, through const_iterators. Those have no copy
     // constructor of their own (the one above is a conversion for them), so they stay in
     // registers, and the end the loop compares with is a variable (PlanManager::DoStream).

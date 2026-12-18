@@ -59,6 +59,10 @@ public:
     // Wii keeps it as a function; PS2 inlines it (SequenceManager::SetupInitialSequenceStage).
     void SetSunMoonAdditionalOffset(const EVec3 &offset) { mSunMoonAdditionalOffset = offset; }
     void SetCurrentTime(const class GameTime &time); // 0x3566C8
+    void SetToDefaultWeather(); // 0x3566A0
+    // Wii: a function in game/cas, inlined on PS2 (CasSceneInGame::DoFirstUpdate). Bit 7 keeps
+    // the rain on.
+    void SetForceRain(bool force) { mFlags.setFlag(7, force); }
 };
 
 // Wii: GetWeatherManager__Fv (game/animation), inlined on PS2.

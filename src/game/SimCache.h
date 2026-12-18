@@ -99,7 +99,7 @@ public:
     void SetAnim(const char *name)
     {
         mAnimName = name;
-        mAnim.Controller()->SetTrackAnim(1, name);
+        mAnim.Controller()->SetTrackAnim((eTrackFlags)1, name);
     }
     void SetPosition(const EVec3 &position) { mPosition = position; }
 };

@@ -4,6 +4,7 @@
 // The vtable stays an external symbol, so the rebuild links to the game's copy at 0x4B8220.
 #pragma interface
 
+#include "common/EVec3.h"
 #include "common/types.h"
 #include "game/simulator/core/Behavior.h"
 #include "game/simulator/core2/TreeStack.h"
@@ -55,6 +56,30 @@ public:
     virtual void Slot33();
     // At +0x110 on PS2; cXObject::ReconStream passes it the colour index. The name is ours.
     virtual void SetColorIndex(u8 index);
+    virtual void Slot35();
+    virtual void Slot36();
+    virtual void Slot37();
+    virtual void Slot38();
+    // At +0x138: whether the object has anything for the action menu, by its caller.
+    virtual int Slot39();
+    virtual void Slot40();
+    virtual void Slot41();
+    virtual void Slot42();
+    virtual void Slot43();
+    virtual void Slot44();
+    virtual void Slot45();
+    virtual void Slot46();
+    virtual void Slot47();
+    virtual void Slot48();
+    virtual void Slot49();
+    virtual void Slot50();
+    virtual void Slot51();
+    virtual void Slot52();
+    virtual void Slot53();
+    virtual void Slot54();
+    virtual void Slot55();
+    // At +0x1C0: where it is drawn, by ObjectManipulator::GradualCenterToObject. Name ours.
+    virtual EVec3 GetCenter();
 };
 
 // Set when a tree stops on an error. A word on PS2 (sw), a byte on Wii.

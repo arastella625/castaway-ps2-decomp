@@ -18,6 +18,9 @@
 
 // The vectors whose elements are copied one at a time. Each type's size comes from the
 // function's own element stride; the types below are known only by name and size.
+namespace InteractorModule {
+// InvStock, PatternSellCount and FenceSellCount are in Interactor.h.
+}
 struct IPoint {
     int x, y;
 };
@@ -53,6 +56,7 @@ VECTOR_ASSIGN(ModelPair, AlignedAllocate, ElementCopy)
 VECTOR_ASSIGN(ShaderPair, AlignedAllocate, ElementCopy)
 VECTOR_ASSIGN(TexturePair, AlignedAllocate, ElementCopy)
 VECTOR_ASSIGN(InteractorModule::Interactor *, InlineAllocate, TrivialCopy)
+VECTOR_ASSIGN(InteractorModule::FenceSellCount, InlineAllocate, ElementCopy)
 VECTOR_ASSIGN(RouteGoal, AlignedAllocate, ElementCopy)
 VECTOR_INSERT(Sim::ClothingSetIndexInfo, InlineAllocate, ElementCopy)
 VECTOR_INSERT(InteractorModule::InvStock, InlineAllocate, ElementCopy)

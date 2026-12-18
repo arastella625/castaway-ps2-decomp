@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "base/core/engine/dependencies/EAHeap.h"
 #include "common/EVec4.h"
 #include "engine/graphics/EWindow.h"
 #include "engine/graphics/EViewport.h"
@@ -38,6 +39,12 @@ public:
     EVec3 mCorners[4];          // 0x320  the view's corner rays in camera space
 
     E3DWindow();                             // 0x3EA0E0
+    // Wii: EWindow's, __nw__7EWindow; inlined on PS2 (CasScene allocates 0x350 bytes). The
+    // matrices need 16-byte alignment.
+    void *operator new(unsigned int size)
+    {
+        return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0);
+    }
     virtual ~E3DWindow();                    // 0x402A38
     virtual void Select(ERC *rc);            // 0x402F90
     virtual void InputCoordinatesChanged();  // 0x403058

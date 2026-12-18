@@ -6,12 +6,14 @@
 #include "common/types.h"
 #include "game/cas/CasEvent.h"
 
-// Wii: CasEventStoreCharacter, a Create-a-Sim undo event. PS2 vtable 0x4C7EC8 (the copy beside
-// CasEventResetCharacter's; the game has a second one from game/cas), slots: destructor, Log.
+// Wii: CasEventStoreCharacter, the edited Sim is kept. Category 3, which CasListener::HandleEvent sends
+// to the handler of the same name; CASTargetTSC6 posts it with PS2 vtable 0x4C7C70.
+// Slots: destructor, Log.
 class CasEventStoreCharacter : public CasEvent {
 public:
-    virtual ~CasEventStoreCharacter(); // 0x142F68
-    virtual void Log() const; // 0x142F98, empty on PS2
+    CasEventStoreCharacter() : CasEvent(3) {}
+    virtual ~CasEventStoreCharacter(); // 0x2937E0
+    virtual void Log() const; // 0x293808, empty on PS2
 };
 
 #endif

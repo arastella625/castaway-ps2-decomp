@@ -19,7 +19,12 @@ public:
     EResource *mModel;       // 0x17c  Wii +0x16C, GetModel
 
     void GetOrient(EMat4 &mat) const { mat = mOrient; }
+    enum ERenderPassReplaceTexture { RENDER_PASS_REPLACE_TEXTURE_0 };
+
     const char *GetInstName(EInstance::InstType &type); // 0x194520
+    // 0x17F760. SimModelPart::ApplySkin: the model's own texture, then a shader and its texture.
+    void ReplaceBaseTexture(class ERTexture *texture, u32 shader, class ERTexture *altTexture,
+                            ERenderPassReplaceTexture pass);
     void ModifyColor(u32 color);
     u32 GetModifiableColor();
 };

@@ -428,7 +428,7 @@ void M2MTarget::OnSaveLoadSucceed()
         UIDB::UIDBSetInt("MEM_result", 1);
         switch (UIDB::UIDBGetInt("MEM_source")) {
         case 2:
-            if (CasUtils::UseArchetypeOutOfLine())
+            if (CasUtils::UseArchetype())
                 mNextState = 7;
             else
                 mNextState = 10;

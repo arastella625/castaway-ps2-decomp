@@ -251,9 +251,9 @@ void ESimsCam::SetActiveNoiseSetting(CameraNoiseSetting setting)
     mNoise = setting;
     if (mParams->mNoiseEnabled[setting] && mNoiseAnims[setting]) {
         EAnimController *animator = (EAnimController *)mNoiseAnimator;
-        if (animator->GetTrackAnimId(1) != mNoiseAnims[mNoise]) {
+        if (animator->GetTrackAnimId((eTrackFlags)1) != mNoiseAnims[mNoise]) {
             animator->StopAllTracks();
-            animator->SetTrackAnim(1, mNoiseAnims[mNoise], -1, -1.0f, 0);
+            animator->SetTrackAnim((eTrackFlags)1, mNoiseAnims[mNoise], -1, -1.0f, 0);
         }
     }
 }

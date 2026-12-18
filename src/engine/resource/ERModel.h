@@ -62,6 +62,9 @@ public:
     virtual void AddRefSubResources();           // 0x453A38
     virtual int TryIncrementSubResources();      // 0x453AA0
 
+    // Wii's names, from SimModelPart's functions that call them.
+    void WeldSharedVerts(ERModel *other, f32 distance); // 0x443AB0
+    bool IsWeldable() const { return mMdf.field_0xc; }  // inlined on PS2; Wii: IsWeldable reads +0x20
     void LoadModel(EFile *file); // 0x4435F8  Wii: LoadFromFile when the file is not null
     int GetShaderCount();        // 0x453B50
     EMat4 *GetScaleMatrix();     // 0x453B88

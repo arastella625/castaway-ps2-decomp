@@ -3,6 +3,7 @@
 
 #include "common/BitFlags.h"
 #include "common/types.h"
+#include "game/cas/CasEvent.h"
 #include "game/cas/SimBodyPart.h"
 
 class InventoryItems;
@@ -39,9 +40,30 @@ struct TextureBlendInfo {
 };
 STATIC_ASSERT(TextureBlendInfo_size, sizeof(TextureBlendInfo) == 0x1c);
 
-class CasEventChangeCharacter {
+// Wii: CasEventChangeCharacter, one step through the choices for one part. PS2 vtable 0x4ACE18.
+class CasEventChangeCharacter : public CasEvent {
 public:
     enum CharacterPart { CHARACTER_PART_0 };
+    // 0 and 1 step through the choices. 2 reports the result: CasSimState answers with it.
+    enum ChangeType { CHANGE_TYPE_0, CHANGE_TYPE_1, CHANGE_TYPE_DONE };
+
+    CharacterPart mPart;    // 0x08
+    ChangeType mChangeType; // 0x0c
+    int field_0x10;         // 0x10  the two bytes HandleEventChangeCharacter fills in
+    int field_0x14;         // 0x14
+    int field_0x18;         // 0x18
+
+    CasEventChangeCharacter(CharacterPart part, ChangeType type, u8 a, u8 b, int c)
+        : CasEvent(4), mPart(part), mChangeType(type), field_0x10(a), field_0x14(b), field_0x18(c)
+    {
+    }
+    virtual ~CasEventChangeCharacter() {}
+    virtual void Log() const; // 0x145418, empty on PS2
+    CharacterPart GetPart() const { return mPart; }
+    ChangeType GetChangeType() const { return mChangeType; }
+
+    static Character::eBodyPart GetBodyPart(CharacterPart part);          // 0x145420
+    static Sim::eTattooLocation GetTattooLocation(CharacterPart part);    // 0x1454B0
 };
 
 namespace Sim {
@@ -62,13 +84,32 @@ struct BodyPartSkinTSC6 {
 };
 STATIC_ASSERT(BodyPartSkinTSC6_size, sizeof(BodyPartSkinTSC6) == 0xc);
 
+// Wii: Sim::LatticeMorphTSC6, one body shape slider's numbers (LatticeParam reads them).
+struct LatticeMorphTSC6 {
+    u8 field_0x0[0x8];         // 0x00
+    s32 lastKeyframe;          // 0x08  name ours
+    VECTOR<s32> normalKeyframe; // 0x0c  [0] is the one with no change, which has no mesh. Name ours
+    f32 start;                 // 0x10
+    f32 end;                   // 0x14
+    VECTOR<f32> forBodyType;   // 0x18  by Sim::eBodyType; the first is the normal value
+};
+STATIC_ASSERT(LatticeMorphTSC6_size, sizeof(LatticeMorphTSC6) == 0x1c);
+
 }  // namespace Sim
+
+namespace Sim {
+// Which of a Sim's models a picture shows. Value names ours.
+enum eImageModelSetType { IMAGE_MODEL_SET_PORTRAIT, IMAGE_MODEL_SET_HEAD };
+}
 
 // No known Wii name; this name is ours.
 struct CasSimTypeInfo {
     VECTOR<BodyPartTypeInfo> bodyPartTypes; // 0x00  one per body part index
     const char **typeCodes;                 // 0x04  [0] when flag 0 is set, else [1]
-    u8 field_0x8[0x1c];                     // 0x08
+    u8 field_0x8[0x10];                     // 0x08
+    VECTOR<Sim::LatticeMorphTSC6> latticeMorphs; // 0x18  one per body shape region
+    VECTOR<f32> morphTargetRange;           // 0x1c  the face sliders' first and last values at 0 and 2
+    f32 morphTargetNormal;                  // 0x20  and where they start
     VECTOR<const char *> skinColorNames;    // 0x24  Wii: GetSkinColorName reads it, five colours
     u8 field_0x28[0x4];                     // 0x28
     s16 skinHitPointsPerState;              // 0x2c  what the skin starts with after each degrade
@@ -217,8 +258,14 @@ public:
     // The game's out-of-line copy of InitBodyPartData (0x143CF0); InitQuickdataPointers calls it.
     void InitBodyPartDataOutOfLine();
     void DoStreamTSC5(ReconBuffer *buffer);
+    static s16 StreamReadUniqueIdentifier(ReconBuffer *buffer, int version); // 0x143D48
+    void ChoosePersonalityTraits();                                          // 0x144568
+    BitFlags<u32> Repair(Character::eBodyPart part);                         // 0x1447D0
     void FillInTextureBlendInfo(Character::eBodyPart part, bool a, TextureBlendInfo *info) const;
     void InitQuickdataPointers();
+    void Init(); // 0x12ABC0
+    bool WearClothingItem(u8 part, s16 neighborID, s16 itemID); // 0x12EC48  Wii's name
+    void AssertWithInfoOutOfLine(const char *info) const; // 0x143D80
 
     // Builds "<info> <first name> <last name>" plus a line break for an assert. The release build throws
     // the text away, but the code that builds it is still inlined wherever a body part

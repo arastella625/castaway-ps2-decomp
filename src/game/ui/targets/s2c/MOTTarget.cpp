@@ -194,7 +194,7 @@ void MOTTarget::SetTextButtonPressed(bool pressed)
     mWantTextShown = pressed;
 }
 
-float floorf(float value); // 0x35D708
+extern "C" float floorf(float value); // 0x35D708
 
 // The bar's level, 0 to 10, from a motive of -100 to 100 rounded to the nearest twentieth. The
 // bar's trend arrow changes only when the motive has moved by 4 or more since the last change.

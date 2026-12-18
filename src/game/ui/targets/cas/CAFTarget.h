@@ -6,11 +6,14 @@
 #include "common/BitFlags.h"
 #include "common/types.h"
 #include "game/cas/CasListener.h"
+#include "game/cas/CasMediator.h"
 #include "game/cas/CasSimDescription.h"
 #include "game/simulator/core/NghResFile.h"
 #include "game/statemachine/UIObjectBase.h"
-#include "game/ui/targets/cas/CasSimRenderer.h"
-#include "game/ui/targets/cas/CasSimState.h"
+#include "game/ui/core/UIScreenManager.h"
+#include "game/cas/CasSimRenderer.h"
+#include "game/cas/CasSimState.h"
+#include "engine/graphics/ELights.h"
 
 // Wii: CAFTarget, the Create-a-Family screen's UI target ("caf" in its Flash calls). PS2
 // vtable 0x4C7F90, which the destructor (0x281D18) stores at +0x84; its CasListener vtable
@@ -19,22 +22,32 @@
 class CAFTarget : public UIObjectBase, public CasListener {
 public:
     // Wii: CAFTarget::eCAFMode; only the values used are known.
-    enum eCAFMode { CAF_MODE_FIDGET = 2, CAF_MODE_GAME = 4 };
+    enum eCAFMode { CAF_MODE_FIDGET = 2, CAF_MODE_DIALOG = 3, CAF_MODE_GAME = 4 };
     // Wii: CAFTarget::eCharacterTargetMode and eCAFTargetState, SetTargetState's arguments;
     // the values are not known yet.
     enum eCharacterTargetMode { CHARACTER_TARGET_MODE_0 = 0 };
     enum eCAFTargetState { CAF_TARGET_STATE_0 = 0 };
 
     // 0x88 CasListener (the mediator at 0x88, its vptr at 0x8c)
-    u8 pad_0x90[0x34];
+    CasMediator mCasMediator;    // 0x90  its own, with every slot's Sim listening to it. Name ours.
     CasSimState **mSimStates;    // 0xc4  Wii 0xE0, one per family slot
     CasSimRenderer **mRenderers; // 0xc8  Wii 0xE4, one per family slot
     int mSelectedSlot;           // 0xcc  Wii 0xE8, set when the sim selector opens
-    u8 pad_0xd0[0x30];
+    u8 pad_0xd0[0x28];
+    UIScreenID mUnloadingScreen; // 0xf8  the Flash screen IsShutdown waits for
+    int field_0xfc;              // 0xfc  Shutdown clears it
     BitFlags<u32> mFlags; // 0x100  Wii 0x11C; bit 14 while the screen is shown, and one bit
                           // per family slot that holds a Sim (HasCharacterInSlot)
     eCAFMode mCAFMode;    // 0x104  Wii 0x120
-    u8 pad_0x108[0x3ac];
+    u8 mDialog[0x94];     // 0x108  a UIDialog first (DialogOKSelectionCallback hides it)
+    int mDialogMode;      // 0x19c  what the dialog asked: 1, 2 or 3. Name ours.
+    u8 pad_0x1a0[0x208];
+    class CASTargetTSC6 *mCASTarget; // 0x3a8  Create-a-Sim, while it is open over this screen
+    u8 pad_0x3ac[4];
+    CasScene *mScene;     // 0x3b0  Wii: GetScene; Create-a-Sim borrows it
+    u32 mButtonFilter;    // 0x3b4
+    class PlumbBobModel *mPlumbBob; // 0x3b8
+    ELights mPlumbBobLights;        // 0x3bc
     Character::eSpecies mTargetSpecies; // 0x4b4  SetTargetState's arguments
     eCAFTargetState mTargetState;       // 0x4b8
     eCharacterTargetMode mTargetMode;   // 0x4bc
@@ -49,7 +62,24 @@ public:
     virtual void Update();                                         // 0x2830B8
     virtual void Draw(ERC *rc);                                    // 0x292F98
 
+    CasScene *GetScene() { return mScene; }
     void SaveCASDataToNeighborhood(); // 0x2844D0
+    void StartupMediator();           // 0x282318
+    void ShutdownMediator();          // 0x2823F8
+    bool IsShutdown();                // 0x2824D0
+    void UpdateSimAnimationTracksForNewSlide(int slide); // 0x282610
+    void SetupSimsForCAF();           // 0x282750
+    void EnterCAS();                  // 0x284248
+    void EnterCASForEdit();           // 0x2843E0
+    void DeleteAllClothingItemsInInventoryForAllSims(); // 0x284CF0
+    void Shutdown();                  // 0x292CB0
+    void UpdateSimAnimations();       // 0x292DC8
+    void UpdateRenderer();            // 0x292F08
+    void UpdateSelectorMode();        // 0x2831B0
+    void HandleCAS();                 // 0x283B38
+    void DialogOKSelectionCallback(int selection); // 0x293680
+    void DialogNoSelectionCallback(); // 0x285418
+    int PickFreeSimPositionNum(CasSimRenderer *renderer); // 0x2936D0
     void FreezeSimAnimations();       // 0x292E50  CasSceneDefault::PlayClosingSequence calls it
     int CountFamilyMembers();         // 0x293038
     bool FamilyMembersMax();          // 0x2930C8
@@ -83,6 +113,15 @@ public:
     bool HasCharacterInSlot(int slot) const
     {
         return mFlags[slot % NghResFile::GetNumSimsPerFamily()];
+    }
+    // True when a family slot has no Sim in it. Name ours.
+    bool HasFreeSlot()
+    {
+        for (u32 i = 0; i < NghResFile::GetNumSimsPerFamily(); i++) {
+            if (!HasCharacterInSlot(i))
+                return true;
+        }
+        return false;
     }
     int CountFamilyMembersInline()
     {

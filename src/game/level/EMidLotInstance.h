@@ -71,7 +71,8 @@ public:
     int mObjectSubType;          // 0x378  Wii +0x374: a tree's or branch's style. Name ours
     int mObjectNumber;           // 0x37c  the cookie's high half. Name ours
     int field_0x380;             // 0x380
-    u32 mVisibility;             // 0x384  Wii +0x380: 1 passes every visibility test. Name ours
+    u32 mHidden;                 // 0x384  Wii +0x380, SetVisible (inlined): CasSimRenderer::SetProp
+                                 //        stores 1 to hide a prop; VisibilityTest then returns 1 at once
     EBound3 mBounds;             // 0x388  Wii +0x384: GetBounds
     ERLevel *mLevel;             // 0x3a0  Wii +0x39C: SetLevel
     u32 mLastNoteTime;           // 0x3a4  ProcessAnimationNotes: milliseconds into the animation.

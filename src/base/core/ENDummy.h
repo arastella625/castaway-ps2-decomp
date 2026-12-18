@@ -23,7 +23,7 @@ struct ENCameraPoint {
 };
 
 // Wii: ENDummy, the attachment points of one name in a scene file. PS2 keeps the vptr after the
-// fields, at 0x54; vtable 0x4FE488. game/CameraDirector.h has its own smaller view.
+// fields, at 0x54; vtable 0x4FE488. CameraDirector::AttachDummy takes the first point's matrix.
 class ENDummy {
 public:
     char mName[0x40]; // 0x00

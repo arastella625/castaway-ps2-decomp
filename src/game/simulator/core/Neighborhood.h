@@ -357,6 +357,7 @@ public:
     static class EORCheats *pEORCheats; // 0x50A6E8  Wii: GetEORCheats
     static class cSoundPlayer *pSound; // 0x50A694  Wii: GetSoundPlayer
     static class WeatherManager *pWeatherManager; // 0x50A6A4  Wii: GetWeatherManager
+    static int s_handlingPlacementObject; // 0x4924BC  Wii's name: a build tool moves the object
     static class NghResFile *pNghResFile; // 0x4924B8  Wii: GetNghResFile
 };
 

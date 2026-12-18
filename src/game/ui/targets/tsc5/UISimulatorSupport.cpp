@@ -244,7 +244,7 @@ void UISimulatorSupport::DeleteObjectInHand()
         (InteractorModule::GrabManipulator *)InteractorModule::InteractorManager::GetSingleton()
             ->GetPlayerInteractor(0, 3);
     if (hand)
-        hand->DestroyObjectInHand(1);
+        hand->DestroyObjectInHand((InteractorModule::GrabManipulator::eDestroyObjectContext)1);
 }
 
 void UISimulatorSupport::NotifyInventoryOfObjectDeletion(cXObject *object)
@@ -339,7 +339,7 @@ bool UISimulatorSupport::PlaceObjectInHandToCurrentFamilyInventory()
         inventory->AddOwnableItem(object);
     else
         inventory->AddObjectItem(object);
-    hand->DestroyObjectInHand(3);
+    hand->DestroyObjectInHand((InteractorModule::GrabManipulator::eDestroyObjectContext)3);
     return true;
 }
 #endif

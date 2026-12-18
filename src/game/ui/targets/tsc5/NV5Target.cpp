@@ -93,7 +93,7 @@ void NV5InteractorManager::Sell_DialogSelectionCallback(int selection)
         if (manipulator) {
             cXObject *object = manipulator->GetPlacementObject()->GetObjectInHand();
             if (mTarget && mTarget->AddObject(object))
-                manipulator->DestroyObjectInHand(3);
+                manipulator->DestroyObjectInHand((InteractorModule::GrabManipulator::eDestroyObjectContext)3);
             else
                 mHelpDialog.SpawnHelpDialog("inv_full_dlg_title_shp", "inv_full_dlg_text_shp", 0, true, "ok");
         }

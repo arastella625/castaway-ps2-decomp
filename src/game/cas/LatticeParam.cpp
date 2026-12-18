@@ -1,0 +1,176 @@
+#include "game/cas/LatticeParam.h"
+
+#include "game/cas/CasUtils.h"
+
+inline MorphTargetParam::MorphTargetParam()
+{
+    mInfo = CasUtils::GetBodyPartTypeInfoTableInline();
+}
+
+inline LatticeParam::LatticeParam()
+{
+    mInfo = CasUtils::GetBodyPartTypeInfoTableInline();
+}
+
+MorphTargetParam *MorphTargetParam::Instance()
+{
+    if (!s_instance)
+        s_instance = new MorphTargetParam;
+    return s_instance;
+}
+
+LatticeParam *LatticeParam::Instance()
+{
+    if (!s_instance)
+        s_instance = new LatticeParam;
+    return s_instance;
+}
+
+f32 MorphTargetParam::GetMorphValStart(Character::eSpecies species, Sim::eMorphTargetRegion region) const
+{
+    switch (species) {
+    case 0:
+    case 1:
+        return mInfo->morphTargetRange[0];
+    }
+    return 0.0f;
+}
+
+f32 MorphTargetParam::GetMorphValNormal(Character::eSpecies species, Sim::eMorphTargetRegion region) const
+{
+    switch (species) {
+    case 0:
+    case 1:
+        return mInfo->morphTargetNormal;
+    }
+    return 0.0f;
+}
+
+f32 MorphTargetParam::GetMorphValEnd(Character::eSpecies species, Sim::eMorphTargetRegion region) const
+{
+    switch (species) {
+    case 0:
+    case 1:
+        return mInfo->morphTargetRange[2];
+    }
+    return 0.0f;
+}
+
+// PS2 has both getters inlined here.
+static inline f32 GetMorphTargetRangeValue(const CasSimTypeInfo *const &info,
+                                           Character::eSpecies species, int index)
+{
+    switch (species) {
+    case 0:
+    case 1:
+        return info->morphTargetRange[index];
+    }
+    return 0.0f;
+}
+
+f32 MorphTargetParam::GetMorphValRange(Character::eSpecies species,
+                                       Sim::eMorphTargetRegion region) const
+{
+    return GetMorphTargetRangeValue(mInfo, species, 2) - GetMorphTargetRangeValue(mInfo, species, 0);
+}
+
+Sim::eMorphTargetRegion MorphTargetParam::ConvertEventRegionToMorphTargetParamRegion(
+    CasEventMorphCharacter::eMorphRegion region) const
+{
+    switch (region) {
+    case 7:
+        return (Sim::eMorphTargetRegion)3;
+    case 4:
+        return (Sim::eMorphTargetRegion)0;
+    case 6:
+        return (Sim::eMorphTargetRegion)2;
+    case 5:
+        return (Sim::eMorphTargetRegion)1;
+    }
+    return (Sim::eMorphTargetRegion)9;
+}
+
+f32 LatticeParam::GetMorphValStart(Character::eSpecies species, Sim::eLatticeMorphRegion region) const
+{
+    switch (species) {
+    case 0:
+    case 1:
+        switch (region) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+            return mInfo->latticeMorphs[region].start;
+        }
+        return 0.0f;
+    }
+    return 0.0f;
+}
+
+f32 LatticeParam::GetMorphValNormal(Character::eSpecies species, Sim::eLatticeMorphRegion region) const
+{
+    switch (species) {
+    case 0:
+    case 1:
+        switch (region) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+            return mInfo->latticeMorphs[region].forBodyType[0];
+        }
+        return 0.0f;
+    }
+    return 0.0f;
+}
+
+f32 LatticeParam::GetMorphValForBodyType(Character::eSpecies species, Sim::eLatticeMorphRegion region,
+                                         Sim::eBodyType bodyType) const
+{
+    switch (species) {
+    case 0:
+    case 1:
+        switch (region) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+            return mInfo->latticeMorphs[region].forBodyType[bodyType];
+        }
+        return 0.0f;
+    }
+    return 0.0f;
+}
+
+f32 LatticeParam::GetMorphValEnd(Character::eSpecies species, Sim::eLatticeMorphRegion region) const
+{
+    switch (species) {
+    case 0:
+    case 1:
+        switch (region) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+            return mInfo->latticeMorphs[region].end;
+        }
+        return 0.0f;
+    }
+    return 0.0f;
+}
+
+Sim::eLatticeMorphRegion LatticeParam::ConvertEventRegionToLatticeParamRegion(
+    CasEventMorphCharacter::eMorphRegion region) const
+{
+    switch (region) {
+    case 0:
+        return (Sim::eLatticeMorphRegion)1;
+    case 1:
+        return (Sim::eLatticeMorphRegion)2;
+    case 2:
+        return (Sim::eLatticeMorphRegion)0;
+    case 3:
+        return (Sim::eLatticeMorphRegion)3;
+    }
+    return (Sim::eLatticeMorphRegion)5;
+}

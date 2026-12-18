@@ -21,7 +21,7 @@ public:
 
 // Wii: EAnimNote, something that happens at a point of an animation. Type 5 names a sound event.
 struct EAnimNote {
-    f32 field_0x0;
+    u32 field_0x0; // 0x0  when, an integer: CasSimRenderer::processEvents starts a sound 400 early
     int mType;     // 0x4
     EString mName; // 0x8
 };

@@ -633,7 +633,7 @@ int SimBodyPart::GetValidClothingSetIndexes(
 {
     int count = 0;
     bool flag = GetCharacterFlag(0);
-    bool useArchetype = CasUtils::UseArchetype();
+    bool useArchetype = CasUtils::UseArchetypeInline();
     SimBodyPart *temp = CreateInstance((Character::eBodyPart)GetType(), flag);
     u8 total = GetNumPossibleClothingSets();
     u8 nude = GetNudeClothingSetIndex(flag);
@@ -703,7 +703,7 @@ int SimBodyPart::GetValidClothingSetIndexes(
 u8 SimBodyPart::GetClothingSetUIIndex() const
 {
     bool flag = GetCharacterFlag(0);
-    bool useArchetype = CasUtils::UseArchetype();
+    bool useArchetype = CasUtils::UseArchetypeInline();
     u8 total = GetNumPossibleClothingSets();
     u8 nude = GetNudeClothingSetIndex(flag);
     if (clothingSetIndex == nude)
@@ -850,4 +850,22 @@ void SimBodyPart::CopyFromClothingItem(ClothingItem *item)
 
 SimBodyPart::~SimBodyPart()
 {
+}
+
+SimBodyPart::SimBodyPart()
+    : description(0), flags(0), geometryVector(0), bodyPartTypeInfo(0), clothingSetData(0), clothingItem(0),
+      clothingSetIndex(0), modelCodeIndex(0), modelIndex(0), styleIndex(0), textureIndex(0),
+      degradationState(0), characterFlags(0)
+{
+}
+
+// For a part that belongs to no Sim: an icon's, or a picture's.
+void SimBodyPart::Init(bool male)
+{
+    description = 0;
+    if (GetBodyPartDBIndex() != 0x7f)
+        geometryVector = (VECTOR<Sim::BodyPartGeometryTSC6> *)CasUtils::GetBodyData(male) + GetBodyPartDBIndex();
+    bodyPartTypeInfo = &CasUtils::GetBodyPartTypeInfoTableInline()->bodyPartTypes[GetBodyPartIndex()];
+    characterFlags.setFlag(0, male);
+    SetClothingSetIndex(clothingSetIndex);
 }

@@ -42,7 +42,7 @@ public:
     f32 field_0x160;           // 0x160
     // ESimsApp::SetNghName sets it: 10 for Island02.ngh, 20 for Island03.ngh, else 0. Name ours.
     int field_0x164;           // 0x164
-    u8 field_0x168[0x4];       // 0x168
+    int mCasMode;              // 0x168  CasMediator::GetCasMode, set by StartupMediator. Name ours.
     class AptViewer *mAptViewer; // 0x16c  the Flash player; UIObjectBase's filter helpers use it
     u8 field_0x170[0x4];       // 0x170
     class cXPerson *mPlayerPerson; // 0x174  Wii: the Sim InventoryItems::GetTribeInventory asks
@@ -220,6 +220,7 @@ public:
     void DestroyInstance(class IBaseSimInstance **instance); // 0x34AC28  Wii's name
     void AllocInstance(class cXObject *object);              // 0x34ACE8  Wii's name
     void ClearCurHouse();            // 0x34A3B8  Wii's name
+    int GetWallIndex(const class WallTile *tile) const; // 0x34AB58  Wii's name
     void RecalcHouse();              // 0x34B0D8  Wii's name (House::RefreshHouse)
     bool IsPlayerCheatOn(int cheat) const; // 0x34B390, bit `cheat` of mPlayerCheats
     void SetUIUpdateEnable(int enable) const;
@@ -257,6 +258,7 @@ public:
     ELocString GetPDAString(const char *name);  // 0x34A8F8, Wii's name
     const RelationshipTable *GetRelationshipTableRow(u32 id); // 0x34A958
     ELocString GetMemCardString(const char *name);           // 0x34A9E8
+    class E3DWindow *GetWin();                 // 0x34A420
     class cXPerson *GetSelectedPerson() const; // 0x34ABB0, returns mPlayerPerson
     // Wii's name: the next Sim after this one that the player can select.
     class cXPerson *FindNextSelectablePerson(class cXPerson *person, bool a); // 0x32AD88
@@ -269,6 +271,7 @@ public:
     class ESpriteRender *AllocSpriteRenderer(class cXObject *object); // 0x34AD90
     void FreeSpriteRenderer(class cXObject *object);  // 0x34AE00  Wii's name: marks its sprites
     // Wii: CheckForZeroExtentOverride, whether something on the tile stops the object.
+    int CheckForZeroExtentOverride(const class cXObject *object) const; // 0x34B200
     int CheckForZeroExtentOverride(const class CTilePt &tile, const class cXObject *object) const; // 0x34B188
     // Wii: TraceStallTimer, empty on both (a profiling marker with a label).
     void TraceStallTimer(char *label); // 0x34B3F0
@@ -284,17 +287,14 @@ public:
     void SetCam(class ESimsCam *cam);                        // 0x34A440
     class ESimsCam *GetCam();                                // 0x34A448
     void SetCameraDirector(class CameraDirector *director);  // 0x34A450
-    class E3DWindow *GetWin();                               // 0x34A420
     // PS2 inlines GetWin in it.
     class E3DWindow *GetWinInline();
     void TransformToWorld(const struct EVec2 &screen, struct EVec3 &world); // 0x34A460
     void BeginSaveGame() const;                              // 0x32B698
     void EndSaveGame() const;                                // 0x34B118
-    int CheckForZeroExtentOverride(const class cXObject *object) const; // 0x34B200
     void SetBackgroundColor(float r, float g, float b) const; // 0x34B218
     void UseOptionsScreenAdjustXY() const;                   // 0x34B2F0
     bool IsSaveGameEnabled() const;                          // 0x34B3A8
-    int GetWallIndex(const class WallTile *tile) const;      // 0x34AB58
     const Level::LightingSequence *GetCurrentHouseLightingSequence() const; // 0x32A7E0
     const Level::LevelData *GetCurrentLevelData() const;     // 0x34A748
     bool SelectPrevInFamily(class Family *family, int index); // 0x32B128

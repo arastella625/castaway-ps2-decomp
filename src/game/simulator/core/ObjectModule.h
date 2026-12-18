@@ -76,6 +76,7 @@ public:
     bool IsFamilyMemberAwakeAndVisible();            // 0x2550D8
     void EnableBuyAndBuild(cXObject *object);        // 0x255190
     void ClearAwarenessOfObject(cXObject *object);   // 0x255210
+    void AddObject(cXObject *object, int a, int b); // 0x222EA0  Wii's name
     s16 MakeNewOutOfWorldObject(class ObjSelector *selector, s16 *a); // 0x2215D0
 
     // The game has this as a function and also inlines it in TryAnimate.

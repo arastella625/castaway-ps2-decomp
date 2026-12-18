@@ -3,18 +3,33 @@
 
 #include "common/types.h"
 
+class CasSimDescription;
+class ERTexture;
 class ETexture;
 
 // Wii: SkinCompositor, which builds a Sim's skin texture in a square scratch texture and a
-// byte buffer of the same size. Only what InitScratchpadTextures uses is declared.
+// byte buffer of the same size.
 class SkinCompositor {
 public:
     ETexture *mTexture;   // 0x00  made once, by InitScratchpadTextures
-    u32 field_0x4;        // 0x04
+    u32 *mPixels;         // 0x04  32 bits a pixel; GetFinalReflectionMask fills in the alpha
     u8 *mBuffer;          // 0x08  size * size bytes
+    ERTexture *mTarget;   // 0x0c  the texture CreateSkin was asked to fill
+    u32 field_0x10;       // 0x10
+    u16 mSize;            // 0x14
+    u8 mLocation;         // 0x16  CreateSkin's second argument
+    int mPalettized;      // 0x18  the target has palette entries, so it takes 8-bit pixels
+    int mForGame;         // 0x1c  use the smaller in-game size
 
+    SkinCompositor();
+    ~SkinCompositor();                     // 0x147308
     void Reset(u16 size);                  // 0x136350  Wii's name
     void InitScratchpadTextures(u16 size); // 0x1473F0
+    void CreateSkin(ERTexture *target, u8 location, CasSimDescription &description, bool forGame);
+    void InitSkinTexture();                                          // 0x1474A8
+    void LoadAllTextureLayers(const CasSimDescription &description); // 0x136448
+    void FinalizeSkinTexture();                                      // 0x1474F0
+    void GetFinalReflectionMask();                                   // 0x147538
 };
 
 #endif

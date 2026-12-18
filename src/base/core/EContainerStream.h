@@ -34,8 +34,12 @@ template <class T>
 class TNodeList : public ENodeList {
 public:
     TNodeList() {}
+    TNodeList(bool a) : ENodeList(a) {}
     ~TNodeList() {}
+    NLIteratorPtrType *AddHead(T data) { return ENodeList::AddHead((u32)data); }
     NLIteratorPtrType *AddTail(T data) { return ENodeList::AddTail((u32)data); }
+    NLIteratorPtrType *Search(T data) const { return ENodeList::Search((u32)data); }
+    static T GetValue(NLIteratorPtrType *node) { return (T)node->mValue; }
 
     // Our name, for what EFontData::Deallocate inlines. It starts from the list's end, and only
     // deletes the objects when the list's flag is set.

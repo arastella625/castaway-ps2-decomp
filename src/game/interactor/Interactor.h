@@ -5,9 +5,11 @@
 
 #include "base/core/ERedBlackTree.h"
 #include "common/types.h"
+#include "base/core/EContainerStream.h"
 #include "common/EBound3.h"
 #include "common/EVec2.h"
 #include "common/EVec3.h"
+#include "game/simulator/core/cXObject.h"
 #include "game/interactor/InteractorInputManager.h"
 
 class ESimsCam;
@@ -17,6 +19,7 @@ class ENodeList;
 class ERLevel;
 class ISimInstance;
 class Interaction;
+class IBaseSimInstance;
 class cXObject;
 
 // Wii: PyramidFade. Only SetInterestFade (a store at +0xC0), inlined on PS2.
@@ -41,6 +44,9 @@ extern HeightFade g_heightFade; // 0x5A89A0
 
 namespace InteractorModule {
 
+// Wii: EVec3::operator[](int), which ClampPosToLot calls for each component.
+inline f32 &Component(EVec3 &v, int i) { return (&v.x)[i]; }
+
 class InteractorInfo;
 class InteractorVisualizer;
 
@@ -50,7 +56,18 @@ const char *Debug_GetNameFromCommand(InteractorInputManager::InteractorCommand c
 // Wii: BluePrintGrid, the grid drawn in blueprint mode. Only its destructor is declared.
 class BluePrintGrid {
 public:
+    u8 pad_0x0[0x18];
+
+    BluePrintGrid();  // 0x16D810
     ~BluePrintGrid(); // 0x17B980
+
+    static int m_bGridModeHasChanged; // 0x4920B0  Wii's names, both
+    static cXObject *m_pObjectInHand; // 0x4920B4
+    static void SetObjectInHand(cXObject *object)
+    {
+        m_pObjectInHand = object;
+        m_bGridModeHasChanged = 1;
+    }
 };
 
 // Wii: Interactor, the base of the player's cursor modes (Sim, social, build manipulators).
@@ -74,7 +91,7 @@ public:
     EVec2 mAxis[2];           // 0x34  commands 7 and 8
     int field_0x44;           // 0x44  ResetInputState sets it
     int field_0x48;           // 0x48  ResetInputState sets it
-    int field_0x4c;           // 0x4c
+    int field_0x4c;           // 0x4c  Wii GetDrawState
     EVec2 mExtents;           // 0x50  Wii SetExtents
     f32 mIdleTime;            // 0x58  Wii ResetIdleTime
     int mInterestFade;        // 0x5c  Wii +0x60: Update passes it to g_pyramidFade (a PyramidFade::InterestFadeType)
@@ -82,6 +99,7 @@ public:
     int field_0x64;           // 0x64
     // vptr                      0x68
 
+    Interactor(); // 0x14F3F0
     // Inline: the subclasses' destructors end with this vtable store. Copy at 0x175880.
     virtual ~Interactor() {}
     virtual void OnCreate() = 0;
@@ -118,6 +136,8 @@ public:
     static void NotifyClient(int state, CallbackData &data, const InteractorParams &params);
     EVec3 *GetPos() { return &mPos; }
     EVec3 *GetPosOutOfLine(); // 0x177530
+    EVec3 &GetSnappedPos() { return mSnapPos; }
+    int GetDrawState() const { return field_0x4c; }
 
     // Wii: s_pBPG, the blueprint grid while one is shown.
     static BluePrintGrid *s_pBPG; // 0x491FD8
@@ -162,10 +182,15 @@ inline void Interactor::NotifyClient(int state, CallbackData &data, const Intera
     params.mCallback(data);
 }
 
-// Wii: UndoRedoCommand, the last thing a build tool did. Only its size is known.
+// Wii: UndoRedoCommand, the last thing a build tool did.
 class UndoRedoCommand {
 public:
-    u32 pad_0x0[6];
+    int mType;      // 0x00  0x65 to 0x6a the grab tool's, 0xc8 (undo) and 0xc9 (redo) the floor tool's
+    u32 mGUID;      // 0x04  the object's
+    s16 mObjectID;  // 0x08  the one that was put down
+    s16 mDirection; // 0x0a
+    FTilePt mTile;  // 0x0c  where the object was
+    int mFunds;     // 0x14  what it cost
 
     UndoRedoCommand(); // 0x1772F8
     void Erase();      // 0x177320
@@ -175,6 +200,17 @@ public:
 // Wii: InvStock, how many tiles of one floor pattern a floor-painting session holds.
 struct InvStock {
     int mIndex;      // 0x0
+    int mCount;      // 0x4
+};
+
+// Wii: PatternSellCount and FenceSellCount, how many of one wallpaper or wall style a build
+// tool sells back.
+struct PatternSellCount {
+    int mPattern;    // 0x0  the wallpaper's place in the wall set (PCTTarget::calc_wallpaper_value)
+    int mCount;      // 0x4
+};
+struct FenceSellCount {
+    int mStyle;      // 0x0  1 is the plain wall, else a FenceData's number (PCTTarget::calc_wall_value)
     int mCount;      // 0x4
 };
 
@@ -226,6 +262,7 @@ public:
     void FreeSimsObjectInstance(ISimInstance *instance); // 0x34D178
     void PostLoad();                                   // 0x34D230
     void ReOrientHouse(bool a);                        // 0x34D250
+    void GetObjectsWithCursorHighlight(u32 flags, TNodeList<IBaseSimInstance *> &objects); // 0x337308
 };
 
 #endif

@@ -3,38 +3,14 @@
 
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "common/EVec3.h"
+#include "engine/graphics/ELights.h"
+#include "game/interactor/Physics.h"
 
 class ERC;
 class ERModel;
 class ELevelDrawData;
 class PlumbBobOwner;
 struct EOrderTableData;
-
-// Wii: Physics, a point that moves. The names are its setters'.
-class Physics {
-public:
-    EVec3 mPos;          // 0x00  Wii: PhysicsGetPos (DirectInteractor::GetInteractorInfo)
-    EVec3 mVelocity;     // 0x0c
-    EVec3 mAcceleration; // 0x18
-    f32 mDrag;           // 0x24
-    f32 mMaxVelocity;    // 0x28
-    u32 pad_0x2c;
-
-    const EVec3 &PhysicsGetPos() const { return mPos; }
-    void PhysicsSetDrag(f32 drag) { mDrag = drag; }
-    void PhysicsSetVelocity(const EVec3 &velocity) { mVelocity = velocity; }
-    void PhysicsSetMaxVelocity(f32 velocity) { mMaxVelocity = velocity; }
-    void PhysicsSetAcceleration(const EVec3 &acceleration) { mAcceleration = acceleration; }
-};
-
-// Wii: ELights, a set of lights for drawing one thing. SetPlayerColor fills the two colours.
-class ELights {
-public:
-    EVec3 mAmbient; // 0x00  Name ours
-    u32 pad_0xc;
-    EVec3 mColor;   // 0x10  Name ours
-    u8 pad_0x1c[0xd4];
-};
 
 // Wii: PlumbBobParms, the marker's tuning values. Only what is read; the names are ours.
 struct PlumbBobParms {
@@ -75,6 +51,7 @@ public:
     u32 SetShadow(u32 id);    // 0x34E878
     void DrawShadow(ERC *rc); // 0x34E900
     void Draw(ERC *rc);       // 0x34E9A0
+    void Update();            // 0x33B060  CAFTarget's own marker calls it
 };
 
 // Wii: PlumbBobStackEntry and PlumbBobStack.
@@ -94,8 +71,7 @@ public:
 // code calls is declared.
 class PlumbBob : public Physics {
 public:
-    ELights mLights;          // 0x30
-    u32 pad_0x120[2];
+    ELights mLights;          // 0x30  SetPlayerColor fills the ambient and first light
     EVec3 mTargetPos;         // 0x128  Wii: SetTargetPos
     EVec3 field_0x134;        // 0x134
     f32 field_0x140[2];       // 0x140  1 from the constructor
@@ -152,8 +128,13 @@ public:
     static PlumbBob *GetPlumbob() { return s_pPlumbBob; }
     // Wii: SetState(PlumbBob_MotionState); SimInteractor::OnStop passes 3.
     void SetState(int state); // 0x34E4E0
+    void Draw(class ERC *erc);  // 0x33AE28
+    // Wii's names, inlined on PS2 (DirectInteractor::OnStart). The Wii's flags are two bytes.
+    void SetBobbing(bool on) { mModel->field_0x20 = on; }
+    void SetRotating(bool on) { mModel->field_0x24 = on; }
 
     static PlumbBob *s_pPlumbBob; // 0x50A6B0
+
 };
 
 // Wii: PlumbBobOwner, the part of an ESimPerson (PS2 +0x4F0) that can hold the marker.

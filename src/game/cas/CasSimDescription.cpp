@@ -488,7 +488,7 @@ bool CasSimDescription::UseDyesForTextureVariation(Character::eBodyPart part)
         return false;
     if (!(bodyParts[GetBodyPartIndex(part)]->flags.bits & 0x80))
         return false;
-    return !CasUtils::UseArchetype();
+    return !CasUtils::UseArchetypeInline();
 }
 
 // Puts on every clothing set the named costume lists. False when there is no such costume.
@@ -696,4 +696,100 @@ void CasSimDescription::InitQuickdataPointers()
 void CasSimDescription::InitBodyPartDataOutOfLine()
 {
     InitBodyPartData();
+}
+
+// The neighbour id stored ahead of a saved Sim, or 0 when the buffer is being written.
+s16 CasSimDescription::StreamReadUniqueIdentifier(ReconBuffer *buffer, int version)
+{
+    s16 id = 0;
+    if (buffer->IsReading())
+        buffer->Recon16(&id, 1);
+    return id;
+}
+
+// Gives the Sim the typical personality of a random star sign.
+void CasSimDescription::ChoosePersonalityTraits()
+{
+    u8 sign = rand() % 12;
+    for (u8 i = 0; i < PERSONALITY_COUNT; i++)
+        personalityValues[i] = zodiacPersonalityValues[sign][i];
+}
+
+BitFlags<u32> CasSimDescription::Repair(Character::eBodyPart part)
+{
+    SimBodyPart *bodyPart = bodyParts[GetBodyPartIndex(part)];
+    BitFlags<u32> result = bodyPart->Repair();
+    bodyPart->SetIsDamaged(false);
+    ClothingItem *item = bodyPart->clothingItem;
+    if (item) {
+        item->CopyFromSimBodyPart(bodyPart);
+        item->currentHitPoints = bodyPart->GetHitPointsPerDegradationState();
+        item->isDamaged = false;
+    }
+    return result;
+}
+
+void CasSimDescription::AssertWithInfoOutOfLine(const char *info) const
+{
+    AssertWithInfo(info);
+}
+
+void CasSimDescription::Init()
+{
+    textureInfo = 0;
+    typeInfo = 0;
+    bodyParts[0] = (SimBodyPart *)&bodyPartStorage[0x0];
+    bodyParts[1] = (SimBodyPart *)&bodyPartStorage[0x24];
+    bodyParts[2] = (SimBodyPart *)&bodyPartStorage[0x50];
+    bodyParts[3] = (SimBodyPart *)&bodyPartStorage[0x7c];
+    bodyParts[4] = (SimBodyPart *)&bodyPartStorage[0xa0];
+    bodyParts[5] = (SimBodyPart *)&bodyPartStorage[0xc4];
+    bodyParts[6] = (SimBodyPart *)&bodyPartStorage[0xe8];
+    bodyParts[7] = (SimBodyPart *)&bodyPartStorage[0x10c];
+    bodyParts[8] = (SimBodyPart *)&bodyPartStorage[0x130];
+    bodyParts[9] = (SimBodyPart *)&bodyPartStorage[0x154];
+    bodyParts[10] = (SimBodyPart *)&bodyPartStorage[0x178];
+    bodyParts[11] = (SimBodyPart *)&bodyPartStorage[0x19c];
+    bodyParts[12] = (SimBodyPart *)&bodyPartStorage[0x1c0];
+    bodyParts[13] = (SimBodyPart *)&bodyPartStorage[0x1e4];
+    bodyParts[14] = (SimBodyPart *)&bodyPartStorage[0x20c];
+    InitBodyPartData();
+}
+
+// Puts on an item of the Create-a-Sim inventory, if it is clothing for this body part and sex.
+// The item worn before loses its owner.
+bool CasSimDescription::WearClothingItem(u8 part, s16 neighborID, s16 itemID)
+{
+    if (neighborID <= 0)
+        return false;
+    if (part < 3 || part > 12)
+        return false;
+    if (CasUtils::UseArchetypeInline())
+        return false;
+    InventoryItems *inventory = CasUtils::GetCASInventory();
+    if (!inventory)
+        return false;
+    InventoryItem *item = inventory->GetItemByInstanceID(itemID);
+    if (!item)
+        return false;
+    ClothingItem *clothing = 0;
+    if (item->IsClothing())
+        clothing = (ClothingItem *)item;
+    if (!clothing)
+        return false;
+    if (clothing->IsMale() != GetFlag(0))
+        return false;
+    if (bodyParts[part]->GetBodyPartIndex() != part)
+        return false;
+    if (bodyParts[part]->GetBodyPartIndex() != part)
+        return false;
+    ClothingItem *worn = bodyParts[part]->GetClothingItem();
+    if (worn == clothing)
+        return true;
+    if (worn)
+        worn->SetNeighborID(0);
+    bodyParts[part]->CopyFromClothingItem(clothing);
+    bodyParts[part]->SetClothingItem(clothing);
+    clothing->SetNeighborID(neighborID);
+    return true;
 }

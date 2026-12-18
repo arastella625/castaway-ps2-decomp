@@ -1,27 +1,77 @@
 #ifndef GAME_ANIMATION_AWARENESSMANAGER_H
 #define GAME_ANIMATION_AWARENESSMANAGER_H
 
+#pragma interface
+
 #include "common/types.h"
 #include "common/EVec3.h"
 
+class AnimRef;
+class EAnimController;
+class ESim;
+class SAnimator2;
 class cXObject;
+class cXPerson;
 
 // Wii: AwarenessManager, what a Sim's animator uses to turn its head toward an object. PS2
-// offsets; the Wii's are 4 more (it has something at 0 that PS2 doesn't).
+// vtable 0x4A8AC8, last in the object; the Wii's comes first, so its offsets are 4 more.
 class AwarenessManager {
 public:
-    // Bit 3 set when the object is cleared, bit 5 while there is one, bit 11 when it is killed.
+    // Bit 0 the player controls the Sim, 3 set when the object is cleared, 5 while there is
+    // one, 9 an auto-carry runs, 11 the object was killed, 12 a carry clip is loading.
     u32 mFlags;           // 0x00
-    u32 pad_0x4[7];       // 0x04
+    SAnimator2 *mAnimator; // 0x04
+    EAnimController *mController; // 0x08
+    EVec3 mAngle;         // 0x0c  the head's turn so far (GetFirstNodeRotation). Name ours
+    f32 mLookupDelay;     // 0x18  random, up to kAwarenessLookupDelay seconds. Name ours
+    int field_0x1c;       // 0x1c  -1 at rest
     int field_0x20;       // 0x20  set to 1 with a new object
     cXObject *mObject;    // 0x24  the object the Sim is aware of
     EVec3 mTarget;        // 0x28  cleared with the object
+    int mBones[2];        // 0x34  the animator's third and fifth bone (Wii: GetBoneIndex)
+    f32 mTimeMultiplier;  // 0x3c  Wii: SetTimeMultiplier
+    f32 mPauseMultiplier; // 0x40  the animator's other multiplier, +0x1B0. Name ours
+    cXPerson *mPerson;    // 0x44
+    ESim *mESim;          // 0x48
+    u32 mPendingCarryAnim; // 0x4c  ClearPendingCarryAnim drops it
+    int field_0x50;       // 0x50
+    int field_0x54;       // 0x54  -1 at rest
+    f32 field_0x58;       // 0x58
+    int field_0x5c;       // 0x5c
+    // vptr                  0x60
 
-    void Reset();                                 // 0x121A48
+    // The order is the vtable's, the same as the Wii's.
+    virtual void Init(SAnimator2 *animator, EAnimController *controller); // 0x121940
+    virtual ~AwarenessManager();                                          // 0x121B88
+    // These two return a rotation through a hidden pointer; its type isn't known.
+    virtual void GetFirstNodeRotation(f32 time, const EVec3 &limit);      // 0x110A08
+    virtual void GetSecondNodeRotation(const EVec3 &limit) const;         // 0x110B68
+    virtual void handleAwarenessTurningAnimation();                       // 0x121E88
+    virtual void SetAwarenessTargetAngle(cXObject *object);               // 0x1111D8
+    virtual void RelationshipAwarenessCheck(u32 time);                    // 0x122198
+    virtual void RainAwarenessCheck();                                    // 0x1221B8
+    virtual void PassiveInfluenceAwarenessCheck(u32 time);                // 0x1127D8
+    virtual int StartPassiveInfluenceAnimation(const AnimRef *ref);       // 0x112670
+    virtual int CanSeePlayer();                                           // 0x122030
+    virtual void startAutoCarry();                                        // 0x112C80
+
+    void Reset();                        // 0x121A48
+    void ClearPendingCarryAnim();        // 0x121B30
+    inline void ClearPendingCarryAnimInline();
+    void AwarenessCheck(u32 time);       // 0x121C38
+    // Wii's names.
+    void MemoryAwarenessClearAction();    // 0x111BC0
+    void StopPassiveInfluenceAnimation(); // 0x112538
+    void endAutoCarry();                  // 0x122548
+    void UpdateAwarenessAngle(u32 time);  // 0x1120E0
+    void SetPlayerControl(bool control); // 0x121DF8
+    void SetTimeMultiplier(f32 multiplier) { mTimeMultiplier = multiplier; }
     int SetAwareOfObject(cXObject *object);       // 0x121F48
     int SetAwareOfObjectKilled(cXObject *object); // 0x121F90
     int ClearAwareOfObject(cXObject *object);     // 0x121FC0
     cXObject *GetAwareOfObject() { return mObject; } // Wii: a function, inlined on PS2
+    // Up to kAwarenessLookupDelay seconds, at random.
+    void SetRandomLookupDelay();
 };
 
 #endif

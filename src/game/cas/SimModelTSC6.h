@@ -10,10 +10,12 @@ class SimModelPart;
 class ERTexture;
 class EIStaticModel;
 class CasMediator;
+class ERModel;
 class CasEventMorphCharacter;
 
 // Wii: SimTexturePart, one of the four composited skin maps of a Sim model (0x20 bytes: the
 // stride CompositeSkinPart indexes by). Only what's called is declared.
+class ETextureDef;
 class SimTexturePart {
 public:
     SimModelTSC6 *mModel;  // 0x00  Wii +0x4 (the Wii's vptr is first)
@@ -22,13 +24,16 @@ public:
     EString field_0xc;     // 0x0c
     EString field_0x10;    // 0x10
     u8 mLocation;          // 0x14  Wii +0x18; a Sim::eSimPartsMapLocation
-    u8 pad_0x15[7];        // 0x15
+    u8 pad_0x15[3];        // 0x15
+    int mHighRes;          // 0x18  Wii: IsHighRes; Create's second argument
     // vtable pointer         0x1c  (0x4AB6E8: the destructor and Init)
 
     virtual ~SimTexturePart();
     virtual void Init(SimModelTSC6 *model, Sim::eSimPartsMapLocation location, const char *name);
 
     void Composite(); // 0x13F458
+    static void GetSkinTextureDef(ETextureDef &def, bool highRes); // 0x149950
+    void Create(const char *name, int highRes);  // 0x13F060
     void Deallocate();
     ERTexture *GetTexture() const { return mTexture; }
     ERTexture *SwapChangingData(ERTexture *texture);
@@ -43,7 +48,9 @@ public:
     CasSimDescription *mSimDescription; // 0x004  Wii +0x8
     SimModelPart *mParts[15];         // 0x008  by body part, 0x1A first
     SimTexturePart mSkinParts[4];     // 0x044
-    u8 pad_0xc4[0x130];               // 0x0c4
+    u8 pad_0xc4[0x12c];               // 0x0c4
+    // The parts being changed to, one slot per body part, or null (Wii: GetChangingSimModelPart).
+    SimModelPart **mChangingParts;    // 0x1f0
     // The four maps being changed to, or null (Wii: GetChangingQuadrantTexture).
     SimTexturePart *mChangingSkinParts; // 0x1f4
     int mHighResolution;              // 0x1f8  Wii: a byte at 0x1ec
@@ -53,6 +60,19 @@ public:
     static Character::eBodyPart s_simBodyPartRenderOrder[14];
 
     SimModelTSC6(); // 0x131AB8
+    // Wii: a function, inlined on PS2 (SimImageMaker).
+    static int ConvertSpeciesToGenderIndex(Character::eSpecies species)
+    {
+        switch ((int)species) {
+        case 0:
+            return 1;
+        case 1:
+            return 0;
+        }
+        return 0;
+    }
+    void GetImageModels(Sim::eImageModelSetType type, Character::eBodyPart *parts, u32 max,
+                        u32 &count); // 0x133048
     virtual ~SimModelTSC6();
     virtual void Init(CasSimDescription *description, bool a);
     virtual void Reset();
@@ -77,7 +97,7 @@ public:
     virtual void SetupPreMorphRegion(Sim::eMorphTargetRegion region);
     virtual void SetupPostMorphRegion(Sim::eMorphTargetRegion region);
     virtual void SetAllModels();
-    virtual void GetChangedModels(int *changed);
+    virtual bool GetChangedModels(int *changed);
     virtual bool VerifyRequiredModels();
     virtual void ApplyAllLatticeMorphs();
     virtual void ApplyAllMorphTargets(bool a);
@@ -92,7 +112,27 @@ public:
 
     CasSimDescription *GetSimDescription();
     SimModelPart *GetSimModelPart(Character::eBodyPart part); // 0x145908
+    // Wii: SetSimModelPart, GetSimModelPart and the two for the parts being changed to. PS2
+    // inlines them in SimModelPart's functions; the bodies are in SimModelTSC6Inline.h.
+    inline void SetSimModelPart(Character::eBodyPart part, SimModelPart *model);
+    inline SimModelPart *GetSimModelPartInline(Character::eBodyPart part);
+    inline SimModelPart *GetChangingSimModelPart(Character::eBodyPart part);
+    inline EIStaticModel *GetChangingModelPart(Character::eBodyPart part);
     void DeallocateAllSkinTextures();
+    bool PrepareChangingModels();   // 0x132680
+    void UseChangingModels();       // 0x1324B0
+    bool AllMorphDataDeallocated(); // 0x132F28
+    // Fill parts with what a portrait or the head's picture shows, up to max, and count them.
+    void GetPortraitModels(Character::eBodyPart *parts, u32 max, u32 &count); // 0x145E48
+    void GetSimHeadModels(Character::eBodyPart *parts, u32 max, u32 &count);  // 0x145F20
+    Sim::eMorphTargetRegion GetMorphRegionStart(Character::eBodyPart part);   // 0x146378
+    static inline Sim::eMorphTargetRegion GetMorphRegionStartInline(Character::eBodyPart part);
+    void UnregisterUserSelectedMorphTargetsInRegion(Character::eBodyPart part,
+                                                    Sim::eMorphTargetRegion region); // 0x1463C8
+    void PromoteCurrentBrowseMorphTargets(Character::eBodyPart part,
+                                          Sim::eMorphTargetRegion region); // 0x1464C0
+    void CopyWeightsFromUserSelectedToCurrentBrowse(Character::eBodyPart part,
+                                                    Sim::eMorphTargetRegion region); // 0x1465C0
     // Wii: functions, inlined on PS2 (SimModelPart::GetQuadrantTexture).
     ERTexture *GetChangingQuadrantTexture(Sim::eSimPartsMapLocation location) const
     {

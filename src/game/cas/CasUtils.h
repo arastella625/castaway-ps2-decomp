@@ -53,6 +53,7 @@ extern u8 zodiacPersonalityValues[][PERSONALITY_COUNT];
 class CasUtils {
 public:
     static Character::eBodyPart GetS2CEquivalentBodyPart(Character::eBodyPart part);
+    static class InventoryItems *GetCASInventory(); // 0x12A4B0
     static u8 GetClothingSetIndexByName(bool a, Character::eBodyPart part, const char *name);
     static const char *GetBodyPartName(Character::eBodyPart part);
     static Character::eBodyPart GetBodyPartByName(const char *name);
@@ -102,9 +103,10 @@ public:
         return id;
     }
 
-    static bool UseArchetypeOutOfLine(); // 0x143C58, the copy M2MTarget calls
-    // Also inlined on PS2. True in the Create-a-Sim modes that pick a ready-made archetype.
-    static bool UseArchetype()
+    // True in the Create-a-Sim modes that pick a ready-made archetype. Inlined into its
+    // callers, and also a function.
+    static bool UseArchetype(); // 0x143C58
+    static bool UseArchetypeInline()
     {
         bool use = false;
         if (_gd.field_0x4c != 0 || _gd.field_0x48 != 0) {

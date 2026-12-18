@@ -31,11 +31,16 @@ struct EVec3 {
     void ToU8s(u8 *out) const;  // 0x3DF4A8
     void ToS8s(s8 *out) const;  // 0x3DF508
     void FromS8s(const s8 *in); // 0x3DF568
-    EVec3 operator+(const EVec3 &other) const
-    {
-        return EVec3(x + other.x, y + other.y, z + other.z);
-    }
+    void Set(f32 v) { x = y = z = v; } // Wii: Set__5EVec3Ff
 };
+
+inline EVec3 operator+(const EVec3 &a, const EVec3 &b) { return EVec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline EVec3 operator-(const EVec3 &a, const EVec3 &b) { return EVec3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline bool operator!=(const EVec3 &a, const EVec3 &b) { return !(a.x == b.x && a.y == b.y && a.z == b.z); }
+inline EVec3 operator*(f32 s, const EVec3 &v) { return EVec3(s * v.x, s * v.y, s * v.z); }
+// Wii: __ml__5EVec3CFf.
+inline EVec3 operator*(const EVec3 &v, f32 s) { return EVec3(v.x * s, v.y * s, v.z * s); }
+
 STATIC_ASSERT(EVec3_size, sizeof(EVec3) == 0xc);
 
 // Wii: EMat4, rows of four, with a translation in the last row. The members that build a matrix
@@ -95,7 +100,14 @@ struct EMat4 {
     void PreScale(EMat4 &result, f32 scale) const;          // 0x3DB1D8
     void PreScale(EMat4 &result, const EVec3 &scale) const; // 0x3DB248
     void PreScale(f32 scale) { PreScale(*this, scale); }
-    void PreScale(const EVec3 &scale) { PreScale(*this, scale); }
+    EMat4 &PreScale(const EVec3 &scale)
+    {
+        PreScale(*this, scale);
+        return *this;
+    }
+    // The same, out of line: 0x1757D0 calls 0x3DB248 and returns this. InteractorVisualizer's
+    // DrawBeam calls this copy instead of inlining it.
+    EMat4 &PreScaleOutOfLine(const EVec3 &scale); // 0x1757D0
 } __attribute__((aligned(16)));
 
 inline EVec3 operator*(const EVec3 &v, const EMat4 &mat)

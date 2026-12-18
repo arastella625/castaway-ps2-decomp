@@ -26,6 +26,7 @@ public:
     Neighbor *GetPrimaryNeighbor();
     void Reset(int player); // 0x34E0A0
     ESimsCam *GetCamera() { return mCamera; }
+    const struct EVec3 &GetInteractorColor() const; // 0x34E178
     FlashPiMenu *GetPiMenu() { return mPiMenu; }
 };
 
@@ -138,7 +139,9 @@ public:
     void UnloadPlayerFamilyThumbnails(); // 0x326450, Wii's name
     u32 pad_0x4[0xf];
     int field_0x40;           // 0x40  TheSimsMainMenuState::Reset clears it (PS2 only)
-    u32 pad_0x44[3];
+    u32 pad_0x44;
+    int field_0x48;           // 0x48  CASTargetTSC6::Shutdown starts the loading screen when set
+    class CAFTarget *mCAFTarget; // 0x4c  the Create-a-Family screen, when it opened Create-a-Sim
     HUDTarget *mHudTarget;    // 0x50  Wii +0x44
     H2DTarget *mHud;          // 0x54
     UIObjectBase *field_0x58; // 0x58  Wii +0x4C
@@ -184,6 +187,7 @@ public:
 
     Player *GetPlayer() { return &mPlayer; }
     // Wii: GetPlayerCamera, inlined on PS2 (PlaceManipulator::OnStart).
+    FlashPiMenu *GetPlayerPiMenu() { return mPlayer.GetPiMenu(); } // Wii's name
     ESimsCam *GetPlayerCamera() { return mPlayer.GetCamera(); }
     int GetSelectedFamily() const { return mSelectedFamily; }
     int IsAuthorMode() const { return mAuthorMode; }

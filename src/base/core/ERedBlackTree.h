@@ -39,6 +39,11 @@ public:
     ERedBlackTree &operator=(const ERedBlackTree &other);
     void SetValues(const ERedBlackTree &other, bool allowDuplicate);
 
+    // Wii's names, inlined on PS2 (SAnimator2's particle trees): the list in key order.
+    ERedBlackTreeNode *Head() const { return mList.mHead; }
+    static ERedBlackTreeNode *Next(ERedBlackTreeNode *node) { return node->mNext; }
+    static u32 GetValue(ERedBlackTreeNode *node) { return node->mValue; }
+
     void InsertFixup(ERedBlackTreeNode *node);
     void RemoveFixup(ERedBlackTreeNode *node);
 

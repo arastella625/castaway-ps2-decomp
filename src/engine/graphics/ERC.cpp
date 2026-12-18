@@ -633,8 +633,8 @@ void ERC::RestoreState()
 void ERC::Lights(ELights *lights)
 {
     ELights *copy = (ELights *)AllocAndCopy(lights, sizeof(ELights));
-    int a = copy ? copy->field_0xf0 : 0;
-    int b = copy ? copy->field_0xf4 : 0;
+    int a = copy ? copy->mNumDirectional : 0;
+    int b = copy ? copy->mNumPoints : 0;
     BeginCommand(0, 0);
     EDLEntry *entry = NewEntry(1);
     entry->mCommand = EDL_Lights;

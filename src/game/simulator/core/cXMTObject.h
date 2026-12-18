@@ -54,6 +54,7 @@ public:
     // src/ does not define yet, and not with ReconType: the destructor refers to the game's
     // copy. Overrides keep their base slots whatever their order here.
     virtual int CanPlace(const FTilePt &tile, int level, cXObject *object, int slot); // 0x1FFDD8
+    cXMTObject(class ObjSelector *selector, cXMTObject *leader, class ObjectModule *module); // 0x2500B0
     virtual ~cXMTObject();                                  // 0x250120
     virtual void Initialize();                              // 0x250168
     virtual void PostLoad(int version, Globs::TransitionType type); // 0x2505F8
@@ -63,7 +64,6 @@ public:
     virtual void Reset(bool a);                             // 0x2504F0
     virtual void Turn(int a);                               // 0x1FFA68
     virtual void Place(const FTilePt &tile, int level, cXObject *object, int slot);        // 0x2000A0
-    cXMTObject(ObjSelector *selector, cXMTObject *leader, ObjectModule *module); // 0x2500B0
     virtual int UserCanPlace(const FTilePt &tile, int level, cXObject *object, int slot);  // 0x200290
     virtual void UserPlace(const FTilePt &tile, int level, cXObject *object, int slot);    // 0x2502F8
     virtual void UserPickup(bool a);                        // 0x2003A0

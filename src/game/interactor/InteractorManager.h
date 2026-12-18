@@ -6,6 +6,10 @@
 #include "game/interactor/Interactor.h"
 #include "game/interactor/CameraManager.h"
 
+class CTilePt;
+class FTilePt;
+class cXPerson;
+
 namespace InteractorModule {
 
 class InteractorVisualizer;
@@ -45,11 +49,32 @@ public:
 
     InteractorManager();
     static InteractorManager *GetSingleton();
+    // The two with their bodies, for the callers that contain them (DestroyObject).
+    static InteractorManager *GetSingletonInline()
+    {
+        if (!s_pInteractorManager)
+            s_pInteractorManager = new InteractorManager;
+        return s_pInteractorManager;
+    }
+    Interactor *GetPlayerInteractorInline(int id, int type)
+    {
+        if (IsValidPlayerId(id)) {
+            ActiveInteractor &active = mActive[id];
+            if (type == -1 || active.mType == type)
+                return active.mInteractor;
+        }
+        return 0;
+    }
     // Wii: GetPlayerInteractor(int, InteractorType); the callers' int type is in the PS2 name.
     // A type of -1 takes any interactor.
     Interactor *GetPlayerInteractor(int id, int type);
 
     int IsValidPlayerId(int id) const; // 0x178038
+    // Wii's names, all four.
+    void Shutdown();                       // 0x1501F0
+    void Update(f32 seconds);              // 0x177DA8
+    void DestroyPlayerInteractorSets();    // 0x1507B8
+    void UpdateActivePlayerInteractors(f32 seconds); // 0x150B28
     // Wii's names.
     int GetPlayerInteractorType(int id);       // 0x177EC8
     bool ChangeActiveInteractorToNull(int id); // 0x177E38, false while a change waits
@@ -106,11 +131,38 @@ inline int ClearCameraFilterInline(int player)
 // controller filter when the player has an input session; 1 if it did. FloorPainter::OnStop
 // calls the out-of-line copy (0x178640), ObjectManipulator::OnStop inlines it.
 int ClearCameraFilter(int player);
+// Wii: the opposite: gives the camera the session's filter.
+int SetCameraFilter(int player); // 0x1785D0
 
 void ShutdownInteractorModule(); // 0x178088
 
 // Wii: ClampPosToWorld(EVec3 &), a free function in the namespace. Return type not known.
 void ClampPosToWorld(EVec3 &pos); // 0x152EA8
+// The same: the tools' helpers, Wii's names.
+enum IMSnapType {
+    kSnapNone = 0,
+    kSnapCenter = 1,
+    kSnapCorner = 2,
+    kSnapCenterY = 3,
+    kSnapCenterX = 4
+};
+// Wii: which side of a wall line the camera sees; the point it can return is optional.
+int GetVisibleSideOfWall(ESimsCam *camera, const EVec3 &from, const EVec3 &to, EVec3 *point); // 0x153DF0
+extern EVec3 white; // 0x50ABD0  Wii's name
+extern f32 kCursorBaseAdditionalRotation; // 0x50AC44  Wii's name
+void SnapPositionToTile(const EVec3 &pos, EVec3 &snapped, IMSnapType type); // 0x152390
+int IsPosOutsideWorld(const EVec3 &pos);                  // 0x178268
+cXObject *CreateObjectFromGUID(u32 guid);                 // 0x178338
+void UpdateAllObjectsInWorldAfterFirstPickupOrFinalPlace(cXObject *object); // 0x1783C0
+int GetRoomIdFromPoint(const class CTilePt &tile);        // 0x1542A8
+void GetObjectInstancesList(cXObject *object, TNodeList<IBaseSimInstance *> &instances); // 0x153A28
+void GetPersonPosition(EVec3 *pos, const class cXPerson *person, bool ground, bool highest); // 0x1780F8
+int DestroyObject(cXObject *object);                      // 0x152FA0
+int CanObjectBeDestroyed(cXObject *object);               // 0x153070
+int SetDirection(int direction, cXObject *object);        // 0x1538E8
+int FinalUserPlaceObject(cXObject *object, struct PlacementData *data); // 0x153680
+int IsLegalToPlaceMultiTileAtLocation(cXObject *object, class FTilePt &tile); // 0x153160, name ours
+int IsLegalToPlaceSingleTileAtLocation(cXObject *object, class FTilePt &tile, struct PlacementData &data); // 0x153260
 
 }
 

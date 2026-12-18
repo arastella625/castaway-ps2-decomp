@@ -18,8 +18,9 @@ public:
         int mGUID;       // 0x1c  the thing to place. Name ours.
         u8 field_0x20;   // 0x20
         int field_0x24;  // 0x24
-        u16 field_0x28;  // 0x28
-        int field_0x2c;  // 0x2c  1 from the constructor
+        s16 field_0x28;  // 0x28
+        int mCanCancel;  // 0x2c  1 from the constructor; the cancel command does nothing while it
+                         //       is 0. Name ours
 
         PlaceManipulatorParams(); // 0x179280
     };
@@ -34,9 +35,7 @@ public:
         CallbackData() : field_0xc(0), field_0x10(0), field_0x14(0) {}
     };
 
-    u8 mParams[0x14];        // 0x1f0  its params; vptr 0x4B16D8 at +0x10, as in GrabManipulator
-    u8 pad_0x204[0x18];
-    int field_0x21c;         // 0x21c  the cancel command does nothing while it is 0
+    PlaceManipulatorParams mParams; // 0x1f0
 
     // Wii's names, by their callers (OnCommandPressed).
     void TryPlacingCurrentObject(); // 0x15CCB8

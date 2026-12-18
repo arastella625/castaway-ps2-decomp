@@ -18,7 +18,7 @@ void CameraDirector::AttachDummy(ENDummy *dummy, EMat4 *mat)
         return;
     }
     if (dummy)
-        mDummyMat = (EMat4 *)dummy->mPoints[0].mMat;
+        mDummyMat = &dummy->mPoints.mData[0].field_0x10; // the first point's matrix
     else
         mDummyMat = (EMat4 *)mDefaultMat;
     if (mat)
@@ -123,7 +123,7 @@ void CameraDirector::SetHoldState(f32 time)
 
 void CameraDirector::InitAnim(int character)
 {
-    ((EAnimController *)mAnimator)->Init(character, 2, 0);
+    ((EAnimController *)mAnimator)->Init(character, (eAnimatedObjectType)2, 0);
 }
 
 bool CameraDirector::StartAnim(const AnimRef *anim, bool a, bool b)

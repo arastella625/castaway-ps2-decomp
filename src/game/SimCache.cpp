@@ -80,8 +80,8 @@ void CachedSimRenderer::SetupAnimController()
     AnimData &anim = mAnim;
     anim.mModelScaler = 1.0f / 4096.0f;
     anim.field_0x5c = 1.0f;
-    anim.Controller()->Init(0x1FB80AF4, 0, 0);
-    anim.Controller()->SetTrackAnim(1, 0xC00A15D1, -1, -1.0f, 0);
+    anim.Controller()->Init(0x1FB80AF4, (eAnimatedObjectType)0, 0);
+    anim.Controller()->SetTrackAnim((eTrackFlags)1, 0xC00A15D1, -1, -1.0f, 0);
 }
 
 CachedSimRenderManager::CachedSimRenderManager()

@@ -4,8 +4,13 @@
 #include "common/types.h"
 #include "base/core/TLinkedList.h"
 
-// What callers hold a position with; the engine never defines it.
-class NLIteratorPtrType;
+// Wii: NLIteratorPtrType, what callers hold a position with: the node itself, the same three
+// words as ENodeListNode. RemoveAll frees them from the tail along the second word.
+struct NLIteratorPtrType {
+    u32 mValue;               // 0x0
+    NLIteratorPtrType *mPrev; // 0x4
+    NLIteratorPtrType *mNext; // 0x8
+};
 
 struct ENodeListNode {
     u32 mData;            // 0x0
@@ -20,6 +25,8 @@ public:
     int field_0x8; // set to 1 and never read (EDL's and EAllocGroup's constructors)
 
     ENodeList() { field_0x8 = 1; }
+    // TNodeList's constructor passes its bool on (DirectInteractor's menu objects).
+    ENodeList(bool a) { field_0x8 = a; }
     ~ENodeList() { RemoveAll(); }
 
     void Remove(NLIteratorPtrType *position);
@@ -33,6 +40,8 @@ public:
     int GetSize() const;
     NLIteratorPtrType *Search(u32 data) const;
     void MoveContents(ENodeList &other);
+    NLIteratorPtrType *Head() const { return (NLIteratorPtrType *)mList.mHead; }
+    NLIteratorPtrType *Tail() const { return (NLIteratorPtrType *)mList.mTail; }
 };
 
 #endif

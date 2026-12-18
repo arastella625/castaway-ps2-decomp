@@ -108,6 +108,7 @@ public:
     InventoryItem *GetItemByInstanceID(s16 id);
     void LoadItemInfo(int index, cXObject *object);
     s16 GetDyeTokenID(Sim::eDyeColor color);
+    void GetDyesInInventory(s16 *counts); // 0x1FA1F8, one count for each colour
     int AddOwnableItem(cXObject *object);
     int AddObjectItem(int guid);
     int AddObjectItem(cXObject *object);
@@ -143,6 +144,8 @@ public:
     int RemoveObjectItem(int guid);
     int RemoveOwnableItem(s16 owner, u32 guid);
     int RemoveTokenItem(s16 id, s16 count);
+    // The out-of-line copy, which the design screen calls.
+    int RemoveTokenItemOutOfLine(s16 id, s16 count); // 0x24E4B0
     int RemoveClothingItem(s16 id);
     int AddOwnableItem(u32 guid);
     // Wii: AddOwnableItem__14InventoryItemsFi. The out-of-line copy of the body above, which
@@ -150,7 +153,6 @@ public:
     int AddOwnableItem(int guid); // 0x24E0D8
     // The out-of-line copies of two of the bodies above.
     int RemoveObjectItemOutOfLine(int guid);             // 0x24E400
-    int RemoveTokenItemOutOfLine(s16 id, s16 count);     // 0x24E4B0
     // 0 when no item has that instance ID.
     int RemoveItemByInstanceID(s16 id, s16 count);       // 0x24E5D8
     int NotifyItemDestroyed(cXObject *object);           // 0x24E650, always 0

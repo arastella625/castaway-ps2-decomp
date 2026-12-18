@@ -4,23 +4,11 @@
 #include "common/types.h"
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
+#include "base/core/ENDummy.h"
 
 class AnimRef;
 class EMat4;
 class ESimsCam;
-
-// Wii: ENDummyPoint, one point of a dummy; AttachDummy takes the matrix at +0x10 of the first.
-struct ENDummyPoint {
-    u8 pad_0x0[0x10];
-    u8 mMat[0x40];        // 0x10  an EMat4
-};
-
-// Wii: ENDummy, an animated attachment point. Wii's TArray of points is at +0x4C.
-class ENDummy {
-public:
-    u8 pad_0x0[0x48];
-    ENDummyPoint *mPoints; // 0x48
-};
 
 // Wii: CameraDirector, the in-game camera (game/unity on Wii); _globals + 0x1D0 holds the one
 // instance. Only what decompiled code calls is declared. cXObjectPrims.cpp has its own view of
@@ -91,12 +79,15 @@ public:
             inControl = mState != 8;
         return inControl;
     }
+    // Wii: a function; inlined on PS2 (RayInteractor::Draw).
+    bool IsInSocialModePlayerControlledCameraMode() const { return mState == 8; }
     int GetLetterBox() const { return mLetterBox; }
     // Wii: IsLockedState, inlined on PS2 (EGlobal::IsSaveGameEnabled).
     bool IsLockedState() const { return mState == 1; }
     // Wii's name; out of line in HUDTarget::ShouldHUDBeVisible. Reads +0x29C.
     bool IsForceDisableHud() const; // 0x346670
     void ForceDisableHud(bool disable);
+    void ReleaseCurrentCamera();              // 0x30ED20
 
     // 0x346220: the same body as the Wii's (Enable, EnableControls, then three EMat4::Id at
     // +0x140, +0x100 and +0x80), and LiveModeChangeHouseStateMachine::Reset calls it through

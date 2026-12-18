@@ -23,15 +23,39 @@ public:
         GrabManipulatorParams(); // 0x178E30
     };
 
+    // Wii: GrabManipulator::CallbackData. PS2 vtable 0x4B1158.
+    class CallbackData : public Interactor::CallbackData {
+    public:
+        int field_0xc;      // 0x0c  the params' field_0x1c
+        cXObject *mObject;  // 0x10
+        int field_0x14;     // 0x14
+
+        CallbackData(int a) : field_0xc(a), mObject(0), field_0x14(0) {}
+        CallbackData(int a, cXObject *object) : field_0xc(a), mObject(object), field_0x14(0) {}
+    };
+
     GrabManipulatorParams mParams; // 0x1f0  Wii +0x1F8; vptr at +0x200
+
+    void CancelCurrentGrab();               // 0x179090
+    void TryRemoveCurrentObjectFromWorld(); // 0x179148
+    int CanPickupObject(cXObject *object);  // 0x1791F8
+    // Wii: eDestroyObjectContext. Names ours: what the undo command is to be.
+    enum eDestroyObjectContext {
+        kDestroyNoUndo = 0,
+        kDestroyPlain = 1,   // 0x65
+        kDestroyForFunds = 2, // 0x67, with the object's value
+        kDestroyThird = 3    // 0x6a
+    };
+    void DestroyObjectInHand(eDestroyObjectContext context); // 0x15C0C8
+    void DropCurrentObject();               // 0x15C240
+    void TryGrabbingWorldObject();          // 0x15B990
+    void TryGrabbingWorldObjectFromId(s16 id); // 0x15BB18
 
     virtual void OnCreate();
     virtual void OnStart(const InteractorParams *params);
     virtual void OnCommandPressed(InteractorInputManager::InteractorCommand command, float value);
     virtual void OnCommandRepeated(InteractorInputManager::InteractorCommand command, float value);
 
-    // Wii's name; its parameter is the enum eDestroyObjectContext.
-    void DestroyObjectInHand(int context); // 0x15C0C8
 };
 
 }
