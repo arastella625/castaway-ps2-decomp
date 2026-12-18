@@ -12,8 +12,8 @@ class ERTexture;
 class ETexture;
 struct EShaderDef;
 
-// Wii: EShader, what a shader resource builds for the renderer. Only the slot Select calls is
-// declared; its fields come before the vptr at +0x4C.
+// Wii: EShader, what a shader resource builds for the renderer. Its fields come before the vptr
+// at +0x4C; the constructor (0x409778) stores vtable 0x500978.
 class EShader {
 public:
     // What ERShader::Deallocate frees before the shader: our names.
@@ -24,7 +24,11 @@ public:
         u32 field_0x0;
         void **field_0x4; // 0x4
         void *field_0x8; // 0x8
-        u8 pad_0xc[0x2c];
+        u8 pad_0xc[0x2];
+        u8 mFlags;       // 0xE  bit 3 is the z test (EShader::ClearZTest). Name ours.
+        u8 pad_0xf[0xd];
+        u8 field_0x1c;   // 0x1C  set in the first entry when field_0x4 holds extra textures (GetTexture)
+        u8 pad_0x1d[0x1b];
     };
 
     u8 mTextureCount;  // 0x00  as many as its resource has textures (ERShader::ChangeCurrentShader)
@@ -33,7 +37,9 @@ public:
     int mProperties;   // 0x04  read with sra
     u8 pad_0x8[0x28];
     Buffers *mBuffers; // 0x30
-    u8 pad_0x34[0x18];
+    u8 pad_0x34[0x14];
+    u8 mCurrentPass;   // 0x48  which extra texture GetTexture returns. Name ours.
+    u8 pad_0x49[0x3];
 
     virtual ~EShader();
     virtual void Select(ERC *erc, u32 a);
@@ -44,6 +50,9 @@ public:
     virtual void ClearSurfaceProperty(u32 property);
     virtual void SetTexture(ETexture *texture, int stage);
     virtual void SetMultiTexture(ETexture *texture, int stage);
+
+    ETexture *GetTexture(int pass) const; // 0x409AA8
+    void ClearZTest();                    // 0x409B50
 
     // Wii: m_gLastShaderSet__7EShader. EGraphics::DeselectTextures clears it.
     static EShader *m_gLastShaderSet; // 0x50A6B8
