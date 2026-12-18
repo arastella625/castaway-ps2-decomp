@@ -65,3 +65,18 @@ bool WidgetScreenFormat::IsValidTag(const char *tag) const
     } while (!found && !end);
     return found;
 }
+
+WidgetScreenFormat::WidgetScreenFormat()
+{
+    mCursor = 0;
+    mState = 0;
+    mBuffer = 0;
+}
+
+WidgetScreenFormat::~WidgetScreenFormat()
+{
+    if (mBuffer) {
+        MainHeap()->Free(mBuffer);
+        mBuffer = 0;
+    }
+}

@@ -102,6 +102,7 @@ public:
         return id;
     }
 
+    static bool UseArchetypeOutOfLine(); // 0x143C58, the copy M2MTarget calls
     // Also inlined on PS2. True in the Create-a-Sim modes that pick a ready-made archetype.
     static bool UseArchetype()
     {

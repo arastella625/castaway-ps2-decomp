@@ -102,12 +102,16 @@ public:
     s16 GetSkillToImprove() const;              // 0x1DDF80
     // Wii core2; bodies in core2/Plan*.cpp.
     int GetResourceCount(int index) const;      // 0x1DDE50
+    const InventoryTokens *GetResourceOutOfLine(int index) const; // 0x1DDDD8, GetResource
     int GetRequirementLevel(int index) const;   // 0x1DDE88
     int GetCatalogMotive(int index) const;      // 0x1DDEB8
     int GetCatalogValue(int index) const;       // 0x1DDF50
 
     // Wii keeps these as functions; PS2 inlines them.
     int GetNumberOfBuildMotives() const { return mBuildMotives.size(); }
+    int GetNumberOfResources() const { return mResourceCount.size(); }
+    int GetNumberOfRequirements() const { return mRequirementKind.size(); }
+    int GetNumberOfMotivesForCatalog() const { return mCatalogMotive.size(); }
     inline const InventoryTokens *GetResource(int index) const;
     inline u32 GetRequirementType(int index) const;
     inline int UnlockedToStart() const;
@@ -195,6 +199,7 @@ public:
     static int cheatShowAllPlans;       // 0x4923AC
     // Wii: a bool. The PS2 code reads a word.
     static int cheatIgnoreRequirements; // 0x4923B0
+    static int cheatIgnoreResources;    // 0x4923B4
 
     PlanManager(); // 0x1B3138
 

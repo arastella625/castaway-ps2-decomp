@@ -48,6 +48,10 @@ public:
     u8 pad_0x1d4[0x10];      // 0x1d4  the vector mStock points to when the params have none
     FloorTile **mTiles;      // 0x1e4  Wii +0x1F8; one per floor in the floor set, OnCreate
 
+    // Wii's names, inlined in PCTTarget::get_interactor_state.
+    bool IsInAnchorState() const { return mState & 1; }
+    bool IsInFillState() const { return (mState >> 1) & 1; }
+
     static int CalculateAvailableItemCount(int price); // 0x176768
     void SendBuildItemCountChangeEvent(int count); // 0x1769F8
     bool IsInRemoveMode(); // 0x176A88

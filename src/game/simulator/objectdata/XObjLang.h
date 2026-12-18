@@ -198,12 +198,15 @@ public:
     // the item classes' MakeObject), so the inline body has its own name.
     ObjSelector *GetSelectorByGUIDInline(int guid) { return mSelectors.findItem(guid); }
     ObjSelector *GetSelectorByGUID(int guid);
+    // Wii's names, from UISimulatorSupport's two callers.
+    int CountSelectors();                               // 0x254538
+    ObjSelector *GetNextSelector(ObjSelector *selector); // 0x21B880, the first one for null
+    ObjSelector *GetNthSubSelector(ObjSelector *selector, int n); // 0x254638
 
     NamespaceSelector *GetNamespaceSelector(u32 namespaceID); // 0x21FD00
     ObjSelector *GetPlaceholder(); // 0x254AF8  Wii's name; PS2 by cXObject::PostLoad
     void PrepareForModuleLoad(iResFile *file);              // 0x21E440
     // Wii: GetNextSelector, the selector after this one in hash order; the first for 0.
-    ObjSelector *GetNextSelector(ObjSelector *selector);     // 0x21B880
     // Wii: FreeUnusedData and ForceDataPreload, the preload primitive's two operations.
     void FreeUnusedData();                                   // 0x21EC60
     int ForceDataPreload(ObjSelector *selector, bool a);     // 0x21E218
@@ -218,7 +221,6 @@ public:
     void forceDataPreload(ObjSelector *selector, bool a);         // 0x2549C0
     // The nth part of the selector's multi-tile object, from 0 and without the master, or
     // null. Name ours.
-    ObjSelector *GetNthSubSelector(ObjSelector *selector, int n); // 0x254638
     void UnloadData(ObjSelector *selector);                       // 0x21F340
     u32 GetSemiGlobalID(u32 namespaceID);                         // 0x2547E0
     int Save(iResFile *file);                                     // 0x254BD8

@@ -22,7 +22,7 @@ int WeatherManager::AdvanceTime(GameTime time)
             ChooseNewWeatherState();
         else
             SetWeatherState(GetRowName(mQuickdata, mState), mSequenceIndex + 1, false);
-        mFlags &= ~1;
+        mFlags.setFlag(0, false);
         elapsed = 0;
     }
     return elapsed;

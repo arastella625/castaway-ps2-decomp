@@ -10,6 +10,7 @@
 #include "game/ui/targets/s2c/H2DTarget.h"
 #include "game/ui/targets/tsc5/ActionMenuInline.h"
 #include "game/UIDB.h"
+#include "game/statemachine/StateMachineFlow.h"
 #include "base/core/ewcs.h"
 #include "game/EHouse.h"
 #include "game/ui/core/UIQDTarget.h"
@@ -192,6 +193,23 @@ void HUDTarget::UpdateActivePlayer(bool attach) const
         person->AttachToHUD(attach);
 }
 
+void HUDTarget::AddMenu(cXObject *object, const BString2 &name, u32 icon, ERShader *shader)
+{
+    if (mHud->mActionMenu) {
+        IsMenuAvailable();
+        mHud->mActionMenu->AddMenu(object, name, icon, shader);
+    }
+}
+
+void HUDTarget::AddMenuItem(cXObject *object, Interaction *action, const BString2 &name, u32 icon,
+                            ERShader *shader, int a, bool b) const
+{
+    if (mHud->mActionMenu) {
+        IsMenuAvailable();
+        mHud->mActionMenu->AddMenuItem(object, action, name, icon, shader, b);
+    }
+}
+
 void HUDTarget::NotifyMenuRemoveObj(cXObject *object)
 {
     ActionMenu *menu = mHud->mActionMenu;
@@ -228,6 +246,13 @@ int HUDTarget::ShowMenu(bool a)
         shown = mHud->mActionMenu->ShowMenu(a);
     }
     return shown;
+}
+
+// Quitting a lot: the flow asks for state 1 and the HUD hides for good.
+void HUDTarget::GotoMainMenu()
+{
+    mHudTransitionTarget = 1;
+    StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)1);
 }
 
 void HUDTarget::Update()

@@ -89,6 +89,7 @@ public:
     bool RegisterFileCreator(EFile::DeviceType device, EFile::IOMode mode, EFile::AccessMode access,
                              const char *extension, CreateFunction create);
     bool ParseMode(const char *text, EFile::IOMode &mode);
+    bool HDDReady();          // 0x3DA180: the word at +0x20 is 0xB. PS2 only; name ours.
 };
 
 extern EFileSystem _eorFileSys; // 0x5311B0

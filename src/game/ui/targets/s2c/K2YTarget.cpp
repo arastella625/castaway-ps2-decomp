@@ -344,3 +344,26 @@ unsigned int K2YTarget::CalculateMaxLengthFromEnum(K2Y_INPUT_MAXIMUM maximum)
     }
     return 15;
 }
+
+K2YTarget::KeyboardWorkOrder::KeyboardWorkOrder()
+{
+    mName = 0;
+    mText = 0;
+    mResult = 0;
+}
+
+void K2YTarget::KeyboardWorkOrder::Initialize(char *name, const u16 *text, u16 *result)
+{
+    mName = name;
+    mText = text;
+    mResult = result;
+}
+
+void K2YTarget::SetRouterCompletionString(char *command)
+{
+    if (command) {
+        CleanupRouterStringInline();
+        mRouterString = (char *)SimsAptMalloc(strlen(command) + 1);
+        strcpy(mRouterString, command);
+    }
+}

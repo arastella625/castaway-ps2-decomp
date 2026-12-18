@@ -24,8 +24,11 @@ public:
     ~PlacementObject();  // 0x179620
     // Wii: Rotate(RotateDirection): 1 for EICMD_CURSOR_ROTATE_CW, 0 for CCW.
     void Rotate(int direction); // 0x15DAB0
+    cXObject *GetObjectInHand(); // 0x178B50, Wii's name
     void Initialize();   // 0x179A70  Wii: GrabManipulator::OnStart calls it
 };
+
+cXObject *CreateObjectFromGUID(u32 guid); // 0x178338, Wii's name
 
 // Wii: ObjectManipulator, the base of the grab and place tools. PS2 vtable 0x4B1170.
 // Its fields after RayManipulator's are PS2 = Wii - 0x14 where both are known.

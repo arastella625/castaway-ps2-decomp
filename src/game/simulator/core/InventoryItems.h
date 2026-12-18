@@ -132,6 +132,9 @@ public:
     void MergeInventories(InventoryItems *other); // 0x1FA4D0
     // Wii keeps these as functions; TryFamilyInventory inlines every one. Inventory.h has them.
     int CountItems();
+    // Wii's names: the collection screen's pieces, the tribe's.
+    int GetHieroglyphPieceCount();  // 0x1FA0F0
+    int GetTreasureMapPieceCount(); // 0x1F9FE8
     u8 GetNonTokenCount() const;
     InventoryItem *GetItem(int index);
     int GetObjectItemIndex(int guid);
@@ -152,6 +155,7 @@ public:
     int RemoveItemByInstanceID(s16 id, s16 count);       // 0x24E5D8
     int NotifyItemDestroyed(cXObject *object);           // 0x24E650, always 0
     void GetAllClothingItems(eastl::vector<ClothingItem *, eastl::allocator> &items); // 0x24E858
+    // Wii's name: puts the item on that Sim; 0 when it could not.
     int PutOnClothingItem(s16 neighborID, ClothingItem *item); // 0x1FAF88
     static const struct ClothingItemsRow *GetClothingItemsRow(s16 id);
     // The out-of-line copies of the two inline lookups (0x24DF50, 0x24DFE8) by second names.

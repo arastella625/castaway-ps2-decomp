@@ -93,3 +93,8 @@ void KBXTarget::Update()
 {
     UIAMBIENT::Instance()->UpdateAmbientSounds();
 }
+
+void KBXTarget::SetNeighborToBeNamed(Neighbor *neighbor)
+{
+    m_spNeighbor = neighbor;
+}

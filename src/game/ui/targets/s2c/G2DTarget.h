@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "common/EVec2.h"
 #include "common/types.h"
 #include "game/simulator/core/Interaction.h"
 #include "game/statemachine/UIObjectBase.h"
@@ -101,6 +102,7 @@ public:
     void SpawnDialog(UIDialog *dialog);           // 0x29C9E0
     bool CheckPlayerInput(const char *name) const; // 0x2BB490
     bool ServiceG2DShutdown();                    // 0x2BB4A0
+    EVec2 GetOptionTextSize(u16 *text, f32 fontSize, EVec2 origin, EVec2 bounds); // 0x29D880
 };
 
 // Wii: G2D_buttonN_Table, the Flash names of the three buttons.

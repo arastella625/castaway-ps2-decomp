@@ -135,3 +135,16 @@ int GetLocalizableCommandTable::UnInstallAllCommands(Functor &functor)
     }
     return found;
 }
+
+// The command found moves to the front of the list, so the next search for it is short.
+u16 *GetLocalizableCommandTable::ExecuteCommand(const char *key, const char *name)
+{
+    for (Record *node = mHead; node != 0; node = node->mNext) {
+        if (strcmp(node->mName, key) == 0) {
+            MoveToFront(node);
+            return (*node->mFunctor)(name);
+        }
+    }
+    strstr(key, "_exists");
+    return 0;
+}

@@ -746,6 +746,7 @@ public:
     // setter is inlined on PS2 (EdithDialogPrimitive::SelectionCallback).
     static s16 overrideDialogReturnCode; // 0x4928A8
     ObjSelector *GetSelector() { return mSelector; }
+    int GetCurrentValue(); // 0x20FC98, Wii's name
     // Wii: GetBehavior, the selector's tree set.
     inline Behavior *GetBehavior(); // defined in cXObject.cpp
     // Wii: GetPlacementInfo, PlacementSpec(this)'s fields one by one; the last is a bool on Wii.
@@ -782,7 +783,6 @@ public:
     bool SyncObjectIsReady(f32 *elapsed);                 // 0x253F20
     int SyncObjectIsReady(s8 combo, f32 *elapsed);        // 0x214C50
     bool IsOwnedBy(Neighbor *neighbor);                   // 0x2542B8
-    int GetCurrentValue();                                // 0x20FC98
     static int GetWallBlockFlagsAtTile(const CTilePt &tile, int direction); // 0x214AC0
     // GetWallBlockFlags's body, which GetWallBlockFlagsAtTile inlines. Defined in cXObject.cpp.
     inline int GetWallBlockFlagsInline();

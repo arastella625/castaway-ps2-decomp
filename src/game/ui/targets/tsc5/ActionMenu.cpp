@@ -5,6 +5,7 @@
 #include "game/ui/core/UIScreenManager.h"
 #include "engine/utility/EController.h"
 #include "game/level/EResource.h"
+#include "game/simulator/core/ObjectModule.h"
 
 // GenericSimCall 0x11. Only a count of 1 to 9,998 is kept; Update shows it with imuShowCount
 // when it changes.
@@ -173,6 +174,33 @@ ActionMenu::MenuItem::~MenuItem()
     ClearMenu();
 }
 
+// Wii: CUCS2ToUTF8.
+void CUCS2ToUTF8(const u16 *text, u32 size, char *utf8); // 0x2E1018
+
+// Takes the entry's text; after a slash, only what follows it shows. The Apt string is the
+// whole name.
+void ActionMenu::MenuItem::Setup(cXObject *object, const Interaction *action, const BString2 &name,
+                                 u32 icon, ERShader *shader, bool a)
+{
+    mObject = object;
+    if (action)
+        (Interaction &)mInteraction = *action;
+    mText = name;
+    int size = mText.length() + 1;
+    mAptString = SimsAptMalloc(size * 4);
+    CUCS2ToUTF8(mText.c_str(), size, (char *)mAptString);
+    const u16 *slash = ewcsstr(mText.c_str(), (const u16 *)"/\0");
+    if (slash && ewcslen(slash) > 1)
+        mText.assign(slash + 1);
+    mIconShader = icon;
+    if (shader)
+        ((EResource *)shader)->AddRef();
+    if (mIcon)
+        mIcon->DelRef();
+    mIcon = (EResource *)shader;
+    pad_0x54 = a;
+}
+
 void ActionMenu::MenuItem::AddSubItem(MenuItem *item)
 {
     if (mSubMenu == 0) {
@@ -327,10 +355,11 @@ void ActionMenu::UpdateIcon()
     }
 }
 
-// Wii: FlashPiMenu, the pie menu; only the call TerminateMenu makes.
+// Wii: FlashPiMenu, the pie menu; only the calls TerminateMenu and BackOutMenu make.
 class FlashPiMenu {
 public:
     void ChooseAction(cXObject *object, Interaction *action, bool a); // 0x325F18
+    void BackedOutOfMenu();                                           // 0x349578
 };
 
 // Ends the menu. An item chosen while no interactor of type 3 is up goes to the pie menu;
@@ -366,4 +395,47 @@ void ActionMenu::TerminateMenu(bool a)
     } else {
         DoHide();
     }
+}
+
+// One submenu back, to the row it was opened from; from the root, the menu ends and the
+// simulator hears of the cancel. A submenu whose object is gone ends the menu as well.
+void ActionMenu::BackOutMenu()
+{
+    if (GetCurrentSubMenu() == 0)
+        return;
+    field_0x88 = GetCurrentSubMenu()->GetMenuItemCount();
+    if (mMenuDepth == 0) {
+        FlashPiMenu *pie = _gd.mPlayer.GetPiMenu();
+        if (pie)
+            pie->BackedOutOfMenu();
+        field_0x8c = 0;
+        TerminateMenu(false);
+        GetSimulator()->NotifySimOfCancel();
+    } else {
+        int firstRow = mFirstRow[mMenuDepth];
+        mMenuDepth--;
+        field_0x8c = mSelectedItem[mMenuDepth];
+        MenuItem *menu = GetCurrentSubMenu();
+        if (menu) {
+            field_0x88 = menu->GetMenuItemCount();
+            if (field_0x88) {
+                MenuItem *item = menu->GetNthItem(field_0x8c);
+                bool gone = true;
+                if (item && item->mObject && GetObjectModule()->IsValidObject(item->mObject)) {
+                    UpdateIcon();
+                    gone = false;
+                }
+                if (gone)
+                    TerminateMenu(false);
+            }
+        }
+        DoRefresh(field_0x8c, firstRow);
+        UpdateGetLocalizationItems(field_0x8c);
+        UpdateIcon();
+    }
+}
+
+cXObject *ActionMenu::GetSelectedObject()
+{
+    return field_0x1a4;
 }

@@ -100,3 +100,20 @@ RefrigeratorIngredient *INGTarget::GetCurrentMixIngredient()
 {
     return mPlate.GetItem(mCurrentMix);
 }
+
+int RefrigeratorManager::GetTabFromIng(const IngredientToken *token)
+{
+    // The row's pointer to its IngredientType row, whose first column is the type's ID.
+    const s16 *type;
+    if (token == 0 || (type = (const s16 *)token->pad_0x4) == 0)
+        return -1;
+    return GetTabIndexFromIngID(type[0]);
+}
+
+int RefrigeratorManager::GetTabIndexFromIngID(int id)
+{
+    u32 tab = id - 1;
+    if (tab > 8)
+        return -1;
+    return tab;
+}

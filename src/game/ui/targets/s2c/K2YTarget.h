@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "common/types.h"
+#include "game/AptViewer.h"
 #include "game/cas/CasListener.h"
 #include "game/statemachine/UIObjectBase.h"
 
@@ -21,6 +22,9 @@ public:
         char *mName;         // 0x0  the entry's title string name
         const u16 *mText;    // 0x4  the starting text, used when under 19 characters
         u16 *mResult;        // 0x8  where CommitEntry copies the typed text
+
+        KeyboardWorkOrder();                                         // 0x2BCE18
+        void Initialize(char *name, const u16 *text, u16 *result);   // 0x2BCE38
     };
 
     // Wii: K2YTarget::KeyboardInputItem, 0x10 bytes, made with new[]. Its destructor is empty,
@@ -63,6 +67,15 @@ public:
     void InvokeRouterCancelCommand();  // PS2 inlines it in SetVariable
     void CleanupEntry();        // 0x2A5568
     void CleanupRouterString(); // 0x2BD0B0
+    void CleanupRouterStringInline()
+    {
+        if (mRouterString) {
+            SimsAptFreeFunc(mRouterString);
+            mRouterString = 0;
+        }
+        mRouterString = 0;
+    }
+    void SetRouterCompletionString(char *command); // 0x2BD0F8
 };
 
 // Wii: EmptyString, the text an entry gets when its starting text is too long.

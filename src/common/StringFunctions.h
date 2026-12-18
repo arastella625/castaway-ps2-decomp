@@ -3,6 +3,10 @@
 
 // Wii: Sprintf__FPcPCce and Snprintf__FPcUlPCce, from base/core. The return types are guesses.
 int Sprintf(char *buffer, const char *format, ...);
+// The game passes one float to Sprintf as a single, in $f12. Our compiler would make a variable
+// argument a double first, so the call goes through the type the game's call has.
+#define SPRINTF_FLOAT(buffer, format, value) \
+    ((int (*)(char *, const char *, float))(int (*)(char *, const char *, ...))Sprintf)(buffer, format, value)
 int Printf(const char *format, ...); // 0x3D68C0  formats into a 512-byte buffer
 // Wii: Sscanf__FPCcT0e, from base/core. The return type is a guess.
 int Sscanf(const char *text, const char *format, ...); // 0x3D6C98

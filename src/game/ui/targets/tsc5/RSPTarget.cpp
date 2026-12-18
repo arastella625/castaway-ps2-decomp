@@ -150,3 +150,25 @@ void RSPTarget::Update()
             mRefreshStep = 0.40000004f;
     }
 }
+
+void RSPTarget::ShowRelationshipSidePanel()
+{
+    mShown = 1;
+    mNumEntries = 0;
+    mDirty = 1;
+}
+
+int RSPTarget::HideRelationshipSidePanel()
+{
+    int shown = mShown;
+    mShown = 0;
+    mTextButtonPressed = 0;
+    return shown;
+}
+
+int sort_records_by_relationship(const void *a, const void *b)
+{
+    if (a == b)
+        return 0;
+    return ((const RSPEntry *)b)->field_0xc - ((const RSPEntry *)a)->field_0xc;
+}

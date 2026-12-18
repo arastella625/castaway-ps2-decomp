@@ -1,7 +1,9 @@
 #include "game/ui/targets/s2c/M2MTarget.h"
+#include "base/core/EFileSystem.h"
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
+#include "game/cas/CasUtils.h"
 #include "game/UIDB.h"
 #include "game/ui/core/UIQDTarget.h"
 #include "game/simulator/core/UIDialogInline.h"
@@ -344,4 +346,133 @@ void M2MTarget::UpdateSelection(int step)
         if (found && start != mSelection)
             ReflowButtonSelection();
     }
+}
+
+void M2MTarget::PushButtonFilters()
+{
+    mFilter = pushAptButtonFilterALL(mBankName);
+}
+
+// Asks the running save or load how it did.
+void M2MTarget::PollLoadSaveTarget()
+{
+    if (field_0x124) {
+        switch (field_0x124->Poll()) {
+        case 4:
+            if (field_0x128 == 0x10 || field_0x128 == 2)
+                OnSaveLoadSucceed();
+            else
+                OnSaveLoadFailed(false);
+            break;
+        case 1:
+            OnSaveLoadSucceed();
+            break;
+        case 2:
+        case 3:
+        case 5:
+        case 7:
+            OnSaveLoadFailed(false);
+            break;
+        case 9:
+            OnSaveLoadFailed(true);
+            break;
+        case 6:
+            ReturnFailureDestination();
+            break;
+        case 8:
+            break;
+        }
+    }
+}
+
+// Wii: the same global, +0x3C0 there, and the same next state, 0x22.
+void M2MTarget::StartLoadedGame()
+{
+    _globals.field_0x470 = 1;
+    mNextState = 0x22;
+    HideWidget();
+    field_0x1a0 = 3;
+}
+
+// The devices (the hard disk is a third when it is there), then a card's eight slots.
+inline int M2MTarget::OnGetNumItems(const MemoryDevicePort_t &port) const
+{
+    if (port.mDevice == 0xff) {
+        bool hdd = false;
+        if (_eorFileSys.HDDInitialized() && _eorFileSys.HDDReady())
+            hdd = true;
+        if (hdd)
+            return 3;
+        return 2;
+    }
+    return port.mSaveNum == 0xff ? 8 : 0;
+}
+
+void M2MTarget::CalcNumItems()
+{
+    if (field_0x1a0 == 0)
+        mNumItems = 1;
+    else
+        mNumItems = OnGetNumItems(mPort);
+}
+
+// After a load (0xA) the screen goes on to state 0xB; after a save (0x10) it leaves for the
+// place MEM_source names. Wii also handles state 2.
+void M2MTarget::OnSaveLoadSucceed()
+{
+    if (field_0x124)
+        delete field_0x124;
+    field_0x124 = 0;
+    switch (field_0x128) {
+    case 0x10:
+        UIDB::UIDBSetInt("MEM_result", 1);
+        switch (UIDB::UIDBGetInt("MEM_source")) {
+        case 2:
+            if (CasUtils::UseArchetypeOutOfLine())
+                mNextState = 7;
+            else
+                mNextState = 10;
+            break;
+        case 4:
+            mNextState = 0x1a;
+            break;
+        case 7:
+        case 8:
+        case 9:
+            mNextState = 1;
+            break;
+        case 10:
+            mNextState = 0x31;
+            break;
+        }
+        HideWidget();
+        field_0x1a0 = 3;
+        break;
+    case 0xa:
+        field_0x128 = 0xb;
+        HideWidget();
+        break;
+    case 2:
+        break;
+    }
+}
+
+// The device list: two memory cards and the hard disk.
+void M2MTarget::GetItemTextDeviceSelect(int item, u16 *text)
+{
+    switch (item) {
+    case 0:
+        field_0x150[item] = _globals.GetMemCardString("ps2_info_cardselect_memcard1");
+        break;
+    case 1:
+        field_0x150[item] = _globals.GetMemCardString("ps2_info_cardselect_memcard2");
+        break;
+    case 2:
+        field_0x150[item] = _globals.GetMemCardString("ps2_info_cardselect_hdd");
+        break;
+    default:
+        field_0x150[item] = sEmpty;
+        break;
+    }
+    ewcscpy(text, field_0x150[item].c_str());
 }

@@ -76,6 +76,10 @@ public:
     bool ShouldHUDBeVisible() const; // 0x2E1508
     bool ShouldHUDBeVisibleInline() const; // IsMenuAvailable inlines it
     void UpdateActivePlayer(bool attach) const; // 0x2E16A0
+    // Wii's names. The action menu gets a submenu, or an entry in the open one.
+    void AddMenu(cXObject *object, const BString2 &name, u32 icon, class ERShader *shader); // 0x2E16C8
+    void AddMenuItem(cXObject *object, class Interaction *action, const BString2 &name, u32 icon,
+                     class ERShader *shader, int a, bool b) const; // 0x2E1800
     void NotifyMenuRemoveObj(cXObject *object); // 0x2E18D8
     void NotifyLotEndOccured();   // 0x2E1990
     void NotifyLotStartOccured(); // 0x2E19B8
@@ -117,6 +121,10 @@ public:
     u8 pad_0x98[4];
 
     EALTarget(); // 0x2DCC30
+    virtual void SetVariable(const char *name, const char *value); // 0x2DD320
+    virtual int GetVariable(const char *name);    // 0x2EABC0, a char *
+    virtual int GetLocalizable(const char *name); // 0x2EAC48
+    virtual void Update();                        // 0x2EAC70, empty
     int IsDone(); // 0x2EAC78
 };
 

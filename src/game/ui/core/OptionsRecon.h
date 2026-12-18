@@ -32,6 +32,8 @@ public:
     u8 mDelayInitiateFreeWill;   // 0x2e  Wii 0x10
     u8 pad_0x2f[0x31];
     u32 mMusicSelections[6];     // 0x60  Wii 0x2C: MSSTarget::CommitMusicSelections. Name ours.
+
+    int GetMusicGenreSongCount(int genre) const; // 0x34D9C8, Wii's name
 };
 
 #endif

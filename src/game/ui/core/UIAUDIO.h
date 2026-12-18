@@ -39,6 +39,7 @@ public:
     virtual ~UIAUDIO();         // 0x27ACE0
     void PlaySound(u32 sound);  // 0x2737C8
     void UpdateAudioLoad(int voice); // 0x2738C0, Wii's name
+    void Update();              // 0x27B118
     void StopSound(int voice);  // 0x27B168
     // Wii keeps it as a function; PS2 inlines it.
     u32 GetSound(const char *name)

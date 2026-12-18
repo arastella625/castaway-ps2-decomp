@@ -50,6 +50,9 @@ struct RefrigeratorTab {
 struct RefrigeratorManager {
     RefrigeratorTab mTabs[9]; // 0x000
 
+    // Wii's names. The tab of an ingredient is its type's ID less one; -1 for anything else.
+    int GetTabFromIng(const IngredientToken *token); // 0x2BC158
+    int GetTabIndexFromIngID(int id);                // 0x2BC190
     RefrigeratorIngredient *GetItem(int tab, int i)
     {
         if (tab >= 9)

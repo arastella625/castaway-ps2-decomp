@@ -120,6 +120,7 @@ class EController;
 // A Commander: the first 0x10 bytes are Commander's, its vtable pointer at +0xC.
 class cSimulator : public Commander {
 public:
+    void NotifySimOfCancel(); // 0x1E1200
     // Wii: cSimulator::ListenPacket, an object listening for a controller command for a Sim.
     // 0x14 bytes: the Wii's two flag bytes are 4-byte bools here.
     struct ListenPacket {
@@ -245,6 +246,8 @@ struct LotEntry {
 // Wii: GameTime. Its constructor and SetToCurrentTime are out of line.
 class GameTime {
 public:
+    static s16 EpochHour;   // 0x4B672A
+    static s16 EpochMinute; // 0x4B672C
     GameTime();              // 0x1E3128
     // With a copy constructor the class is always in memory, and two in blocks of their own
     // share a stack slot (LotManager::SetTimeSinceLastLotExit).

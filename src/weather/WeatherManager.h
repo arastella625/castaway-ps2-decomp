@@ -6,6 +6,7 @@
 #include "common/ERQuickdata.h"
 #include "common/Vector.h"
 #include "game/simulator/core/Lot.h"
+#include "common/BitFlags.h"
 #include "game/simulator/core/Neighborhood.h"
 
 // Wii: WeatherManager (weather/unity), the one instance at Globs::pWeatherManager. Only what
@@ -23,8 +24,11 @@ public:
 
     ERQuickdata *mQuickdata;          // 0x00  the table the states are in
     u32 pad_0x4[0x12];
-    int mFlags;                       // 0x4c  Wii: a BitFlags<Ui>; AdvanceTime clears bit 0
-    u32 pad_0x50[6];
+    BitFlags<u32> mFlags;             // 0x4c  AdvanceTime clears bit 0
+    u32 pad_0x50[2];
+    s16 mCurrentHour;                 // 0x58
+    s16 mCurrentMinute;               // 0x5a
+    u32 pad_0x5c[3];
     const WeatherState *mState;       // 0x68
     const WeatherSequence *mSequence; // 0x6c
     u32 pad_0x70;
@@ -37,6 +41,9 @@ public:
     u32 pad_0x474[0xc];
     EVec3 mSunMoonAdditionalOffset; // 0x4a4  SetSunMoonAdditionalOffset
 
+    // Wii's names, inlined in MODTarget::GetTimeOfDayDisplayValue.
+    bool IsSuspended() const { return mFlags[2]; }
+    bool IsForceRain() const { return mFlags[7]; }
     // Wii keeps it as a function in simulator/core; PS2 inlines it (MODTarget::GetIsCloudy).
     int GetCloudLevel() const { return mCloudLevel; }
     // Wii keeps it as a function in tsc6; PS2 inlines it (MODTarget::UpdateMood).
