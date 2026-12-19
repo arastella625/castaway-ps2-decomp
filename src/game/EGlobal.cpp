@@ -4,6 +4,7 @@
 #include "base/core/ENodeList.h"
 #include "common/ERQuickdata.h"
 #include "game/QuickdataTable.h"
+#include "game/level/LevelData.h"
 #include "common/StringFunctions.h"
 #include "common/Vector.h"
 #include "engine/manager/EDatasetManager.h"
@@ -34,6 +35,11 @@
 #include "game/simulator/core2/cXPerson.h"
 #include "game/ui/core/OptionsRecon.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
+#include "game/ECheats.h"
+#include "game/interactor/InteractorManager.h"
+#include "game/cas/CasUtils.h"
+#include "game/ui/core/UIAUDIO.h"
+#include "game/ui/targets/cas/CASTargetTSC6.h"
 
 // The quickdata rows these lookups read, named after the Wii's templates (GetRow<HouseData>
 // and so on). Only the fields read here are known.
@@ -69,18 +75,6 @@ struct RelationshipTable {
     u8 pad_0x4[0x14];    // 0x04
 };
 STATIC_ASSERT(RelationshipTable, sizeof(RelationshipTable) == 0x18);
-
-namespace Level {
-struct LevelData {
-    const LightingSequence *mLightingSequence; // 0x00
-    u8 pad_0x4[0x1c];                          // 0x04
-};
-STATIC_ASSERT(LevelData, sizeof(LevelData) == 0x20);
-
-struct WorldData {
-    VECTOR<LevelData> mLevels; // 0x00  one per house, from house 1
-};
-}
 
 void EGlobal::SetCam(ESimsCam *cam)
 {
@@ -431,6 +425,52 @@ bool EGlobal::IsPlayerCheatOn(int cheat) const
     return (mPlayerCheats & mask) != 0;
 }
 
+// The player's cursor, less the house's origin, as a whole tile. The world's y is the tile's x.
+void EGlobal::GetCursorPosAsFtile(FTilePt &tile)
+{
+    EVec3 pos(0.0f);
+    InteractorModule::Interactor *cursor =
+        InteractorModule::InteractorManager::GetSingleton()->GetPlayerInteractor(0, -1);
+    if (cursor)
+        pos = *cursor->GetPosOutOfLine();
+    f32 x = pos.x - _globals.field_0x15c;
+    f32 y = pos.y - _globals.field_0x160;
+    // Rounded half up: both truncated first, then each raised if the rest is a half or more.
+    int tileX = (int)y;
+    int tileY = (int)x;
+    if (y - (f32)tileX >= 0.5f)
+        tileX++;
+    if (x - (f32)tileY >= 0.5f)
+        tileY++;
+    tile.Set(tileX, tileY);
+}
+
+// Cheat 0x17 only plays a sound. Any other flips its bit; turning on 5 to 8 also gives the
+// Create-a-Sim screen a bonus clothing item, unless it is using an archetype, in which case it
+// counts as off for the sound.
+void EGlobal::TogglePlayerCheat(int cheat)
+{
+    if (cheat == 0x17) {
+        UIAUDIO::Instance()->PlaySound(0x3A8DE294);
+        return;
+    }
+    int mask = 1 << cheat;
+    mPlayerCheats ^= mask;
+    bool on = IsPlayerCheatOnInline(cheat);
+    if (on && (u32)(cheat - 5) < 4) {
+        if (_gd.field_0x48 && !CasUtils::UseArchetype())
+            _gd.field_0x48->AddBonusClothingItem(cheat);
+        else
+            on = false;
+    }
+    if (Globs::pSound) {
+        if (on)
+            UIAUDIO::Instance()->PlaySound(0xFF0225B4);
+        else
+            UIAUDIO::Instance()->PlaySound(0x2D93D88C);
+    }
+}
+
 void EGlobal::SetStartStallTimer()
 {
 }
@@ -482,6 +522,33 @@ void EGlobal::FreeSpriteRenderer(cXObject *object)
     if (mSpriteRenderMan)
         mSpriteRenderMan->MarkSprite(object);
 }
+
+// 8 of 65 words differ: the game saves new's result (move s2, v0) before it loads the first
+// character, and starts the loop's pointer after the first test; here the load comes first and
+// the registers swap. Logic complete. Tried: the copy assigned apart from its declaration, a
+// while, a do-while, the test in the assignment, == 0, a cast, a temporary, a pointer.
+#ifdef NON_MATCHING
+// A neighbourhood family name that starts with '#' is a key: the rest, up to the first
+// character whose low byte is 0 and at most 64 characters, replaces the name. The game keeps a
+// byte copy of each character it never reads.
+void EGlobal::GetNghFamilyName(BString2 &name) const
+{
+    if (name.length() && name[0] == '#') {
+        int i = 0;
+        const u16 *text = name.c_str() + 1;
+        u16 *copy = new u16[name.length() + 1];
+        char ascii[64];
+        for (; i < 64; i++) {
+            copy[i] = text[i];
+            ascii[i] = text[i];
+            if (!ascii[i])
+                break;
+        }
+        name = copy;
+        delete[] copy;
+    }
+}
+#endif
 
 int EGlobal::GetWallIndex(const WallTile *tile) const
 {
@@ -671,8 +738,124 @@ bool EGlobal::SelectPrevInFamily(Family *family, int index)
     return false;
 }
 
+inline int EGlobal::GetFamilyIndexOfPerson(ObjectModule *module, Family *family,
+                                           const cXPerson *person) const
+{
+    if (person) {
+        int count = family->CountMembers();
+        for (int i = 0; i < count; i++) {
+            if (module->GetPersonByGUID(family->GetIndexedMember(i)->mGUID) == person)
+                return i;
+        }
+    }
+    return -1;
+}
+
+// The selection steps back through the selected Sim's family, then through the families before
+// it, wrapping round; when nobody else can be selected it reselects the same Sim.
+void EGlobal::ReverseSelectedPerson()
+{
+    ObjectModule *module = GetObjectModule();
+    if (module == 0 || !module->IsSelectionSwitchingAllowed())
+        return;
+    cXPerson *person = _globals.mPlayerPerson;
+    int numFamilies = GetNeighborhood()->GetNumFamilies();
+    int index = -1;
+    int family = 0;
+    while (family < numFamilies) {
+        index = GetFamilyIndexOfPerson(module, GetNeighborhood()->GetFamilyByIndex(family), person);
+        if (index >= 0)
+            break;
+        family++;
+    }
+    if (index < 0) {
+        family = 0;
+        index = -1;
+    }
+    if (SelectPrevInFamily(GetNeighborhood()->GetFamilyByIndex(family), index))
+        return;
+    for (int i = 1; i < numFamilies + 1; i++) {
+        if (SelectPrevInFamily(GetNeighborhood()->GetFamilyByIndex((numFamilies + (family - i)) % numFamilies), -1))
+            return;
+    }
+    SetSelectedPerson(person);
+}
+
+inline cXPerson *EGlobal::FindNextInFamily(Family *family, int index, cXPerson *person, bool anywhere)
+{
+    ObjectModule *module = GetObjectModule();
+    int count = family->CountMembers();
+    for (int i = index + 1; i < count; i++) {
+        cXPerson *next = module->GetPersonByGUID(family->GetIndexedMember(i)->mGUID);
+        if (next && IsLead(next) && next != person && !(next->mMiscFlags & 0x40)) {
+            if (!anywhere) {
+                if (!next->IsSelectableByPlayer())
+                    continue;
+            } else {
+                if (!next->IsSelectableByPlayer() && next->IsInWorldOutOfLine() == 1)
+                    continue;
+            }
+            return next;
+        }
+    }
+    return 0;
+}
+
+// The selection steps forward through person's family, then through the families after it,
+// wrapping round. Without a person it starts at the first family.
+#ifdef NON_MATCHING
+// 7 of 231 words differ (dr.ps1 aligns 228): the game stores family = 0 in the delay slot of
+// the numFamilies test and sets index = -1 before GetNumFamilies; ours moves both. The game
+// sets family inside `if (person)` as the Wii does, but written that way family loses its
+// stack slot (197 aligned). Tried: family initialised at its declaration in four orders,
+// assigned in each branch, a for loop, no else branch; the helper's single `return next`
+// with continues is what brought the rest in.
+cXPerson *EGlobal::FindNextSelectablePerson(cXPerson *person, bool anywhere)
+{
+    ObjectModule *module = GetObjectModule();
+    if (module == 0 || !module->IsSelectionSwitchingAllowed())
+        return 0;
+    int numFamilies = GetNeighborhood()->GetNumFamilies();
+    int index = -1;
+    int family = 0;
+    if (person) {
+        while (family < numFamilies) {
+            index = GetFamilyIndexOfPerson(module, GetNeighborhood()->GetFamilyByIndex(family), person);
+            if (index >= 0)
+                break;
+            family++;
+        }
+        if (index < 0) {
+            family = 0;
+            index = -1;
+        }
+    } else {
+        family = 0;
+        index = -1;
+    }
+    cXPerson *next = FindNextInFamily(GetNeighborhood()->GetFamilyByIndex(family), index, person, anywhere);
+    if (next)
+        return next;
+    for (int i = 1; i < numFamilies + 1; i++) {
+        next = FindNextInFamily(GetNeighborhood()->GetFamilyByIndex((family + i) % numFamilies), -1,
+                                person, anywhere);
+        if (next)
+            return next;
+    }
+    return 0;
+}
+#endif
+
 // Wii: deletes the house first and stores 0, so nothing finds the old one while the new one
 // is built.
+// Points the end-of-run cheats at their block and makes the debug cheat lookup.
+void EGlobal::LoadPreGlobalRequirements()
+{
+    Globs::pEORCheats = (EORCheats *)mEORCheats;
+    mCheats = new ECheats;
+    mCheats->Init(*this);
+}
+
 void EGlobal::SetCurHouse(int lot)
 {
     delete mHouse;

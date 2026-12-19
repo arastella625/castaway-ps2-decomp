@@ -88,6 +88,8 @@ public:
 
 class ERoom {
 public:
+    u8 pad_0x0[0xb4]; // EHouse's constructor allocates 0xB4 bytes for one
+    ERoom();                     // 0x31D028
     static void DeleteWallAtTile(const CTilePt &tile, TileWalls &walls, int segment); // 0x31F8C8
     // The walls' render instance, which EHouse owns.
     ~ERoom();                    // 0x31D178

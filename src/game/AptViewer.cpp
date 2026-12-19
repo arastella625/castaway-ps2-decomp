@@ -3,6 +3,7 @@
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
 #include "game/GameData.h"
+#include "engine/core/EClockMan.h"
 
 // Wii's names (code/Apt).
 void AptLoadAnimation(const char *file, const char *target); // 0x3618F0
@@ -10,6 +11,41 @@ void AptUpdate(u32 ms);                                      // 0x362EF0
 
 void AptViewer::CallFunction(char *name, char *result, char *target, int count, ...) const
 {
+}
+
+AptViewer::AptViewer()
+{
+    mLoaded = 0;
+    field_0x354 = 0;
+    field_0x374 = 0.0f;
+    field_0x378 = 0.0f;
+    field_0x39c = 0;
+    mAllowControllerReading = 1;
+    mUseButtonFilters = 1;
+    mController = -1;
+    mClock = new EClock;
+    _pClockMan->Start(mClock);
+    gAptOptFlags |= 2;
+    field_0x400 = 0;
+    field_0x404 = 0;
+    field_0x408 = 0;
+    field_0x40c = 0;
+}
+
+// Up to five of the string arguments go to NewCallFunction2 as an array. On the EE's EABI the
+// unnamed integer arguments arrive in the argument registers left over after count, which the
+// prologue saves 8 bytes apart just below the caller's stack arguments; this is GCC 2.95's
+// va-mips.h va_start for EABI written out (no stdarg header in this build).
+void AptViewer::NewCallFunction(const char *name, char *result, const char *target, int count, ...)
+{
+    if (mLoaded) {
+        const char *args[5];
+        char *next = (char *)__builtin_next_arg(count) - (8 - 5) * 8; // 5 registers used by named arguments
+        int i;
+        for (i = 0; i < count && i < 5; i++)
+            args[i] = *(const char **)((next += 8) - 8);
+        NewCallFunction2(name, result, target, i, args);
+    }
 }
 
 AptValue *loadVariables(const char *url)

@@ -8,6 +8,9 @@
 #include "game/simulator/core/Lot.h"
 #include "common/BitFlags.h"
 #include "game/simulator/core/Neighborhood.h"
+#include "game/Weather.h"
+#include "game/level/LevelData.h"
+#include "common/eastl.h"
 
 // Wii: WeatherManager (weather/unity), the one instance at Globs::pWeatherManager. Only what
 // the decompiled functions use is declared.
@@ -17,15 +20,41 @@ public:
     struct WeatherSequence {
         int mSeconds; // 0x00  how long it lasts. Name ours
     };
-    // Wii: Weather::WeatherState, a quickdata row.
+    // Wii: Weather::WeatherState, a quickdata row of 0xC bytes.
     struct WeatherState {
         VECTOR<WeatherSequence> mSequences; // 0x00  Name ours
+        // One weight per month, from the game's epoch month: ChooseNewWeatherState draws a
+        // state with these, Init sums them into mMonthWeightTotals. Name ours.
+        VECTOR<int> mMonthWeights; // 0x04
+        u32 field_0x8;             // 0x08
     };
 
+    // Wii: WeatherManager::WeatherEvent, a change of weather in the list of the last 100
+    // (AddPossibleWeatherEvent, TriggerEarthquakeEffect). Field names ours.
+    struct WeatherEvent {
+        GameTime mTime; // 0x00
+        u16 mType;      // 0x04  0 the wind changed, 1 only the rain, 2 an earthquake
+        u8 mWind;       // 0x06  the wind level then
+        u8 mRain;       // 0x07  the rain level then
+    };
+
+    static const char *ms_szWindLevelNames[]; // 0x49AF78  Wii's names
+    static const char *ms_szRainLevelNames[]; // 0x49AF90
+
     ERQuickdata *mQuickdata;          // 0x00  the table the states are in
-    u32 pad_0x4[0x12];
+    // Wii's Init fills these with GetTable<Weather::WeatherState>, <WindLevelRef>,
+    // <RainLevelRef>, <FogLevelRef> and <WeatherSounds>, in that order of offsets below.
+    const ERQTable *mStateTable;      // 0x04  Names ours
+    const ERQTable *mWindLevelTable;  // 0x08
+    const ERQTable *mRainLevelTable;  // 0x0c
+    const ERQTable *mFogLevelTable;   // 0x10
+    const ERQTable *mSoundsTable;     // 0x14
+    const Level::WorldData *mWorldData; // 0x18  EGlobal::GetWorldData's row
+    // Per month, the sum of every state's weight (Wii's Init). Name ours.
+    int mMonthWeightTotals[12];       // 0x1c
     BitFlags<u32> mFlags;             // 0x4c  AdvanceTime clears bit 0
-    u32 pad_0x50[2];
+    GameTime mTime;                   // 0x50  the weather's clock. Name ours
+    u32 pad_0x54;
     s16 mCurrentHour;                 // 0x58
     s16 mCurrentMinute;               // 0x5a
     u32 pad_0x5c[3];
@@ -56,6 +85,9 @@ public:
     int AdvanceTime(GameTime time);                 // 0x353B28
     void ChooseNewWeatherState();                   // 0x354468
     void SetWeatherState(const char *name, int a, bool b); // 0x352ED8
+    // Wii's name and parameters.
+    void GetDamageEvents(WeatherEvent *event, GameTime start, GameTime end, int house,
+        eastl::vector<Weather::DamageEvent, eastl::allocator> &events); // 0x353740
     // Wii keeps it as a function; PS2 inlines it (SequenceManager::SetupInitialSequenceStage).
     void SetSunMoonAdditionalOffset(const EVec3 &offset) { mSunMoonAdditionalOffset = offset; }
     void SetCurrentTime(const class GameTime &time); // 0x3566C8

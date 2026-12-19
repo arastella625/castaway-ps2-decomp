@@ -74,7 +74,7 @@ public:
     u8 field_0x1c4[0x4];       // 0x1c4
     // Wii +0x1C8 too: TheSimsEnterMainMenuState::Reset stops its rumble when it is set.
     class EVibrate *mVibrate;  // 0x1c8
-    u8 field_0x1cc[0x4];       // 0x1cc
+    class ECheats *mCheats;    // 0x1cc  LoadPreGlobalRequirements makes it. Name ours
     class CameraDirector *mCameraDirector; // 0x1d0  GenericSimCall 0x2A
     u8 field_0x1d4[0xc];       // 0x1d4
     class UIRouter *mRouter;   // 0x1e0  KPKTarget sends it "next" and "prev"
@@ -94,7 +94,10 @@ public:
     u8 field_0x20c[0x4];       // 0x20c
     // H2DTarget::ToggleHutObjectTransparency steps it 0, 1, 2, 0. Name ours.
     int mHutTransparency;      // 0x210
-    u8 field_0x214[0x140];     // 0x214  also cheats BOOT2, VER, VMODE, TEXT_TEST_STRING
+    u8 field_0x214[0x4];       // 0x214
+    // Globs::pEORCheats points here (LoadPreGlobalRequirements; Wii +0x220). Also cheats
+    // BOOT2, VER, VMODE, TEXT_TEST_STRING. Name ours.
+    u8 mEORCheats[0x13c];      // 0x218
     // From 0x354 the debug cheats. ECheats::Init (0x3119A8) builds one lookup per cheat with
     // its name, a help string, a type and the address of its field in _globals; each name
     // below is the cheat's own, in our spelling. Type 2 (all the bools) is the common one:
@@ -216,13 +219,22 @@ public:
     bool InNPCEditorBasedToolMode() const { return mEnableSimNpcEditing || mEnableCasIconEditing; }
     void SetAuthorModeCheats();      // 0x34A268  Wii's name
     u32 GetGameFontID() const;       // 0x34A280  Wii's name
+    void LoadPreGlobalRequirements(); // 0x34A290  Wii's name
     void SetCurHouse(int lot);      // 0x34A300  Wii's name
     void DestroyInstance(class IBaseSimInstance **instance); // 0x34AC28  Wii's name
     void AllocInstance(class cXObject *object);              // 0x34ACE8  Wii's name
     void ClearCurHouse();            // 0x34A3B8  Wii's name
+    void GetNghFamilyName(class BString2 &name) const; // 0x34AA48  Wii's name
     int GetWallIndex(const class WallTile *tile) const; // 0x34AB58  Wii's name
     void RecalcHouse();              // 0x34B0D8  Wii's name (House::RefreshHouse)
     bool IsPlayerCheatOn(int cheat) const; // 0x34B390, bit `cheat` of mPlayerCheats
+    void TogglePlayerCheat(int cheat);     // 0x32B9F8  Wii's name
+    // IsPlayerCheatOn as TogglePlayerCheat inlines it; Wii calls the function there.
+    bool IsPlayerCheatOnInline(int cheat) const
+    {
+        int mask = 1 << cheat;
+        return (mPlayerCheats & mask) != 0;
+    }
     void SetUIUpdateEnable(int enable) const;
     void SetUIDrawEnable(int enable) const;
     void SetSelectedPerson(class cXPerson *person);
@@ -298,6 +310,15 @@ public:
     const Level::LightingSequence *GetCurrentHouseLightingSequence() const; // 0x32A7E0
     const Level::LevelData *GetCurrentLevelData() const;     // 0x34A748
     bool SelectPrevInFamily(class Family *family, int index); // 0x32B128
+    void ReverseSelectedPerson(); // 0x32B270  Wii's name
+    // Wii: a function; inlined twice on PS2 (FindNextSelectablePerson). The next lead Sim after
+    // index in family that is not person and can be selected; with anywhere, a Sim out of the
+    // world counts too.
+    inline class cXPerson *FindNextInFamily(class Family *family, int index, class cXPerson *person,
+                                            bool anywhere);
+    // Wii: a function; inlined on PS2 (ReverseSelectedPerson). Where person is in family, or -1.
+    inline int GetFamilyIndexOfPerson(class ObjectModule *module, class Family *family,
+                                      const class cXPerson *person) const;
 };
 extern EGlobal _globals;
 // Wii: _emptyString, what the string lookups return when there is no row.
