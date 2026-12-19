@@ -143,7 +143,6 @@ public:
     void SetStoreChecksum(bool store);                              // 0x2531A8
     static void ResetChecksums();                                   // 0x2531B0
     MemoryCardCache *GetMemoryCardCache();                          // 0x20E748
-    int LoadFromMemoryCardCache();                                  // 0x20E2D8
     void FlushAllData();                                            // 0x207E10
     NghLayout *GetLayout() { return mLayout; }
     static u32 m_uBothSectionChecksum;     // 0x4927B0
