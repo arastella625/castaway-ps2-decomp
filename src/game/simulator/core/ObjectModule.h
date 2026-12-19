@@ -101,6 +101,7 @@ public:
     cXObject *GetObjectByGUID(int guid);                  // 0x221328, Wii's name
     cXPerson *GetPersonByGUID(int guid);                  // 0x254F20, Wii's name
     void KillObject(s16 id);                              // 0x221E70, Wii's name
+    void KillOutOfWorldObject(s16 id, bool a);            // 0x221A30, Wii's name
     int GetNumObjectsOutOfLine();                         // 0x255890  Wii: GetNumObjects
     cXPerson *GetNextPerson(u16 id);                      // 0x2558D0
     void AddToKillQueue(s16 id, bool cleanupAll);

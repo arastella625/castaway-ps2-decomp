@@ -13,8 +13,8 @@ ENeighborhoodCustomChar::ENeighborhoodCustomChar()
     field_0x20[2] = 0;
     field_0x20[3] = 0;
     field_0x20[4] = 0;
-    field_0x20[5] = 0;
-    field_0x20[6] = 0;
+    mInSlot = 0;
+    field_0x38 = 0;
     mPersonData.clear();
     mSimDescription = new CasSimDescription(false);
 }

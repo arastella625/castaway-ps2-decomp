@@ -78,7 +78,7 @@ public:
     static int sLoverMemoryThreshold;     // 0x50A6F4
 
     Family *GetFamily();
-    void LoadFromCharacter(struct ENeighborhoodCustomChar &character); // 0x202330  Wii's name
+    void LoadFromCharacter(class ENeighborhoodCustomChar &character); // 0x202330  Wii's name
     int GetGUID() const; // 0x250DE0, Wii's name (FamilyImpl::RemoveFamilyFromLot)
     int GetGUIDInline() const { return field_0x8; } // ObjectModule::SelectPlayerSims
     // Wii: GetSimType and the tests on it, in the Wii's order (0x2513A8 to 0x2513F0). Person
@@ -189,32 +189,6 @@ inline bool Neighbor::GetMiscRelFlag(const Neighbor *other, int flag) const
     return (GetMiscRelFlagsInline(other->mID) & flag) != 0;
 }
 
-// Wii: Neighborhood::GetGoalAndUnlockData returns this. It starts with a vptr.
-class GoalAndUnlockData {
-public:
-    virtual void Slot0();
-    virtual int Count(int kind);
-    virtual void Slot2();
-    virtual void Slot3();
-    virtual int Get(int kind, int index);
-    virtual void Slot5();
-    virtual void Slot6();
-    virtual void Slot7();
-    virtual void Slot8();
-    virtual void Unlock(int kind, int index);
-    virtual s16 GetStatus(int kind, int index);
-    virtual void SetStatus(int kind, int index, int status);
-    virtual void Slot12();
-    virtual void Slot13();
-    virtual void Slot14();
-    virtual s16 TryEvaluateGoals(int book); // Wii GoalUnlock slot 15; GenericSimCall 0x42
-    virtual void PlanMade(s16 plan);              // PlanManager::SendNotification
-    virtual void ResourceHarvested(s16 resource); // the same
-    virtual void Slot18();
-    virtual void Slot19();
-    virtual void Slot20(); // GenericSimCall 7
-};
-
 // Wii: NeighborList, the neighbours by ID; a removed one leaves a null.
 class NeighborList : public eastl::vector<Neighbor *, eastl::allocator> {
 public:
@@ -256,9 +230,8 @@ public:
     void Unload();                                 // 0x203868  Wii's names
     int Load(class NghResFile *file);              // 0x203970
     int Save(class NghResFile *file, int version); // 0x204220
-    // GoalAndUnlockData is the older view of the same vtable that its callers were written
-    // against (GoalUnlock.h); the two should become one class.
-    GoalAndUnlockData *GetGoalAndUnlockData() { return reinterpret_cast<GoalAndUnlockData *>(&mGoals); }
+    // Wii's name. Its callers reach the goals through the interface's slots.
+    IGoalUnlock *GetGoalAndUnlockData() { return &mGoals; }
     Neighbor *FindNeighborByID(int id);
     Neighbor *FindNeighborByGUID(int guid); // 0x2515B8
     inline Neighbor *FindNeighborByGUIDInline(int guid); // Neighborhood.cpp

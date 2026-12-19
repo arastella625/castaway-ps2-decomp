@@ -55,6 +55,8 @@ public:
     u32 GetTotalSize() const { return mTotalSize; }
     u32 GetSubSectionCnt() const { return mSubSectionCount; }
     u32 GetSectionTotalSize(u32 section) const { return mSections[section].mTotalSize; }
+    u32 GetSubSectionSize(u32 section) const { return mSections[section].mSize; } // Wii's name
+    u32 GetSectionOffset(u32 section) const { return mSections[section].mOffset; } // Wii's name
     // Sections are counted from 0, and subsections through the whole file.
     int GetSectionNumberForOffset(u32 offset) const;    // 0x2531C8
     int GetSubSectionNumberForOffset(u32 offset) const; // 0x253200
@@ -123,6 +125,9 @@ public:
     // The thumbnail's resource ID, from 1, or 0 when there is none with that GUID.
     u16 GetResIDFromThumbGUID(u32 guid) const;                      // 0x252D00
     void FlushHouseContents(u32 house) const;                       // 0x20BE20
+    int SaveHouseContents(u32 house, void *buffer);                 // 0x20B598  Wii's name
+    // Wii: GetCurrentHouse, inlined on PS2 (SaveToMemoryCardCache): mHouse counted from 1.
+    u32 GetCurrentHouse() const { return mHouse + 1; }
     void FlushAllHouseContents();                                   // 0x252D50
     inline void FlushAllHouseContentsInline(); // LoadFromMemoryCardCache inlines it
     // Wii's names. Each section is read from the memory card cache; 1 is success.
@@ -131,8 +136,22 @@ public:
     int ReadBothSection(void *buffer, bool a);                      // 0x2098B8
     int ReadThumbSection(void *buffer, bool a);                     // 0x209B08
     int LoadFromMemoryCardCache();                                  // 0x20E2D8
+    // Wii's names. Each section is written to the memory card cache; 1 is success.
+    // Reads `size` bytes at `offset` of the save into a new block (MainHeap, aligned to 0x40),
+    // from the file while field_0x10 is 1, else from the memory card cache, which sets `cached`.
+    // Null when it fails.
+    char *ReadSection(u32 offset, u32 size, bool &cached, EMC_OpStatus &status); // 0x208E08
+    int WriteHostSection(void *buffer);                             // 0x209DC8
+    int WriteBothSection(void *buffer);                             // 0x20A4F8
+    // One thumbnail; the two counts are the caller's, zeroed first.
+    int WriteThumbSubSection(void *buffer, int index, u32 &a, u32 &b); // 0x20AD48
+    // Wii: WriteThumbSection, inlined on PS2 (SaveToMemoryCardCache).
+    inline int WriteThumbSectionInline(void *buffer);
+    int SaveToMemoryCardCache();                                    // 0x20CC00
     static const char *s_saveFileName;                              // 0x492654
     bool AreHouseContentsLoaded(u32 house) const;                   // 0x252DB8
+    // The same, inlined (SaveToMemoryCardCache).
+    bool AreHouseContentsLoadedInline(u32 house) const { return mHouseLists[house - 1][2] != 0; }
     void GetDefaultNghPath(const char *name, StackString<260> &path) const; // 0x252DE0
     // False when the ID is already there.
     bool RegisterSection(RegistryID id, SaveFn save, LoadFn load, LoadFn saveComplete); // 0x252E78
