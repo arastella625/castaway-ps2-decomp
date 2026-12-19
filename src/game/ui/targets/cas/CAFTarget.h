@@ -9,6 +9,7 @@
 #include "game/cas/CasMediator.h"
 #include "game/cas/CasSimDescription.h"
 #include "game/simulator/core/NghResFile.h"
+#include "game/simulator/utility/StringBuffer2.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIScreenManager.h"
 #include "game/cas/CasSimRenderer.h"
@@ -27,6 +28,9 @@ public:
     // the values are not known yet.
     enum eCharacterTargetMode { CHARACTER_TARGET_MODE_0 = 0 };
     enum eCAFTargetState { CAF_TARGET_STATE_0 = 0 };
+    // Wii: CAFTarget::eCAFDialogNavOptions, SpawnYesNoDialog's first argument and the dialog
+    // mode DialogNoSelectionCallback reads: 2 deletes a Sim, 3 chooses the first Sim.
+    enum eCAFDialogNavOptions { CAF_DIALOG_DELETE_SIM = 2, CAF_DIALOG_INITIAL_SIM = 3 };
 
     // 0x88 CasListener (the mediator at 0x88, its vptr at 0x8c)
     CasMediator mCasMediator;    // 0x90  its own, with every slot's Sim listening to it. Name ours.
@@ -41,7 +45,7 @@ public:
     eCAFMode mCAFMode;    // 0x104  Wii 0x120
     u8 mDialog[0x94];     // 0x108  a UIDialog first (DialogOKSelectionCallback hides it)
     int mDialogMode;      // 0x19c  what the dialog asked: 1, 2 or 3. Name ours.
-    u8 pad_0x1a0[0x208];
+    StackString2<256> mFamilyName; // 0x1a0  Wii 0x1C8; empty means the first Sim's last name. Name ours.
     class CASTargetTSC6 *mCASTarget; // 0x3a8  Create-a-Sim, while it is open over this screen
     u8 pad_0x3ac[4];
     CasScene *mScene;     // 0x3b0  Wii: GetScene; Create-a-Sim borrows it
@@ -63,7 +67,8 @@ public:
     virtual void Draw(ERC *rc);                                    // 0x292F98
 
     CasScene *GetScene() { return mScene; }
-    void SaveCASDataToNeighborhood(); // 0x2844D0
+    bool SaveCASDataToNeighborhood(); // 0x2844D0  0 when no slot holds a Sim
+    void SaveCharToFamilySlot(int slot); // 0x284668  Wii's name, from SaveCASDataToNeighborhood
     void StartupMediator();           // 0x282318
     void ShutdownMediator();          // 0x2823F8
     bool IsShutdown();                // 0x2824D0
@@ -98,12 +103,15 @@ public:
     void SetTargetState(Character::eSpecies species, eCharacterTargetMode mode,
                         eCAFTargetState state, int a); // 0x2936B8
     void SpawnOKDialog(const u16 *text, const u16 *title); // 0x285570
+    void SpawnYesNoDialog(eCAFDialogNavOptions option, const u16 *text, const u16 *title,
+                          int a); // 0x284E40  Wii's name, from UpdateSelectorMode
     // The selected button: add, edit or delete a Sim, or finish the family.
     void onButtonSelect(); // 0x283A08
     // Wii: SetHandleInput, inlined on PS2: flag 13.
     void SetHandleInput(bool handle) { mFlags.setFlag(13, handle); }
     // Draw's three parts, in the Wii's order of calls.
     void DrawRenderer(ERC *rc); // 0x2834D8
+    void DeallocateMorphResources(int slot); // 0x285768  Wii's name, from DrawRenderer
     void DrawTarget(ERC *rc);   // 0x283708
     void DrawPlumbBob(ERC *rc); // 0x283858
 

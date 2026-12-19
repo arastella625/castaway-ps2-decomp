@@ -2,7 +2,9 @@
 #include "common/EGlobal.h"
 #include "common/ERQuickdata.h"
 #include "game/cas/CasSimDescription.h"
+#include "game/simulator/core/AnimTable.h"
 #include "game/simulator/core/Behavior.h"
+#include "game/simulator/core/CTGMicroTimer.h"
 #include "game/simulator/core/CatalogResourceImpl.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core2/ObjFnTable.h"
@@ -146,6 +148,58 @@ void ObjectFolder::UnloadData(ObjSelector *selector)
     selector->field_0x0 = 0;
     if (selector->mDataRequested == 1)
         Globs::pEORGlobals->UnloadSelectorData(selector);
+}
+
+// Wii: FreeUnusedData. Every selector with no objects made from it, other than a character's,
+// lets its data go. The timer is never read.
+void ObjectFolder::FreeUnusedData()
+{
+    CTGMicroTimer timer;
+    timer.Start();
+    SelectorHashIterator it;
+    it = mSelectors.begin();
+    for (; it != mSelectors.end(); ++it) {
+        ObjSelector *selector = *it;
+        if (selector->mInstanceCount == 0 && !selector->FromUserObject())
+            UnloadData(selector);
+    }
+    timer.Stop();
+}
+
+// Wii: DeleteUserSelectors. Collects the characters' selectors, then unlinks and destroys
+// each one.
+void ObjectFolder::DeleteUserSelectors()
+{
+    SelectorHashIterator it;
+    // Built from a temporary allocator, as on the Wii (which names it); it takes a stack slot.
+    eastl::vector<ObjSelector *, eastl::allocator> users(static_cast<const eastl::allocator &>(eastl::allocator()));
+    it = mSelectors.begin();
+    for (; it != mSelectors.end(); ++it) {
+        ObjSelector *selector = *it;
+        if (selector->FromUserObject())
+            users.push_back(selector);
+    }
+    int count = users.size();
+    for (int i = 0; i < count; i++) {
+        mSelectors.removeNode(users[i]);
+        DestroySelector(users[i]);
+    }
+}
+
+// Wii: DeleteSelectorAnimLists. Frees every selector's animation lists.
+void ObjectFolder::DeleteSelectorAnimLists()
+{
+    SelectorHashIterator it;
+    it = mSelectors.begin();
+    for (; it != mSelectors.end(); ++it) {
+        ObjSelector *selector = *it;
+        for (int i = 0; i < 8; i++) {
+            if (selector->mAnimTables[i]) {
+                AnimTable::DestroyInstance(selector->mAnimTables[i]);
+                selector->mAnimTables[i] = 0;
+            }
+        }
+    }
 }
 
 // A definition's words 0xA and 0xB: the multi-tile object it belongs to, and its part number,

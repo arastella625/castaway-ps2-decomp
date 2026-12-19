@@ -25,6 +25,12 @@ public:
         return 1;
     }
     int Start();    // 0x1E5D60
+    // Wii: Update, inlined on PS2 (cBoxX::Update): counts frames while running.
+    void Update()
+    {
+        if (mRunning)
+            mCount++;
+    }
     int Shutdown(); // 0x1DB4C0
 };
 
@@ -39,12 +45,37 @@ public:
     int SetVolume(int volume); // 0x1A3350
 };
 
-// Wii: cTrack, one sound that is playing. Only what cBoxX calls is declared.
+// Wii: cSampleChannel, the voice a track plays through. Only what cTrack calls is declared.
+class cSampleChannel {
+public:
+    int SetVolume(int volume); // 0x1DBF98
+    int SetPan(int pan);       // 0x1DBFF0
+};
+
+// Wii: cTrack, one sound that is playing. Fields from cTrack's own accessors (Track.cpp); the
+// Wii has a vptr first, so its offsets are 4 more.
 class cTrack {
 public:
+    ERSoundEvent *mEvent;      // 0x00
+    u32 pad_0x4[0x13];         // 0x04
+    cSampleChannel *mChannel;  // 0x50
+    u32 pad_0x54[9];           // 0x54
+    int mPan;                  // 0x78
+
+    // Wii: SetRegister. The CSV's name for 0x1A3E88, cTrack::Kill, is wrong: the Wii's
+    // SetVolume (register 9), SetPan (10) and OnEndPlaying (0x11) call it with two arguments.
+    int SetRegister(int reg, int value); // 0x1A3E88
+    int SetVolume(int volume);           // 0x1DBD30
+    int SetPan(int pan);                 // 0x1DBD50
+    int UpdateVolPan();                  // 0x1DBD70
+    int OnEndPlaying();                  // 0x1DB838
+    int GetArgsType();                   // 0x1DBDF8
     int Stop();                   // 0x1DB990
     int GetControlGroup();        // 0x1DBDE0
     int CalculateCurrentVolume(); // 0x1A5760
+    // Wii's names: the sound's distances in quarter tiles, bytes of its event (cBoxX::GetSndobSurroundVols).
+    u8 GetMinRange();             // 0x1DBDC0
+    u8 GetMaxRange();             // 0x1DBDD0
 };
 
 // Wii: cSoundCache, the tracks by sound event (0x104 bytes).
@@ -71,6 +102,7 @@ public:
     cHitControlGroup *ControlGroup(int id); // 0x1A3218
     int RegisterSourceDataRequestHandler(bool (*handler)(int, int, int *)); // 0x1DB508
     void DuckMapRemoveAll(); // 0x1DB700
+    void TimerCallback();    // 0x1A36A0  Wii's name; cBoxX::Update calls it each frame
 
     cSoundCache *GetSoundCache() { return mSoundCache; }
     int NumActiveTracks() const { return mActiveTracks.size(); }

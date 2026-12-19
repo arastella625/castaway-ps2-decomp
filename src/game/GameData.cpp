@@ -6,6 +6,7 @@
 #include "game/EMemoryMeterWin.h"
 #include "game/ESimsApp.h"
 #include "game/UIDB.h"
+#include "game/cas/CasSimDescription.h"
 #include "game/simulator/core/Family.h"
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core/Neighborhood.h"
@@ -189,6 +190,26 @@ void GameData::SetInitialSimSelectionFromSimulator()
 }
 
 // 0 for an empty slot, 1 when no slot has a Sim.
+// Puts a Create-a-Sim description on a neighbour's selector: copied into the one it has, or a
+// new copy if it has none. Only a copy into an existing one sets the neighbour's Sim type.
+int GameData::SaveSimDescriptionToNeighbor(Neighbor *neighbor, CasSimDescription &description)
+{
+    int copied = 1;
+    ObjSelector *selector = neighbor->GetSelector();
+    if (!selector)
+        return 0;
+    CasSimDescription *existing = (CasSimDescription *)selector->mSimDescription;
+    if (existing) {
+        existing->CopyFrom(description);
+    } else {
+        selector->SetSimDescription(new CasSimDescription(description));
+        copied = 0;
+    }
+    if (existing)
+        neighbor->SetSimType((PersistentData::tSimType)existing->GetSimType());
+    return copied;
+}
+
 int GameData::SaveCreateAFamily(bool newGame, int slot)
 {
     if (newGame && slot < (int)NghResFile::GetNumSimsPerFamily()
@@ -207,6 +228,16 @@ int GameData::SaveCreateAFamily(bool newGame, int slot)
         return StoreCreateAFamilyDataExistingGame();
     }
     return 1;
+}
+
+void GameData::SetFlag(int bit)
+{
+    mFlags |= 1 << bit;
+}
+
+void GameData::ClearFlag(int bit)
+{
+    mFlags &= ~(1 << bit);
 }
 
 void GameData::GotoLiveMode() const

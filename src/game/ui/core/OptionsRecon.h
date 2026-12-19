@@ -3,6 +3,8 @@
 
 #include "common/types.h"
 
+struct MemoryDevicePort_t;
+
 // Wii: OptionsRecon, the saved game options, at EGlobal::mOptionsRecon (PS2 +0x1F8, Wii
 // +0x1FC). Only the fields O2TTarget's Remember and Restore functions copy are declared: they
 // pair each field with a named O2TTarget static, which names it. The Wii keeps the flags as
@@ -32,7 +34,13 @@ public:
     u8 mDelayInitiateFreeWill;   // 0x2e  Wii 0x10
     u8 pad_0x2f[0x31];
     u32 mMusicSelections[6];     // 0x60  Wii 0x2C: MSSTarget::CommitMusicSelections. Name ours.
+    // LoadGameTarget::PerformLoad keeps one on the stack in a 0x90-byte slot, so the class is
+    // over 0x80 bytes; 0x90 is the most it can be. Nothing read past 0x78 yet.
+    u32 pad_0x78[6];
 
+    OptionsRecon();                              // 0x34D818
+    // Reads the options from the save on the port; 1 is success.
+    int ReadIn(const MemoryDevicePort_t &port);  // 0x3399E0
     int GetMusicGenreSongCount(int genre) const; // 0x34D9C8, Wii's name
 };
 

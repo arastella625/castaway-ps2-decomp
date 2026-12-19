@@ -64,6 +64,7 @@ public:
     void StopPassiveInfluenceAnimation(); // 0x112538
     void endAutoCarry();                  // 0x122548
     void UpdateAwarenessAngle(u32 time);  // 0x1120E0
+    bool AwarenessAutoRunCheck(f32 distance) const; // 0x121DA0, Wii's name
     void SetPlayerControl(bool control); // 0x121DF8
     void SetTimeMultiplier(f32 multiplier) { mTimeMultiplier = multiplier; }
     int SetAwareOfObject(cXObject *object);       // 0x121F48

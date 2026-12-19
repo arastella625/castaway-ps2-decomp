@@ -23,6 +23,8 @@ public:
     virtual s32 GetIsDamaged();
     virtual BitFlags<u32> ApplyDamage(const Weather::DamageEvent &event, s16 a);
 };
+// Inline so that CasSimDescription's destructor inlines it, as the game does.
+inline SimBodyPartArmAccessory::~SimBodyPartArmAccessory() {}
 STATIC_ASSERT(SimBodyPartArmAccessory_size, sizeof(SimBodyPartArmAccessory) == 0x24);
 
 #endif

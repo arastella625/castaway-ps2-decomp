@@ -102,4 +102,12 @@ public:
 };
 STATIC_ASSERT(GoalUnlock_size, sizeof(GoalUnlock) == 0x84);
 
+// Inline in ~Neighborhood, which stores the vptr (0x4BC0B0) and nothing else: Neighborhood.cpp
+// defines GOALUNLOCK_DTOR_INLINE as inline. GoalUnlock.cpp has the out-of-line copy.
+#ifdef GOALUNLOCK_DTOR_INLINE
+GOALUNLOCK_DTOR_INLINE GoalUnlock::~GoalUnlock()
+{
+}
+#endif
+
 #endif

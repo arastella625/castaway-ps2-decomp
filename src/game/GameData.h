@@ -140,7 +140,10 @@ public:
     u32 pad_0x4[0xf];
     int field_0x40;           // 0x40  TheSimsMainMenuState::Reset clears it (PS2 only)
     u32 pad_0x44;
-    int field_0x48;           // 0x48  CASTargetTSC6::Shutdown starts the loading screen when set
+    // The Create-a-Sim screen while it is up: Wii's CreateASimBaseState stores the new
+    // CASTargetTSC6 at _gd+0x3C, and EGlobal::TogglePlayerCheat calls its slot 0x78
+    // (AddBonusClothingItem). CASTargetTSC6::Shutdown starts the loading screen when set.
+    class CASTargetTSC6 *field_0x48; // 0x48
     class CAFTarget *mCAFTarget; // 0x4c  the Create-a-Family screen, when it opened Create-a-Sim
     HUDTarget *mHudTarget;    // 0x50  Wii +0x44
     H2DTarget *mHud;          // 0x54
@@ -182,7 +185,10 @@ public:
     // Wii +0xA8: CopyrightDraw draws the copyright line with it as the alpha, and only while
     // it is above 0. Name ours.
     f32 mCopyrightAlpha;      // 0xd8
-    u32 pad_0xdc[3];
+    u32 pad_0xdc[2];
+    // PS2 only: bits SetFlag and ClearFlag set and clear; the save and load screens set and
+    // clear bit 1. What reads it isn't known. Names ours.
+    int mFlags;               // 0xe4
     int mBuildBuyPlayer;      // 0xe8  Wii +0xB8, -1 for none. Name ours.
 
     Player *GetPlayer() { return &mPlayer; }
@@ -229,7 +235,11 @@ public:
     void LoadPlayerFamilyThumbnails(bool a); // 0x3262C0
     void ReplaceSimData(int id, bool a, int slot, int member); // 0x349720
     void SetInitialSimSelectionFromSimulator(); // 0x3497D0
+    // Wii's name. Returns 0 when it made a new description, 1 when it copied into one.
+    int SaveSimDescriptionToNeighbor(class Neighbor *neighbor, class CasSimDescription &description); // 0x349850
     int SaveCreateAFamily(bool newGame, int slot); // 0x349920
+    void SetFlag(int bit);   // 0x3499F8  PS2 only; the list's SystemPreDraw is wrong
+    void ClearFlag(int bit); // 0x349A10
     int StoreCreateAFamilyDataNewGame(int slot);   // 0x326A90
     int StoreCreateAFamilyDataExistingGame();      // 0x327608
     int GotoXamMode(int mode, int lot, int level) const; // 0x349FC0
@@ -239,6 +249,8 @@ public:
 };
 extern GameData _gd;
 
+class CasSimDescription;
+
 // Wii: ENeighborhoodCustomChar, one Create-a-Family slot. Only the test SaveCreateAFamily makes.
 struct ENeighborhoodCustomChar {
     u8 pad_0x0[0x34];
@@ -246,6 +258,8 @@ struct ENeighborhoodCustomChar {
     u8 pad_0x38[0x8];
 
     int IsSimInSlot() const { return mInSlot; } // Wii's name
+    // The class in game/simulator/core/NeighborhoodCustomChar.h declares it too (CAFTarget).
+    CasSimDescription *GetCustomSimDescription(); // 0x2509F8
 };
 
 // Wii: GetSaveFileVersion, inlined on PS2. The variable's name is ours.

@@ -17,6 +17,13 @@ public:
 };
 
 // Wii: GetSingleton()->GetVisualizer()->CreateResources(*this), then the extents.
+// The wall undo buffer goes with the tool; the members follow, last first.
+InteractorModule::WallManipulator::~WallManipulator()
+{
+    if (GetFixedWorld())
+        GetFixedWorld()->DestroyWallUndoBuffer(0);
+}
+
 void InteractorModule::WallManipulator::OnCreate()
 {
     InteractorManager::GetVisualizer()->CreateResources(*this);

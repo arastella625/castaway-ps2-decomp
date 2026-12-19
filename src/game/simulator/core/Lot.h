@@ -253,6 +253,8 @@ struct LotEntry {
 // Wii: GameTime. Its constructor and SetToCurrentTime are out of line.
 class GameTime {
 public:
+    static int SecondsInAnHour; // 0x4B6714  Wii's name (WeatherManager::GetDamageEvents)
+    static s16 EpochMonth;  // 0x4B6726  Wii's name (WeatherManager::ChooseNewWeatherState)
     static s16 EpochHour;   // 0x4B672A
     static s16 EpochMinute; // 0x4B672C
     GameTime();              // 0x1E3128
@@ -273,6 +275,8 @@ public:
     void GetTimeParts(s16 &year, s16 &month, s16 &day, s16 &hour, s16 &minute,
         s16 &second); // 0x1E3290
     int GetDeltaSeconds(GameTime later); // 0x1E3338
+    // Wii keeps it as a function; PS2 inlines it (WeatherManager::GetDamageEvents).
+    bool operator>=(const GameTime &other) const { return mSeconds >= other.mSeconds; }
     static GameTime Now();               // 0x1E3348
 
     int mSeconds; // 0x00

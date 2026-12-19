@@ -88,6 +88,8 @@ public:
 
 class ERoom {
 public:
+    u8 pad_0x0[0xb4]; // EHouse's constructor allocates 0xB4 bytes for one
+    ERoom();                     // 0x31D028
     static void DeleteWallAtTile(const CTilePt &tile, TileWalls &walls, int segment); // 0x31F8C8
     // The walls' render instance, which EHouse owns.
     ~ERoom();                    // 0x31D178
@@ -148,6 +150,7 @@ public:
     static void DestroyTheWorld();                             // 0x1E4D00
     void Load(class iResFile *file, int version);              // 0x1C4E30
     int GetMaxSize() const;                                    // 0x1E4388  always 0x40
+    FloorPattern GetFloor(const CTilePt &tile);                     // 0x1E4390  Wii's name
     FloorPattern SetFloor(const CTilePt &tile, FloorPattern floor); // 0x1E4480  returns the old one
     void SetRoom(const CTilePt &tile, u16 room);               // 0x1E4610
     int HasWalls(const CTilePt &tile);                         // 0x1E46F0
@@ -185,6 +188,7 @@ public:
     void DestroyWallUndoBuffer(class CWallArray *walls); // 0x1E4948
     void PrepareWallUndoBuffer(class CWallArray *walls); // 0x1E4848  Wii's names, both
     void UndoWallChanges();        // 0x1E49D8
+    void PrepareFloorUndoBuffer(); // 0x1E4AB0  Wii's name
     void CommitFloorChanges();     // 0x1E4B50  Wii's names, both
     void UndoFloorChanges();       // 0x1E4B90
     void DestroyFloorUndoBuffer(); // 0x1E4C38  Wii's name; FloorPainter::OnStop calls it

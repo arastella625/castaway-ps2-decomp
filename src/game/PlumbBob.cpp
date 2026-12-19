@@ -32,6 +32,33 @@ public:
     void DirtyLights() { field_0xb8 = 0; }
 };
 
+// Physics' constructor, inlined below as its destructor is; the interactors call it out of
+// line (0x34DC18). The last word has no name yet.
+inline Physics::Physics()
+    : mPos(0.0f), mVelocity(0.0f), mAcceleration(0.0f), mDrag(0.0f), mMaxVelocity(0.0f)
+{
+    pad_0x2c = 0;
+}
+
+// Wii's order: one directional light, the shadow's entry drawn by the callback at layer
+// 0x800, and flags 0 and 4 set.
+PlumbBob::PlumbBob()
+    : mTargetPos(0.0f), field_0x134(0.0f), field_0x140(1.0f), field_0x144(1.0f),
+      field_0x148(0), field_0x14c(0), field_0x150(0.0f), mFlags(0), mState(0),
+      field_0x15c(0), field_0x160(0), mModel(0), field_0x168(0), mOwner(0)
+{
+    mLights.mNumDirectional = 1;
+    mLights.mNumPoints = 0;
+    mOrderEntry.SetDefaults();
+    mOrderEntry.field_0x4 = 0x800;
+    mOrderEntry.mCallback = PlumbBobOrderTableCallback;
+    mFlags.setFlag(0, true);
+    mFlags.setFlag(1, false);
+    mFlags.setFlag(2, false);
+    mFlags.setFlag(3, false);
+    mFlags.setFlag(4, true);
+}
+
 // The second argument is used as the marker itself, on the Wii too.
 void PlumbBob::PlumbBobOrderTableCallback(ELevelDrawData &data, EOrderTableData *entry)
 {

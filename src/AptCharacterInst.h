@@ -53,6 +53,7 @@ public:
 class AptDisplayList {
 public:
     AptDisplayListState *getState(); // 0x394EB8
+    void removeClonedObject(AptCIH *cih); // 0x394538
     void clear(bool keepPersistent);  // 0x394D48
     void placeObject(AptCIH *parent, int depth, AptCharacter *character, const EAStringC *name,
                      AptCIH *owner, int flags, int clipDepth, AptCXForm *cxform,
@@ -64,10 +65,12 @@ public:
 // AptCIH::getSpriteInstBase returns for those kinds.
 class AptSpriteInstBase : public AptCharacterInst {
 public:
-    u8 pad_0x18[0x4];
+    int mCurrentFrame;           // 0x18: the next/prevFrame actions step it
     // The clip events this sprite has actions for, in the low 24 bits (the Wii's top 24).
     int mClipActions : 24;       // 0x1C
-    int mFlags0x1c : 8;
+    int mFlag24 : 1;             // bit 24
+    int mPlaying : 1;            // bit 25: the play action sets it, stop and next/prevFrame clear it
+    int mFlags0x1c : 6;          // bits 26-31
     u8 pad_0x20[0x4];
     AptDisplayList mDisplayList; // 0x24
 

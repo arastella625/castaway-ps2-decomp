@@ -16,6 +16,9 @@ class AptFrameStack : public AptValueWithHash {
 public:
     AptFrameStack *mParent; // 0x20: "ParentScope"
 
+    AptFrameStack(AptFrameStack *parent);
+    AptFrameStack(AptFrameStack *parent, int size);
+
     virtual void DestroyGCPointers();
     virtual void RegisterReferences() const;
     virtual ~AptFrameStack();

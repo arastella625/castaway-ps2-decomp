@@ -35,6 +35,9 @@ public:
     };
 
     GrabManipulatorParams mParams; // 0x1f0  Wii +0x1F8; vptr at +0x200
+    // The frame of the last press of commands 1 and 4, so that one press acts once. PS2 only;
+    // name ours.
+    u32 mLastPressFrame; // 0x220
 
     void CancelCurrentGrab();               // 0x179090
     void TryRemoveCurrentObjectFromWorld(); // 0x179148
@@ -50,6 +53,7 @@ public:
     void DropCurrentObject();               // 0x15C240
     void TryGrabbingWorldObject();          // 0x15B990
     void TryGrabbingWorldObjectFromId(s16 id); // 0x15BB18
+    bool OnUndoButton();                    // 0x15C3D8  Wii's name, from OnCommandPressed
 
     virtual void OnCreate();
     virtual void OnStart(const InteractorParams *params);

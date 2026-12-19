@@ -12,4 +12,6 @@ public:
     virtual EResource *AllocateAndLoadResource(EFile *file, u32 id, u32 flags);
 };
 
+extern EFontManager _fontman; // 0x58B208
+
 #endif

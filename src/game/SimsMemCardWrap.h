@@ -36,6 +36,7 @@ public:
     // against 0x1BC, checks author mode (the word at _gd+0xC0) and the flag before
     // HoodManager::ResetToPristine, then saves to the memory card cache.
     static int SaveGame(const MemoryDevicePort_t &port, bool a);
+    static int LoadGame(const MemoryDevicePort_t &port); // 0x33C638
     // Wii: LoadHouse(int), called with the current lot (MUStatesLoadHouse::Update).
     static int LoadHouse(int lot); // 0x34F598
     // Both return the result code; 1 is success. The flag is a byte on Wii.
