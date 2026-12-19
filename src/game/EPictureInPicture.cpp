@@ -2,13 +2,16 @@
 #include "common/EGlobal.h"
 #include "game/GameData.h"
 #include "game/animation/SAnimator2.h" // CallFabsf
+#include "base/core/ewcs.h"
+#include "engine/graphics/EGraphics.h"
+#include "game/simulator/core/cXObject.h"
 
-// The view closes when the HUD hides, when field_0x4 is cleared, when a set duration has run
+// The view closes when the HUD hides, when mObject is cleared, when a set duration has run
 // out, or after 120 seconds in any case.
 void EPictureInPicture::Update()
 {
     if (mActive) {
-        if (_gd.mHud->ShouldH2DBeVisible() != true || !field_0x4) {
+        if (_gd.mHud->ShouldH2DBeVisible() != true || !mObject) {
             resetPiP();
             return;
         }
@@ -44,13 +47,63 @@ f32 EPictureInPicture::ClampToPixelY(f32 y)
 
 void EPictureInPicture::resetPiP()
 {
-    mActive = 0;
-    field_0x4 = 0;
-    field_0x8 = 1;
-    field_0xc = 0;
-    field_0x10 = 0;
-    field_0x110 = 0;
-    mTime = 0.0f;
-    mDuration = 0.0f;
-    field_0x120 = 0;
+    ResetInline();
 }
+
+// In screen units from the top left corner: (mSize + 1) tenths of the screen wide, and as tall
+// as the screen's aspect makes that.
+TRect<f32> EPictureInPicture::GetPIPRect()
+{
+    TRect<f32> rect;
+    f32 width = (mSize + 1) * 0.1f;
+    f32 height = width * _pGfx->GetScreenAspect();
+    rect.left = 0.03125f;
+    rect.top = 0.0446428582f;
+    rect.right = 0.03125f + width;
+    rect.bottom = 0.0446428582f + height;
+    return rect;
+}
+
+// Showing the object already shown starts it again; show false closes the view. A view
+// already open stays as it is.
+void EPictureInPicture::DoPictureInPicture(bool show, cXObject *object, bool b, int durationMs,
+                                           int c, int size, bool d, bool keep, const u16 *text,
+                                           bool e)
+{
+    if (show == true && mObject == object)
+        ResetInline();
+    if (!show) {
+        ResetInline();
+        return;
+    }
+    if (keep == true || mActive == true)
+        return;
+    mActive = true;
+    mObject = object;
+    mObjectID = object->GetID();
+    field_0x8 = c;
+    mSize = size;
+    if (text && ewcslen(text)) {
+        ewcscpy(mText, text);
+        mHasText = true;
+    } else {
+        mHasText = false;
+    }
+    if (durationMs > 0)
+        mDuration = durationMs * 0.001f;
+    else
+        mDuration = -1.0f;
+    field_0x120 = e;
+    setupPortal();
+}
+
+#ifdef NON_MATCHING
+// 2 of 30 words differ: the game inlines E3DWindow's empty destructor and calls EWindow's
+// (0x40B620) with 0 for mWindow, where this calls ~E3DWindow (0x402A38) with 2. It needs
+// ~E3DWindow written inline in E3DWindow.h, which is the engine area's file (its body is in
+// E3DWindow.cpp now).
+EPictureInPicture::~EPictureInPicture()
+{
+    RESOURCE_DELREF(mPortal);
+}
+#endif

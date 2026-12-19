@@ -1,4 +1,5 @@
 #include "game/level/EResource.h"
+#include "game/level/EResourceManager.h"
 
 bool EResource::IsSafeToDelete()
 {
@@ -28,4 +29,9 @@ int EResource::TryIncrementSubResources()
 
 void EResource::DetachClone()
 {
+}
+
+void EResource::Detach()
+{
+    mManager->Detach(this);
 }

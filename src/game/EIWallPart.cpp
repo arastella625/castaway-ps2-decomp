@@ -43,17 +43,17 @@ void EIWallPart::ChangeWallpaper(u32 shader)
     mWallpaper = res;
 }
 
-// Only a wall at the top location gets a shadow model: its own model when both segment
-// halves are 0, a remapped one when exactly one is.
+// Only a wall at the top location gets a shadow model: its own model when outside is on both
+// sides, a remapped one when a room is on one side only.
 void EIWallPart::GetShadowModel()
 {
     u32 id = 0;
     s16 location, sub;
     GetLocationId(location, sub);
     if (location == 0) {
-        if (mSegment[0] == 0 && mSegment[1] == 0)
+        if (mRooms[0] == 0 && mRooms[1] == 0)
             id = mModelID;
-        else if (mSegment[0] == 0 || mSegment[1] == 0)
+        else if (mRooms[0] == 0 || mRooms[1] == 0)
             id = RemapWallShadowId(mModelID);
     }
     if (id)
