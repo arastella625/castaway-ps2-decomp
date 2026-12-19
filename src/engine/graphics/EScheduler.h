@@ -13,12 +13,13 @@ class EScheduler : public EThread {
 public:
     virtual ~EScheduler();
     virtual void Main();
-    virtual void Init() = 0;
+    virtual bool Init() = 0; // EGraphics::Init returns false when it fails
     virtual void QueueSetupFrameBuffer(int buffer) = 0;
     virtual void QueueDisplayList(EDL *dl, bool wait) = 0;
     virtual void QueueSwapBuffer(int buffer, int retraces) = 0;
     // Wii: an EEvent&; EEngine passes a semaphore, so the common base is used here.
     virtual void QueueCompletionEvent(ESyncObject &event) = 0;
+    virtual void Flush() = 0; // Wii's slot name; EGraphics::Flush waits with it
 };
 
 extern EScheduler *_pSched; // 0x4A3FA0
