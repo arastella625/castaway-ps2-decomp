@@ -3,6 +3,8 @@
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIScreenManager.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
+#include "game/simulator/core/cXObject.h"
+#include "game/statemachine/StateMachineFlow.h"
 
 // The Wii's version also moves the pointer cursor; PS2 has no pointer.
 // Wii skips the cursor call when a _globals byte (+0x3B7) is set, calls DelVisibilityRef and
@@ -117,3 +119,29 @@ int RefrigeratorManager::GetTabIndexFromIngID(int id)
         return -1;
     return tab;
 }
+
+#ifdef NON_MATCHING
+// 90 of 99 words (aligned): the game loads the second to fourth plate slots straight into
+// $a2, $a3 and $t0 with a branch-likely; this build loads each through $v0. The first one
+// matches. Tried: GetIngredient as if/return either way round, ?:, a local token, an item
+// local, through GetItem; the four tokens as locals in either order; the id in a local.
+// Accepting makes the meal from what is on the plate and uses the ingredients up; the tree
+// that opened the screen gets 1 when the meal was made. Then the flow goes back to state 10.
+int INGTarget::EndDialog(bool accepted)
+{
+    if (!mPlate.ReadyForMeal())
+        accepted = false;
+    if (accepted)
+        accepted = PlateManager::configure_object(mObjectID, mPlate.GetIngredient(0), mPlate.GetIngredient(1),
+                                                  mPlate.GetIngredient(2), mPlate.GetIngredient(3));
+    if (accepted)
+        mPlate.ConsumeIngredients();
+    long code = 0;
+    if (accepted)
+        code = 1;
+    cXObject::overrideDialogReturnCode = code;
+    StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)10);
+    UISimulatorSupport::play_sound(0xA9FA57FC);
+    return 1;
+}
+#endif

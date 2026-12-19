@@ -18,6 +18,9 @@ struct AptUserFunctions {
     void *mUnknown0[6];                                          // 0x00
     void (*mSaveInput)(AptSavedInputRecord *record, int count);  // 0x18
     void (*mScreenGrab)(const char *name);                       // 0x1C
+    void *mUnknown20[4];                                         // 0x20
+    // Wii doFSCommand: the command after the "FSCommand:" prefix, and its argument.
+    void (*mFSCommand)(const char *command, const char *args);   // 0x30
 };
 
 extern AptUserFunctions gAptFuncs;  // 0x529820
