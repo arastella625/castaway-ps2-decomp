@@ -20,7 +20,9 @@ public:
     u16 mID;         // 0x08  Wii: GetRoomID
     u8 pad_0xa[0x32];
     int mUsed;       // 0x3c  Wii: Used(), inlined in RoomManager::AllRoomsScoreChanged
-    u8 pad_0x40[0x44];
+    u8 pad_0x40[0x14];
+    int field_0x54;  // 0x54  twice the area: GetArea halves it
+    u8 pad_0x58[0x2c];
     f32 mBasicScore; // 0x84  Wii: BasicScore(), inlined here
     u32 pad_0x88;
     int mDirty;      // 0x8c  Wii: SetDirty(bool), inlined; a word on PS2

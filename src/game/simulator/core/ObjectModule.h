@@ -46,6 +46,7 @@ public:
     void Init();                                          // 0x220F78
     void Destroy();                                       // 0x221168
     int Load(class iResFile *file);                       // 0x2205C8
+    int Save(class iResFile *file);                       // 0x220408, Wii's name
     int KillObjectsOutsideBounds(int x, int y, int x2, int y2); // 0x2226E8
     void UpdateRooms(int room);                           // 0x222388
     cXObject *GetObjectFromID(int id);

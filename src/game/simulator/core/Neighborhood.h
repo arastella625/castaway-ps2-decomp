@@ -11,6 +11,7 @@
 #include "common/types.h"
 #include "game/simulator/core/Family.h"
 #include "game/simulator/core/GoalUnlock.h"
+#include "game/simulator/core/LotHelper.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "game/simulator/core2/RelMatrix.h"
 #include "game/simulator/utility/BString.h"
@@ -220,13 +221,19 @@ public:
     // brings in SAnimator2.h, whose CallFabsf clashes with RayManipulator.cpp's. Neighborhood.cpp
     // destroys it.
     u32 mSimCache[0xa];        // 0x158
-    u32 pad_0x180[0x81b];      // 0x180
+    // Wii +0x188: which lots use which data set. ObjectModule::Save reaches it through
+    // Neighborhood's ResetFlagsForLot and FlagDatasetForLot, both inlined on PS2.
+    LotHelper mLotHelper;      // 0x180
+    u32 pad_0x2188[0x19];      // 0x2188
 
     virtual ~Neighborhood(); // 0x203650, slot 0 of the vtable (0x4BC090)
     virtual s16 GetStackObjectValue(int id, s16 data, const s16 **ref);
 
 
     s16 GetHouseNumber(); // 0x251EB0  mCurrentHouse
+    // Wii's names; inlined on PS2 (ObjectModule::Save).
+    void ResetFlagsForLot(int lot) { mLotHelper.ResetFlagsForLot(lot); }
+    void FlagDatasetForLot(u32 guid, int lot, bool used) { mLotHelper.FlagDatasetForLot(guid, lot, used); }
     void Unload();                                 // 0x203868  Wii's names
     int Load(class NghResFile *file);              // 0x203970
     int Save(class NghResFile *file, int version); // 0x204220

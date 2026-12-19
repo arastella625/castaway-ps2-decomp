@@ -442,3 +442,5 @@
 0x004AC988 CasEventInitCharacter      game/cas/CasEvents.h
 0x004AB440 CasEventResetCharacterDraw game/cas/CasEvents.h
 0x004C7E88 CASPersonalTarget          game/ui/targets/cas/CASPersonalTarget.h
+# cXPortal's constructor (0x1DE5D0) stores this address.
+0x004B71C0 cXPortal                   game/simulator/core2/cXPortal.h

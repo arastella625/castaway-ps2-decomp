@@ -740,3 +740,34 @@ void ObjectModule::KillObject(s16 id)
     if (notify && !mDeletingAll)
         GlobalDispatchInline(0x8e, room);
 }
+
+// Wii: collectResInfoForSel (game/unity), the data sets a selector's object needs.
+void collectResInfoForSel(ObjSelector *selector, eastl::vector<u32, eastl::allocator> &guids);
+
+// Wii: Save. Each object prepares itself, and those whose definition asks for it mark their
+// first data set as used by this lot; then the module streams as 'ObjM' and the file's 'DUMP'
+// resource is taken out.
+int ObjectModule::Save(iResFile *file)
+{
+    int version = GetSaveFileVersion();
+    gObjectFolder->PrepareForModuleSave(file);
+    int lot = _globals.mHouse->GetLotNum();
+    GetNeighborhood()->ResetFlagsForLot(lot);
+    for (cXObject *object = mFirst; object; object = object->GetNext()) {
+        object->PreSave();
+        ObjSelector *selector = object->GetSelector();
+        if (((int *)selector->GetDefinition())[0x30]) {
+            // From a temporary allocator, which takes the game's 16-byte stack slot.
+            eastl::vector<u32, eastl::allocator> guids(static_cast<const eastl::allocator &>(eastl::allocator()));
+            guids.reserve(1);
+            collectResInfoForSel(selector, guids);
+            GetNeighborhood()->FlagDatasetForLot(guids[0], lot, true);
+        }
+    }
+    ResetRelMatrixStats();
+    int result = ReconSaveObject(this, file, 0x4F626A4D, 1, version);
+    LogRelMatrixStats();
+    StackString<64> name;
+    file->Add(0, 0x44554D50, 1, name, true);
+    return result;
+}

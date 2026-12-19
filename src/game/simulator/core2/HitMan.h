@@ -5,6 +5,8 @@
 #include "common/types.h"
 
 class ERSoundEvent;
+class cIGZSnd;
+struct SndEvtHitPatch;
 
 // Wii: cHitTimer, a frame counter (8 bytes). Field names ours.
 class cHitTimer {
@@ -41,15 +43,50 @@ public:
     int mID;     // 0x00
     int mVolume; // 0x04  0 to 0x400
 
+    cHitControlGroup(int id); // 0x1DB518
     int Volume() const { return mVolume; }
     int SetVolume(int volume); // 0x1A3350
 };
 
-// Wii: cSampleChannel, the voice a track plays through. Only what cTrack calls is declared.
+class cSampleChannel;
+
+// Wii: cSamplePatch, one sample of a sound event's hit, and the sound made from it. Field names
+// ours unless said.
+class cSamplePatch {
+public:
+    int field_0x0;    // 0x00
+    u32 mSampleID;    // 0x04  the hit patch's sample (SndEvtHitPatch +4)
+    int field_0x8;    // 0x08  the hit patch's first word
+    int mLooped;      // 0x0c  Wii: SetLooped
+    f32 field_0x10;   // 0x10
+    bool field_0x14;  // 0x14
+    cIGZSnd *mSnd;    // 0x18  Wii: TempGetSnd; FreeSnd releases it
+
+    cSamplePatch(const SndEvtHitPatch *patch, f32 a, bool b); // 0x1DBE10
+    ~cSamplePatch();                                         // 0x1DBE40
+    void SetLooped(int looped);                              // 0x1DBE98
+    int FreeSnd();                                           // 0x1DBEA0
+    cSampleChannel *CreateChannel();                         // 0x1DBEE8
+    cIGZSnd *TempGetSnd() { return mSnd; }
+};
+
+// Wii: cSampleChannel, the voice a track plays through: a patch and the sound playing it.
 class cSampleChannel {
 public:
+    cSamplePatch *mPatch; // 0x00
+    cIGZSnd *mSnd;        // 0x04  NoteOff releases it
+
+    cSampleChannel(cSamplePatch *patch);       // 0x1DBF20
+    ~cSampleChannel();                         // 0x1DBF50
+    int SetChannelPatch(cSamplePatch *patch);  // 0x1A58E8  Wii's name
     int SetVolume(int volume); // 0x1DBF98
+    int Shutdown();            // 0x1DBFD0
     int SetPan(int pan);       // 0x1DBFF0
+    int NoteOff();             // 0x1DC100
+    bool IsPlaying();          // 0x1DC148
+    // Both act on the patch's sound, not the channel's.
+    int Pause();               // 0x1DC180
+    int Unpause();             // 0x1DC1C8
 };
 
 // Wii: cTrack, one sound that is playing. Fields from cTrack's own accessors (Track.cpp); the
@@ -61,6 +98,10 @@ public:
     cSampleChannel *mChannel;  // 0x50
     u32 pad_0x54[9];           // 0x54
     int mPan;                  // 0x78
+    u32 pad_0x7c[6];           // 0x7c
+    // vtable pointer             0x94  cSoundCache::Shutdown deletes tracks through it
+
+    virtual ~cTrack();
 
     // Wii: SetRegister. The CSV's name for 0x1A3E88, cTrack::Kill, is wrong: the Wii's
     // SetVolume (register 9), SetPan (10) and OnEndPlaying (0x11) call it with two arguments.
@@ -81,6 +122,13 @@ public:
 // Wii: cSoundCache, the tracks by sound event (0x104 bytes).
 class cSoundCache {
 public:
+    cTrack *mTracks[0x40]; // 0x000
+    int field_0x100;       // 0x100
+
+    cSoundCache();                          // 0x1DC210
+    ~cSoundCache();                         // 0x1DC248
+    void Shutdown();                        // 0x1DC2D8  deletes every track
+    void onTrackDelete(const cTrack *track); // 0x1DC290  forgets it
     void PauseGroup(int group);                              // 0x1DC338
     void UnpauseGroup(int group);                            // 0x1A5FE8
     cTrack *GetTrackObject(ERSoundEvent *event, bool create); // 0x1A60F0
@@ -93,7 +141,11 @@ public:
     eastl::list<cTrack *, eastl::allocator> mActiveTracks; // 0x00
     u8 pad_0xc[0x58 - 0xc];
     cSoundCache *mSoundCache; // 0x58
-    u8 pad_0x5c[0x1088 - 0x5c];
+    // Both builds index this from +0x5C as [group + 10] (Wii: SequenceGroupTrackId and
+    // SetSequenceGroupTrackId), so the sequence groups' tracks start at slot 10. The extent is
+    // not known.
+    ERSoundEvent *mGroupTracks[0x20]; // 0x5c
+    u8 pad_0xdc[0x1088 - 0xdc];
 
     cHitMan();  // 0x1A3408
     ~cHitMan(); // 0x1DB5A8
@@ -103,6 +155,7 @@ public:
     int RegisterSourceDataRequestHandler(bool (*handler)(int, int, int *)); // 0x1DB508
     void DuckMapRemoveAll(); // 0x1DB700
     void TimerCallback();    // 0x1A36A0  Wii's name; cBoxX::Update calls it each frame
+    void SetSequenceGroupTrackId(int group, ERSoundEvent *event); // 0x1DB640
 
     cSoundCache *GetSoundCache() { return mSoundCache; }
     int NumActiveTracks() const { return mActiveTracks.size(); }
