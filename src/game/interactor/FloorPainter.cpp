@@ -1,3 +1,5 @@
+// The game calls CTilePt's copies here (PaintFloor).
+#define CTILEPT_DECLARE_ONLY
 #include "game/interactor/FloorPainter.h"
 #include "game/simulator/core/ObjectIterator.h"
 #include "game/simulator/core/cXObject.h"
@@ -6,8 +8,10 @@
 #include "game/interactor/BlueprintInteractor.h"
 #include "game/interactor/InteractorInputManager.h"
 #include "game/simulator/core/FixedWorld.h"
+#include "game/simulator/core/Lot.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
+#include "game/EIFloor.h"
 #include "game/GameData.h"
 #include "common/EGlobal.h"
 #include "common/Vector.h"
@@ -154,12 +158,42 @@ void InteractorModule::FloorPainter::UpdateStockChanges(int *used, int count)
     }
 }
 
+// Which sides of a diagonal wall face into the room: the tile to the west in the room gives
+// side 1 or 2, the one to the east side 3 or 4, by the wall's direction (segment 0x10).
+void InteractorModule::FloorPainter::CheckDiagForRoomContainment(Room *room, const CTilePt &tile, TileWalls &walls,
+                                                                 int &west, int &east)
+{
+    west = 0;
+    east = 0;
+    if (walls.HasDiagonal()) {
+        int inWest;
+        {
+            CTilePt next(tile.GetXOutOfLine() - 1, tile.GetYOutOfLine(), 1);
+            inWest = room->IsTileInRoom(next);
+        }
+        int inEast;
+        {
+            CTilePt next(tile.GetXOutOfLine() + 1, tile.GetYOutOfLine(), 1);
+            inEast = room->IsTileInRoom(next);
+        }
+        if (inWest) {
+            if (walls.HasWall(0x10))
+                west = 2;
+            else
+                west = 1;
+        }
+        if (inEast) {
+            if (walls.HasWall(0x10))
+                east = 4;
+            else
+                east = 3;
+        }
+    }
+}
+
 void InteractorModule::FloorPainter::GetSelectedRectPoints(int &top, int &left, int &bottom, int &right)
 {
-    top = (int)(mAnchor.y <? mSnapPos.y);
-    left = (int)(mAnchor.x <? mSnapPos.x);
-    bottom = (int)(mAnchor.y >? mSnapPos.y);
-    right = (int)(mAnchor.x >? mSnapPos.x);
+    GetSelectedRectPointsInline(top, left, bottom, right);
 }
 
 // Asks the client for the other tool.
@@ -256,8 +290,10 @@ void InteractorModule::FloorPainter::OnStart(const InteractorParams *params)
 }
 
 #ifdef NON_MATCHING
-// 2 of 57 words differ: the loop's test loads into v1 and the game's into v0. Tried: finished()
-// and `*it` loops, the value as int, s16 and unsigned, and int and bool returns.
+// 2 of 57 words differ: the loop's first test loads into v1 and the game's into v0. Tried:
+// finished() and `*it` loops, the value as int, s16 and unsigned, and int and bool returns;
+// round 12: `if (!floor) return 1;` first, a while loop, a cXObject local (25 words) and a
+// result variable, with CTilePt's copies out of line as the game has them.
 // A tile takes a floor when its flags have bit 0 and not bit 5 and every object on it has bit 0
 // of data 0x2A. Taking the floor up is always allowed.
 bool InteractorModule::FloorPainter::IsValidFloorPlacement(const CTilePt &tile, FloorPattern floor)
@@ -276,6 +312,131 @@ bool InteractorModule::FloorPainter::IsValidFloorPlacement(const CTilePt &tile, 
     return 1;
 }
 #endif
+
+// Lays the pattern over the rectangle and counts the tiles that changed. If the floors can't be
+// built the change is undone, a sound plays and nothing counts; otherwise the redo (0xc9) keeps
+// what the tiles cost.
+int InteractorModule::FloorPainter::PaintFloor(int *used)
+{
+    mUndo.Erase();
+    GetFixedWorld()->PrepareFloorUndoBuffer();
+    int top;
+    int left;
+    int bottom;
+    int right;
+    GetSelectedRectPointsInline(top, left, bottom, right);
+    CTilePt tile;
+    FloorPattern floor = (FloorPattern)mParams.field_0x18;
+    int count = 0;
+    for (int x = top; x <= bottom; x++) {
+        for (int y = left; y <= right; y++) {
+            tile.Set(x, y, 1);
+            if (SetFloorTile(&tile, floor, used))
+                count++;
+        }
+    }
+    if (EIFloor::TestCreateFloors()) {
+        GetFixedWorld()->CommitFloorChanges();
+        int cost = 0;
+        if (mParams.mShader)
+            cost = count * mParams.mShader->mPrice;
+        mUndo.mFunds = cost;
+        mUndo.mType = 0xc9;
+    } else {
+        GetFixedWorld()->UndoFloorChanges();
+        UISimulatorSupport::play_sound(0x6E2778B7);
+        count = 0;
+    }
+    return count;
+}
+
+// Takes one tile's floor up, both sides of a diagonal wall, and counts each floor that is set
+// to be counted.
+void InteractorModule::FloorPainter::RemoveFloorTile(const CTilePt *tile, int *used)
+{
+    if (IsValidFloorPlacement(*tile, (FloorPattern)0)) {
+        cFixedWorld *world = GetFixedWorld();
+        TileWalls walls = world->GetWall(*tile);
+        if (!walls.HasDiagonal()) {
+            int old = world->GetFloor(*tile);
+            if (((const FloorPaintShader *)(*_globals.mFloorSet)[old])->mCounted) {
+                used[old]++;
+                world->SetFloor(*tile, (FloorPattern)0);
+            }
+        } else {
+            int first;
+            int second;
+            if (walls.HasWall(0x20)) {
+                second = 1;
+                first = 3;
+            } else {
+                walls.HasWall(0x10);
+                second = 2;
+                first = 4;
+            }
+            int changed = 0;
+            VECTOR<FloorTile *> floors = *_globals.mFloorSet;
+            int old = walls.GetFloorValue(first);
+            if (((const FloorPaintShader *)floors[old])->mCounted) {
+                used[old]++;
+                walls.SetFloorValue(0, first);
+                changed = 1;
+            }
+            old = walls.GetFloorValue(second);
+            if (((const FloorPaintShader *)floors[old])->mCounted) {
+                used[old]++;
+                walls.SetFloorValue(0, second);
+                changed = 1;
+            }
+            if (changed) {
+                world->SetWall(*tile, walls);
+                world->SetFloor(*tile, (FloorPattern)0xff);
+            }
+        }
+    }
+}
+
+// Takes the floor up from the rectangle. When the floors can be built, the undo (0xc8) keeps
+// what the tiles taken up were worth: each floor set entry's price times how many came up.
+int InteractorModule::FloorPainter::RemoveFloor(int *used)
+{
+    mUndo.Erase();
+    GetFixedWorld()->PrepareFloorUndoBuffer();
+    int top;
+    int left;
+    int bottom;
+    int right;
+    GetSelectedRectPointsInline(top, left, bottom, right);
+    CTilePt tile;
+    for (int x = top; x <= bottom; x++) {
+        for (int y = left; y <= right; y++) {
+            tile.Set(x, y, 1);
+            RemoveFloorTile(&tile, used);
+        }
+    }
+    if (EIFloor::TestCreateFloors()) {
+        if (mParams.field_0x18)
+            UISimulatorSupport::play_sound(0x80E1A9CD);
+        else
+            UISimulatorSupport::play_sound(0x66DEDE72);
+        GetFixedWorld()->CommitFloorChanges();
+        int funds = 0;
+        // The floor set's entries are what mParams.mShader points to (PCTTarget).
+        VECTOR<FloorTile *> floors = *_globals.mFloorSet;
+        int count = floors.size();
+        for (int i = 0; i < count; i++) {
+            if (floors[i])
+                funds += used[i] * ((const FloorPaintShader *)floors[i])->mPrice;
+        }
+        mUndo.mFunds = funds;
+        mUndo.mType = 0xc8;
+    } else {
+        GetFixedWorld()->UndoFloorChanges();
+        UISimulatorSupport::play_sound(0x6E2778B7);
+        return 0;
+    }
+    return 1;
+}
 
 // Lays one tile and counts the pattern it replaces. A tile with a diagonal wall has a floor on
 // each side of it, kept with the wall.

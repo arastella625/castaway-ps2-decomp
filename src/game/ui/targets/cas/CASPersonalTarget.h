@@ -32,6 +32,11 @@ public:
     // The Sim acts out the trait that was touched.
     void HandlePersonalityAnimation(const char *text); // 0x294F78
     void SetVariableSubnav(UIScreenID screen, int row, int column); // 0x294FE0, empty on PS2
+    // Wii's names, from GetLocalizable.
+    void ParseSignText(s16 sign, u16 *text);                 // 0x28F9A8  the star sign's name
+    void ParsePersonalityText(const char *name, u16 *text);  // 0x28FAE8  a trait's description
+    void ParseDescriptionText(s16 index, u16 *text);         // 0x294FB8  empty text on PS2
+    void GetLocalizableSubnav(UIScreenID screen, int row, u16 *text); // 0x294FE8, empty on PS2
 };
 
 #endif

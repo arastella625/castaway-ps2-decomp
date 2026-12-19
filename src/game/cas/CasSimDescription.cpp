@@ -5,7 +5,6 @@
 #include "common/StringFunctions.h"
 #include "game/cas/CasUtils.h"
 #include "game/cas/LatticeParam.h"
-#include "game/cas/SimBodyPartSleeves.h"
 #include "game/simulator/core/ClothingItem.h"
 #include "game/simulator/core/Family.h"
 #include "game/simulator/core/InventoryItems.h"
@@ -686,7 +685,7 @@ void CasSimDescription::InitQuickdataPointers()
         if (types && types->count) {
             typeInfo = (CasSimTypeInfo *)types->rows;
             if (typeInfo) {
-                ((SimBodyPartSleeves *)&bodyPartStorage[0x1e4])->CalculateModelOffset();
+                sleeves.CalculateModelOffset();
                 InitBodyPartDataOutOfLine();
             }
         }
@@ -734,25 +733,30 @@ void CasSimDescription::AssertWithInfoOutOfLine(const char *info) const
     AssertWithInfo(info);
 }
 
+// Nothing of its own: the body parts go, last first, each through its inline destructor.
+CasSimDescription::~CasSimDescription()
+{
+}
+
 void CasSimDescription::Init()
 {
     textureInfo = 0;
     typeInfo = 0;
-    bodyParts[0] = (SimBodyPart *)&bodyPartStorage[0x0];
-    bodyParts[1] = (SimBodyPart *)&bodyPartStorage[0x24];
-    bodyParts[2] = (SimBodyPart *)&bodyPartStorage[0x50];
-    bodyParts[3] = (SimBodyPart *)&bodyPartStorage[0x7c];
-    bodyParts[4] = (SimBodyPart *)&bodyPartStorage[0xa0];
-    bodyParts[5] = (SimBodyPart *)&bodyPartStorage[0xc4];
-    bodyParts[6] = (SimBodyPart *)&bodyPartStorage[0xe8];
-    bodyParts[7] = (SimBodyPart *)&bodyPartStorage[0x10c];
-    bodyParts[8] = (SimBodyPart *)&bodyPartStorage[0x130];
-    bodyParts[9] = (SimBodyPart *)&bodyPartStorage[0x154];
-    bodyParts[10] = (SimBodyPart *)&bodyPartStorage[0x178];
-    bodyParts[11] = (SimBodyPart *)&bodyPartStorage[0x19c];
-    bodyParts[12] = (SimBodyPart *)&bodyPartStorage[0x1c0];
-    bodyParts[13] = (SimBodyPart *)&bodyPartStorage[0x1e4];
-    bodyParts[14] = (SimBodyPart *)&bodyPartStorage[0x20c];
+    bodyParts[0] = &head;
+    bodyParts[1] = &facialFeature;
+    bodyParts[2] = &hair;
+    bodyParts[3] = &glasses;
+    bodyParts[4] = &torso;
+    bodyParts[5] = &lowerBody;
+    bodyParts[6] = &shoes;
+    bodyParts[7] = &hat;
+    bodyParts[8] = &necklaceEarring;
+    bodyParts[9] = &armAccessory;
+    bodyParts[10] = &belt;
+    bodyParts[11] = &addonUpperBody;
+    bodyParts[12] = &addonLowerBody;
+    bodyParts[13] = &sleeves;
+    bodyParts[14] = &unused;
     InitBodyPartData();
 }
 

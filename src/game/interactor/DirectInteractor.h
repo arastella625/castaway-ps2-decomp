@@ -76,6 +76,9 @@ public:
     void StartCancelTimer();                    // 0x176240
     void ClearCancelTimer();                    // 0x176250
     void CancelQueuedActions();                 // 0x176260
+    // Their bodies, which OnCommandPressed inlines.
+    inline void ClearCancelTimerInline();
+    inline void CancelQueuedActionsInline();
     bool CheckCancelTimer();                    // 0x1762C0
     void SetupCamera();                         // 0x176578
     void SetAutonomous();

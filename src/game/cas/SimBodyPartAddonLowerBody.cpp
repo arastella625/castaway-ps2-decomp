@@ -1,3 +1,5 @@
+// The header's inline destructor gets its out-of-line copy here.
+#pragma implementation
 #include "game/cas/SimBodyPartAddonLowerBody.h"
 
 int SimBodyPartAddonLowerBody::GetType() const
@@ -45,6 +47,3 @@ BitFlags<u32> SimBodyPartAddonLowerBody::ApplyDamage(const Weather::DamageEvent 
     return BitFlags<u32>(0);
 }
 
-SimBodyPartAddonLowerBody::~SimBodyPartAddonLowerBody()
-{
-}

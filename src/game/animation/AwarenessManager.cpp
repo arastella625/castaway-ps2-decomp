@@ -116,6 +116,21 @@ void AwarenessManager::AwarenessCheck(u32 time)
     }
 }
 
+// Whether a walk of this many metres becomes a run: 4 or more under the player's control,
+// otherwise 5 or more, and only while simulator global 2 is set.
+bool AwarenessManager::AwarenessAutoRunCheck(f32 distance) const
+{
+    bool run = false;
+    if (mFlags & 1) {
+        if (distance >= 4.0f)
+            run = true;
+    } else if (GetSimulator()->GetGlobal(2)) {
+        if (distance >= 5.0f)
+            run = true;
+    }
+    return run;
+}
+
 AwarenessManager::~AwarenessManager()
 {
     ClearPendingCarryAnimInline();

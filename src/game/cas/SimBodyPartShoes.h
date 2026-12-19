@@ -22,6 +22,8 @@ public:
     virtual u8 CalculateModelIndexFromModelCodeIndexAndStyleIndex(u8 modelCodeIndex, u8 styleIndex) const;
     virtual u8 CalculateStyleIndexFromModelIndex(u8 modelIndex) const;
 };
+// Inline so that CasSimDescription's destructor inlines it, as the game does.
+inline SimBodyPartShoes::~SimBodyPartShoes() {}
 STATIC_ASSERT(SimBodyPartShoes_size, sizeof(SimBodyPartShoes) == 0x24);
 
 #endif

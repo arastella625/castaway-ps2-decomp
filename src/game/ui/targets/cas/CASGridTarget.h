@@ -41,6 +41,8 @@ public:
     bool ConvertCurUIFocusToChangeEvent(int &change); // 0x2910A0
     Character::eBodyPart GetCurrentUIFocusBodyPart(); // 0x295450
     void SubGetLocalizable(const char *name, u16 *text, int length); // 0x290B28
+    // Wii: IsCharacterMale, inlined on PS2 (SubGetLocalizable): flag 0 of the edited Sim.
+    inline bool IsCharacterMale(); // CASGridTarget.cpp
     bool ConvertUiFocusToBodyPart(u32 focus, Character::eBodyPart &part);             // 0x295380
     inline bool ConvertUiFocusToBodyPartInline(u32 focus, Character::eBodyPart &part);
     inline bool ConvertUiFocusToBodyTextureTypeInline(u32 focus, Sim::eTattooLocation &location);

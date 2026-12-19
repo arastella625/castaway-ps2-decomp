@@ -5,11 +5,14 @@
 #include "game/level/EOrderTableData.h"
 #include "common/types.h"
 #include "common/eastl.h"
+#include "game/interactor/compact_map.h"
 
 #include "common/EVec3.h"
 #include "engine/graphics/ELights.h"
 
 class ERShader;
+class ERModel;
+class ERTexture;
 
 // EOrderTableData moved to game/level/EOrderTableData.h (EHouse holds one).
 
@@ -26,18 +29,30 @@ class SimInteractor;
 class WallManipulator;
 class WallPainter;
 
-// Wii: InteractorResourceSet, the models and draw entries the visualizer keeps for one
-// interactor.
+// Wii: InteractorResourceSet, the models, shaders and textures the visualizer keeps for one
+// interactor, each looked up by resource ID, with the IDs it holds references on in the
+// order they were added (Wii ClearSet releases each list through its manager).
 class InteractorResourceSet {
 public:
-    u8 pad_0x0[0x6c];
+    typedef simstd::compact_map<u32, ERModel *, eastl::less<u32>, eastl::allocator> ModelMap;
+    typedef simstd::compact_map<u32, ERShader *, eastl::less<u32>, eastl::allocator> ShaderMap;
+    typedef simstd::compact_map<u32, ERTexture *, eastl::less<u32>, eastl::allocator> TextureMap;
+
+    ModelMap mModels;       // 0x00
+    ShaderMap mShaders;     // 0x14
+    TextureMap mTextures;   // 0x28
+    eastl::vector<u32, eastl::allocator> mModelIDs;                  // 0x3c
+    eastl::vector<u32, eastl::allocator> mShaderIDs;                 // 0x4c
+    eastl::vector<u32, eastl::allocator> mTextureIDs;                // 0x5c
     eastl::vector<EOrderTableData, eastl::allocator> mOrderTable; // 0x6c
 
     ~InteractorResourceSet(); // 0x150E60
-    void AddModel(u32 id); // 0x1510C8
-    void AddShader(u32 id); // 0x151660
+    bool AddModel(u32 id); // 0x1510C8
+    ERModel *GetModel(u32 id); // 0x1513B0  Wii's name: the same as GetShader, for models
+    bool AddShader(u32 id); // 0x151660
     ERShader *GetShader(u32 id); // 0x151AE8
-    void RemoveShader(u32 id); // 0x151968  Wii's name, from WallManipulator::OnStop
+    bool RemoveShader(u32 id); // 0x151968  Wii's name, from WallManipulator::OnStop
+    void ClearSet(); // 0x151DB8
 
     // Wii: GetOrderTableData(index), inlined on PS2 (ObjectManipulator::PreDraw).
     EOrderTableData *GetOrderTableData(u32 index)
@@ -48,19 +63,17 @@ public:
     }
 };
 
+typedef simstd::compact_map<Interactor *, InteractorResourceSet, eastl::less<Interactor *>, eastl::allocator>
+    InteractorResourceMap;
+
 // Wii: InteractorVisualizer, which draws every interactor's cursor and previews. The
 // interactors' PreDraw and Draw pass themselves to the overload for their class.
 class InteractorVisualizer {
 public:
     // Wii: one draw-table entry per player at the start; PreDraw fills the player's.
     EOrderTableData *mOrderData[2]; // 0x00
-    // One set per interactor. Wii: a vector of pairs.
-    struct ResourceEntry {
-        Interactor *mInteractor;    // 0x00
-        InteractorResourceSet mSet; // 0x04
-    };
-    eastl::vector<ResourceEntry, eastl::allocator> mSets; // 0x08
-    u32 pad_0x18;
+    // One set per interactor, sorted by the interactor's address.
+    InteractorResourceMap mSets; // 0x08
     ELights mLights; // 0x1c
 
     bool SelectShader(Interactor &i, int id); // 0x178A58
@@ -86,7 +99,7 @@ public:
     int CreateResources(RayInteractor &r);          // the same, into RayInteractor::OnCreate
     // Both ObjectManipulator::OnDestroy and SimInteractor::OnDestroy call this one address,
     // so it takes the base: Wii's DestroyResourceSet(Interactor &).
-    void DestroyResourceSet(Interactor &i);         // 0x159ED0
+    bool DestroyResourceSet(Interactor &i);         // 0x159ED0
     void DestroyResources(FloorPainter &p);         // 0x178788
     int CreateResources(DirectInteractor &d);       // 0x178898
     int DestroyResources(DirectInteractor &d);      // 0x1788A0
