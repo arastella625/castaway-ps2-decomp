@@ -451,6 +451,44 @@ Plan columns (0x43): 0 unlocked, 1 `+2`, 2 `+8`, 3 `+4`, 4 `+6`, 5 put in hand, 
 
 The stack object is the frame's object ID. A call passes it on to the called tree; `RunCheckTree` takes it as a parameter.
 
+## Object variables (EdithVariableSet)
+
+Scopes 3 and 4 read and write an object's variables, 72 of them (0 to 0x47), through
+`EdithVariableSet` (0x30 bytes in the object). Most objects keep only the variables that differ
+from their type's defaults, so the set is sparse.
+
+**Proven** (matched: the constructors, the destructor, `operator[]`, `Contains`, `Reset` and
+`GetCategoryVariableMap`):
+
+- **Layout.** A sparse map of the variables the object has, `simstd::byte_key_map<72, short>`: a
+  bitset of which variables are present (three words) and a vector of their values in variable
+  order. The value of variable `v` is at the index given by the number of bits set below `v`,
+  counted with a 256-entry popcount table. Then a type byte at `+0x1C`, and eight cached shorts
+  at `+0x1E`.
+- **Cached variables.** Eight variables live outside the map, in fixed slots: 8, 0x19, 0x1D,
+  0x22, 1, 0, 0x42 and 0x27, in slots 0 to 7. A table of 72 bytes maps a variable to its slot,
+  -1 for the rest. The cache is skipped while the set is being saved or loaded (a static flag),
+  so those eight go through the map then.
+- **Reading** (`operator[]`): the cached slot if there is one, then the object's own map, then
+  the map of its type (one per type byte, 18 types, in a static map of maps). A variable in
+  neither gives a shared static short, 0. So an object that never wrote a variable reads its
+  type's default.
+- **`Contains`** is true for a variable in either map.
+- **`Reset`** sets every variable in the object's own map to 0. It doesn't remove them, and it
+  doesn't touch the cache.
+
+**Likely**, read from the Wii build (`WriteVar`, `Initialize` and `ReconStream` inline the
+map's insert and are not matched yet):
+
+- **Writing** (`WriteVar`) stores into the cached slot if there is one. Otherwise a variable
+  whose new value equals its type's default is removed from the object's map, and any other
+  value is inserted or overwritten. That keeps the map down to what differs from the type.
+- **Saving** (`ReconStream`) writes the cached variables, then the three bitset words (the
+  last one as a byte, since 72 bits end in it), then the values in variable order.
+
+**Open**: what the 18 types are, and what fills each type's default map (`Initialize`,
+`0x214FB8`, a jump table on the type).
+
 ## Other primitives' operands
 
 **Likely.** The Wii build keeps small accessor functions for each primitive's operands, and they give the fields of most primitives. These are the ones a port needs soonest; bit numbers count from 0 at the low end. Offsets are within the 8 operand bytes.

@@ -10,6 +10,7 @@
 #include "common/eastl.h"
 #include "common/types.h"
 #include "game/simulator/core/Family.h"
+#include "game/simulator/core/GoalUnlock.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "game/simulator/core2/RelMatrix.h"
 #include "game/simulator/utility/BString.h"
@@ -217,6 +218,7 @@ public:
 // Wii: NeighborList, the neighbours by ID; a removed one leaves a null.
 class NeighborList : public eastl::vector<Neighbor *, eastl::allocator> {
 public:
+    ~NeighborList() { DeleteAll(); }
     void DeleteAll(); // 0x203430
 };
 
@@ -231,14 +233,22 @@ public:
     // The house number of the lot being played: GetFamilyNetWorth counts the live lot's values
     // for the family whose house it is. Our name.
     int mCurrentHouse;         // 0xc0
-    GoalAndUnlockData mGoals;  // 0xc4
-    u32 pad_0xc8[0x21];        // 0xc8
+    // A GoalUnlock: its inline destructor stores GoalUnlock's vptr (0x4BC0B0) in ~Neighborhood.
+    GoalUnlock mGoals;         // 0xc4
+    u32 pad_0x148;             // 0x148
     // Wii: GetEventFlag(0) reads the first and GetEventFlag(1) the second. Names ours.
     BitFlags<u32> mEventFlags;     // 0x14c
     BitFlags<u32> mMoreEventFlags; // 0x150
-    u32 pad_0x154[0x826];      // 0x154
+    // Save writes it as neighborhood variable 0x23 for the save and then puts that back. Name ours.
+    s16 field_0x154;           // 0x154  Wii +0x158
+    s16 pad_0x156;             // 0x156
+    // A SimCache (game/SimCache.h; Wii: GetSimCache). This header can't include that one: it
+    // brings in SAnimator2.h, whose CallFabsf clashes with RayManipulator.cpp's. Neighborhood.cpp
+    // destroys it.
+    u32 mSimCache[0xa];        // 0x158
+    u32 pad_0x180[0x81b];      // 0x180
 
-    virtual void Slot0();
+    virtual ~Neighborhood(); // 0x203650, slot 0 of the vtable (0x4BC090)
     virtual s16 GetStackObjectValue(int id, s16 data, const s16 **ref);
 
 
@@ -246,7 +256,9 @@ public:
     void Unload();                                 // 0x203868  Wii's names
     int Load(class NghResFile *file);              // 0x203970
     int Save(class NghResFile *file, int version); // 0x204220
-    GoalAndUnlockData *GetGoalAndUnlockData() { return &mGoals; }
+    // GoalAndUnlockData is the older view of the same vtable that its callers were written
+    // against (GoalUnlock.h); the two should become one class.
+    GoalAndUnlockData *GetGoalAndUnlockData() { return reinterpret_cast<GoalAndUnlockData *>(&mGoals); }
     Neighbor *FindNeighborByID(int id);
     Neighbor *FindNeighborByGUID(int guid); // 0x2515B8
     inline Neighbor *FindNeighborByGUIDInline(int guid); // Neighborhood.cpp
@@ -273,6 +285,8 @@ public:
     // GetFamilyInline's body, or GCC 2.95 calls an out-of-line copy of that instead of inlining.
     inline Family *MakeNewFreePlayFamily(int number);
     void SetNeighborhoodVar(int index, s16 value) { mVars[index] = value; }
+    // Wii: GetNeighborhoodVar, inlined on PS2 (Save).
+    s16 GetNeighborhoodVar(int index) const { return mVars[index]; }
     int GetNumFamilies();
     void UpdateInstanceVisitorTypes(); // 0x206608, Wii's name
     // Wii: GetSimCache; SequenceManager::StartSequence calls it where the Wii does.

@@ -75,7 +75,12 @@ public:
 
     AmbientScorePlayer();  // 0x244C98
     ~AmbientScorePlayer(); // 0x244D00
-    void SetListenerCount(int count); // 0x244D90
+    void SetListenerCount(int count); // 0x244D90, inline in cBoxX::Update
+    // Wii's names: UpdateListener places ear index; Update plays the score for mTime.
+    void UpdateListener(u32 index, const EVec3 &position, const EVec3 &direction); // 0x1E65C8
+    void Update(); // 0x1E6338
+    // Wii: SetTime, inlined on PS2 (cBoxX::Update).
+    void SetTime(f32 time) { mTime = time; }
     bool Start();          // 0x244E30
     bool Stop();           // 0x244E60
     bool Shutdown();       // 0x244E88
@@ -127,6 +132,12 @@ AMBIENTSCORE_INLINE AmbientScorePlayer::AmbientScorePlayer()
 {
     mTime = 0.0f;
     mLastUpdate = timeGetTime();
+}
+
+// 0x244D90. Wii: SetListenerCount.
+AMBIENTSCORE_INLINE void AmbientScorePlayer::SetListenerCount(int count)
+{
+    mListeners.resize(count);
 }
 
 // 0x244D00.

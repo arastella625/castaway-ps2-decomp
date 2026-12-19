@@ -1,3 +1,5 @@
+// The constructor's body is in cXMTObject.h, out of line here (0x2500B0).
+#define CXMTOBJECT_CTOR_INLINE
 #include "game/GameData.h"
 #include "common/ReconBuffer.h"
 #include "game/simulator/core/cXMTObject.h"
@@ -324,19 +326,6 @@ IBaseSimInstance *cXMTObject::GetISimInstance()
     return 0;
 }
 #endif
-
-cXMTObject::cXMTObject(ObjSelector *selector, cXMTObject *leader, ObjectModule *module)
-    : cXObject(selector, module)
-{
-    mMTObject = this;
-    SetLeader(leader);
-    mPartOffset[2] = 0;
-    mPartOffset[1] = 0;
-    mPartOffset[0] = 0;
-    mPartPos[2] = 0;
-    mPartPos[1] = 0;
-    mPartPos[0] = 0;
-}
 
 void cXMTObject::SetLeader(cXMTObject *leader)
 {

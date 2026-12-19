@@ -61,6 +61,7 @@ public:
     void CleanupPeople(cXObject *object);            // 0x255290  Wii's name; PS2 by PostLoad
     void killDemolishedObjects(class iResFile *file); // 0x220728
     void LoadGlobalRoutingSlots();                   // 0x2210A0
+    inline void LoadGlobalRoutingSlotsInline();
     void KillQueueFlush();                           // 0x222260
     void UpdateSimObjects();                         // 0x222898
     void RemoveObject(cXObject *object);             // 0x223298
@@ -78,6 +79,8 @@ public:
     void ClearAwarenessOfObject(cXObject *object);   // 0x255210
     void AddObject(cXObject *object, int a, int b); // 0x222EA0  Wii's name
     s16 MakeNewOutOfWorldObject(class ObjSelector *selector, s16 *a); // 0x2215D0
+    // Wii: ConstructObject, a new object of the class its definition calls for.
+    cXObject *ConstructObject(class ObjSelector *selector, class cXMTObject *leader); // 0x221460
 
     // The game has this as a function and also inlines it in TryAnimate.
     cXObject *GetObjectFromIDInline(int id)

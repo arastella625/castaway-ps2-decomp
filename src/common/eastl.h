@@ -94,6 +94,14 @@ inline Result uninitialized_copy_ptr(First first, Last last, Result result)
     return i.base();
 }
 
+// Shorts copy as raw memory, and the end adds the byte count (EdithVariableSet's copy
+// constructor, 0x214EB0, through vector<short>'s).
+inline short *uninitialized_copy_ptr(short *first, short *last, short *result)
+{
+    const unsigned int size = (char *)last - (char *)first;
+    return (short *)((char *)memcpy(result, first, size) + size);
+}
+
 template <class T>
 inline T *copy_backward(T *first, T *last, T *result)
 {
@@ -402,7 +410,7 @@ public:
     T *DoAllocate(unsigned int n)
     {
         if (n)
-            return (T *)mAllocator.allocate(n * sizeof(T), 4, 0);
+            return (T *)mAllocator.allocate(n * sizeof(T), __alignof__(T), 0);
         return 0;
     }
     ~vector()
@@ -948,6 +956,124 @@ public:
     char mBuffer[(nodeCount + 1) * sizeof(rbtree_node<pair<const Key, T> >)]; // 0x1c
 
     fixed_map() : Base(less<Key>(), Pool(mBuffer)) {}
+};
+
+// The lowest bit set in a byte, or 8 when none is (EdithVariableSet::Reset, 0x2190E0).
+inline unsigned int first_bit_in_byte(unsigned int b)
+{
+    if (b & 0x01)
+        return 0;
+    if (b & 0x02)
+        return 1;
+    if (b & 0x04)
+        return 2;
+    if (b & 0x08)
+        return 3;
+    if (b & 0x10)
+        return 4;
+    if (b & 0x20)
+        return 5;
+    if (b & 0x40)
+        return 6;
+    if (b & 0x80)
+        return 7;
+    return 8;
+}
+
+// The lowest bit set in a word, or ~0 when none is. The word moves down one bit a step, not a
+// byte, but the low byte's test still finds the right bit (Wii: first_bit_in_word<unsigned int>).
+inline unsigned int first_bit_in_word(unsigned int x)
+{
+    for (unsigned int n = 0; x; ++n) {
+        const unsigned int b = x & 0xff;
+        x >>= 1;
+        if (b)
+            return n + first_bit_in_byte(b);
+    }
+    return ~0U;
+}
+
+// EASTL 1.03's bitset, the parts simstd::byte_key_map uses (EdithVariableSet): N bits in
+// 32-bit words, bit 0 the lowest bit of word 0. The constructor clears the words in a loop
+// (EdithVariableSet's constructor, 0x2541C0).
+template <unsigned int N>
+class bitset {
+public:
+    enum { kWordCount = (N + 31) / 32 };
+
+    unsigned int mWord[kWordCount]; // 0x00
+
+    bitset() { reset(); }
+    // Wii: BitsetBase<3>::DoGetWord. EASTL's BitsetBase<1> has one word whatever i is
+    // (EdithVariableSet::GetCategoryVariableMap, 0x219860, for bitset<18>).
+    unsigned int &DoGetWord(unsigned int i) { return kWordCount == 1 ? mWord[0] : mWord[i >> 5]; }
+    void reset()
+    {
+        for (unsigned int i = 0; i < kWordCount; ++i)
+            mWord[i] = 0;
+    }
+
+    // Wii: BitsetBase<3>::DoFindFirst. The first bit set, or ~0.
+    unsigned int find_first() const
+    {
+        for (unsigned int i = 0; i < kWordCount; ++i) {
+            const unsigned int word = mWord[i];
+            if (word) {
+                const unsigned int bit = first_bit_in_word(word);
+                if (bit != ~0U)
+                    return (i << 5) + bit;
+            }
+        }
+        return ~0U;
+    }
+
+    // Wii: BitsetBase<3>::DoFindNext. The first bit set after last, or ~0. The loop reads the
+    // word after the last one before it stops.
+    unsigned int find_next(unsigned int last) const
+    {
+        ++last;
+        unsigned int i = last >> 5;
+        unsigned int word = mWord[i] & (~0U << (last & 31));
+        for (; i < kWordCount; word = mWord[++i]) {
+            if (word) {
+                const unsigned int bit = first_bit_in_word(word);
+                if (bit != ~0U)
+                    return (i << 5) + bit;
+            }
+        }
+        return ~0U;
+    }
+
+    // Wii: BitsetBase<3>::count, here the parallel bit count.
+    unsigned int count() const
+    {
+        unsigned int n = 0;
+        for (unsigned int i = 0; i < kWordCount; ++i) {
+            unsigned int w = mWord[i];
+            w = w - ((w >> 1) & 0x55555555);
+            w = (w & 0x33333333) + ((w >> 2) & 0x33333333);
+            w = (w + (w >> 4)) & 0x0F0F0F0F;
+            n += (w * 0x01010101) >> 24;
+        }
+        return n;
+    }
+
+    // Wii: bitset<72>::reference(const bitset &, unsigned long) and its operator bool. The empty
+    // destructor is EASTL's and matters: it keeps the temporary in memory, so the bit test reloads
+    // its two words (EdithVariableSet::Contains, 0x2193B8).
+    class reference {
+    public:
+        unsigned int *mpWord;   // 0x00
+        unsigned int mBitIndex; // 0x04
+
+        reference(const bitset &x, unsigned int i)
+        {
+            mpWord = &((bitset &)x).DoGetWord(i);
+            mBitIndex = i & 31;
+        }
+        ~reference() {}
+        operator bool() const { return (*mpWord & (1U << (mBitIndex & 31))) != 0; }
+    };
 };
 
 }  // namespace eastl

@@ -7,6 +7,7 @@
 #include "common/types.h"
 #include "common/eastl.h"
 #include "game/simulator/core2/RelMatrix.h"
+#include "game/simulator/core2/ReconObject.h"
 
 // Wii: RelInt, one relationship value. A class: SetArraySize builds its 0 through the constructor's
 // this pointer, which makes the compiler reload the row's bounds after the store.
@@ -31,10 +32,6 @@ struct RelArray {
     // The key from version 1 on, then the values.
     void DoStream(ReconBuffer *buffer, int version); // 0x1DF7C8
 };
-
-// Wii: DoContainerStream<RelArray, RelInt>, which streams the count and then each value.
-template <class Container, class Value>
-void DoContainerStream(Container &container, Value *first, ReconBuffer *buffer, int version);
 
 // Wii: RelMatrixImpl. Its vtable is 0x4B6EF0; the virtuals are RelMatrix's.
 class RelMatrixImpl : public RelMatrix {

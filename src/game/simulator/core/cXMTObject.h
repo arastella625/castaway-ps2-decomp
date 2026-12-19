@@ -117,4 +117,23 @@ public:
     }
 };
 
+// Out of line once (cXMTObject.cpp, 0x2500B0) and inlined in ObjectModule::ConstructObject. A
+// file that wants the body defines CXMTOBJECT_CTOR_INLINE before any include: inline in
+// ObjectModule.cpp, empty in cXMTObject.cpp. Everyone else sees the declaration only.
+#ifdef CXMTOBJECT_CTOR_INLINE
+CXMTOBJECT_CTOR_INLINE cXMTObject::cXMTObject(ObjSelector *selector, cXMTObject *leader,
+                                              ObjectModule *module)
+    : cXObject(selector, module)
+{
+    mMTObject = this;
+    SetLeader(leader);
+    mPartOffset[2] = 0;
+    mPartOffset[1] = 0;
+    mPartOffset[0] = 0;
+    mPartPos[2] = 0;
+    mPartPos[1] = 0;
+    mPartPos[0] = 0;
+}
+#endif
+
 #endif
