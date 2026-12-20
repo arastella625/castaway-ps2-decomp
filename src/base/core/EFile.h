@@ -46,7 +46,7 @@ public:
     virtual u32 Write(const void *buffer, u32 size) = 0; // slot 3 (Wii: unsigned long, 32-bit there)
     virtual int Seek(int offset, SeekType type) = 0;
     virtual int Tell() const = 0;
-    virtual void Flush() = 0;
+    virtual bool Flush() = 0; // Wii: EResPrefetchFile's returns 1
     virtual int GetLastError() const = 0;
     virtual void *GetSystemHandle() const = 0;
     virtual u32 GetLSN();

@@ -442,3 +442,8 @@
 0x004AC988 CasEventInitCharacter      game/cas/CasEvents.h
 0x004AB440 CasEventResetCharacterDraw game/cas/CasEvents.h
 0x004C7E88 CASPersonalTarget          game/ui/targets/cas/CASPersonalTarget.h
+0x00500978 EShader                    engine/graphics/ERShader.h
+0x004FF8E0 Effects::Effect            engine/effects/EffectsManager.h
+0x004FF8A8 Effects::FastParticleEmitter engine/effects/EffectsManager.h
+0x004FDB68 ERTQuantize4D              base/core/engine/dependencies/ERTQuantize4D.h
+0x00505318 EResPrefetchFile           engine/resource/EResPrefetchFile.h
