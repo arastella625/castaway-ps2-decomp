@@ -37,8 +37,8 @@ extern AptClipEvent _aClipEvents[6]; // 0x49E560
 class AptCIH : public AptValueGC {
 public:
     EAStringC mName;                  // 0x0C
-    float mMatrix[6];                 // 0x10: a b c d tx ty, identity at construction
-    float mColorTransform[8];         // 0x28: four multipliers (1) then four offsets (0)
+    AptMatrix mMatrix;                // 0x10: identity at construction
+    AptCXForm mColorTransform;        // 0x28: multipliers 1 and offsets 0 at construction
     AptCIH *mParent;                  // 0x48
     AptCharacterInst *mCharacterInst; // 0x4C: APT_FREED_CHARACTER_INST once freed
     // Its place in the parent's display list (AptDisplayListState::insert and remove).
@@ -52,7 +52,9 @@ public:
     unsigned int mFlag31 : 1;         // bit 31
     // The word at +0x5C, with the Wii's big-endian bit numbers read from the other end.
     unsigned int mZombieCount : 16;   // bits 0-15: Wii inc/decZombieCount
-    unsigned int mFlag16 : 1;         // bit 16
+    // Wii getASChanged: script has moved or recoloured the clip, so the timeline's placements
+    // no longer apply to it (AptDisplayList::ReplaceDisplyListItem).
+    unsigned int mASChanged : 1;      // bit 16
     unsigned int mHasClass : 1;       // bit 17
     unsigned int mZombieState : 2;    // bits 18-19: Wii getZombieState
     unsigned int mFlags20 : 12;       // bits 20-31, not read yet
@@ -110,6 +112,7 @@ public:
     AptSpriteInstBase *getSpriteInstBase() const { return (AptSpriteInstBase *)mCharacterInst; }
     AptButtonInst *getButtonInst() const { return (AptButtonInst *)mCharacterInst; }
     unsigned int getZombieState() const { return mZombieState; }
+    unsigned int getASChanged() const { return mASChanged; }
 
     AptNativeHash *getNativeHash() const;
     AptCIH *getRootAnimation();

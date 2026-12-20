@@ -3,6 +3,7 @@
 #include "AptCIH.h"
 #include "AptNativeHash.h"
 #include "AptActionInterpreter.h"
+#include "Apt.h"
 #include "_Apt.h"
 
 #define APTDISPLAYLIST_CPP APT_SOURCE_DIR "AptDisplayList.cpp"
@@ -76,6 +77,38 @@ AptCIH *AptDisplayListState::remove(AptCIH *cih)
     return cih;
 }
 
+AptCIH *AptDisplayList::placeObjectNCXForm(AptCIH *parent, int depth, AptCharacter *character,
+                                           const EAStringC *name, AptCIH *owner, int flags,
+                                           int clipDepth, AptnCXForm *cxform, AptMatrix *matrix,
+                                           AptEventActionSet *actions, float ratio)
+{
+    if (cxform) {
+        AptCXForm converted;
+        _convertToCXForm(&converted, cxform);
+        return placeObject(parent, depth, character, name, owner, flags, clipDepth, &converted,
+                           matrix, actions, ratio, 0);
+    }
+    return placeObject(parent, depth, character, name, owner, flags, clipDepth, 0, matrix,
+                       actions, ratio, 0);
+}
+
+// The Wii passes no parent here (0) and flags 1.
+AptCIH *AptDisplayList::placeObject(AptPseudoCIHT *pseudo, AptCIH *parent)
+{
+    EAStringC name;
+    const EAStringC *namePtr = 0;
+    if (pseudo->mItem->mFlags & 0x20) {
+        name = EAStringC(pseudo->mItem->mName);
+        namePtr = &name;
+    }
+    AptPseudoPlacement *placement = pseudo->mPlacement;
+    AptCIH *cih = placeObjectNCXForm(0, pseudo->mDepth, placement->mCharacter, namePtr, parent, 1,
+                                     placement->mClipDepth, placement->mCXForm, placement->mMatrix,
+                                     placement->mActions, placement->mRatio);
+    cih->mFlags17 = pseudo->mPlacement->field_0x18;
+    return cih;
+}
+
 void AptDisplayList::removeObject(AptCIH *cih)
 {
     if (cih && !cih->isUndefined()) {
@@ -122,6 +155,15 @@ AptDisplayList::~AptDisplayList()
     clear(false);
     if (mState)
         delete mState;
+}
+
+// Level roots and children whose character's first word is not negative are left out.
+void AptDisplayList::_getBoundingRect(AptRenderingContext *context, AptRect *rect)
+{
+    for (AptCIH *cih = mState->mHead->mNext; cih; cih = cih->mNext) {
+        if (!cih->isUndefined() && !cih->isLevelInst() && cih->mCharacterInst->field_0x0 < 0)
+            cih->_getBoundingRect(context, rect);
+    }
 }
 
 // Only sprites, clips and buttons are ticked.
@@ -174,6 +216,34 @@ AptDisplayListState *AptDisplayList::getState()
 void AptDisplayList::RemoveFromDisplayList(AptNativeHash *hash, AptCIH *cih)
 {
     removeObject(cih);
+}
+
+AptCIH *AptDisplayList::AddToDisplayList(AptNativeHash *hash, AptPseudoCIHT *pseudo, AptCIH *parent)
+{
+    parent->mCharacterInst->mCharacter->mOwner->mAnimation.ExecuteInitActions(parent, pseudo->mItem->mFrame);
+    AptCIH *cih = placeObject(pseudo, parent);
+    if (!cih->mName.IsEmpty())
+        hash->Set(&cih->mName, cih);
+    gpPool->mPlaced[gpPool->mPlacedCount] = cih;
+    gpPool->mPlaced[gpPool->mPlacedCount]->AddRef(__PRETTY_FUNCTION__, APTDISPLAYLIST_CPP, 0x65c);
+    gpPool->mPlacedCount++;
+    return cih;
+}
+
+// A placement that names a new character replaces the instance; otherwise its colour and
+// matrix are applied unless script has changed the clip.
+void AptDisplayList::ReplaceDisplyListItem(AptNativeHash *hash, AptCIH *cih, AptPseudoCIHT *pseudo,
+                                           AptCIH *parent)
+{
+    if (pseudo->mPlacement->mCharacter) {
+        RemoveFromDisplayList(hash, cih);
+        AddToDisplayList(hash, pseudo, parent);
+    } else if (!cih->getASChanged()) {
+        if (pseudo->mPlacement->mFlags & 8)
+            _convertToCXForm(&cih->mColorTransform, pseudo->mPlacement->mCXForm);
+        if (pseudo->mPlacement->mFlags & 4)
+            cih->mMatrix = *pseudo->mPlacement->mMatrix;
+    }
 }
 
 #ifdef NON_MATCHING

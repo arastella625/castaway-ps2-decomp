@@ -55,7 +55,10 @@ enum AptInputController { AptInputController_Unnamed };
 // queue. Only what Apt.cpp's callers use is declared.
 class AptAnimationPoolData {
 public:
-    u8 pad_0x0[0x28];
+    // The instances placed while the frame runs, each counted (AddToDisplayList).
+    AptCIH **mPlaced;            // 0x00
+    int mPlacedCount;            // 0x04
+    u8 pad_0x8[0x20];
     AptDisplayList mDisplayList; // 0x28: _AptInternalRender renders it
     u8 pad_0x2c[0x8];
     int mInputCount;             // 0x34: AptFlushInputQueue clears it
