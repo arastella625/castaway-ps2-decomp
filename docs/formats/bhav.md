@@ -342,7 +342,7 @@ A value is a scope and a data word. `cXObject::InterpValue` (`0x235968`) reads i
 | 0x03 | My object variable; reading variable 0x19 clears my idle status | 7 no such variable | WriteVar |
 | 0x04 | Stack object's variable; the same for 0x19 | | WriteVar |
 | 0x05 | Stack object's semi-global attribute | 6 | yes |
-| 0x06 | Global `data`, below 0x30. 0x20 and 0x2E are the player cheats' high and low 16 bits, 0xB is the home tiki lot, 3 has no address | 0x3F | yes, if it has an address |
+| 0x06 | Global `data`, below 0x30. 0x20 and 0x2E are the player cheats' high and low 16 bits, computed on each read (see Global 3), 0xB is the home tiki lot, 3 has no address | 0x3F | yes, if it has an address |
 | 0x07 | **Literal**: the data word itself | | no |
 | 0x08 | My temp `data`, below 8 | 2 | yes |
 | 0x09 | Parameter `data` of this tree. The limit is enforced | 8 | yes |
@@ -437,7 +437,7 @@ Room data (0x17). Room 0xFFFB, a diagonal tile holding two rooms, gives 0, 1, 0,
 
 | Data | Value |
 |---|---|
-| 0 | Ambient light x 100 |
+| 0 | Ambient light x 100: `Room::GetAmbientLight` (`0x1E00D0`, **proven, matched**). It is the room's light `+0x88`, raised to 0.8 when the room's word `+0x9C` is set, or when `+0x98` is set, `+0xA4` is clear, the count `+0xA8` is above 0 and the light is below 0.8. What the four words mean is open. It is not `0x1BA990`, `GetAmbientLightMultiplier`, which is what `EHouse` lights the rooms with |
 | 1 | 1 if outside |
 | 2 | 1 (the room exists) |
 | 3 | Area |
@@ -1446,6 +1446,8 @@ I didn't find PS2's copy.
 ## Global 3: the selected Sim
 
 **Proven, PS2.** Global 3 (simulator `+0x3E`) is the **selected Sim's object ID**, or 0 with none. Trees can read it but not write it: `GetGlobalRef` refuses index 3, as it does 0xB, 0x20 and 0x2E. Only `EGlobal::SetSelectedPerson` (`0x32AC78`) writes it. That also sets `_globals +0x174` (the player's Sim), the Sim's animator and flags, and the neighbourhood's word `+0x18` = the Sim's neighbour ID (person data 0xC). It runs whenever the selection changes: the player switching Sims (`SimInteractor::Update`), GenericSimCall 0x1F, and a few other callers. So a port that keeps the selected Sim's ID in global 3 is doing what the game does.
+
+**Globals 0x20 and 0x2E, proven, matched** (`cSimulator::GetPlayerCheatsValue`, `0x1E0C10`). A tree reading either gets the cheats recomputed from `EGlobal::GetPlayerCheats`: the low 16 bits for 0x2E, the high 16 for 0x20. The copies the function leaves in the simulator's own array differ: 0x2E holds the low half, but 0x20 holds `(s16)cheats >> 16`, only the sign of the low half (0 or -1). Only code that reads the array directly (`GetGlobal`) sees that; a port should give trees the recomputed values.
 
 ## Goals: what GenericSimCall 0x42 returns
 
