@@ -21,7 +21,7 @@ public:
     // Set while a Create-a-Family slot holds a Sim: GameData::SaveCreateAFamily tests it, and
     // CAFTarget::Update clears it where the Wii calls SetSimInSlot(false).
     int mInSlot;       // 0x34
-    u32 field_0x38;    // 0x38
+    int mNewSimInSlot; // 0x38  Wii SetNewSimInSlot (CAFTarget::SaveNewCharacter)
 
     ENeighborhoodCustomChar();           // 0x250860
     int IsSimInSlot() const { return mInSlot; } // Wii's name

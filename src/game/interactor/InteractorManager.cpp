@@ -4,6 +4,11 @@
 #include "game/interactor/DirectInteractor.h"
 #include "common/EGlobal.h"
 
+int InteractorModule::SetCameraFilter(int player)
+{
+    return SetCameraFilterInline(player);
+}
+
 int InteractorModule::ClearCameraFilter(int player)
 {
     return ClearCameraFilterInline(player);
@@ -102,4 +107,30 @@ void InteractorModule::InteractorManager::Update(f32 seconds)
             input->mInstances[i].Update(seconds);
         UpdateActivePlayerInteractors(seconds);
     }
+}
+
+int InteractorModule::InteractorManager::IsInitialized()
+{
+    return field_0x0;
+}
+
+// The type of the player's interactor, or -1.
+int InteractorModule::InteractorManager::GetPlayerInteractorType(int id)
+{
+    if (!IsValidPlayerId(id))
+        return -1;
+    return mActive[id].mType;
+}
+
+// ChangeActiveInteractor with no interactor: type -1 and no params, at the next update.
+bool InteractorModule::InteractorManager::ChangeActiveInteractorToNull(int id)
+{
+    if (!IsValidPlayerId(id))
+        return false;
+    u8 mask = 1 << id;
+    if (field_0x3c & mask)
+        return false;
+    field_0x3c |= mask;
+    mPending[id] = PendingInteractor(-1, 0);
+    return true;
 }

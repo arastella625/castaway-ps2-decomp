@@ -69,3 +69,34 @@ f32 ChimpAnimator::GetRunToWalkDistance()
 {
     return 64.0f;
 }
+
+// Three bone indices per IK chain (0 to 3). The Wii calls SAnimator2's version first, which
+// clears them; PS2 has the three stores inline.
+void ChimpAnimator::GetAllIKBoneIndices(SAnimator2::eIKBones bones, u32 &a, u32 &b, u32 &c)
+{
+    a = 0;
+    b = 0;
+    c = 0;
+    switch (bones) {
+    case 0:
+        a = 0x10;
+        b = 0x11;
+        c = 0x12;
+        break;
+    case 1:
+        a = 0x2;
+        b = 0x3;
+        c = 0x4;
+        break;
+    case 2:
+        a = 0x2f;
+        b = 0x30;
+        c = 0x31;
+        break;
+    case 3:
+        a = 0x7;
+        b = 0x8;
+        c = 0x9;
+        break;
+    }
+}
