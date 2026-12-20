@@ -4,6 +4,7 @@
 #include "common/types.h"
 #include "base/core/EContainerStream.h"
 #include "common/EVec3.h"
+#include "base/core/engine/dependencies/EAHeap.h"
 
 class ERC;
 struct EVec3;
@@ -61,6 +62,13 @@ public:
     // Name ours.
     u32 mFlags;           // 0x140
     // vptr 0x144
+
+    // CreateEffect allocates 16-aligned from the main heap. Inline and throwing, so PS2 calls
+    // the constructor without testing the block (the Wii tests it).
+    static void *operator new(unsigned int size)
+    {
+        return MainHeap()->MallocAlignedWrapper(size, 0x10, 0, 0);
+    }
 
     Effect();                              // 0x3E9128
     Effect(const ClientParams &params);    // 0x3E9178
@@ -136,6 +144,8 @@ public:
     virtual void Render(ERC *rc);                       // 0x3E7C60
     virtual void Stop();                                // 0x3E7B38
     virtual bool Accept(EffectsVisitor &visitor);       // 0x3E7C80
+
+    bool Init(REffectsEmitter &emitter); // 0x3E7970
 
     static void InitModule(); // 0x3E73F8
 };

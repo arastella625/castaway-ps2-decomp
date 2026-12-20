@@ -446,3 +446,4 @@
 0x004FF8E0 Effects::Effect            engine/effects/EffectsManager.h
 0x004FF8A8 Effects::FastParticleEmitter engine/effects/EffectsManager.h
 0x004FDB68 ERTQuantize4D              base/core/engine/dependencies/ERTQuantize4D.h
+0x00505318 EResPrefetchFile           engine/resource/EResPrefetchFile.h
