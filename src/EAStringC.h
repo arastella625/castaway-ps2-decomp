@@ -158,6 +158,7 @@ public:
     friend EAStringC operator+(const char *text, const EAStringC &string); // 0x3B39D0
     EAStringC &Duplicate(const EAStringC &other);  // 0x3B3B08: a private copy
     void ReserveSize(unsigned int size);           // 0x3B3B98
+    void Reserve(int size) { ReserveSize(size); }
     bool IsEnoughSize(unsigned int size) const;    // 0x3B3BD8
     EAStringC &Append(const char *text, unsigned int count); // 0x3B3BE8: at most count characters
     void Format(const char *format, ...);          // 0x3B3CA0

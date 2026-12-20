@@ -347,3 +347,99 @@ void AptActionInterpreter::_FunctionAptActionStringAdd(AptActionInterpreter *int
     interp->stackPop(2);
     interp->stackPush(result);
 }
+
+AptValue *AptActionInterpreter::cbCallMethod_unescape(AptValue *object, int argCount)
+{
+    AptString *result = AptString::Create();
+    AptValue *argument = gAptActionInterpreter.stackAt(0);
+    if (argument->isString()) {
+        EAStringC text;
+        argument->toString(text);
+        _unEscape(text);
+        result->mString = text;
+    }
+    return result;
+}
+
+AptValue *AptActionInterpreter::cbCallMethod_escape(AptValue *object, int argCount)
+{
+    AptString *result = AptString::Create();
+    if (argCount == 0)
+        return result;
+    AptValue *argument = gAptActionInterpreter.stackAt(0);
+    if (argument->isString()) {
+        EAStringC text;
+        argument->toString(text);
+        _escape(text);
+        result->mString += text;
+    }
+    return result;
+}
+
+AptValue *_concatAsStrings(AptValue *second, AptValue *first)
+{
+    AptString *result = AptString::Create();
+    if (first->isString())
+        result->mString = first->c_string()->mString;
+    else
+        first->toString(result->mString);
+    if (second->isString()) {
+        result->mString += second->c_string()->mString;
+    } else {
+        EAStringC text;
+        second->toString(text);
+        result->mString += text;
+    }
+    return result;
+}
+
+// Wii: '+' reads as a space and %XY as the character it codes; the text is rebuilt one
+// character at a time.
+void _unEscape(EAStringC &text)
+{
+    char out[2] = "*";
+    EAStringC result;
+    result.Reserve(text.Size());
+    const char *in = text.c_str();
+    unsigned char c;
+    while ((c = *in++) != 0) {
+        if (c == '+') {
+            out[0] = ' ';
+        } else if (c == '%' && in[0]) {
+            out[0] = _escape2Char(in[0], in[1]);
+            in += 2;
+        } else {
+            out[0] = c;
+        }
+        result += out;
+    }
+    text = result;
+}
+
+// Wii: isascii(int), a C++ inline there; PS2 tests the byte's sign.
+inline int isascii(int c)
+{
+    return (signed char)c >= 0;
+}
+
+// Wii: letters and digits stay; every other character becomes %X.
+void _escape(EAStringC &text)
+{
+    char hex[6] = "";
+    char one[2] = "";
+    EAStringC result;
+    result.Reserve(text.Size() * 3);
+    const char *in = text.c_str();
+    one[1] = 0;
+    unsigned char c;
+    while ((c = *in++) != 0) {
+        if (!isascii(c) || !((_ctype_ + 1)[c] & 7)) {
+            sprintf(hex, "%%%X", c);
+            result += hex;
+        } else {
+            one[0] = c;
+            result += one;
+        }
+    }
+    text = result;
+}

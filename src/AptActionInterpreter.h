@@ -58,8 +58,13 @@ public:
     }
 };
 
-// Wii: the two values as one string, the first's text then the second's.
-AptValue *_concatAsStrings(AptValue *first, AptValue *second); // 0x369DE0
+// Wii: URL escaping in place: %XY for each character that needs it, and back.
+void _escape(EAStringC &text);   // 0x36A440
+void _unEscape(EAStringC &text); // 0x36A630
+
+// Wii: a new string of first's text then second's. The operands come in stack order, the
+// top (second) first.
+AptValue *_concatAsStrings(AptValue *second, AptValue *first); // 0x369DE0
 
 // Wii: gaszPropertyNames, the StringPool code of each numbered clip property (_x, _y, ...)
 // that GetProperty and SetProperty name by index.
@@ -116,6 +121,10 @@ public:
     void _doEnumerate(AptValue *scope, AptValue *context); // 0x369AA0
     // ASSetPropFlags does nothing in this build.
     static AptValue *cbCallMethod_ASSetPropFlags(AptValue *object, int argCount); // 0x367178
+    // The global escape() and unescape(): a string argument escaped or unescaped; anything
+    // else gives an empty string.
+    static AptValue *cbCallMethod_unescape(AptValue *object, int argCount); // 0x366640
+    static AptValue *cbCallMethod_escape(AptValue *object, int argCount);   // 0x3667F8
 
     // The action handlers, one per opcode.
     static void _FunctionAptActionNextFrame(AptActionInterpreter *interp, LocalContextT *context);  // 0x36A9A8
