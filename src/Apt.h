@@ -25,6 +25,11 @@ struct AptUserFunctions {
     void *mUnknown20[4];                                         // 0x20
     // Wii doFSCommand: the command after the "FSCommand:" prefix, and its argument.
     void (*mFSCommand)(const char *command, const char *args);   // 0x30
+    void *mUnknown34[2];                                         // 0x34
+    // Sets a member of an extern object, by name, to a value's text (SetMember).
+    void (*mSetExternMember)(const char *name, const char *value); // 0x3C
+    // The value of a member of an extern object, by name (_FunctionAptActionGetMember).
+    AptValue *(*mGetExternMember)(const char *name);             // 0x40
 };
 
 extern AptUserFunctions gAptFuncs;  // 0x529820

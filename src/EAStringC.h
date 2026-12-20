@@ -111,6 +111,17 @@ public:
             result = 1;
         return result;
     }
+    // operator=='s own body inlined, where the game inlines it (SetMember): unlike
+    // EqualInline, the result is the comparison's value.
+    int EqualsInline(const EAStringC &other) const
+    {
+        unsigned int len = mData->mSize;
+        if (len != other.mData->mSize)
+            return 0;
+        if (mData == other.mData)
+            return 1;
+        return memcmp(mData->mText, other.mData->mText, len) == 0;
+    }
     int IsEmpty() const;
 
     // A hash table's slot keys are strings with no buffer at all (mData 0) until first used.

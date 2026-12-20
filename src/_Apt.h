@@ -61,4 +61,40 @@ inline int AptValue::isInteger() const
     return result;
 }
 
+// A defined float (6).
+inline int AptValue::isFloat() const
+{
+    int result = 0;
+    if (getVtblIndex() == 6 && !isUndefined())
+        result = 1;
+    return result;
+}
+
+// A defined extern object (0xB), whose members the game answers.
+inline int AptValue::isExtern() const
+{
+    int result = 0;
+    if (getVtblIndex() == 0xb && !isUndefined())
+        result = 1;
+    return result;
+}
+
+// A defined Object (0x1B).
+inline int AptValue::isObject() const
+{
+    int result = 0;
+    if (getVtblIndex() == 0x1b && !isUndefined())
+        result = 1;
+    return result;
+}
+
+// A defined array (0x16).
+inline int AptValue::isArray() const
+{
+    int result = 0;
+    if (getVtblIndex() == 0x16 && !isUndefined())
+        result = 1;
+    return result;
+}
+
 #endif

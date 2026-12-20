@@ -3,6 +3,7 @@
 #include "AptString.h"
 #include "AptNativeHash.h"
 #include "_Apt.h"
+#include "AptLoader.h"
 #include "common/StringFunctions.h"
 
 void CleanAllNativeFunctions()
@@ -104,4 +105,10 @@ void *AptNonGCAllocSaveSize(unsigned int size)
 int AptGetSwfVersion()
 {
     return nSwfVersion;
+}
+
+// Wii: finishes loading a movie read asynchronously.
+void AptCompleteAnimationAsyncLoad(AptSharedPtr<AptFile> file, void *a, void *b, void *c)
+{
+    gpLoader->CompleteLoad(file, a, b, c);
 }

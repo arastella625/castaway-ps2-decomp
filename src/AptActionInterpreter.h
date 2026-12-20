@@ -60,6 +60,17 @@ public:
             mSize -= count;
         }
     }
+    // Replaces the top count values with one.
+    void PopAndPush(int count, T *value)
+    {
+        if (mSize >= count) {
+            value->AddRef(__PRETTY_FUNCTION__, APTBASEPTRSTACK_H_FILE, 0xD3);
+            for (int i = 1; i <= count; i++)
+                mData[mSize - i]->Release(__PRETTY_FUNCTION__, APTBASEPTRSTACK_H_FILE, 0xDC);
+            mData[mSize - count] = value;
+            mSize -= count - 1;
+        }
+    }
     void Pop(int count)
     {
         if (mSize >= count) {
@@ -118,10 +129,11 @@ public:
     static AptValue *getObject(AptValue *scope, AptValue *context, const EAStringC *name); // 0x3651E0
     // Wii: the object a path names, with the last part of the path in name. A plain name
     // (no character below '0' and no ':') with no context is the scope itself and returns 0.
-    static AptValue *getContext(AptValue *scope, AptValue *context, const EAStringC *path, AptValue **object,
-                                EAStringC &name); // 0x365310
-    static AptValue *getContext(AptValue *scope, AptValue *context, const EAStringC *path, AptValue **object,
-                                char *name); // 0x365480
+    // Both return whether the path started at the root ("/").
+    static int getContext(AptValue *scope, AptValue *context, const EAStringC *path, AptValue **object,
+                          EAStringC &name); // 0x365310
+    static int getContext(AptValue *scope, AptValue *context, const EAStringC *path, AptValue **object,
+                          char *name); // 0x365480
     // Wii: a clip or an object stands for itself; a string names a member to look up.
     // Anything else leaves *object alone.
     static void valueToObject(AptValue *scope, AptValue *context, AptValue *value, AptValue **object); // 0x367D80
@@ -140,6 +152,8 @@ public:
                              AptValue *initObject); // 0x3675B8
     // Wii: the variable called name, looked up from the two scopes (a path with slashes or
     // dots walks to its clip first).
+    // Wii: calls function with count arguments from the stack, this being thisValue.
+    void callFunction(AptValue *thisValue, AptValue *function, int count); // 0x367E70
     AptValue *getVariable(AptValue *scope, AptValue *context, const EAStringC *name, int a, int b, int c); // 0x367848
     int setVariable(AptValue *scope, AptValue *context, const EAStringC *name, AptValue *value, int a, int b,
                     int c); // 0x365690
@@ -171,6 +185,10 @@ public:
     static void _FunctionAptActionDefineLocal2(AptActionInterpreter *interp, LocalContextT *context); // 0x36F530
     static void _FunctionAptActionSubString(AptActionInterpreter *interp, LocalContextT *context);  // 0x36CAC0
     static void _FunctionAptActionTrace(AptActionInterpreter *interp, LocalContextT *context);      // 0x36DCE8
+    static void _FunctionAptActionInitObject(AptActionInterpreter *interp, LocalContextT *context); // 0x36F890
+    static void _FunctionAptActionGetMember(AptActionInterpreter *interp, LocalContextT *context);  // 0x3737D0
+    static void _FunctionAptActionCallFunction(AptActionInterpreter *interp, LocalContextT *context); // 0x36EE30
+    static void _FunctionAptActionSetMember(AptActionInterpreter *interp, LocalContextT *context);  // 0x373C60
     static void _FunctionAptActionDelete(AptActionInterpreter *interp, LocalContextT *context);     // 0x36E888
     static void _FunctionAptActionDelete2(AptActionInterpreter *interp, LocalContextT *context);    // 0x36EAE0
     static void _FunctionAptActionSubtract(AptActionInterpreter *interp, LocalContextT *context);   // 0x36AEF0
@@ -193,6 +211,7 @@ public:
     void stackPop() { mStack.Pop(); }
     void stackPop(int count) { mStack.Pop(count); }
     void stackSafePop(int count) { mStack.SafePop(count); }
+    void stackPopAndPush(int count, AptValue *value) { mStack.PopAndPush(count, value); }
 
     // Out of line on Wii (_AptActions.h); inlined on PS2.
     int hasThrownValue() const { return mThrownValue != 0; }

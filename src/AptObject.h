@@ -20,6 +20,9 @@ public:
 
     AptObject(AptVirtualFunctionTable_Indices type, int size);
 
+    // Out of line on Wii; inlined on PS2 (_FunctionAptActionInitObject).
+    void Set(const EAStringC *name, AptValue *value) { mHash.Set(name, value); }
+
     virtual int getHasClass() const;
     virtual void setHasClass(int hasClass);
     virtual AptValue *objectMemberLookup(AptValue *context, const EAStringC *name) const;

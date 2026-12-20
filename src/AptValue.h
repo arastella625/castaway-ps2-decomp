@@ -71,6 +71,10 @@ public:
     AptCIH *c_cih(bool evenIfUndefined) const;
     int isString() const;
     int isInteger() const;
+    int isFloat() const;  // Wii, inlined on PS2
+    int isExtern() const; // Wii, inlined on PS2
+    int isArray() const;  // Wii, inlined on PS2
+    int isObject() const; // Wii, inlined on PS2
     // Wii: the value as an integer, unchecked.
     AptInteger *c_integer() const { return (AptInteger *)this; }
     AptString *c_string() const;

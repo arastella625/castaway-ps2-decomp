@@ -594,8 +594,90 @@ void AptActionInterpreter::_FunctionAptActionModulo(AptActionInterpreter *interp
 }
 #endif
 
-AptValue *AptActionInterpreter::getContext(AptValue *scope, AptValue *context, const EAStringC *path,
-                                           AptValue **object, EAStringC &name)
+// Wii: follows a target path ("/a.b.c:name" or "a..b") from scope; puts the object holding
+// the last part in *object and the part after it in name. Returns whether the path started at
+// the root. The PS2 body differs from the Wii's: it sets *object as it goes.
+// NON_MATCHING: 2 of 132 words differ (dd.py: 130 aligned): the game keeps path's text in a1
+// for the root test and we use a0. Tried: in++ on one variable (126), in = text first (126),
+// *object stored before the if (126), the buffer pointer set before it (31 differ), name
+// cleared first (122), the text read first, through a char local or GetBuffer (130), and
+// in chosen by ?: after the if (119).
+#ifdef NON_MATCHING
+int AptActionInterpreter::getContext(AptValue *scope, AptValue *context, const EAStringC *path,
+                                     AptValue **object, char *name)
+{
+    int absolute = 0;
+    const char *text = path->c_str();
+    const char *in;
+    *name = 0;
+    if (*text == '/') {
+        in = text + 1;
+        absolute = 1;
+        scope = gpPool->mDisplayList.mState->mHead->mNext;
+        *object = scope;
+    } else {
+        *object = scope;
+        in = text;
+    }
+    char buffer[256];
+    char *out = buffer;
+    for (;;) {
+        switch (*in) {
+        case '.':
+            if (in[1] == '.') {
+                *out++ = *in++;
+                *out++ = *in++;
+                continue;
+            }
+            if (in[1] == 0) {
+                *object = 0;
+                return absolute;
+            }
+            *out = 0;
+            {
+                EAStringC part(buffer);
+                scope = scope->findChild(&part, context);
+            }
+            context = 0;
+            if (!scope) {
+                *object = 0;
+                return absolute;
+            }
+            in++;
+            out = buffer;
+            continue;
+        case ':': {
+            *out = 0;
+            AptValue *target;
+            {
+                EAStringC part(buffer);
+                target = scope->findChild(&part, context);
+            }
+            context = 0;
+            if (target) {
+                *object = target;
+                strcpy(name, in + 1);
+                return absolute;
+            }
+            in++;
+            out = buffer;
+            continue;
+        }
+        case 0:
+            *out = 0;
+            if (context)
+                scope = context;
+            *object = scope;
+            strcpy(name, buffer);
+            return absolute;
+        }
+        *out++ = *in++;
+    }
+}
+#endif
+
+int AptActionInterpreter::getContext(AptValue *scope, AptValue *context, const EAStringC *path,
+                                     AptValue **object, EAStringC &name)
 {
     int plain = 1;
     const char *in = path->c_str();
@@ -616,7 +698,7 @@ AptValue *AptActionInterpreter::getContext(AptValue *scope, AptValue *context, c
         return 0;
     }
     char buffer[256];
-    AptValue *result = getContext(scope, context, path, object, buffer);
+    int result = getContext(scope, context, path, object, buffer);
     name = EAStringC(buffer);
     return result;
 }
@@ -698,4 +780,98 @@ void AptActionInterpreter::_FunctionAptActionTrace(AptActionInterpreter *interp,
     line += "\n";
     gAptFuncs.mTrace("%s", line.c_str());
     interp->stackPop();
+}
+
+// Wii: an Object (StringPool code 0x64) from count name/value pairs, each value above its
+// name on the stack.
+void AptActionInterpreter::_FunctionAptActionInitObject(AptActionInterpreter *interp, LocalContextT *context)
+{
+    int count = interp->stackAt(0)->toInteger();
+    interp->stackPop();
+    AptValue *object =
+        interp->_createObject(context->mScope, context->mContext, StringPool::GetString(0x64), 0, true);
+    if (object) {
+        for (int i = 0, slot = 0; i < count; i++, slot += 2) {
+            AptValue *value = interp->stackAt(slot);
+            AptValue *nameValue = interp->stackAt(slot + 1);
+            EAStringC name;
+            nameValue->toString(name);
+            ((AptObject *)object)->Set(&name, value);
+        }
+        interp->stackPop(count * 2);
+        interp->stackPush(object);
+        object->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x1543);
+    } else {
+        interp->stackSafePop(count * 2);
+        interp->stackPush(gpUndefinedValue);
+    }
+}
+
+// Wii: object[member]: an array's element by number, an extern's member from the game, or
+// a member by name.
+void AptActionInterpreter::_FunctionAptActionGetMember(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *member = interp->stackAt(0);
+    AptValue *object = interp->stackAt(1);
+    if (object->isUndefined() || member->isUndefined()) {
+        interp->stackPop(2);
+        interp->stackPush(gpUndefinedValue);
+    } else if (object->isArray() && (member->isInteger() || member->isFloat())) {
+        interp->stackPopAndPush(2, object->c_array()->get(member->toInteger()));
+    } else if (object->isExtern()) {
+        interp->stackPopAndPush(2, gAptFuncs.mGetExternMember(member->c_string()->GetInternalString()->c_str()));
+    } else {
+        EAStringC name;
+        member->toString(name);
+        interp->stackPopAndPush(2, interp->getVariable(object, 0, &name, 1, 0, 1));
+    }
+}
+
+// Wii: name(arguments): the function by name (a path finds its object), or the first
+// element of an array.
+void AptActionInterpreter::_FunctionAptActionCallFunction(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    AptValue *countValue = interp->stackAt(1);
+    EAStringC name;
+    int count = countValue->toInteger();
+    AptValue *object = 0;
+    if (value->isArray())
+        value = value->c_array()->get(0);
+    AptValue *function;
+    if (value->isString()) {
+        getContext(context->mScope, context->mContext, value->c_string()->GetInternalString(), &object, name);
+        function = interp->getVariable(object, context->mContext, &name, 1, 1, 0);
+    } else
+        function = value;
+    function->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x13fc);
+    interp->stackPop(2);
+    interp->callFunction(object ? object : context->mScope, function, count);
+    function->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x1418);
+}
+
+// Wii: object[member] = value: an array's element by number, a member by name (setting the
+// member named by StringPool code 0 marks an object as having a class), or an extern's member
+// through the game.
+void AptActionInterpreter::_FunctionAptActionSetMember(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    AptValue *member = interp->stackAt(1);
+    AptValue *object = interp->stackAt(2);
+    if (object->isArray() && (member->isInteger() || member->isFloat())) {
+        object->c_array()->set(member->toInteger(), value);
+    } else if (object->ContainsNativeHashVirtual() || object->isCIH(false)) {
+        EAStringC name;
+        member->toString(name);
+        interp->setVariable(object, context->mContext, &name, value, 1, 0, 1);
+        if (name.EqualsInline(*StringPool::GetString(0)) && (object->isObject() || object->isCIH(false)))
+            object->setHasClass(1);
+    } else if (object->isExtern()) {
+        EAStringC text;
+        value->toString(text);
+        gAptFuncs.mSetExternMember(member->c_string()->GetInternalString()->c_str(), text.c_str());
+    }
+    interp->stackPop(3);
+    if (gpValuesToRelease->GetNumValues() && !interp->mStack.GetSize())
+        gpValuesToRelease->ReleaseValues();
 }
