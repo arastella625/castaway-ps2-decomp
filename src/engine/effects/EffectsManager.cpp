@@ -139,4 +139,32 @@ bool EffectsManager::ForEachEffectInList(EffectsVisitor &visitor, EntryList &lis
     return true;
 }
 
+
+// Wii: the emitter starts with nothing to draw.
+FastParticleEmitter::FastParticleEmitter()
+{
+    field_0x16c = 0;
+    field_0x190 = 0;
+    field_0x194 = 0;
+    field_0x198 = 0;
+    field_0x19c = 0;
+    field_0x19e = 0;
+    field_0x1a0 = 0;
+    field_0x1a4 = 0;
+    field_0x1a8 = 0;
+}
+
+FastParticleEmitter::FastParticleEmitter(const Effect::ClientParams &params) : Effect(params)
+{
+    field_0x16c = 0;
+    field_0x190 = 0;
+    field_0x194 = 0;
+    field_0x198 = 0;
+    field_0x19c = 0;
+    field_0x19e = 0;
+    field_0x1a0 = 0;
+    field_0x1a4 = 0;
+    field_0x1a8 = 0;
+}
+
 } // namespace Effects

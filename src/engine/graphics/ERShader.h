@@ -6,68 +6,91 @@
 #include "base/core/TArray.h"
 #include "game/level/EResource.h"
 #include "engine/manager/EShaderManager.h"
+#include "engine/graphics/EMaterial.h"
+#include "engine/graphics/EShaderRenderPassDef.h"
 
 class ERC;
 class ERTexture;
 class ETexture;
-struct EShaderDef;
+
+// Wii: EShaderDef, what EGraphics::CreateShader and EShader::Create take; an EShader keeps one
+// at +0 (EShader::Clone passes it back to CreateShader). PS2 puts the material at 0x10, not the
+// Wii's 0xC, because EMaterial is 16-aligned here, which makes the struct 0x40 bytes.
+struct EShaderDef {
+    u8 mTextureCount;  // 0x00  1 by default; as many as its resource has textures (ERShader::ChangeCurrentShader)
+    s16 mSortOffset;   // 0x02  EShader::SetSortOffset (Wii lha)
+    // Bit 26 (0x4000000): the shader has extra textures (ERShader::AddRefSubResources). Bit 31 or
+    // bit 26 puts the shader on the update list (EShader::Create). Name ours.
+    int mProperties;   // 0x04
+    int field_0x8;     // 0x08  8 by default
+    EMaterial mMaterial; // 0x10
+    TArray<EShaderRenderPassDef, TArrayDefaultAllocator> mPasses; // 0x30  one pass by default
+
+    // Wii: __ct__10EShaderDefFv, inlined into EShader's constructor on PS2.
+    EShaderDef()
+    {
+        mProperties = 0;
+        mSortOffset = 0;
+        field_0x8 = 8;
+        mTextureCount = 1;
+        mPasses.SetSize(1, 0);
+    }
+};
 
 // Wii: EShader, what a shader resource builds for the renderer. Its fields come before the vptr
-// at +0x4C; the constructor (0x409778) stores vtable 0x500978.
+// at +0x4C; the constructor (0x409778) stores vtable 0x500978 (15 slots, named from the Wii's).
 class EShader {
 public:
-    // What ERShader::Deallocate frees before the shader: our names.
-    // ERShader::AddRefSubResources indexes it as an array of 0x38-byte entries, one for each
-    // texture: a texture is wanted where field_0x0 is set. field_0x4 of the first entry lists
-    // the extra textures in the same way.
-    struct Buffers {
-        u32 field_0x0;
-        void **field_0x4; // 0x4
-        void *field_0x8; // 0x8
-        u8 pad_0xc[0x2];
-        u8 mFlags;       // 0xE  bit 3 is the z test (EShader::ClearZTest). Name ours.
-        u8 pad_0xf[0xd];
-        u8 field_0x1c;   // 0x1C  set in the first entry when field_0x4 holds extra textures (GetTexture)
-        u8 pad_0x1d[0x1b];
-    };
+    EShaderDef mDef;   // 0x00
+    u32 mMagic;        // 0x40  0x900DBEEF while alive, 0xDEADBEEF once destroyed. Name ours.
+    int field_0x44;    // 0x44
+    // Wii's Update steps the next two by time and sets mCurrentPass from the first pass's frame
+    // table. Names ours.
+    u8 mCurrentPass;   // 0x48  which extra texture GetTexture returns
+    u8 mFrame;         // 0x49
+    u16 mFrameTimer;   // 0x4A
 
-    u8 mTextureCount;  // 0x00  as many as its resource has textures (ERShader::ChangeCurrentShader)
-    u8 pad_0x1[0x3];
-    // Bit 26 (0x4000000): the shader has extra textures (ERShader::AddRefSubResources). Name ours.
-    int mProperties;   // 0x04  read with sra
-    u8 pad_0x8[0x28];
-    Buffers *mBuffers; // 0x30
-    u8 pad_0x34[0x14];
-    u8 mCurrentPass;   // 0x48  which extra texture GetTexture returns. Name ours.
-    u8 pad_0x49[0x3];
+    EShader(); // 0x409778
+    // The destructor gives the block back to the shader manager.
+    static void operator delete(void *block) { _shaderman.Free(block); }
 
-    virtual ~EShader();
-    virtual void Select(ERC *erc, u32 a);
-    virtual void SelectForShadowMask(ERC *erc);
-    virtual bool Create(EShaderDef &def); // Wii slot 3; EGraphics::CreateShader destroys the shader when it fails
-    virtual void SetSurfaceProperty(u32 property);
-    virtual void SetSortOffset(s16 offset);
-    virtual void ClearSurfaceProperty(u32 property);
-    virtual void SetTexture(ETexture *texture, int stage);
-    virtual void SetMultiTexture(ETexture *texture, int stage);
+    virtual ~EShader();                                // 0x409840
+    virtual void Select(ERC *erc, u32 a);              // 0x403120  empty in the base
+    virtual void SelectForShadowMask(ERC *erc);        // 0x409B00
+    virtual bool Create(EShaderDef &def);              // 0x4098B0  EGraphics::CreateShader destroys the shader when it fails
+    virtual void SetSurfaceProperty(u32 property);     // 0x403128
+    virtual void SetSortOffset(s16 offset);            // 0x403138
+    virtual void ClearSurfaceProperty(u32 property);   // 0x403140
+    virtual void SetTexture(ETexture *texture, int pass);       // 0x403158
+    virtual void SetMultiTexture(ETexture *texture, int index); // 0x403170
+    virtual void Validate();                           // 0x3F8B70
+    virtual void SetAlternateShader(EShader *shader);  // 0x403188  empty in the base
+    virtual void SetAlphaTestThreshold(f32 threshold, int pass); // 0x4031A0
+    virtual void UpdateMaterialCoefficients();         // 0x4031B8  empty in the base
+    virtual void Update(f32 dt);                       // 0x3F8890
+    virtual EShader *Clone();                          // 0x409978
 
     ETexture *GetTexture(int pass) const; // 0x409AA8
     void ClearZTest();                    // 0x409B50
+    void AddToUpdateList();               // 0x3F8690
+    void RemoveFromUpdateList();          // 0x3F87C0
 
     // Wii: m_gLastShaderSet__7EShader. EGraphics::DeselectTextures clears it.
     static EShader *m_gLastShaderSet; // 0x50A6B8
 };
 
-// Wii: EShaderDef, the first part of a shader file. With kind 2 the resource is only a list of
-// other shaders, one for each state. The field names are ours.
-struct EShaderDef {
+// The multi-state part of ERShader (+0x44): with kind 2 the resource is only a list of other
+// shaders, one for each state. The Wii keeps these as ERShader's own fields
+// (DoLoadMultiShader); the struct and every name in it are ours. It was called EShaderDef here
+// until round 13, which is the Wii's name for the struct above.
+struct EShaderStateList {
     int mKind;       // 0x0
     int field_0x4;   // 0x4
     u8 mStateCount;  // 0x8
     u8 *mStates;     // 0xC
     u32 *mShaderIds; // 0x10
 
-    EShaderDef()
+    EShaderStateList()
     {
         mKind = -1;
         field_0x4 = 0;
@@ -75,7 +98,7 @@ struct EShaderDef {
         mStates = 0;
         mShaderIds = 0;
     }
-    ~EShaderDef() { Deallocate(); }
+    ~EShaderStateList() { Deallocate(); }
     void Deallocate(); // 0x44FD00
 };
 
@@ -100,7 +123,7 @@ public:
     u32 field_0x38;        // 0x38  how many are in the next two
     ERTexture **field_0x3c; // 0x3C  more textures, for a shader whose flag 0x4000000 is set
     u32 *field_0x40;       // 0x40  and their ids
-    EShaderDef mDef;       // 0x44  kind 2 when it has several states (Wii's SupportsMultiShaderStates)
+    EShaderStateList mDef; // 0x44  kind 2 when it has several states (Wii's SupportsMultiShaderStates)
     u8 mState;             // 0x58  the state in use
     int field_0x5c;        // 0x5C
     int mFlags;            // 0x60  bit 1 with several states, bit 2 while a change is pending. Name ours.

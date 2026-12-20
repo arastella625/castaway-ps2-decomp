@@ -28,6 +28,15 @@ struct EVec4 {
         w = other.w;
         return *this;
     }
+    // Wii: __as__5EVec4Ff, all four the same (EMaterial's constructor).
+    EVec4 &operator=(f32 v)
+    {
+        x = v;
+        y = v;
+        z = v;
+        w = v;
+        return *this;
+    }
 };
 STATIC_ASSERT(EVec4_size, sizeof(EVec4) == 0x10);
 

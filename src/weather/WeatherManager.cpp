@@ -1,6 +1,6 @@
 #include "weather/WeatherManager.h"
 #include "common/EGlobal.h"
-#include "game/animation/Effects.h"
+#include "engine/effects/EffectsManager.h"
 
 // Wii: ERQuickdata::GetRowName<T>(row), inlined on PS2.
 static inline const char *GetRowName(ERQuickdata *quickdata, const void *row)
