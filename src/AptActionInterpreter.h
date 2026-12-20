@@ -58,6 +58,13 @@ public:
     }
 };
 
+// Wii: the two values as one string, the first's text then the second's.
+AptValue *_concatAsStrings(AptValue *first, AptValue *second); // 0x369DE0
+
+// Wii: gaszPropertyNames, the StringPool code of each numbered clip property (_x, _y, ...)
+// that GetProperty and SetProperty name by index.
+extern int gaszPropertyNames[]; // 0x49DFA0
+
 class AptActionInterpreter;
 // Wii: gAptActionInterpreter, the one interpreter.
 extern AptActionInterpreter gAptActionInterpreter; // 0x529958
@@ -117,9 +124,14 @@ public:
     static void _FunctionAptActionToInteger(AptActionInterpreter *interp, LocalContextT *context);  // 0x36CF18
     static void _FunctionAptActionGetVariable(AptActionInterpreter *interp, LocalContextT *context); // 0x36D0D8
     static void _FunctionAptActionSetVariable(AptActionInterpreter *interp, LocalContextT *context); // 0x36D230
+    static void _FunctionAptActionToString(AptActionInterpreter *interp, LocalContextT *context);   // 0x373320
+    static void _FunctionAptActionStringAdd(AptActionInterpreter *interp, LocalContextT *context);  // 0x36D508
+    static void _FunctionAptActionDelete(AptActionInterpreter *interp, LocalContextT *context);     // 0x36E888
     static void _FunctionAptActionDelete2(AptActionInterpreter *interp, LocalContextT *context);    // 0x36EAE0
     static void _FunctionAptActionIncrement(AptActionInterpreter *interp, LocalContextT *context);  // 0x373FE8
     static void _FunctionAptActionDecrement(AptActionInterpreter *interp, LocalContextT *context);  // 0x374288
+    static void _FunctionAptActionGetProperty(AptActionInterpreter *interp, LocalContextT *context); // 0x36D748
+    static void _FunctionAptActionSetProperty(AptActionInterpreter *interp, LocalContextT *context); // 0x36D998
     static void _FunctionAptActionCloneSprite(AptActionInterpreter *interp, LocalContextT *context); // 0x36DAE8
     static void _FunctionAptActionRemoveSprite(AptActionInterpreter *interp, LocalContextT *context); // 0x36DBF8
     static void _FunctionAptActionStackSwap(AptActionInterpreter *interp, LocalContextT *context);  // 0x373758

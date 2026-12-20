@@ -196,10 +196,16 @@ public:
     static int CalculateHashValue(const char *text);
 };
 
+#endif
+
 // The bodies the game inlines in most places. The game also has an out-of-line copy of each
 // (0x364250 to 0x3643B8, called from all over Apt); EAStringC.cpp defines those, so it sets
 // EASTRINGC_OUT_OF_LINE to compile them once without the inline twins.
-#ifndef EASTRINGC_OUT_OF_LINE
+// A file sets EASTRINGC_DEFER_INLINES around headers whose inlines the game compiled before
+// these bodies, so that they call the out-of-line copies (AptString::Create), then includes
+// this header again for the bodies.
+#if !defined(EASTRINGC_OUT_OF_LINE) && !defined(EASTRINGC_DEFER_INLINES) && !defined(EASTRINGC_INLINES)
+#define EASTRINGC_INLINES
 inline EAStringC::EAStringC()
 {
     mData = &s_EmptyInternalData;
@@ -235,6 +241,4 @@ inline int EAStringC::IsEmpty() const
 {
     return mData == &s_EmptyInternalData;
 }
-#endif
-
 #endif

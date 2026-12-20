@@ -1,3 +1,7 @@
+// The Apt headers come before EAStringC's inline bodies: AptString::Create and cpy call the
+// out-of-line string copies, as the game's do (_FunctionAptActionToString), while the
+// functions of this file inline them.
+#define EASTRINGC_DEFER_INLINES
 #include "AptActionInterpreter.h"
 #include "AptScriptFunctionBase.h"
 #include "AptCIH.h"
@@ -5,8 +9,11 @@
 // game does, and before AptString.h, whose c_string inlines getVtblIndex (valueToObject).
 #include "_Apt.h"
 #include "AptString.h"
+#undef EASTRINGC_DEFER_INLINES
+#include "EAStringC.h"
 #include "AptInteger.h"
 #include "AptFloat.h"
+#include "StringPool.h"
 #include "Apt.h"
 #include "common/StringFunctions.h"
 
@@ -253,5 +260,90 @@ void AptActionInterpreter::_FunctionAptActionDecrement(AptActionInterpreter *int
             result = AptFloat::Create(value->toFloat() - 1.0f);
     }
     interp->stackPop();
+    interp->stackPush(result);
+}
+
+// Wii: the clip property numbered index of target; undefined when there is no such clip.
+void AptActionInterpreter::_FunctionAptActionGetProperty(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *index = interp->stackAt(0);
+    AptValue *object;
+    valueToObject(context->mScope, context->mContext, interp->stackAt(1), &object);
+    if (object) {
+        int property = index->toInteger();
+        AptValue *value = interp->getVariable(object, context->mContext,
+                                              StringPool::GetString(gaszPropertyNames[property]), 1, 1, 0);
+        interp->stackPop(2);
+        interp->stackPush(value);
+    } else {
+        interp->stackPop(2);
+        interp->stackPush(gpUndefinedValue);
+    }
+}
+
+void AptActionInterpreter::_FunctionAptActionSetProperty(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    AptValue *index = interp->stackAt(1);
+    AptValue *object;
+    valueToObject(context->mScope, context->mContext, interp->stackAt(2), &object);
+    int property = index->toInteger();
+    if (object)
+        interp->setVariable(object, context->mContext, StringPool::GetString(gaszPropertyNames[property]), value, 1,
+                            1, 0);
+    interp->stackPop(3);
+}
+
+// Wii: delete of a member of an object: only an object with members is touched; always
+// pushes 1.
+void AptActionInterpreter::_FunctionAptActionDelete(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *nameValue = interp->stackAt(0);
+    AptValue *object = interp->stackAt(1);
+    if (object->ContainsNativeHashVirtual()) {
+        EAStringC name;
+        nameValue->toString(name);
+        interp->setVariable(object, context->mContext, &name, 0, 1, 1, 0);
+    }
+    interp->stackPop(2);
+    interp->stackPush(AptInteger::Create(1));
+}
+
+// Wii: a string stays; from Flash 7 on undefined becomes "undefined" (StringPool code 0xA9).
+void AptActionInterpreter::_FunctionAptActionToString(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    if (!value->isString()) {
+        if (AptGetSwfVersion() == 7 && value->isUndefined()) {
+            AptString *string = AptString::Create();
+            string->cpy(StringPool::GetString(0xa9)->c_str());
+            interp->stackPop();
+            interp->stackPush(string);
+        } else {
+            EAStringC text;
+            value->toString(text);
+            interp->stackPop();
+            AptString *string = AptString::Create();
+            string->mString = text;
+            interp->stackPush(string);
+        }
+    }
+}
+
+// Wii: from Flash 7 on an undefined operand reads "undefined".
+void AptActionInterpreter::_FunctionAptActionStringAdd(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *second = interp->stackAt(0);
+    AptValue *first = interp->stackAt(1);
+    if (AptGetSwfVersion() == 7) {
+        AptString *undefinedText = AptString::Create();
+        undefinedText->cpy(StringPool::GetString(0xa9)->c_str());
+        if (second->isUndefined())
+            second = undefinedText;
+        if (first->isUndefined())
+            first = undefinedText;
+    }
+    AptValue *result = _concatAsStrings(second, first);
+    interp->stackPop(2);
     interp->stackPush(result);
 }
