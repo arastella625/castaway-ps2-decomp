@@ -5,6 +5,20 @@
 #include "game/ui/core/UIQDTarget.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
+#include "game/GameData.h"
+#include "game/cas/CasEvents.h"
+
+inline CasEventInitCharacter::~CasEventInitCharacter()
+{
+}
+
+// The event keeps its own copy of the Sim (as in CASTargetTSC6Buttons.cpp).
+inline CasEventInitCharacter::CasEventInitCharacter(CasSimDescription &description, bool render, int id, bool block)
+    : mSimDescription(0), mRenderCharacter(render), mId(id), mBlockOnLoad(block)
+{
+    field_0x0 = 0;
+    mSimDescription = new CasSimDescription(description);
+}
 
 int CAFTarget::CountFamilyMembers()
 {
@@ -182,6 +196,25 @@ void CAFTarget::onButtonSelect()
 
 // "CAF_exists" also marks the screen as loaded and shown (flags 12 and 14); input is allowed
 // once flags 12 and 13 are both set.
+// A new Sim for the slot: its state and renderer join this screen's mediator, the slot is marked
+// filled (and, in the save, as new when `isNew`), and the Sim is built from a copy of `desc`.
+void CAFTarget::SaveNewCharacter(CasSimDescription &desc, int slot, bool isNew)
+{
+    CasMediator *mediator = &mCasMediator;
+    mSimStates[slot] = new CasSimState(desc, slot);
+    mSimStates[slot]->SetMediator(mediator);
+    mediator->SetSimState(mSimStates[slot]);
+    mediator->AddListener(mSimStates[slot]);
+    mRenderers[slot] = new CasSimRenderer(slot, true);
+    mRenderers[slot]->SetPositionNum(PickFreeSimPositionNum(mRenderers[slot]));
+    mRenderers[slot]->SetMediator(mediator);
+    mediator->SetSimRenderer(mRenderers[slot]);
+    mediator->AddListener(mRenderers[slot]);
+    SetHasCharacterInSlot(slot, true);
+    _gd.mCustomChars[slot].mNewSimInSlot = isNew;
+    mediator->PostEvent(CasEventInitCharacter(*mSimStates[slot]->GetSimDescription(), true, slot, false));
+}
+
 int CAFTarget::GetVariable(const char *name)
 {
     char *result = (char *)SimsAptMalloc(0x20);

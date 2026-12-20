@@ -37,7 +37,10 @@ public:
     CasSimState **mSimStates;    // 0xc4  Wii 0xE0, one per family slot
     CasSimRenderer **mRenderers; // 0xc8  Wii 0xE4, one per family slot
     int mSelectedSlot;           // 0xcc  Wii 0xE8, set when the sim selector opens
-    u8 pad_0xd0[0x28];
+    // Wii 0xEC and 0xF0: the focus event's last two numbers (HandleCAS), as in CASTargetTSC6.
+    int field_0xd0;              // 0xd0
+    int field_0xd4;              // 0xd4
+    u8 pad_0xd8[0x20];
     UIScreenID mUnloadingScreen; // 0xf8  the Flash screen IsShutdown waits for
     int field_0xfc;              // 0xfc  Shutdown clears it
     BitFlags<u32> mFlags; // 0x100  Wii 0x11C; bit 14 while the screen is shown, and one bit
@@ -80,6 +83,17 @@ public:
     void Shutdown();                  // 0x292CB0
     void UpdateSimAnimations();       // 0x292DC8
     void UpdateRenderer();            // 0x292F08
+    // The same body, inlined in HandleCAS.
+    void UpdateRendererInline()
+    {
+        if (mScene) {
+            for (u32 i = 0; i < NghResFile::GetNumSimsPerFamily(); i++) {
+                if (mRenderers[i])
+                    mRenderers[i]->Update(_dt);
+            }
+        }
+    }
+    void SaveNewCharacter(CasSimDescription &desc, int slot, bool a); // 0x282B38  Wii's name
     void UpdateSelectorMode();        // 0x2831B0
     void HandleCAS();                 // 0x283B38
     void DialogOKSelectionCallback(int selection); // 0x293680
@@ -109,6 +123,11 @@ public:
     void onButtonSelect(); // 0x283A08
     // Wii: SetHandleInput, inlined on PS2: flag 13.
     void SetHandleInput(bool handle) { mFlags.setFlag(13, handle); }
+    // Wii: SetHasCharacterInSlot, inlined on PS2 (SaveNewCharacter).
+    void SetHasCharacterInSlot(int slot, bool has)
+    {
+        mFlags.setFlag(slot % NghResFile::GetNumSimsPerFamily(), has);
+    }
     // Draw's three parts, in the Wii's order of calls.
     void DrawRenderer(ERC *rc); // 0x2834D8
     void DeallocateMorphResources(int slot); // 0x285768  Wii's name, from DrawRenderer

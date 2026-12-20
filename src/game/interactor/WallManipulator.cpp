@@ -6,6 +6,9 @@
 #include "game/ui/core/CURTarget.h"
 #include "game/simulator/core/FixedWorld.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
+#include "game/ui/targets/s2c/PCTTarget.h"
+#include "game/interactor/InteractorInputManager.h"
+#include "game/GameData.h"
 
 // Wii: EIWallPart, one drawn piece of a wall.
 class EIWallPart {
@@ -63,6 +66,80 @@ void InteractorModule::WallManipulator::OnStop()
     CURTarget::Instance()->DelVisibilityRef(field_0x64, "WallManipulator::OnStop");
     if (GetFixedWorld())
         GetFixedWorld()->DestroyWallUndoBuffer(0);
+}
+
+// Takes the params, keeps the fence's id (1 for the plain wall) and its shader, sets remove mode,
+// puts the camera's target on the floor, opens the player's input session (thirteen buttons, the
+// last repeating 0x1c, and both sticks), and offers the walls tutorial. Wii: Erase, the params'
+// and WallData's operator=, GetTarget, OpenSession, SetCameraFilter and IsSellMode are calls;
+// PS2 inlines them all.
+void InteractorModule::WallManipulator::OnStart(const InteractorParams *params)
+{
+    mUndo.EraseInline();
+    const InteractorInputManager::ButtonSemantic buttons[] = {
+        {5, (InteractorInputManager::InteractorCommand)0},
+        {6, (InteractorInputManager::InteractorCommand)4},
+        {0x12, (InteractorInputManager::InteractorCommand)0x19},
+        {0x13, (InteractorInputManager::InteractorCommand)0x1b},
+        {0x18, (InteractorInputManager::InteractorCommand)5},
+        {0x19, (InteractorInputManager::InteractorCommand)6},
+        {0x1c, (InteractorInputManager::InteractorCommand)3},
+        {0xa, (InteractorInputManager::InteractorCommand)2},
+        {0x2f, (InteractorInputManager::InteractorCommand)9},
+        {0x30, (InteractorInputManager::InteractorCommand)0xa},
+        {0x31, (InteractorInputManager::InteractorCommand)0xb},
+        {0x32, (InteractorInputManager::InteractorCommand)0xc},
+        {0x1c, (InteractorInputManager::InteractorCommand)3},
+    };
+    mFlags = 0;
+    const InteractorInputManager::StickSemantic sticks[] = {
+        {0, 0, (InteractorInputManager::InteractorCommand)7},
+        {0, 1, (InteractorInputManager::InteractorCommand)8},
+        {1, 0, (InteractorInputManager::InteractorCommand)0xf},
+        {1, 1, (InteractorInputManager::InteractorCommand)0x10},
+    };
+    mPlayer = params->mPlayer;
+    mParams = *(const WallManipulatorParams *)params;
+    if (mParams.mFence == 1) {
+        mFlags |= 0x100;
+        mFenceId = mParams.mData->mID;
+    } else {
+        mFenceId = 1;
+    }
+    if (mParams.mFence) {
+        InteractorResourceSet *set = InteractorManager::GetVisualizer()->GetInteractorResourceSet(this);
+        if (!set)
+            return;
+        set->AddShader(0x9B0C648D);
+        mFlags |= 0x100;
+        mWallData = mParams.GetWallData();
+    } else {
+        mFlags &= ~0x100;
+    }
+    if (mParams.mRemove) {
+        mFlags |= 0x208;
+        mFlags &= ~0x100;
+    }
+    mItemCount = 0;
+    mAvailable = mParams.mAvailable;
+    ESimsCam *camera = CameraManager::GetSingleton()->GetCamera();
+    mPos = *camera->GetTarget();
+    mPos.z = 0.0f;
+    ClampPosToWorld(mPos);
+    camera->SetMode((ESimsCam::CameraMode)2);
+    mAxis[0] = EVec2(0.0f);
+    mAxis[1] = EVec2(0.0f);
+    mCamera = 0;
+    InteractorManager::GetInputManager()->OpenSessionInline(mPlayer, this, 13, buttons, 4, sticks,
+                                                            "WallManipulator", 100);
+    SetCameraFilterInline(mPlayer);
+    CURTarget::Instance()->AddVisibilityRef(field_0x64, "WallManipulator::OnStart");
+    SetBaseCursorState(IsSellMode() ? 9 : 7);
+    BlueprintInteractor::m_blueprintMode = 1;
+    CheckAndReapplyBlueprintMode();
+    SendBuildItemCountChangeEvent(mItemCount);
+    _gd.mHud->TryCreateTutorialDialog((UISimulatorSupport::TutorialGUIManager::TutorialUnlockIndex)0x28,
+                                      "intro_tool_walls_title", "intro_tool_walls", true, true, 0);
 }
 
 EVec3 *InteractorModule::WallManipulator::GetAnchorDrawPos()

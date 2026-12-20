@@ -127,6 +127,21 @@ inline int ClearCameraFilterInline(int player)
     return 0;
 }
 
+// Wii: SetCameraFilter, inlined in WallManipulator::OnStart: gives the camera the player's
+// session filter.
+inline int SetCameraFilterInline(int player)
+{
+    InteractorInputManager::InstanceData *data = InteractorManager::GetInputManager()->GetSessionData(player);
+    if (!data)
+        return 0;
+    ESimsCam *camera = CameraManager::GetSingleton()->GetCamera();
+    if (camera) {
+        camera->SetControllerFilterId(data->mFilter);
+        return 1;
+    }
+    return 0;
+}
+
 // Wii: ClearCameraFilter(int), a free function in the namespace: clears the camera's
 // controller filter when the player has an input session; 1 if it did. FloorPainter::OnStop
 // calls the out-of-line copy (0x178640), ObjectManipulator::OnStop inlines it.

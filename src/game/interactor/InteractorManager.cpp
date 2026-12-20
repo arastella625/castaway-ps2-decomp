@@ -4,6 +4,11 @@
 #include "game/interactor/DirectInteractor.h"
 #include "common/EGlobal.h"
 
+int InteractorModule::SetCameraFilter(int player)
+{
+    return SetCameraFilterInline(player);
+}
+
 int InteractorModule::ClearCameraFilter(int player)
 {
     return ClearCameraFilterInline(player);

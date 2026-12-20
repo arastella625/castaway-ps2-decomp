@@ -255,7 +255,8 @@ class CasSimDescription;
 struct ENeighborhoodCustomChar {
     u8 pad_0x0[0x34];
     int mInSlot;      // 0x34
-    u8 pad_0x38[0x8];
+    int mNewSimInSlot; // 0x38  Wii SetNewSimInSlot (CAFTarget::SaveNewCharacter)
+    u8 pad_0x3c[0x4];
 
     int IsSimInSlot() const { return mInSlot; } // Wii's name
     // The class in game/simulator/core/NeighborhoodCustomChar.h declares it too (CAFTarget).

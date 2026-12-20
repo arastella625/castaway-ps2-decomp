@@ -12,6 +12,13 @@ class EIWallPart;
 
 namespace InteractorModule {
 
+// Wii: WallData, the fence a wall is built from and its style. The Wii copies it with its own
+// operator=; PS2 copies the eight bytes in one ldl/ldr pair (WallManipulator::OnStart).
+struct WallData {
+    FenceData *mData; // 0x0
+    int mStyle;       // 0x4
+};
+
 // Wii: WallManipulator, the wall tool. PS2 vtable 0x4B0D30.
 class WallManipulator : public RayManipulator {
 public:
@@ -27,6 +34,8 @@ public:
         void *mFireMarshall; // 0x28  UISimulatorSupport::FireMarshall
 
         WallManipulatorParams(); // 0x17AF38
+        // mData and mStyle are the Wii's WallData at +0x18 (PS2 +0x1c).
+        const WallData &GetWallData() const { return *(const WallData *)&mData; }
     };
 
     // Wii: WallManipulator::CallbackData. PS2 vtable 0x4B0E28. mSold counts what removing gave
@@ -54,8 +63,14 @@ public:
     eastl::vector<InvStock, eastl::allocator> mSoldFloors;        // 0x1c4
     eastl::vector<EIWallPart *, eastl::allocator> mFadedWalls; // 0x1d4  ClearWallFadeOffList
     u8 pad_0x1e4[0xc];
-    u32 mFlags;              // 0x1f0  Wii +0x208; bit 0x80 picks texgen mode 2
-    u8 pad_0x1f4[0x18];
+    // Wii +0x208. Bit 0x80 picks texgen mode 2; OnStart sets 0x100 for a fence and 0x208 in
+    // remove mode, where bit 3 is the sell cursor (Wii IsSellMode).
+    u32 mFlags;              // 0x1f0
+    int mAvailable;          // 0x1f4  Wii +0x20c; OnStart copies the params' count
+    u32 pad_0x1f8;
+    int mItemCount;          // 0x1fc  Wii +0x214; OnStart sends 0 as the build item count
+    int mFenceId;            // 0x200  Wii +0x218; the fence's id, or 1 for the plain wall
+    WallData mWallData;      // 0x204  Wii +0x21c; the params' fence, when it is one
     // +0x14 of the params is the Wii byte +0x238; OnStop removes the wall shader when it's set.
     WallManipulatorParams mParams; // 0x20c
     u32 pad_0x238[2];
@@ -75,6 +90,8 @@ public:
     // Wii's names, inlined in PCTTarget::get_interactor_state.
     bool IsAnchored() const { return mFlags & 1; }
     bool IsRoomPreview() const { return ((int)mFlags >> 4) & 1; }
+    // Wii's name, inlined in OnStart.
+    bool IsSellMode() const { return ((int)mFlags >> 3) & 1; }
 
     virtual ~WallManipulator();  // 0x165348
     virtual void OnCreate();

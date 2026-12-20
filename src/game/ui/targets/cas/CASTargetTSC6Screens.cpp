@@ -20,6 +20,8 @@
 #include "game/cas/LatticeParam.h"
 #include "game/cas/ReleaseMacros.h"
 #include "game/simulator/core/NghResFile.h"
+#include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/utility/StringBuffer2.h"
 #include "game/simulator/core/UIDialog.h"
 #include "game/statemachine/LoadingScreenStateMachine.h"
 #include "game/statemachine/StateMachineFlow.h"
@@ -853,4 +855,43 @@ int CASTargetTSC6::GetLocalizable(const char *name)
     ewcscpy(result, text);
     SimsAptFreeFunc(text);
     return (int)result;
+}
+
+// CAFTarget::SaveCASDataToNeighborhood's twin, for Create-a-Sim opened by itself. In the family
+// modes (3 and 10) each filled slot's Sim is saved and the family named; otherwise only slot 0
+// is saved. "MEM_source" 5 skips all of it.
+bool CASTargetTSC6::SaveCASDataToNeighborhood()
+{
+    bool result = true;
+    if (UIDB::UIDBGetInt("MEM_source") != 5) {
+        if (field_0xb8->GetCasMode() == 3 || field_0xb8->GetCasMode() == 10) {
+            int first = NghResFile::GetNumSimsPerFamily();
+            for (int i = 0; i < (int)NghResFile::GetNumSimsPerFamily(); i++) {
+                if (HasCharacterInSlot(i)) {
+                    if (i < first)
+                        first = i;
+                    SaveSimToFamilySlot(i);
+                } else {
+                    _gd.mCustomChars[i].mInSlot = 0;
+                }
+            }
+            if (first < (int)NghResFile::GetNumSimsPerFamily()) {
+                StringBuffer2 *name = *(StringBuffer2 **)&_gd.mCustomChars[6];
+                if (name) {
+                    if (GetFamilyName().length() > 0)
+                        name->copy(GetFamilyName());
+                    else
+                        name->copy(_gd.mCustomChars[first].GetCustomSimDescription()->lastName);
+                }
+                if (_gd.SaveCreateAFamily(false, 0))
+                    GetNeighborhood()->Save(Globs::pNghResFile, GetSaveFileVersion());
+            } else {
+                result = false;
+            }
+        } else {
+            SaveSimToFamilySlot(0);
+            GetNeighborhood()->Save(Globs::pNghResFile, GetSaveFileVersion());
+        }
+    }
+    return result;
 }

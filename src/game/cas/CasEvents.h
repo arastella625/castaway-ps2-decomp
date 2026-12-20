@@ -55,6 +55,12 @@ public:
     int mBlockOnLoad;     // 0x10
     int mCharID;          // 0x14
 
+    // Wii's argument order (CAFTarget::HandleCAS).
+    CasEventResetCharacterDraw(bool speciesChanged, bool render, int charID, bool blockOnLoad)
+        : CasEvent(6), mSpeciesChanged(speciesChanged), mRenderCharacter(render),
+          mBlockOnLoad(blockOnLoad), mCharID(charID)
+    {
+    }
     virtual ~CasEventResetCharacterDraw(); // 0x144AA0
     virtual void Log() const;              // 0x144AD0, empty on PS2
     int DidSpeciesChange() const { return mSpeciesChanged; }
