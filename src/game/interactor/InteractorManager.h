@@ -35,11 +35,15 @@ public:
         int mType;
         const Interactor::InteractorParams *mParams;
         PendingInteractor() {}
+        // Wii: make_pair(type, params) (ChangeActiveInteractorToNull).
+        PendingInteractor(int type, const Interactor::InteractorParams *params)
+            : mType(type), mParams(params) {}
         template <class Params> PendingInteractor(const eastl::pair<int, Params *> &other)
             : mType(other.first), mParams(other.second) {}
     };
 
-    int field_0x0;                 // 0x00  Wii byte
+    int field_0x0;                 // 0x00  Wii byte; IsInitialized returns it
+    // IsValidPlayerId compares the id with the first word (Wii too): the player count.
     InteractorParams mParams;      // 0x04
     eastl::vector<eastl::vector<Interactor *, eastl::allocator>, eastl::allocator> mInteractors; // 0x0c
     eastl::vector<ActiveInteractor, eastl::allocator> mActive;   // 0x1c  one per player

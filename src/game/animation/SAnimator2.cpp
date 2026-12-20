@@ -347,6 +347,12 @@ f32 SAnimator2::ComputeOffset()
     return field_0x6e4;
 }
 
+// Wii +0x698: the top bit of the flags turns smoothing off.
+void SAnimator2::EnableSmoothRoute()
+{
+    mAnimFlags &= ~0x80000000;
+}
+
 bool SAnimator2::IsSmoothRouteEnabled()
 {
     if (mAnimFlags & 0x80000000)
