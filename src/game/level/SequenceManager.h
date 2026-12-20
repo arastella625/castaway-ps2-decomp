@@ -148,6 +148,29 @@ public:
     static const EVec3 kRadioCameraPos[kNumSlides];                 // 0x50C058
     static const char *kCatSequenceSimAnimations[kNumSlides][kNumSims];   // 0x492150
     static const char *kRadioSequenceSimAnimations[kNumSlides][kNumSims]; // 0x4921F8
+    // Resource ids by slide (or prop) and eAssetIndex, three words each, 16 bytes apart on PS2.
+    // Names ours; the Wii has them unnamed, 12 bytes apart.
+    static const u32 kCatBackground0[];        // 0x4B1DE0
+    static const u32 kCatBackground1[];        // 0x4B1DF0
+    static const u32 kCatBackground2[];        // 0x4B1E00
+    static const u32 kCatBackground3[];        // 0x4B1E10
+    static const u32 kCatBackground4[];        // 0x4B1E20
+    static const u32 kCatBackground5[];        // 0x4B1E30
+    static const u32 kCatBackground6[];        // 0x4B1E40
+    static const u32 kRadioBackground0[];      // 0x4B1EA0
+    static const u32 kRadioBackground1[];      // 0x4B1EB0
+    static const u32 kRadioBackground2[];      // 0x4B1EC0
+    static const u32 kRadioBackground3[];      // 0x4B1ED0
+    static const u32 kRadioBackground4[];      // 0x4B1EE0
+    static const u32 kRadioBackground5[];      // 0x4B1EF0
+    static const u32 kRadioBackground6[];      // 0x4B1F00
+    static const u32 kCommonModel0[];          // 0x4B1F30
+    static const u32 kCommonModel1[];          // 0x4B1F40
+    static const u32 kCommonModel2[];          // 0x4B1F50
+    static const u32 kCommonModel3[];          // 0x4B1F60
+    static const u32 kCommonModel4[];          // 0x4B1F70
+    static const u32 kCommonModel5[];          // 0x4B1F80
+    static const u32 kCommonModel6[];          // 0x4B1F90
 };
 
 #endif
