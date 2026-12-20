@@ -8,6 +8,7 @@
 // After AptCIH.h, whose in-class inlines call getVtblIndex and isUndefined out of line as the
 // game does, and before AptString.h, whose c_string inlines getVtblIndex (valueToObject).
 #include "_Apt.h"
+#include "AptArray.h"
 #include "AptString.h"
 #undef EASTRINGC_DEFER_INLINES
 #include "EAStringC.h"
@@ -442,4 +443,101 @@ void _escape(EAStringC &text)
         }
     }
     text = result;
+}
+
+const char *AptActionInterpreter::urlDecode(const char *text, EAStringC &name, EAStringC &value)
+{
+    const char *equals = 0;
+    const char *end = text;
+    name.Clear();
+    value.Clear();
+    while (end && *end && *end != '&') {
+        if (*end == '=')
+            equals = end;
+        end++;
+    }
+    if (equals) {
+        name.Append(text, equals - text);
+        _unEscape(name);
+        equals++;
+        value.Append(equals, end - equals);
+        _unEscape(value);
+        if (*end == '&')
+            end++;
+    } else {
+        end = 0;
+    }
+    return end;
+}
+
+// Wii: tellTarget by name: an empty name goes back to no target.
+void AptActionInterpreter::_FunctionAptActionSetTarget2(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *nameValue = interp->stackAt(0);
+    EAStringC name;
+    nameValue->toString(name);
+    if (name.Size() == 0) {
+        if (context->mContext)
+            context->mContext->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x10e3);
+        context->mContext = 0;
+    } else {
+        AptValue *target = getObject(context->mScope, context->mContext, &name);
+        context->field_0xC = 0;
+        context->mContext = target;
+        target->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x10ed);
+    }
+    interp->stackPop();
+}
+
+// Wii: a new array of the count values under the count, the top one first.
+void AptActionInterpreter::_FunctionAptActionInitArray(AptActionInterpreter *interp, LocalContextT *context)
+{
+    int count = interp->stackAt(0)->toInteger();
+    interp->stackPop();
+    AptArray *array = new AptArray;
+    array->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x14fc);
+    for (int i = 0; i < count; i++)
+        array->set(i, interp->stackAt(i));
+    interp->stackSafePop(count);
+    interp->stackPushNoInc(array);
+}
+
+// Wii: the new object, or undefined when no constructor made one. The stack keeps its own
+// reference; _createObject's is dropped.
+void AptActionInterpreter::_FunctionAptActionNewObject(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *nameValue = interp->stackAt(0);
+    AptValue *countValue = interp->stackAt(1);
+    EAStringC name;
+    nameValue->toString(name);
+    int count = countValue->toInteger();
+    interp->stackPop(2);
+    AptValue *object = interp->_createObject(context->mScope, context->mContext, &name, count, true);
+    if (object) {
+        interp->stackPush(object);
+        object->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x14a7);
+    } else {
+        interp->stackPush(gpUndefinedValue);
+    }
+}
+
+// Wii: the clip's path name; an object that is not a clip gives "", a missing one undefined.
+void AptActionInterpreter::_FunctionAptActionTargetPath(AptActionInterpreter *interp, LocalContextT *context)
+{
+    EAStringC path;
+    AptValue *object;
+    valueToObject(context->mScope, context->mContext, interp->stackAt(0), &object);
+    if (object) {
+        if (object->isCIH(false))
+            getName(object->c_cih(false), path);
+        else
+            path = EAStringC("");
+        AptString *string = AptString::Create();
+        string->mString = path;
+        interp->stackPop();
+        interp->stackPush(string);
+    } else {
+        interp->stackPop();
+        interp->stackPush(gpUndefinedValue);
+    }
 }

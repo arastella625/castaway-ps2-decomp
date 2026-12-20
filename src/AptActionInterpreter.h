@@ -17,6 +17,7 @@ void _getNameString(AptCIH *cih, EAStringC &name, NameStringType type); // 0x367
 
 #define APTACTIONS_H_FILE APT_SOURCE_DIR "_AptActions.h"
 #define APTBASEPTRSTACK_H_FILE APT_SOURCE_DIR "_AptBasePtrStack.h"
+#define APTACTIONINTERPRETER_FILE APT_SOURCE_DIR "AptActionInterpreter.cpp"
 
 // Wii: AptBasePtrStack<T> (_AptBasePtrStack.h), a stack of counted pointers. Its accessors
 // are out of line on Wii and inlined on PS2.
@@ -46,6 +47,17 @@ public:
         if (mSize > 0) {
             mData[mSize - 1]->Release(__PRETTY_FUNCTION__, APTBASEPTRSTACK_H_FILE, 0xA0);
             mSize--;
+        }
+    }
+    // Pop(int) with a guard against a count below one.
+    void SafePop(int count)
+    {
+        if (count <= 0)
+            return;
+        if (mSize >= count) {
+            for (int i = 1; i <= count; i++)
+                mData[mSize - i]->Release(__PRETTY_FUNCTION__, APTBASEPTRSTACK_H_FILE, 0xFB);
+            mSize -= count;
         }
     }
     void Pop(int count)
@@ -82,8 +94,8 @@ public:
     struct LocalContextT {
         int field_0x0;      // 0x0
         AptValue *mScope;   // 0x4: the clip whose actions run (next/prevFrame step it)
-        AptValue *mContext; // 0x8
-        int field_0xC;      // 0xC
+        AptValue *mContext; // 0x8: the target, counted (SetTarget2)
+        int field_0xC;      // 0xC: cleared when SetTarget2 sets a target
         int field_0x10;     // 0x10
         int mReturned;      // 0x14: set by the return action (a bool on Wii, a word here)
     };
@@ -105,6 +117,10 @@ public:
     // Anything else leaves *object alone.
     static void valueToObject(AptValue *scope, AptValue *context, AptValue *value, AptValue **object); // 0x367D80
 
+    // Wii: the first name=value pair of a query string, both unescaped. Returns the next
+    // pair, or 0 when there is no '=' before the next '&' or the end.
+    const char *urlDecode(const char *text, EAStringC &name, EAStringC &value); // 0x36A788
+
     // "FSCommand:" urls go to the game's callback instead of being loaded.
     int isFSCommand(const char *url);                    // 0x36A908
     int doFSCommand(const char *url, const char *args);  // 0x36A950
@@ -118,6 +134,9 @@ public:
     AptValue *getVariable(AptValue *scope, AptValue *context, const EAStringC *name, int a, int b, int c); // 0x367848
     int setVariable(AptValue *scope, AptValue *context, const EAStringC *name, AptValue *value, int a, int b,
                     int c); // 0x365690
+    // Wii: new name(args...): the constructor called name with count arguments from the stack.
+    AptValue *_createObject(AptValue *scope, AptValue *context, const EAStringC *name, int count,
+                            bool isNew); // 0x368698
     void _doEnumerate(AptValue *scope, AptValue *context); // 0x369AA0
     // ASSetPropFlags does nothing in this build.
     static AptValue *cbCallMethod_ASSetPropFlags(AptValue *object, int argCount); // 0x367178
@@ -135,6 +154,10 @@ public:
     static void _FunctionAptActionSetVariable(AptActionInterpreter *interp, LocalContextT *context); // 0x36D230
     static void _FunctionAptActionToString(AptActionInterpreter *interp, LocalContextT *context);   // 0x373320
     static void _FunctionAptActionStringAdd(AptActionInterpreter *interp, LocalContextT *context);  // 0x36D508
+    static void _FunctionAptActionSetTarget2(AptActionInterpreter *interp, LocalContextT *context); // 0x36D3A8
+    static void _FunctionAptActionInitArray(AptActionInterpreter *interp, LocalContextT *context);  // 0x36F6C8
+    static void _FunctionAptActionNewObject(AptActionInterpreter *interp, LocalContextT *context);  // 0x36F310
+    static void _FunctionAptActionTargetPath(AptActionInterpreter *interp, LocalContextT *context); // 0x36FFF8
     static void _FunctionAptActionDelete(AptActionInterpreter *interp, LocalContextT *context);     // 0x36E888
     static void _FunctionAptActionDelete2(AptActionInterpreter *interp, LocalContextT *context);    // 0x36EAE0
     static void _FunctionAptActionIncrement(AptActionInterpreter *interp, LocalContextT *context);  // 0x373FE8
@@ -154,6 +177,7 @@ public:
     void stackPopNoDec() { mStack.PopNoDec(); }
     void stackPop() { mStack.Pop(); }
     void stackPop(int count) { mStack.Pop(count); }
+    void stackSafePop(int count) { mStack.SafePop(count); }
 
     // Out of line on Wii (_AptActions.h); inlined on PS2.
     int hasThrownValue() const { return mThrownValue != 0; }
