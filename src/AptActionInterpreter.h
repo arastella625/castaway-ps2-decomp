@@ -83,6 +83,7 @@ AptValue *_concatAsStrings(AptValue *second, AptValue *first); // 0x369DE0
 extern int gaszPropertyNames[]; // 0x49DFA0
 
 class AptActionInterpreter;
+class AptScriptFunctionBase;
 // Wii: gAptActionInterpreter, the one interpreter.
 extern AptActionInterpreter gAptActionInterpreter; // 0x529958
 
@@ -101,7 +102,9 @@ public:
     };
 
     AptBasePtrStack<AptValue> mStack; // 0x0: the operand stack
-    u8 pad_0xC[0x48];
+    u8 pad_0xC[0x24];
+    AptScriptFunctionBase *mFunction; // 0x30: the script function running, 0 outside one
+    u8 pad_0x34[0x20];
     AptValue *mThrownValue; // 0x54: what a throw action left, released after the run
     int mStackFloor;        // 0x58: pop leaves the values below this alone
 
@@ -113,6 +116,12 @@ public:
     static void getName2(AptCIH *cih, EAStringC &name);            // 0x3673B8
     // Wii: the member called name, looked up from the two scopes.
     static AptValue *getObject(AptValue *scope, AptValue *context, const EAStringC *name); // 0x3651E0
+    // Wii: the object a path names, with the last part of the path in name. A plain name
+    // (no character below '0' and no ':') with no context is the scope itself and returns 0.
+    static AptValue *getContext(AptValue *scope, AptValue *context, const EAStringC *path, AptValue **object,
+                                EAStringC &name); // 0x365310
+    static AptValue *getContext(AptValue *scope, AptValue *context, const EAStringC *path, AptValue **object,
+                                char *name); // 0x365480
     // Wii: a clip or an object stands for itself; a string names a member to look up.
     // Anything else leaves *object alone.
     static void valueToObject(AptValue *scope, AptValue *context, AptValue *value, AptValue **object); // 0x367D80
@@ -158,8 +167,14 @@ public:
     static void _FunctionAptActionInitArray(AptActionInterpreter *interp, LocalContextT *context);  // 0x36F6C8
     static void _FunctionAptActionNewObject(AptActionInterpreter *interp, LocalContextT *context);  // 0x36F310
     static void _FunctionAptActionTargetPath(AptActionInterpreter *interp, LocalContextT *context); // 0x36FFF8
+    static void _FunctionAptActionDefineLocal(AptActionInterpreter *interp, LocalContextT *context);  // 0x36ECD0
+    static void _FunctionAptActionDefineLocal2(AptActionInterpreter *interp, LocalContextT *context); // 0x36F530
+    static void _FunctionAptActionSubString(AptActionInterpreter *interp, LocalContextT *context);  // 0x36CAC0
+    static void _FunctionAptActionTrace(AptActionInterpreter *interp, LocalContextT *context);      // 0x36DCE8
     static void _FunctionAptActionDelete(AptActionInterpreter *interp, LocalContextT *context);     // 0x36E888
     static void _FunctionAptActionDelete2(AptActionInterpreter *interp, LocalContextT *context);    // 0x36EAE0
+    static void _FunctionAptActionSubtract(AptActionInterpreter *interp, LocalContextT *context);   // 0x36AEF0
+    static void _FunctionAptActionModulo(AptActionInterpreter *interp, LocalContextT *context);     // 0x36F0B0
     static void _FunctionAptActionIncrement(AptActionInterpreter *interp, LocalContextT *context);  // 0x373FE8
     static void _FunctionAptActionDecrement(AptActionInterpreter *interp, LocalContextT *context);  // 0x374288
     static void _FunctionAptActionGetProperty(AptActionInterpreter *interp, LocalContextT *context); // 0x36D748

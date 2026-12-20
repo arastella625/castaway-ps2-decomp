@@ -8,6 +8,7 @@
 
 class AptArray;
 class AptCIH;
+class AptInteger;
 class AptNativeHash;
 class AptString;
 class AptValue;
@@ -70,6 +71,8 @@ public:
     AptCIH *c_cih(bool evenIfUndefined) const;
     int isString() const;
     int isInteger() const;
+    // Wii: the value as an integer, unchecked.
+    AptInteger *c_integer() const { return (AptInteger *)this; }
     AptString *c_string() const;
     void setGCRoot(unsigned int root);
     // The same body inlined (AptDisplayList::clear); setGCRoot is the out-of-line copy.

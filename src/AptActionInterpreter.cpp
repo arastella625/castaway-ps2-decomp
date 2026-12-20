@@ -541,3 +541,161 @@ void AptActionInterpreter::_FunctionAptActionTargetPath(AptActionInterpreter *in
         interp->stackPush(gpUndefinedValue);
     }
 }
+
+// Wii: second - top; integers stay integers. From Flash 7 on an undefined operand gives
+// undefined.
+void AptActionInterpreter::_FunctionAptActionSubtract(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && (top->isUndefined() || second->isUndefined()))
+        result = gpUndefinedValue;
+    if (!result) {
+        if (top->isInteger() && second->isInteger()) {
+            int subtrahend = top->c_integer()->GetInt();
+            result = AptInteger::Create(second->c_integer()->GetInt() - subtrahend);
+        } else {
+            float subtrahend = top->toFloat();
+            result = AptFloat::Create(second->toFloat() - subtrahend);
+        }
+    }
+    interp->stackPop(2);
+    interp->stackPush(result);
+}
+
+// Wii: the C library's fmodf, named by the Wii call in _FunctionAptActionModulo.
+extern "C" float fmodf(float x, float y); // 0x35DC08
+
+// Wii: second % top, always a float; a zero divisor gives undefined.
+// NON_MATCHING: 1 word. The logic is complete; our build has a nop between mtc1 $zero, $f0
+// and the c.eq.s that reads $f0, and the game has none. SN's assembler adds that nop after
+// every mtc1, and the game has it everywhere below 0x35C000, but in the Apt library and libc
+// (0x360000 to 0x3AFFFF, 0x47xxxx) 120 mtc1s are followed at once by an FPU op that reads the
+// register. Apt looks assembled without that rule; a question for asm_filter.py's owner.
+// The compare spelled ==, !=, ! and 0 == all keep the nop.
+#ifdef NON_MATCHING
+void AptActionInterpreter::_FunctionAptActionModulo(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && (top->isUndefined() || second->isUndefined()))
+        result = gpUndefinedValue;
+    if (!result) {
+        float divisor = top->toFloat();
+        if (divisor == 0.0f)
+            result = gpUndefinedValue;
+        else
+            result = AptFloat::Create(fmodf(second->toFloat(), divisor));
+    }
+    interp->stackPop(2);
+    interp->stackPush(result);
+}
+#endif
+
+AptValue *AptActionInterpreter::getContext(AptValue *scope, AptValue *context, const EAStringC *path,
+                                           AptValue **object, EAStringC &name)
+{
+    int plain = 1;
+    const char *in = path->c_str();
+    char c;
+    while ((c = *in++) != 0) {
+        if (c < '0') {
+            plain = 0;
+            break;
+        }
+        if (c == ':') {
+            plain = 0;
+            break;
+        }
+    }
+    if (plain && !context) {
+        name = *path;
+        *object = scope;
+        return 0;
+    }
+    char buffer[256];
+    AptValue *result = getContext(scope, context, path, object, buffer);
+    name = EAStringC(buffer);
+    return result;
+}
+
+// Wii: var name = value: a local inside a function, else a variable of the scope.
+void AptActionInterpreter::_FunctionAptActionDefineLocal(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    AptValue *name = interp->stackAt(1);
+    if (interp->mFunction)
+        interp->mFunction->SetInLocalScope(name->c_string()->GetInternalString(), value);
+    else
+        interp->setVariable(context->mScope, context->mContext, name->c_string()->GetInternalString(), value, 0,
+                            1, 0);
+    interp->stackPop(2);
+}
+
+// Wii: var name: declared undefined unless it already exists.
+// NON_MATCHING: 80 of 100 words align (dd.py). The logic is complete. The game loads the high
+// half of gpUndefinedValue's address once at the top, keeps a copy in s5, and reuses s4 for
+// spFrameStack's; we load both inside the arms. Tried: no local for mFunction (65), the
+// getVariable result in a local (80), gpUndefinedValue in a local first (96 of 102, but it
+// loads the value early), and ExistsInLocalScope reading spFrameStack once, picking
+// mParentScope into the same local, or as a ?: (80, 70, 70).
+#ifdef NON_MATCHING
+void AptActionInterpreter::_FunctionAptActionDefineLocal2(AptActionInterpreter *interp, LocalContextT *context)
+{
+    EAStringC *name = interp->stackAt(0)->c_string()->GetInternalString();
+    AptScriptFunctionBase *function = interp->mFunction;
+    if (function) {
+        if (!function->ExistsInLocalScope(name))
+            function->SetInLocalScope(name, gpUndefinedValue);
+    } else if (interp->getVariable(context->mScope, context->mContext, name, 0, 1, 0)->isUndefined()) {
+        interp->setVariable(context->mScope, context->mContext, name, gpUndefinedValue, 0, 1, 0);
+    }
+    interp->stackPop();
+}
+#endif
+
+// Wii: substring(text, start, count), start counted from 1 in UTF-8 characters; a negative
+// count takes the rest.
+void AptActionInterpreter::_FunctionAptActionSubString(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *countValue = interp->stackAt(0);
+    AptValue *startValue = interp->stackAt(1);
+    AptValue *textValue = interp->stackAt(2);
+    int count = countValue->toInteger();
+    int start = startValue->toInteger() - 1;
+    if (start < 0)
+        start = 0;
+    EAStringC text;
+    textValue->toString(text);
+    AptString *result = AptString::Create();
+    if (count == 0)
+        result->mString.Clear();
+    else if (count < 0)
+        result->mString = text.UTF8_Mid(start);
+    else
+        result->mString = text.UTF8_Mid(start, count);
+    interp->stackPop(3);
+    interp->stackPush(result);
+}
+
+// Wii: trace(value): "AptTrace: " and the value's text, to the game's trace callback.
+void AptActionInterpreter::_FunctionAptActionTrace(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    EAStringC text;
+    AptString *undefinedText = 0;
+    if (AptGetSwfVersion() == 7 && value->isUndefined()) {
+        undefinedText = AptString::Create();
+        undefinedText->cpy(StringPool::GetString(0xa9)->c_str());
+        undefinedText->toString(text);
+    }
+    if (!undefinedText)
+        value->toString(text);
+    EAStringC line("AptTrace: ");
+    line += text;
+    line += "\n";
+    gAptFuncs.mTrace("%s", line.c_str());
+    interp->stackPop();
+}

@@ -17,7 +17,9 @@ struct AptSavedInputRecord {
 // Wii: AptUserFunctions (0xAC bytes on the Wii), the callbacks the game hands Apt. Only the
 // slots the PS2 code calls are named; the names are ours, from the Wii caller.
 struct AptUserFunctions {
-    void *mUnknown0[6];                                          // 0x00
+    void *mUnknown0[5];                                          // 0x00
+    // Wii: where trace() output goes, printf-style (_FunctionAptActionTrace).
+    void (*mTrace)(const char *format, ...);                     // 0x14
     void (*mSaveInput)(AptSavedInputRecord *record, int count);  // 0x18
     void (*mScreenGrab)(const char *name);                       // 0x1C
     void *mUnknown20[4];                                         // 0x20

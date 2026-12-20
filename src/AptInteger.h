@@ -16,6 +16,8 @@ public:
     AptInteger(int value) : AptValueNoGC((AptVirtualFunctionTable_Indices)7) { mValue = value; }
     virtual ~AptInteger();
 
+    int GetInt() const { return mValue; }
+
     static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
 
     // Out of line on Wii; inlined on PS2. A recycled value goes back on the release list, as
