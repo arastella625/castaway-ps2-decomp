@@ -9,6 +9,10 @@
 #include "game/ui/core/UIQDTarget.h"
 #include "game/cas/CasUtils.h"
 #include "common/EGlobal.h"
+#include "engine/manager/EShaderManager.h"
+#include "engine/manager/EControllerManager.h"
+#include "game/level/EResource.h"
+#include "game/cas/ReleaseMacros.h"
 #include "game/ui/targets/cas/CASTargetTSC6.h"
 
 // The buffer has three bytes per grid item, at least three. "CGR_showKissCode", "CGR_NewInv"
@@ -280,4 +284,43 @@ int CASGridTarget::ConvertCurUIFocusToCharDescriptionField(CasSimDescription *si
     else
         field = 0;
     return field;
+}
+
+void CASGridTarget::CreateSelectionShaders()
+{
+    mSelectionShaders[0] = _shaderman.AddRef(0xCECE5AF2, 0, 0);
+    mSelectionShaders[1] = _shaderman.AddRef(0xB9C96A64, 0, 0);
+    mSelectionShaders[2] = _shaderman.AddRef(0x20C03BDE, 0, 0);
+    mSelectionShaders[3] = _shaderman.AddRef(0x57C70B48, 0, 0);
+    mSelectionShaders[4] = _shaderman.AddRef(0xC9A39EEB, 0, 0);
+    mSelectionShaders[5] = _shaderman.AddRef(0xBEA4AE7D, 0, 0);
+    mSelectionShaders[6] = _shaderman.AddRef(0x27ADFFC7, 0, 0);
+    mSelectionShaders[7] = _shaderman.AddRef(0x50AACF51, 0, 0);
+    mSelectionShaders[8] = _shaderman.AddRef(0xC015D2C0, 0, 0);
+    mSelectionShaders[9] = _shaderman.AddRef(0xB712E256, 0, 0);
+    mSelectionShaders[10] = _shaderman.AddRef(0xD7D56BB3, 0, 0);
+    mSelectionShaders[11] = _shaderman.AddRef(0xA0D25B25, 0, 0);
+    mSelectionShaders[12] = _shaderman.AddRef(0x39DB0A9F, 0, 0);
+    mSelectionShaders[13] = _shaderman.AddRef(0x4EDC3A09, 0, 0);
+    mSelectionShaders[14] = _shaderman.AddRef(0xD0B8AFAA, 0, 0);
+    mSelectionShaders[15] = _shaderman.AddRef(0xA7BF9F3C, 0, 0);
+    mLastSelectionShader = _shaderman.AddRef(0x2DF01676, 0, 0);
+}
+
+// ~CasListener's body is in its own file; this destructor contains it.
+inline CasListener::~CasListener()
+{
+}
+
+// Leaves the mediator, unloads the grid's screen (0x1d), drops its controller filter and lets
+// the selection shaders go.
+CASGridTarget::~CASGridTarget()
+{
+    mMediator->RemoveListener(this);
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x1d);
+    _pCtrlMan->GetController(_pCtrlMan->GetPlayerControllerIndex())->RemoveFilter(mFilter);
+    for (int i = 0; i < 16; i++)
+        RELEASE_RESOURCE(mSelectionShaders[i]);
+    RELEASE_RESOURCE(mLastSelectionShader);
+    UIObjectBaseClean();
 }

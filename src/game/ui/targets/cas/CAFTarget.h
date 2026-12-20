@@ -73,6 +73,8 @@ public:
     bool SaveCASDataToNeighborhood(); // 0x2844D0  0 when no slot holds a Sim
     void SaveCharToFamilySlot(int slot); // 0x284668  Wii's name, from SaveCASDataToNeighborhood
     void StartupMediator();           // 0x282318
+    void Init(bool a);                // 0x282138  Wii's name; the argument is unused on PS2
+    void AddFamilyMember(int slot);   // 0x292C20  Wii's name
     void ShutdownMediator();          // 0x2823F8
     bool IsShutdown();                // 0x2824D0
     void UpdateSimAnimationTracksForNewSlide(int slide); // 0x282610

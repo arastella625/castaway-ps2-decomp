@@ -11,6 +11,8 @@
 #include "game/cas/SimModelTSC6.h"
 #include "game/cas/CasSceneDefault.h"
 #include "game/cas/CasEvents.h"
+#include "game/simulator/core/SoundPlayer.h"
+#include "game/simulator/utility/StringBuffer2.h"
 #include "engine/manager/EDatasetManager.h"
 #include "game/cas/ReleaseMacros.h"
 #include "game/cas/SimBodyPart.h"
@@ -38,6 +40,38 @@ public:
     static EVec3 kCARPlumbBobLightDir; // 0x511580
 };
 
+// The family's name, kept after the six slots.
+static inline StringBuffer2 *FamilyNameBuffer()
+{
+    return *(StringBuffer2 **)&_gd.mCustomChars[6];
+}
+
+// Loads what Create-a-Sim's grids and idles need, starts the mediator, empties every slot and
+// fills it again from the saved family, takes the family's name and puts the camera on the
+// family.
+void CAFTarget::Init(bool a)
+{
+    CASTargetTSC6::PreloadGridIconShaders();
+    CASTargetTSC6::PreloadIdleAnimations();
+    GetSoundPlayer()->SetGameMode(4);
+    StartupMediator();
+    for (u32 i = 0; i < NghResFile::GetNumSimsPerFamily(); i++) {
+        mSimStates[i] = 0;
+        mRenderers[i] = 0;
+        SetHasCharacterInSlot(i, false);
+    }
+    for (int i = 0; i < (int)NghResFile::GetNumSimsPerFamily(); i++) {
+        SetHasCharacterInSlot(i, false);
+        if (_gd.mCustomChars[i].IsSimInSlot())
+            AddFamilyMember(i);
+    }
+    // Read from _gd each time, as the game does (the Wii's GetFamilyName accessor).
+    if (FamilyNameBuffer() && FamilyNameBuffer()->length() > 0)
+        mFamilyName.copy(*FamilyNameBuffer());
+    mCasMediator.PostEvent(CasEventChangeFocus(0x31, 0, field_0xd0, field_0xd4));
+    SetHandleInput(true);
+}
+
 // The family screen always uses the default Create-a-Sim scene, and one mediator for all its
 // Sims.
 void CAFTarget::StartupMediator()
@@ -57,6 +91,16 @@ void CAFTarget::StartupMediator()
         mButtonFilter = pushAptButtonFilterALL(mBankName);
         mediator->SetControllerFilterId(mButtonFilter, 0);
         mFlags.setFlag(6, true);
+    }
+}
+
+// Once the mediator runs, the slot's saved Sim joins the screen unless the slot already has one.
+void CAFTarget::AddFamilyMember(int slot)
+{
+    if (mFlags[6]) {
+        CasSimDescription *desc = _gd.mCustomChars[slot].GetCustomSimDescription();
+        if (!mSimStates[slot] && !mRenderers[slot])
+            SaveNewCharacter(*desc, slot, false);
     }
 }
 

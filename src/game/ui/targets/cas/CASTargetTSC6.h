@@ -137,6 +137,7 @@ public:
     void DialogNoSelectionCallback();                      // 0x294CE0
     void SpawnOKDialog(const u16 *text, const u16 *title); // 0x28D5C8
     void SetVariable_CMU_sexSet(const char *value);        // 0x287438
+    void SetVariable_CGR_Delete(const char *value);        // 0x286FF0
     bool SaveCASDataToNeighborhood();                      // 0x28DB48  0 when no slot holds a Sim
     void SaveSimToFamilySlot(int slot);                    // 0x28DD18  Wii's name
     void ChangeToSelectedArchetype();                      // 0x28D148
