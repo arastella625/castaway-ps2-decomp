@@ -94,7 +94,10 @@ public:
 class cTrack {
 public:
     ERSoundEvent *mEvent;      // 0x00
-    u32 pad_0x4[0x13];         // 0x04
+    u32 pad_0x4[0xb];          // 0x04
+    int mPlaying;              // 0x30  Wii: IsPlaying, inlined on PS2
+    int mPaused;               // 0x34  Wii +0x38
+    u32 pad_0x38[6];           // 0x38
     cSampleChannel *mChannel;  // 0x50
     u32 pad_0x54[9];           // 0x54
     int mPan;                  // 0x78
@@ -110,6 +113,8 @@ public:
     int SetPan(int pan);                 // 0x1DBD50
     int UpdateVolPan();                  // 0x1DBD70
     int OnEndPlaying();                  // 0x1DB838
+    int Pause();                         // 0x1DB890  Wii's name
+    int IsPlaying() const { return mPlaying; }
     int GetArgsType();                   // 0x1DBDF8
     int Stop();                   // 0x1DB990
     int GetControlGroup();        // 0x1DBDE0
@@ -156,6 +161,7 @@ public:
     void DuckMapRemoveAll(); // 0x1DB700
     void TimerCallback();    // 0x1A36A0  Wii's name; cBoxX::Update calls it each frame
     void SetSequenceGroupTrackId(int group, ERSoundEvent *event); // 0x1DB640
+    void RemoveFromUpdateList(const cTrack *track); // 0x1A3768  Wii's name
 
     cSoundCache *GetSoundCache() { return mSoundCache; }
     int NumActiveTracks() const { return mActiveTracks.size(); }

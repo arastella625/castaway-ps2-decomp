@@ -153,3 +153,15 @@ void cSoundCache::Shutdown()
         }
     }
 }
+
+// Wii: Pause. A track that isn't playing is only marked.
+int cTrack::Pause()
+{
+    mPaused = 1;
+    if (IsPlaying()) {
+        if (mChannel)
+            mChannel->Pause();
+        g_pHitMan->RemoveFromUpdateList(this);
+    }
+    return 1;
+}
