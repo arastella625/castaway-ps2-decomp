@@ -578,6 +578,68 @@ f32 CASTargetTSC6::GetVariable_CMU_iniMorph(const char *name)
     return scale;
 }
 
+#ifdef NON_MATCHING
+// 2 of 132 words differ: building the event, the game stores the category (5) before the vtable
+// and we store the vtable first; HandleCAS in CAFTargetUpdate.cpp has the mirror image of this.
+// Tried: constructor with an init list, with body assignments, CasEvent(int) with a body
+// assignment, the region as int, a named local event (4).
+
+// Emitted here so the event built below is destroyed inline, as in the game.
+inline CasEventMorphCharacter::~CasEventMorphCharacter() {}
+
+// "CMU_morphVal" and the button's number: a slider moved to value (0 to 100). Posts the region's
+// new morph value when it differs from the last one posted. Wii: SetVariable_CMU_morphVal.
+void CASTargetTSC6::SetVariable_CMU_morphVal(const char *name, const char *value)
+{
+    if (!mFlags[10])
+        return;
+    char number[3];
+    number[0] = name[13];
+    number[1] = name[14];
+    number[2] = 0;
+    Character::eSpecies species = (Character::eSpecies)0;
+    int region = ConvertIndexToMorphRegion((eScreenName)mCurrentState.mScreenID, AtoI(number));
+    CasSimDescription *sim = mMediator->GetEditSimDescription();
+    if (sim)
+        species = sim->GetSpecies();
+    f32 morph = 0.0f;
+    f32 scale;
+    if (AtoF(value) * 0.01f >= 0.0f) {
+        if (AtoF(value) * 0.01f <= 1.0f)
+            scale = AtoF(value) * 0.01f;
+        else
+            scale = 1.0f;
+    } else {
+        scale = 0.0f;
+    }
+    switch (region) {
+    case 4:
+    case 5:
+    case 6:
+    case 7: {
+        Sim::eMorphTargetRegion target = MorphTargetParam::Instance()->ConvertEventRegionToMorphTargetParamRegion(
+            (CasEventMorphCharacter::eMorphRegion)region);
+        morph = MorphTargetParam::Instance()->ConvertScaleToMorphVal(scale, species, target);
+        break;
+    }
+    case 0:
+    case 1:
+    case 2:
+    case 3: {
+        Sim::eLatticeMorphRegion lattice = LatticeParam::Instance()->ConvertEventRegionToLatticeParamRegion(
+            (CasEventMorphCharacter::eMorphRegion)region);
+        morph = LatticeParam::Instance()->ConvertScaleToMorphVal(scale, species, lattice);
+        break;
+    }
+    }
+    if (mLastMorphRegion != region || mLastMorphScale != morph) {
+        mMediator->PostEvent(CasEventMorphCharacter((CasEventMorphCharacter::eMorphRegion)region, morph));
+        mLastMorphRegion = region;
+        mLastMorphScale = morph;
+    }
+}
+#endif
+
 // The first screen: its title and the gender, randomize, customize and exit buttons.
 bool CASTargetTSC6::GetLocalizable_GenderScreen(const char *name, u16 *text)
 {

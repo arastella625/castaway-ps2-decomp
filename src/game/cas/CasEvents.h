@@ -88,6 +88,8 @@ public:
     eMorphRegion mMorphRegion; // 0x08
     f32 mMorphValue;           // 0x0c
 
+    CasEventMorphCharacter(eMorphRegion region, f32 value)
+        : CasEvent(5), mMorphRegion(region), mMorphValue(value) {}
     virtual ~CasEventMorphCharacter();
     virtual void Log() const;
     eMorphRegion GetMorphRegion() const { return mMorphRegion; }

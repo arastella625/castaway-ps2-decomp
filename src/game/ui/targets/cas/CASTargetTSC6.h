@@ -81,10 +81,13 @@ public:
     CASPersonalTarget *mPersonalTarget; // 0x390
     CASArchetypeTarget *field_0x394; // 0x394  Wii 0x3BC: the archetype grid's target
     CASGridTarget *mGridTarget;  // 0x398  Wii 0x3C0
-    u8 pad_0x39c[0x24];
+    f32 mLastMorphScale;         // 0x39c  our name: the last slider value posted (Wii 0x3C4)
+    u8 pad_0x3a0[0x20];
     s16 mDyeCounts[10];          // 0x3c0  the dyes held when the design screen opened, by colour
     CASUIScreenState mCurrentState; // 0x3d4  Wii 0x3FC
-    u8 pad_0x410[8];                // to 0x418, the size EnterCAS allocates
+    u32 pad_0x410;
+    int mLastMorphRegion;           // 0x414  our name: the region it was posted for (Wii 0x440)
+                                    // 0x418 is the size EnterCAS allocates
 
     CASTargetTSC6(bool a);                                         // 0x285850
     virtual ~CASTargetTSC6();                                      // 0x285F10
@@ -137,6 +140,7 @@ public:
     void DialogNoSelectionCallback();                      // 0x294CE0
     void SpawnOKDialog(const u16 *text, const u16 *title); // 0x28D5C8
     void SetVariable_CMU_sexSet(const char *value);        // 0x287438
+    void SetVariable_CMU_morphVal(const char *name, const char *value); // 0x287228
     void SetVariable_CGR_Delete(const char *value);        // 0x286FF0
     bool SaveCASDataToNeighborhood();                      // 0x28DB48  0 when no slot holds a Sim
     void SaveSimToFamilySlot(int slot);                    // 0x28DD18  Wii's name
