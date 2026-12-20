@@ -1,10 +1,12 @@
 #include "AptActionInterpreter.h"
 #include "AptScriptFunctionBase.h"
-#include "AptString.h"
 #include "AptCIH.h"
+// After AptCIH.h, whose in-class inlines call getVtblIndex and isUndefined out of line as the
+// game does, and before AptString.h, whose c_string inlines getVtblIndex (valueToObject).
+#include "_Apt.h"
+#include "AptString.h"
 #include "Apt.h"
 #include "common/StringFunctions.h"
-#include "_Apt.h"
 
 // Wii: the url prefix of a command to the game, "FSCommand:".
 extern const char *FSCOMMAND; // 0x49DF98
@@ -42,13 +44,6 @@ void AptActionInterpreter::getName(AptCIH *cih, EAStringC &name)
     _getNameString(cih, name, (NameStringType)1);
 }
 
-#ifdef NON_MATCHING
-// 15 of 61 words differ (aligned; the verifier counts 34). With mIsDefined unsigned (round
-// 12) the isCIH test now reads the bit as the game does; what is left is isString's: the game
-// starts the result at 0 and sets it with movn from the bit, this build starts at 1 and clears
-// it from isUndefined's xori. Tried: isCIH and isString as the Wii writes them, with the bit as
-// (bool), as !!, or-ed in with |, taken into a bool local first; isString nested, as an
-// assignment of !isUndefined(), and of the bit itself. The logic is the Wii's.
 void AptActionInterpreter::valueToObject(AptValue *scope, AptValue *context, AptValue *value, AptValue **object)
 {
     if (value->isCIH(false) || value->ContainsNativeHashVirtual()) {
@@ -57,7 +52,6 @@ void AptActionInterpreter::valueToObject(AptValue *scope, AptValue *context, Apt
         *object = getObject(scope, context, value->c_string()->GetInternalString());
     }
 }
-#endif
 
 // Wii: these two are in _Apt.h.
 void AptStringObject::setString(AptString *string)
@@ -111,11 +105,6 @@ void AptActionInterpreter::_FunctionAptActionPop(AptActionInterpreter *interp, L
         gpValuesToRelease->ReleaseValues();
 }
 
-#ifdef NON_MATCHING
-// 58 of 59 words: the inlined isUndefined gives sra, andi, xori in the game (as its own
-// out-of-line copy at 0x3ACE70 does) and sra, xori, andi here. Tried: !, == 0, != 1, a bool
-// cast and an int local at the call; isUndefined as !, == 0, & 1 == 0, ^ 1 and through the
-// Wii's getIsDefined.
 // BUG: object is read uninitialised when the target is neither a clip, an object nor a
 // string (valueToObject leaves it alone then).
 void AptActionInterpreter::_FunctionAptActionRemoveSprite(AptActionInterpreter *interp, LocalContextT *context)
@@ -131,7 +120,6 @@ void AptActionInterpreter::_FunctionAptActionRemoveSprite(AptActionInterpreter *
     }
     interp->stackPop();
 }
-#endif
 
 void AptActionInterpreter::_FunctionAptActionStackSwap(AptActionInterpreter *interp, LocalContextT *context)
 {

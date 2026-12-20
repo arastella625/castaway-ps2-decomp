@@ -62,6 +62,7 @@ public:
     // Bodies in _Apt.h, after the class headers: AptCIH's in-class inlines call the
     // out-of-line copies, as in the game.
     unsigned int getVtblIndex() const; // 0x3ACD28
+    bool getIsDefined() const;
     int isUndefined() const;           // 0x3ACE70
     // Out of line on Wii, inlined on PS2; bodies in _Apt.h.
     int isCIH(bool evenIfUndefined) const;

@@ -2,7 +2,9 @@
 #define APTCHARACTERINST_H
 
 #include "common/types.h"
+#include "AptValueGCAllocator.h"
 
+struct AptControlRemoveObject2;
 class AptNativeHash;
 class AptValue;
 class EAStringC;
@@ -43,22 +45,60 @@ public:
     static int objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value); // 0x384FF0
 };
 
-// Wii: AptDisplayListState, the children a sprite shows in one frame.
+struct AptMovieclipInformation;
+
+// Wii: AptDisplayListState (AptDisplayList.cpp), the children a sprite shows: one word, a
+// list head. The head is a bare AptCIH of type 0x2E made by the constructor; the children
+// hang off its mNext (AptCIH +0x54) in depth order, each with mPrev (+0x50) behind it.
+// 4 bytes: the constructor allocates 4 from the non-GC pool, and the destructor frees 4.
 class AptDisplayListState {
 public:
+    AptCIH *mHead; // 0x0
+
+    // Wii __nw__/__dl__19AptDisplayListState, inlined on PS2.
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
+    static void operator delete(void *block, unsigned int size)
+    {
+        gpNonGCPoolManager->Deallocate(block, size);
+    }
+
+    AptDisplayListState();  // 0x395570
+    ~AptDisplayListState(); // 0x395730
+    // The child at depth, or with that name if name isn't 0: *found gets it (0 if none) and
+    // *before the child it follows (the head if none), where a new one would go.
+    void findInst(int depth, const EAStringC *name, AptCIH **before, AptCIH **found); // 0x392820
     void RegisterReferences(const AptValue *owner) const; // 0x392970
+    AptCIH *insert(AptCIH *after, AptCIH *cih);            // 0x3929D8
+    AptCIH *insert(int depth, AptCIH *cih);                // 0x392C78
+    static AptCIH *remove(AptCIH *cih);                    // 0x392D00: unlinks it
+    void GetMovieclipInfo(AptMovieclipInformation *info);  // 0x395528
 };
 
-// Wii: AptDisplayList, a sprite's timeline of display list states.
+// Wii: AptDisplayList (AptDisplayList.cpp), what a sprite or button shows: one word, its
+// AptDisplayListState (the constructor's only store).
 class AptDisplayList {
 public:
-    AptDisplayListState *getState(); // 0x394EB8
+    AptDisplayListState *mState; // 0x0
+
+    AptDisplayList();  // 0x394590
+    ~AptDisplayList(); // 0x3945D0
+    void removeObject(AptCIH *cih);       // 0x394420
+    void removeObject(int depth);         // 0x3944D8
+    void removeObject(AptControlRemoveObject2 *control); // 0x394518
     void removeClonedObject(AptCIH *cih); // 0x394538
-    void clear(bool keepPersistent);  // 0x394D48
+    void clear(bool keepPersistent);      // 0x394D48
+    void PreDestroy();                    // 0x394E78
+    AptDisplayListState *getState();      // 0x394EB8
+    void RemoveFromDisplayList(AptNativeHash *hash, AptCIH *cih); // 0x394EC0
     void placeObject(AptCIH *parent, int depth, AptCharacter *character, const EAStringC *name,
                      AptCIH *owner, int flags, int clipDepth, AptCXForm *cxform,
                      AptMatrix *matrix, AptEventActionSet *actions, float ratio,
                      AptValue *initObject); // 0x393C88
+};
+
+// Wii: AptControlRemoveObject2, a RemoveObject2 tag of a sprite's timeline: the depth.
+struct AptControlRemoveObject2 {
+    int mDepth; // 0x0
 };
 
 // Wii: AptSpriteInstBase, the character instance of a sprite or movie clip: what

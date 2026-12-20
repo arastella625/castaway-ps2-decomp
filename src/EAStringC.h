@@ -95,6 +95,17 @@ public:
     // The same test, which the game calls out of line (AptPrototype::objectMemberLookup).
     int Equal(const char *text) const; // 0x3AE148
     int operator==(const EAStringC &other) const;
+    // The same body inlined, where the game inlines it (AptDisplayListState::findInst); the
+    // out-of-line copy is in EAStringC.cpp.
+    int EqualInline(const EAStringC &other) const
+    {
+        unsigned int len = mData->mSize;
+        if (len != other.mData->mSize)
+            return 0;
+        if (mData == other.mData)
+            return 1;
+        return memcmp(mData->mText, other.mData->mText, len) == 0;
+    }
     int IsEmpty() const;
 
     // A hash table's slot keys are strings with no buffer at all (mData 0) until first used.

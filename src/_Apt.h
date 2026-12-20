@@ -14,9 +14,17 @@ inline unsigned int AptValue::getVtblIndex() const
     return mVtblIndex;
 }
 
+inline bool AptValue::getIsDefined() const
+{
+    return mIsDefined;
+}
+
+// Through the bool, as on the Wii: the game reads the bit with sra 4, andi 1 and then flips it
+// with xori 1. Reading the field straight (!mIsDefined) flips before masking
+// (AptDisplayList::removeObject).
 inline int AptValue::isUndefined() const
 {
-    return !mIsDefined;
+    return !getIsDefined();
 }
 
 // Types 0xC to 0x13 are the character instances.

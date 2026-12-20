@@ -41,8 +41,15 @@ public:
     float mColorTransform[8];         // 0x28: four multipliers (1) then four offsets (0)
     AptCIH *mParent;                  // 0x48
     AptCharacterInst *mCharacterInst; // 0x4C: APT_FREED_CHARACTER_INST once freed
-    u8 pad_0x50[0x8];
-    unsigned int field_0x58;          // 0x58: the Wii constructor sets 0x7FFE in it
+    // Its place in the parent's display list (AptDisplayListState::insert and remove).
+    AptCIH *mPrev;                    // 0x50
+    AptCIH *mNext;                    // 0x54
+    // The word at +0x58: the depth in the parent's display list, signed (removeClonedObject
+    // reads it with sll 15, sra 15; the Wii with srawi 15), then 14 bits the Wii constructor
+    // sets to all ones.
+    int mDepth : 17;                  // bits 0-16, -1 at construction
+    unsigned int mFlags17 : 14;       // bits 17-30, 0x3FFF at construction
+    unsigned int mFlag31 : 1;         // bit 31
     // The word at +0x5C, with the Wii's big-endian bit numbers read from the other end.
     unsigned int mZombieCount : 16;   // bits 0-15: Wii inc/decZombieCount
     unsigned int mFlag16 : 1;         // bit 16
@@ -86,6 +93,13 @@ public:
             result = 1;
         return result;
     }
+    int isButtonInst(bool evenIfUndefined) const
+    {
+        int result = 0;
+        if (getVtblIndex() == 0xe && (evenIfUndefined || !isUndefined()))
+            result = 1;
+        return result;
+    }
     int isSpriteInstBase(bool evenIfUndefined) const
     {
         int result = 0;
@@ -107,6 +121,9 @@ public:
     void getBoundingRect(AptRect *rect);                                 // 0x38B190
     // The name list has GetCosAngle here; the body is the Wii's GetVectorLength.
     static float GetVectorLength(const AptMatrix *matrix);               // 0x38D3D8
+    // Wii Remove: AptDisplayList::removeObject calls it after unlinking the instance.
+    void Remove();                                                       // 0x389BA8
+    void GetMovieclipInfo(AptMovieclipInformation *info);                // 0x38D158
     void gotoState(int state);                                           // 0x38C490
     void jumpToFrame(int frame);                                         // 0x38C578
     // Wii: whether the clip has an action, its prototype a handler, or it a handler for any of
