@@ -37,6 +37,8 @@ extern "C" void FlushCache(int operation); // 0x4827E0
 
 // Wii: AtoI__FPCc (base/core).
 int AtoI(const char *text); // 0x3E0188
+// Wii: AtoF__FPCc.
+float AtoF(const char *text); // 0x3E0168
 // The C library's, at 0x47DF10: lowers the string in place.
 extern "C" char *strlwr(char *text);
 // The C library's, at 0x47E0A8.

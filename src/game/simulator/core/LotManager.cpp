@@ -55,10 +55,10 @@ void LotManager::EventHappened(s16 event)
         mTransitions[12] |= 1;
         mTransitions[52] |= 1;
         mTransitions[53] |= 1;
-        GoalAndUnlockData *goals = GetNeighborhood()->GetGoalAndUnlockData();
+        IGoalUnlock *goals = GetNeighborhood()->GetGoalAndUnlockData();
         if (goals) {
-            goals->Unlock(4, 0x11);
-            goals->Unlock(2, 0x20A);
+            goals->GrantUnlock(IGoalUnlock::kMotive, 0x11);
+            goals->GrantUnlock(IGoalUnlock::kGoal, 0x20A);
         }
         break;
     }
@@ -87,9 +87,9 @@ void LotManager::EventHappened(s16 event)
         mTransitions[29] |= 1;
         break;
     case 14: {
-        GoalAndUnlockData *goals = GetNeighborhood()->GetGoalAndUnlockData();
+        IGoalUnlock *goals = GetNeighborhood()->GetGoalAndUnlockData();
         if (goals)
-            goals->Unlock(4, 0x12);
+            goals->GrantUnlock(IGoalUnlock::kMotive, 0x12);
         break;
     }
     }
@@ -106,18 +106,18 @@ void LotManager::LotEntered(s16 lot)
     now.SetToCurrentTime();
     mLots[lot - 1].mExitTime = now.GetSecondsSinceEpoch();
     if (lot > 1) {
-        GoalAndUnlockData *goals = GetNeighborhood()->GetGoalAndUnlockData();
-        goals->Unlock(4, 8);
-        goals->Unlock(4, 10);
+        IGoalUnlock *goals = GetNeighborhood()->GetGoalAndUnlockData();
+        goals->GrantUnlock(IGoalUnlock::kMotive, 8);
+        goals->GrantUnlock(IGoalUnlock::kMotive, 10);
     }
     if (lot > 7) {
-        GoalAndUnlockData *goals = GetNeighborhood()->GetGoalAndUnlockData();
-        goals->Unlock(2, 0x3F1);
-        goals->Unlock(2, 0x3F2);
-        goals->Unlock(2, 0x3F3);
-        goals->Unlock(2, 0x3F4);
-        goals->Unlock(2, 0x3F5);
-        goals->Unlock(2, 0x3F6);
+        IGoalUnlock *goals = GetNeighborhood()->GetGoalAndUnlockData();
+        goals->GrantUnlock(IGoalUnlock::kGoal, 0x3F1);
+        goals->GrantUnlock(IGoalUnlock::kGoal, 0x3F2);
+        goals->GrantUnlock(IGoalUnlock::kGoal, 0x3F3);
+        goals->GrantUnlock(IGoalUnlock::kGoal, 0x3F4);
+        goals->GrantUnlock(IGoalUnlock::kGoal, 0x3F5);
+        goals->GrantUnlock(IGoalUnlock::kGoal, 0x3F6);
     }
 }
 

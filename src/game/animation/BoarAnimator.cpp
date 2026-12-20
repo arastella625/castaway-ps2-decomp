@@ -76,3 +76,34 @@ void BoarAnimator::UpdateSimDirection(f32 direction)
     while (mRealDir <= -3.14159265f)
         mRealDir += 6.2831853f;
 }
+
+// Three bone indices per IK chain (0 to 3). The Wii calls SAnimator2's version first, which
+// clears them; PS2 has the three stores inline.
+void BoarAnimator::GetAllIKBoneIndices(SAnimator2::eIKBones bones, u32 &a, u32 &b, u32 &c)
+{
+    a = 0;
+    b = 0;
+    c = 0;
+    switch (bones) {
+    case 0:
+        a = 0x12;
+        b = 0x13;
+        c = 0x14;
+        break;
+    case 1:
+        a = 0x3;
+        b = 0x4;
+        c = 0x5;
+        break;
+    case 2:
+        a = 0x27;
+        b = 0x28;
+        c = 0x29;
+        break;
+    case 3:
+        a = 0x9;
+        b = 0xa;
+        c = 0xb;
+        break;
+    }
+}

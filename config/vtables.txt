@@ -45,6 +45,7 @@
 # The game states. Each vtable lists its destructor in slot 1; the classes come from the Wii
 # vtable whose overrides fall in the same slots.
 0x004BF5F8 StateMachineFlow           game/statemachine/StateMachineFlow.h
+0x004BF5B0 TheSimsStateMachine        game/statemachine/TheSimsStateMachine.h
 0x004BF698 MUStateMachine             game/statemachine/MUStateMachine.h
 0x004BF060 LiveModeChangeHouseStateMachine game/statemachine/LiveModeChangeHouseStateMachine.h
 0x004BEC30 TheSimsStartScreenStateMachine game/statemachine/TheSimsStartScreenStateMachine.h
@@ -442,3 +443,10 @@
 0x004AC988 CasEventInitCharacter      game/cas/CasEvents.h
 0x004AB440 CasEventResetCharacterDraw game/cas/CasEvents.h
 0x004C7E88 CASPersonalTarget          game/ui/targets/cas/CASPersonalTarget.h
+0x00500978 EShader                    engine/graphics/ERShader.h
+0x004FF8E0 Effects::Effect            engine/effects/EffectsManager.h
+0x004FF8A8 Effects::FastParticleEmitter engine/effects/EffectsManager.h
+0x004FDB68 ERTQuantize4D              base/core/engine/dependencies/ERTQuantize4D.h
+0x00505318 EResPrefetchFile           engine/resource/EResPrefetchFile.h
+# cXPortal's constructor (0x1DE5D0) stores this address.
+0x004B71C0 cXPortal                   game/simulator/core2/cXPortal.h

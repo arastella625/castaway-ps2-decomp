@@ -5,6 +5,7 @@
 
 #include "common/types.h"
 #include "game/simulator/core/Interaction.h"
+#include "game/simulator/core/NeighborhoodCustomChar.h"
 #include "game/statemachine/ELiveMode.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
@@ -131,6 +132,8 @@ public:
 
 // Wii: GameData and its instance _gd. Only what the decompiled code uses is declared.
 // game/cas/CasUtils.h has its own view of the same object.
+class ERC;
+
 class GameData {
 public:
     // Wii: SetGameState(GameData::GameState), inlined on PS2 as a store to _gd + 0;
@@ -152,7 +155,7 @@ public:
     EALTarget *mEALTarget;    // 0x60  Wii +0x54; the EA logo movie
     u32 pad_0x64[2];
     // Wii +0x60: the Create-a-Family slots, Neighbor::LoadFromCharacter's argument. Name ours.
-    struct ENeighborhoodCustomChar *mCustomChars; // 0x6c
+    ENeighborhoodCustomChar *mCustomChars; // 0x6c
     u32 pad_0x70;
     // Wii +0x65, a byte: TheSimsEnterMainMenuState::Reset clears it after SetAuthorMode(false).
     int field_0x74;           // 0x74
@@ -238,6 +241,10 @@ public:
     // Wii's name. Returns 0 when it made a new description, 1 when it copied into one.
     int SaveSimDescriptionToNeighbor(class Neighbor *neighbor, class CasSimDescription &description); // 0x349850
     int SaveCreateAFamily(bool newGame, int slot); // 0x349920
+    // Wii's names: TheSimsStateMachine's Update and Draw call them where the Wii does.
+    bool SystemPreUpdate();                // 0x327FF8
+    bool SystemPreDraw(ERC *erc);          // 0x328510
+    void SystemPostDraw(ERC *erc) const;   // 0x3287B8
     void SetFlag(int bit);   // 0x3499F8  PS2 only; the list's SystemPreDraw is wrong
     void ClearFlag(int bit); // 0x349A10
     int StoreCreateAFamilyDataNewGame(int slot);   // 0x326A90
@@ -250,17 +257,6 @@ public:
 extern GameData _gd;
 
 class CasSimDescription;
-
-// Wii: ENeighborhoodCustomChar, one Create-a-Family slot. Only the test SaveCreateAFamily makes.
-struct ENeighborhoodCustomChar {
-    u8 pad_0x0[0x34];
-    int mInSlot;      // 0x34
-    u8 pad_0x38[0x8];
-
-    int IsSimInSlot() const { return mInSlot; } // Wii's name
-    // The class in game/simulator/core/NeighborhoodCustomChar.h declares it too (CAFTarget).
-    CasSimDescription *GetCustomSimDescription(); // 0x2509F8
-};
 
 // Wii: GetSaveFileVersion, inlined on PS2. The variable's name is ours.
 extern int g_SaveFileVersion; // 0x4924C0

@@ -176,7 +176,7 @@ inline BodyPartTypeInfo *ClothingItem::GetBodyPartTypeInfo() const
     return &table->bodyPartTypes[CasUtils::GetBodyPartIndex((Character::eBodyPart)bodyPart)];
 }
 
-inline Sim::BodyPartGeometryTSC6 *ClothingItem::GetClothingSetData() const
+inline Sim::BodyPartGeometryTSC6 *ClothingItem::GetClothingSetDataInline() const
 {
     return CasUtils::GetClothingSetData(isMale, (Character::eBodyPart)bodyPart, clothingSetIndex);
 }
@@ -190,7 +190,7 @@ bool ClothingItem::IsDyable()
         return false;
     if (!(info->field_0xc & 0x80))
         return false;
-    Sim::BodyPartGeometryTSC6 *set = GetClothingSetData();
+    Sim::BodyPartGeometryTSC6 *set = GetClothingSetDataInline();
     if (set == 0)
         return false;
     // An if that returns true keeps the game's compare: the 1 in a register, then slt.
@@ -210,4 +210,9 @@ u32 ClothingItem::GetCatalogToken() const
     if (!row)
         return 0;
     return row->field_0xc;
+}
+
+Sim::BodyPartGeometryTSC6 *ClothingItem::GetClothingSetData() const
+{
+    return CasUtils::GetClothingSetData(isMale, (Character::eBodyPart)bodyPart, clothingSetIndex);
 }

@@ -56,3 +56,8 @@ void LoadingScreenStateMachine::LoadFinishing()
 {
     LoadFinishingInline();
 }
+
+int LoadingScreenStateMachine::LoadInProgressOutOfLine()
+{
+    return LoadInProgress();
+}

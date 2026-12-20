@@ -10,6 +10,7 @@
 #include "game/statemachine/UIObjectBase.h"
 
 class CasSimDescription;
+class EResource;
 
 // Wii: CASGridTarget, the Create-a-Sim item grid (its Flash names start "CGR_"). PS2 vtable
 // 0x4C7D38, its CasListener vtable 0x4C7CD0; Draw is UIObjectBase's. Wii keeps the CasListener
@@ -17,11 +18,16 @@ class CasSimDescription;
 class CASGridTarget : public UIObjectBase, public CasListener {
 public:
     // 0x88 CasListener (the mediator at 0x88, its vptr at 0x8c)
-    u8 pad_0x90[0x8];
+    int mHighlighted; // 0x90  Wii 0xAC: the grid cell under the cursor, an index into mIndexes
+    u8 pad_0x94[0x4];
     int mTotalItems; // 0x98  Wii 0xB4: the grid's item count ("CGR_TotInv")
     u32 mFocus;      // 0x9c  Wii 0xB8: the CAS screen's UI focus when the grid opened
     u32 mFilter;     // 0xa0  Wii 0xBC: "Cas_Grid_Filter", which the destructor removes
-    u8 pad_0xa4[0x44];
+    // Wii: seventeen shader fields from 0xC0; CreateSelectionShaders takes a reference to
+    // each, and the destructor lets the first sixteen go in a loop and the last on its own.
+    // Names ours.
+    EResource *mSelectionShaders[16]; // 0xa4
+    EResource *mLastSelectionShader;  // 0xe4
     eastl::vector<Sim::ClothingSetIndexInfo, eastl::allocator> mIndexes; // 0xe8  Wii 0x104
     bool mFemale;    // 0xf8  Wii 0x114: "CAS_gender" is 1 (Wii compares it with the female
                      // gender index)
@@ -37,6 +43,21 @@ public:
     // Fills the grid from the edited Sim: the tattoo styles of a tattoo focus, otherwise the
     // clothing sets of the focused body part.
     void Initialize(); // 0x2907D8
+    void CreateSelectionShaders(); // 0x2912D0  Wii's name
+    // Wii: GetHighlightedOption and GetHighlightedClothingItemInstanceID, inlined on PS2
+    // (CASTargetTSC6::SetVariable_CGR_Delete): the highlighted cell's set and item, or -1 and 0.
+    int GetHighlightedOption() const
+    {
+        if (mHighlighted >= 0 && mHighlighted < (int)mIndexes.size())
+            return mIndexes[mHighlighted].clothingSetIndex;
+        return -1;
+    }
+    u16 GetHighlightedClothingItemInstanceID() const
+    {
+        if (mHighlighted >= 0 && mHighlighted < (int)mIndexes.size())
+            return mIndexes[mHighlighted].itemID;
+        return 0;
+    }
     // Each focus's CasEventChangeCharacter change; false when it has none.
     bool ConvertCurUIFocusToChangeEvent(int &change); // 0x2910A0
     Character::eBodyPart GetCurrentUIFocusBodyPart(); // 0x295450

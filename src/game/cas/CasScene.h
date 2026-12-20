@@ -85,6 +85,8 @@ public:
     void Init();                                              // 0x143808
     void SetProjectionParams(f32 fieldOfView, f32 nearPlane, f32 farPlane); // 0x143950
     void InitCamera(u32 angle);                               // 0x143960
+    // Wii: a function, inlined on PS2 (CAFTarget::HandleCAS): a move has started and not ended.
+    bool IsCameraMoving() const { return mMoveProgress < 1.0f && mMoveDelay <= 0.0f; }
 
     // One camera angle: where it is and what it looks at.
     struct CameraAngle {

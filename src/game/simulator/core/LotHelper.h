@@ -12,11 +12,13 @@ public:
     u32 mGuids[1024]; // 0x0004
     u32 mLots[1024];  // 0x1004  bit n - 1 for lot n
     s16 mQueuedCount; // 0x2004
+    // 0x2008 bytes in all.
 
     // The data set's index. One that isn't there is queued, with no lots.
     int findResFileObjectIndex(u32 guid);                // 0x1FC728
     void FinalizeQueuedResFileAdds();                    // 0x1FC618
     void FlagDatasetForLot(u32 guid, int lot, bool used); // 0x24FA20
+    void ResetFlagsForLot(int lot);                      // 0x24F9D8  Wii's name
 };
 
 #endif

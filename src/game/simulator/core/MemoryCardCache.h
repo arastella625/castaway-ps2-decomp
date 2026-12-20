@@ -7,6 +7,21 @@ class NghLayout;
 class NghResFile;
 struct MemoryDevicePort_t;
 
+// Wii: EMC_OpStatus, how a memory card operation went; PS2 keeps it in a word. Only 1, success,
+// is tested; the enumerator names are ours.
+enum EMC_OpStatus { kEMC_Failed = 0, kEMC_Ok = 1 };
+
+// Wii: NghResFileSectionHeader, what starts each cached subsection. GetSize is the Wii's: the
+// words at 0xC and 4 added. Field names ours.
+struct NghResFileSectionHeader {
+    u32 field_0x0;  // 0x00
+    u32 field_0x4;  // 0x04
+    u32 field_0x8;  // 0x08
+    u32 field_0xc;  // 0x0c
+
+    u32 GetSize() const { return field_0xc + field_0x4; }
+};
+
 // Wii: MemoryCardCache, a copy of the save data kept in memory (NghResFile owns one at +0x144
 // and deletes it). The flags are Wii bytes
 // 0x14 to 0x17 and words here, as bools are on PS2.
@@ -45,6 +60,9 @@ public:
     // Copies a part of the save into the block of the subsection that has this offset. A block
     // of another size is freed first.
     int PutSection(const NghLayout *layout, const char *data, u32 offset, u32 size); // 0x206EB0
+    // Wii: GetSection, inlined on PS2 (NghResFile::ReadSection; body in NghResFile.cpp): copies
+    // the subsection that has this offset out, 1 on success.
+    inline EMC_OpStatus GetSection(const NghLayout *layout, char *buffer, u32 offset, u32 size);
     int LoadCacheFromMemoryCard(const MemoryDevicePort_t &port, NghResFile *file); // 0x207090
     int SaveAllToMemoryCard(const MemoryDevicePort_t &port);                       // 0x207400
     // The config file is 0x2000 bytes. PutConfig only copies it here.

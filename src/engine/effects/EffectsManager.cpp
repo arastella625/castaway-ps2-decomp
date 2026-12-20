@@ -139,4 +139,51 @@ bool EffectsManager::ForEachEffectInList(EffectsVisitor &visitor, EntryList &lis
     return true;
 }
 
+
+// Wii: makes an emitter (from the caller's parameters when it gives them) and runs it, or
+// deletes it again when the emitter resource does not set it up.
+Effect *EffectsManager::CreateEffect(REffectsEmitter &emitter, Effect::ClientParams *params)
+{
+    if (!mInitialized)
+        return 0;
+    FastParticleEmitter *effect;
+    if (params)
+        effect = new FastParticleEmitter(*params);
+    else
+        effect = new FastParticleEmitter;
+    if (!effect->Init(emitter)) {
+        delete effect;
+        return 0;
+    }
+    AddEffect(effect);
+    return effect;
+}
+
+// Wii: the emitter starts with nothing to draw.
+FastParticleEmitter::FastParticleEmitter()
+{
+    field_0x16c = 0;
+    field_0x190 = 0;
+    field_0x194 = 0;
+    field_0x198 = 0;
+    field_0x19c = 0;
+    field_0x19e = 0;
+    field_0x1a0 = 0;
+    field_0x1a4 = 0;
+    field_0x1a8 = 0;
+}
+
+FastParticleEmitter::FastParticleEmitter(const Effect::ClientParams &params) : Effect(params)
+{
+    field_0x16c = 0;
+    field_0x190 = 0;
+    field_0x194 = 0;
+    field_0x198 = 0;
+    field_0x19c = 0;
+    field_0x19e = 0;
+    field_0x1a0 = 0;
+    field_0x1a4 = 0;
+    field_0x1a8 = 0;
+}
+
 } // namespace Effects

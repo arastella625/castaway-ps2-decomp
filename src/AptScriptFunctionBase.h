@@ -5,11 +5,11 @@
 
 #include "AptObject.h"
 #include "AptNativeHash.h"
+#include "AptFrameStack.h"
 
 #define APTSCRIPTFUNCTION_CPP APT_SOURCE_DIR "AptObject/AptScriptFunction.cpp"
 
 class AptCIH;
-class AptFrameStack;
 
 // Wii: AptConstantPool, passed and returned by value: the count and the strings of an
 // ActionConstantPool. The two words are copied as one eight-byte value.
@@ -56,6 +56,26 @@ public:
     virtual void SetArgument(AptValue *value, int index) = 0;
     virtual void CleanupAfterExecution(AptScriptFunctionState *state);
     virtual void CreatingNestedFunction();
+
+    // Wii: opens the local scope of a call: a frame stack over mParentScope.
+    void CreateFrameStack(); // 0x3B0458
+    // Out of line on Wii; inlined on PS2 (_FunctionAptActionDefineLocal2). Before the call's
+    // frame stack exists, the scope the function closed over answers.
+    int ExistsInLocalScope(const EAStringC *name)
+    {
+        if (!spFrameStack) {
+            if (!mParentScope)
+                return 0;
+            return mParentScope->ExistsInLocalScope(name);
+        }
+        return spFrameStack->ExistsInLocalScope(name);
+    }
+    void SetInLocalScope(const EAStringC *name, AptValue *value)
+    {
+        if (!spFrameStack)
+            CreateFrameStack();
+        spFrameStack->SetInLocalScope(name, value);
+    }
 
     static AptValue *GetRegisterValue(int index);
     static void SetRegisterValue(int index, AptValue *value);

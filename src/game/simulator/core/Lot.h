@@ -20,15 +20,25 @@ public:
     u16 mID;         // 0x08  Wii: GetRoomID
     u8 pad_0xa[0x32];
     int mUsed;       // 0x3c  Wii: Used(), inlined in RoomManager::AllRoomsScoreChanged
-    u8 pad_0x40[0x44];
+    u8 pad_0x40[0x14];
+    int field_0x54;  // 0x54  twice the area: GetArea halves it
+    u8 pad_0x58[0x2c];
     f32 mBasicScore; // 0x84  Wii: BasicScore(), inlined here
-    u32 pad_0x88;
+    f32 mAmbientLight; // 0x88  GetAmbientLight returns it, or 0.8 when one of the tests holds
     int mDirty;      // 0x8c  Wii: SetDirty(bool), inlined; a word on PS2
+    // GetAmbientLight's tests; Wii has bytes at 0x8f and 0x90 and words at 0x98 and 0x9c.
+    u32 pad_0x90[2];
+    int field_0x98;  // 0x98  cleared by the constructor
+    int field_0x9c;  // 0x9c  set: the light is 0.8 whatever the rest says
+    int field_0xa0;  // 0xa0  the constructor's third argument
+    int field_0xa4;  // 0xa4
+    int field_0xa8;  // 0xa8  a count; GetAmbientLight wants it above 0
 
     int IsOutside();
     int GetPeopleCount();             // 0x1BA910
     void SetOverheadLights(bool on);  // 0x1E0000
-    f32 GetAmbientLight() const;
+    f32 GetAmbientLight() const;         // 0x1E00D0  the interpreter's room light (temp 0x17)
+    f32 GetAmbientLightMultiplier();     // 0x1BA990  Wii's name; EHouse's room lights
     int GetArea();
     int IsTileInRoom(const CTilePt &tile); // 0x1DFF90
 };
@@ -155,7 +165,9 @@ public:
     // Wii: GetSpeed, simulator global 0x10 (cGZSndSys::Update).
     int GetSpeed() const { return mGlobals[0x10]; }
     int mTicks;        // 0x9c  Wii: GetTicks
-    u32 pad_0xa0[2];   // 0xa0
+    u32 pad_0xa0;      // 0xa0
+    // Wii +0xa0: the frame time to put back, -1 when none is kept (RestoreTrueDt).
+    f32 mTrueDt;       // 0xa4
     class PassiveInfluenceSystem *mPassiveInfluence; // 0xa8
     int mLotValue;     // 0xac  Wii: GetLotValue (Wii 0xa8)
     int mArchValue;    // 0xb0  Wii: GetArchValue (Wii 0xac)
@@ -170,7 +182,12 @@ public:
     cSimulator();          // 0x1E0738
     virtual ~cSimulator(); // 0x1E07E8
     void Init();           // 0x1BEAB8
-    int GetPlayerCheatsValue();
+    // Wii's names. The cheats go into globals 0x2e and 0x20 as well as back to the caller.
+    int GetPlayerCheatsValue(); // 0x1E0C10
+    void RestoreTrueDt();       // 0x1E0948
+    // Wii: cSimulator::SimSpeed. Our names for the values; 0 is normal speed.
+    enum SimSpeed { kSpeedThirty = -3, kSpeedFive = -2, kSpeedHalf = -1, kSpeedNormal = 0 };
+    f32 TranslateSpeedToFloat(SimSpeed speed); // 0x1E0CD8
     EController *GetPlayersController(); // 0x1E11D0: a member, TurnOnEvent passes this
     void StartListenerFilter();                 // 0x1E1118
     void StopListenerFilter();                  // 0x1E1178

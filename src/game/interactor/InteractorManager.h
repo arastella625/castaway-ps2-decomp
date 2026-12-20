@@ -35,11 +35,15 @@ public:
         int mType;
         const Interactor::InteractorParams *mParams;
         PendingInteractor() {}
+        // Wii: make_pair(type, params) (ChangeActiveInteractorToNull).
+        PendingInteractor(int type, const Interactor::InteractorParams *params)
+            : mType(type), mParams(params) {}
         template <class Params> PendingInteractor(const eastl::pair<int, Params *> &other)
             : mType(other.first), mParams(other.second) {}
     };
 
-    int field_0x0;                 // 0x00  Wii byte
+    int field_0x0;                 // 0x00  Wii byte; IsInitialized returns it
+    // IsValidPlayerId compares the id with the first word (Wii too): the player count.
     InteractorParams mParams;      // 0x04
     eastl::vector<eastl::vector<Interactor *, eastl::allocator>, eastl::allocator> mInteractors; // 0x0c
     eastl::vector<ActiveInteractor, eastl::allocator> mActive;   // 0x1c  one per player
@@ -122,6 +126,21 @@ inline int ClearCameraFilterInline(int player)
     ESimsCam *camera = CameraManager::GetSingleton()->GetCamera();
     if (camera) {
         camera->ClearControllerFilterId();
+        return 1;
+    }
+    return 0;
+}
+
+// Wii: SetCameraFilter, inlined in WallManipulator::OnStart: gives the camera the player's
+// session filter.
+inline int SetCameraFilterInline(int player)
+{
+    InteractorInputManager::InstanceData *data = InteractorManager::GetInputManager()->GetSessionData(player);
+    if (!data)
+        return 0;
+    ESimsCam *camera = CameraManager::GetSingleton()->GetCamera();
+    if (camera) {
+        camera->SetControllerFilterId(data->mFilter);
         return 1;
     }
     return 0;

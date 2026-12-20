@@ -884,6 +884,17 @@ public:
     s16 GetContainedSlotNum();                           // 0x253708
     // Wii: ExtractContainedSims. Every Sim held anywhere inside this object is cleaned up.
     void ExtractContainedSims();                         // 0x253818
+    // The same, inlined (ObjectModule::KillObject); its recursion calls the function.
+    inline void ExtractContainedSimsInline();
+    // Wii: SetBeingKilled(bool), inlined on PS2 (ObjectModule::KillObject): bit 0 of
+    // variable 8.
+    void SetBeingKilled(bool killed)
+    {
+        if (killed)
+            SetData(8, GetData(8) | 1);
+        else
+            SetData(8, GetData(8) & ~1);
+    }
     // The same as a function, which GetPlacementSpec calls.
     cXObject *GetPrevObjectSiblingOutOfLine();           // 0x253600
     // Wii: GetPlacementSpec, where the object is now: its tile when on the grid, its level,

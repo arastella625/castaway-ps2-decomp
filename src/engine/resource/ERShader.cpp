@@ -64,7 +64,7 @@ void ERShader::Destruct(ERShader *object)
     object->ERShader::~ERShader();
 }
 
-void EShaderDef::Deallocate()
+void EShaderStateList::Deallocate()
 {
     if (mStates) {
         _shaderman.Free(mStates);
@@ -100,13 +100,13 @@ void ERShader::Deallocate()
     DelRefSubResources();
     EShader *shader = mShader;
     if (shader) {
-        if (shader->mBuffers->field_0x8) {
-            _shaderman.Free(shader->mBuffers->field_0x8);
-            shader->mBuffers->field_0x8 = 0;
+        if (shader->mDef.mPasses.mData->field_0x8) {
+            _shaderman.Free(shader->mDef.mPasses.mData->field_0x8);
+            shader->mDef.mPasses.mData->field_0x8 = 0;
         }
-        if (shader->mBuffers->field_0x4) {
-            _shaderman.Free(shader->mBuffers->field_0x4);
-            shader->mBuffers->field_0x4 = 0;
+        if (shader->mDef.mPasses.mData->field_0x4) {
+            _shaderman.Free(shader->mDef.mPasses.mData->field_0x4);
+            shader->mDef.mPasses.mData->field_0x4 = 0;
         }
         _pGfx->Destroy(mShader);
         mShader = 0;
@@ -212,20 +212,20 @@ void ERShader::AddRefSubResources()
     if ((mFlags >> 1) & 1)
         extra = false;
     else if (GetShader() && GetShader())
-        extra = (GetShader()->mProperties >> 26) & 1;
+        extra = (GetShader()->mDef.mProperties >> 26) & 1;
     else
         extra = false;
     if (extra) {
         for (u8 i = 0; i < field_0x38; i++) {
-            if (shader->mBuffers->field_0x4[i]) {
+            if (shader->mDef.mPasses.mData->field_0x4[i]) {
                 field_0x3c[i] = (ERTexture *)_textureman.AddRef(field_0x40[i], 0, 0);
                 if (field_0x3c[i])
                     GetShader()->SetMultiTexture(field_0x3c[i]->mTexture, i);
             }
         }
     } else {
-        for (int i = 0; i < shader->mTextureCount; i++) {
-            EShader::Buffers *buffer = &shader->mBuffers[i];
+        for (int i = 0; i < shader->mDef.mTextureCount; i++) {
+            EShaderRenderPassDef *buffer = &shader->mDef.mPasses.mData[i];
             if (buffer->field_0x0) {
                 mTextures[i] = (ERTexture *)_textureman.AddRef(mTextureIds[i], 0, 0);
                 if (!mTextures[i]) {
@@ -276,15 +276,15 @@ int ERShader::TryIncrementSubResources()
     if ((mFlags >> 1) & 1)
         extra = false;
     else if (GetShader() && GetShader())
-        extra = (GetShader()->mProperties >> 26) & 1;
+        extra = (GetShader()->mDef.mProperties >> 26) & 1;
     else
         extra = false;
     if (extra) {
         for (u8 i = 0; i < field_0x38; i++) {
-            if (shader->mBuffers->field_0x4[i]) {
+            if (shader->mDef.mPasses.mData->field_0x4[i]) {
                 if (!_textureman.TryIncrementResource(field_0x40[i], (EResource **)&field_0x3c[i])) {
                     for (int j = i - 1; j >= 0; j--) {
-                        if (shader->mBuffers->field_0x4[j]) {
+                        if (shader->mDef.mPasses.mData->field_0x4[j]) {
                             field_0x3c[j]->DelRef();
                             field_0x3c[j] = 0;
                         }
@@ -294,16 +294,16 @@ int ERShader::TryIncrementSubResources()
             }
         }
         for (u8 i = 0; i < field_0x38; i++) {
-            if (shader->mBuffers->field_0x4[i])
+            if (shader->mDef.mPasses.mData->field_0x4[i])
                 GetShader()->SetMultiTexture(field_0x3c[i]->mTexture, i);
         }
     } else {
-        for (int i = 0; i < shader->mTextureCount; i++) {
-            EShader::Buffers *buffer = &shader->mBuffers[i];
+        for (int i = 0; i < shader->mDef.mTextureCount; i++) {
+            EShaderRenderPassDef *buffer = &shader->mDef.mPasses.mData[i];
             if (buffer->field_0x0) {
                 if (!_textureman.TryIncrementResource(mTextureIds[i], (EResource **)&mTextures[i])) {
                     for (int j = i - 1; j >= 0; j--) {
-                        EShader::Buffers *prev = &shader->mBuffers[j];
+                        EShaderRenderPassDef *prev = &shader->mDef.mPasses.mData[j];
                         if (prev->field_0x0) {
                             mTextures[j]->DelRef();
                             mTextures[j] = 0;
@@ -313,8 +313,8 @@ int ERShader::TryIncrementSubResources()
                 }
             }
         }
-        for (int i = 0; i < shader->mTextureCount; i++) {
-            EShader::Buffers *buffer = &shader->mBuffers[i];
+        for (int i = 0; i < shader->mDef.mTextureCount; i++) {
+            EShaderRenderPassDef *buffer = &shader->mDef.mPasses.mData[i];
             if (buffer->field_0x0)
                 GetShader()->SetTexture(mTextures[i]->mTexture, i);
         }
@@ -405,9 +405,9 @@ void ERShader::ChangeCurrentShader(ERShader *shader)
     }
     mOriginal = shader;
     mShader = 0;
-    mTextures.SetSize(shader->mShader->mTextureCount, 0);
-    mTextureIds.SetSize(GetShader()->mTextureCount, 0);
-    for (u32 i = 0; i < GetShader()->mTextureCount; i++) {
+    mTextures.SetSize(shader->mShader->mDef.mTextureCount, 0);
+    mTextureIds.SetSize(GetShader()->mDef.mTextureCount, 0);
+    for (u32 i = 0; i < GetShader()->mDef.mTextureCount; i++) {
         mTextures[i] = shader->mTextures[i];
         if (mTextures[i])
             mTextureIds[i] = mTextures[i]->field_0x8;

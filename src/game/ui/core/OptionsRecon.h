@@ -42,6 +42,9 @@ public:
     // Reads the options from the save on the port; 1 is success.
     int ReadIn(const MemoryDevicePort_t &port);  // 0x3399E0
     int GetMusicGenreSongCount(int genre) const; // 0x34D9C8, Wii's name
+    // Wii's names (game/unity); a genre is 0 to 5, a song a bit of mMusicSelections[genre].
+    int GetMusicGenreIndex(u32 id) const;                         // 0x34D958
+    bool GetIsSongEnabledByIndex(int genre, int song) const;      // 0x34DB40
 };
 
 #endif
