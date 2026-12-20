@@ -45,6 +45,7 @@
 # The game states. Each vtable lists its destructor in slot 1; the classes come from the Wii
 # vtable whose overrides fall in the same slots.
 0x004BF5F8 StateMachineFlow           game/statemachine/StateMachineFlow.h
+0x004BF5B0 TheSimsStateMachine        game/statemachine/TheSimsStateMachine.h
 0x004BF698 MUStateMachine             game/statemachine/MUStateMachine.h
 0x004BF060 LiveModeChangeHouseStateMachine game/statemachine/LiveModeChangeHouseStateMachine.h
 0x004BEC30 TheSimsStartScreenStateMachine game/statemachine/TheSimsStartScreenStateMachine.h

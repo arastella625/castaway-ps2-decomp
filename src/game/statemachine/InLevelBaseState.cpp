@@ -1,4 +1,6 @@
 #include "game/statemachine/InLevelBaseState.h"
+#include "common/EGlobal.h"
+#include "game/interactor/InteractorManager.h"
 #include "game/level/EResource.h"
 #include "game/GameData.h"
 #include "game/statemachine/EGameState.h"
@@ -57,4 +59,12 @@ InLevelBaseState::~InLevelBaseState()
     RESOURCE_DELREF(mResource);
     delete field_0x130;
     field_0x130 = 0;
+}
+
+void InLevelBaseState::SavePlayerInteractorState() const
+{
+    if (InteractorModule::InteractorManager::GetSingleton()->GetPlayerInteractor(0, 1))
+        _globals.field_0x170[0] = 1;
+    else
+        _globals.field_0x170[0] = 0;
 }

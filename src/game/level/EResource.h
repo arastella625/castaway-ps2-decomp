@@ -55,6 +55,7 @@ public:
     // Wii: GetResId__9EResourceCFv; inlined on PS2.
     u32 GetResId() const { return field_0x8; }
     void AddRef(); // 0x452638  through the manager when it has one, else the count at +0xC
+    void Detach(); // 0x452618  Wii: hands itself to its manager
     int GetRefCount() const { return mRefCount; }
 };
 
