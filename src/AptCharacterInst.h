@@ -11,6 +11,12 @@ class EAStringC;
 class AptCIH;
 class AptCharacter;
 class AptEventActionSet;
+class AptRenderingContext;
+
+// Wii: AptMaskRenderOperation, how render treats mask layers. Callers pass 0.
+enum AptMaskRenderOperation {
+    AptMaskRenderOperation_Unnamed
+};
 
 // Wii: AptMatrix, a 2D transform: a b c d, then the translation.
 struct AptMatrix {
@@ -40,6 +46,8 @@ public:
     virtual void DestroyGCPointers();
 
     AptNativeHash *GetNativeHash() const { return mNativeHash; }
+
+    static void CleanNativeFunctions(); // 0x382688
 
     static AptValue *objectMemberLookup(AptValue *context, const EAStringC *name); // 0x386160
     static int objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value); // 0x384FF0
@@ -86,7 +94,10 @@ public:
     void removeObject(int depth);         // 0x3944D8
     void removeObject(AptControlRemoveObject2 *control); // 0x394518
     void removeClonedObject(AptCIH *cih); // 0x394538
-    void clear(bool keepPersistent);      // 0x394D48
+    void render(AptRenderingContext *context, AptMaskRenderOperation operation); // 0x3948F0
+    void tick();                          // 0x394C48
+    // The default shows in the game's __PRETTY_FUNCTION__, "clear(bool = false)".
+    void clear(bool keepPersistent = false); // 0x394D48
     void PreDestroy();                    // 0x394E78
     AptDisplayListState *getState();      // 0x394EB8
     void RemoveFromDisplayList(AptNativeHash *hash, AptCIH *cih); // 0x394EC0

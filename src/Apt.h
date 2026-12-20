@@ -3,6 +3,8 @@
 
 // Free functions of Apt.cpp. Only what callers use is declared.
 
+#include "AptCIH.h"
+
 // Wii: walks gpZombieVector and frees the clips whose zombie count reached zero.
 void AptUpdateZombieVector(bool force); // 0x3636E0
 
@@ -28,5 +30,89 @@ extern int gnCurTick;               // 0x529934
 extern int gbSavedInputsEnabled;    // 0x49DF6C
 
 void _addScreenGrabToSavedInputs(); // 0x3619D0
+
+// Wii: gSIPlayback, the saved inputs being played back (AptDebugPlaySavedInputs). While
+// mRecords is set, live input is not queued.
+struct AptSIPlayback {
+    AptSavedInputRecord *mRecords; // 0x00
+    AptSavedInputRecord *mNext;    // 0x04
+    int mCount;                    // 0x08
+    int field_0xC;                 // 0x0C
+    int mIndex;                    // 0x10
+};
+extern AptSIPlayback gSIPlayback; // 0x529920
+
+// Wii: IAptXmlImpl, the game's XML parser behind Apt's XML object.
+class IAptXmlImpl;
+extern IAptXmlImpl *gpAptXmlImpl; // 0x49DF90
+
+// Wii: AptInputType, AptInputState and AptInputController, the parts of one input event.
+enum AptInputType { AptInputType_Unnamed };
+enum AptInputState { AptInputState_Unnamed };
+enum AptInputController { AptInputController_Unnamed };
+
+// Wii: AptAnimationPoolData (gpPool), the running movie: its root display list and the input
+// queue. Only what Apt.cpp's callers use is declared.
+class AptAnimationPoolData {
+public:
+    u8 pad_0x0[0x28];
+    AptDisplayList mDisplayList; // 0x28: _AptInternalRender renders it
+    u8 pad_0x2c[0x8];
+    int mInputCount;             // 0x34: AptFlushInputQueue clears it
+
+    void addInput(AptInputType type, AptInputState state, AptInputController controller); // 0x37D990
+    void clearBIL();            // 0x37DB98
+    void RegisterReferences();  // 0x37E300
+};
+extern AptAnimationPoolData *gpPool;           // 0x529938
+extern int bInitialized;                       // 0x52994C
+extern AptNativeHash *gpObjRegistrationHash;   // 0x52AC04
+// The size of a value of each type, indexed by its vtable index.
+extern const unsigned char AptValueSizesByVType[]; // 0x4DDE90
+
+// Wii: AptExtObject (type 0x25), a value the game defines; it carries its own size.
+class AptExtObject {
+public:
+    u8 pad_0x0[0x10];
+    int mSize; // 0x10
+
+    int GetSize() const { return mSize; }
+};
+
+// Wii: AptMath, the clip rectangle stack. ClipStackPop is inlined on PS2; the pointer it returns
+// is never used there, so only the count is touched.
+class AptMath {
+public:
+    static void ClipStackPushUnit(); // 0x39AD48
+    static unsigned short m_nStackCount; // 0x49E81A
+    static u8 *m_pStackBase; // entries of 0x60 bytes (the Wii's mulli)
+    static void *ClipStackPop()
+    {
+        m_nStackCount--;
+        return m_pStackBase + m_nStackCount * 0x60;
+    }
+};
+
+// Wii: the classes whose native method tables CleanAllNativeFunctions empties, in its order.
+// Only that member is declared.
+class AptDate { public: static void CleanNativeFunctions(); };         // 0x391C10
+class AptMathObj { public: static void CleanNativeFunctions(); };      // 0x39B368
+class AptKey { public: static void CleanNativeFunctions(); };          // 0x39D998
+class AptLoadVars { public: static void CleanNativeFunctions(); };     // 0x39FB80
+class AptSound { public: static void CleanNativeFunctions(); };        // 0x3A40C0
+class AptScriptColour { public: static void CleanNativeFunctions(); }; // 0x3AE350
+class AptXml { public: static void CleanNativeFunctions(); };          // 0x3B0F28
+class AptXmlNode { public: static void CleanNativeFunctions(); };      // 0x3B1E40
+class AptError { public: static void CleanNativeFunctions(); };        // 0x3A1278
+
+void CleanAllNativeFunctions();          // 0x361530
+void _AptInternalRender();               // 0x362E88
+void AptAddToInputQueue(AptInputType type, AptInputState state, AptInputController controller); // 0x362F78
+void AptDebugPlaySavedInputs(AptSavedInputRecord *records, int count); // 0x363380
+void AptSetXMLImplementor(IAptXmlImpl *impl); // 0x363660
+void AptFlushInputQueue();               // 0x363678
+void AptRegisterGlobalReferences();      // 0x363908
+int AptGetSizeOfAptValue(const AptValue *value); // 0x363968
+void *AptNonGCAllocSaveSize(unsigned int size);  // 0x363998: the size goes in the word before
 
 #endif

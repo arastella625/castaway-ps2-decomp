@@ -123,6 +123,9 @@ public:
     static float GetVectorLength(const AptMatrix *matrix);               // 0x38D3D8
     // Wii Remove: AptDisplayList::removeObject calls it after unlinking the instance.
     void Remove();                                                       // 0x389BA8
+    // Wii ClearCIH: AptDisplayList::clear calls it on each child it removes for good.
+    void ClearCIH(bool keepName);                                        // 0x389DB0
+    void tick();                                                         // 0x38CE30
     void GetMovieclipInfo(AptMovieclipInformation *info);                // 0x38D158
     void gotoState(int state);                                           // 0x38C490
     void jumpToFrame(int frame);                                         // 0x38C578

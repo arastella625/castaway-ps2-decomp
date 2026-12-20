@@ -104,7 +104,12 @@ public:
             return 0;
         if (mData == other.mData)
             return 1;
-        return memcmp(mData->mText, other.mData->mText, len) == 0;
+        // A result set from 0, not the comparison's value: the game keeps the 1 in a saved
+        // register for a movz.
+        int result = 0;
+        if (memcmp(mData->mText, other.mData->mText, len) == 0)
+            result = 1;
+        return result;
     }
     int IsEmpty() const;
 

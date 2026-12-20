@@ -2,17 +2,17 @@
 // order under a head instance. In the game's order.
 #include "AptCIH.h"
 #include "AptNativeHash.h"
+#include "AptActionInterpreter.h"
 #include "_Apt.h"
 
 #define APTDISPLAYLIST_CPP APT_SOURCE_DIR "AptDisplayList.cpp"
 
-#ifdef NON_MATCHING
-// In progress (round 13): the game keeps the constant 1 of the inlined name compare in a
-// saved register and sets the result with movz; this build uses sltiu.
+// Both starts read the head twice, next first: written as prev = mHead then prev->mNext, the
+// game's copy of the head in $v0 goes and the second start shares the first's load.
 void AptDisplayListState::findInst(int depth, const EAStringC *name, AptCIH **before, AptCIH **found)
 {
+    AptCIH *cur = mHead->mNext;
     AptCIH *prev = mHead;
-    AptCIH *cur = prev->mNext;
     if (name) {
         for (; cur; prev = cur, cur = cur->mNext) {
             if (cur->isUndefined() && name->EqualInline(cur->mName)) {
@@ -22,8 +22,8 @@ void AptDisplayListState::findInst(int depth, const EAStringC *name, AptCIH **be
             }
         }
     }
+    cur = mHead->mNext;
     prev = mHead;
-    cur = prev->mNext;
     while (cur && cur->mDepth < depth) {
         prev = cur;
         cur = cur->mNext;
@@ -34,7 +34,6 @@ void AptDisplayListState::findInst(int depth, const EAStringC *name, AptCIH **be
         *found = 0;
     *before = prev;
 }
-#endif
 
 void AptDisplayListState::RegisterReferences(const AptValue *owner) const
 {
@@ -123,6 +122,40 @@ AptDisplayList::~AptDisplayList()
     clear(false);
     if (mState)
         delete mState;
+}
+
+// Only sprites, clips and buttons are ticked.
+void AptDisplayList::tick()
+{
+    for (AptCIH *cih = mState->mHead->mNext; cih; cih = cih->mNext) {
+        if (cih->isSpriteInstBase(false) || cih->isButtonInst(false))
+            cih->tick();
+    }
+}
+
+// Each child is held while it is removed; keepPersistent instead clears it for good (the Wii's
+// argument name is unknown). Values waiting for release go once the interpreter's stack is
+// empty.
+void AptDisplayList::clear(bool keepPersistent)
+{
+    if (mState) {
+        AptCIH *cih = mState->mHead->mNext;
+        while (cih) {
+            AptCIH *next = cih->mNext;
+            cih->AddRef(__PRETTY_FUNCTION__, APTDISPLAYLIST_CPP, 0x5e4);
+            removeObject(cih);
+            if (keepPersistent) {
+                cih->setGCRootInline(0);
+                cih->ClearCIH(true);
+            }
+            // The stack's size as a field against 0: through GetSize with ! the two globals'
+            // high halves swap saved registers.
+            if (gpValuesToRelease->GetNumValues() && gAptActionInterpreter.mStack.mSize == 0)
+                gpValuesToRelease->ReleaseValues();
+            cih->Release(__PRETTY_FUNCTION__, APTDISPLAYLIST_CPP, 0x5f2);
+            cih = next;
+        }
+    }
 }
 
 void AptDisplayList::PreDestroy()

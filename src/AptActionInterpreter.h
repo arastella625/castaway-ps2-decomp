@@ -45,6 +45,10 @@ public:
     }
 };
 
+class AptActionInterpreter;
+// Wii: gAptActionInterpreter, the one interpreter.
+extern AptActionInterpreter gAptActionInterpreter; // 0x529958
+
 // Wii: AptActionInterpreter (AptActionInterpreter.cpp), the ActionScript bytecode
 // interpreter. Only what the matched functions use is placed.
 class AptActionInterpreter {

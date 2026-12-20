@@ -71,6 +71,8 @@ public:
     int isString() const;
     AptString *c_string() const;
     void setGCRoot(unsigned int root);
+    // The same body inlined (AptDisplayList::clear); setGCRoot is the out-of-line copy.
+    void setGCRootInline(unsigned int root) { mGCRoot = root; }
     unsigned int getRefCount() const { return mRefCount; }
     void SetMaxRefCountHit(bool hit) { mMaxRefCountHit = hit; }
     bool GetMaxRefCountHit() { return mMaxRefCountHit; }

@@ -9,6 +9,7 @@
 // Wii: AptString, a string value (type 1): a garbage-collected value holding an EAStringC.
 class AptString : public AptValueGC {
 public:
+    static void CleanNativeFunctions(); // 0x3A4DA0
     EAStringC mString; // 0xC
 
     EAStringC *GetInternalString() { return &mString; }
