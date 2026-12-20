@@ -100,3 +100,8 @@ void *AptNonGCAllocSaveSize(unsigned int size)
     *block = size;
     return block + 1;
 }
+
+int AptGetSwfVersion()
+{
+    return nSwfVersion;
+}

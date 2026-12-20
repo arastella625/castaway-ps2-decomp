@@ -5,6 +5,7 @@
 // game does, and before AptString.h, whose c_string inlines getVtblIndex (valueToObject).
 #include "_Apt.h"
 #include "AptString.h"
+#include "AptInteger.h"
 #include "Apt.h"
 #include "common/StringFunctions.h"
 
@@ -144,4 +145,46 @@ void AptActionInterpreter::_FunctionAptActionReturn(AptActionInterpreter *interp
 void AptActionInterpreter::_FunctionAptActionEnumerate(AptActionInterpreter *interp, LocalContextT *context)
 {
     interp->_doEnumerate(context->mScope, context->mContext);
+}
+
+extern "C" const char _ctype_[];
+extern "C" unsigned long strtoul(const char *s, char **end, int base); // 0x47DE58
+
+// Wii: the character a %XY escape stands for; a pair that is not hex stays the second
+// character. Wii calls isxdigit; PS2 inlines its table test (0x44 is hex digit or digit).
+char _escape2Char(char high, char low)
+{
+    char result;
+    if ((_ctype_ + 1)[(int)high] & 0x44) {
+        char digits[3];
+        digits[0] = high;
+        digits[1] = low;
+        digits[2] = 0;
+        result = (unsigned char)strtoul(digits, 0, 16);
+    } else {
+        result = low;
+    }
+    return result;
+}
+
+void AptActionInterpreter::_FunctionAptActionCloneSprite(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *depth = interp->stackAt(0);
+    AptValue *name = interp->stackAt(1);
+    AptValue *source = interp->stackAt(2);
+    interp->_doCloneSprite((AptCIH *)context->mScope, context->mContext, source, name, depth->toInteger(), 0);
+    interp->stackPop(3);
+}
+
+// Wii: an undefined value stays undefined from Flash 7 on; before that it becomes 0.
+void AptActionInterpreter::_FunctionAptActionToInteger(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && value->isUndefined())
+        result = gpUndefinedValue;
+    if (!result)
+        result = AptInteger::Create(value->toInteger());
+    interp->stackPop();
+    interp->stackPush(result);
 }

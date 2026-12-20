@@ -19,7 +19,16 @@ struct AptRect {
     float y2; // 0xC
 };
 
-class AptRenderingContext;
+// Wii: AptRenderingContext, the transform stacks drawing goes through. Only what callers use.
+class AptRenderingContext {
+public:
+    void pushColourTransform();                    // 0x3A39C0
+    void popColourTransform();                     // 0x3A3A18
+    void appendColourTransform(AptCXForm *cxform); // 0x3A3A78
+    void pushVertexMatrix();                       // 0x3A3BA0
+    void popVertexMatrix();                        // 0x3A3BF0
+    void appendVertexMatrix(AptMatrix *matrix);    // 0x3A3D68
+};
 // Wii: gpRenderingContext, the context bounding boxes are measured in.
 extern AptRenderingContext *gpRenderingContext; // 0x52ABFC
 
@@ -102,6 +111,13 @@ public:
             result = 1;
         return result;
     }
+    int isTextInst() const
+    {
+        int result = 0;
+        if (getVtblIndex() == 0xf && !isUndefined())
+            result = 1;
+        return result;
+    }
     int isSpriteInstBase(bool evenIfUndefined) const
     {
         int result = 0;
@@ -129,6 +145,10 @@ public:
     // Wii ClearCIH: AptDisplayList::clear calls it on each child it removes for good.
     void ClearCIH(bool keepName);                                        // 0x389DB0
     void tick();                                                         // 0x38CE30
+    // Wii: a text field makes its string before it is drawn.
+    void ensureStringAllocated(AptCIH *parent);                          // 0x38A518
+    // Wii: the second argument is an AptMath::ClipTransform_t; every caller here passes 0.
+    void render(AptRenderingContext *context, void *clip, AptMaskRenderOperation operation); // 0x38A860
     void GetMovieclipInfo(AptMovieclipInformation *info);                // 0x38D158
     void gotoState(int state);                                           // 0x38C490
     void jumpToFrame(int frame);                                         // 0x38C578

@@ -166,6 +166,19 @@ void AptDisplayList::_getBoundingRect(AptRenderingContext *context, AptRect *rec
     }
 }
 
+void _drawCharacterInst(AptRenderingContext *context, AptCIH *cih, AptMaskRenderOperation operation)
+{
+    context->pushColourTransform();
+    context->appendColourTransform(&cih->mColorTransform);
+    context->pushVertexMatrix();
+    if (cih->isTextInst())
+        cih->ensureStringAllocated(cih->mParent);
+    context->appendVertexMatrix(&cih->mMatrix);
+    cih->render(context, 0, operation);
+    context->popVertexMatrix();
+    context->popColourTransform();
+}
+
 // Only sprites, clips and buttons are ticked.
 void AptDisplayList::tick()
 {

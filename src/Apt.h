@@ -116,6 +116,9 @@ void AptSetXMLImplementor(IAptXmlImpl *impl); // 0x363660
 void AptFlushInputQueue();               // 0x363678
 void AptRegisterGlobalReferences();      // 0x363908
 int AptGetSizeOfAptValue(const AptValue *value); // 0x363968
+// Wii: the Flash version of the movie that is playing.
+extern int nSwfVersion;   // 0x49DF94
+int AptGetSwfVersion();   // 0x3636D0
 void *AptNonGCAllocSaveSize(unsigned int size);  // 0x363998: the size goes in the word before
 
 #endif

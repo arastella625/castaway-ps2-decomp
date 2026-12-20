@@ -30,6 +30,11 @@ public:
     // Counts down from the top: 0 is the last one pushed.
     T *At(int index) const { return mData[mSize - index - 1]; }
     void PushNoInc(T *value) { mData[mSize++] = value; }
+    void Push(T *value)
+    {
+        mData[mSize++] = value;
+        value->AddRef(__PRETTY_FUNCTION__, APTBASEPTRSTACK_H_FILE, 0x8A);
+    }
     // Drops the top without releasing it, for a value that moves elsewhere.
     void PopNoDec()
     {
@@ -41,6 +46,14 @@ public:
         if (mSize > 0) {
             mData[mSize - 1]->Release(__PRETTY_FUNCTION__, APTBASEPTRSTACK_H_FILE, 0xA0);
             mSize--;
+        }
+    }
+    void Pop(int count)
+    {
+        if (mSize >= count) {
+            for (int i = 1; i <= count; i++)
+                mData[mSize - i]->Release(__PRETTY_FUNCTION__, APTBASEPTRSTACK_H_FILE, 0xB4);
+            mSize -= count;
         }
     }
 };
@@ -84,6 +97,10 @@ public:
     int isFSCommand(const char *url);                    // 0x36A908
     int doFSCommand(const char *url, const char *args);  // 0x36A950
 
+    // Wii: duplicateMovieClip: a copy of source named name at depth, under source's parent;
+    // returns the copy, or the undefined value.
+    AptValue *_doCloneSprite(AptCIH *scope, AptValue *context, AptValue *source, AptValue *name, int depth,
+                             AptValue *initObject); // 0x3675B8
     void _doEnumerate(AptValue *scope, AptValue *context); // 0x369AA0
     // ASSetPropFlags does nothing in this build.
     static AptValue *cbCallMethod_ASSetPropFlags(AptValue *object, int argCount); // 0x367178
@@ -92,6 +109,8 @@ public:
     static void _FunctionAptActionNextFrame(AptActionInterpreter *interp, LocalContextT *context);  // 0x36A9A8
     static void _FunctionAptActionPrevFrame(AptActionInterpreter *interp, LocalContextT *context);  // 0x36A9F8
     static void _FunctionAptActionPop(AptActionInterpreter *interp, LocalContextT *context);        // 0x36CE68
+    static void _FunctionAptActionToInteger(AptActionInterpreter *interp, LocalContextT *context);  // 0x36CF18
+    static void _FunctionAptActionCloneSprite(AptActionInterpreter *interp, LocalContextT *context); // 0x36DAE8
     static void _FunctionAptActionRemoveSprite(AptActionInterpreter *interp, LocalContextT *context); // 0x36DBF8
     static void _FunctionAptActionStackSwap(AptActionInterpreter *interp, LocalContextT *context);  // 0x373758
     static void _FunctionAptActionReturn(AptActionInterpreter *interp, LocalContextT *context);     // 0x36F0A0
@@ -100,8 +119,10 @@ public:
     // Out of line on Wii; inlined on PS2.
     AptValue *stackAt(int index) const { return mStack.At(index); }
     void stackPushNoInc(AptValue *value) { mStack.PushNoInc(value); }
+    void stackPush(AptValue *value) { mStack.Push(value); }
     void stackPopNoDec() { mStack.PopNoDec(); }
     void stackPop() { mStack.Pop(); }
+    void stackPop(int count) { mStack.Pop(count); }
 
     // Out of line on Wii (_AptActions.h); inlined on PS2.
     int hasThrownValue() const { return mThrownValue != 0; }
