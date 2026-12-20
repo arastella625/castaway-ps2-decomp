@@ -43,6 +43,7 @@ public:
     void RemoveLight(EILight *light);      // 0x196380
     void InsertHouseObject(EOrderTableData *data); // 0x1970A0
     void RemoveInstance(ISimInstance *instance); // 0x186B70  Wii: takes an EInstance
+    void UpdateWallPosts(class cXObject *object); // 0x196A80  Wii's name (ObjectModule::KillObject)
     // Wii: a function; inlined on PS2 (EHouse::SetNextWallMode).
     void SetWallFadeState(int mode) { *(int *)((u8 *)this + 0x2f698) = mode; }
 

@@ -78,7 +78,7 @@ void InventoryItems::AddClothingItem(s16 id)
             mItems.push_back(item);
         }
         if (id == 0x90)
-            GetNeighborhood()->GetGoalAndUnlockData()->Unlock(2, 0x20B);
+            GetNeighborhood()->GetGoalAndUnlockData()->GrantUnlock(IGoalUnlock::kGoal, 0x20B);
     }
 }
 
@@ -217,23 +217,23 @@ ClothingItem *InventoryItems::GetClothingItem(s16 neighborID, Character::eBodyPa
 void InventoryItems::CheckForAddGoals(int guid, s16 token)
 {
     if (guid == (int)0x4CCD5EF0)
-        GetNeighborhood()->GetGoalAndUnlockData()->Unlock(4, 0x14);
+        GetNeighborhood()->GetGoalAndUnlockData()->GrantUnlock(IGoalUnlock::kMotive, 0x14);
     else if (guid == (int)0x2507094B)
-        GetNeighborhood()->GetGoalAndUnlockData()->Unlock(4, 0x15);
+        GetNeighborhood()->GetGoalAndUnlockData()->GrantUnlock(IGoalUnlock::kMotive, 0x15);
     else if (guid == (int)0xE1BE7D8B)
-        GetNeighborhood()->GetGoalAndUnlockData()->Unlock(4, 0x16);
+        GetNeighborhood()->GetGoalAndUnlockData()->GrantUnlock(IGoalUnlock::kMotive, 0x16);
     else if (guid == (int)0x9515ADA2)
-        GetNeighborhood()->GetGoalAndUnlockData()->Unlock(4, 0x17);
+        GetNeighborhood()->GetGoalAndUnlockData()->GrantUnlock(IGoalUnlock::kMotive, 0x17);
 
     if (token == 0x33) {
         if (GetTokenItemCount(0x33) >= 9)
-            GetNeighborhood()->GetGoalAndUnlockData()->Unlock(2, 0x3EF);
+            GetNeighborhood()->GetGoalAndUnlockData()->GrantUnlock(IGoalUnlock::kGoal, 0x3EF);
         else
             UIAUDIO::Instance()->PlaySound(0x43EDAC16);
     }
     if (token == 0x32) {
         if (GetTokenItemCount(0x32) >= 9)
-            GetNeighborhood()->GetGoalAndUnlockData()->Unlock(2, 0x3F0);
+            GetNeighborhood()->GetGoalAndUnlockData()->GrantUnlock(IGoalUnlock::kGoal, 0x3F0);
         else
             UIAUDIO::Instance()->PlaySound(0x43EDAC16);
     }

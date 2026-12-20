@@ -24,6 +24,8 @@
 #include "game/simulator/core2/SlotLoader.h"
 #include "game/simulator/core2/cXPortal.h"
 #include "game/simulator/objectdata/XObjLang.h"
+#include "game/simulator/core/Commander.h"
+#include "game/EHouse.h"
 
 // Wii: InfluenceMap, what Sims find interesting near them. Only what this file calls.
 class InfluenceMap {
@@ -685,4 +687,87 @@ void ObjectModule::SetTileObjectID(const CTilePt &tile, s16 id)
     u32 y = tile.GetY();
     if (x < 0x40 && y < 0x40)
         mTileObjects[y][x] = id;
+}
+
+inline void cXObject::ExtractContainedSimsInline()
+{
+    for (int i = 0; i < CountObjectSlots(); i++) {
+        cXObject *object = GetContainedObject(i);
+        if (object != 0) {
+            if (object->IsPerson())
+                object->GetPerson()->Cleanup(0);
+            else
+                object->ExtractContainedSims();
+        }
+    }
+}
+
+// Wii: KillObject. Every part of a multi-tile object is marked and gives up the Sims it holds,
+// then the object is picked up. Walls, doors and windows (types 8, 14 and 5) redo the room
+// styles and the wall posts, and an object with data 7 set tells every commander (0x8E) which
+// room it left.
+void ObjectModule::KillObject(s16 id)
+{
+    cXObject *object = GetObjectFromID(id);
+    if (object == 0)
+        return;
+    object->SetBeingKilled(true);
+    int notify = object->GetData(7) != 0;
+    s16 room = object->GetRoom();
+    if (object->IsMultiTile()) {
+        // Two statements: the game copies GetMTObject's result before it reads the first part.
+        cXMTObject *part = object->GetMTObject();
+        part = part->GetFirstMultiTileObject();
+        do {
+            part->SetBeingKilled(true);
+            part->ExtractContainedSimsInline();
+            part = part->GetNextMultiTileObject();
+        } while (part);
+    } else {
+        object->ExtractContainedSimsInline();
+    }
+    object->Pickup();
+    if (!mDeletingAll && (object->GetDef()[0x5b] & 6) && _globals.mHouse)
+        _globals.mHouse->ReCalcHouse();
+    if (!mKillingAll && _globals.mHouse) {
+        s16 type = object->GetType();
+        if (type == 8 || type == 0xe || type == 5) {
+            GetFixedWorld()->UpdateRoomStyles();
+            _globals.mHouse->GetRLevel()->UpdateWallPosts(object);
+        }
+    }
+    KillOutOfWorldObject(id, false);
+    if (notify && !mDeletingAll)
+        GlobalDispatchInline(0x8e, room);
+}
+
+// Wii: collectResInfoForSel (game/unity), the data sets a selector's object needs.
+void collectResInfoForSel(ObjSelector *selector, eastl::vector<u32, eastl::allocator> &guids);
+
+// Wii: Save. Each object prepares itself, and those whose definition asks for it mark their
+// first data set as used by this lot; then the module streams as 'ObjM' and the file's 'DUMP'
+// resource is taken out.
+int ObjectModule::Save(iResFile *file)
+{
+    int version = GetSaveFileVersion();
+    gObjectFolder->PrepareForModuleSave(file);
+    int lot = _globals.mHouse->GetLotNum();
+    GetNeighborhood()->ResetFlagsForLot(lot);
+    for (cXObject *object = mFirst; object; object = object->GetNext()) {
+        object->PreSave();
+        ObjSelector *selector = object->GetSelector();
+        if (((int *)selector->GetDefinition())[0x30]) {
+            // From a temporary allocator, which takes the game's 16-byte stack slot.
+            eastl::vector<u32, eastl::allocator> guids(static_cast<const eastl::allocator &>(eastl::allocator()));
+            guids.reserve(1);
+            collectResInfoForSel(selector, guids);
+            GetNeighborhood()->FlagDatasetForLot(guids[0], lot, true);
+        }
+    }
+    ResetRelMatrixStats();
+    int result = ReconSaveObject(this, file, 0x4F626A4D, 1, version);
+    LogRelMatrixStats();
+    StackString<64> name;
+    file->Add(0, 0x44554D50, 1, name, true);
+    return result;
 }

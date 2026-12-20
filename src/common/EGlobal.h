@@ -7,7 +7,6 @@
 class ERQuickdata;
 class FTilePt;
 template <class T> struct VECTOR;
-struct RelationshipTable;
 namespace Level {
 struct LevelData;
 struct LightingSequence;
@@ -26,6 +25,16 @@ public:
     const ELocEntry *entry; // 0x00
 
     operator const u16 *() const { return entry != 0 ? entry->characters : 0; }
+};
+
+// A row of the RelationshipTable quickdata, found by id (EGlobal::GetRelationshipTableRow).
+// UserDataSaveLoad::DoStream copies the two strings into a Sim description's first and last
+// names (Wii and PS2 both), which names them.
+struct RelationshipTable {
+    u32 mId;              // 0x00
+    u8 pad_0x4[0xc];      // 0x04
+    ELocString mFirstName; // 0x10
+    ELocString mLastName;  // 0x14
 };
 
 // Wii: EGlobal and its instance _globals. Only what the decompiled code uses is declared.

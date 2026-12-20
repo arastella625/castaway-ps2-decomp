@@ -103,6 +103,8 @@ public:
     void SetStackObject(cXObject *object); // 0x1DA640
     void TestInteraction(Interaction *action, bool a, bool b, bool c, TTabScratchEntry **entry); // 0x19F548
     static int IsMenuInProgress();
+    // Wii's name. A colour of 1 hides the interaction; 2 shows it greyed out.
+    static void SetupInteractionColors(Interaction *action, s16 color); // 0x1DA678
     static void MakeNewMenuItem(const u16 *text, const s16 *object, StackElem *elem, s16 a);
     static CheckTreeAds *sCheckTreeModEntry;
 };

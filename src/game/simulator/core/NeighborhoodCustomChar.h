@@ -16,9 +16,15 @@ class ENeighborhoodCustomChar {
 public:
     CasSimDescription *mSimDescription;                                        // 0x00  owned
     eastl::map<int, s16, eastl::less<int>, eastl::allocator> mPersonData;      // 0x04  by index
-    u32 field_0x20[7]; // 0x20  the constructor zeroes them; Wii has the thumbnail's texture here
+    // 0x20 to 0x3b: the constructor zeroes them; Wii has the thumbnail's texture here.
+    u32 field_0x20[5]; // 0x20
+    // Set while a Create-a-Family slot holds a Sim: GameData::SaveCreateAFamily tests it, and
+    // CAFTarget::Update clears it where the Wii calls SetSimInSlot(false).
+    int mInSlot;       // 0x34
+    u32 field_0x38;    // 0x38
 
     ENeighborhoodCustomChar();           // 0x250860
+    int IsSimInSlot() const { return mInSlot; } // Wii's name
     virtual ~ENeighborhoodCustomChar();  // 0x250928
     // Takes the description over and deletes the one it had.
     void SetCustomSimDescription(CasSimDescription *description); // 0x2509A8

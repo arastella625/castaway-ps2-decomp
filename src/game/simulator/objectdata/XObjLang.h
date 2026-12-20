@@ -254,6 +254,8 @@ public:
 
 class ObjectFolder {
 public:
+    // Wii: PrepareForModuleSave, called before ObjectModule streams the objects.
+    void PrepareForModuleSave(class iResFile *file); // 0x21E950
     // Wii: told when an object resource file opens and closes (ObjResFile::Open and its
     // destructor). Both are empty on PS2.
     void ClearAllCaches();                // 0x21F9B8

@@ -314,7 +314,7 @@ inline int InventoryItems::RemoveTokenItem(s16 id, s16 count)
     if (index != -1) {
         RemoveItem(index, count);
         if (id >= 0xD5 && id <= 0x112)
-            GetNeighborhood()->GetGoalAndUnlockData()->Unlock(2, 0x70);
+            GetNeighborhood()->GetGoalAndUnlockData()->GrantUnlock(IGoalUnlock::kGoal, 0x70);
         return 1;
     }
     return 0;
