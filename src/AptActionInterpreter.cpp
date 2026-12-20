@@ -6,6 +6,7 @@
 #include "_Apt.h"
 #include "AptString.h"
 #include "AptInteger.h"
+#include "AptFloat.h"
 #include "Apt.h"
 #include "common/StringFunctions.h"
 
@@ -185,6 +186,72 @@ void AptActionInterpreter::_FunctionAptActionToInteger(AptActionInterpreter *int
         result = gpUndefinedValue;
     if (!result)
         result = AptInteger::Create(value->toInteger());
+    interp->stackPop();
+    interp->stackPush(result);
+}
+
+void AptActionInterpreter::_FunctionAptActionGetVariable(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *nameValue = interp->stackAt(0);
+    if (!nameValue->isUndefined()) {
+        EAStringC name;
+        nameValue->toString(name);
+        AptValue *value = interp->getVariable(context->mScope, context->mContext, &name, 1, 1, 0);
+        interp->stackPop();
+        interp->stackPush(value);
+    }
+}
+
+void AptActionInterpreter::_FunctionAptActionSetVariable(AptActionInterpreter *interp, LocalContextT *context)
+{
+    EAStringC name;
+    AptValue *value = interp->stackAt(0);
+    interp->stackAt(1)->toString(name);
+    interp->setVariable(context->mScope, context->mContext, &name, value, 1, 1, 0);
+    interp->stackPop(2);
+    if (gpValuesToRelease->GetNumValues() && interp->mStack.GetSize() == 0)
+        gpValuesToRelease->ReleaseValues();
+}
+
+// Wii: delete of a name in the current scope: setVariable with no value; always pushes 1.
+void AptActionInterpreter::_FunctionAptActionDelete2(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *nameValue = interp->stackAt(0);
+    EAStringC name;
+    nameValue->toString(name);
+    interp->setVariable(context->mScope, context->mContext, &name, 0, 1, 1, 0);
+    interp->stackPop();
+    interp->stackPush(AptInteger::Create(1));
+}
+
+void AptActionInterpreter::_FunctionAptActionIncrement(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && value->isUndefined())
+        result = gpUndefinedValue;
+    if (!result) {
+        if (value->isInteger())
+            result = AptInteger::Create(value->toInteger() + 1);
+        else
+            result = AptFloat::Create(value->toFloat() + 1.0f);
+    }
+    interp->stackPop();
+    interp->stackPush(result);
+}
+
+void AptActionInterpreter::_FunctionAptActionDecrement(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && value->isUndefined())
+        result = gpUndefinedValue;
+    if (!result) {
+        if (value->isInteger())
+            result = AptInteger::Create(value->toInteger() - 1);
+        else
+            result = AptFloat::Create(value->toFloat() - 1.0f);
+    }
     interp->stackPop();
     interp->stackPush(result);
 }

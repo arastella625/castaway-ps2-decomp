@@ -52,4 +52,13 @@ inline int AptValue::isString() const
     return result;
 }
 
+// A defined integer (7).
+inline int AptValue::isInteger() const
+{
+    int result = 0;
+    if (getVtblIndex() == 7 && !isUndefined())
+        result = 1;
+    return result;
+}
+
 #endif

@@ -69,6 +69,7 @@ public:
     // Wii: the value as a character instance, with no test (an empty function on Wii).
     AptCIH *c_cih(bool evenIfUndefined) const;
     int isString() const;
+    int isInteger() const;
     AptString *c_string() const;
     void setGCRoot(unsigned int root);
     // The same body inlined (AptDisplayList::clear); setGCRoot is the out-of-line copy.
@@ -94,6 +95,7 @@ public:
 
     void toString(EAStringC &out) const; // 0x3A8AC8
     int toInteger() const;               // 0x3A8700
+    float toFloat() const;               // 0x3A8808
     int isMCInParentChain() const;
     // Wii: the child of this movie clip with that name, searching from start (0: the first).
     AptValue *findChild(const EAStringC *name, AptValue *start); // 0x3ABD48

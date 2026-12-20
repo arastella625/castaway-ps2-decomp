@@ -101,6 +101,11 @@ public:
     // returns the copy, or the undefined value.
     AptValue *_doCloneSprite(AptCIH *scope, AptValue *context, AptValue *source, AptValue *name, int depth,
                              AptValue *initObject); // 0x3675B8
+    // Wii: the variable called name, looked up from the two scopes (a path with slashes or
+    // dots walks to its clip first).
+    AptValue *getVariable(AptValue *scope, AptValue *context, const EAStringC *name, int a, int b, int c); // 0x367848
+    int setVariable(AptValue *scope, AptValue *context, const EAStringC *name, AptValue *value, int a, int b,
+                    int c); // 0x365690
     void _doEnumerate(AptValue *scope, AptValue *context); // 0x369AA0
     // ASSetPropFlags does nothing in this build.
     static AptValue *cbCallMethod_ASSetPropFlags(AptValue *object, int argCount); // 0x367178
@@ -110,6 +115,11 @@ public:
     static void _FunctionAptActionPrevFrame(AptActionInterpreter *interp, LocalContextT *context);  // 0x36A9F8
     static void _FunctionAptActionPop(AptActionInterpreter *interp, LocalContextT *context);        // 0x36CE68
     static void _FunctionAptActionToInteger(AptActionInterpreter *interp, LocalContextT *context);  // 0x36CF18
+    static void _FunctionAptActionGetVariable(AptActionInterpreter *interp, LocalContextT *context); // 0x36D0D8
+    static void _FunctionAptActionSetVariable(AptActionInterpreter *interp, LocalContextT *context); // 0x36D230
+    static void _FunctionAptActionDelete2(AptActionInterpreter *interp, LocalContextT *context);    // 0x36EAE0
+    static void _FunctionAptActionIncrement(AptActionInterpreter *interp, LocalContextT *context);  // 0x373FE8
+    static void _FunctionAptActionDecrement(AptActionInterpreter *interp, LocalContextT *context);  // 0x374288
     static void _FunctionAptActionCloneSprite(AptActionInterpreter *interp, LocalContextT *context); // 0x36DAE8
     static void _FunctionAptActionRemoveSprite(AptActionInterpreter *interp, LocalContextT *context); // 0x36DBF8
     static void _FunctionAptActionStackSwap(AptActionInterpreter *interp, LocalContextT *context);  // 0x373758
