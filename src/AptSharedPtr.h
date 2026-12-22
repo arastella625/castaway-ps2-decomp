@@ -9,6 +9,11 @@ int AptSharedPtrIncRef(AptFile *file);  // 0x399D88
 int AptSharedPtrDecRef(AptFile *file);  // 0x399D98
 void AptSharedPtrDelete(AptFile *file); // 0x399DA8
 
+class AptLinkerThingy;
+int AptSharedPtrIncRef(AptLinkerThingy *thingy);  // 0x399E28
+int AptSharedPtrDecRef(AptLinkerThingy *thingy);  // 0x399E38
+void AptSharedPtrDelete(AptLinkerThingy *thingy); // 0x399E48
+
 // Wii: AptSharedPtr<T>, a counted pointer; its members are out of line on Wii (in the game's
 // unity.cpp) and inlined on PS2 (AptCompleteAnimationAsyncLoad).
 template <class T> class AptSharedPtr {
@@ -38,6 +43,8 @@ public:
         return *this;
     }
     T *Get() const { return mPtr; }
+    bool operator!() const { return mPtr == 0; }
+    operator bool() const { return mPtr != 0; }
     T *operator->() const { return mPtr; }
     void Dispose()
     {

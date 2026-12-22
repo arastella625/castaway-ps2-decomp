@@ -909,3 +909,13 @@ void AptActionInterpreter::_FunctionAptActionStartDragMovie(AptActionInterpreter
     }
     interp->stackPop(count);
 }
+
+void AptActionInterpreter::unresolveStream(unsigned char *stream, unsigned char *data, int *count)
+{
+    _parseStream(stream, data, 0, count);
+}
+
+void AptActionInterpreter::resolveStream(unsigned char *stream, unsigned char *data, AptConstFile *constants, int *count)
+{
+    _parseStream(stream, data, constants, count);
+}

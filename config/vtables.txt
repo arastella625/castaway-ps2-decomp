@@ -471,3 +471,4 @@
 0x004F6C30 AptXml                     AptXml.h
 0x004F77E8 AptXmlNode                 AptXml.h
 0x004FD9D0 AptXmlAttributes           AptXml.h
+0x004E08B8 AptCharacterAnimationInst  AptCharacterInst.h

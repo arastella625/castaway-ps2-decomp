@@ -248,8 +248,8 @@ AptValue *AptCharacterInst::sMethod_createTextField(AptValue *self, int count)
     character->mText.field_0x20 = 0;
     character->mText.field_0x24 = 0;
     character->mText.field_0x28 = 0;
-    character->mText.field_0x2C = 0;
-    character->mText.field_0x30 = 0;
+    character->mText.mText = 0;
+    character->mText.mVariable = 0;
     character->mText.mFont = -1;
     character->mOwner = self->c_cih(false)->getCharacterInst()->mCharacter->mOwner;
     AptCharacterAnimation *animation = &self->c_cih(false)->getCharacterInst()->mCharacter->mOwner->mAnimation;
@@ -607,7 +607,7 @@ AptValue *AptCharacterInst::sMethod_getNewTextFormat(AptValue *self, int count)
         self->c_cih(false)->getTextInst()->mCharacter->mText.mFont != -1 &&
         movie->mCharacters[self->c_cih(false)->getTextInst()->mCharacter->mText.mFont]->mType == 3)
         format->mFont = EAStringC(
-            movie->mCharacters[self->c_cih(false)->getTextInst()->mCharacter->mText.mFont]->mFontName);
+            movie->mCharacters[self->c_cih(false)->getTextInst()->mCharacter->mText.mFont]->mFont.mName);
     else
         format->mFont = EAStringC("");
     format->mAlign = self->c_cih(false)->getTextInst()->field_0x3C;
@@ -640,7 +640,7 @@ AptValue *AptCharacterInst::sMethod_getTextFormat(AptValue *self, int count)
         self->c_cih(false)->getTextInst()->mCharacter->mText.mFont != -1 &&
         movie->mCharacters[self->c_cih(false)->getTextInst()->mCharacter->mText.mFont]->mType == 3)
         format->mFont = EAStringC(
-            movie->mCharacters[self->c_cih(false)->getTextInst()->mCharacter->mText.mFont]->mFontName);
+            movie->mCharacters[self->c_cih(false)->getTextInst()->mCharacter->mText.mFont]->mFont.mName);
     else
         format->mFont = EAStringC("");
     format->mAlign = self->c_cih(false)->getTextInst()->field_0x3C;

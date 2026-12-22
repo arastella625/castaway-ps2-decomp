@@ -21,6 +21,202 @@ int AptCharacterAnimation::IsImport(int character)
     return -1;
 }
 
+#define UNFIX(type, pointer)                         \
+    if (pointer)                                     \
+    (pointer) = (type)((int)(pointer) - (int)data)
+// A character's index, in the pointer to it.
+#define UNMAP(character) ((AptCharacter *)UnmapCharacter(character))
+
+#ifdef NON_MATCHING
+// 462 of 493 words aligned (ours has 489): the game keeps -1, 4 and 8 in saved registers across
+// the character loop. Matches when the compiler gets -mvu0-use-vf0-vf31, which lets it move
+// more constants out of loops.
+void AptCharacterAnimation::Unresolve(void *data)
+{
+    int i;
+    field_0x30 = 0;
+    for (i = 0; i < mCharacterCount; i++) {
+        if (mCharacters[i] && IsImport(i) == -1) {
+            switch (mCharacters[i]->mType) {
+            case 8:
+                mCharacters[i]->mMorph.mStart = UNMAP(mCharacters[i]->mMorph.mStart);
+                mCharacters[i]->mMorph.mEnd = UNMAP(mCharacters[i]->mMorph.mEnd);
+                break;
+            case 4: {
+                AptCharacter **sounds = mCharacters[i]->mButton.mSounds;
+                if (sounds) {
+                    if (sounds[1])
+                        sounds[1] = UNMAP(sounds[1]);
+                    if (sounds[3])
+                        sounds[3] = UNMAP(sounds[3]);
+                    if (sounds[0])
+                        sounds[0] = UNMAP(sounds[0]);
+                    if (sounds[2])
+                        sounds[2] = UNMAP(sounds[2]);
+                }
+                UNFIX(AptCharacter **, mCharacters[i]->mButton.mSounds);
+                break;
+            }
+            }
+        }
+    }
+
+    for (i = 0; i < mCharacterCount; i++) {
+        if (mCharacters[i] && IsImport(i) == -1) {
+            switch (mCharacters[i]->mType) {
+            case 1:
+                gAptFuncs.mUnloadShape(mCharacters[i]->mShape.mShape);
+                mCharacters[i]->mShape.mShape = (void *)i;
+                break;
+            case 4:
+                UNFIX(void *, mCharacters[i]->mButton.field_0x1C);
+                UNFIX(void *, mCharacters[i]->mButton.field_0x20);
+                for (int j = 0; j < mCharacters[i]->mButton.mRecordCount; j++)
+                    mCharacters[i]->mButton.mRecords[j].mCharacter =
+                        UNMAP(mCharacters[i]->mButton.mRecords[j].mCharacter);
+                UNFIX(AptButtonRecord *, mCharacters[i]->mButton.mRecords);
+                for (int j = 0; j < mCharacters[i]->mButton.mActionCount; j++) {
+                    AptActionInterpreter::unresolveStream(mCharacters[i]->mButton.mActions[j].mStream,
+                                                          (unsigned char *)data, &field_0x30);
+                    UNFIX(unsigned char *, mCharacters[i]->mButton.mActions[j].mStream);
+                }
+                UNFIX(AptButtonAction *, mCharacters[i]->mButton.mActions);
+                break;
+            case 3:
+                UNFIX(const char *, mCharacters[i]->mFont.mName);
+                for (int j = 0; j < mCharacters[i]->mFont.mGlyphCount; j++)
+                    mCharacters[i]->mFont.mGlyphs[j] = UNMAP(mCharacters[i]->mFont.mGlyphs[j]);
+                UNFIX(AptCharacter **, mCharacters[i]->mFont.mGlyphs);
+                break;
+            case 6:
+                gAptFuncs.mUnloadSound(mCharacters[i]->mSound);
+                mCharacters[i]->mSound = (void *)i;
+                break;
+            case 2:
+                UNFIX(const char *, mCharacters[i]->mText.mText);
+                UNFIX(const char *, mCharacters[i]->mText.mVariable);
+                break;
+            case 7:
+                gAptFuncs.mUnloadBitmap(mCharacters[i]->mBitmap);
+                mCharacters[i]->mBitmap = (void *)i;
+                break;
+            case 5:
+            case 9:
+                mCharacters[i]->mMovie.unresolve((unsigned char *)data, &field_0x30);
+                break;
+            case 10:
+                for (int j = 0; j < mCharacters[i]->mStaticText.mRecordCount; j++)
+                    UNFIX(void *, mCharacters[i]->mStaticText.mRecords[j].field_0x34);
+                UNFIX(AptStaticTextRecord *, mCharacters[i]->mStaticText.mRecords);
+                break;
+            case 8:
+                break;
+            }
+        }
+    }
+
+    for (i = 0; i < mImportCount; i++) {
+        mImports[i].mFile = AptSharedPtr<AptFile>(0);
+        mCharacters[mImports[i].mCharacter] = 0;
+    }
+    for (i = 0; i < mCharacterCount; i++) {
+        if (mCharacters[i]) {
+            mCharacters[i]->mOwner = (AptCharacter *)0x09876543;
+            UNFIX(AptCharacter *, mCharacters[i]);
+        }
+    }
+    UNFIX(AptCharacter **, mCharacters);
+    for (i = 0; i < mImportCount; i++) {
+        UNFIX(const char *, mImports[i].mMovie);
+        UNFIX(const char *, mImports[i].mName);
+    }
+    for (i = 0; i < mExportCount; i++) {
+        UNFIX(const char *, mExports[i].mName);
+        if (mExports[i].mCharacter < 0)
+            mExports[i].mCharacter = -mExports[i].mCharacter;
+    }
+    UNFIX(Import *, mImports);
+    UNFIX(Export *, mExports);
+    field_0x30 = 0;
+}
+#endif
+
+AptCharacterAnimationInst::AptCharacterAnimationInst(AptSharedPtr<AptFile> file)
+{
+    mLeftoverTime = 0;
+    mFile = file;
+    mCharacter = file->GetMainCharacter();
+}
+
+AptCharacterAnimationInst::~AptCharacterAnimationInst()
+{
+}
+
+int AptCharacterAnimationInst::getSwfVersion()
+{
+    const char *data = (const char *)mFile->GetAptData();
+    return data[8] == ':' ? data[9] - '0' : 6;
+}
+
+void AptCharacterAnimationInst::PreDestroy()
+{
+    mDisplayList.clear(false);
+}
+
+inline AptCharacter *AptFile::FindExport(const char *name)
+{
+    for (int i = 0; i < mMovie->mAnimation.mExportCount; i++) {
+        if (strcmp(name, mMovie->mAnimation.mExports[i].mName) == 0)
+            return mMovie->mAnimation.mCharacters[mMovie->mAnimation.mExports[i].mCharacter];
+    }
+    return 0;
+}
+
+// The pointer to a character, from its index.
+#define MAP(index) (mCharacters[(int)(index)])
+
+void AptCharacterAnimation::Link(AptCharacter *movie, void *handle)
+{
+    int i;
+    for (i = 0; i < mImportCount; i++)
+        mCharacters[mImports[i].mCharacter] = mImports[i].mFile->FindExport(mImports[i].mName);
+
+    for (i = 0; i < mCharacterCount; i++) {
+        if (mCharacters[i]) {
+            switch (mCharacters[i]->mType) {
+            case 7:
+                gAptFuncs.mLinkBitmap(handle, i, mCharacters[i]->mBitmap);
+                break;
+            case 8:
+                mCharacters[i]->mMorph.mStart = MAP(mCharacters[i]->mMorph.mStart);
+                mCharacters[i]->mMorph.mEnd = MAP(mCharacters[i]->mMorph.mEnd);
+                break;
+            case 4: {
+                for (int j = 0; j < mCharacters[i]->mButton.mRecordCount; j++)
+                    mCharacters[i]->mButton.mRecords[j].mCharacter =
+                        MAP(mCharacters[i]->mButton.mRecords[j].mCharacter);
+                AptCharacter **sounds = mCharacters[i]->mButton.mSounds;
+                if (sounds) {
+                    if (sounds[1])
+                        sounds[1] = MAP(sounds[1]);
+                    if (sounds[3])
+                        sounds[3] = MAP(sounds[3]);
+                    if (sounds[0])
+                        sounds[0] = MAP(sounds[0]);
+                    if (sounds[2])
+                        sounds[2] = MAP(sounds[2]);
+                }
+                break;
+            }
+            case 3:
+                for (int j = 0; j < mCharacters[i]->mFont.mGlyphCount; j++)
+                    mCharacters[i]->mFont.mGlyphs[j] = MAP(mCharacters[i]->mFont.mGlyphs[j]);
+                break;
+            }
+        }
+    }
+}
+
 AptAnimationPoolData::AptAnimationPoolData(const AptInitParmsT &parms)
     : mButtonSet(parms.mButtonSetSize), mKeyListeners(parms.mKeyListenerCount), mInputSet(parms.mInputSetSize)
 {
@@ -131,7 +327,7 @@ void AptAnimationPoolData::tickIntervalTimers(int milliseconds)
 
 #ifdef NON_MATCHING
 // 88 of 96 words aligned: the game keeps the -1 that mCurrentFrame is compared with in $fp for
-// the whole loop, ours keeps the button's type, 0xE. Seven shapes tried.
+// the whole loop, ours keeps the button's type, 0xE. Matches with -mvu0-use-vf0-vf31, as Unresolve does.
 void AptAnimationPoolData::_tickNewInsts()
 {
     for (int i = 0; i < mPlacedCount; i++) {
@@ -150,7 +346,7 @@ void AptAnimationPoolData::_tickNewInsts()
 
 #ifdef NON_MATCHING
 // 212 of 216 words aligned: the entry's type is in $v1 and the 2 in $v0, the game's are in $v0
-// and $a0. A local for the type, either order of the comparisons and a for loop make no difference.
+// and $a0. Matches with -mvu0-use-vf0-vf31, as Unresolve does.
 void AptAnimationPoolData::runActions()
 {
     AptActionQueueC *queue = GetActionPool();
@@ -217,9 +413,8 @@ void AptAnimationPoolData::addInput(AptInputType type, AptInputState state, AptI
 }
 
 #ifdef NON_MATCHING
-// 103 of 116 words aligned, the rest mostly $s6 and $s7 swapped: the compiler folds
-// isScriptFunction's result into one andi, the game builds the 1 or 0. Testing it with == 1
-// keeps the 1 or 0 but adds a comparison. Nine shapes tried.
+// 103 of 116 words aligned, the rest mostly $s6 and $s7 swapped.
+// Matches with -mvu0-use-vf0-vf31, as Unresolve does.
 // Stops the timers whose functions belong to a clip, or to none that still has an instance.
 void AptAnimationPoolData::removeTimerFunctions(AptCIH *cih)
 {
@@ -340,7 +535,7 @@ void AptCharacterAnimation::ExecuteInitAction(AptCIH *cih, int character)
 #ifdef NON_MATCHING
 // 81 of 106 words aligned (ours has 103): the game loads the high half of the interpreter's
 // address twice before the loops, for PrepareForExecution and for the later calls, and keeps
-// one in $s7.
+// one in $s7. Matches with -mvu0-use-vf0-vf31, as Unresolve does.
 // The classes the movie exports ("__Packages." and the name) are sprites whose init actions
 // define them. A negated export has run.
 void AptCharacterAnimation::ExportClassDefinitionAssets(AptCIH *cih)

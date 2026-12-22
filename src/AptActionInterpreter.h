@@ -110,6 +110,7 @@ struct AptInputEvent {
 
 class AptActionInterpreter;
 class AptCharacterInst;
+struct AptConstFile;
 class AptScriptFunctionBase;
 
 // Wii: AptActionInterpreter (AptActionInterpreter.cpp), the ActionScript bytecode
@@ -172,6 +173,10 @@ public:
     // Wii: the variable called name, looked up from the two scopes (a path with slashes or
     // dots walks to its clip first).
     // Wii: calls function with count arguments from the stack, this being thisValue.
+    // Turns the offsets in a stream into pointers (constants 0: and back), counting in count.
+    static void _parseStream(unsigned char *stream, unsigned char *data, AptConstFile *constants, int *count); // 0x3645F0
+    static void unresolveStream(unsigned char *stream, unsigned char *data, int *count); // 0x364EF0
+    static void resolveStream(unsigned char *stream, unsigned char *data, AptConstFile *constants, int *count); // 0x364F10
     void runStream(const unsigned char *stream, AptCIH *cih, int length, AptCharacterInst *animation); // 0x36A028
     void callFunction(AptValue *thisValue, AptValue *function, int count); // 0x367E70
     AptValue *getVariable(AptValue *scope, AptValue *context, const EAStringC *name, int a, int b, int c); // 0x367848

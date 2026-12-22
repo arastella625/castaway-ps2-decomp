@@ -17,6 +17,7 @@ class AptCIH;
 class AptCharacter;
 class AptEventActionSet;
 class AptRenderingContext;
+struct AptConstFile;
 class TextFormat;
 
 // Wii: AptMaskRenderOperation, how render treats mask layers. Callers pass 0.
@@ -267,6 +268,15 @@ class AptCharacterAnimationInst : public AptCharacterSpriteInstBase {
 public:
     unsigned int mLeftoverTime;  // 0x30: milliseconds short of a frame (_tick)
     AptSharedPtr<AptFile> mFile; // 0x34
+
+    static void operator delete(void *block, unsigned int size) { gpNonGCPoolManager->Deallocate(block, size); }
+
+    AptCharacterAnimationInst(AptSharedPtr<AptFile> file); // 0x37C320
+    virtual void PreDestroy();                             // 0x37C468
+    virtual ~AptCharacterAnimationInst();                  // 0x37C3B8
+
+    // From the ":n" the file starts with; 6 if it has none.
+    int getSwfVersion(); // 0x37C438
 };
 
 // Wii: AptCharacterButtonRecord, one entry of a button's record table, 0x44 bytes on both
@@ -300,6 +310,9 @@ public:
 
     // The frame a label names, counted from 0, or -1.
     int labelToFrame(const EAStringC *label); // 0x3A23E0
+    // Turns the offsets in the frames into pointers, and back.
+    void resolve(unsigned char *data, AptConstFile *constants, int *count); // 0x3A1620
+    void unresolve(unsigned char *data, int *count);                        // 0x3A1A10
 };
 
 // Wii: AptCharacterAnimation, a movie's definition; only what callers use.
@@ -326,7 +339,14 @@ public:
     Import *mImports;           // 0x24
     int mExportCount;           // 0x28
     Export *mExports;           // 0x2C
+    int field_0x30;             // 0x30: resolveStream's and unresolveStream's
 
+    // Turns the offsets in a movie as loaded into pointers and loads what it imports.
+    void Fixup(void *data, AptConstFile *constants, void *handle);   // 0x37B520
+    void Resolve(void *data, AptConstFile *constants, void *handle); // 0x37BA98
+    void Unresolve(void *data);            // 0x37BB68
+    int UnmapCharacter(AptCharacter *character); // 0x37BAF0: its index, or -1
+    void Link(AptCharacter *movie, void *handle); // 0x37C488: indices to pointers
     int IsImport(int character);           // 0x37BB28: the import that provides it, or -1
     int GetIDFromImportFile(int import);   // 0x37DE48: the character in the import's own movie
     void ExecuteInitActions(AptCIH *cih, int character); // 0x37DEF8
@@ -347,8 +367,32 @@ struct AptTextDefinition {
     int field_0x20;   // 0x20
     int field_0x24;   // 0x24
     int field_0x28;   // 0x28
-    int field_0x2C;   // 0x2C
-    int field_0x30;   // 0x30
+    const char *mText;     // 0x2C: what it shows at first
+    const char *mVariable; // 0x30: the script variable it shows
+};
+
+// A font's: its glyphs are shapes.
+struct AptFontDefinition {
+    const char *mName;      // 0x0
+    int mGlyphCount;        // 0x4
+    AptCharacter **mGlyphs; // 0x8
+};
+
+// A shape that changes into another.
+struct AptMorphDefinition {
+    AptCharacter *mStart; // 0x0
+    AptCharacter *mEnd;   // 0x4
+};
+
+struct AptStaticTextRecord {
+    u8 pad_0x0[0x34];
+    void *field_0x34; // 0x34
+};
+
+struct AptStaticTextDefinition {
+    u8 pad_0x0[0x28];
+    int mRecordCount;              // 0x28
+    AptStaticTextRecord *mRecords; // 0x2C
 };
 
 struct AptShapeDefinition {
@@ -356,20 +400,35 @@ struct AptShapeDefinition {
     void *mShape;      // 0x10: what the game draws
 };
 
+// What a button does: when, and the actions.
+struct AptButtonAction {
+    int mConditions;        // 0x0
+    unsigned char *mStream; // 0x4
+};
+
 struct AptButtonDefinition {
-    u8 pad_0x0[0x24];
+    u8 pad_0x0[0x1C];
+    void *field_0x1C;          // 0x1C
+    void *field_0x20;          // 0x20
     int mRecordCount;          // 0x24
     AptButtonRecord *mRecords; // 0x28
+    int mActionCount;          // 0x2C
+    AptButtonAction *mActions; // 0x30
+    AptCharacter **mSounds;    // 0x34: four sounds, any of them 0
 };
 
 // Wii: AptCharacter, the definition an instance is made from; 0x40 bytes.
 class AptCharacter {
 public:
-    int mType;             // 0x00: 1 a shape, 2 a text field, 3 a font, 5 a sprite, 6 a sound
+    int mType;             // 0x00: 1 a shape, 2 a text field, 3 a font, 4 a button, 5 a sprite,
+                           // 6 a sound, 7 a bitmap, 8 a morph, 9 a movie, 10 fixed text
     AptCharacter *mOwner;  // 0x04: the movie it belongs to
     union {
         void *mSound;                       // 0x08: what the game plays
-        const char *mFontName;
+        void *mBitmap;                      // 0x08: of type 7, the game's too
+        AptFontDefinition mFont;
+        AptMorphDefinition mMorph;
+        AptStaticTextDefinition mStaticText;
         AptTextDefinition mText;
         AptButtonDefinition mButton;
         AptMovie mMovie;

@@ -30,7 +30,11 @@ struct AptUserFunctions {
     void (*mTrace)(const char *format, ...);                     // 0x14
     void (*mSaveInput)(AptSavedInputRecord *record, int count);  // 0x18
     void (*mScreenGrab)(const char *name);                       // 0x1C
-    void *mUnknown20[4];                                         // 0x20
+    // Loading: asks the game for a movie file, returns it, and says it has been resolved.
+    void (*mLoadAnimation)(const char *name, AptSharedPtr<AptFile> file); // 0x20
+    void (*mUnloadAnimation)(void *handle);                      // 0x24
+    void (*mLoaded)(void *header);                               // 0x28
+    void *mUnknown2C;                                            // 0x2C
     // Wii doFSCommand: the command after the "FSCommand:" prefix, and its argument.
     void (*mFSCommand)(const char *command, const char *args);   // 0x30
     void *mUnknown34[2];                                         // 0x34
@@ -38,10 +42,19 @@ struct AptUserFunctions {
     void (*mSetExternMember)(const char *name, const char *value); // 0x3C
     // The value of a member of an extern object, by name (_FunctionAptActionGetMember).
     AptValue *(*mGetExternMember)(const char *name);             // 0x40
-    void *mUnknown44[6];                                         // 0x44
+    void *mUnknown44[4];                                         // 0x44
+    // The game's side of a movie's characters: made as the file is resolved, by the file's
+    // handle and the character's index. A sound also gets the name it is exported under.
+    void *(*mLoadSound)(void *handle, int character, const char *name); // 0x54
+    void (*mUnloadSound)(void *sound);                           // 0x58
     // Starts a sound a movie exports, by its handle and name (AptSound::sMethod_start).
     void (*mStartSound)(void *sound, const char *name);          // 0x5C
-    void *mUnknown60[6];                                         // 0x60
+    void *mUnknown60;                                            // 0x60
+    void *(*mLoadBitmap)(void *handle, int character);           // 0x64
+    void (*mUnloadBitmap)(void *bitmap);                         // 0x68
+    void (*mLinkBitmap)(void *handle, int character, void *bitmap); // 0x6C: once the imports are in
+    void *(*mLoadShape)(void *handle, int character);            // 0x70
+    void (*mUnloadShape)(void *shape);                           // 0x74
     // The transforms what is drawn next goes through (AptRenderingContext).
     void (*mSetVertexMatrix)(const AptMatrix *matrix);           // 0x78
     void (*mSetColourTransform)(const AptCXForm *cxform);        // 0x7C
