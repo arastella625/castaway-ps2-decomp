@@ -247,6 +247,11 @@
 0x004FF5D8 EApp                       engine/core/EApp.h
 # AptStringObject's destructor (0x37B2C0) stores its vtable.
 0x004DF6A0 AptStringObject            AptString.h
+# Round 14: the value classes' destructors store theirs (0x3A4C18, 0x3B31D8, 0x3B3330, 0x3B3488).
+0x004EF230 AptString                  AptString.h
+0x004F81C0 AptBoolean                 AptBoolean.h
+0x004F8B98 AptFloat                   AptFloat.h
+0x004F9570 AptInteger                 AptInteger.h
 # EMutex and EThreadMutex: their destructors (0x3DC908, 0x3DC4C0) store them.
 0x004FE500 EMutex                     base/core/EThreadMutex.h
 0x004FE4C0 EThreadMutex               base/core/EThreadMutex.h

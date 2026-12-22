@@ -15,9 +15,20 @@ public:
     };
 
     AptBoolean(bool value) : AptValueNoGC((AptVirtualFunctionTable_Indices)5) { mValue = value; }
-    virtual ~AptBoolean();
+    virtual void ForceDelete(); // 0x3B31C0
+    virtual void DeleteThis();  // 0x3B31A8
+    virtual ~AptBoolean(); // 0x3B31D8
 
     static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
+    static void operator delete(void *block, unsigned int size); // 0x3B3230
+
+    // Deleting a value puts it on the free list; only ClearPool gives the memory back.
+    void Destroy()
+    {
+        mNextFree = spFirstFree;
+        spFirstFree = this;
+    }
+    static void ClearPool(); // 0x3B3120
 
     // Out of line on Wii; inlined on PS2.
     static AptBoolean *Create(bool value)

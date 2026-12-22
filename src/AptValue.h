@@ -21,9 +21,14 @@ public:
     int mCount;         // 0x4
     AptValue **mValues; // 0x8
 
+    AptValueVector(int capacity); // 0x3B3528
+    ~AptValueVector();            // 0x3B3570
+
     int IsVectorFull() const { return !(mCount < mCapacity); }
     int GetNumValues() const { return mCount; }
     void ReleaseValues(); // 0x3B35D8
+    AptValue *PopValue() { return mValues[--mCount]; }
+    static void operator delete(void *block, unsigned int size);
     void PushValue(AptValue *value); // 0x3ACF28, inlined in most places (_Apt.h)
 };
 

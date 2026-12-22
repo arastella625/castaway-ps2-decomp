@@ -16,9 +16,26 @@ public:
     EAStringC mString;     // 0xC
     AptString *mNextFree;  // 0x10: the next on StringPool's free list; 0 from the constructor
 
-    AptString(); // 0x3A4BC0
+    AptString();                 // 0x3A4BC0
+    AptString(const char *text); // 0x3A4CA8
+
+    virtual void ForceDelete(); // 0x3A4D50
+    virtual AptValue *objectMemberLookup(AptValue *context, const EAStringC *name) const; // 0x3A6BA0
+    virtual void DeleteThis();  // 0x3A4D00
+    virtual ~AptString();       // 0x3A4C18
 
     static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
+    static void operator delete(void *block, unsigned int size) { gpNonGCPoolManager->Deallocate(block, size); }
+
+    // Deleting a string puts it on StringPool's free list, keeping a buffer of up to 0x20
+    // characters.
+    void Destroy()
+    {
+        mNextFree = StringPool::spFirstFree;
+        StringPool::spFirstFree = this;
+        if (mString.IsEnoughSize(0x21))
+            mString.Clear();
+    }
 
     EAStringC *GetInternalString() { return &mString; }
 
@@ -38,7 +55,24 @@ public:
         }
         return new AptString;
     }
+    static AptString *Create(const char *text); // 0x3A7668
     void cpy(const char *text) { mString = text; }
+    void cpy(const EAStringC *text) { mString = *text; }
+
+    // The script methods. With no arguments slice, substr, substring and indexOf return
+    // undefined; lastIndexOf always does.
+    static AptValue *sMethod_charAt(AptValue *self, int count);       // 0x3A5060
+    static AptValue *sMethod_charCodeAt(AptValue *self, int count);   // 0x3A51E8
+    static AptValue *sMethod_concat(AptValue *self, int count);       // 0x3A5400
+    static AptValue *sMethod_fromCharCode(AptValue *self, int count); // 0x3A5638
+    static AptValue *sMethod_indexOf(AptValue *self, int count);      // 0x3A5828
+    static AptValue *sMethod_lastIndexOf(AptValue *self, int count);  // 0x3A5A68
+    static AptValue *sMethod_slice(AptValue *self, int count);        // 0x3A5A78
+    static AptValue *sMethod_split(AptValue *self, int count);        // 0x3A5D98
+    static AptValue *sMethod_substr(AptValue *self, int count);       // 0x3A63E0
+    static AptValue *sMethod_substring(AptValue *self, int count);    // 0x3A6648
+    static AptValue *sMethod_toLowerCase(AptValue *self, int count);  // 0x3A68D0
+    static AptValue *sMethod_toUpperCase(AptValue *self, int count);  // 0x3A6A38
 };
 
 // Wii: AptStringObject (type 0x2A), a String object wrapping a string value. PS2 vtable

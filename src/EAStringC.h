@@ -62,12 +62,7 @@ public:
         SetInternalRefCount(1);
         SetInternalMaxSize(bytes - 9);
     }
-    void Clear()
-    {
-        DecreaseInternalRefCount(mData);
-        mData = &s_EmptyInternalData;
-        s_EmptyInternalData.mRefCount++;
-    }
+    void Clear(); // 0x3A77B0, inlined in most places
 
     EAStringC();
     EAStringC(const EAStringC &other);
@@ -201,6 +196,7 @@ public:
 
     // Inline on PS2, defined in EAString.cpp (see there for why the order matters).
     static const char *UTF8_GetBuffer(const char *text, int index);
+    static int UTF8_GetCharacter(const char *text);
     static const char *UTF8_ReadCharacter(const char *text, int *character); // copy at 0x3B5298
     static int UTF8_GetCharacterSize(const char *text);
     static int UTF8_GetCharacterSize(int c);
@@ -248,6 +244,13 @@ inline EAStringC &EAStringC::operator=(const EAStringC &other)
     DecreaseInternalRefCount(mData);
     mData = other.mData;
     return *this;
+}
+
+inline void EAStringC::Clear()
+{
+    DecreaseInternalRefCount(mData);
+    mData = &s_EmptyInternalData;
+    s_EmptyInternalData.mRefCount++;
 }
 
 inline int EAStringC::IsEmpty() const

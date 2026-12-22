@@ -1,6 +1,8 @@
 #ifndef APTINTEGER_H
 #define APTINTEGER_H
 
+#pragma interface
+
 #include "AptValueNoGC.h"
 
 // Wii: AptInteger, a Flash integer. PS2 vtable 0x4F9570, stored by the inlined constructor
@@ -14,11 +16,22 @@ public:
     };
 
     AptInteger(int value) : AptValueNoGC((AptVirtualFunctionTable_Indices)7) { mValue = value; }
-    virtual ~AptInteger();
+    virtual void ForceDelete(); // 0x3B3470
+    virtual void DeleteThis();  // 0x3B3458
+    virtual ~AptInteger(); // 0x3B3488
 
     int GetInt() const { return mValue; }
 
     static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
+    static void operator delete(void *block, unsigned int size); // 0x3B34E0
+
+    // Deleting a value puts it on the free list; only ClearPool gives the memory back.
+    void Destroy()
+    {
+        mNextFree = spFirstFree;
+        spFirstFree = this;
+    }
+    static void ClearPool(); // 0x3B33D0
 
     // Out of line on Wii; inlined on PS2. A recycled value goes back on the release list, as
     // a new one would be released at the end of the frame.
