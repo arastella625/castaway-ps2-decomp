@@ -17,7 +17,10 @@ struct AptSavedInputRecord {
 // Wii: AptUserFunctions (0xAC bytes on the Wii), the callbacks the game hands Apt. Only the
 // slots the PS2 code calls are named; the names are ours, from the Wii caller.
 struct AptUserFunctions {
-    void *mUnknown0[5];                                          // 0x00
+    void *(*mMemAlloc)(unsigned int size);                       // 0x00
+    void (*mMemFree)(void *block);                               // 0x04
+    void (*mMemFreeSize)(void *block, unsigned int size);        // 0x08
+    void *mUnknownC[2];                                          // 0x0C
     // Wii: where trace() output goes, printf-style (_FunctionAptActionTrace).
     void (*mTrace)(const char *format, ...);                     // 0x14
     void (*mSaveInput)(AptSavedInputRecord *record, int count);  // 0x18
@@ -33,6 +36,25 @@ struct AptUserFunctions {
 };
 
 extern AptUserFunctions gAptFuncs;  // 0x529820
+
+// Wii: functions of their own in Apt.cpp; inlined on PS2.
+inline void *AptValueGC_PoolManager::operator new(unsigned int size)
+{
+    return gAptFuncs.mMemAlloc(size);
+}
+inline void AptValueGC_PoolManager::operator delete(void *block, unsigned int size)
+{
+    gAptFuncs.mMemFreeSize(block, size);
+}
+inline AptValueGC_PoolManager::AptValueGC_PoolManager(unsigned int firstPoolSize, unsigned int poolSize)
+    : DOGMA_PoolManager(firstPoolSize, poolSize, snMinAllocation, snMaxAllocation, snOffsetToStoreNext, true,
+                        snOffsetToStoreSize, false, snOffsetToStorePrev, true)
+{
+}
+inline AptValueGC_PoolManager::~AptValueGC_PoolManager()
+{
+}
+
 extern int gnCurTick;               // 0x529934
 extern int gbSavedInputsEnabled;    // 0x49DF6C
 
@@ -69,6 +91,17 @@ public:
     AptDisplayList mDisplayList; // 0x28: _AptInternalRender renders it
     u8 pad_0x2c[0x8];
     int mInputCount;             // 0x34: AptFlushInputQueue clears it
+    u8 pad_0x38[0x4];
+    // What startDrag set up (_FunctionAptActionStartDragMovie): the clip that follows the
+    // mouse, the corners it stays within (-9999 for no limit) and how far from its origin the
+    // mouse took it.
+    AptValue *mDragged;          // 0x3C, counted
+    AptRect mDragLimits;         // 0x40
+    float mDragOffsetX;          // 0x50
+    float mDragOffsetY;          // 0x54
+    u8 pad_0x58[0x14];
+    int mMouseX;                 // 0x6C
+    int mMouseY;                 // 0x70
 
     void addInput(AptInputType type, AptInputState state, AptInputController controller); // 0x37D990
     void clearBIL();            // 0x37DB98
@@ -104,9 +137,7 @@ public:
 };
 
 // Wii: the classes whose native method tables CleanAllNativeFunctions empties, in its order.
-// Only that member is declared.
-class AptDate { public: static void CleanNativeFunctions(); };         // 0x391C10
-class AptMathObj { public: static void CleanNativeFunctions(); };      // 0x39B368
+// Only that member is declared; AptDate and AptMathObj have headers.
 class AptKey { public: static void CleanNativeFunctions(); };          // 0x39D998
 class AptLoadVars { public: static void CleanNativeFunctions(); };     // 0x39FB80
 class AptSound { public: static void CleanNativeFunctions(); };        // 0x3A40C0
@@ -115,7 +146,11 @@ class AptXml { public: static void CleanNativeFunctions(); };          // 0x3B0F
 class AptXmlNode { public: static void CleanNativeFunctions(); };      // 0x3B1E40
 class AptError { public: static void CleanNativeFunctions(); };        // 0x3A1278
 
+void AptAllocatorInitialize(unsigned int a, unsigned int b, unsigned int c, unsigned int d); // 0x361388
+void AptAllocatorShutdown();             // 0x361460
 void CleanAllNativeFunctions();          // 0x361530
+AptCIH *_AptGetAnimationAtLevel(int level); // 0x361640
+void AptGetAnimationSize(int *width, int *height); // 0x3617E8
 void _AptInternalRender();               // 0x362E88
 void AptAddToInputQueue(AptInputType type, AptInputState state, AptInputController controller); // 0x362F78
 void AptDebugPlaySavedInputs(AptSavedInputRecord *records, int count); // 0x363380

@@ -41,8 +41,7 @@ struct AptClipEvent {
 extern AptClipEvent _aClipEvents[6]; // 0x49E560
 
 // Wii: AptCIH (AptCIH.cpp), a character instance: a placed movie clip, button or text field.
-// PS2 vtable 0x4E34C0, stored by the destructor (0x389AD8); 0x64 bytes. The Wii constructor
-// (0x3ACC28 on PS2, in Apt.cpp) sets the matrix and colour transform to identity.
+// PS2 vtable 0x4E34C0, stored by the destructor (0x389AD8); 0x64 bytes.
 class AptCIH : public AptValueGC {
 public:
     EAStringC mName;                  // 0x0C
@@ -66,8 +65,44 @@ public:
     unsigned int mASChanged : 1;      // bit 16
     unsigned int mHasClass : 1;       // bit 17
     unsigned int mZombieState : 2;    // bits 18-19: Wii getZombieState
-    unsigned int mFlags20 : 12;       // bits 20-31, not read yet
+    unsigned int mFlag20 : 1;         // bit 20: 1 at construction
+    unsigned int mIsInCtor : 1;       // bit 21: Wii IsInCtor
+    unsigned int mFlags22 : 10;       // bits 22-31, not read yet
     void *field_0x60;                 // 0x60: a four-byte block from the non-GC pool
+
+    // A function of its own on Wii; inlined on PS2, where it chains to AptValue(type, CIH_ONLY).
+    AptCIH(AptVirtualFunctionTable_Indices type, AptCharacterInst *inst, AptCIH *parent)
+        : AptValueGC(type, kCIHOnly)
+    {
+        mCharacterInst = inst;
+        mMatrix.a = 1.0f;
+        mMatrix.b = 0.0f;
+        mMatrix.c = 0.0f;
+        mMatrix.d = 1.0f;
+        mMatrix.tx = 0.0f;
+        mMatrix.ty = 0.0f;
+        mColorTransform.mMul[0] = 1.0f;
+        mColorTransform.mMul[1] = 1.0f;
+        mColorTransform.mMul[2] = 1.0f;
+        mColorTransform.mMul[3] = 1.0f;
+        mColorTransform.mAdd[0] = 0.0f;
+        mColorTransform.mAdd[1] = 0.0f;
+        mColorTransform.mAdd[2] = 0.0f;
+        mColorTransform.mAdd[3] = 0.0f;
+        mParent = parent;
+        if (parent)
+            parent->AddRef(__PRETTY_FUNCTION__, APT_SOURCE_DIR "AptCIH.h", 0x63);
+        mASChanged = 0;
+        mHasClass = 0;
+        mZombieState = 0;
+        mZombieCount = 0;
+        setGCRoot(1);
+        mFlags17 = 0x3fff;
+        SetAllowDelayedDeletion(false);
+        field_0x60 = 0;
+        mFlag20 = 1;
+        mIsInCtor = 0;
+    }
 
     virtual void Release(const char *function, const char *file, int line);
     virtual AptNativeHash *GetNativeHashVirtual();
@@ -126,6 +161,7 @@ public:
         return result;
     }
     AptSpriteInstBase *getSpriteInstBase() const { return (AptSpriteInstBase *)mCharacterInst; }
+    AptSpriteInstBase *getAnimationInst() const { return (AptSpriteInstBase *)mCharacterInst; }
     AptButtonInst *getButtonInst() const { return (AptButtonInst *)mCharacterInst; }
     unsigned int getZombieState() const { return mZombieState; }
     unsigned int getASChanged() const { return mASChanged; }

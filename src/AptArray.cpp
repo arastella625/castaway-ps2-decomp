@@ -1,3 +1,4 @@
+#include "AptMembersIndex.h"
 #include "AptArray.h"
 #include "common/eastl.h"
 
@@ -169,6 +170,25 @@ int AptArray::objectMemberSet(AptValue *context, const EAStringC *name, AptValue
             element = gpUndefinedValue;
         context->c_array()->set(index, element);
         return 1;
+    }
+    return 0;
+}
+
+inline unsigned int ArrayMembersIndex::hash(const char *text, unsigned int length)
+{
+    AptLetterValues values = sLetterValues;
+    return length + values.mValue[(unsigned char)text[length - 1]] + values.mValue[(unsigned char)text[0]];
+}
+
+const AptMemberName *ArrayMembersIndex::in_word_set(const char *text, unsigned int length)
+{
+    if (length <= 8 && length >= 3) {
+        int key = hash(text, length);
+        if (key <= 27 && key >= 0) {
+            const char *name = sNames[key].mName;
+            if (*text == *name && !strcmp(text + 1, name + 1))
+                return &sNames[key];
+        }
     }
     return 0;
 }

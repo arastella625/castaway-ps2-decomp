@@ -8,6 +8,7 @@
 
 class AptArray;
 class AptCIH;
+class AptDate;
 class AptInteger;
 class AptNativeHash;
 class AptString;
@@ -23,7 +24,7 @@ public:
     int IsVectorFull() const { return !(mCount < mCapacity); }
     int GetNumValues() const { return mCount; }
     void ReleaseValues(); // 0x3B35D8
-    void PushValue(AptValue *value);
+    void PushValue(AptValue *value); // 0x3ACF28, inlined in most places (_Apt.h)
 };
 
 // Where Apt's runtime files were on the build machine: the debug arguments of AddRef and
@@ -78,24 +79,29 @@ public:
     // Wii: the value as an integer, unchecked.
     AptInteger *c_integer() const { return (AptInteger *)this; }
     AptString *c_string() const;
-    void setGCRoot(unsigned int root);
-    // The same body inlined (AptDisplayList::clear); setGCRoot is the out-of-line copy.
-    void setGCRootInline(unsigned int root) { mGCRoot = root; }
+    AptDate *c_date() const; // unchecked (AptDate.h)
+    // The setters below have bodies in _Apt.h too: the constructors, compiled with the class
+    // headers, call the out-of-line copies, and later code inlines them.
+    void setVtblIndex(AptVirtualFunctionTable_Indices type); // 0x3ACD88
+    void setRefCount(unsigned int count);                    // 0x3ACD38
+    void setIsDefined(bool defined);                         // 0x3ACDA8
+    void setGCMark(bool mark);                               // 0x3ACDC8
+    void setGCRoot(unsigned int root);                       // 0x3ACDE8
+    void SetMaxRefCountHit(bool hit);                        // 0x3ACD00
+    void SetReleaseAtEnd();                                  // 0x3ACE18
+    void ClearReleaseAtEnd();                                // 0x3ACE28
     unsigned int getRefCount() const { return mRefCount; }
-    void SetMaxRefCountHit(bool hit) { mMaxRefCountHit = hit; }
     bool GetMaxRefCountHit() { return mMaxRefCountHit; }
-    void setRefCount(unsigned int count)
-    {
-        if (count > 0xfff) {
-            SetMaxRefCountHit(true);
-            count = 0xfff;
-        }
-        mRefCount = count;
-    }
+    void SetAllowDelayedDeletion(bool allow) { mAllowDelayedDeletion = allow; }
     bool GetAllowDelayedDeletion() { return mAllowDelayedDeletion; }
     bool IsReleaseAtEnd() { return mReleaseAtEnd; }
-    void SetReleaseAtEnd() { mReleaseAtEnd = 1; }
-    void ClearReleaseAtEnd() { mReleaseAtEnd = 0; }
+
+    // Wii: AptValue::CIH_ONLY, the tag of the constructor character instances use: they are
+    // not released at the end of the frame, nor is their deletion ever delayed.
+    enum CIH_ONLY { kCIHOnly };
+
+    AptValue(AptVirtualFunctionTable_Indices type);           // 0x3ACB48
+    AptValue(AptVirtualFunctionTable_Indices type, CIH_ONLY); // 0x3ACC28
 
     // Wii c_array: the value as an array, unchecked.
     AptArray *c_array() const { return (AptArray *)this; }
@@ -126,18 +132,10 @@ public:
 
     // While set, Release keeps garbage-collected values whose count reaches 0 (Wii lbz, PS2 lw).
     static bool sbSuspendRefcountDeletions; // 0x49F5A8
+    static int snCurrentAllocationNumber; // 0x49F5B0
     // Called by RegisterReferences for each pointer a value holds.
     static void (*sReferenceRegistrationCb)(const AptValue *owner, AptValue *value, const char *name); // 0x49F5AC
 };
-
-inline void AptValueVector::PushValue(AptValue *value)
-{
-    if (mCount >= mCapacity) {
-        value->ClearReleaseAtEnd();
-        return;
-    }
-    mValues[mCount++] = value;
-}
 
 // Debug tracing: AddRef and Release print values of this type, or this one object.
 extern int gVftTrackThisType;            // 0x49F5C0

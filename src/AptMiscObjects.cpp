@@ -1,0 +1,268 @@
+// The float and integer values' inline functions come after AptValue's inline bodies.
+#include "AptMembersIndex.h"
+#include "AptActionInterpreter.h"
+#include "AptMiscObjects.h"
+#include "_Apt.h"
+#include "AptFloat.h"
+#include "AptInteger.h"
+
+extern "C" {
+int abs(int value);
+float fabsf(float x);
+float sinf(float x);
+float cosf(float x);
+float tanf(float x);
+float asinf(float x);
+float acosf(float x);
+float atanf(float x);
+float atan2f(float y, float x);
+float ceilf(float x);
+float floorf(float x);
+float expf(float x);
+float logf(float x);
+float powf(float x, float y);
+}
+
+// A bare sqrt.s, as in AptCIH.cpp.
+static inline float squareRoot(float x)
+{
+    float root;
+    __asm__("sqrt.s %0,%1" : "=f"(root) : "f"(x));
+    return root;
+}
+
+unsigned int AptRand(); // 0x3A38A0, a Mersenne Twister's next number
+
+AptValue *AptMathObj::sMethod_sin(AptValue *self, int count)
+{
+    if (count < 1)
+        return gpUndefinedValue;
+    return AptFloat::Create(sinf(gAptActionInterpreter.stackAt(0)->toFloat()));
+}
+
+AptValue *AptMathObj::sMethod_cos(AptValue *self, int count)
+{
+    if (count < 1)
+        return gpUndefinedValue;
+    return AptFloat::Create(cosf(gAptActionInterpreter.stackAt(0)->toFloat()));
+}
+
+AptValue *AptMathObj::sMethod_atan2(AptValue *self, int count)
+{
+    if (count < 2)
+        return gpUndefinedValue;
+    AptValue *x = gAptActionInterpreter.stackAt(0);
+    AptValue *y = gAptActionInterpreter.stackAt(1);
+    return AptFloat::Create(atan2f(x->toFloat(), y->toFloat()));
+}
+
+#ifdef NON_MATCHING
+// All 75 instructions match; ours has three nops more, after mtc1 and c.lt.s.
+AptValue *AptMathObj::sMethod_round(AptValue *self, int count)
+{
+    if (count < 1)
+        return gpUndefinedValue;
+    float value = gAptActionInterpreter.stackAt(0)->toFloat();
+    return AptInteger::Create((int)(value > 0.0f ? value + 0.5f : value - 0.5f));
+}
+#endif
+
+AptValue *AptMathObj::sMethod_min(AptValue *self, int count)
+{
+    if (count < 2)
+        return gpUndefinedValue;
+    AptValue *a = gAptActionInterpreter.stackAt(0);
+    AptValue *b = gAptActionInterpreter.stackAt(1);
+    return AptFloat::Create(a->toFloat() < b->toFloat() ? a->toFloat() : b->toFloat());
+}
+
+AptValue *AptMathObj::sMethod_max(AptValue *self, int count)
+{
+    if (count < 2)
+        return gpUndefinedValue;
+    AptValue *a = gAptActionInterpreter.stackAt(0);
+    AptValue *b = gAptActionInterpreter.stackAt(1);
+    return AptFloat::Create(a->toFloat() > b->toFloat() ? a->toFloat() : b->toFloat());
+}
+
+AptValue *AptMathObj::sMethod_abs(AptValue *self, int count)
+{
+    if (count < 1)
+        return gpUndefinedValue;
+    AptValue *value = gAptActionInterpreter.stackAt(0);
+    if (value->isInteger())
+        return AptInteger::Create(abs(value->toInteger()));
+    return AptFloat::Create(fabsf(value->toFloat()));
+}
+
+AptValue *AptMathObj::sMethod_acos(AptValue *self, int count)
+{
+    if (count < 1)
+        return gpUndefinedValue;
+    return AptFloat::Create(acosf(gAptActionInterpreter.stackAt(0)->toFloat()));
+}
+
+AptValue *AptMathObj::sMethod_asin(AptValue *self, int count)
+{
+    if (count < 1)
+        return gpUndefinedValue;
+    return AptFloat::Create(asinf(gAptActionInterpreter.stackAt(0)->toFloat()));
+}
+
+AptValue *AptMathObj::sMethod_atan(AptValue *self, int count)
+{
+    if (count < 1)
+        return gpUndefinedValue;
+    return AptFloat::Create(atanf(gAptActionInterpreter.stackAt(0)->toFloat()));
+}
+
+AptValue *AptMathObj::sMethod_ceil(AptValue *self, int count)
+{
+    if (count < 1)
+        return gpUndefinedValue;
+    return AptFloat::Create(ceilf(gAptActionInterpreter.stackAt(0)->toFloat()));
+}
+
+AptValue *AptMathObj::sMethod_exp(AptValue *self, int count)
+{
+    if (count < 1)
+        return gpUndefinedValue;
+    return AptFloat::Create(expf(gAptActionInterpreter.stackAt(0)->toFloat()));
+}
+
+AptValue *AptMathObj::sMethod_floor(AptValue *self, int count)
+{
+    if (count < 1)
+        return gpUndefinedValue;
+    return AptFloat::Create(floorf(gAptActionInterpreter.stackAt(0)->toFloat()));
+}
+
+AptValue *AptMathObj::sMethod_log(AptValue *self, int count)
+{
+    if (count < 1)
+        return gpUndefinedValue;
+    return AptFloat::Create(logf(gAptActionInterpreter.stackAt(0)->toFloat()));
+}
+
+AptValue *AptMathObj::sMethod_pow(AptValue *self, int count)
+{
+    if (count < 2)
+        return gpUndefinedValue;
+    AptValue *x = gAptActionInterpreter.stackAt(0);
+    AptValue *y = gAptActionInterpreter.stackAt(1);
+    return AptFloat::Create(powf(x->toFloat(), y->toFloat()));
+}
+
+#ifdef NON_MATCHING
+// All 64 instructions match; ours has a nop more after each of the two mtc1.
+// 0 to 1.
+AptValue *AptMathObj::sMethod_random(AptValue *self, int count)
+{
+    return AptFloat::Create(AptRand() / 4294967296.0f);
+}
+#endif
+
+AptValue *AptMathObj::sMethod_sqrt(AptValue *self, int count)
+{
+    if (count < 1)
+        return gpUndefinedValue;
+    return AptFloat::Create(squareRoot(gAptActionInterpreter.stackAt(0)->toFloat()));
+}
+
+AptValue *AptMathObj::sMethod_tan(AptValue *self, int count)
+{
+    if (count < 1)
+        return gpUndefinedValue;
+    return AptFloat::Create(tanf(gAptActionInterpreter.stackAt(0)->toFloat()));
+}
+
+inline unsigned int KeyMembersIndex::hash(const char *text, unsigned int length)
+{
+    AptLetterValues values = sLetterValues;
+    int hash = length;
+    switch (hash) {
+    default:
+    case 8:
+        hash += values.mValue[(unsigned char)text[7]];
+    case 7:
+    case 6:
+    case 5:
+    case 4:
+        hash += values.mValue[(unsigned char)text[3]];
+    case 3:
+    case 2:
+        hash += values.mValue[(unsigned char)text[1]];
+        break;
+    }
+    return hash;
+}
+
+const AptMemberName *KeyMembersIndex::in_word_set(const char *text, unsigned int length)
+{
+    if (length <= 18 && length >= 2) {
+        int key = hash(text, length);
+        if (key <= 49 && key >= 0) {
+            int index = sLookup[key];
+            if (index >= 0) {
+                if (length == sLengths[index]) {
+                    const char *name = sNames[index].mName;
+                    if (*text == *name && !memcmp(text + 1, name + 1, length - 1))
+                        return &sNames[index];
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+inline unsigned int MathMembersIndex::hash(const char *text, unsigned int length)
+{
+    AptLetterValues values = sLetterValues;
+    return length + values.mValue[(unsigned char)text[length - 1]] + values.mValue[(unsigned char)text[0]];
+}
+
+const AptMemberName *MathMembersIndex::in_word_set(const char *text, unsigned int length)
+{
+    if (length <= 6 && length >= 3) {
+        int key = hash(text, length);
+        if (key <= 49 && key >= 0) {
+            int index = sLookup[key];
+            if (index >= 0) {
+                const char *name = sNames[index].mName;
+                if (*text == *name && !strcmp(text + 1, name + 1))
+                    return &sNames[index];
+            } else if (index < -18) {
+                // Several names share this hash: sLookup has where they start and how many.
+                int offset = -1 - 18 - index;
+                const AptMemberName *entry = &sNames[18 + sLookup[offset]];
+                const AptMemberName *end = entry + -sLookup[offset + 1];
+                while (entry < end) {
+                    const char *name = entry->mName;
+                    if (*text == *name && !strcmp(text + 1, name + 1))
+                        return entry;
+                    entry++;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+inline unsigned int LoadVarsMembersIndex::hash(const char *text, unsigned int length)
+{
+    AptLetterValues values = sLetterValues;
+    return length + values.mValue[(unsigned char)text[length - 1]] + values.mValue[(unsigned char)text[0]];
+}
+
+const AptMemberName *LoadVarsMembersIndex::in_word_set(const char *text, unsigned int length)
+{
+    if (length <= 14 && length >= 4) {
+        int key = hash(text, length);
+        if (key <= 16 && key >= 0) {
+            const char *name = sNames[key].mName;
+            if (*text == *name && !strcmp(text + 1, name + 1))
+                return &sNames[key];
+        }
+    }
+    return 0;
+}

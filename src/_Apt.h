@@ -14,6 +14,59 @@ inline unsigned int AptValue::getVtblIndex() const
     return mVtblIndex;
 }
 
+inline void AptValue::setVtblIndex(AptVirtualFunctionTable_Indices type)
+{
+    mVtblIndex = type;
+}
+
+inline void AptValue::SetMaxRefCountHit(bool hit)
+{
+    mMaxRefCountHit = hit ? 1 : 0;
+}
+
+inline void AptValue::setRefCount(unsigned int count)
+{
+    if (count > 0xfff) {
+        SetMaxRefCountHit(true);
+        count = 0xfff;
+    }
+    mRefCount = count;
+}
+
+inline void AptValue::setIsDefined(bool defined)
+{
+    mIsDefined = defined ? 1 : 0;
+}
+
+inline void AptValue::setGCMark(bool mark)
+{
+    mGCMark = mark ? 1 : 0;
+}
+
+inline void AptValue::setGCRoot(unsigned int root)
+{
+    mGCRoot = root;
+}
+
+inline void AptValue::SetReleaseAtEnd()
+{
+    mReleaseAtEnd = 1;
+}
+
+inline void AptValue::ClearReleaseAtEnd()
+{
+    mReleaseAtEnd = 0;
+}
+
+inline void AptValueVector::PushValue(AptValue *value)
+{
+    if (mCount >= mCapacity) {
+        value->ClearReleaseAtEnd();
+        return;
+    }
+    mValues[mCount++] = value;
+}
+
 inline bool AptValue::getIsDefined() const
 {
     return mIsDefined;

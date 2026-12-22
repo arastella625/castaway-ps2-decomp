@@ -1,6 +1,10 @@
 // Wii: AptDisplayList.cpp, the children a movie clip or button shows, kept as a list in depth
 // order under a head instance. In the game's order.
+// AptCIH's inline constructor calls the out-of-line EAStringC(), as the game's does.
+#define EASTRINGC_DEFER_INLINES
 #include "AptCIH.h"
+#undef EASTRINGC_DEFER_INLINES
+#include "EAStringC.h"
 #include "AptNativeHash.h"
 #include "AptActionInterpreter.h"
 #include "Apt.h"
@@ -54,6 +58,18 @@ AptCIH *AptDisplayListState::insert(AptCIH *after, AptCIH *cih)
         cih->mNext->mPrev = cih;
     cih->mPrev->mNext = cih;
     return cih;
+}
+
+// Makes the instance and inserts it at depth.
+AptCIH *AptDisplayListState::insert(int depth, AptVirtualFunctionTable_Indices type, AptCharacterInst *inst)
+{
+    AptCIH *cih = new AptCIH(type, inst, 0);
+    AptCIH *before;
+    AptCIH *found;
+    findInst(depth, 0, &before, &found);
+    cih->mCharacterInst = inst;
+    cih->mDepth = depth;
+    return insert(before, cih);
 }
 
 AptCIH *AptDisplayListState::insert(int depth, AptCIH *cih)
@@ -200,7 +216,7 @@ void AptDisplayList::clear(bool keepPersistent)
             cih->AddRef(__PRETTY_FUNCTION__, APTDISPLAYLIST_CPP, 0x5e4);
             removeObject(cih);
             if (keepPersistent) {
-                cih->setGCRootInline(0);
+                cih->setGCRoot(0);
                 cih->ClearCIH(true);
             }
             // The stack's size as a field against 0: through GetSize with ! the two globals'
@@ -271,6 +287,18 @@ void AptDisplayListState::GetMovieclipInfo(AptMovieclipInformation *info)
         cih->GetMovieclipInfo(info);
 }
 #endif
+
+// The head is undefined, so every type test on it fails, and is a root for the collector.
+AptDisplayListState::AptDisplayListState()
+{
+    mHead = new AptCIH((AptVirtualFunctionTable_Indices)0x2e, APT_FREED_CHARACTER_INST, 0);
+    mHead->setIsDefined(false);
+    mHead->setGCRoot(1);
+    mHead->AddRef(__PRETTY_FUNCTION__, APTDISPLAYLIST_CPP, 0x886);
+    mHead->mDepth = -1;
+    mHead->mNext = 0;
+    mHead->mPrev = 0;
+}
 
 AptDisplayListState::~AptDisplayListState()
 {

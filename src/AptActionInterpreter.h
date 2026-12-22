@@ -198,6 +198,7 @@ public:
     static void _FunctionAptActionGetProperty(AptActionInterpreter *interp, LocalContextT *context); // 0x36D748
     static void _FunctionAptActionSetProperty(AptActionInterpreter *interp, LocalContextT *context); // 0x36D998
     static void _FunctionAptActionCloneSprite(AptActionInterpreter *interp, LocalContextT *context); // 0x36DAE8
+    static void _FunctionAptActionStartDragMovie(AptActionInterpreter *interp, LocalContextT *context); // 0x36DF58
     static void _FunctionAptActionRemoveSprite(AptActionInterpreter *interp, LocalContextT *context); // 0x36DBF8
     static void _FunctionAptActionStackSwap(AptActionInterpreter *interp, LocalContextT *context);  // 0x373758
     static void _FunctionAptActionReturn(AptActionInterpreter *interp, LocalContextT *context);     // 0x36F0A0

@@ -11,6 +11,9 @@
 // and store no AptValueGC vtable.
 class AptValueGC : public AptValue {
 public:
+    AptValueGC(AptVirtualFunctionTable_Indices type) : AptValue(type) {}
+    AptValueGC(AptVirtualFunctionTable_Indices type, CIH_ONLY only) : AptValue(type, only) {}
+
     virtual bool IsGarbageCollected() const;
 
     static void *operator new(unsigned int size)

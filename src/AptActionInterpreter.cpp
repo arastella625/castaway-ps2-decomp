@@ -875,3 +875,37 @@ void AptActionInterpreter::_FunctionAptActionSetMember(AptActionInterpreter *int
     if (gpValuesToRelease->GetNumValues() && !interp->mStack.GetSize())
         gpValuesToRelease->ReleaseValues();
 }
+
+// Wii: startDrag: the target (a clip or its path), whether to lock its centre to the mouse, and
+// whether it stays within a rectangle, whose four corners then follow on the stack.
+void AptActionInterpreter::_FunctionAptActionStartDragMovie(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *target = interp->stackAt(0);
+    if (target->isString()) {
+        AptValue *object = 0;
+        EAStringC name;
+        getContext(context->mScope, context->mContext, target->c_string()->GetInternalString(), &object, name);
+        target = interp->getVariable(object, context->mContext, &name, 1, 1, 0);
+    }
+    target->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x121e);
+    int count = 3;
+    gpPool->mDragged = target;
+    gpPool->mDragOffsetX = 0.0f;
+    gpPool->mDragOffsetY = 0.0f;
+    gpPool->mDragLimits.x1 = -9999.0f;
+    gpPool->mDragLimits.y1 = -9999.0f;
+    gpPool->mDragLimits.x2 = -9999.0f;
+    gpPool->mDragLimits.y2 = -9999.0f;
+    if (!interp->stackAt(1)->isInteger()) {
+        gpPool->mDragOffsetX = gpPool->mMouseX - target->c_cih(false)->mMatrix.tx;
+        gpPool->mDragOffsetY = gpPool->mMouseY - target->c_cih(false)->mMatrix.ty;
+    }
+    if (interp->stackAt(2)->isInteger()) {
+        count = 7;
+        gpPool->mDragLimits.y2 = interp->stackAt(3)->toFloat();
+        gpPool->mDragLimits.x2 = interp->stackAt(4)->toFloat();
+        gpPool->mDragLimits.y1 = interp->stackAt(5)->toFloat();
+        gpPool->mDragLimits.x1 = interp->stackAt(6)->toFloat();
+    }
+    interp->stackPop(count);
+}

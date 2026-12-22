@@ -163,8 +163,3 @@ AptNone::~AptNone()
 AptValue::~AptValue()
 {
 }
-
-void AptValue::setGCRoot(unsigned int root)
-{
-    mGCRoot = root;
-}

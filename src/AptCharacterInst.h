@@ -2,6 +2,7 @@
 #define APTCHARACTERINST_H
 
 #include "common/types.h"
+#include "AptValue.h"
 #include "AptValueGCAllocator.h"
 
 struct AptControlRemoveObject2;
@@ -110,6 +111,7 @@ public:
     void findInst(int depth, const EAStringC *name, AptCIH **before, AptCIH **found); // 0x392820
     void RegisterReferences(const AptValue *owner) const; // 0x392970
     AptCIH *insert(AptCIH *after, AptCIH *cih);            // 0x3929D8
+    AptCIH *insert(int depth, AptVirtualFunctionTable_Indices type, AptCharacterInst *inst); // 0x392AE0
     AptCIH *insert(int depth, AptCIH *cih);                // 0x392C78
     static AptCIH *remove(AptCIH *cih);                    // 0x392D00: unlinks it
     void GetMovieclipInfo(AptMovieclipInformation *info);  // 0x395528
@@ -200,7 +202,10 @@ class AptCharacter {
 public:
     int field_0x0;                   // 0x00
     AptCharacterOwner *mOwner;       // 0x04
-    u8 pad_0x8[0x24];
+    u8 pad_0x8[0x14];
+    int mWidth;                      // 0x1C: a movie's size (AptGetAnimationSize)
+    int mHeight;                     // 0x20
+    u8 pad_0x24[0x8];
     int mButtonRecordCount;          // 0x2C
     AptButtonRecord *mButtonRecords; // 0x30
 };
