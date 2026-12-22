@@ -4,8 +4,8 @@
 #include "game/EHouse.h"
 #include "game/GameData.h"
 
-// BGExec_LoadHouse (0x3512F0) is not here: Neighborhood::LoadHouse (0x205D20), which it calls, has no
-// declaration yet.
+// BGExec_LoadHouse (0x3512F0) is not here: Neighborhood::LoadHouse (0x205D20), which it calls, takes a
+// Globs::TransitionType, and Neighborhood.h declares Globs after Neighborhood.
 void BGExec_LoadDefaultNeighborhood()
 {
     _gd.LoadDefaultNeighborhood();

@@ -231,6 +231,7 @@ public:
     u32 GetGameFontID() const;       // 0x34A280  Wii's name
     void LoadPreGlobalRequirements(); // 0x34A290  Wii's name
     void SetCurHouse(int lot);      // 0x34A300  Wii's name
+    void Reset();                   // 0x32A098  Wii's name
     void DestroyInstance(class IBaseSimInstance **instance); // 0x34AC28  Wii's name
     void AllocInstance(class cXObject *object);              // 0x34ACE8  Wii's name
     void ClearCurHouse();            // 0x34A3B8  Wii's name
