@@ -9505,3 +9505,8 @@
 0x004BB680 _vt$13IFFBehResFile$7MemFile
 0x001CAF08 EvalTileForGoal__6XRouteR7FTilePti
 0x0050A6DC _8cXPerson$s_nNumTrappedThisFrame
+0x001ADD48 SimMotives__8cXPerson
+0x001ADF30 CalcHappy__8cXPerson
+0x001FEA60 Sim__7Motives
+0x00492410 sStdAnimTables
+0x005105E0 sDefaultAnim

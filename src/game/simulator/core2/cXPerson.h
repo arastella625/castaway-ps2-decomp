@@ -515,6 +515,8 @@ public:
     void SetNeighbor(Neighbor *neighbor); // 0x1DD3D8
     bool IsSleeping();                    // 0x1DD3F8
     // Wii's names. Fewer interactions to pick from the worse the lowest motive is.
+    void SimMotives();                      // 0x1ADD48
+    void CalcHappy();                       // 0x1ADF30
     static int sUseScalingInteractionRange; // 0x492328
     int CalcInteractionRandCount();         // 0x1B0238
     void GatherInteractions(cXObject *object, class InteractionList &list, class ObjTestSim &sim, bool force); // 0x1AFB60
