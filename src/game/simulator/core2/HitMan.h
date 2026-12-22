@@ -200,6 +200,7 @@ public:
     void PauseGroup(int group);                              // 0x1DC338
     void UnpauseGroup(int group);                            // 0x1A5FE8
     cTrack *GetTrackObject(ERSoundEvent *event, bool create); // 0x1A60F0
+    void KillAll();        // 0x1A5EE8  Wii's name
     void printTrackList(); // 0x1DC468  Wii's name
     bool IsInMemory(const cTrack *track) const;              // 0x1DC408
 };

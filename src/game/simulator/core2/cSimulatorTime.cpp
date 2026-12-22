@@ -165,3 +165,42 @@ void cSimulator::NotifyBuildModeObjects(int mode)
         }
     }
 }
+
+extern bool bSkipATimeAdvance; // 0x49240C  Wii's name
+
+// The clock is globals 0 (hour), 5 (minute) and 6 (second), the date 1 (day), 7 (month) and 8
+// (year). Global 0x1c counts days without wrapping, and 0x1d becomes the last day of the month
+// when a month ends.
+void cSimulator::UpdateGameTime(s16 seconds, bool &newHour, bool &newDay)
+{
+    if (!bSkipATimeAdvance)
+        mGlobals[6] += seconds;
+    else
+        bSkipATimeAdvance = false;
+    if (mGlobals[6] >= GameTime::SecondsInAMinute) {
+        mGlobals[6] -= GameTime::SecondsInAMinute;
+        mGlobals[5]++;
+        if (mGlobals[5] >= GameTime::MinutesInAnHour) {
+            mGlobals[5] -= GameTime::MinutesInAnHour;
+            mGlobals[0]++;
+            newHour = true;
+            if (mGlobals[0] >= GameTime::HoursInADay) {
+                mGlobals[0] -= GameTime::HoursInADay;
+                mGlobals[0x1c]++;
+                mGlobals[1]++;
+                newDay = true;
+                GetObjectModule()->DayChanged();
+                if (mGlobals[1] > GameTime::DaysInAMonth) {
+                    mGlobals[1] = 1;
+                    mGlobals[7]++;
+                    if (mGlobals[7] > GameTime::MonthsInAYear) {
+                        mGlobals[7] = 1;
+                        mGlobals[8]++;
+                    }
+                    mGlobals[0x1d] = GameTime::DaysInAMonth;
+                }
+            }
+        }
+    }
+    mGameTime.SetToCurrentTime();
+}

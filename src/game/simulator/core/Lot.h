@@ -191,6 +191,11 @@ enum ECTRL_CMD { ECTRL_CMD_NONE = 0 };
 // Wii: GameTime. Its constructor and SetToCurrentTime are out of line.
 class GameTime {
 public:
+    static const s16 DaysInAMonth;    // 0x4B6706  Wii's names
+    static const s16 MonthsInAYear;   // 0x4B6708
+    static const s16 HoursInADay;     // 0x4B670C
+    static const s16 MinutesInAnHour; // 0x4B670E
+    static const s16 SecondsInAMinute; // 0x4B6710
     // Wii's names: when a new game starts, 1 January 2000 at 9:00.
     static const s16 GameStartYear;   // 0x4B6730
     static const s16 GameStartMonth;  // 0x4B6732

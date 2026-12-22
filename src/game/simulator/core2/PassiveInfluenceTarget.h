@@ -14,11 +14,14 @@ class PassiveInfluenceTarget : public PassiveInfluenceItem {
 public:
     cXObject *mObject; // 0x04
     PassiveInfluenceTileVector mTileVector; // 0x08  Wii: GetTileVector
+    u32 field_0x18;                         // 0x18
+    // What ApplyInfluence did to it: the object, and how long (its temp 0, 30 when that is 0).
+    eastl::list<eastl::pair<cXObject *, int>, eastl::allocator> mApplied; // 0x1c  name ours
 
     cXObject *GetObject();
     int GetType();
     PassiveInfluenceTileVector *GetTileVector();
-    ~PassiveInfluenceTarget(); // not matched yet: the swap of its vectors
+    ~PassiveInfluenceTarget(); // 0x1DB008
 };
 
 #endif

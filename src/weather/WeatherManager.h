@@ -95,6 +95,8 @@ public:
     // Wii: a function in game/cas, inlined on PS2 (CasSceneInGame::DoFirstUpdate). Bit 7 keeps
     // the rain on.
     void SetForceRain(bool force) { mFlags.setFlag(7, force); }
+    int GetWindLevelForAmbientSound() const; // 0x3567F0  Wii's names, both
+    int GetRainLevelForAmbientSound() const; // 0x356960
 };
 
 // Wii: GetWeatherManager__Fv (game/animation), inlined on PS2.

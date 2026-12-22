@@ -22,7 +22,7 @@ public:
     cXObject *GetObject();
     int GetType();
     PassiveInfluenceTileVector *GetTileVector();
-    ~PassiveInfluenceMovable(); // not matched yet: the swap of its vectors
+    ~PassiveInfluenceMovable(); // 0x1DAB70
 };
 
 #endif

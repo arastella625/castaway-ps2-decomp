@@ -29,7 +29,7 @@ public:
     cXObject *GetObject();
     int GetType();
     PassiveInfluenceTileVector *GetTileVector();
-    ~PassiveInfluencePerson(); // not matched yet
+    ~PassiveInfluencePerson(); // 0x1DAD08
 };
 
 #endif

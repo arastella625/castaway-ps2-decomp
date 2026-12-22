@@ -784,6 +784,8 @@ public:
         return position;
     }
 
+    iterator erase(iterator first, iterator last);
+
     // EASTL picks the kind of insert by an empty object, which is passed as a zero.
     insert_result insert(const Value &value) { return DoInsertValue(value, true_type()); }
     // unique keys

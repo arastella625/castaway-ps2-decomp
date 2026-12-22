@@ -15,7 +15,7 @@ inline cFixedWorld::cFixedWorld(int xSize, int ySize)
     mRooms = 0;
     mFlags = 0;
     mInfluenceMap = 0;
-    field_0x2c = 0;
+    mPassiveInfluenceMap = 0;
     mWalls = 0;
     mWallUndo = 0;
     mFloorUndo = 0;

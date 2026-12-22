@@ -5,6 +5,8 @@
 #include "common/types.h"
 
 class PassiveInfluenceItem;
+class PassiveInfluenceObject;
+class PassiveInfluenceTarget;
 
 // Wii: PassiveInfluenceMap, which influences reach each tile. Field names ours.
 class PassiveInfluenceMap {
@@ -30,6 +32,8 @@ public:
         s_passiveInfluenceMap = 0;
     }
     void CalculateTargetArea(PassiveInfluenceItem *item); // 0x1DB3D8
+    // 0x1A0698. 1 when the target's passive influence tree returned true.
+    int ApplyInfluence(PassiveInfluenceObject *object, PassiveInfluenceTarget *target);
 };
 
 #endif

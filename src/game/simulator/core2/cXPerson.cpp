@@ -1,4 +1,5 @@
 #include "game/simulator/core2/cXPerson.h"
+#include "game/ui/targets/tsc5/ActionMenu.h"
 #include "engine/graphics/ERShader.h"
 
 #include "game/GameData.h"
@@ -2018,4 +2019,43 @@ int cXPerson::FollowIsPathUpdated(cXObject *object)
     if (distance > 0x100 && moved > 0)
         return 1;
     return 0;
+}
+
+// The ID of the first action from this one on that the HUD shows, 0 when none is.
+u32 ActionQueue::FindVisualInsertGUID(u32 index) const
+{
+    ActionQueue *self = (ActionQueue *)this;
+    for (; index < Count(); index++) {
+        Interaction *action = self->At(index);
+        if (self->IsVisibleInline(*action))
+            return action->GetID();
+    }
+    return 0;
+}
+
+// Person data 0x13, 0x14, 0x1f, 0x20 and 0x21 start again for the new action.
+void cXPerson::UpdateCurrentAction()
+{
+    ActionMenu::MenuInteraction storage;
+    Interaction &current = (Interaction &)storage;
+    if (field_0x538) {
+        if (mActionQueue.Count() == 0)
+            current = current;
+        else
+            current = *mActionQueue.At(0);
+    } else {
+        current = current;
+    }
+    if (current.GetStackObjectOutOfLine()) {
+        SetPersonData(0x13, 0);
+        SetPersonData(0x14, 0);
+    }
+    SetPersonData(0xe, current.GetPriority());
+    mMotiveIncs.clear();
+    if (GetPersonData(0x21)) {
+        SetPersonData(0x21, 0);
+        ComputeRect(GetLocationRef(), (FTileRect *)mRect);
+    }
+    SetPersonData(0x20, 0);
+    SetPersonData(0x1f, 0);
 }

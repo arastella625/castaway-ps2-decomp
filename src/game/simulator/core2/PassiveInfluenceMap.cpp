@@ -2,6 +2,15 @@
 
 #include "game/simulator/core/cXObject.h"
 #include "game/simulator/core2/PassiveInfluenceItem.h"
+#include "game/simulator/core2/PassiveInfluenceObject.h"
+#include "game/simulator/core2/PassiveInfluenceTarget.h"
+
+// This list's nodes are allocated with no alignment given, where the other lists pass 4.
+typedef eastl::pair<cXObject *, int> AppliedTo;
+template <> inline eastl::ListNode<AppliedTo> *eastl::list<AppliedTo, eastl::allocator>::DoAllocateNode()
+{
+    return (eastl::ListNode<AppliedTo> *)mAllocator.allocate(sizeof(eastl::ListNode<AppliedTo>), 0, 0);
+}
 
 // A target covers the one tile it stands on.
 void PassiveInfluenceMap::CalculateTargetArea(PassiveInfluenceItem *item)
@@ -58,4 +67,22 @@ void PassiveInfluenceMap::EmptyMap()
             } while (0);
         }
     }
+}
+
+int PassiveInfluenceMap::ApplyInfluence(PassiveInfluenceObject *object, PassiveInfluenceTarget *target)
+{
+    s16 id = object->GetObject()->GetID();
+    cXObject *targetObject = target->GetObject();
+    if (targetObject->RunTree((ObjEntryPoint)0xd, id, 0) == 1) {
+        if (!targetObject->IsInWorldOutOfLine())
+            return 1;
+        int ticks = targetObject->GetTemp(0);
+        if (ticks == 0)
+            ticks = 30;
+        do {
+            target->mApplied.push_back(eastl::pair<cXObject *, int>(object->GetObject(), ticks));
+        } while (0);
+        return 1;
+    }
+    return 0;
 }

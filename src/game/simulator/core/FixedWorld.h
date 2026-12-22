@@ -187,7 +187,7 @@ public:
     TileFlagGrid *mFlags; // 0x20
     cArray<TileWallStorage> *mWalls; // 0x24  Wii: HasWalls, GetWallStorage
     class InfluenceMap *mInfluenceMap; // 0x28  Wii: GetInfluenceMap
-    int field_0x2c;                  // 0x2c  only the constructor's clearing is known
+    class PassiveInfluenceMap *mPassiveInfluenceMap; // 0x2c
     class CWallArray *mWallUndo;     // 0x30  the walls before an edit; null outside one
     class CFloorArray *mFloorUndo;   // 0x34  the same for the floors
 

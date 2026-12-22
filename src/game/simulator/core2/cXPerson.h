@@ -432,7 +432,7 @@ public:
     }
     Interaction *GetIndAction(int index, bool all); // 0x1DCB40
     int RemoveAction(int id);                       // 0x1AE7C8
-    void CancelAllActions();                        // 0x1AEA10, Wii's name
+    bool CancelAllActions();                        // 0x1AEA10, Wii's name
     bool CancelAllButLastActions();                 // 0x1DCAB8, Wii's name
     int CancelLastAction();
     int FollowIsPathUpdated(cXObject *object); // 0x1A9108  Wii's names, both

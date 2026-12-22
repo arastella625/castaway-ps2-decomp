@@ -54,7 +54,7 @@ public:
     virtual void Slot37();
     virtual void Slot38();
     virtual void Slot39();
-    virtual void Slot40();
+    virtual int GetAutoFirstSelect();
     virtual void Slot41();
     virtual int GetManualOnly();
     virtual void Slot43();
@@ -70,14 +70,14 @@ public:
     virtual void Slot53();
     virtual void Slot54();
     virtual void Slot55();
-    virtual void Slot56();
+    virtual f32 GetAttenuationValue(bool visitor);
     virtual void Slot57();
     virtual void Slot58();
     virtual void Slot59();
     virtual void Slot60();
     virtual void Slot61();
     virtual void Slot62();
-    virtual void Slot63();
+    virtual int GetMustRun();
     virtual void Slot64();
     virtual const u16 *GetName();
 };
@@ -156,17 +156,23 @@ public:
     }
     void SetCarryNameOver(bool on) { SetFlag(0x40, on); }
     void SetContinuation(bool on) { SetFlag(2, on); }
+    void SetAutoFirstSelect(bool on) { SetFlag(1, on); } // Wii's names, both inlined on PS2
+    void SetMustRun(bool on) { SetFlag(0x400, on); }
     void SetPushToHead(bool on) { SetFlag(0x20, on); }
     void SetRunAsSub(bool on) { SetFlag(0x8000, on); }
     void SetCancelled(bool on) { SetFlag(0x100, on); } // Wii: SetCancelled, inlined on PS2
     // Wii: SetHidden and SetDisabled, inlined on PS2 (ObjTestSim::SetupInteractionColors).
     void SetHidden(bool on) { SetFlag(0x10, on); }
     void SetDisabled(bool on) { SetFlag(0x800, on); }
+#ifdef INTERACTION_DECLARE_ONLY
+    virtual ~Interaction(); // 0x24D488, for a file whose functions call it
+#else
     virtual ~Interaction()
     {
         if (mExtra)
             delete[] mExtra;
     }
+#endif
     virtual void GetCTilePt() const;
     virtual void SetShader(void *icon) const;
 
