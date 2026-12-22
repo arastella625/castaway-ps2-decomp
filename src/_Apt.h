@@ -162,6 +162,14 @@ inline int AptValue::isObject() const
 }
 
 // A defined boolean (5).
+inline int AptValue::isPrototype() const
+{
+    int result = 0;
+    if (getVtblIndex() == 0x1c && !isUndefined())
+        result = 1;
+    return result;
+}
+
 inline int AptValue::isBoolean() const
 {
     int result = 0;

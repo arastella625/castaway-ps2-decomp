@@ -35,6 +35,7 @@ public:
     int GetSize() const { return mSize; }
     // Counts down from the top: 0 is the last one pushed.
     T *At(int index) const { return mData[mSize - index - 1]; }
+    T *Top() { return mData[mSize - 1]; }
     void PushNoInc(T *value) { mData[mSize++] = value; }
     void Push(T *value)
     {
@@ -124,14 +125,15 @@ public:
         const unsigned char *mStream; // 0x0: the next byte of the actions
         AptValue *mScope;   // 0x4: the clip whose actions run (next/prevFrame step it)
         AptValue *mContext; // 0x8: the target, counted (SetTarget2)
-        int mWithSize;      // 0xC: how long the with block lasts; SetTarget clears it
-        int field_0x10;     // 0x10
+        const unsigned char *mWithEnd; // 0xC: where the with block ends (runStream)
+        AptValue *mGlobal;  // 0x10: runStream looks up the variable of string 0xA0
         int mReturned;      // 0x14: set by the return action (a bool on Wii, a word here)
         AptCharacterInst *mAnimation; // 0x18: passed on to runStream by the try action
     };
 
     AptBasePtrStack<AptValue> mStack; // 0x0: the operand stack
-    u8 pad_0xC[0x18];
+    AptValuePtrStack<AptValue> mThisStack; // 0xC: the objects whose methods run (CallMethod)
+    u8 pad_0x18[0xC];
     AptValuePtrStack<AptValue> mContexts; // 0x24: the clips whose functions run (runActions)
     AptScriptFunctionBase *mFunction; // 0x30: the script function running, 0 outside one
     AptConstantPool mConstants; // 0x34: the dictionary the PushString actions index
@@ -192,6 +194,9 @@ public:
     void _doEnumerate(AptValue *scope, AptValue *context); // 0x369AA0
     void loadVariables(AptValue *target, AptValue *context, const EAStringC *url); // 0x364F30
     // ASSetPropFlags does nothing in this build.
+    static AptValue *cbCallMethod_setInterval(AptValue *object, int argCount);   // 0x365B98
+    static AptValue *cbCallMethod_clearInterval(AptValue *object, int argCount); // 0x365FD8
+    static AptValue *cbCallMethod_isNaN(AptValue *object, int argCount);         // 0x366148
     static AptValue *cbCallMethod_ASSetPropFlags(AptValue *object, int argCount); // 0x367178
     // The global escape() and unescape(): a string argument escaped or unescaped; anything
     // else gives an empty string.
@@ -364,5 +369,7 @@ public:
 
 // Wii: gAptActionInterpreter, the one interpreter.
 extern AptActionInterpreter gAptActionInterpreter; // 0x529958
+// The handlers by opcode, 0x49DFF8.
+extern void (*sGlobalTable[])(AptActionInterpreter *interp, AptActionInterpreter::LocalContextT *context);
 
 #endif

@@ -214,16 +214,16 @@ void AptActionInterpreter::_FunctionAptActionGotoLabel(AptActionInterpreter *int
 
 void AptActionInterpreter::_FunctionAptActionWith(AptActionInterpreter *interp, LocalContextT *context)
 {
-    const int *size = (const int *)alignStream(context->mStream);
-    context->mStream = (const unsigned char *)(size + 1);
+    const unsigned char **end = (const unsigned char **)alignStream(context->mStream);
+    context->mStream = (const unsigned char *)(end + 1);
     AptValue *value = interp->stackAt(0);
     if (value->isUndefined()) {
         context->mContext = 0;
-        context->mStream = (const unsigned char *)*size;
+        context->mStream = *end;
     } else {
         AptValue *object;
         valueToObject(context->mScope, 0, value, &object);
-        context->mWithSize = *size;
+        context->mWithEnd = *end;
         context->mContext = object;
         object->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x1E0E);
     }
@@ -865,7 +865,7 @@ void AptActionInterpreter::_FunctionAptActionSetTarget(AptActionInterpreter *int
             name.TrimRight("/");
             target = getObject(context->mScope, 0, &name);
         }
-        context->mWithSize = 0;
+        context->mWithEnd = 0;
         context->mContext = target;
         target->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x1DB5);
     }
@@ -1195,6 +1195,401 @@ static inline bool _isNaN(AptValue *value)
         return AptGetSwfVersion() == 7;
     return true;
 }
+
+// The global setInterval(function, milliseconds, args...) or setInterval(object, method,
+// milliseconds, args...): takes the first free timer and returns its index.
+// BUG?: with no free timer the index is one past the last timer.
+AptValue *AptActionInterpreter::cbCallMethod_setInterval(AptValue *object, int argCount)
+{
+    AptValue *function = gAptActionInterpreter.stackAt(0);
+    AptValue *interval = gAptActionInterpreter.stackAt(1);
+    int params = 2;
+    if (function->isUndefined())
+        return AptInteger::Create(0);
+    int i;
+    for (i = 0; i < gpPool->GetMaxIntervalTimers(); i++) {
+        if (gpPool->mTimers[i].mId == 0) {
+            gpPool->mTimerCount++;
+            gpPool->mTimers[i].mId = 1;
+            gpPool->mTimers[i].mThis = gpUndefinedValue;
+            if (!function->isScriptFunction() && !function->isNativeFunction()) {
+                AptValue *owner = function;
+                interval = gAptActionInterpreter.stackAt(2);
+                AptString *name = (AptString *)gAptActionInterpreter.stackAt(1);
+                function = function->findChild(name->GetInternalString(), 0);
+                if (!function)
+                    function = object->findChild(name->GetInternalString(), 0);
+                params = 3;
+                gpPool->mTimers[i].mThis = owner;
+            }
+            gpPool->mTimers[i].mFunction = function;
+            gpPool->mTimers[i].mFunction->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x567);
+            gpPool->mTimers[i].mInterval = interval->toFloat();
+            gpPool->mTimers[i].mRemaining = gpPool->mTimers[i].mInterval;
+            if (argCount > params) {
+                for (int j = 0; j < argCount - params; j++)
+                    gpPool->mTimers[i].mParams.push(gAptActionInterpreter.stackAt(j + params));
+            }
+            break;
+        }
+    }
+    return AptInteger::Create(i);
+}
+
+AptValue *AptActionInterpreter::cbCallMethod_clearInterval(AptValue *object, int argCount)
+{
+    AptValue *value = gAptActionInterpreter.stackAt(0);
+    if (!value->isUndefined()) {
+        int timer = value->toInteger();
+        if (gpPool->mTimers[timer].mId) {
+            gpPool->mTimers[timer].mFunction->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x589);
+            gpPool->mTimers[timer].mId = 0;
+            gpPool->mTimers[timer].cleanParams();
+            gpPool->mTimerCount--;
+        }
+    }
+    return gpUndefinedValue;
+}
+
+AptValue *AptActionInterpreter::cbCallMethod_isNaN(AptValue *object, int argCount)
+{
+    if (argCount == 0)
+        return AptBoolean::Create(true);
+    return AptBoolean::Create(_isNaN(gAptActionInterpreter.stackAt(0)));
+}
+
+#ifdef NON_MATCHING
+// Parked: 219 of 261 words line up, ours has 257: one saved register fewer. Matches when built
+// with GNU as and -mvu0-use-vf0-vf31. With those tools the order of the first stores decides
+// the last four words: scope, context, stream, end.
+// Runs a stream of actions: up to an end action when length is -1, else length bytes. A
+// thrown value stops it. A stream with a length is a function's body, so it leaves a value
+// on the stack, the undefined value when nothing was returned.
+const unsigned char *AptActionInterpreter::runStream(const unsigned char *stream, AptCIH *cih, int length,
+                                                     AptCharacterInst *animation)
+{
+    if (length == -1)
+        mContexts.push(cih);
+    LocalContextT context;
+    context.mScope = cih;
+    context.mContext = 0;
+    context.mStream = stream;
+    context.mWithEnd = 0;
+    context.mGlobal = getVariable(cih, 0, StringPool::GetString(0xA0), 1, 1, 0);
+    context.mReturned = 0;
+    context.mAnimation = animation;
+    int floor = mStackFloor;
+    mStackFloor = mStack.GetSize();
+    while (!hasThrownValue()) {
+        if (context.mWithEnd && context.mStream == context.mWithEnd) {
+            context.mContext->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0xBA7);
+            context.mContext = 0;
+            context.mWithEnd = 0;
+        }
+        int opcode = *context.mStream++;
+        if (context.mReturned)
+            break;
+        if (length >= 0 && context.mStream - stream > length) {
+            stackPush(gpUndefinedValue);
+            break;
+        }
+        if (opcode == 0) {
+            if (length >= 0)
+                stackPush(gpUndefinedValue);
+            break;
+        }
+        sGlobalTable[opcode](this, &context);
+    }
+    int count = mStack.GetSize();
+    if (length >= 0 && count > mStackFloor)
+        mStack.Pop(count - mStackFloor - 1);
+    else if (count > mStackFloor)
+        mStack.Pop(count - mStackFloor);
+    mStackFloor = floor;
+    if (length == -1)
+        mContexts.pop();
+    int idle = 0;
+    if (mStack.GetSize() == 0)
+        idle = 1;
+    else if (mStack.GetSize() == 1 && mStack.At(0) == gpUndefinedValue)
+        idle = 1;
+    if (idle && gpValuesToRelease->GetNumValues())
+        gpValuesToRelease->ReleaseValues();
+    return context.mStream;
+}
+#endif
+
+// "+": joins when either is a string, adds otherwise. From Flash 7 on an undefined operand
+// is the text "undefined" in the first case and gives undefined in the second.
+void AptActionInterpreter::_FunctionAptActionAdd2(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    int version = AptGetSwfVersion();
+    if (top->isString() || second->isString()) {
+        if (version == 7) {
+            if (top->isUndefined()) {
+                top = AptString::Create();
+                top->c_string()->cpy(StringPool::GetString(0xA9)->c_str());
+            }
+            if (second->isUndefined()) {
+                second = AptString::Create();
+                second->c_string()->cpy(StringPool::GetString(0xA9)->c_str());
+            }
+        }
+        AptValue *result = _concatAsStrings(top, second);
+        interp->stackPop(2);
+        interp->stackPush(result);
+    } else if ((top->isInteger() || second->isInteger()) && !top->isFloat() && !second->isFloat()) {
+        if (version == 7 && (top->isUndefined() || second->isUndefined())) {
+            interp->stackPop(2);
+            interp->stackPush(gpUndefinedValue);
+        } else {
+            int left = top->toInteger();
+            int right = second->toInteger();
+            interp->stackPop(2);
+            interp->stackPush(AptInteger::Create(left + right));
+        }
+    } else {
+        if (version == 7 && (top->isUndefined() || second->isUndefined())) {
+            interp->stackPop(2);
+            interp->stackPush(gpUndefinedValue);
+        } else {
+            float left = top->toFloat();
+            float right = second->toFloat();
+            interp->stackPop(2);
+            interp->stackPush(AptFloat::Create(left + right));
+        }
+    }
+}
+
+#ifdef NON_MATCHING
+// Parked: ours has 1228 words, the game 1226. Built with GNU as the sizes agree and 1174 words
+// line up; what is left is which of $s6, $s7 and $fp holds which address, and $a2 and $a3
+// swapped in the string tests. Tried: the text comparison in its own local, both forms of the
+// inlined operator==, the results in locals before the push, bool flags, a nested last test.
+// "==", with Flash's conversions: a number and a string compare as numbers when the string is
+// one, as text otherwise.
+void AptActionInterpreter::_FunctionAptActionEquals2(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    int equal = 0;
+    if (top->getVtblIndex() == 0x13)
+        top = gpUndefinedValue;
+    if (second->getVtblIndex() == 0x13)
+        second = gpUndefinedValue;
+    if (AptGetSwfVersion() == 7) {
+        if (top->isUndefined())
+            equal = 1;
+        if (second->isUndefined())
+            equal++;
+        if (equal > 0) {
+            interp->stackPop(2);
+            interp->stackPush(AptBoolean::Create(equal == 2));
+            return;
+        }
+    }
+    if (((top->isInteger() || top->isFloat() || top->isBoolean() || top->isString())
+         && (second->isInteger() || second->isFloat() || second->isBoolean() || second->isString()))
+        || top->getVtblIndex() == second->getVtblIndex()) {
+        if (top->isUndefined()) {
+            equal = 1;
+        } else if (top->isInteger() && second->isInteger()) {
+            equal = top->toInteger() == second->toInteger();
+        } else if (top->isFloat() && second->isFloat()) {
+            equal = top->toFloat() == second->toFloat();
+        } else if (top->isString() && second->isString()) {
+            if (second->c_string()->GetInternalString()->EqualInline(*top->c_string()->GetInternalString()))
+                equal = 1;
+        } else if (((top->isInteger() || top->isFloat()) && !_isNaN(second))
+                   || ((second->isInteger() || second->isFloat()) && !_isNaN(top))) {
+            int topHasPoint = 0;
+            int secondHasPoint = 0;
+            if ((top->isString() || top->isFloat())
+                && (top->isFloat() || top->c_string()->GetInternalString()->Find('.', 0) != -1))
+                topHasPoint = 1;
+            if ((second->isString() || second->isFloat())
+                && (second->isFloat() || second->c_string()->GetInternalString()->Find('.', 0) != -1))
+                secondHasPoint = 1;
+            if (top->isInteger()) {
+                int number = top->toInteger();
+                if (secondHasPoint)
+                    equal = fabsf(number - second->toFloat()) < 0.001f;
+                else
+                    equal = number == second->toInteger();
+            } else if (second->isInteger()) {
+                int number = second->toInteger();
+                if (topHasPoint)
+                    equal = fabsf(top->toFloat() - number) < 0.001f;
+                else
+                    equal = top->toInteger() == number;
+            } else {
+                equal = fabsf(top->toFloat() - second->toFloat()) < 0.001f;
+            }
+        } else if (top->isString() && !second->isBoolean()) {
+            EAStringC topText;
+            EAStringC secondText;
+            top->toString(topText);
+            second->toString(secondText);
+            int same = topText.EqualsInline(secondText);
+            equal = same;
+        } else if (top->isBoolean() && !second->isString()) {
+            equal = top->toInteger() == second->toInteger();
+        } else {
+            equal = top == second;
+        }
+    } else if (top->isUndefined() && second->isUndefined()) {
+        equal = 1;
+    }
+    interp->stackPop(2);
+    interp->stackPush(AptBoolean::Create(equal != 0));
+}
+#endif
+
+#ifdef NON_MATCHING
+// Parked: 735 of 736 words line up, ours has 736: the padding nop of one short loop is in
+// another place. Matches when built with GNU as and no loop filter.
+// object.name(args...). An undefined name is super(...), and a function's own apply and call
+// change the object. The objects whose methods run are kept in mThisStack, so the parts of
+// one are not taken for new ones.
+void AptActionInterpreter::_FunctionAptActionCallMethod(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *nameValue = interp->stackAt(0);
+    AptValue *object = interp->stackAt(1);
+    AptValue *countValue = interp->stackAt(2);
+    int count = countValue->toInteger();
+    AptValue *thisValue = object;
+    EAStringC name;
+    int pushed = 0;
+    AptValue *function = 0;
+    if (nameValue == gpUndefinedValue) {
+        name = EAStringC("super");
+        if (object->isPrototype())
+            function = object->c_prototype()->mSuperConstructor;
+        else
+            function = object;
+    } else {
+        nameValue->toString(name);
+    }
+    if (!object->isUndefined()) {
+        interp->mContexts.push(context->mScope);
+        interp->stackPop();
+        interp->stackPopNoDec();
+        interp->stackPopNoDec();
+        if (!function || function == gpUndefinedValue)
+            function = interp->getVariable(object, 0, &name, 1, 1, 0);
+        if ((!function || function->isUndefined()) && (name.EqualNoCase("apply") || name.EqualNoCase("call"))) {
+            function = object;
+            if (countValue->isInteger() || countValue->isFloat()) {
+                if (count > 0) {
+                    AptValue *value = interp->stackAt(0);
+                    if (!value || value->isUndefined())
+                        thisValue = gpUndefinedValue;
+                    else
+                        thisValue = value;
+                    interp->stackPop();
+                    count--;
+                } else {
+                    thisValue = gpUndefinedValue;
+                }
+            } else {
+                thisValue = countValue;
+                count = interp->stackAt(0)->toInteger();
+                if (count > 1) {
+                    AptValue *value = interp->stackAt(1);
+                    if (value && !value->isUndefined())
+                        thisValue = value;
+                    interp->stackPop();
+                    count--;
+                }
+                interp->stackPop();
+            }
+            if (name.EqualNoCase("apply")) {
+                AptValue *arguments = interp->stackAt(0);
+                if (arguments->isArray()) {
+                    interp->stackPop();
+                    AptArray *array = arguments->c_array();
+                    int last = array->length() - 1;
+                    count += last;
+                    for (int i = last; i >= 0; i--)
+                        interp->stackPush(array->GetAt(i));
+                }
+            }
+        }
+        if (thisValue->getHasClass()) {
+            int isNew = 1;
+            AptValue *self = thisValue;
+            if (interp->mThisStack.size() == 0) {
+                if (thisValue == context->mGlobal) {
+                    EAStringC thisName("this");
+                    self = interp->getVariable(context->mScope, 0, &thisName, 1, 1, 0);
+                }
+            } else if (interp->mThisStack.size() != 0) {
+                AptValue *last = interp->mThisStack.top();
+                if (!(thisValue->isCIH(false) && thisValue->c_cih(false)->mParent == last) && thisValue != last) {
+                    AptNativeHash *hash = last->GetNativeHashVirtual();
+                    while (hash) {
+                        AptValue *proto = hash->Get__Proto__();
+                        if (proto && proto == thisValue) {
+                            isNew = 0;
+                            break;
+                        }
+                        hash = proto ? proto->GetNativeHashVirtual() : 0;
+                    }
+                }
+            }
+            if (isNew == 1) {
+                pushed = 1;
+                if (self->isObject())
+                    self->c_object()->setInMainInst(1);
+                interp->mThisStack.push(self);
+            }
+        }
+        int held = 0;
+        if (thisValue->getRefCount() == 1) {
+            thisValue->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x1A21);
+            held = 1;
+        }
+        if (thisValue->isMCInParentChain()) {
+            if (thisValue == gpGlobalMovieclipPrototype)
+                thisValue = interp->mContexts.at(1);
+            if (thisValue == context->mGlobal) {
+                if (function->isScriptFunction()) {
+                    AptScriptFunctionBase *script = function->c_scriptfunction();
+                    AptCIH *cih = script->mCIH;
+                    script->mCIH = (AptCIH *)context->mScope;
+                    interp->callFunction(thisValue, function, count);
+                    script->mCIH = cih;
+                } else {
+                    interp->callFunction(thisValue, function, count);
+                }
+            } else {
+                interp->callFunction(thisValue, function, count);
+            }
+        } else {
+            interp->callFunction(thisValue, function, count);
+        }
+        if (pushed == 1) {
+            AptValue *self = interp->mThisStack.top();
+            if (self->isObject())
+                self->c_object()->setInMainInst(0);
+            interp->mThisStack.pop();
+        }
+        if (held)
+            thisValue->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x1A72);
+        if (interp->mStack.Top() != gpUndefinedValue && thisValue->isArray()
+            && (name.EqualNoCase("pop") || name.EqualNoCase("shift")))
+            interp->mStack.Top()->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x1A84);
+        interp->mContexts.pop();
+        object->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x1A8A);
+        countValue->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x1A8B);
+    } else {
+        interp->stackPop(count + 3);
+        interp->stackPushNoInc(gpUndefinedValue);
+    }
+}
+#endif
 
 // Flash 5's comparisons: two strings by their text, anything else as numbers.
 void AptActionInterpreter::_FunctionAptActionLessThan2(AptActionInterpreter *interp, LocalContextT *context)

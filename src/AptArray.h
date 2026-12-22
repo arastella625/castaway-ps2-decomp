@@ -21,6 +21,7 @@ public:
     virtual void DestroyGCPointers();
     virtual void RegisterReferences() const;
 
+    int length() { return mCount; }
     AptValue *GetAt(int index) const { return mItems[index]; }
     // Inline in _Apt.h (the game keeps that file name in its AddRef and Release arguments).
     void SetAt(int index, AptValue *value)

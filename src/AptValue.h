@@ -111,6 +111,7 @@ public:
     AptXml *c_xml() const;
     AptXmlAttributes *c_xmlattributes() const;
     int isObject() const; // Wii, inlined on PS2
+    int isPrototype() const;
     int isBoolean() const;  // Wii, inlined on PS2 (AptActionOpcodes.cpp, with the next three)
     int isRegister() const;
     int isLookup() const;
@@ -198,6 +199,8 @@ extern AptValue *gpTrackThisObject;      // 0x49F5C4
 extern AptValueVector *gpValuesToRelease; // 0x49DF74
 // The script's undefined, an AptNone.
 extern AptValue *gpUndefinedValue;       // 0x52ABEC
+// Wii: the prototype of movie clips.
+extern AptValue *gpGlobalMovieclipPrototype; // 0x52ABF4
 extern AptValue *gpObjRegistrationFunc;  // 0x52AC08
 
 #endif
