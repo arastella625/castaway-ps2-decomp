@@ -26,6 +26,19 @@ public:
         if (mData)
             gpNonGCPoolManager->Deallocate(mData, mCapacity * sizeof(T *));
     }
+    void init(int capacity)
+    {
+        mCapacity = capacity;
+        mData = (T **)gpNonGCPoolManager->Allocate(mCapacity * sizeof(T *));
+    }
+    void shutdown()
+    {
+        if (mData)
+            gpNonGCPoolManager->Deallocate(mData, mCapacity * sizeof(T *));
+        mCapacity = 0;
+        mSize = 0;
+        mData = 0;
+    }
     int size() { return mSize; }
     T *top() { return mData[mSize - 1]; }
     // Counts down from the top: 0 is the last one pushed.

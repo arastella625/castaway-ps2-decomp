@@ -131,6 +131,23 @@ void AptDisplayListState::RegisterReferences(const AptValue *owner) const
         AptValue::sReferenceRegistrationCb(owner, cih, "AptDisplayListState::DisplayListItem");
 }
 
+#ifdef NON_MATCHING
+// All 155 words match when Apt's files are assembled with GNU as. SN's assembler puts a nop after
+// each mtc1 whose value is used next, 21 in all.
+// A byte for each channel, red first, 255 for 1.0.
+void _convertToCXForm(AptCXForm *out, AptnCXForm *in)
+{
+    out->mMul[0] = ((in->mMul & 0xFF000000) >> 24) * (1.0f / 255.0f);
+    out->mMul[1] = ((in->mMul & 0xFF0000) >> 16) * (1.0f / 255.0f);
+    out->mMul[2] = ((in->mMul & 0xFF00) >> 8) * (1.0f / 255.0f);
+    out->mMul[3] = (in->mMul & 0xFF) * (1.0f / 255.0f);
+    out->mAdd[0] = ((in->mAdd & 0xFF000000) >> 24) * (1.0f / 255.0f);
+    out->mAdd[1] = ((in->mAdd & 0xFF0000) >> 16) * (1.0f / 255.0f);
+    out->mAdd[2] = ((in->mAdd & 0xFF00) >> 8) * (1.0f / 255.0f);
+    out->mAdd[3] = (in->mAdd & 0xFF) * (1.0f / 255.0f);
+}
+#endif
+
 AptCIH *AptDisplayListState::insert(AptCIH *after, AptCIH *cih)
 {
     // The Wii asserts a sprite or button here; only the tests are left.

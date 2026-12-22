@@ -260,6 +260,17 @@ public:
     AptPseudoCIHT *mHead; // 0x0: an empty one
     AptCIH *mSprite;      // 0x4
 
+    AptPseudoDisplayList(AptCIH *sprite)
+    {
+        mHead = new AptPseudoCIHT(0, 0, 0, 0);
+        mSprite = sprite;
+    }
+    ~AptPseudoDisplayList()
+    {
+        ClearList();
+        delete mHead;
+    }
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
     static void operator delete(void *block, unsigned int size); // 0x38D328
     void ClearList();                                            // 0x392600
     // *found gets the item at depth (0 if none) and *before the one it follows.
@@ -312,6 +323,8 @@ public:
     void removeClonedObject(AptCIH *cih); // 0x394538
     void render(AptRenderingContext *context, AptMaskRenderOperation operation); // 0x3948F0
     void tick();                          // 0x394C48
+    // Makes the list what the skipped frames would have left.
+    void mergeState(AptPseudoDisplayList *list, AptNativeHash *hash, bool forward); // 0x3950E0
     // The default shows in the game's __PRETTY_FUNCTION__, "clear(bool = false)".
     void clear(bool keepPersistent = false); // 0x394D48
     void PreDestroy();                    // 0x394E78

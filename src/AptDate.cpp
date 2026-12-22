@@ -13,6 +13,8 @@
 #define APTDATE_CPP APT_SOURCE_DIR "AptDate.cpp"
 
 extern "C" int abs(int value);
+extern "C" int sprintf(char *text, const char *format, ...);
+extern "C" float floorf(float x); // 0x35D708
 
 int AptDate::dateIsYearLeap(int year)
 {
@@ -25,6 +27,53 @@ int AptDate::dateIsYearLeap(int year)
     }
     return leap;
 }
+
+#ifdef NON_MATCHING
+// 109 of 149 words align (the same length). What is left: the game keeps the year in $s0 and
+// the day in $s1, ours has them swapped, and the offset is worked out through one more move.
+// Tried: an index or a pointer into the table, if/else and ?: for the offset, the sum in one or
+// several statements, new locals for the leap days and the offset.
+// Conway's doomsday rule: from the century's anchor day and a date in each month that always
+// falls on it. The month is from 0. -1 if the date makes no sense.
+int AptDate::getDayOfWeek(int year, int month, int day)
+{
+    int centuryDays[4] = {3, 2, 0, 5};
+    int anchor = -1;
+    int doomsday = month + 1;
+    int century = year / 100;
+    int *day0;
+    if (century < 19)
+        day0 = &centuryDays[4 - abs(century - 19) % 4];
+    else
+        day0 = &centuryDays[abs(century - 19) % 4];
+    anchor = *day0;
+    century = year - year % 100;
+    if (month == 1)
+        doomsday = dateIsYearLeap(year) ? 29 : 28;
+    else if (month % 2 == 0) {
+        if (month == 8)
+            doomsday = 5;
+        else if (month == 4)
+            doomsday = 9;
+        else if (month == 6)
+            doomsday = 11;
+        else if (month == 10)
+            doomsday = 7;
+        else if (month == 2)
+            doomsday = 7;
+        else if (month == 0)
+            doomsday = dateIsYearLeap(year) ? 32 : 31;
+    }
+    if (anchor < 0 || doomsday < 0)
+        return -1;
+    int offset = (day < doomsday ? doomsday + 7 - (doomsday - day) % 7 : day) - doomsday;
+    offset %= 7;
+    year -= century;
+    int leaps = (int)floorf(year * 0.25f);
+    year = anchor + year + leaps;
+    return (offset + year % 7) % 7;
+}
+#endif
 
 int AptDate::dateGetNumDaysInMonth(int month, int year)
 {
@@ -501,4 +550,34 @@ void AptDate::CleanNativeFunctions()
     APT_RELEASE_NATIVE_METHOD(setYear, APTDATE_CPP, 0x39a)
     APT_RELEASE_NATIVE_METHOD(toString, APTDATE_CPP, 0x39b)
     APT_RELEASE_NATIVE_METHOD(UTC, APTDATE_CPP, 0x39c)
+}
+
+// "Thu Jan 1 00:00:00 GMT+000 1970", from the local clock.
+void AptDate::toString(EAStringC &string)
+{
+    char days[7][4] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+    char months[12][4] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    char text[16];
+    string = EAStringC(days[getDayOfWeek(mLocal.mYear, mLocal.mMonth, mLocal.mDay)]);
+    string += " ";
+    string += months[mLocal.mMonth];
+    string += " ";
+    sprintf(text, "%d", mLocal.mDay);
+    string += text;
+    string += " ";
+    sprintf(text, "%02d", mLocal.mHours);
+    string += text;
+    string += ":";
+    sprintf(text, "%02d", mLocal.mMinutes);
+    string += text;
+    string += ":";
+    sprintf(text, "%02d", mLocal.mSeconds);
+    string += text;
+    string += " GMT";
+    string += mTimezoneOffset < 0 ? "-" : "+";
+    sprintf(text, "%02d", abs(mTimezoneOffset));
+    string += text;
+    string += "00 ";
+    sprintf(text, "%d", mLocal.mYear);
+    string += text;
 }

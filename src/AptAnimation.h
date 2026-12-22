@@ -147,7 +147,9 @@ struct AptInitParmsT {
     int mMaxButtons;        // 0x14
     int mMaxNewInsts;       // 0x18
     int mMaxInputs;         // 0x1C
-    u8 pad_0x20[0x10];
+    int mStackSize;         // 0x20: the interpreter's operand stack
+    int mObjectStackSize;   // 0x24: and its three others
+    u8 pad_0x28[0x8];
     int mRegisterBlockSize; // 0x30
 };
 

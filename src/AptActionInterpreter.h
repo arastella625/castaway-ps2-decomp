@@ -11,10 +11,12 @@
 class AptActionSetup {
 };
 class AptCIH;
+struct AptInitParmsT;
 
 // Wii: NameStringType, which form of a clip's name _getNameString writes. getName asks for 1.
 enum NameStringType {
-    NameStringType_Unnamed
+    NameStringType_Slash, // "/clip/clip"
+    NameStringType_Dot    // "_level0.clip.clip"
 };
 
 // Wii: a clip's path name, written into name.
@@ -32,6 +34,19 @@ public:
     int mCapacity; // 0x4
     T **mData;     // 0x8
 
+    void Init(int capacity)
+    {
+        mCapacity = capacity;
+        mData = (T **)gpNonGCPoolManager->Allocate(mCapacity * sizeof(T *));
+    }
+    void Shutdown()
+    {
+        if (mData)
+            gpNonGCPoolManager->Deallocate(mData, mCapacity * sizeof(T *));
+        mCapacity = 0;
+        mSize = 0;
+        mData = 0;
+    }
     int GetSize() const { return mSize; }
     // Counts down from the top: 0 is the last one pushed.
     T *At(int index) const { return mData[mSize - index - 1]; }
@@ -119,7 +134,8 @@ class AptScriptFunctionBase;
 // interpreter. Only what the matched functions use is placed.
 class AptActionInterpreter {
 public:
-    void shutdown(); // 0x364510
+    void initialize(const AptInitParmsT &parms); // 0x364440
+    void shutdown();                             // 0x364510
     // Wii: LocalContextT, what a run of actions works on.
     struct LocalContextT {
         const unsigned char *mStream; // 0x0: the next byte of the actions
@@ -133,7 +149,7 @@ public:
 
     AptBasePtrStack<AptValue> mStack; // 0x0: the operand stack
     AptValuePtrStack<AptValue> mThisStack; // 0xC: the objects whose methods run (CallMethod)
-    u8 pad_0x18[0xC];
+    AptValuePtrStack<AptValue> mStack18; // 0x18: made and freed with the others; no use seen
     AptValuePtrStack<AptValue> mContexts; // 0x24: the clips whose functions run (runActions)
     AptScriptFunctionBase *mFunction; // 0x30: the script function running, 0 outside one
     AptConstantPool mConstants; // 0x34: the dictionary the PushString actions index

@@ -12,7 +12,7 @@ class AptScriptColour : public AptObject {
 public:
     AptCIH *mClip; // 0x24: 0 if it was made for something else
 
-    AptScriptColour(AptValue *clip); // not found yet
+    AptScriptColour(AptValue *clip); // 0x3AE170
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x3AE450
     virtual void DestroyGCPointers();        // 0x3AF3E8

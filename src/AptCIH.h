@@ -134,6 +134,13 @@ public:
             result = 1;
         return result;
     }
+    int isMorphInst() const
+    {
+        int result = 0;
+        if (getVtblIndex() == 0x11 && !isUndefined())
+            result = 1;
+        return result;
+    }
     int isTextInst() const
     {
         int result = 0;
@@ -164,6 +171,7 @@ public:
     void SetEventHandler(int events);
     int FindAndSetEvents(); // 0x38BDA8
     void RemoveEventHandler(int events);
+    void incZombieCount() { mZombieCount++; }
     void decZombieCount(); // 0x38D120
     void _getBoundingRect(AptRenderingContext *context, AptRect *rect); // 0x38AFB8
     void getBoundingRect(AptRect *rect);                                 // 0x38B190

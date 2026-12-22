@@ -204,6 +204,7 @@ extern AptValue *gpUndefinedValue;       // 0x52ABEC
 extern AptValue *gpExternValue;          // 0x52AC00
 // Wii: the prototype of movie clips.
 extern AptValue *gpGlobalMovieclipPrototype; // 0x52ABF4
+extern AptValue *gpObjectPrototype;      // 0x49F5B4
 extern AptValue *gpObjRegistrationFunc;  // 0x52AC08
 
 #endif

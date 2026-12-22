@@ -2,6 +2,8 @@
 #include "AptCIH.h"
 #include "AptFrameStack.h"
 #include "AptAnimation.h"
+#include "_Apt.h"
+#include "Apt.h"
 #define APTSCRIPTFUNCTION_OUT_OF_LINE
 #include "AptScriptFunctionInlines.h"
 
@@ -20,6 +22,55 @@ void AptScriptFunctionBase::ShutdownStaticData()
     delete[] spRegBlockBase;
     spRegBlockBase = 0;
     spRegBlockCurrentFrameBase = 0;
+}
+
+// A new function: its scope is what the function being defined in has now, and it gets a
+// prototype object of its own.
+AptScriptFunctionBase::AptScriptFunctionBase(AptVirtualFunctionTable_Indices type, AptScriptFunctionBase *parent, AptCIH *cih, bool newPrototype)
+    : AptObject(type, 8)
+{
+    mCIH = cih;
+    mParentAnim = 0;
+    mParentScope = 0;
+    mScopeSize = 0;
+    if (parent) {
+        parent->CreatingNestedFunction();
+        mParentScope = spFrameStack;
+        if (mParentScope)
+            mParentScope->AddRef(__PRETTY_FUNCTION__, APTSCRIPTFUNCTION_CPP, 0xfa);
+    }
+    if (cih->isCIH(false))
+        mParentAnim = mCIH->getRootAnimation();
+    else
+        mParentAnim = _AptGetAnimationAtLevel(0);
+    mCIH->AddRef(__PRETTY_FUNCTION__, APTSCRIPTFUNCTION_CPP, 0x103);
+    mParentAnim->AddRef(__PRETTY_FUNCTION__, APTSCRIPTFUNCTION_CPP, 0x104);
+    mParentAnim->incZombieCount();
+    if (newPrototype) {
+        AptPrototype *prototype = new AptPrototype;
+        mHash.SetPrototype(prototype);
+        prototype->GetNativeHashVirtual()->Set__Proto__(gpObjectPrototype);
+    }
+}
+
+AptScriptFunctionBase::AptScriptFunctionBase(AptVirtualFunctionTable_Indices type, AptScriptFunctionBase *original, AptCIH *cih)
+    : AptObject(type, 8)
+{
+    mCIH = cih;
+    mParentAnim = 0;
+    mScopeSize = 0;
+    mParentScope = original->mParentScope;
+    if (cih->isCIH(false))
+        mParentAnim = mCIH->getRootAnimation();
+    else
+        mParentAnim = _AptGetAnimationAtLevel(0);
+    if (mParentScope)
+        mParentScope->AddRef(__PRETTY_FUNCTION__, APTSCRIPTFUNCTION_CPP, 0x13d);
+    mCIH->AddRef(__PRETTY_FUNCTION__, APTSCRIPTFUNCTION_CPP, 0x13e);
+    mParentAnim->AddRef(__PRETTY_FUNCTION__, APTSCRIPTFUNCTION_CPP, 0x13f);
+    mParentAnim->incZombieCount();
+    mHash.SetPrototype(original->mHash.GetPrototype());
+    mHash.Set__Proto__(original->mHash.Get__Proto__());
 }
 
 void AptScriptFunctionBase::PreDestroy()

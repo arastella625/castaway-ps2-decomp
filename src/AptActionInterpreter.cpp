@@ -4,6 +4,7 @@
 #define EASTRINGC_DEFER_INLINES
 #include "AptActionInterpreter.h"
 #include "AptScriptFunctionBase.h"
+#include "AptAnimation.h"
 #include "AptCIH.h"
 // After AptCIH.h, whose in-class inlines call getVtblIndex and isUndefined out of line as the
 // game does, and before AptString.h, whose c_string inlines getVtblIndex (valueToObject).
@@ -918,4 +919,68 @@ void AptActionInterpreter::unresolveStream(unsigned char *stream, unsigned char 
 void AptActionInterpreter::resolveStream(unsigned char *stream, unsigned char *data, AptConstFile *constants, int *count)
 {
     _parseStream(stream, data, constants, count);
+}
+
+void AptActionInterpreter::initialize(const AptInitParmsT &parms)
+{
+    mStack.Init(parms.mStackSize);
+    mThisStack.init(parms.mObjectStackSize);
+    mStack18.init(parms.mObjectStackSize);
+    mContexts.init(parms.mObjectStackSize);
+    mShuttingDown = 0;
+    mStackFloor = 0;
+    AptScriptFunctionBase::InitializeStaticData(parms);
+}
+
+void AptActionInterpreter::shutdown()
+{
+    mStack.Shutdown();
+    mThisStack.shutdown();
+    mStack18.shutdown();
+    mContexts.shutdown();
+    AptScriptFunctionBase::ShutdownStaticData();
+}
+
+// The object a path names, if it can hold members; no path is the scope itself.
+AptValue *AptActionInterpreter::getObject(AptValue *scope, AptValue *context, const EAStringC *path)
+{
+    EAStringC name;
+    if (path->Size() == 0)
+        return scope;
+    AptValue *object;
+    getContext(scope, context, path, &object, name);
+    if (object) {
+        AptValue *child = object->findChild(&name, context);
+        if (child && child->ContainsNativeHashVirtual())
+            return child;
+    }
+    return 0;
+}
+
+// Writes the clip's path from its level. A clip without a name is given one, instance and its
+// depth, which its parent then knows it by.
+void _getNameString(AptCIH *cih, EAStringC &name, NameStringType type)
+{
+    const char *separator = type == NameStringType_Slash ? "/" : ".";
+    AptCIH *parent = cih->mParent;
+    if (!parent) {
+        if ((type == NameStringType_Slash && cih->mDepth != 0) || type == NameStringType_Dot) {
+            char text[16];
+            sprintf(text, "_level%d", cih->mDepth);
+            name = EAStringC(text);
+        }
+    } else {
+        _getNameString(parent, name, type);
+        if (!cih->mName.IsEmpty()) {
+            name += separator + cih->mName;
+        } else {
+            int depth = cih->mDepth;
+            EAStringC instance;
+            name += separator;
+            instance.Format("instance%ld", depth);
+            name += instance;
+            cih->mName = instance;
+            parent->getCharacterInst()->mNativeHash->Set(&instance, cih);
+        }
+    }
 }

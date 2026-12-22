@@ -9,6 +9,19 @@
 
 #define APTSCRIPTCOLOUR_CPP APT_SOURCE_DIR "AptObject/AptScriptColour.cpp"
 
+// Only a clip or a text field has a colour. For another kind of instance mClip is left as it was.
+AptScriptColour::AptScriptColour(AptValue *clip) : AptObject((AptVirtualFunctionTable_Indices)0x1a, 8)
+{
+    if (clip->isCIH(false)) {
+        if (clip->c_cih(false)->isSpriteInstBase(false) || clip->c_cih(false)->isTextInst()) {
+            mClip = clip->c_cih(false);
+            mClip->AddRef(__PRETTY_FUNCTION__, APTSCRIPTCOLOUR_CPP, 0x39);
+        }
+    } else {
+        mClip = 0;
+    }
+}
+
 void AptScriptColour::CleanNativeFunctions()
 {
     APT_RELEASE_NATIVE_METHOD(setRGB, APTSCRIPTCOLOUR_CPP, 0x70)
