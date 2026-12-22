@@ -24,6 +24,7 @@ public:
     static f32 kExitIdleOverlayBlend; // 0x4A78A0  0.4
     static f32 kDefaultBlendTime;     // 0x4A78A4  0.2; Wii's name, by handleRunStopAnimation
     static f32 kWalkRunBlendTime;     // 0x4A78AC  0.1
+    static f32 kTurnToIdleBlendTime;  // 0x4A78B0  Wii's name, by handleIdleAnimation
     static f32 kFastRemoveBlendTime;  // 0x4A78D0  0.1
 };
 
@@ -35,6 +36,7 @@ public:
 class MiscTweakTool {
 public:
     static f32 kLowMotiveValue;          // 0x4A7914  -85
+    static f32 kImpatientWaitTime;       // 0x4A7918  Wii's name, by handleIdleAnimation
     static f32 kTrackScale;              // 0x4A791C  0.485
     static f32 kSimMoveWalkVelocity;     // 0x4A7928  28.8
     static f32 kSimMoveRunVelocity;      // 0x4A792C  60.8

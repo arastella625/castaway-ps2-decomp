@@ -742,6 +742,8 @@ public:
             return GetObjectFromID(slot->mObjectID);
         return 0;
     }
+    void SetElevation(f32 elevation) { field_0xcc = elevation; } // Wii's name
+    bool WaterSurfacePlacement() { return ((u16)mVars[0x2a] >> 7) & 1; } // Wii's name
     int CountObjectSlots() { return mObjectSlots.size() - 1; }
     inline ObjectSlot *GetObjectSlot(int index);
     // The out-of-line copy (0x2537D0) by a second name, for callers outside this class that the

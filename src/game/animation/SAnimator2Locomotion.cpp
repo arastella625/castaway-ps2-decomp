@@ -1,5 +1,6 @@
 #include "game/animation/SAnimator2.h"
 
+#include "common/EGlobal.h"
 #include "engine/manager/EAnimManager.h"
 #include "game/animation/LowMotiveAnim.h"
 #include "game/animation/SAnimator2Inlines.h"
@@ -424,6 +425,141 @@ void SAnimator2::handleSkillIdleAnimation()
             UpdateTrackScale(track, mirrored);
             SetSkillName(ref);
             SetIdleAnimPlaybackParameters(track);
+            ClearLowMotivePendingAnimInline();
+        }
+    }
+}
+
+// Standing about: picks the next idle when the last one ends, the low-motive idle when one is
+// due, and the impatient one when a Sim has waited kImpatientWaitTime for the player.
+void SAnimator2::handleIdleAnimation()
+{
+    bool mirrored = false;
+    int idle = mPerson->GetIdleState();
+    mESim->DrawSim(true);
+    mAnimFlags &= ~0x2000;
+    if (!mIdleInitialized || mIdleState != idle)
+        SetIdleInitialized(true);
+    if (mIdleFlags & 1)
+        selectIdleOverlay();
+    else if ((mAnimFlags & 0x1000) && mESim->mAnimController.IsTrackAnimComplete((eTrackFlags)0x100))
+        stopIdleOverlayInline();
+    mIdleState = mPerson->GetIdleState();
+    bool complete = mESim->mAnimController.IsTrackAnimComplete((eTrackFlags)0x21);
+    bool impatient = false;
+    if (mIdleState == 3) {
+        field_0x1d4 += _dt;
+        if (field_0x1d4 > MiscTweakTool::kImpatientWaitTime &&
+            field_0x1d4 - _dt <= MiscTweakTool::kImpatientWaitTime) {
+            impatient = true;
+            stopIdleOverlayInline();
+        }
+    }
+    if (mAnimFlags & 0x100000) {
+        const AnimRef *ref;
+        StdAnimIdx index;
+        switch (mIdleMotive) {
+        case 5:
+            index = GetLocomotionAnimIndex((StdAnimIdx)0x3c);
+            break;
+        case 9:
+            index = GetLocomotionAnimIndex((StdAnimIdx)0x3a);
+            break;
+        case 7:
+            index = GetLocomotionAnimIndex((StdAnimIdx)0x3e);
+            break;
+        case 8:
+            index = GetLocomotionAnimIndex((StdAnimIdx)0x3f);
+            break;
+        case 14:
+            index = GetLocomotionAnimIndex((StdAnimIdx)0x40);
+            break;
+        case 15:
+            index = GetLocomotionAnimIndex((StdAnimIdx)0x3d);
+            break;
+        default:
+            index = GetLocomotionAnimIndex((StdAnimIdx)3);
+            break;
+        }
+        GetStdAnimRef(mPerson, index, ref, mirrored);
+        SetPendingLowMotiveAnimInline(ref);
+        if (_animman.GetRef(ref->mId)) {
+            mAnimFlags |= 0x8000000;
+            SetSkillName(ref);
+            EACTrack *track;
+            if (mESim->mAnimController.ExecutingFlags() & 0xc) {
+                EACTrack *old;
+                track = mESim->mAnimController.SetTrackAnim((eTrackFlags)1, ref->mId, -1,
+                                                            BlendingTweakTool::kTurnToIdleBlendTime, &old);
+                UpdateTrackScale(track, mirrored);
+                if (mMonitoredTrack)
+                    DetachMonitoredTrackInline();
+                mMonitoredTrack = old;
+            } else {
+                track = mESim->mAnimController.SetTrackAnim((eTrackFlags)1, ref->mId, -1, -1.0f, 0);
+                UpdateTrackScale(track, mirrored);
+            }
+            SetIdleAnimPlaybackParameters(track);
+            ClearLowMotivePendingAnimInline();
+        }
+    } else if (complete || impatient) {
+        int index = -1;
+        switch (mIdleState) {
+        case -1:
+            break;
+        case 0:
+            index = selectRandomIdle();
+            selectIdleOverlay();
+            field_0x1d4 = 0.0f;
+            break;
+        case 1:
+            index = 1;
+            field_0x1d4 = 0.0f;
+            break;
+        case 2:
+            index = 2;
+            field_0x1d4 = 0.0f;
+            break;
+        case 3:
+            if (field_0x1d4 > MiscTweakTool::kImpatientWaitTime) {
+                index = 0x42;
+            } else if (complete) {
+                index = selectRandomIdle();
+                selectIdleOverlay();
+            }
+            break;
+        case 4:
+            index = 0x4d;
+            field_0x1d4 = 0.0f;
+            break;
+        }
+        if (index == -1)
+            return;
+        if (mIdleMotive) {
+            LoadOptionalIdleAnim(mirrored);
+            if ((mAnimFlags & 0x100000) && !_animman.GetRef(mPendingLowMotiveAnim))
+                return;
+        }
+        const AnimRef *ref;
+        GetStdAnimRef(mPerson, (StdAnimIdx)index, ref, mirrored);
+        SetSkillName(ref);
+        EACTrack *track;
+        if (mESim->mAnimController.ExecutingFlags() & 0xc) {
+            EACTrack *old;
+            track = mESim->mAnimController.SetTrackAnim((eTrackFlags)1, ref->mId, -1,
+                                                        BlendingTweakTool::kTurnToIdleBlendTime, &old);
+            UpdateTrackScale(track, mirrored);
+            if (mMonitoredTrack)
+                DetachMonitoredTrackInline();
+            mMonitoredTrack = old;
+        } else {
+            track = mESim->mAnimController.SetTrackAnim((eTrackFlags)1, ref->mId, -1, -1.0f, 0);
+            UpdateTrackScale(track, mirrored);
+        }
+        SetIdleAnimPlaybackParameters(track);
+        if (mAnimFlags & 0x100000) {
+            if (mPendingLowMotiveAnim == ref->mId)
+                mAnimFlags |= 0x8000000;
             ClearLowMotivePendingAnimInline();
         }
     }

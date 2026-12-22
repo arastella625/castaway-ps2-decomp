@@ -111,6 +111,16 @@ struct BranchTreeInfo {
     eastl::list<TreeInstance *, eastl::allocator> mMopList;   // 0x00  Wii: GetMopList
     eastl::list<ISimInstance *, eastl::allocator> mEdithList; // 0x0c  Wii: GetEdithObjList
 
+    void Add(ISimInstance *instance) 
+    {
+        mEdithList.push_back(instance);
+        asm volatile(""); // emits nothing; see ListNodeBase::insert
+    }
+    void Add(TreeInstance *instance) 
+    {
+        mMopList.push_back(instance);
+        asm volatile(""); // emits nothing; see ListNodeBase::insert
+    }
     void Remove(ISimInstance *instance) { mEdithList.remove(instance); }
     void Remove(TreeInstance *instance) { mMopList.remove(instance); }
 };
@@ -159,6 +169,8 @@ public:
     void DoAnimation();                                                        // 0x124590
     void RemoveEdithObjectInstance(ISimInstance *instance);                    // 0x124630
     void RemoveMidLotObjectInstance(TreeInstance *instance);                   // 0x1246D0
+    void AssignRandomBranches(TreeInstance *instance);                         // 0x1196C8
+    void AssignRandomBranches(ISimInstance *instance);                         // 0x119970
     void Reset();                                                              // 0x124770
 
     // Wii: a function, inlined on PS2. Only style 2 uses the second controller.

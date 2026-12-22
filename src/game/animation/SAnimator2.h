@@ -283,7 +283,9 @@ public:
     EMat4 mOrient;            // 0x110  EIStaticModel's (Wii +0x100, GetOrient): DoAnimation
     u32 pad_0x150[0xb];       // 0x150
     EResource *mNPCModel;     // 0x17c  Wii +0x16C; InitServiceNPC swaps it for the NPC's model
-    u32 pad_0x180[0x87];      // 0x180
+    u32 pad_0x180[0x84];      // 0x180
+    cXObject *mObject;        // 0x390  ISimInstance's (Wii: GetXOb)
+    u32 pad_0x394[2];         // 0x394
     EAnimController mAnimController; // 0x39c
     u32 pad_0x418[0x11];      // 0x418
     u32 mLastHit[7];          // 0x45c  Wii: a RaycastLastHit, what the Sim last ran into
@@ -305,6 +307,7 @@ public:
     int mUpdateModel;         // 0x7a0  Wii: a byte at 0x744, set by UpdateSimModel
 
     int HasQueuedOperation() const;
+    cXObject *GetXOb() { return mObject; }
     RaycastLastHit *GetLastHit() { return (RaycastLastHit *)mLastHit; }
     // Wii's names (game/unity), in src/game/ESim.cpp.
     bool IsPet();                    // 0x348978
@@ -353,7 +356,9 @@ public:
     int mAnimState;      // 0x0c4
     f32 mRealDir;        // 0x0c8  Wii +0xc0
     f32 mTurnStartDir;   // 0x0cc  the facing when the last turn finished
-    u32 pad_0xd0[0x1c];  // 0x0d0
+    u32 pad_0xd0;        // 0x0d0
+    EVec3 mRenderPos;    // 0x0d4  Wii +0xcc: mPos with the ground's height. Name ours
+    u32 pad_0xe0[0x18];  // 0x0e0
     // Speeds measured from the walk and run clips by setMovementVelocityFromAnimation
     // (0x1060B8), in sixteenths of a tile per second: walk, run, the two alternates of those,
     // one unknown, then styles 3 and 4. docs/formats/locomotion.md.
@@ -676,6 +681,15 @@ public:
     inline void stopIdleOverlayInline();
     void handleSkillIdleAnimation();     // 0x1099A8
     void setAnimationState();            // 0x11E718
+    inline void setAnimationStateInline();
+    inline f32 getPersonZInline();
+    void updateRenderAnimation();        // 0x107400
+    void handleIdleAnimation();          // 0x109D20
+    void handleWalkRunAnimation();       // 0x108238
+    void handleSidestepAnimation();      // 0x107CE8
+    void handleTurnAnimation();          // 0x10AE38
+    void handleFreeMoveWalkRunAnimation(); // 0x108DE0
+    void positionCharacter(EMat4 *mat);  // 0x491860
     inline int loadSkillAnim(const AnimRef *ref);
     inline void SetIdleAnimPlaybackParameters(EACTrack *track);
     void setFollowDone();                // 0x11DEC8

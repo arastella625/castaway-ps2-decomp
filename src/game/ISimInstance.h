@@ -55,6 +55,9 @@ public:
     virtual void PropigateFlagsToSubModels();              // 0x3435A8  +0x190
     virtual void Slot51();
     virtual void CleanupStuff(ERLevel *level);             // +0x1a0
+    virtual void SetOutOfWorld();                          // 0x3435C0
+    virtual void StartBurp();                              // 0x3435C8
+    virtual int GetTreeType();                             // 0x3435D0  +0x1b8
 
     u8 pad_0x4[0x37c];
     IBaseSimInstance *BaseSimInstance() { return (IBaseSimInstance *)mBaseSimInstance; }
