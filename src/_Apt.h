@@ -200,7 +200,7 @@ inline int AptValue::isArray() const
     return result;
 }
 
-// AptNativeHash.h's, here because it calls AptValue's virtuals.
+// AptNativeHash.h's, here because they call AptValue's virtuals.
 inline void AptNativeHash::Set__Proto__(AptValue *value)
 {
     if (value)
@@ -208,6 +208,15 @@ inline void AptNativeHash::Set__Proto__(AptValue *value)
     if (mProto)
         mProto->Release(__PRETTY_FUNCTION__, APTNATIVEHASH_H_FILE, 0x51);
     mProto = value;
+}
+
+inline void AptNativeHash::SetPrototype(AptValue *value)
+{
+    if (value)
+        value->AddRef(__PRETTY_FUNCTION__, APTNATIVEHASH_H_FILE, 0x66);
+    if (mPrototype)
+        mPrototype->Release(__PRETTY_FUNCTION__, APTNATIVEHASH_H_FILE, 0x67);
+    mPrototype = value;
 }
 
 // The XML values: a node (0x20), a document (0x21) and a node's attributes (0x22).

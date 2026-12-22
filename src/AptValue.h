@@ -20,6 +20,7 @@ class AptString;
 class AptScriptFunctionBase;
 class AptXmlNode;
 class AptRegister;
+class AptPrototype;
 class AptLookup;
 class AptXml;
 class AptXmlAttributes;
@@ -121,6 +122,7 @@ public:
     int isSound() const;  // Wii, inlined on PS2 (AptSound.cpp)
     // Wii: the value as an integer, unchecked.
     AptObject *c_object() const { return (AptObject *)this; }
+    AptPrototype *c_prototype() const { return (AptPrototype *)this; }
     AptFloat *c_float() const { return (AptFloat *)this; }
     AptInteger *c_integer() const { return (AptInteger *)this; }
     AptString *c_string() const;
@@ -161,7 +163,7 @@ public:
     void toString(EAStringC &out) const; // 0x3A8AC8
     int toInteger() const;               // 0x3A8700
     float toFloat() const;               // 0x3A8808
-    int toBool() const;                  // 0x3A88E8
+    bool toBool() const;                 // 0x3A88E8
     int isMCInParentChain() const;
     // Wii: the child of this movie clip with that name, searching from start (0: the first).
     AptValue *findChild(const EAStringC *name, AptValue *start); // 0x3ABD48

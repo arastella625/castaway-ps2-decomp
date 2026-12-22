@@ -38,15 +38,6 @@ inline void AptNativeHash::Unset__Proto__()
     }
 }
 
-inline void AptNativeHash::SetPrototype(AptValue *value)
-{
-    if (value)
-        value->AddRef(__PRETTY_FUNCTION__, APTNATIVEHASH_H_FILE, 0x66);
-    if (mPrototype)
-        mPrototype->Release(__PRETTY_FUNCTION__, APTNATIVEHASH_H_FILE, 0x67);
-    mPrototype = value;
-}
-
 inline void AptNativeHash::UnsetPrototype()
 {
     if (mPrototype) {

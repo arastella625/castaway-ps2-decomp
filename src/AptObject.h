@@ -54,7 +54,12 @@ class AptPrototype : public AptValueWithHash {
 public:
     AptValue *mSuperConstructor; // 0x20
 
-    AptPrototype();
+    // Out of line on Wii; inlined on PS2. The setter comes from _Apt.h.
+    AptPrototype() : AptValueWithHash((AptVirtualFunctionTable_Indices)0x1c, 8)
+    {
+        mSuperConstructor = 0;
+        SetAllowDelayedDeletion(false);
+    }
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const;
     virtual int objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value);
@@ -66,5 +71,18 @@ public:
     AptValue *GetSuperConstructor() const;
     void SetSuperConstructor(AptValue *value);
 };
+
+#ifndef APTOBJECT_DEFINES_DESTRUCTOR
+// Inlined outside AptObject.cpp (_FunctionAptActionExtends), which has the out-of-line copy.
+inline void AptPrototype::SetSuperConstructor(AptValue *value)
+{
+    AptValue *old = mSuperConstructor;
+    mSuperConstructor = value;
+    if (value)
+        value->AddRef(__PRETTY_FUNCTION__, APT_SOURCE_DIR "AptObject/AptObject.h", 0xda);
+    if (old)
+        old->Release(__PRETTY_FUNCTION__, APT_SOURCE_DIR "AptObject/AptObject.h", 0xdb);
+}
+#endif
 
 #endif

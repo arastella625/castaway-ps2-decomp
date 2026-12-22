@@ -22,6 +22,36 @@
 #include "Apt.h"
 #include "common/StringFunctions.h"
 
+extern "C" long strtol(const char *text, char **end, int base); // 0x480E50
+// The C library's character classes (0x509428), as its isdigit macro reads them.
+extern "C" const char _ctype_[];
+#define isdigit(c) ((_ctype_ + 1)[(int)(c)] & 4)
+
+extern unsigned int AptRand(); // 0x3A38A0
+
+// Wii: AptAction_TryCatchFinallyBlock, the loaded form of an ActionTry record. The blocks
+// follow it. The field names are ours, the methods' are the Wii's.
+struct AptAction_TryCatchFinallyBlock {
+    int mTrySize;                 // 0x00
+    int mCatchSize;               // 0x04
+    int mFinallySize;             // 0x08
+    unsigned char mFlags;         // 0x0C: bit 0 has a catch block, bit 1 a finally block, bit 2
+                                  // the caught value goes to mRegister, not to mName
+    u8 pad_0xD[0x2];
+    unsigned char mRegister; // 0x0F
+    const char *mName;       // 0x10
+
+    const unsigned char *getTryBlockBase() const { return (const unsigned char *)(this + 1); }
+    const unsigned char *getCatchBlockBase() const { return (const unsigned char *)(this + 1) + mTrySize; }
+    const unsigned char *getFinallyBlockBase() const
+    {
+        return (const unsigned char *)(this + 1) + mTrySize + mCatchSize;
+    }
+    int hasCatchBlock() const { return mFlags & 1; }
+    int hasFinallyBlock() const { return (mFlags >> 1) & 1; }
+    int putCaughtObjectInRegister() const { return (mFlags >> 2) & 1; }
+};
+
 // An action's operands start at the next multiple of four, and the loader has turned them
 // into a struct (resolveStream).
 static inline const unsigned char *alignStream(const unsigned char *stream)
@@ -212,7 +242,7 @@ void AptActionInterpreter::_FunctionAptActionBranchIfTrue(AptActionInterpreter *
 {
     const int *offset = (const int *)alignStream(context->mStream);
     context->mStream = (const unsigned char *)(offset + 1);
-    if (interp->stackAt(0)->toBool() == 1)
+    if (interp->stackAt(0)->toBool() == true)
         context->mStream += *offset;
     interp->stackPop();
     releaseWaitingValues(interp);
@@ -479,6 +509,824 @@ void AptActionInterpreter::_FunctionAptActionPushDWord(AptActionInterpreter *int
     bytes[3] = *stream++;
     context->mStream = stream;
     interp->stackPush(AptInteger::Create(value));
+}
+
+// The operators work on the two values on top of the stack: second op top. Two integers stay
+// integers; anything else is compared or added as floats. From Flash 7 on an undefined
+// operand gives undefined.
+void AptActionInterpreter::_FunctionAptActionAdd(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && (top->isUndefined() || second->isUndefined()))
+        result = gpUndefinedValue;
+    if (!result) {
+        if (top->isInteger() && second->isInteger())
+            result = AptInteger::Create(top->c_integer()->GetInt() + second->c_integer()->GetInt());
+        else
+            result = AptFloat::Create(top->toFloat() + second->toFloat());
+    }
+    interp->stackPop(2);
+    interp->stackPush(result);
+}
+
+void AptActionInterpreter::_FunctionAptActionMultiply(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && (top->isUndefined() || second->isUndefined()))
+        result = gpUndefinedValue;
+    if (!result) {
+        if (top->isInteger() && second->isInteger())
+            result = AptInteger::Create(top->c_integer()->GetInt() * second->c_integer()->GetInt());
+        else
+            result = AptFloat::Create(top->toFloat() * second->toFloat());
+    }
+    interp->stackPop(2);
+    interp->stackPush(result);
+}
+
+#ifdef NON_MATCHING
+// Parked: 149 of the game's 149 words line up, ours has 151. The two extra words are the nop
+// after each mtc1. Matches when built with GNU as and no loop filter.
+void AptActionInterpreter::_FunctionAptActionDivide(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && (top->isUndefined() || second->isUndefined()))
+        result = gpUndefinedValue;
+    if (!result) {
+        float divisor = top->toFloat();
+        float dividend = second->toFloat();
+        if (divisor == 0.0f)
+            result = gpUndefinedValue;
+        else
+            result = AptFloat::Create(dividend / divisor);
+    }
+    interp->stackPop(2);
+    interp->stackPush(result);
+}
+#endif
+
+#ifdef NON_MATCHING
+// Parked: 184 of 187 words line up, ours has 191. The assembler builds the double 0.001 in
+// seven instructions where the game loads it from memory. Matches when built with GNU as.
+void AptActionInterpreter::_FunctionAptActionEquals(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && (top->isUndefined() || second->isUndefined()))
+        result = gpUndefinedValue;
+    if (!result) {
+        if (top->isInteger() && second->isInteger())
+            result = AptBoolean::Create(top->c_integer()->GetInt() == second->c_integer()->GetInt());
+        else
+            result = AptBoolean::Create(fabsf(top->toFloat() - second->toFloat()) < 0.001);
+    }
+    interp->stackPop(2);
+    interp->stackPush(result);
+}
+#endif
+
+void AptActionInterpreter::_FunctionAptActionLessThan(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && (top->isUndefined() || second->isUndefined()))
+        result = gpUndefinedValue;
+    if (!result) {
+        if (top->isInteger() && second->isInteger())
+            result = AptBoolean::Create(top->c_integer()->GetInt() > second->c_integer()->GetInt());
+        else
+            result = AptBoolean::Create(top->toFloat() > second->toFloat());
+    }
+    interp->stackPop(2);
+    interp->stackPush(result);
+}
+
+#ifdef NON_MATCHING
+// Parked: 187 of 187 words line up, ours has 189: the nop after each mtc1. Matches when built
+// with GNU as.
+void AptActionInterpreter::_FunctionAptActionAnd(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && (top->isUndefined() || second->isUndefined()))
+        result = gpUndefinedValue;
+    if (!result) {
+        if (top->isInteger() && second->isInteger()) {
+            int left = top->c_integer()->GetInt();
+            int right = second->c_integer()->GetInt();
+            result = AptBoolean::Create(left && right);
+        } else {
+            float left = top->toFloat();
+            float right = second->toFloat();
+            result = AptBoolean::Create(left != 0.0f && right != 0.0f);
+        }
+    }
+    interp->stackPop(2);
+    interp->stackPush(result);
+}
+#endif
+
+#ifdef NON_MATCHING
+// Parked: 190 of 191 words line up, ours has 191: a nop after an mtc1, and the padding it
+// moves. Matches when built with GNU as.
+void AptActionInterpreter::_FunctionAptActionOr(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && (top->isUndefined() || second->isUndefined()))
+        result = gpUndefinedValue;
+    if (!result) {
+        if (top->isInteger() && second->isInteger()) {
+            int left = top->c_integer()->GetInt();
+            int right = second->c_integer()->GetInt();
+            result = AptBoolean::Create(left || right);
+        } else {
+            float left = top->toFloat();
+            float right = second->toFloat();
+            result = AptBoolean::Create(left != 0.0f || right != 0.0f);
+        }
+    }
+    interp->stackPop(2);
+    interp->stackPush(result);
+}
+#endif
+
+void AptActionInterpreter::_FunctionAptActionNot(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *result = AptBoolean::Create(!interp->stackAt(0)->toBool());
+    interp->stackPop();
+    interp->stackPush(result);
+}
+
+// Two undefined operands are equal, one gives undefined (from Flash 7 on).
+void AptActionInterpreter::_FunctionAptActionStringEquals(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    AptValue *result = 0;
+    int count = 0;
+    if (AptGetSwfVersion() == 7) {
+        if (top->isUndefined())
+            count = 1;
+        if (second->isUndefined())
+            count++;
+        switch (count) {
+        case 0:
+            break;
+        case 1:
+            result = gpUndefinedValue;
+            break;
+        case 2:
+            result = AptBoolean::Create(true);
+            break;
+        }
+    }
+    if (!result) {
+        EAStringC topText;
+        EAStringC secondText;
+        top->toString(topText);
+        second->toString(secondText);
+        if (topText.EqualsInline(secondText))
+            count = 1;
+        result = AptBoolean::Create(count != 0);
+    }
+    interp->stackPop(2);
+    interp->stackPush(result);
+}
+
+void AptActionInterpreter::_FunctionAptActionStringLength(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    EAStringC text;
+    value->toString(text);
+    AptValue *result = AptInteger::Create(text.Size());
+    interp->stackPop(1);
+    interp->stackPush(result);
+}
+
+void AptActionInterpreter::_FunctionAptActionRandom(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *limit = interp->stackAt(0);
+    AptValue *result = AptInteger::Create(limit->isUndefined() ? 0 : AptRand() % limit->toInteger());
+    interp->stackPop();
+    interp->stackPush(result);
+}
+
+void AptActionInterpreter::_FunctionAptActionAsciiToChar(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *code = interp->stackAt(0);
+    if (!code->isUndefined()) {
+        AptString *result = AptString::Create();
+        result->mString = EAStringC(code->toInteger(), 1);
+        interp->stackPop();
+        interp->stackPush(result);
+    } else {
+        interp->stackPop();
+        interp->stackPush(gpUndefinedValue);
+    }
+}
+
+// "number", "boolean", "string", "object", "movieclip", "null", "function" or "undefined".
+void AptActionInterpreter::_FunctionAptActionTypeOf(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    AptString *result = AptString::Create();
+    if (value->getIsDefined()) {
+        if (value->isInteger() || value->isFloat())
+            result->cpy(StringPool::GetString(0x63)->c_str());
+        else if (value->isBoolean())
+            result->cpy(StringPool::GetString(0x27)->c_str());
+        else if (value->isString())
+            result->cpy(StringPool::GetString(0x9D)->c_str());
+        else if (value->isObject() || value->isArray())
+            result->cpy(StringPool::GetString(0x64)->c_str());
+        else if (value->isCIH(false)) {
+            if (value->c_cih(false)->isSpriteInst(false) || value->c_cih(false)->isAnimationInst(false))
+                result->cpy(StringPool::GetString(0x5E)->c_str());
+            else if (value->c_cih(false)->isLevelInst())
+                result->cpy(StringPool::GetString(0xA9)->c_str());
+            else
+                result->cpy(StringPool::GetString(0x64)->c_str());
+        } else if (value->isNone())
+            result->cpy(StringPool::GetString(0x62)->c_str());
+        else if (value->isUndefined())
+            result->cpy(StringPool::GetString(0xA9)->c_str());
+        else if (value->isScriptFunction() || value->isNativeFunction())
+            result->cpy(StringPool::GetString(0x37)->c_str());
+    } else {
+        result->cpy(StringPool::GetString(0xA9)->c_str());
+    }
+    interp->stackPop();
+    interp->stackPush(result);
+}
+
+void AptActionInterpreter::_FunctionAptActionBitAnd(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && (top->isUndefined() || second->isUndefined()))
+        result = gpUndefinedValue;
+    if (!result) {
+        int operand = top->toInteger();
+        result = AptInteger::Create(operand & second->toInteger());
+    }
+    interp->stackPopAndPush(2, result);
+}
+
+void AptActionInterpreter::_FunctionAptActionBitOr(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && (top->isUndefined() || second->isUndefined()))
+        result = gpUndefinedValue;
+    if (!result) {
+        int operand = top->toInteger();
+        result = AptInteger::Create(operand | second->toInteger());
+    }
+    interp->stackPopAndPush(2, result);
+}
+
+void AptActionInterpreter::_FunctionAptActionBitXor(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && (top->isUndefined() || second->isUndefined()))
+        result = gpUndefinedValue;
+    if (!result) {
+        int operand = top->toInteger();
+        result = AptInteger::Create(operand ^ second->toInteger());
+    }
+    interp->stackPopAndPush(2, result);
+}
+
+void AptActionInterpreter::_FunctionAptActionBitLShift(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && (second->isUndefined() || top->isUndefined()))
+        result = gpUndefinedValue;
+    if (!result) {
+        int count = top->toInteger();
+        result = AptInteger::Create(second->toInteger() << count);
+    }
+    interp->stackPopAndPush(2, result);
+}
+
+void AptActionInterpreter::_FunctionAptActionBitRShift(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && (second->isUndefined() || top->isUndefined()))
+        result = gpUndefinedValue;
+    if (!result) {
+        int count = top->toInteger();
+        result = AptInteger::Create(second->toInteger() >> count);
+    }
+    interp->stackPopAndPush(2, result);
+}
+
+// An empty path goes back to no target; each ".." goes one clip up.
+void AptActionInterpreter::_FunctionAptActionSetTarget(AptActionInterpreter *interp, LocalContextT *context)
+{
+    const char **path = (const char **)alignStream(context->mStream);
+    context->mStream = (const unsigned char *)(path + 1);
+    if (!**path) {
+        if (context->mContext)
+            context->mContext->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x1D96);
+        context->mContext = 0;
+    } else {
+        EAStringC name(*path);
+        AptValue *target;
+        const char *text = *path;
+        if (*text == '.' || *text == '/') {
+            AptCIH *cih = context->mScope->c_cih(false);
+            const char *up = text;
+            while (up[0] == '.' && up[1] == '.' && cih->mParent) {
+                cih = cih->mParent;
+                up += 2;
+            }
+            target = cih;
+        } else {
+            name.TrimRight("/");
+            target = getObject(context->mScope, 0, &name);
+        }
+        context->mWithSize = 0;
+        context->mContext = target;
+        target->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x1DB5);
+    }
+}
+
+// A command to the game, a movie file (its name without ".swf"), or "" to unload the target.
+void AptActionInterpreter::_FunctionAptActionGetUrl(AptActionInterpreter *interp, LocalContextT *context)
+{
+    const char **operands = (const char **)alignStream(context->mStream); // the url, the target
+    context->mStream = (const unsigned char *)(operands + 2);
+    if (interp->isFSCommand(operands[0])) {
+        interp->doFSCommand(operands[0], operands[1]);
+    } else {
+        char url[1024];
+        strcpy(url, operands[0]);
+        int length = strlen(url);
+        if ((url[length - 1] == 'f' || url[length - 1] == 'F') && (url[length - 2] == 'w' || url[length - 2] == 'W')
+            && (url[length - 3] == 's' || url[length - 3] == 'S') && url[length - 4] == '.') {
+            url[length - 4] = 0;
+            gpLinker->Load(EAStringC(url), EAStringC(operands[1]));
+        } else if (length == 0) {
+            gpLinker->Load(EAStringC(""), EAStringC(operands[1]));
+        }
+    }
+}
+
+// A function with a name becomes a variable; one without stays on the stack.
+void AptActionInterpreter::_FunctionAptActionDefineFunction(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptAction_DefineFunction *definition = (AptAction_DefineFunction *)alignStream(context->mStream);
+    context->mStream = definition->mByteCode;
+    context->mStream += definition->mByteCodeSize;
+    definition->mConstantPool = interp->mConstants;
+    EAStringC name(definition->mName);
+    AptCIH *scope = context->mScope->c_cih(false);
+    AptValue *function = new AptScriptFunction1(interp->mFunction, definition, scope);
+    if (!*definition->mName) {
+        interp->stackPush(function);
+    } else {
+        name = EAStringC(definition->mName);
+        interp->setVariable(context->mScope, context->mContext, &name, function, 1, 1, 0);
+    }
+}
+
+void AptActionInterpreter::_FunctionAptActionDefineFunction2(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptAction_DefineFunction2 *definition = (AptAction_DefineFunction2 *)alignStream(context->mStream);
+    context->mStream = definition->mByteCode;
+    context->mStream += definition->mByteCodeSize;
+    definition->mConstantPool = interp->mConstants;
+    AptCIH *scope = context->mScope->c_cih(false);
+    AptValue *function = new AptScriptFunction2(interp->mFunction, definition, scope);
+    if (!*definition->mName) {
+        interp->stackPush(function);
+    } else {
+        EAStringC name(definition->mName);
+        interp->setVariable(context->mScope, context->mContext, &name, function, 1, 1, 0);
+    }
+}
+
+// Runs a frame's actions without going there.
+void AptActionInterpreter::_FunctionAptActionCallFrame(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    int frame = -1;
+    if (value->isString()) {
+        EAStringC label;
+        AptValue *object;
+        getContext(context->mScope, context->mContext, value->c_string()->GetInternalString(), &object, label);
+        frame = object->c_cih(false)->mCharacterInst->mCharacter->mMovie.labelToFrame(&label);
+    } else if (value->isInteger()) {
+        frame = value->toInteger();
+    }
+    interp->stackPop();
+    if (frame != -1) {
+        AptCIH *scope = context->mScope->c_cih(false);
+        scope->mCharacterInst->mCharacter->mMovie.runFrameActions(scope, frame);
+    }
+}
+
+void AptActionInterpreter::_FunctionAptActionGotoFrame2(AptActionInterpreter *interp, LocalContextT *context)
+{
+    const int *play = (const int *)alignStream(context->mStream);
+    context->mStream = (const unsigned char *)(play + 1);
+    AptValue *value = interp->stackAt(0);
+    AptCIH *target = 0;
+    if (context->mContext && context->mContext->isCIH(false))
+        target = context->mContext->c_cih(false);
+    else if (context->mScope->isCIH(false))
+        target = context->mScope->c_cih(false);
+    int frame = -1;
+    if (value->isString()) {
+        EAStringC label;
+        AptValue *object;
+        getContext(context->mScope, context->mContext, value->c_string()->GetInternalString(), &object, label);
+        if (object->isCIH(false) && object->c_cih(false)->isSpriteInstBase(false))
+            frame = object->c_cih(false)->getSpriteInstBase()->mCharacter->mMovie.labelToFrame(&label);
+    } else if (value->isInteger()) {
+        frame = value->toInteger();
+    }
+    if (frame != -1) {
+        target->jumpToFrame(frame);
+        target->getSpriteInstBase()->mPlaying = *play ? 1 : 0;
+    }
+    interp->stackPop();
+}
+
+// new object.name(args...). The object stays counted until the new one is made.
+void AptActionInterpreter::_FunctionAptActionNewMethod(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *nameValue = interp->stackAt(0);
+    AptValue *object = interp->stackAt(1);
+    AptValue *countValue = interp->stackAt(2);
+    EAStringC name;
+    nameValue->toString(name);
+    int count = countValue->toInteger();
+    interp->stackPop();
+    interp->stackPopNoDec();
+    interp->stackPop();
+    AptValue *result = interp->_createObject(object, context->mContext, &name, count, true);
+    object->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x1AD2);
+    if (result) {
+        interp->stackPush(result);
+        result->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x1AD8);
+    } else {
+        interp->stackPush(gpUndefinedValue);
+    }
+}
+
+// Whether value was made by type or by something that extends or implements it.
+bool AptActionInterpreter::isObjectOfType(AptValue *value, AptValue *type)
+{
+    bool result = false;
+    if (value->ContainsNativeHashVirtual() && type->ContainsNativeHashVirtual()) {
+        AptValue *prototype = type->GetNativeHashVirtual()->GetPrototype();
+        if (value->isCIH(false)) {
+            AptValue *proto = value->GetNativeHashVirtual()->Get__Proto__();
+            while (proto) {
+                if (proto == prototype)
+                    result = true;
+                proto = proto->GetNativeHashVirtual()->Get__Proto__();
+            }
+        } else if (value->c_object()->DoesImplementObject(prototype)) {
+            result = true;
+        }
+    } else if (!value->isScriptFunction() && !value->isObject() && value->getVtblIndex() == type->getVtblIndex()) {
+        result = true;
+    }
+    return result;
+}
+
+// BUG?: the top of the stack is passed as the value and the one below as the type.
+void AptActionInterpreter::_FunctionAptActionInstanceOf(AptActionInterpreter *interp, LocalContextT *context)
+{
+    if (interp->mStack.GetSize() < 2) {
+        interp->stackPopAndPush(interp->mStack.GetSize(), gpUndefinedValue);
+    } else {
+        AptValue *type = interp->stackAt(0);
+        AptValue *value = interp->stackAt(1);
+        interp->stackPopAndPush(2, AptBoolean::Create(isObjectOfType(type, value)));
+    }
+}
+
+void AptActionInterpreter::_FunctionAptActionCastOp(AptActionInterpreter *interp, LocalContextT *context)
+{
+    if (interp->mStack.GetSize() < 2) {
+        interp->stackPopAndPush(interp->mStack.GetSize(), gpUndefinedValue);
+    } else {
+        AptValue *object = interp->stackAt(0);
+        AptValue *type = interp->stackAt(1);
+        if (isObjectOfType(object, type)) {
+            interp->stackPopAndPush(2, object);
+        } else {
+            interp->stackPop(2);
+            interp->stackPushNoInc(gpUndefinedValue);
+        }
+    }
+}
+
+// class sub extends super: sub's prototype gets super's as its __proto__.
+void AptActionInterpreter::_FunctionAptActionExtends(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *super = interp->stackAt(0);
+    AptValue *sub = interp->stackAt(1);
+    if (super->ContainsNativeHashVirtual() && sub->isScriptFunction()) {
+        AptNativeHash *superHash = super->GetNativeHashVirtual();
+        AptNativeHash *subHash = sub->GetNativeHashVirtual();
+        AptValue *superPrototype = superHash->GetPrototype();
+        AptValue *subPrototype = subHash->GetPrototype();
+        if (!superPrototype) {
+            superPrototype = new AptPrototype;
+            superHash->SetPrototype(superPrototype);
+        }
+        if (!subPrototype) {
+            subPrototype = new AptPrototype;
+            subHash->SetPrototype(subPrototype);
+        }
+        subPrototype->c_prototype()->SetSuperConstructor(super);
+        super->setHasClass(1);
+        sub->setHasClass(1);
+        subPrototype->GetNativeHashVirtual()->Set__Proto__(superPrototype);
+    }
+    interp->stackPop(2);
+}
+
+#ifdef NON_MATCHING
+// Parked: 236 of 253 words line up, ours has 253. Only the order of the AptPrototype
+// constructor's stores differs. Matches when built with GNU as and -mvu0-use-vf0-vf31.
+// class type implements: an array of the interfaces' prototypes in a member of type.
+void AptActionInterpreter::_FunctionAptActionImplementsOp(AptActionInterpreter *interp, LocalContextT *context)
+{
+    EAStringC unused;
+    AptValue *type = interp->stackAt(0);
+    int count = interp->stackAt(1)->toInteger();
+    if (!type->isScriptFunction() && !type->isNativeFunction()) {
+        interp->stackPop(count + 2);
+        return;
+    }
+    AptArray *interfaces = new AptArray;
+    for (int i = 0; i < count; i++) {
+        AptNativeHash *hash = interp->stackAt(i + 2)->GetNativeHashVirtual();
+        AptValue *prototype = hash->GetPrototype();
+        if (!prototype) {
+            prototype = new AptPrototype;
+            hash->SetPrototype(prototype);
+        }
+        interfaces->set(i, prototype);
+    }
+    if (type->GetNativeHashVirtual()) {
+        EAStringC name("__interfaces");
+        type->GetNativeHashVirtual()->Set(&name, interfaces);
+    }
+    interp->stackPop(count + 2);
+}
+#endif
+
+// A value thrown in the try block goes to the catch block's register or variable; one thrown
+// and not caught waits while the finally block runs. The stack goes back to its old size.
+void AptActionInterpreter::_FunctionAptActionTry(AptActionInterpreter *interp, LocalContextT *context)
+{
+    unsigned int size = interp->mStack.GetSize();
+    const AptAction_TryCatchFinallyBlock *block
+        = (const AptAction_TryCatchFinallyBlock *)alignStream(context->mStream);
+    context->mStream = (const unsigned char *)(block + 1);
+    context->mStream += block->mTrySize;
+    context->mStream += block->mCatchSize;
+    context->mStream += block->mFinallySize;
+    interp->runStream(block->getTryBlockBase(), context->mScope->c_cih(false), block->mTrySize, context->mAnimation);
+    if (interp->hasThrownValue() && block->hasCatchBlock()) {
+        AptValue *thrown = interp->getThrownValue();
+        if (block->putCaughtObjectInRegister()) {
+            AptScriptFunctionBase::SetRegisterValue(block->mRegister, thrown);
+        } else {
+            EAStringC name(block->mName);
+            if (interp->mFunction)
+                interp->mFunction->SetInLocalScope(&name, thrown);
+            else
+                interp->setVariable(context->mScope, 0, &name, thrown, 1, 1, 0);
+        }
+        interp->clearThrownValue();
+        interp->runStream(block->getCatchBlockBase(), context->mScope->c_cih(false), block->mCatchSize,
+                          context->mAnimation);
+    }
+    if (block->hasFinallyBlock()) {
+        AptValue *thrown = interp->getThrownValue();
+        if (thrown) {
+            thrown->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x25E5);
+            interp->clearThrownValue();
+        }
+        interp->runStream(block->getFinallyBlockBase(), context->mScope->c_cih(false), block->mFinallySize,
+                          context->mAnimation);
+        if (thrown && !interp->hasThrownValue()) {
+            interp->throwValue(thrown);
+            thrown->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x25EF);
+        }
+    }
+    unsigned int left = interp->mStack.GetSize();
+    if (left > size)
+        interp->mStack.Pop(left - size);
+}
+
+// Wii: _isNaN(AptValue *), a function there; inlined on PS2. A string is a number when it is
+// 0x followed by hexadecimal digits, or an optional sign, digits, one point and an exponent.
+static inline bool _isNaN(AptValue *value)
+{
+    if (value->isInteger() || value->isFloat())
+        return false;
+    if (value->isString()) {
+        EAStringC text;
+        value->toString(text);
+        if (text.Size() == 0)
+            return true;
+        if (text[0] == '0' && (int)text.Size() > 2 && text[1] == 'x') {
+            char *end;
+            strtol(text.c_str(), &end, 16);
+            if (!*end)
+                return false;
+        }
+        int hasPoint = 0;
+        char last = text[text.Size() - 1];
+        if (last != '-' && last != '+' && last != 'e' && last != '.' && !isdigit(last))
+            return true;
+        int i;
+        if (text[0] == '.' || text[0] == '-' || text[0] == '+' || isdigit(text[0]))
+            i = 1;
+        else
+            return true;
+        for (; i < (int)text.Size(); i++) {
+            if (text[i] == '.' && !hasPoint) {
+                hasPoint = 1;
+            } else if (text[i] == 'e' && i != 1) {
+                if (i == 2 && (text[0] == '+' || text[0] == '-'))
+                    return true;
+                if (i + 1 < (int)text.Size()) {
+                    if (text[i + 1] == '-' || text[i + 1] == '+' || isdigit(text[i + 1]))
+                        i++;
+                    else
+                        return true;
+                }
+            } else if (!isdigit(text[i])) {
+                return true;
+            }
+        }
+        return false;
+    }
+    if (value->isUndefined() || value->isNone())
+        return AptGetSwfVersion() == 7;
+    return true;
+}
+
+// Flash 5's comparisons: two strings by their text, anything else as numbers.
+void AptActionInterpreter::_FunctionAptActionLessThan2(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    if (AptGetSwfVersion() == 7 && (top->isUndefined() || second->isUndefined())) {
+        interp->stackPop(2);
+        interp->stackPush(gpUndefinedValue);
+        return;
+    }
+    int holds;
+    if (top->isString() && second->isString()) {
+        holds = strcmp(second->c_string()->GetInternalString()->c_str(), top->c_string()->GetInternalString()->c_str()) < 0;
+    } else {
+        if (_isNaN(top) || _isNaN(second)) {
+            interp->stackPop(2);
+            interp->stackPush(gpUndefinedValue);
+            return;
+        }
+        if (top->isFloat() || second->isFloat())
+            holds = second->toFloat() < top->toFloat();
+        else
+            holds = second->toInteger() < top->toInteger();
+    }
+    AptValue *result = AptBoolean::Create(holds != 0);
+    interp->stackPop(2);
+    interp->stackPush(result);
+}
+
+void AptActionInterpreter::_FunctionAptActionGreater(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    if (AptGetSwfVersion() == 7 && (top->isUndefined() || second->isUndefined())) {
+        interp->stackPop(2);
+        interp->stackPush(gpUndefinedValue);
+        return;
+    }
+    int holds;
+    if (top->isString() && second->isString()) {
+        holds = strcmp(top->c_string()->GetInternalString()->c_str(), second->c_string()->GetInternalString()->c_str()) < 0;
+    } else {
+        if (top->isFloat() || second->isFloat())
+            holds = second->toFloat() > top->toFloat();
+        else
+            holds = second->toInteger() > top->toInteger();
+    }
+    AptValue *result = AptBoolean::Create(holds != 0);
+    interp->stackPopAndPush(2, result);
+}
+
+#ifdef NON_MATCHING
+// Parked: 361 of 361 words line up, ours has 363: a nop after two mtc1's. Matches when built
+// with GNU as.
+// No conversions: only values of the same type are equal, except an integer and a float. The
+// strings are compared without their case.
+void AptActionInterpreter::_FunctionAptActionStrictEquals(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    int equal = 0;
+    if (top->getVtblIndex() == 0x13)
+        top = gpUndefinedValue;
+    if (second->getVtblIndex() == 0x13)
+        second = gpUndefinedValue;
+    if (AptGetSwfVersion() == 7) {
+        if (top->isUndefined())
+            equal = 1;
+        if (second->isUndefined())
+            equal++;
+        if (equal > 0) {
+            interp->stackPopAndPush(2, AptBoolean::Create(equal == 2));
+            return;
+        }
+    }
+    if (((top->isInteger() || top->isFloat()) && (second->isInteger() || second->isFloat()))
+        || top->getVtblIndex() == second->getVtblIndex()) {
+        switch (top->getVtblIndex()) {
+        case 1:
+        case 0x2A:
+            if (second->c_string()->GetInternalString()->EqualNoCaseInline(*top->c_string()->GetInternalString()))
+                equal = 1;
+            break;
+        case 6: {
+            float number = top->toFloat();
+            if (second->isInteger())
+                equal = fabsf(number - second->toInteger()) < 0.001f;
+            else
+                equal = fabsf(number - second->toFloat()) < 0.001f;
+            break;
+        }
+        case 5:
+        case 7: {
+            int number = top->toInteger();
+            if (second->isInteger())
+                equal = number == second->toInteger();
+            else
+                equal = fabsf(number - second->toFloat()) < 0.001f;
+            break;
+        }
+        default:
+            equal = top == second;
+            break;
+        }
+    }
+    interp->stackPopAndPush(2, AptBoolean::Create(equal != 0));
+}
+#endif
+
+void AptActionInterpreter::_FunctionAptActionToNumber(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    if (!value->isFloat() && !value->isInteger()) {
+        AptValue *result = gpUndefinedValue;
+        if (!_isNaN(value)) {
+            if (AptGetSwfVersion() == 7 && value->isUndefined()) {
+                interp->stackPop();
+                interp->stackPush(result);
+                return;
+            }
+            EAStringC text;
+            value->toString(text);
+            int point = text.UTF8_Find(".", 0);
+            if (point != -1 && point != text.Size())
+                result = AptFloat::Create(value->toFloat());
+            else
+                result = AptInteger::Create(value->toInteger());
+        }
+        interp->stackPop();
+        interp->stackPush(result);
+    }
 }
 
 void AptActionInterpreter::_FunctionAptActionThrow(AptActionInterpreter *interp, LocalContextT *context)

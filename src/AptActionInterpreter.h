@@ -336,6 +336,8 @@ public:
 
     // Out of line on Wii; inlined on PS2.
     AptValue *stackAt(int index) const { return mStack.At(index); }
+    // Wii: whether value is an instance of type.
+    static bool isObjectOfType(AptValue *value, AptValue *type); // 0x37A298
     void stackPushIndirect(AptValue *value);
     void stackPushNoInc(AptValue *value) { mStack.PushNoInc(value); }
     void stackPush(AptValue *value) { mStack.Push(value); }

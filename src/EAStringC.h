@@ -164,6 +164,18 @@ public:
             return 1;
         return stricmp(mData->mText, other.mData->mText) == 0;
     }
+    // The same with the result set from 0 (StrictEquals), as EqualInline has it.
+    int EqualNoCaseInline(const EAStringC &other) const
+    {
+        if (mData->mSize != other.mData->mSize)
+            return 0;
+        if (mData == other.mData)
+            return 1;
+        int result = 0;
+        if (stricmp(mData->mText, other.mData->mText) == 0)
+            result = 1;
+        return result;
+    }
     int EqualNoCase(const char *text) const { return stricmp(mData->mText, text) == 0; }
     // The buffers first, then the hashes, then stricmp (AptNativeHash::HashFindKey).
     int EqualNoCaseHash(const EAStringC &other) const
