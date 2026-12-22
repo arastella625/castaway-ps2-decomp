@@ -161,6 +161,36 @@ inline int AptValue::isObject() const
     return result;
 }
 
+// A defined boolean (5).
+inline int AptValue::isBoolean() const
+{
+    int result = 0;
+    if (getVtblIndex() == 5 && !isUndefined())
+        result = 1;
+    return result;
+}
+
+// A defined register operand (4), which a push action replaces with the register's value.
+inline int AptValue::isRegister() const
+{
+    int result = 0;
+    if (getVtblIndex() == 4 && !isUndefined())
+        result = 1;
+    return result;
+}
+
+// A defined dictionary operand (8), which a push action replaces with the constant.
+inline int AptValue::isLookup() const
+{
+    int result = 0;
+    if (getVtblIndex() == 8 && !isUndefined())
+        result = 1;
+    return result;
+}
+
+// null (3).
+inline int AptValue::isNone() const { return getVtblIndex() == 3; }
+
 // A defined array (0x16).
 inline int AptValue::isArray() const
 {

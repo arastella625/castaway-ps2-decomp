@@ -19,6 +19,8 @@ class AptNativeHash;
 class AptString;
 class AptScriptFunctionBase;
 class AptXmlNode;
+class AptRegister;
+class AptLookup;
 class AptXml;
 class AptXmlAttributes;
 class AptValue;
@@ -108,6 +110,12 @@ public:
     AptXml *c_xml() const;
     AptXmlAttributes *c_xmlattributes() const;
     int isObject() const; // Wii, inlined on PS2
+    int isBoolean() const;  // Wii, inlined on PS2 (AptActionOpcodes.cpp, with the next three)
+    int isRegister() const;
+    int isLookup() const;
+    int isNone() const;
+    AptRegister *c_register() const { return (AptRegister *)this; }
+    AptLookup *c_lookup() const { return (AptLookup *)this; }
     int isKey() const;        // Wii, inlined on PS2 (AptKeyMembers.cpp)
     int isTextFormat() const; // Wii, inlined on PS2 (AptCharacter.cpp)
     int isSound() const;  // Wii, inlined on PS2 (AptSound.cpp)
@@ -153,6 +161,7 @@ public:
     void toString(EAStringC &out) const; // 0x3A8AC8
     int toInteger() const;               // 0x3A8700
     float toFloat() const;               // 0x3A8808
+    int toBool() const;                  // 0x3A88E8
     int isMCInParentChain() const;
     // Wii: the child of this movie clip with that name, searching from start (0: the first).
     AptValue *findChild(const EAStringC *name, AptValue *start); // 0x3ABD48

@@ -482,7 +482,7 @@ void AptActionInterpreter::_FunctionAptActionSetTarget2(AptActionInterpreter *in
         context->mContext = 0;
     } else {
         AptValue *target = getObject(context->mScope, context->mContext, &name);
-        context->field_0xC = 0;
+        context->mWithSize = 0;
         context->mContext = target;
         target->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x10ed);
     }

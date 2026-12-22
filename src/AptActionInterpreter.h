@@ -4,6 +4,7 @@
 #include "common/types.h"
 #include "AptValue.h"
 #include "AptValuePtrStack.h"
+#include "AptConstantPool.h"
 
 // Wii: AptActionSetup, what PrepareForExecution would save for CleanupAfterExecution. Neither
 // reads it on PS2, and it is empty: two of them are a byte apart in runActions' frame.
@@ -120,19 +121,20 @@ public:
     void shutdown(); // 0x364510
     // Wii: LocalContextT, what a run of actions works on.
     struct LocalContextT {
-        int field_0x0;      // 0x0
+        const unsigned char *mStream; // 0x0: the next byte of the actions
         AptValue *mScope;   // 0x4: the clip whose actions run (next/prevFrame step it)
         AptValue *mContext; // 0x8: the target, counted (SetTarget2)
-        int field_0xC;      // 0xC: cleared when SetTarget2 sets a target
+        int mWithSize;      // 0xC: how long the with block lasts; SetTarget clears it
         int field_0x10;     // 0x10
         int mReturned;      // 0x14: set by the return action (a bool on Wii, a word here)
+        AptCharacterInst *mAnimation; // 0x18: passed on to runStream by the try action
     };
 
     AptBasePtrStack<AptValue> mStack; // 0x0: the operand stack
     u8 pad_0xC[0x18];
     AptValuePtrStack<AptValue> mContexts; // 0x24: the clips whose functions run (runActions)
     AptScriptFunctionBase *mFunction; // 0x30: the script function running, 0 outside one
-    u8 pad_0x34[0x8];
+    AptConstantPool mConstants; // 0x34: the dictionary the PushString actions index
     AptInputEvent mInput;   // 0x3C: the key press being handled, what the Key methods report
     u8 pad_0x40[0x14];
     AptValue *mThrownValue; // 0x54: what a throw action left, released after the run
@@ -232,8 +234,109 @@ public:
     static void _FunctionAptActionReturn(AptActionInterpreter *interp, LocalContextT *context);     // 0x36F0A0
     static void _FunctionAptActionEnumerate(AptActionInterpreter *interp, LocalContextT *context);  // 0x370360
 
+    // Those of AptActionOpcodes.cpp; their addresses come from the table of handlers at
+    // 0x49DFF8 (Wii: sGlobalTable), which runStream indexes by opcode.
+    static void _FunctionAptActionEnd(AptActionInterpreter *interp, LocalContextT *context); // 0x36A9A0
+    static void _FunctionAptActionPlay(AptActionInterpreter *interp, LocalContextT *context); // 0x36AA48
+    static void _FunctionAptActionStop(AptActionInterpreter *interp, LocalContextT *context); // 0x36AB38
+    static void _FunctionAptActionToggleQuality(AptActionInterpreter *interp, LocalContextT *context); // 0x36ABC0
+    static void _FunctionAptActionStopSounds(AptActionInterpreter *interp, LocalContextT *context); // 0x36ABC8
+    static void _FunctionAptActionAdd(AptActionInterpreter *interp, LocalContextT *context); // 0x36ABD0
+    static void _FunctionAptActionMultiply(AptActionInterpreter *interp, LocalContextT *context); // 0x36B210
+    static void _FunctionAptActionDivide(AptActionInterpreter *interp, LocalContextT *context); // 0x36B530
+    static void _FunctionAptActionEquals(AptActionInterpreter *interp, LocalContextT *context); // 0x36B788
+    static void _FunctionAptActionLessThan(AptActionInterpreter *interp, LocalContextT *context); // 0x36BA78
+    static void _FunctionAptActionAnd(AptActionInterpreter *interp, LocalContextT *context); // 0x36BDA8
+    static void _FunctionAptActionOr(AptActionInterpreter *interp, LocalContextT *context); // 0x36C098
+    static void _FunctionAptActionNot(AptActionInterpreter *interp, LocalContextT *context); // 0x36C398
+    static void _FunctionAptActionStringEquals(AptActionInterpreter *interp, LocalContextT *context); // 0x36C518
+    static void _FunctionAptActionStringLength(AptActionInterpreter *interp, LocalContextT *context); // 0x36C8B8
+    static void _FunctionAptActionStopDragMovie(AptActionInterpreter *interp, LocalContextT *context); // 0x36E278
+    static void _FunctionAptActionStringLessThan(AptActionInterpreter *interp, LocalContextT *context); // 0x36E2E0
+    static void _FunctionAptActionRandom(AptActionInterpreter *interp, LocalContextT *context); // 0x36E2E8
+    static void _FunctionAptActionMBLength(AptActionInterpreter *interp, LocalContextT *context); // 0x36E4A0
+    static void _FunctionAptActionCharToAscii(AptActionInterpreter *interp, LocalContextT *context); // 0x36E4A8
+    static void _FunctionAptActionAsciiToChar(AptActionInterpreter *interp, LocalContextT *context); // 0x36E4B0
+    static void _FunctionAptActionGetTimer(AptActionInterpreter *interp, LocalContextT *context); // 0x36E750
+    static void _FunctionAptActionMBSubString(AptActionInterpreter *interp, LocalContextT *context); // 0x36E870
+    static void _FunctionAptActionMBCharToAscii(AptActionInterpreter *interp, LocalContextT *context); // 0x36E878
+    static void _FunctionAptActionMBAsciiToChar(AptActionInterpreter *interp, LocalContextT *context); // 0x36E880
+    static void _FunctionAptActionTypeOf(AptActionInterpreter *interp, LocalContextT *context); // 0x36FBD8
+    static void _FunctionAptActionAdd2(AptActionInterpreter *interp, LocalContextT *context); // 0x370380
+    static void _FunctionAptActionLessThan2(AptActionInterpreter *interp, LocalContextT *context); // 0x370C30
+    static void _FunctionAptActionEquals2(AptActionInterpreter *interp, LocalContextT *context); // 0x371868
+    static void _FunctionAptActionToNumber(AptActionInterpreter *interp, LocalContextT *context); // 0x372B90
+    static void _FunctionAptActionPushDuplicate(AptActionInterpreter *interp, LocalContextT *context); // 0x3736F8
+    static void _FunctionAptActionCallMethod(AptActionInterpreter *interp, LocalContextT *context); // 0x374528
+    static void _FunctionAptActionNewMethod(AptActionInterpreter *interp, LocalContextT *context); // 0x3750A8
+    static void _FunctionAptActionEnumerate2(AptActionInterpreter *interp, LocalContextT *context); // 0x375328
+    static void _FunctionAptActionBitAnd(AptActionInterpreter *interp, LocalContextT *context); // 0x375348
+    static void _FunctionAptActionBitOr(AptActionInterpreter *interp, LocalContextT *context); // 0x375568
+    static void _FunctionAptActionBitXor(AptActionInterpreter *interp, LocalContextT *context); // 0x375788
+    static void _FunctionAptActionBitLShift(AptActionInterpreter *interp, LocalContextT *context); // 0x3759A8
+    static void _FunctionAptActionBitRShift(AptActionInterpreter *interp, LocalContextT *context); // 0x375BC8
+    static void _FunctionAptActionBitURShift(AptActionInterpreter *interp, LocalContextT *context); // 0x375DE8
+    static void _FunctionAptActionStrictEquals(AptActionInterpreter *interp, LocalContextT *context); // 0x375DF0
+    static void _FunctionAptActionGreater(AptActionInterpreter *interp, LocalContextT *context); // 0x376398
+    static void _FunctionAptActionGotoFrame(AptActionInterpreter *interp, LocalContextT *context); // 0x376790
+    static void _FunctionAptActionGetUrl(AptActionInterpreter *interp, LocalContextT *context); // 0x376890
+    static void _FunctionAptActionStoreRegister(AptActionInterpreter *interp, LocalContextT *context); // 0x376A40
+    static void _FunctionAptActionDefineDictionary(AptActionInterpreter *interp, LocalContextT *context); // 0x376A90
+    static void _FunctionAptActionWaitForFrame(AptActionInterpreter *interp, LocalContextT *context); // 0x376AC8
+    static void _FunctionAptActionSetTarget(AptActionInterpreter *interp, LocalContextT *context); // 0x376AD0
+    static void _FunctionAptActionGotoLabel(AptActionInterpreter *interp, LocalContextT *context); // 0x376C60
+    static void _FunctionAptActionWith(AptActionInterpreter *interp, LocalContextT *context); // 0x376D50
+    static void _FunctionAptActionPush(AptActionInterpreter *interp, LocalContextT *context); // 0x376E70
+    static void _FunctionAptActionGetUrl2(AptActionInterpreter *interp, LocalContextT *context); // 0x376FD8
+    static void _FunctionAptActionDefineFunction(AptActionInterpreter *interp, LocalContextT *context); // 0x3774A8
+    static void _FunctionAptActionDefineFunction2(AptActionInterpreter *interp, LocalContextT *context); // 0x377670
+    static void _FunctionAptActionBranchIfTrue(AptActionInterpreter *interp, LocalContextT *context); // 0x3777C0
+    static void _FunctionAptActionCallFrame(AptActionInterpreter *interp, LocalContextT *context); // 0x3778B8
+    static void _FunctionAptActionGotoFrame2(AptActionInterpreter *interp, LocalContextT *context); // 0x377A70
+    static void _FunctionAptActionBranchAlways(AptActionInterpreter *interp, LocalContextT *context); // 0x377D78
+    static void _FunctionAptActionPushThis(AptActionInterpreter *interp, LocalContextT *context); // 0x377DE0
+    static void _FunctionAptActionPushGlobal(AptActionInterpreter *interp, LocalContextT *context); // 0x377F48
+    static void _FunctionAptActionPush0(AptActionInterpreter *interp, LocalContextT *context); // 0x3780B0
+    static void _FunctionAptActionPush1(AptActionInterpreter *interp, LocalContextT *context); // 0x3781C0
+    static void _FunctionAptActionPushTrue(AptActionInterpreter *interp, LocalContextT *context); // 0x3782D8
+    static void _FunctionAptActionPushFalse(AptActionInterpreter *interp, LocalContextT *context); // 0x3783F0
+    static void _FunctionAptActionPushNULL(AptActionInterpreter *interp, LocalContextT *context); // 0x378500
+    static void _FunctionAptActionPushUndefined(AptActionInterpreter *interp, LocalContextT *context); // 0x378560
+    static void _FunctionAptActionCallFuncAndPop(AptActionInterpreter *interp, LocalContextT *context); // 0x3785C0
+    static void _FunctionAptActionCallFuncSetVar(AptActionInterpreter *interp, LocalContextT *context); // 0x378658
+    static void _FunctionAptActionCallMethodPop(AptActionInterpreter *interp, LocalContextT *context); // 0x3786C0
+    static void _FunctionAptActionCallMethodSetVar(AptActionInterpreter *interp, LocalContextT *context); // 0x378758
+    static void _FunctionAptActionPushThisVariable(AptActionInterpreter *interp, LocalContextT *context); // 0x3787C0
+    static void _FunctionAptActionPushGlobalVariable(AptActionInterpreter *interp, LocalContextT *context); // 0x378848
+    static void _FunctionAptActionPushZeroSetVar(AptActionInterpreter *interp, LocalContextT *context); // 0x3788A8
+    static void _FunctionAptActionPushString(AptActionInterpreter *interp, LocalContextT *context); // 0x3789D0
+    static void _FunctionAptActionPushStringDictByte(AptActionInterpreter *interp, LocalContextT *context); // 0x378B88
+    static void _FunctionAptActionPushStringDictWord(AptActionInterpreter *interp, LocalContextT *context); // 0x378C08
+    static void _FunctionAptActionPushStringGetVar(AptActionInterpreter *interp, LocalContextT *context); // 0x378C98
+    static void _FunctionAptActionPushStringGetMember(AptActionInterpreter *interp, LocalContextT *context); // 0x378DD8
+    static void _FunctionAptActionPushStringSetVar(AptActionInterpreter *interp, LocalContextT *context); // 0x378FA8
+    static void _FunctionAptActionPushStringSetMember(AptActionInterpreter *interp, LocalContextT *context); // 0x379178
+    static void _FunctionAptActionStringDictByteGetVar(AptActionInterpreter *interp, LocalContextT *context); // 0x379348
+    static void _FunctionAptActionStringDictByteGetMember(AptActionInterpreter *interp, LocalContextT *context); // 0x379408
+    static void _FunctionAptActionDictCallFuncPop(AptActionInterpreter *interp, LocalContextT *context); // 0x3794A8
+    static void _FunctionAptActionDictCallFuncSetVar(AptActionInterpreter *interp, LocalContextT *context); // 0x3795C0
+    static void _FunctionAptActionDictCallMethodPop(AptActionInterpreter *interp, LocalContextT *context); // 0x379690
+    static void _FunctionAptActionDictCallMethodSetVar(AptActionInterpreter *interp, LocalContextT *context); // 0x3797A8
+    static void _FunctionAptActionPushFloat(AptActionInterpreter *interp, LocalContextT *context); // 0x379878
+    static void _FunctionAptActionPushByte(AptActionInterpreter *interp, LocalContextT *context); // 0x379A00
+    static void _FunctionAptActionPushWord(AptActionInterpreter *interp, LocalContextT *context); // 0x379B28
+    static void _FunctionAptActionPushDWord(AptActionInterpreter *interp, LocalContextT *context); // 0x379C68
+    static void _FunctionAptActionBranchIfFalse(AptActionInterpreter *interp, LocalContextT *context); // 0x379DB8
+    static void _FunctionAptActionExtends(AptActionInterpreter *interp, LocalContextT *context); // 0x379EB0
+    static void _FunctionAptActionInstanceOf(AptActionInterpreter *interp, LocalContextT *context); // 0x37A400
+    static void _FunctionAptActionCastOp(AptActionInterpreter *interp, LocalContextT *context); // 0x37A678
+    static void _FunctionAptActionImplementsOp(AptActionInterpreter *interp, LocalContextT *context); // 0x37A8E8
+    static void _FunctionAptActionTry(AptActionInterpreter *interp, LocalContextT *context); // 0x37ACE0
+    static void _FunctionAptActionThrow(AptActionInterpreter *interp, LocalContextT *context); // 0x37B030
+
     // Out of line on Wii; inlined on PS2.
     AptValue *stackAt(int index) const { return mStack.At(index); }
+    void stackPushIndirect(AptValue *value);
     void stackPushNoInc(AptValue *value) { mStack.PushNoInc(value); }
     void stackPush(AptValue *value) { mStack.Push(value); }
     void stackPopNoDec() { mStack.PopNoDec(); }
@@ -244,6 +347,11 @@ public:
 
     // Out of line on Wii (_AptActions.h); inlined on PS2.
     int hasThrownValue() const { return mThrownValue != 0; }
+    void throwValue(AptValue *value)
+    {
+        value->AddRef(__PRETTY_FUNCTION__, APTACTIONS_H_FILE, 0x291);
+        mThrownValue = value;
+    }
     AptValue *getThrownValue() const { return mThrownValue; }
     void clearThrownValue()
     {

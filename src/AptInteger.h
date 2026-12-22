@@ -51,4 +51,19 @@ public:
     static AptInteger *spFirstFree; // 0x49F624
 };
 
+// Wii: AptRegister and AptLookup, a push action's operands that name a register or a constant
+// of the dictionary. Only the field stackPushIndirect reads is placed.
+class AptRegister : public AptValueNoGC {
+public:
+    int mIndex; // 0xC
+
+    AptRegister(int index);
+};
+class AptLookup : public AptValueNoGC {
+public:
+    int mIndex; // 0xC
+
+    AptLookup(int index);
+};
+
 #endif

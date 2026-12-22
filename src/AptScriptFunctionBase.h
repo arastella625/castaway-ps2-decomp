@@ -6,17 +6,11 @@
 #include "AptObject.h"
 #include "AptNativeHash.h"
 #include "AptFrameStack.h"
+#include "AptConstantPool.h"
 
 #define APTSCRIPTFUNCTION_CPP APT_SOURCE_DIR "AptObject/AptScriptFunction.cpp"
 
 class AptCIH;
-
-// Wii: AptConstantPool, passed and returned by value: the count and the strings of an
-// ActionConstantPool. The two words are copied as one eight-byte value.
-struct AptConstantPool {
-    int mCount;    // 0x0
-    void *mItems;  // 0x4
-};
 
 // Wii: _AptScriptFunctionState, what SetupBeforeExecution saves for CleanupAfterExecution to
 // restore. The game's __PRETTY_FUNCTION__ strings name it AptScriptFunctionState.
