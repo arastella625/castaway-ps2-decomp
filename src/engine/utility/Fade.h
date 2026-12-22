@@ -3,16 +3,22 @@
 
 #include "common/types.h"
 
+class EVec3;
+
 // Wii: PyramidFade and HeightFade (engine/utility), what fades walls and floors out of the
 // camera's way. The file name is ours.
 
-// Only SetInterestFade (a store at +0xC0) is declared; PS2 inlines it.
+// PS2 inlines SetInterestFade.
 class PyramidFade {
 public:
     u8 pad_0x0[0xc0];
     int mInterestFade;  // 0xc0
+    u8 pad_0xc4[0x20];
+    bool mEnabled;      // 0xe4
 
     void SetInterestFade(int type) { mInterestFade = type; }
+    void SetEnabled(bool enabled);
+    void DeriveDepthData();
 };
 
 extern PyramidFade g_pyramidFade; // 0x5A8898, from the store to 0x5A8958
@@ -21,6 +27,11 @@ extern PyramidFade g_pyramidFade; // 0x5A8898, from the store to 0x5A8958
 // (BlueprintInteractor::SetBlueprintModeInteractorChanging).
 class HeightFade {
 public:
+    f32 mHeight;                 // 0x0
+    f32 mFade;                   // 0x4, 1 below 2.5, 0 from 3.0 up
+    bool mCeilingForceInvisible; // 0x8
+
+    void Setup(const EVec3& pos); // 0x464170
     void SetCeilingForceInvisible(bool on); // 0x4641E0
 };
 
