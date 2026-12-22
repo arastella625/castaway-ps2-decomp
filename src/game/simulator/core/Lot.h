@@ -5,12 +5,22 @@
 #pragma interface
 
 #include "common/types.h"
+#include "common/EVec3.h"
 #include "common/eastl.h"
 #include "game/simulator/core/Commander.h"
 
 class CTilePt;
+namespace Weather {
+struct DamageEvent;
+}
 
-// Wii: Room and RoomManager. Only what InterpValue reads.
+// Wii: PenaltyRect, one entry of a room's partition. Only its size is known.
+class PenaltyRect {
+public:
+    u32 pad_0x0[5];
+};
+
+// Wii: Room and RoomManager.
 class Room {
 public:
     // Read by cXObject::CalcArmorAgainstDamage: an enclosed room shelters from damage type 0
@@ -18,23 +28,45 @@ public:
     int mEnclosed;   // 0x00
     int mRoofed;     // 0x04
     u16 mID;         // 0x08  Wii: GetRoomID
-    u8 pad_0xa[0x32];
+    u16 field_0xa;   // 0x0a
+    eastl::vector<CTilePt, eastl::allocator> mTiles;         // 0x0c  Wii: GetTileList
+    eastl::vector<EVec3, eastl::allocator> field_0x1c;       // 0x1c
+    eastl::vector<PenaltyRect, eastl::allocator> mPartition; // 0x2c  Wii: ClearPartition empties it
     int mUsed;       // 0x3c  Wii: Used(), inlined in RoomManager::AllRoomsScoreChanged
-    u8 pad_0x40[0x14];
+    EVec3 mIntensityScale;   // 0x40  Wii: SetRoomIntensityScale; 1, 1, 1 to start with
+    int mIntensityScaled;    // 0x4c  Wii: a byte the same function sets
+    f32 field_0x50;          // 0x50
     int field_0x54;  // 0x54  twice the area: GetArea halves it
-    u8 pad_0x58[0x2c];
+    int field_0x58;  // 0x58
+    int field_0x5c[8]; // 0x5c
+    int field_0x7c;  // 0x7c
+    int field_0x80;  // 0x80
     f32 mBasicScore; // 0x84  Wii: BasicScore(), inlined here
     f32 mAmbientLight; // 0x88  GetAmbientLight returns it, or 0.8 when one of the tests holds
     int mDirty;      // 0x8c  Wii: SetDirty(bool), inlined; a word on PS2
+    int mOutsideKnown; // 0x90  IsOutside has worked out mOutside (Wii: a byte at 0x8d)
+    int mOutside;      // 0x94  Wii: a byte at 0x8e
     // GetAmbientLight's tests; Wii has bytes at 0x8f and 0x90 and words at 0x98 and 0x9c.
-    u32 pad_0x90[2];
-    int field_0x98;  // 0x98  cleared by the constructor
+    int field_0x98;  // 0x98  SetOverheadLights sets it; cleared by the constructor
     int field_0x9c;  // 0x9c  set: the light is 0.8 whatever the rest says
     int field_0xa0;  // 0xa0  the constructor's third argument
     int field_0xa4;  // 0xa4
     int field_0xa8;  // 0xa8  a count; GetAmbientLight wants it above 0
 
-    int IsOutside();
+    // Wii: the second argument is a RoomManager *, which is kept but not used.
+    Room(u16 id, class RoomManager *manager); // 0x1B9BB0
+    ~Room();                                  // 0x1B9C40
+    static void operator delete(void *room);
+    void Clear();                             // 0x1B9DC8
+    u16 GetRoomID() const { return mID; } // Wii's name
+    // Wii: ClearPartition, inlined on PS2 (RoomManager::ClearRoomPartitions).
+    void ClearPartition() { mPartition.clear(); }
+    void SetRoomIntensityScale(EVec3 scale)
+    {
+        mIntensityScale = scale;
+        mIntensityScaled = 1;
+    }
+    int IsOutside();                  // 0x1BA7E8
     int GetPeopleCount();             // 0x1BA910
     void SetOverheadLights(bool on);  // 0x1E0000
     f32 GetAmbientLight() const;         // 0x1E00D0  the interpreter's room light (temp 0x17)
@@ -60,6 +92,17 @@ struct RoomMapIterator {
     RoomMapIterator &operator++();     // 0x1E5A68
     bool operator!=(const RoomMapIterator &other) const { return mpNode != other.mpNode; }
 };
+// Wii: the map's const_iterator. The code is the iterator's, at addresses of its own. It has no
+// copy constructor: the game keeps these in registers until their address is taken, which puts
+// them above the EVec3s in the frame (RoomManager::SetRoomIntensityScale).
+struct RoomMapConstIterator {
+    const void *mpNode;
+
+    RoomMapConstIterator(const void *node);  // 0x17BF68
+    const RoomMapEntry &operator*() const;   // 0x17BEC0
+    RoomMapConstIterator &operator++();      // 0x1E5650
+    bool operator!=(const RoomMapConstIterator &other) const { return mpNode != other.mpNode; }
+};
 struct RoomMap {
     u32 pad_0x0;
     void *mAnchorRight;  // 0x04  the anchor node: end()
@@ -71,6 +114,8 @@ struct RoomMap {
     RoomMapIterator find(const u16 &key); // 0x1E5A98
     RoomMapIterator begin() { return RoomMapIterator(mAnchorLeft); }
     RoomMapIterator end() { return RoomMapIterator(&mAnchorRight); }
+    RoomMapConstIterator begin() const { return RoomMapConstIterator(mAnchorLeft); }
+    RoomMapConstIterator end() const { return RoomMapConstIterator(&mAnchorRight); }
 };
 
 class RoomManager {
@@ -97,6 +142,20 @@ public:
     void ResetRoomManager();             // 0x1B97A0
     void RoomScoreChanged(int id);       // 0x1DFCA8
     void RoomLightingChanged(int id);    // 0x1DFD10
+    void RoomLightingChangedInline(int id) // Room::SetOverheadLights has it inlined
+    {
+        RoomMapIterator it = mRooms.find(id);
+        if (it != mRooms.end()) {
+            (*it).second->mDirty = 1;
+            mDirty = 1;
+        }
+    }
+    // Wii's names. The rooms whose lights are scaled: all but `id` when `others` is set, or `id`
+    // alone. The second scales one colour of the three.
+    static void SetRoomIntensityScale(int id, bool others, f32 scale);                 // 0x1B9898
+    static void SetRoomIntensityColorScale(int id, bool others, int colour, f32 scale); // 0x1B9998
+    // Wii's name, inlined on PS2.
+    static Room *GetRoom(RoomMapConstIterator it) { return (*it).second; }
     void AllRoomsLightingChanged();      // 0x1DFD78
     void AllRoomsScoreChanged();         // 0x1DFE08
     void ComputeRooms();                 // 0x1B8DC8
@@ -126,6 +185,53 @@ inline RoomManager *GetRoomManager() { return gRoomManager; }
 // Wii: ECTRL_CMD, a controller command. Only 0 (none) has a name here; TryListenForInput maps
 // its input numbers 1 to 6 onto commands 5, 6, 1, 2, 3 and 4.
 enum ECTRL_CMD { ECTRL_CMD_NONE = 0 };
+
+// Wii: GameTime. Its constructor and SetToCurrentTime are out of line.
+class GameTime {
+public:
+    static int SecondsInAnHour; // 0x4B6714  Wii's name (WeatherManager::GetDamageEvents)
+    static s16 EpochMonth;  // 0x4B6726  Wii's name (WeatherManager::ChooseNewWeatherState)
+    static s16 EpochHour;   // 0x4B672A
+    static s16 EpochMinute; // 0x4B672C
+    GameTime();              // 0x1E3128
+    // With a copy constructor the class is always in memory, and two in blocks of their own
+    // share a stack slot (LotManager::SetTimeSinceLastLotExit).
+    GameTime(const GameTime &other); // 0x1E3138
+    void SetToCurrentTime(); // 0x1C20D8
+    int GetSecondsSinceEpoch() const { return mSeconds; }
+    // Wii core2: the rest of the class, in core2/GameTime.cpp.
+    enum {
+        kSecondsPerDay = 86400,
+        kSecondsPerMonth = 28 * kSecondsPerDay,
+        kSecondsPerYear = 12 * kSecondsPerMonth
+    };
+    GameTime(const int &seconds); // 0x1E3148
+    void SetTime(s16 year, s16 month, s16 day, s16 hour, s16 minute, s16 second); // 0x1E3158
+    void AddTime(s16 years, s16 months, s16 days, s16 hours, s16 minutes, s16 seconds); // 0x1E31F8
+    void GetTimeParts(s16 &year, s16 &month, s16 &day, s16 &hour, s16 &minute,
+        s16 &second); // 0x1E3290
+    int GetDeltaSeconds(GameTime later); // 0x1E3338
+    // Wii keeps it as a function; PS2 inlines it (WeatherManager::GetDamageEvents).
+    bool operator>=(const GameTime &other) const { return mSeconds >= other.mSeconds; }
+    static GameTime Now();               // 0x1E3348
+
+    // Wii's name; PS2 inlines it. Night is before 6 and after 18 o'clock. Values: 0 day, 1 the
+    // hour from 18, 2 night, 3 the hour from 6.
+    static int ComputeTimeOfDay(int hour)
+    {
+        if (hour < 6)
+            return 2;
+        if (hour < 7)
+            return 3;
+        if (hour < 18)
+            return 0;
+        if (hour <= 18)
+            return 1;
+        return 2;
+    }
+
+    int mSeconds; // 0x00
+};
 
 // Wii: cSimulator. Reached through a global on PS2.
 class EController;
@@ -165,7 +271,7 @@ public:
     // Wii: GetSpeed, simulator global 0x10 (cGZSndSys::Update).
     int GetSpeed() const { return mGlobals[0x10]; }
     int mTicks;        // 0x9c  Wii: GetTicks
-    u32 pad_0xa0;      // 0xa0
+    f32 field_0xa0;    // 0xa0  Wii 0x9c: Resume clears it
     // Wii +0xa0: the frame time to put back, -1 when none is kept (RestoreTrueDt).
     f32 mTrueDt;       // 0xa4
     class PassiveInfluenceSystem *mPassiveInfluence; // 0xa8
@@ -173,15 +279,50 @@ public:
     int mArchValue;    // 0xb0  Wii: GetArchValue (Wii 0xac)
     int mObjectsValue; // 0xb4  Wii: GetObjectsValue (Wii 0xb0)
     int mFunds;        // 0xb8  Wii: GetFunds
-    u32 pad_0xbc[2];   // 0xbc
+    u32 field_0xbc;    // 0xbc
+    int mLotDataset;   // 0xc0  the lot whose datasets are held, 0 for none (Wii 0xbc). Our name.
     int field_0xc4;    // 0xc4  counted up by command 0x83 when its argument equals it (Wii 0xc0)
-    u32 pad_0xc8;      // 0xc8
-    int mGameTime;     // 0xcc  Wii: GetCurrentGameTime, read as an int
-    u32 pad_0xd0[5];   // 0xd0
+    int field_0xc8;    // 0xc8
+    GameTime mGameTime; // 0xcc  Wii: GetCurrentGameTime
+    // Wii: five flag bytes at 0xcc. The first and third pause the simulator (IsPausedAtAll);
+    // the fourth keeps it from counting as stopped (IsStopped).
+    int field_0xd0;    // 0xd0
+    int field_0xd4;    // 0xd4
+    int field_0xd8;    // 0xd8
+    int field_0xdc;    // 0xdc
+    int field_0xe0;    // 0xe0
 
     cSimulator();          // 0x1E0738
     virtual ~cSimulator(); // 0x1E07E8
     void Init();           // 0x1BEAB8
+    // Wii's names. The first is out of line once, for Resume.
+    bool IsPausedAtAll() const
+    {
+        if (field_0xd0)
+            return true;
+        if (field_0xd8)
+            return true;
+        return mGlobals[0x11] != 0;
+    }
+    bool IsPausedAtAllOutOfLine() const; // 0x1DB320
+    bool IsStopped() const
+    {
+        if (field_0xdc)
+            return false;
+        return field_0xc4 != 0;
+    }
+    // Wii's name: stores the time of day a clock hour is in.
+    void CheckForGameTimeChangeThresholds(bool timeOfDay, bool lotData); // 0x1E0968
+    void ApplyInitalObjectDepreciation();                                // 0x1E0A08  Wii's spelling
+    void PreLoadLotDataset(int lot);                                     // 0x1E0AB0  Wii's name
+    void PostDelRefLotDataset();                                         // 0x1E0B68  Wii's name
+    // Wii: the same six shorts: year, month, day, hour, minute, second.
+    void SetGameTime(s16 year, s16 month, s16 day, s16 hour, s16 minute, s16 second); // 0x1E0D60
+    void ApplyGlobalDamage(const Weather::DamageEvent &event);           // 0x1E1230  Wii's name
+    void NotifyBuildModeObjects(int mode);                               // 0x1E12A8  Wii's name
+    // Wii's names: globals 0 and 4.
+    int GetTimeOfDay() const { return mGlobals[4]; }
+    int ComputeTimeOfDay() const { return GameTime::ComputeTimeOfDay(mGlobals[0]); }
     // Wii's names. The cheats go into globals 0x2e and 0x20 as well as back to the caller.
     int GetPlayerCheatsValue(); // 0x1E0C10
     void RestoreTrueDt();       // 0x1E0948
@@ -223,7 +364,7 @@ public:
     }
     void Resume(); // 0x1E08F8, Wii's name
     // Wii's names. The first is inlined on PS2 (LotManager::PerformLotToLotTransition).
-    const class GameTime &GetCurrentGameTime() const { return *(const class GameTime *)&mGameTime; }
+    const GameTime &GetCurrentGameTime() const { return mGameTime; }
     void SetGameTime(class GameTime time); // 0x1E0DF0
     void UpdateSpeed(); // 0x1E0C50, Wii's name
     // Wii: the same; inlined on PS2 (CasSimRenderer's constructor). Create-a-Sim runs at
@@ -265,38 +406,6 @@ struct LotEntry {
     u16 mFlags;    // 0x00  bit 0: visited, bit 1: has a tiki
     u16 pad_0x2;
     int mExitTime; // 0x04  seconds, when the tribe last left; when it first came, before that
-};
-
-// Wii: GameTime. Its constructor and SetToCurrentTime are out of line.
-class GameTime {
-public:
-    static int SecondsInAnHour; // 0x4B6714  Wii's name (WeatherManager::GetDamageEvents)
-    static s16 EpochMonth;  // 0x4B6726  Wii's name (WeatherManager::ChooseNewWeatherState)
-    static s16 EpochHour;   // 0x4B672A
-    static s16 EpochMinute; // 0x4B672C
-    GameTime();              // 0x1E3128
-    // With a copy constructor the class is always in memory, and two in blocks of their own
-    // share a stack slot (LotManager::SetTimeSinceLastLotExit).
-    GameTime(const GameTime &other); // 0x1E3138
-    void SetToCurrentTime(); // 0x1C20D8
-    int GetSecondsSinceEpoch() const { return mSeconds; }
-    // Wii core2: the rest of the class, in core2/GameTime.cpp.
-    enum {
-        kSecondsPerDay = 86400,
-        kSecondsPerMonth = 28 * kSecondsPerDay,
-        kSecondsPerYear = 12 * kSecondsPerMonth
-    };
-    GameTime(const int &seconds); // 0x1E3148
-    void SetTime(s16 year, s16 month, s16 day, s16 hour, s16 minute, s16 second); // 0x1E3158
-    void AddTime(s16 years, s16 months, s16 days, s16 hours, s16 minutes, s16 seconds); // 0x1E31F8
-    void GetTimeParts(s16 &year, s16 &month, s16 &day, s16 &hour, s16 &minute,
-        s16 &second); // 0x1E3290
-    int GetDeltaSeconds(GameTime later); // 0x1E3338
-    // Wii keeps it as a function; PS2 inlines it (WeatherManager::GetDamageEvents).
-    bool operator>=(const GameTime &other) const { return mSeconds >= other.mSeconds; }
-    static GameTime Now();               // 0x1E3348
-
-    int mSeconds; // 0x00
 };
 
 // Wii: LotToLotTransition, the graph of the ways between lots. It has no fields.

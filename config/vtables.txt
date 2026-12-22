@@ -457,3 +457,4 @@
 0x004B7178 XObjLang                   game/simulator/objectdata/XObjLang.h
 0x004BCE00 Language                   game/simulator/core/Behavior.h
 0x004B73A8 cTrack                     game/simulator/core2/HitMan.h
+0x004B73C0 cSimulator                 game/simulator/core/Lot.h

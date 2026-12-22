@@ -57,6 +57,8 @@ public:
             return 1;
         return 0;
     }
+    // Wii's name: fills the tables Rotate and RotateDiagonal read.
+    static void GenerateRotationLookups();                // 0x1C1928
     int CanAdd(int segment) const;                        // 0x1C1E78
     void RemoveWall(int segment);                         // 0x1E2F80
     void RemoveAllWalls();                                // 0x1E2FC0
@@ -152,6 +154,12 @@ public:
     TileFlagGrid *mFlags; // 0x20
     cArray<TileWallStorage> *mWalls; // 0x24  Wii: HasWalls, GetWallStorage
     class InfluenceMap *mInfluenceMap; // 0x28  Wii: GetInfluenceMap
+    int field_0x2c;                  // 0x2c  only the constructor's clearing is known
+    class CWallArray *mWallUndo;     // 0x30  the walls before an edit; null outside one
+    class CFloorArray *mFloorUndo;   // 0x34  the same for the floors
+
+    // Wii keeps the constructor; PS2 inlines it in CreateTheWorld. Its size is 0x38 bytes.
+    inline cFixedWorld(int xSize, int ySize);
 
     virtual ~cFixedWorld();                                    // 0x1E4160
     // Two commands: 0x86 recomputes the rooms, 0x98 moves the world by a packed tile offset.
@@ -188,6 +196,7 @@ public:
     TileWalls GetWall(const CTilePt &tile);              // 0x1C5470
     void SetWall(const CTilePt &tile, TileWalls walls);  // 0x1C5910
     void CommitWallChanges();                            // 0x1E4998
+    inline void CommitWallChangesInline();               // UndoWallChanges has it inlined
     int GetXSize() const; // 0x1E4378, +0x10
     int GetYSize() const; // 0x1E4380, +0x14
     // Wii: GetRoom, the room a tile is in.
@@ -204,6 +213,7 @@ public:
     void SetFlags(const CTilePt &tile, s8 flags) { mFlags->mRows[tile.GetXOutOfLine()][tile.GetYOutOfLine()] = flags; }
     // Wii's name; WallManipulator::OnStop calls it with no walls.
     void DestroyWallUndoBuffer(class CWallArray *walls); // 0x1E4948
+    class CWallArray *CreateWallUndoBuffer();            // 0x1E48B0
     void PrepareWallUndoBuffer(class CWallArray *walls); // 0x1E4848  Wii's names, both
     void UndoWallChanges();        // 0x1E49D8
     void PrepareFloorUndoBuffer(); // 0x1E4AB0  Wii's name

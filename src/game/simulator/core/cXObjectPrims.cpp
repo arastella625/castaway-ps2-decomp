@@ -2942,7 +2942,7 @@ long cXObject::TryGenericSimCall(StackElem *elem, XPrimParam *primParam)
         }
         UIDB::UIDBSetInt("CAS_mode", 1);
         UIDB::UIDBSetInt("CAS_neighborID", neighbor);
-        UIDB::UIDBSetInt("CAS_CurrentGameTime", GetSimulator()->mGameTime);
+        UIDB::UIDBSetInt("CAS_CurrentGameTime", GetSimulator()->mGameTime.mSeconds);
         UIDB::UIDBSetInt("CAS_lotnumber", mTemps[1]);
         UIDB::UIDBSetInt("PlayerNumber", 0);
         StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)8);

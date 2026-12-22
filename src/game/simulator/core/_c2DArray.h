@@ -45,4 +45,15 @@ public:
     static FreeFn sFreeFn;     // 0x492650, name ours
 };
 
+// Wii: CWallArray and CFloorArray, the grids cFixedWorld copies to undo a wall or floor edit:
+// a TileWallStorage or a floor byte per tile. PS2 inlines both constructors.
+class CWallArray : public _c2DArray {
+public:
+    CWallArray(int xSize, int ySize) : _c2DArray(8, xSize, ySize, BString("")) {}
+};
+class CFloorArray : public _c2DArray {
+public:
+    CFloorArray(int xSize, int ySize) : _c2DArray(1, xSize, ySize, BString("")) {}
+};
+
 #endif

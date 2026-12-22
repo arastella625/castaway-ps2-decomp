@@ -9,6 +9,7 @@ class AnimRef;
 // Wii: PassiveInfluenceSystem, the simulator's map of what objects advertise to Sims nearby.
 class PassiveInfluenceSystem {
 public:
+    ~PassiveInfluenceSystem(); // 0x1A0878
     void FlushSystem(); // 0x1DB3A0
     void SetSkillNameID(cXObject *object, const AnimRef *anim);
     void ClearInfluenceMotiveDeltas(cXObject *object);

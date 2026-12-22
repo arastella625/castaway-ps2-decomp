@@ -738,6 +738,7 @@ public:
         DoReset();
     }
     ~rbtree() { DoNukeSubtree((node_type *)mAnchor.mpNodeParent); }
+    void swap(rbtree &other); // the RoomManager's: 0x1D4E98
     void DoReset()
     {
         mAnchor.mpNodeRight = &mAnchor;

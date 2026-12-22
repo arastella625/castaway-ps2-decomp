@@ -113,15 +113,6 @@ int cFixedWorld::MayEditTile(const CTilePt &tile) const
     return !((GetFlags(tile) >> 5) & 1);
 }
 
-// Wii: CommitWallChanges. The Wii keeps GetHouse and SetWallArrayDirty as calls.
-void cFixedWorld::CommitWallChanges()
-{
-    ComputeRooms(0);
-    _globals.RecalcHouse();
-    GetHouse()->ComputeAndStoreLotData();
-    SAnimator2::SetWallArrayDirty();
-}
-
 int TileWalls::RotateDiagonal(DiagonalSideSelector side, int rotation)
 {
     return sRotateDiagonalLookup[rotation][side];
