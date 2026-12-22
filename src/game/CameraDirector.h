@@ -98,6 +98,7 @@ public:
     // +0x140, +0x100 and +0x80), and LiveModeChangeHouseStateMachine::Reset calls it through
     // _globals + 0x1D0 where the Wii calls Reset.
     void Reset();
+    void Update(); // 0x310B38  Wii's name
     CameraDirector(); // 0x30EB40
 
     // Wii's names.

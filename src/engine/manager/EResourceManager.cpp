@@ -620,3 +620,8 @@ void EResourceManager::DelRef(const char *name, DelRefMode mode)
 {
     DelRef(CalcId(name, true), mode);
 }
+
+bool EResourceManager::CanCache(EResource *resource)
+{
+    return CanCache();
+}

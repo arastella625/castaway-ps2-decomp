@@ -4,6 +4,9 @@
 #include "engine/manager/EModelManager.h"
 #include "game/animation/SAnimator2.h"
 #include "game/level/EIStaticModel.h"
+#include "base/core/ENodeList.h"
+#include "engine/resource/ERAnim.h"
+#include "game/simulator/core/SoundPlayer.h"
 
 const EBound3 *EMidLotInstance::GetBounds() const
 {
@@ -283,4 +286,39 @@ f32 TreeInstance::GetLength() const
 f32 TreeInstance::GetArea() const
 {
     return mObject->mScale.x * mObject->mScale.y;
+}
+
+// Kinds 0xa and 0x10 to 0x12 are effects, 5 is a sound.
+void EMidLotInstance::HandleAnimationEvent(const EAnimNote &note, u32 volume)
+{
+    switch (note.mType) {
+    case 5:
+        HandleSoundEvent(note.mName.c_str(), volume);
+        break;
+    case 0xa:
+    case 0x10:
+    case 0x11:
+    case 0x12:
+        HandleEffectsEvent(note);
+        break;
+    }
+}
+
+void EMidLotInstance::HandleSoundEvent(const char *name, u32 volume)
+{
+    if (GetSoundPlayer())
+        GetSoundPlayer()->PlayBySource(name, 0, volume, false);
+}
+
+Effects::EParticleObj *EMidLotInstance::FindMidLotParticleEffect(const REffectsAttachment *effect,
+                                                                 NLIteratorPtrType *&position)
+{
+    while (position) {
+        Effects::EParticleObj *particle = (Effects::EParticleObj *)position->mValue;
+        // EParticleObj +0xc: the effect it was made from.
+        if (((const REffectsAttachment **)particle)[3] == effect)
+            return particle;
+        position = position->mNext;
+    }
+    return 0;
 }
