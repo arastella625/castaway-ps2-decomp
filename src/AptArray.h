@@ -16,8 +16,8 @@ public:
 
     AptArray(); // 0x37F0D8
 
-    virtual AptValue *objectMemberLookup(AptValue *context, const EAStringC *name) const;
-    virtual int objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value);
+    virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const;
+    virtual int objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value);
     virtual void DestroyGCPointers();
     virtual void RegisterReferences() const;
 

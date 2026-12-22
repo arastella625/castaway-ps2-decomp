@@ -32,7 +32,7 @@ public:
 
     virtual int getHasClass() const;
     virtual void setHasClass(int hasClass);
-    virtual AptValue *objectMemberLookup(AptValue *context, const EAStringC *name) const;
+    virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const;
     virtual void DestroyGCPointers();
     virtual void RegisterReferences() const;
     virtual ~AptObject();
@@ -50,8 +50,8 @@ public:
 
     AptPrototype();
 
-    virtual AptValue *objectMemberLookup(AptValue *context, const EAStringC *name) const;
-    virtual int objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value);
+    virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const;
+    virtual int objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value);
     virtual void DestroyGCPointers();
     virtual void RegisterReferences() const;
     virtual ~AptPrototype();

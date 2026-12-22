@@ -10,6 +10,7 @@
 #undef EASTRINGC_DEFER_INLINES
 #include "EAStringC.h"
 #include "AptInteger.h"
+#include "AptNativeFunction.h"
 #include "common/eastl.h"
 
 #define APTARRAY_CPP APT_SOURCE_DIR "AptArray.cpp"
@@ -170,7 +171,7 @@ int _isIndex(const char *name)
 }
 
 // A numeric member name sets that element; undefined stands in for a null value.
-int AptArray::objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value)
+int AptArray::objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value)
 {
     if (_isIndex(name->c_str())) {
         int index = atoi(name->c_str());
@@ -203,6 +204,7 @@ const AptMemberName *ArrayMembersIndex::in_word_set(const char *text, unsigned i
     return 0;
 }
 
+extern "C" long strtol(const char *text, char **end, int base);
 extern "C" void *memmove(void *to, const void *from, unsigned int size);
 extern "C" void qsort(void *base, unsigned int count, unsigned int size, int (*compare)(const void *, const void *));
 
@@ -484,4 +486,45 @@ AptValue *AptArray::sMethod_slice(AptValue *self, int count)
         return result;
     }
     return gpUndefinedValue;
+}
+
+AptValue *AptArray::objectMemberLookup(AptValue *context, const AptNativeString *name) const
+{
+    const AptMemberName *member = context ? ArrayMembersIndex::in_word_set(name->c_str(), name->Size()) : 0;
+    if (member) {
+        switch (member->mCode) {
+        case 1: // length
+            return AptInteger::Create(mCount);
+        case 2:
+            APT_NATIVE_METHOD(concat, APTARRAY_CPP, 0x19e)
+        case 3:
+            APT_NATIVE_METHOD(join, APTARRAY_CPP, 0x1a2)
+        case 13:
+            APT_NATIVE_METHOD(join, APTARRAY_CPP, 0x1a8)
+        case 4:
+            APT_NATIVE_METHOD(pop, APTARRAY_CPP, 0x1ac)
+        case 5:
+            APT_NATIVE_METHOD(push, APTARRAY_CPP, 0x1b0)
+        case 6:
+            APT_NATIVE_METHOD(shift, APTARRAY_CPP, 0x1b4)
+        case 7:
+            APT_NATIVE_METHOD(unshift, APTARRAY_CPP, 0x1b8)
+        case 8:
+            APT_NATIVE_METHOD(reverse, APTARRAY_CPP, 0x1bc)
+        case 9:
+            APT_NATIVE_METHOD(sort, APTARRAY_CPP, 0x1c0)
+        case 10:
+            APT_NATIVE_METHOD(splice, APTARRAY_CPP, 0x1c4)
+        case 11:
+            APT_NATIVE_METHOD(slice, APTARRAY_CPP, 0x1c8)
+        case 12:
+            APT_NATIVE_METHOD(sortOn, APTARRAY_CPP, 0x1cc)
+        }
+    }
+    char *end = 0;
+    int index = strtol(name->c_str(), &end, 10);
+    int size = name->Size();
+    if (size > 0 && end == name->c_str() + size)
+        return context->c_array()->get(index);
+    return Lookup(name);
 }

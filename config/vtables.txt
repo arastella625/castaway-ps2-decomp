@@ -455,3 +455,15 @@
 0x00505318 EResPrefetchFile           engine/resource/EResPrefetchFile.h
 # cXPortal's constructor (0x1DE5D0) stores this address.
 0x004B71C0 cXPortal                   game/simulator/core2/cXPortal.h
+# Round 14: each class's objectMemberLookup is in slot 8 and names the class in its own
+# __PRETTY_FUNCTION__ string.
+0x004E1548 AptArray                   AptArray.h
+0x004E4418 AptDate                    AptDate.h
+0x004E9638 AptError                   AptMiscObjects.h
+0x004E96C0 AptLoadVars                AptMiscObjects.h
+0x004E9748 AptKey                     AptMiscObjects.h
+0x004E97D0 AptMathObj                 AptMiscObjects.h
+0x004ECB28 AptSound                   AptSound.h
+0x004F5000 AptScriptColour            AptScriptColour.h
+# Every method object they make stores this one.
+0x004E15D0 AptNativeFunction          AptNativeFunction.h

@@ -6,24 +6,10 @@
 #include "AptValueGC.h"
 #include "EAStringC.h"
 #include "AptCharacterInst.h"
+#include "AptRenderingContext.h"
 
 // A character instance's pointer after it was freed; the Wii tests for it everywhere.
 #define APT_FREED_CHARACTER_INST ((AptCharacterInst *)0xBAADF00D)
-
-// Wii: AptRenderingContext, the transform stacks drawing goes through. Only what callers use.
-class AptRenderingContext {
-public:
-    void pushColourTransform();                    // 0x3A39C0
-    void popColourTransform();                     // 0x3A3A18
-    void appendColourTransform(AptCXForm *cxform); // 0x3A3A78
-    void pushVertexMatrix();                       // 0x3A3BA0
-    void popVertexMatrix();                        // 0x3A3BF0
-    void appendVertexMatrix(AptMatrix *matrix);    // 0x3A3D68
-    static void multMatrix(const AptMatrix *a, const AptMatrix *b, AptMatrix *out); // 0x3A3C60
-    void expandBoundingRect(AptRect *rect, AptRect *shape); // 0x3A3DA8
-};
-// Wii: gpRenderingContext, the context bounding boxes are measured in.
-extern AptRenderingContext *gpRenderingContext; // 0x52ABFC
 
 // Wii: _aClipEvents, the clip events a sprite can have a handler child for: the event bit
 // and the StringPool code of the handler's name. Six entries (FindAndSetEvents).
@@ -34,7 +20,13 @@ struct AptClipEvent {
 extern AptClipEvent _aClipEvents[6]; // 0x49E560
 
 // Wii: AptProceduralProperty, the _x, _y and so on of a clip: 0 is _x, 1 is _y.
-enum AptProceduralProperty { AptProceduralProperty_X, AptProceduralProperty_Y };
+enum AptProceduralProperty {
+    AptProceduralProperty_X,
+    AptProceduralProperty_Y,
+    AptProceduralProperty_Red = 8, // what the Color object's setRGB sets
+    AptProceduralProperty_Green,
+    AptProceduralProperty_Blue
+};
 
 // Wii: AptCIH (AptCIH.cpp), a character instance: a placed movie clip, button or text field.
 // PS2 vtable 0x4E34C0, stored by the destructor (0x389AD8); 0x64 bytes.
@@ -105,8 +97,8 @@ public:
     virtual int ContainsNativeHashVirtual() const;
     virtual int getHasClass() const;
     virtual void setHasClass(int hasClass);
-    virtual AptValue *objectMemberLookup(AptValue *context, const EAStringC *name) const;
-    virtual int objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value);
+    virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const;
+    virtual int objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value);
     virtual void PreDestroy();
     virtual void DestroyGCPointers();
     virtual void RegisterReferences() const;
@@ -163,6 +155,7 @@ public:
     AptCharacterButtonInst *getButtonInst() const { return (AptCharacterButtonInst *)mCharacterInst; }
     unsigned int getZombieState() const { return mZombieState; }
     unsigned int getASChanged() const { return mASChanged; }
+    void setASChanged(int changed) { mASChanged = changed; }
 
     AptNativeHash *getNativeHash() const;
     AptCIH *getRootAnimation();
@@ -185,6 +178,7 @@ public:
     void render(AptRenderingContext *context, void *clip, AptMaskRenderOperation operation); // 0x38A860
     void GetMovieclipInfo(AptMovieclipInformation *info);                // 0x38D158
     void gotoState(int state);                                           // 0x38C490
+    float GetProceduralProperty(AptProceduralProperty property);         // 0x38B260
     void setProceduralProperty(AptProceduralProperty property, float value, bool b); // 0x38B5F8
     void jumpToFrame(int frame);                                         // 0x38C578
     // Wii: whether the clip has an action, its prototype a handler, or it a handler for any of

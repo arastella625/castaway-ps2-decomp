@@ -25,6 +25,8 @@ public:
 
     AptDate(); // not found yet
 
+    virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x38FF38
+
     int dateIsYearLeap(int year);                                   // 0x38D618
     int dateGetNumDaysInMonth(int month, int year);                 // 0x38D668
     // Copies a clock, moving it by an offset in hours.
@@ -71,6 +73,45 @@ public:
     static AptValue *sMethod_toString(AptValue *self, int count); // 0x38FDD0
     static AptValue *sMethod_UTC(AptValue *self, int count); // 0x38FF28
     static void CleanNativeFunctions(); // 0x391C10
+
+    // The methods' objects, made as scripts ask for them.
+    static AptValue *psMethod_getDate; // 0x49E6F4
+    static AptValue *psMethod_getDay; // 0x49E6F8
+    static AptValue *psMethod_getFullYear; // 0x49E6FC
+    static AptValue *psMethod_getHours; // 0x49E700
+    static AptValue *psMethod_getMilliseconds; // 0x49E704
+    static AptValue *psMethod_getMinutes; // 0x49E708
+    static AptValue *psMethod_getMonth; // 0x49E70C
+    static AptValue *psMethod_getSeconds; // 0x49E710
+    static AptValue *psMethod_getTime; // 0x49E714
+    static AptValue *psMethod_getTimezoneOffset; // 0x49E718
+    static AptValue *psMethod_getUTCDate; // 0x49E71C
+    static AptValue *psMethod_getUTCDay; // 0x49E720
+    static AptValue *psMethod_getUTCFullYear; // 0x49E724
+    static AptValue *psMethod_getUTCHours; // 0x49E728
+    static AptValue *psMethod_getUTCMilliseconds; // 0x49E72C
+    static AptValue *psMethod_getUTCMinutes; // 0x49E730
+    static AptValue *psMethod_getUTCMonth; // 0x49E734
+    static AptValue *psMethod_getUTCSeconds; // 0x49E738
+    static AptValue *psMethod_getYear; // 0x49E73C
+    static AptValue *psMethod_setDate; // 0x49E740
+    static AptValue *psMethod_setFullYear; // 0x49E744
+    static AptValue *psMethod_setHours; // 0x49E748
+    static AptValue *psMethod_setMilliseconds; // 0x49E74C
+    static AptValue *psMethod_setMinutes; // 0x49E750
+    static AptValue *psMethod_setMonth; // 0x49E754
+    static AptValue *psMethod_setSeconds; // 0x49E758
+    static AptValue *psMethod_setTime; // 0x49E75C
+    static AptValue *psMethod_setUTCDate; // 0x49E760
+    static AptValue *psMethod_setUTCFullYear; // 0x49E764
+    static AptValue *psMethod_setUTCHours; // 0x49E768
+    static AptValue *psMethod_setUTCMilliseconds; // 0x49E76C
+    static AptValue *psMethod_setUTCMinutes; // 0x49E770
+    static AptValue *psMethod_setUTCMonth; // 0x49E774
+    static AptValue *psMethod_setUTCSeconds; // 0x49E778
+    static AptValue *psMethod_setYear; // 0x49E77C
+    static AptValue *psMethod_toString; // 0x49E780
+    static AptValue *psMethod_UTC; // 0x49E784
 };
 
 inline AptDate *AptValue::c_date() const { return (AptDate *)this; }

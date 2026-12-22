@@ -71,7 +71,7 @@ void AptStringObject::setString(AptString *string)
 }
 
 // A String object has its string's members first, then its own.
-AptValue *AptStringObject::objectMemberLookup(AptValue *context, const EAStringC *name) const
+AptValue *AptStringObject::objectMemberLookup(AptValue *context, const AptNativeString *name) const
 {
     AptValue *member = mString->objectMemberLookup(context, name);
     if (member)

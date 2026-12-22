@@ -1,6 +1,8 @@
 #ifndef EASTRINGC_H
 #define EASTRINGC_H
 
+#include "AptNativeString.h"
+
 #pragma interface
 
 #include "common/types.h"
@@ -91,6 +93,13 @@ public:
     int operator!=(const char *text) const;
     // The same test, which the game calls out of line (AptPrototype::objectMemberLookup).
     int Equal(const char *text) const; // 0x3AE148
+    // Negative, zero or positive, as stricmp.
+    int CompareNoCase(const EAStringC &other) const
+    {
+        if (mData == other.mData)
+            return 0;
+        return stricmp(GetBuffer(), other.GetBuffer());
+    }
     int operator==(const EAStringC &other) const;
     // The same body inlined, where the game inlines it (AptDisplayListState::findInst); the
     // out-of-line copy is in EAStringC.cpp.

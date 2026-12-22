@@ -18,11 +18,18 @@ public:
 
     AptSound(AptCIH *clip); // 0x3A4030
 
+    virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x3A4360
+
     static AptValue *sMethod_attachSound(AptValue *self, int count); // 0x3A4188
     static AptValue *sMethod_start(AptValue *self, int count);       // 0x3A42F0
-    static AptValue *sMethod_stop(AptValue *self, int count);
+    static AptValue *sMethod_stop(AptValue *self, int count);        // 0x3A4350: does nothing
 
     static void CleanNativeFunctions(); // 0x3A40C0
+
+    // The methods' objects, made as scripts ask for them.
+    static AptValue *psMethod_attachSound; // 0x49EB88
+    static AptValue *psMethod_start; // 0x49EB8C
+    static AptValue *psMethod_stop; // 0x49EB90
 };
 
 #endif

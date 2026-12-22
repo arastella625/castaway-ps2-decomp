@@ -74,6 +74,35 @@ public:
 
     static void CleanNativeFunctions(); // 0x382688
 
+    // The methods' objects, made as scripts ask for them.
+    static AptValue *psMethod_gotoAndStop; // 0x49E4E8
+    static AptValue *psMethod_gotoAndPlay; // 0x49E4EC
+    static AptValue *psMethod_attachMovie; // 0x49E4F0
+    static AptValue *psMethod_loadMovie; // 0x49E4F4
+    static AptValue *psMethod_unloadMovie; // 0x49E4F8
+    static AptValue *psMethod_duplicateMovieClip; // 0x49E4FC
+    static AptValue *psMethod_removeMovieClip; // 0x49E500
+    static AptValue *psMethod_removeTextField; // 0x49E504
+    static AptValue *psMethod_createTextField; // 0x49E508
+    static AptValue *psMethod_getDepth; // 0x49E50C
+    static AptValue *psMethod_swapDepths; // 0x49E510
+    static AptValue *psMethod_setMask; // 0x49E514
+    static AptValue *psMethod_getBounds; // 0x49E518
+    static AptValue *psMethod_startDrag; // 0x49E51C
+    static AptValue *psMethod_hitTest; // 0x49E520
+    static AptValue *psMethod_createEmptyMovieClip; // 0x49E524
+    static AptValue *psMethod_loadVariables; // 0x49E528
+    static AptValue *psMethod_stop; // 0x49E52C
+    static AptValue *psMethod_play; // 0x49E530
+    static AptValue *psMethod_nextFrame; // 0x49E534
+    static AptValue *psMethod_prevFrame; // 0x49E538
+    static AptValue *psMethod_getBytesTotal; // 0x49E53C
+    static AptValue *psMethod_getBytesLoaded; // 0x49E540
+    static AptValue *psMethod_setTextFormat; // 0x49E544
+    static AptValue *psMethod_getNewTextFormat; // 0x49E548
+    static AptValue *psMethod_getTextFormat; // 0x49E54C
+    static AptValue *psMethod_localToGlobal; // 0x49E550
+
     // The movie clip's script methods.
     static AptValue *_gotoAndX(AptValue *self, int count, int play); // 0x382548
     static AptValue *sMethod_gotoAndStop(AptValue *self, int count);          // 0x382C90
@@ -104,8 +133,8 @@ public:
     static AptValue *sMethod_getTextFormat(AptValue *self, int count);        // 0x389048
     static AptValue *sMethod_localToGlobal(AptValue *self, int count);        // 0x389678
 
-    static AptValue *objectMemberLookup(AptValue *context, const EAStringC *name); // 0x386160
-    static int objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value); // 0x384FF0
+    static AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name); // 0x386160
+    static int objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value); // 0x384FF0
 };
 
 struct AptMovieclipInformation;

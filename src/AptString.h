@@ -20,7 +20,7 @@ public:
     AptString(const char *text); // 0x3A4CA8
 
     virtual void ForceDelete(); // 0x3A4D50
-    virtual AptValue *objectMemberLookup(AptValue *context, const EAStringC *name) const; // 0x3A6BA0
+    virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x3A6BA0
     virtual void DeleteThis();  // 0x3A4D00
     virtual ~AptString();       // 0x3A4C18
 
@@ -61,6 +61,21 @@ public:
 
     // The script methods. With no arguments slice, substr, substring and indexOf return
     // undefined; lastIndexOf always does.
+
+    // The methods' objects, made as scripts ask for them.
+    static AptValue *psMethod_charAt; // 0x49F300
+    static AptValue *psMethod_charCodeAt; // 0x49F304
+    static AptValue *psMethod_concat; // 0x49F308
+    static AptValue *psMethod_fromCharCode; // 0x49F30C
+    static AptValue *psMethod_indexOf; // 0x49F310
+    static AptValue *psMethod_lastIndexOf; // 0x49F314
+    static AptValue *psMethod_slice; // 0x49F318
+    static AptValue *psMethod_split; // 0x49F31C
+    static AptValue *psMethod_substr; // 0x49F320
+    static AptValue *psMethod_substring; // 0x49F324
+    static AptValue *psMethod_toLowerCase; // 0x49F328
+    static AptValue *psMethod_toUpperCase; // 0x49F32C
+
     static AptValue *sMethod_charAt(AptValue *self, int count);       // 0x3A5060
     static AptValue *sMethod_charCodeAt(AptValue *self, int count);   // 0x3A51E8
     static AptValue *sMethod_concat(AptValue *self, int count);       // 0x3A5400
@@ -84,7 +99,7 @@ public:
 
     AptStringObject(AptString *string);
 
-    virtual AptValue *objectMemberLookup(AptValue *context, const EAStringC *name) const; // 0x37B3C8
+    virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x37B3C8
     virtual ~AptStringObject(); // 0x37B2C0
 
     // Takes a reference on the string; the old one is not released.

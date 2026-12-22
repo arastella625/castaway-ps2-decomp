@@ -5,6 +5,8 @@
 
 #include "AptValueSet.h"
 #include "AptCIH.h"
+#include "AptMiscObjects.h"
+#include "AptScriptColour.h"
 
 // Wii: walks gpZombieVector and frees the clips whose zombie count reached zero.
 void AptUpdateZombieVector(bool force); // 0x3636E0
@@ -37,7 +39,10 @@ struct AptUserFunctions {
     void *mUnknown44[6];                                         // 0x44
     // Starts a sound a movie exports, by its handle and name (AptSound::sMethod_start).
     void (*mStartSound)(void *sound, const char *name);          // 0x5C
-    void *mUnknown60[8];                                         // 0x60
+    void *mUnknown60[6];                                         // 0x60
+    // The transforms what is drawn next goes through (AptRenderingContext).
+    void (*mSetVertexMatrix)(const AptMatrix *matrix);           // 0x78
+    void (*mSetColourTransform)(const AptCXForm *cxform);        // 0x7C
     void (*mDrawShape)(void *shape, AptMaskRenderOperation operation); // 0x80
     void *mUnknown84[2];                                         // 0x84
     // Whether a point is on a clip's shape, not just in its box (hitTest).
@@ -160,10 +165,8 @@ public:
 
 // Wii: the classes whose native method tables CleanAllNativeFunctions empties, in its order.
 // Only that member is declared; the others have headers.
-class AptScriptColour { public: static void CleanNativeFunctions(); }; // 0x3AE350
 class AptXml { public: static void CleanNativeFunctions(); };          // 0x3B0F28
 class AptXmlNode { public: static void CleanNativeFunctions(); };      // 0x3B1E40
-class AptError { public: static void CleanNativeFunctions(); };        // 0x3A1278
 
 void AptAllocatorInitialize(unsigned int a, unsigned int b, unsigned int c, unsigned int d); // 0x361388
 void AptAllocatorShutdown();             // 0x361460

@@ -44,12 +44,12 @@ int AptCIH::ContainsNativeHashVirtual() const
     return getNativeHash() != 0;
 }
 
-AptValue *AptCIH::objectMemberLookup(AptValue *context, const EAStringC *name) const
+AptValue *AptCIH::objectMemberLookup(AptValue *context, const AptNativeString *name) const
 {
     return AptCharacterInst::objectMemberLookup(context, name);
 }
 
-int AptCIH::objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value)
+int AptCIH::objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value)
 {
     return AptCharacterInst::objectMemberSet(context, name, value);
 }

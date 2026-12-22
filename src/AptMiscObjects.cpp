@@ -12,6 +12,9 @@
 #include "EAStringC.h"
 #include "Apt.h"
 #include "AptCIH.h"
+#include "AptNativeFunction.h"
+
+#define APTMISCOBJECTS_CPP APT_SOURCE_DIR "AptMiscObjects.cpp"
 
 extern "C" {
 int abs(int value);
@@ -411,4 +414,120 @@ AptValue *AptLoadVars::sMethod_toString(AptValue *self, int count)
     EAStringC text(self->urlEncode());
     result->cpy(text.c_str());
     return result;
+}
+
+void AptMathObj::CleanNativeFunctions()
+{
+    APT_RELEASE_NATIVE_METHOD(sin, APTMISCOBJECTS_CPP, 0x74)
+    APT_RELEASE_NATIVE_METHOD(cos, APTMISCOBJECTS_CPP, 0x75)
+    APT_RELEASE_NATIVE_METHOD(atan2, APTMISCOBJECTS_CPP, 0x76)
+    APT_RELEASE_NATIVE_METHOD(round, APTMISCOBJECTS_CPP, 0x77)
+    APT_RELEASE_NATIVE_METHOD(min, APTMISCOBJECTS_CPP, 0x78)
+    APT_RELEASE_NATIVE_METHOD(max, APTMISCOBJECTS_CPP, 0x79)
+    APT_RELEASE_NATIVE_METHOD(abs, APTMISCOBJECTS_CPP, 0x7b)
+    APT_RELEASE_NATIVE_METHOD(acos, APTMISCOBJECTS_CPP, 0x7c)
+    APT_RELEASE_NATIVE_METHOD(asin, APTMISCOBJECTS_CPP, 0x7d)
+    APT_RELEASE_NATIVE_METHOD(atan, APTMISCOBJECTS_CPP, 0x7e)
+    APT_RELEASE_NATIVE_METHOD(ceil, APTMISCOBJECTS_CPP, 0x7f)
+    APT_RELEASE_NATIVE_METHOD(exp, APTMISCOBJECTS_CPP, 0x80)
+    APT_RELEASE_NATIVE_METHOD(floor, APTMISCOBJECTS_CPP, 0x81)
+    APT_RELEASE_NATIVE_METHOD(log, APTMISCOBJECTS_CPP, 0x82)
+    APT_RELEASE_NATIVE_METHOD(pow, APTMISCOBJECTS_CPP, 0x83)
+    APT_RELEASE_NATIVE_METHOD(random, APTMISCOBJECTS_CPP, 0x84)
+    APT_RELEASE_NATIVE_METHOD(sqrt, APTMISCOBJECTS_CPP, 0x85)
+    APT_RELEASE_NATIVE_METHOD(tan, APTMISCOBJECTS_CPP, 0x86)
+}
+
+AptValue *AptMathObj::objectMemberLookup(AptValue *context, const AptNativeString *name) const
+{
+    const AptMemberName *member = context ? MathMembersIndex::in_word_set(name->c_str(), name->Size()) : 0;
+    if (member) {
+        switch (member->mCode) {
+        case 1:
+            APT_NATIVE_METHOD(sin, APTMISCOBJECTS_CPP, 0xa7)
+        case 2:
+            APT_NATIVE_METHOD(cos, APTMISCOBJECTS_CPP, 0xab)
+        case 3:
+            APT_NATIVE_METHOD(atan2, APTMISCOBJECTS_CPP, 0xaf)
+        case 4:
+            APT_NATIVE_METHOD(round, APTMISCOBJECTS_CPP, 0xb3)
+        case 5:
+            APT_NATIVE_METHOD(min, APTMISCOBJECTS_CPP, 0xb7)
+        case 6:
+            APT_NATIVE_METHOD(max, APTMISCOBJECTS_CPP, 0xbb)
+        case 7:
+            APT_NATIVE_METHOD(abs, APTMISCOBJECTS_CPP, 0xbf)
+        case 8:
+            APT_NATIVE_METHOD(acos, APTMISCOBJECTS_CPP, 0xc3)
+        case 9:
+            APT_NATIVE_METHOD(asin, APTMISCOBJECTS_CPP, 0xc7)
+        case 10:
+            APT_NATIVE_METHOD(atan, APTMISCOBJECTS_CPP, 0xcb)
+        case 11:
+            APT_NATIVE_METHOD(ceil, APTMISCOBJECTS_CPP, 0xcf)
+        case 12:
+            APT_NATIVE_METHOD(exp, APTMISCOBJECTS_CPP, 0xd3)
+        case 13:
+            APT_NATIVE_METHOD(floor, APTMISCOBJECTS_CPP, 0xd7)
+        case 14:
+            APT_NATIVE_METHOD(log, APTMISCOBJECTS_CPP, 0xdb)
+        case 15:
+            APT_NATIVE_METHOD(pow, APTMISCOBJECTS_CPP, 0xdf)
+        case 16:
+            APT_NATIVE_METHOD(random, APTMISCOBJECTS_CPP, 0xe3)
+        case 17:
+            APT_NATIVE_METHOD(sqrt, APTMISCOBJECTS_CPP, 0xe7)
+        case 18:
+            APT_NATIVE_METHOD(tan, APTMISCOBJECTS_CPP, 0xeb)
+        }
+    }
+    return 0;
+}
+
+AptValue *AptError::objectMemberLookup(AptValue *context, const AptNativeString *name) const
+{
+    if (*name == "message") {
+        AptString *text = AptString::Create();
+        text->cpy(mMessage.c_str());
+        return text;
+    }
+    if (*name == "name") {
+        AptString *text = AptString::Create();
+        text->cpy(mName.c_str());
+        return text;
+    }
+    if (*name == "toString") {
+        APT_NATIVE_METHOD(toString, APTMISCOBJECTS_CPP, 0x4ef)
+    }
+    return 0;
+}
+
+int AptError::objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value)
+{
+    if (*name == "message") {
+        EAStringC text;
+        value->toString(text);
+        mMessage.Duplicate(text);
+        return 1;
+    }
+    if (*name == "name") {
+        EAStringC text;
+        value->toString(text);
+        mName.Duplicate(text);
+        return 1;
+    }
+    return 0;
+}
+
+AptValue *AptError::sMethod_toString(AptValue *self, int count)
+{
+    AptString *text = AptString::Create();
+    EAStringC members = self->urlEncode();
+    text->cpy(members.c_str());
+    return text;
+}
+
+void AptError::CleanNativeFunctions()
+{
+    APT_RELEASE_NATIVE_METHOD(toString, APTMISCOBJECTS_CPP, 0x52d)
 }

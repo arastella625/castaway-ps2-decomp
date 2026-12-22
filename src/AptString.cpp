@@ -8,6 +8,9 @@
 #undef EASTRINGC_DEFER_INLINES
 #include "EAStringC.h"
 #include "AptInteger.h"
+#include "AptNativeFunction.h"
+
+#define APTSTRING_CPP APT_SOURCE_DIR "AptString.cpp"
 
 extern "C" int sprintf(char *text, const char *format, ...);
 
@@ -383,6 +386,61 @@ const AptMemberName *StringMembersIndex::in_word_set(const char *text, unsigned 
                     entry++;
                 }
             }
+        }
+    }
+    return 0;
+}
+
+void AptString::CleanNativeFunctions()
+{
+    APT_RELEASE_NATIVE_METHOD(charAt, APTSTRING_CPP, 0x9b)
+    APT_RELEASE_NATIVE_METHOD(charCodeAt, APTSTRING_CPP, 0x9c)
+    APT_RELEASE_NATIVE_METHOD(concat, APTSTRING_CPP, 0x9d)
+    APT_RELEASE_NATIVE_METHOD(fromCharCode, APTSTRING_CPP, 0x9e)
+    APT_RELEASE_NATIVE_METHOD(indexOf, APTSTRING_CPP, 0x9f)
+    APT_RELEASE_NATIVE_METHOD(lastIndexOf, APTSTRING_CPP, 0xa0)
+    APT_RELEASE_NATIVE_METHOD(slice, APTSTRING_CPP, 0xa1)
+    APT_RELEASE_NATIVE_METHOD(split, APTSTRING_CPP, 0xa2)
+    APT_RELEASE_NATIVE_METHOD(substr, APTSTRING_CPP, 0xa3)
+    APT_RELEASE_NATIVE_METHOD(substring, APTSTRING_CPP, 0xa4)
+    APT_RELEASE_NATIVE_METHOD(toLowerCase, APTSTRING_CPP, 0xa5)
+    APT_RELEASE_NATIVE_METHOD(toUpperCase, APTSTRING_CPP, 0xa6)
+}
+
+AptValue *AptString::objectMemberLookup(AptValue *context, const AptNativeString *name) const
+{
+    const AptMemberName *member = context ? StringMembersIndex::in_word_set(name->c_str(), name->Size()) : 0;
+    if (member) {
+        switch (member->mCode) {
+        case 1: { // length
+            EAStringC text;
+            context->toString(text);
+            return AptInteger::Create(text.UTF8_Size());
+        }
+        case 2:
+            APT_NATIVE_METHOD(charAt, APTSTRING_CPP, 0x224)
+        case 3:
+            APT_NATIVE_METHOD(charCodeAt, APTSTRING_CPP, 0x228)
+        case 4:
+            APT_NATIVE_METHOD(concat, APTSTRING_CPP, 0x22c)
+        case 5:
+            APT_NATIVE_METHOD(fromCharCode, APTSTRING_CPP, 0x230)
+        case 6:
+            APT_NATIVE_METHOD(indexOf, APTSTRING_CPP, 0x234)
+        case 7:
+            APT_NATIVE_METHOD(lastIndexOf, APTSTRING_CPP, 0x238)
+        case 8:
+            APT_NATIVE_METHOD(slice, APTSTRING_CPP, 0x23c)
+        case 9:
+            APT_NATIVE_METHOD(split, APTSTRING_CPP, 0x240)
+        case 10:
+            APT_NATIVE_METHOD(substr, APTSTRING_CPP, 0x244)
+        case 11:
+            APT_NATIVE_METHOD(substring, APTSTRING_CPP, 0x248)
+        case 12:
+            APT_NATIVE_METHOD(toLowerCase, APTSTRING_CPP, 0x24c)
+        case 13:
+            APT_NATIVE_METHOD(toUpperCase, APTSTRING_CPP, 0x250)
         }
     }
     return 0;

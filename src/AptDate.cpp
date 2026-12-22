@@ -8,6 +8,9 @@
 #undef EASTRINGC_DEFER_INLINES
 #include "EAStringC.h"
 #include "AptInteger.h"
+#include "AptNativeFunction.h"
+
+#define APTDATE_CPP APT_SOURCE_DIR "AptDate.cpp"
 
 extern "C" int abs(int value);
 
@@ -373,4 +376,129 @@ const AptMemberName *DateMembersIndex::in_word_set(const char *text, unsigned in
         }
     }
     return 0;
+}
+
+AptValue *AptDate::objectMemberLookup(AptValue *context, const AptNativeString *name) const
+{
+    const AptMemberName *member = context ? DateMembersIndex::in_word_set(name->c_str(), name->Size()) : 0;
+    if (member) {
+        switch (member->mCode) {
+        case 1:
+            APT_NATIVE_METHOD(getDate, APTDATE_CPP, 0x29d)
+        case 2:
+            APT_NATIVE_METHOD(getDay, APTDATE_CPP, 0x2a1)
+        case 3:
+            APT_NATIVE_METHOD(getFullYear, APTDATE_CPP, 0x2a5)
+        case 4:
+            APT_NATIVE_METHOD(getHours, APTDATE_CPP, 0x2a9)
+        case 5:
+            APT_NATIVE_METHOD(getMilliseconds, APTDATE_CPP, 0x2ad)
+        case 6:
+            APT_NATIVE_METHOD(getMinutes, APTDATE_CPP, 0x2b1)
+        case 7:
+            APT_NATIVE_METHOD(getMonth, APTDATE_CPP, 0x2b5)
+        case 8:
+            APT_NATIVE_METHOD(getSeconds, APTDATE_CPP, 0x2b9)
+        case 9:
+            APT_NATIVE_METHOD(getTime, APTDATE_CPP, 0x2bd)
+        case 10:
+            APT_NATIVE_METHOD(getTimezoneOffset, APTDATE_CPP, 0x2c1)
+        case 11:
+            APT_NATIVE_METHOD(getUTCDate, APTDATE_CPP, 0x2c5)
+        case 12:
+            APT_NATIVE_METHOD(getUTCDay, APTDATE_CPP, 0x2c9)
+        case 13:
+            APT_NATIVE_METHOD(getUTCFullYear, APTDATE_CPP, 0x2cd)
+        case 14:
+            APT_NATIVE_METHOD(getUTCHours, APTDATE_CPP, 0x2d1)
+        case 15:
+            APT_NATIVE_METHOD(getUTCMilliseconds, APTDATE_CPP, 0x2d5)
+        case 16:
+            APT_NATIVE_METHOD(getUTCMinutes, APTDATE_CPP, 0x2d9)
+        case 17:
+            APT_NATIVE_METHOD(getUTCMonth, APTDATE_CPP, 0x2dd)
+        case 18:
+            APT_NATIVE_METHOD(getUTCSeconds, APTDATE_CPP, 0x2e1)
+        case 19:
+            APT_NATIVE_METHOD(getYear, APTDATE_CPP, 0x2e5)
+        case 20:
+            APT_NATIVE_METHOD(setDate, APTDATE_CPP, 0x2e9)
+        case 21:
+            APT_NATIVE_METHOD(setFullYear, APTDATE_CPP, 0x2ed)
+        case 22:
+            APT_NATIVE_METHOD(setHours, APTDATE_CPP, 0x2f1)
+        case 23:
+            APT_NATIVE_METHOD(setMilliseconds, APTDATE_CPP, 0x2f5)
+        case 24:
+            APT_NATIVE_METHOD(setMinutes, APTDATE_CPP, 0x2f9)
+        case 25:
+            APT_NATIVE_METHOD(setMonth, APTDATE_CPP, 0x2fd)
+        case 26:
+            APT_NATIVE_METHOD(setSeconds, APTDATE_CPP, 0x301)
+        case 27:
+            APT_NATIVE_METHOD(setTime, APTDATE_CPP, 0x305)
+        case 28:
+            APT_NATIVE_METHOD(setUTCDate, APTDATE_CPP, 0x309)
+        case 29:
+            APT_NATIVE_METHOD(setUTCFullYear, APTDATE_CPP, 0x30d)
+        case 30:
+            APT_NATIVE_METHOD(setUTCHours, APTDATE_CPP, 0x311)
+        case 31:
+            APT_NATIVE_METHOD(setUTCMilliseconds, APTDATE_CPP, 0x315)
+        case 32:
+            APT_NATIVE_METHOD(setUTCMinutes, APTDATE_CPP, 0x319)
+        case 33:
+            APT_NATIVE_METHOD(setUTCMonth, APTDATE_CPP, 0x31d)
+        case 34:
+            APT_NATIVE_METHOD(setUTCSeconds, APTDATE_CPP, 0x321)
+        case 35:
+            APT_NATIVE_METHOD(setYear, APTDATE_CPP, 0x325)
+        case 36:
+            APT_NATIVE_METHOD(toString, APTDATE_CPP, 0x329)
+        case 37:
+            APT_NATIVE_METHOD(UTC, APTDATE_CPP, 0x32d)
+        }
+    }
+    return 0;
+}
+
+void AptDate::CleanNativeFunctions()
+{
+    APT_RELEASE_NATIVE_METHOD(getDate, APTDATE_CPP, 0x378)
+    APT_RELEASE_NATIVE_METHOD(getDay, APTDATE_CPP, 0x379)
+    APT_RELEASE_NATIVE_METHOD(getFullYear, APTDATE_CPP, 0x37a)
+    APT_RELEASE_NATIVE_METHOD(getHours, APTDATE_CPP, 0x37b)
+    APT_RELEASE_NATIVE_METHOD(getMilliseconds, APTDATE_CPP, 0x37c)
+    APT_RELEASE_NATIVE_METHOD(getMinutes, APTDATE_CPP, 0x37d)
+    APT_RELEASE_NATIVE_METHOD(getMonth, APTDATE_CPP, 0x37e)
+    APT_RELEASE_NATIVE_METHOD(getSeconds, APTDATE_CPP, 0x37f)
+    APT_RELEASE_NATIVE_METHOD(getTime, APTDATE_CPP, 0x380)
+    APT_RELEASE_NATIVE_METHOD(getTimezoneOffset, APTDATE_CPP, 0x381)
+    APT_RELEASE_NATIVE_METHOD(getUTCDate, APTDATE_CPP, 0x382)
+    APT_RELEASE_NATIVE_METHOD(getUTCDay, APTDATE_CPP, 0x383)
+    APT_RELEASE_NATIVE_METHOD(getUTCFullYear, APTDATE_CPP, 0x384)
+    APT_RELEASE_NATIVE_METHOD(getUTCHours, APTDATE_CPP, 0x385)
+    APT_RELEASE_NATIVE_METHOD(getUTCMilliseconds, APTDATE_CPP, 0x386)
+    APT_RELEASE_NATIVE_METHOD(getUTCMinutes, APTDATE_CPP, 0x387)
+    APT_RELEASE_NATIVE_METHOD(getUTCMonth, APTDATE_CPP, 0x388)
+    APT_RELEASE_NATIVE_METHOD(getUTCSeconds, APTDATE_CPP, 0x389)
+    APT_RELEASE_NATIVE_METHOD(getYear, APTDATE_CPP, 0x38a)
+    APT_RELEASE_NATIVE_METHOD(setDate, APTDATE_CPP, 0x38b)
+    APT_RELEASE_NATIVE_METHOD(setFullYear, APTDATE_CPP, 0x38c)
+    APT_RELEASE_NATIVE_METHOD(setHours, APTDATE_CPP, 0x38d)
+    APT_RELEASE_NATIVE_METHOD(setMilliseconds, APTDATE_CPP, 0x38e)
+    APT_RELEASE_NATIVE_METHOD(setMinutes, APTDATE_CPP, 0x38f)
+    APT_RELEASE_NATIVE_METHOD(setMonth, APTDATE_CPP, 0x390)
+    APT_RELEASE_NATIVE_METHOD(setSeconds, APTDATE_CPP, 0x391)
+    APT_RELEASE_NATIVE_METHOD(setTime, APTDATE_CPP, 0x392)
+    APT_RELEASE_NATIVE_METHOD(setUTCDate, APTDATE_CPP, 0x393)
+    APT_RELEASE_NATIVE_METHOD(setUTCFullYear, APTDATE_CPP, 0x394)
+    APT_RELEASE_NATIVE_METHOD(setUTCHours, APTDATE_CPP, 0x395)
+    APT_RELEASE_NATIVE_METHOD(setUTCMilliseconds, APTDATE_CPP, 0x396)
+    APT_RELEASE_NATIVE_METHOD(setUTCMinutes, APTDATE_CPP, 0x397)
+    APT_RELEASE_NATIVE_METHOD(setUTCMonth, APTDATE_CPP, 0x398)
+    APT_RELEASE_NATIVE_METHOD(setUTCSeconds, APTDATE_CPP, 0x399)
+    APT_RELEASE_NATIVE_METHOD(setYear, APTDATE_CPP, 0x39a)
+    APT_RELEASE_NATIVE_METHOD(toString, APTDATE_CPP, 0x39b)
+    APT_RELEASE_NATIVE_METHOD(UTC, APTDATE_CPP, 0x39c)
 }
