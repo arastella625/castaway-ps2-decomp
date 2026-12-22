@@ -9,6 +9,7 @@
 #include "AptCIH.h"
 #include "AptMiscObjects.h"
 #include "AptScriptColour.h"
+#include "AptStringVector.h"
 
 // Wii: walks gpZombieVector and frees the clips whose zombie count reached zero.
 void AptUpdateZombieVector(bool force); // 0x3636E0
@@ -169,10 +170,19 @@ public:
     static void *spSavedStack; // 0x50A74C, name ours
 };
 
+// Wii: AptFileSavedInputState, a file and whether it has loaded (the second field not read).
+struct AptFileSavedInputState {
+    EAStringC mName; // 0x0
+    int field_0x4;   // 0x4
+};
+
 // Wii: AptSavedInputCheckpoints, which files the saved inputs wait for.
 class AptSavedInputCheckpoints {
 public:
+    AptStringVector<AptFileSavedInputState> mFiles; // 0x0
+
     ~AptSavedInputCheckpoints(); // 0x363C60
+    static void operator delete(void *block, unsigned int size) { gpNonGCPoolManager->Deallocate(block, size); }
 };
 extern AptSavedInputCheckpoints *gpSavedInputCheckpoints; // 0x529948
 

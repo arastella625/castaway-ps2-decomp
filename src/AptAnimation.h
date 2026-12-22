@@ -10,7 +10,7 @@
 void *AptNonGCAllocSaveSize(unsigned int size); // 0x363998
 void AptNonGCFreeSavedSize(void *block);        // 0x3639D0
 
-extern const unsigned int gNullInput; // no key press
+extern unsigned int gNullInput; // no key press
 
 // Wii: AptActionBlock, a frame's or an event's actions.
 struct AptActionBlock {
@@ -150,8 +150,14 @@ struct AptInitParmsT {
 };
 
 // Wii: AptInputType, AptInputState and AptInputController, the parts of one input event.
-enum AptInputType { AptInputType_Unnamed };
-enum AptInputState { AptInputState_Unnamed };
+// The types move the focus between the menu's buttons (AptInput.cpp).
+enum AptInputType {
+    AptInputType_Left = 1,
+    AptInputType_Right = 2,
+    AptInputType_Up = 14,
+    AptInputType_Down = 15
+};
+enum AptInputState { AptInputState_Pressed, AptInputState_Released };
 enum AptInputController { AptInputController_Unnamed };
 
 // Wii: AptAnimationPoolData (gpPool), the running movie: its root display list, its input
@@ -214,11 +220,37 @@ public:
     void removeFromBIL(AptCIH *cih); // 0x37DD08
     int isInputMasked(AptCIH *cih);  // 0x37DE08
     void RegisterReferences();  // 0x37E300
-    void ProcessInputs();       // 0x3974E0
+    // In AptInput.cpp.
+    void _doButtonActions(AptCIH *button, int conditions); // 0x3962F8
     void setValidFocusButton(); // 0x396528
+    void ProcessInputSet(AptInputType type, AptInputState state, unsigned int input,
+                         AptInputController controller, bool first); // 0x3966F0
+    void ProcessListenerEvents(AptInputType type, AptInputState state, unsigned int input,
+                               AptInputController controller); // 0x3969D0
+    void AddListenerToQueue(AptValue *listener, int event, unsigned int input); // 0x396AC8
+    bool HandleFocusButton(AptInputType type, AptInputState state, AptCIH **target); // 0x396D60
+    void HandleAutoNav(AptCIH *target, AptInputType type, AptInputState state); // 0x397278
+    void ProcessAptInput(unsigned int input, bool first); // 0x397420
+    void ProcessInputs();       // 0x3974E0
 
     int GetMaxIntervalTimers() { return mMaxIntervalTimers; }
-    AptActionQueueC *GetActionPool() { return mActionQueue; }
+#if defined(APTANIMATION_DEFINES_INLINES) || defined(APTANIMATION_DEFER_INLINES)
+    AptActionQueueC *GetActionPool();
+#else
+    AptActionQueueC *GetActionPool() { return mActionQueue; } // 0x38D358
+#endif
+    void addActionBack(AptActionBlock *block, AptCIH *cih, unsigned int input = gNullInput)
+    {
+        GetActionPool()->AddActionBack(block, cih, input);
+    }
+    void addFunctionBack(AptCIH *context, AptValue *function, int count, unsigned int input)
+    {
+        GetActionPool()->AddFunctionBack(context, function, count, input);
+    }
+    void addFunctionFront(AptCIH *context, AptValue *function, int count, unsigned int input)
+    {
+        GetActionPool()->AddFunctionFront(context, function, count, input);
+    }
 
     static void operator delete(void *block, unsigned int size) { gpNonGCPoolManager->Deallocate(block, size); }
 };

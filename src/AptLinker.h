@@ -3,6 +3,7 @@
 
 #include "AptFile.h"
 #include "AptSingleList.h"
+#include "AptStringVector.h"
 
 class AptCIH;
 
@@ -21,9 +22,10 @@ public:
 class AptLinker {
 public:
     AptSingleList<AptSharedPtr<AptLinkerThingy> > mThingies; // 0x0
-    // 0x4: the files that finished loading, a string-as-vector of AptSharedPtr<AptFile>
+    AptStringVector<AptSharedPtr<AptFile> > mLoadedFiles;    // 0x4: the files that finished loading
 
     ~AptLinker(); // 0x363AE0
+    static void operator delete(void *block, unsigned int size) { gpNonGCPoolManager->Deallocate(block, size); }
 
     void Update(); // 0x3981F0
     // Wii: loads a movie into the clip named target; no movie unloads what is there.

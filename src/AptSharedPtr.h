@@ -1,6 +1,11 @@
 #ifndef APTSHAREDPTR_H
 #define APTSHAREDPTR_H
 
+#include "common/types.h"
+
+void *AptNonGCAllocSaveSize(unsigned int size); // 0x363998
+void AptNonGCFreeSavedSize(void *block);        // 0x3639D0
+
 class AptFile;
 
 // Wii: the counting behind AptSharedPtr<AptFile>, out of line in both builds. Each returns
@@ -19,6 +24,9 @@ void AptSharedPtrDelete(AptLinkerThingy *thingy); // 0x399E48
 template <class T> class AptSharedPtr {
 public:
     T *mPtr; // 0x0
+
+    static void *operator new[](unsigned int size) { return AptNonGCAllocSaveSize(size); }
+    static void operator delete[](void *block) { AptNonGCFreeSavedSize(block); }
 
     AptSharedPtr() : mPtr(0) {}
     AptSharedPtr(T *file) : mPtr(file)

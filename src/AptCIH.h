@@ -186,6 +186,8 @@ public:
     // Wii: whether the clip has an action, its prototype a handler, or it a handler for any of
     // the events.
     int HasEvent(int events); // 0x38C7D0
+    // Queues the clip's handlers for the events; whether there were any.
+    int queueClipEvents(int events, unsigned int input, unsigned int first); // 0x38C890
 };
 
 #endif
