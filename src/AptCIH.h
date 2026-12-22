@@ -154,6 +154,8 @@ public:
     AptCharacterInst *getCharacterInst() const { return mCharacterInst; }
     AptCharacterButtonInst *getButtonInst() const { return (AptCharacterButtonInst *)mCharacterInst; }
     unsigned int getZombieState() const { return mZombieState; }
+    void setZombieState(int state) { mZombieState = state; }
+    unsigned int getZombieCount() const { return mZombieCount; }
     unsigned int getASChanged() const { return mASChanged; }
     void setASChanged(int changed) { mASChanged = changed; }
 

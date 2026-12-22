@@ -7,6 +7,8 @@
 #include "common/types.h"
 #include "EAStringC.h"
 
+extern "C" void *memmove(void *to, const void *from, unsigned int size); // 0x47C384
+
 class AptArray;
 class AptCIH;
 class AptDate;
@@ -15,6 +17,7 @@ class AptObject;
 class AptFloat;
 class AptNativeHash;
 class AptString;
+class AptScriptFunctionBase;
 class AptXmlNode;
 class AptXml;
 class AptXmlAttributes;
@@ -33,6 +36,15 @@ public:
     int IsVectorFull() const { return !(mCount < mCapacity); }
     int GetNumValues() const { return mCount; }
     void ReleaseValues(); // 0x3B35D8
+    // Closes the gap a value leaves, without releasing it.
+    void RemoveAt(int index)
+    {
+        mCount--;
+        if (mCount != 0 && index != mCount)
+            memmove(&mValues[index], &mValues[index + 1], (mCount - index) * sizeof(AptValue *));
+        mValues[mCount] = 0;
+    }
+    AptValue *GetAt(int index) { return mValues[index]; }
     AptValue *PopValue() { return mValues[--mCount]; }
     static void operator delete(void *block, unsigned int size);
     void PushValue(AptValue *value); // 0x3ACF28, inlined in most places (_Apt.h)
@@ -58,7 +70,7 @@ class AptValue {
 public:
     // The one-bit flags are signed: Release tests them with sra, not srl.
     int mFlag0 : 1;                         // bit 0
-    int mGCMark : 1;                        // bit 1, Wii setGCMark
+    unsigned int mGCMark : 1;               // bit 1, Wii setGCMark
     int mReleaseAtEnd : 1;                  // bit 2, Wii IsReleaseAtEnd
     int mFlag3 : 1;                         // bit 3
     // Unsigned, unlike its neighbours: inlined isCIH reads it as sra 4, andi 1, which only an
@@ -83,6 +95,9 @@ public:
     AptCIH *c_cih(bool evenIfUndefined) const;
     int isString() const;
     int isInteger() const;
+    int isScriptFunction() const;
+    int isNativeFunction() const;
+    AptScriptFunctionBase *c_scriptfunction() const { return (AptScriptFunctionBase *)this; }
     int isFloat() const;  // Wii, inlined on PS2
     int isExtern() const; // Wii, inlined on PS2
     int isArray() const;  // Wii, inlined on PS2
@@ -107,6 +122,12 @@ public:
     void setVtblIndex(AptVirtualFunctionTable_Indices type); // 0x3ACD88
     void setRefCount(unsigned int count);                    // 0x3ACD38
     void setIsDefined(bool defined);                         // 0x3ACDA8
+    bool getGCMark() const
+    {
+        bool mark = mGCMark;
+        return mark;
+    }
+    unsigned int getGCRoot() const { return mGCRoot; }
     void setGCMark(bool mark);                               // 0x3ACDC8
     void setGCRoot(unsigned int root);                       // 0x3ACDE8
     void SetMaxRefCountHit(bool hit);                        // 0x3ACD00

@@ -265,7 +265,7 @@ public:
 // Wii: AptCharacterAnimationInst, a whole movie's.
 class AptCharacterAnimationInst : public AptCharacterSpriteInstBase {
 public:
-    u8 pad_0x30[0x4];
+    unsigned int mLeftoverTime;  // 0x30: milliseconds short of a frame (_tick)
     AptSharedPtr<AptFile> mFile; // 0x34
 };
 
@@ -282,9 +282,21 @@ struct AptButtonRecord {
 // Wii: AptMovie, a sprite's timeline: what every AptCharacter that plays starts with.
 class AptMovie {
 public:
-    int field_0x0; // 0x0: createEmptyMovieClip makes an empty timeline of three zeros
-    int field_0x4; // 0x4
-    int field_0x8; // 0x8
+    // A tag of a frame; what follows the type depends on it.
+    struct Control {
+        int mType;      // 0x0: 3 places a character, 8 is a sprite's init actions
+        int mSprite;    // 0x4: of type 8, negative once run
+        const unsigned char *mActions; // 0x8: of type 8
+        int mCharacter; // 0xC: of type 3, -1 for none
+    };
+    struct Frame {
+        int mControlCount;   // 0x0
+        Control **mControls; // 0x4
+    };
+    // createEmptyMovieClip makes an empty timeline of three zeros.
+    int mFrameCount; // 0x0
+    Frame *mFrames;  // 0x4
+    int field_0x8;   // 0x8
 
     // The frame a label names, counted from 0, or -1.
     int labelToFrame(const EAStringC *label); // 0x3A23E0
@@ -298,7 +310,7 @@ public:
         const char *mMovie; // 0x0
         const char *mName;  // 0x4
         int mCharacter;     // 0x8: its index in mCharacters
-        void *field_0xC;    // 0xC
+        AptSharedPtr<AptFile> mFile; // 0xC
     };
     // A character the movie exports for scripts to find by name.
     struct Export {
@@ -309,13 +321,17 @@ public:
     AptCharacter **mCharacters; // 0x10: the first is the movie itself (createEmptyMovieClip)
     int mWidth;                 // 0x14 (AptGetAnimationSize)
     int mHeight;                // 0x18
-    u8 pad_0x1c[0x4];
+    int mFrameTime;             // 0x1C: milliseconds a frame (_tick)
     int mImportCount;           // 0x20
     Import *mImports;           // 0x24
     int mExportCount;           // 0x28
     Export *mExports;           // 0x2C
 
-    void ExecuteInitActions(AptCIH *cih, int frame); // 0x37DEF8
+    int IsImport(int character);           // 0x37BB28: the import that provides it, or -1
+    int GetIDFromImportFile(int import);   // 0x37DE48: the character in the import's own movie
+    void ExecuteInitActions(AptCIH *cih, int character); // 0x37DEF8
+    void ExecuteInitAction(AptCIH *cih, int character);  // 0x37E038
+    void ExportClassDefinitionAssets(AptCIH *cih);       // 0x37E158
 };
 
 // A text field's definition, as createTextField fills it.

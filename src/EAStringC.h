@@ -27,6 +27,9 @@ public:
 
     StringData *mData; // 0x0
 
+    static void *sAptCallbacks; // 0x49F634: Wii type AptUserFunctions
+    static void MemUninitialize() { sAptCallbacks = 0; }
+
     // The shared empty string, 0x49F628 (Wii s_EmptyInternalData).
     static StringData s_EmptyInternalData;
 

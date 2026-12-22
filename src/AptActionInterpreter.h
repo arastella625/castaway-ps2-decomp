@@ -3,12 +3,11 @@
 
 #include "common/types.h"
 #include "AptValue.h"
+#include "AptValuePtrStack.h"
 
 // Wii: AptActionSetup, what PrepareForExecution would save for CleanupAfterExecution. Neither
-// reads it on PS2; its size (at most 16 bytes) is from scriptFunctionSortFunc's frame.
+// reads it on PS2, and it is empty: two of them are a byte apart in runActions' frame.
 class AptActionSetup {
-public:
-    int field_0x0;
 };
 class AptCIH;
 
@@ -110,14 +109,14 @@ struct AptInputEvent {
 };
 
 class AptActionInterpreter;
+class AptCharacterInst;
 class AptScriptFunctionBase;
-// Wii: gAptActionInterpreter, the one interpreter.
-extern AptActionInterpreter gAptActionInterpreter; // 0x529958
 
 // Wii: AptActionInterpreter (AptActionInterpreter.cpp), the ActionScript bytecode
 // interpreter. Only what the matched functions use is placed.
 class AptActionInterpreter {
 public:
+    void shutdown(); // 0x364510
     // Wii: LocalContextT, what a run of actions works on.
     struct LocalContextT {
         int field_0x0;      // 0x0
@@ -129,13 +128,15 @@ public:
     };
 
     AptBasePtrStack<AptValue> mStack; // 0x0: the operand stack
-    u8 pad_0xC[0x24];
+    u8 pad_0xC[0x18];
+    AptValuePtrStack<AptValue> mContexts; // 0x24: the clips whose functions run (runActions)
     AptScriptFunctionBase *mFunction; // 0x30: the script function running, 0 outside one
     u8 pad_0x34[0x8];
     AptInputEvent mInput;   // 0x3C: the key press being handled, what the Key methods report
     u8 pad_0x40[0x14];
     AptValue *mThrownValue; // 0x54: what a throw action left, released after the run
     int mStackFloor;        // 0x58: pop leaves the values below this alone
+    int mShuttingDown;      // 0x5C: name ours; AptShutdown sets it
 
     // Wii: opens a register frame for a run of actions and returns the old frame's base,
     // which CleanupAfterExecution gives back.
@@ -171,6 +172,7 @@ public:
     // Wii: the variable called name, looked up from the two scopes (a path with slashes or
     // dots walks to its clip first).
     // Wii: calls function with count arguments from the stack, this being thisValue.
+    void runStream(const unsigned char *stream, AptCIH *cih, int length, AptCharacterInst *animation); // 0x36A028
     void callFunction(AptValue *thisValue, AptValue *function, int count); // 0x367E70
     AptValue *getVariable(AptValue *scope, AptValue *context, const EAStringC *name, int a, int b, int c); // 0x367848
     int setVariable(AptValue *scope, AptValue *context, const EAStringC *name, AptValue *value, int a, int b,
@@ -242,5 +244,8 @@ public:
         mThrownValue = 0;
     }
 };
+
+// Wii: gAptActionInterpreter, the one interpreter.
+extern AptActionInterpreter gAptActionInterpreter; // 0x529958
 
 #endif

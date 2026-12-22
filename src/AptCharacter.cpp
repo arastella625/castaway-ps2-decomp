@@ -457,8 +457,8 @@ AptValue *AptCharacterInst::sMethod_createEmptyMovieClip(AptValue *self, int cou
     int depth = gAptActionInterpreter.stackAt(1)->toInteger();
     AptCharacter *character = new AptCharacter;
     character->mType = 5;
-    character->mMovie.field_0x0 = 0;
-    character->mMovie.field_0x4 = 0;
+    character->mMovie.mFrameCount = 0;
+    character->mMovie.mFrames = 0;
     character->mMovie.field_0x8 = 0;
     character->mOwner = self->c_cih(false)->getCharacterInst()->mCharacter->mOwner->mAnimation.mCharacters[0];
     EAStringC name;

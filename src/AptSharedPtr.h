@@ -15,12 +15,29 @@ template <class T> class AptSharedPtr {
 public:
     T *mPtr; // 0x0
 
+    AptSharedPtr() : mPtr(0) {}
+    AptSharedPtr(T *file) : mPtr(file)
+    {
+        if (mPtr)
+            AptSharedPtrIncRef(mPtr);
+    }
     AptSharedPtr(const AptSharedPtr &other) : mPtr(other.mPtr)
     {
         if (mPtr)
             AptSharedPtrIncRef(mPtr);
     }
     ~AptSharedPtr() { Dispose(); }
+    AptSharedPtr &operator=(const AptSharedPtr &other)
+    {
+        if (&other != this) {
+            Dispose();
+            mPtr = other.mPtr;
+            if (mPtr)
+                AptSharedPtrIncRef(mPtr);
+        }
+        return *this;
+    }
+    T *Get() const { return mPtr; }
     T *operator->() const { return mPtr; }
     void Dispose()
     {

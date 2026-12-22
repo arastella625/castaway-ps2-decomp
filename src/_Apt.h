@@ -124,6 +124,25 @@ inline int AptValue::isFloat() const
     return result;
 }
 
+// A defined script function (0x2B to 0x2D).
+inline int AptValue::isScriptFunction() const
+{
+    int result = 0;
+    unsigned int type = getVtblIndex();
+    if (type >= 0x2b && type <= 0x2d && !isUndefined())
+        result = 1;
+    return result;
+}
+
+// A defined native function (9).
+inline int AptValue::isNativeFunction() const
+{
+    int result = 0;
+    if (getVtblIndex() == 9 && !isUndefined())
+        result = 1;
+    return result;
+}
+
 // A defined extern object (0xB), whose members the game answers.
 inline int AptValue::isExtern() const
 {

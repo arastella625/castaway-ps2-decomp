@@ -3,6 +3,7 @@
 
 // Free functions of Apt.cpp. Only what callers use is declared.
 
+#include "AptAnimation.h"
 #include "AptXml.h"
 #include "AptValueSet.h"
 #include "AptCIH.h"
@@ -15,7 +16,7 @@ void AptUpdateZombieVector(bool force); // 0x3636E0
 // Wii: AptSavedInputRecord, one entry of the input recorder: the tick and what happened.
 struct AptSavedInputRecord {
     int mTick; // 0x0
-    int mType; // 0x4: 3 is a screen grab
+    int mType; // 0x4: 3 is a screen grab; otherwise the packed input
 };
 
 // Wii: AptUserFunctions (0xAC bytes on the Wii), the callbacks the game hands Apt. Only the
@@ -97,48 +98,6 @@ public:
 };
 extern IAptXmlImpl *gpAptXmlImpl; // 0x49DF90
 
-// Wii: AptInputType, AptInputState and AptInputController, the parts of one input event.
-enum AptInputType { AptInputType_Unnamed };
-enum AptInputState { AptInputState_Unnamed };
-enum AptInputController { AptInputController_Unnamed };
-
-// Wii: AptAnimationPoolData (gpPool), the running movie: its root display list and the input
-// queue. Only what Apt.cpp's callers use is declared.
-class AptAnimationPoolData {
-public:
-    // The instances placed while the frame runs, each counted (AddToDisplayList).
-    AptCIH **mPlaced;            // 0x00
-    int mPlacedCount;            // 0x04
-    u8 pad_0x8[0x10];
-    AptValueSet<AptValue *> mKeyListeners; // 0x18: what Key.addListener adds
-    u8 pad_0x20[0x8];
-    AptDisplayList mDisplayList; // 0x28: _AptInternalRender renders it
-    u8 pad_0x2c[0x8];
-    int mInputCount;             // 0x34: AptFlushInputQueue clears it
-    u8 pad_0x38[0x4];
-    // What startDrag set up (_FunctionAptActionStartDragMovie): the clip that follows the
-    // mouse, the corners it stays within (-9999 for no limit) and how far from its origin the
-    // mouse took it.
-    AptValue *mDragged;          // 0x3C, counted
-    AptRect mDragLimits;         // 0x40
-    float mDragOffsetX;          // 0x50
-    float mDragOffsetY;          // 0x54
-    u8 pad_0x58[0x14];
-    int mMouseX;                 // 0x6C
-    int mMouseY;                 // 0x70
-    // The two analog sticks (AptKey::sMethod_getAnalogStickInfo).
-    float mLeftStickX;           // 0x74
-    float mLeftStickY;           // 0x78
-    u8 pad_0x7c[0x8];
-    float mRightStickX;          // 0x84
-    float mRightStickY;          // 0x88
-
-    void addInput(AptInputType type, AptInputState state, AptInputController controller); // 0x37D990
-    void _tickNewInsts();       // 0x37D420
-    void clearBIL();            // 0x37DB98
-    void RegisterReferences();  // 0x37E300
-};
-extern AptAnimationPoolData *gpPool;           // 0x529938
 extern int bInitialized;                       // 0x52994C
 extern AptNativeHash *gpObjRegistrationHash;   // 0x52AC04
 // The size of a value of each type, indexed by its vtable index.
@@ -157,21 +116,75 @@ public:
 // is never used there, so only the count is touched.
 class AptMath {
 public:
+    // One entry: a whole matrix and colour transform.
+    struct ClipEntry {
+        struct Colour {
+            float mChannels[4];
+        };
+        float mMatrix[16]; // 0x00
+        Colour mMul;       // 0x40
+        Colour mAdd;       // 0x50
+    };
+
+    static void ClipStackMakeUnit();             // 0x39AC58
+    static void ClipStackInit(unsigned int size); // 0x39AD70
+    static void ClipStackShutdown();             // 0x39AE28
     static void ClipStackPushUnit(); // 0x39AD48
     static unsigned short m_nStackCount; // 0x49E81A
-    static u8 *m_pStackBase; // entries of 0x60 bytes (the Wii's mulli)
+    static ClipEntry *m_pStackBase;       // 0x49E810
+    static u8 *m_pAllocatedBase;          // 0x49E814
+    static unsigned short m_nStackCapacity; // 0x49E818
     static void *ClipStackPop()
     {
         m_nStackCount--;
-        return m_pStackBase + m_nStackCount * 0x60;
+        return &m_pStackBase[m_nStackCount];
     }
 };
 
-// Wii: the classes whose native method tables CleanAllNativeFunctions empties, in its order.
-// Only that member is declared; the others have headers.
+// Wii: gAptOptFlags, Apt's option bits, a doubleword on PS2; bit 0 puts the stacks in the
+// scratchpad (AptMath::ClipStackInit, AptFastStack).
+extern unsigned long gAptOptFlags; // 0x49DF80  long is 64 bits on the EE
+
+// Wii: AptFastStack, which moves the program's stack to the scratchpad while Apt runs. Its two
+// functions are written in assembly.
+class AptFastStack {
+public:
+    static void Begin(unsigned int words, unsigned int size); // 0x395940
+    static void End();                                        // 0x3959C8
+    static int IsActive() { return spSavedStack != 0; }
+
+    static void *spSavedStack; // 0x50A74C, name ours
+};
+
+// Wii: AptSavedInputCheckpoints, which files the saved inputs wait for.
+class AptSavedInputCheckpoints {
+public:
+    ~AptSavedInputCheckpoints(); // 0x363C60
+};
+extern AptSavedInputCheckpoints *gpSavedInputCheckpoints; // 0x529948
+
+extern AptValueVector *gpZombieVector;  // 0x49DF78: clips that have ended but are still referred to
+extern bool gbGarbageCollectThisFrame; // 0x49DF70
+extern EAStringC gstrTempString;       // 0x5298D0
+extern int gbBackgroundColorSet;       // 0x52993C
+
+void AptValueShutdown(int force);  // 0x3AB2C8
+void AptValueShutdownRemaining();  // 0x3AB768
 
 void AptAllocatorInitialize(unsigned int a, unsigned int b, unsigned int c, unsigned int d); // 0x361388
 void AptAllocatorShutdown();             // 0x361460
+void AptShutdown(int force);             // 0x3611D8
+void AptInitializeGC();                  // 0x361510
+void AptSetValidFocusButton();           // 0x3618C8
+void AptLoadAnimation(const char *movie, const char *target); // 0x3618F0
+int _tick(unsigned int milliseconds);    // 0x361A50
+void _playbackSavedInputs(unsigned int milliseconds); // 0x361C28
+void _AptInternalUpdate(unsigned int milliseconds);   // 0x362C48
+void AptUpdate(unsigned int milliseconds); // 0x362EF0
+void AptRender();                        // 0x362F58
+void AptPartialGarbageCollection();      // 0x3636B0
+void AptSetSwfVersion(int version);      // 0x3636C0
+void AptNonGCFreeSavedSize(void *block); // 0x3639D0
 void CleanAllNativeFunctions();          // 0x361530
 AptCIH *_AptGetAnimationAtLevel(int level); // 0x361640
 void AptGetAnimationSize(int *width, int *height); // 0x3617E8
