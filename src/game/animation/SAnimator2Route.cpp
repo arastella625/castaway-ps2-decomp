@@ -2,7 +2,7 @@
 
 #include "common/EGlobal.h"
 #include "game/animation/AwarenessManager.h"
-#include "game/animation/TweakTools.h"
+#include "game/animation/SAnimator2Inlines.h"
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core2/cXPerson.h"
@@ -162,16 +162,22 @@ void SAnimator2::setPersonDirection(f32 direction)
 }
 
 // Takes the direction back from the object's variable.
-void SAnimator2::SetIdleInitialized(bool initialized)
+// Wii: getPersonDirection. The object's eighth of a turn, variable 1, in radians.
+inline f32 SAnimator2::getPersonDirectionInline()
 {
-    mIdleInitialized = initialized;
     f32 direction = (f32)mPerson->mVars[1] - 2.0f;
     direction *= -0.7853982f;
     if (direction < -3.1415927f)
         direction += 6.2831855f;
     if (direction > 3.1415927f)
         direction -= 6.2831855f;
-    mRealDir = direction;
+    return direction;
+}
+
+void SAnimator2::SetIdleInitialized(bool initialized)
+{
+    mIdleInitialized = initialized;
+    mRealDir = getPersonDirectionInline();
 }
 
 inline void SAnimator2::determineWalkRunStyleInline(f32 distance)
@@ -469,4 +475,61 @@ f32 SAnimator2::GetSimTerrainOffset()
     if (GetOffSetForSocialMode(other))
         return offset <? other;
     return offset;
+}
+
+// Picks the animation state: from the stage of a follow, or from what the person is doing.
+void SAnimator2::setAnimationState()
+{
+    int state = mAnimState;
+    if (mFollowStage >= 6) {
+        switch (mFollowStage) {
+        case 6:
+            state = 15;
+            break;
+        case 7:
+            state = 16;
+            break;
+        case 8:
+            state = 17;
+            break;
+        }
+    } else if (mFollowMode == 1) {
+        if (mPerson->IsChimp() && IsPlayingSittingAnim()) {
+            mDesiredAnimState = 18;
+            state = 18;
+        } else if (mFollowStage == 3) {
+            state = 1;
+        } else if (mFollowStage == 1) {
+            state = 2;
+        } else if (mFollowStage == 2) {
+            state = 4;
+        } else if (mFollowStage == 4 || (mFollowStage == 5 && mRealDir != getPersonDirectionInline())) {
+            state = 3;
+        }
+    } else if (state == 10) {
+        int idle = mPerson->GetIdleState();
+        if (idle == 1 || idle == 2) {
+            mDesiredAnimState = 9;
+            mAnimState = 9;
+            mPerson->SetIdlePlayerSimAutonomous();
+        }
+    } else if (!IsSimulatorControlled()) {
+        if (mPerson->mVars[2] == 0) {
+            if (state < 9)
+                state = 9;
+        } else {
+            state = 8;
+        }
+    } else if (!(mESim->mAnimController.ExecutingFlags() & 0x20000) ||
+               (mESim->mAnimController.ExecutingFlags() & 1)) {
+        state = 0;
+    } else if (mESim->mAnimController.ExecutingFlags() & 0x20) {
+        state = 7;
+    } else {
+        state = 5;
+    }
+    if (mAnimState != state) {
+        CheckOptionalMotionAnimStatusOnStateChange((eAnimState)state);
+        mAnimState = state;
+    }
 }

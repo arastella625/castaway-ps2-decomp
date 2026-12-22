@@ -39,6 +39,11 @@ enum StdAnimIdx {
 };
 // Wii: the Sim's own clip for an index, and whether to mirror it.
 // Not void: the code after a call leaves v0 alone (LoadSMOptionalMotionAnims).
+int GetMiscAnimRef(cXPerson *person, int index, const AnimRef *&ref, bool &mirrored); // 0x1C0490
+int GetObjectAnimRef(cXObject *object, cXPerson *person, int index, bool a, const AnimRef *&ref,
+                     bool &mirrored);                                           // 0x1C05E8
+int GetPersonStockAnimRef(cXPerson *person, int index, const AnimRef *&ref);    // 0x1E1498
+int GetGlobalAnimRef(cXPerson *person, int index, const AnimRef *&ref);         // 0x1E1520
 int GetStdAnimRef(cXPerson *person, StdAnimIdx index, const AnimRef *&ref, bool &mirrored); // 0x1C0238
 
 // The library's, called for real: under their own names GCC turns fabsf into abs.s.
@@ -124,9 +129,11 @@ public:
     s16 mAnim;    // 0x00  the animation; 0 turns it off
     u8 mEventLocal; // 0x02  where events go, if bit 5 of mFlags is set
     u8 mAnimType; // 0x03  bit 7 mirrored, the rest a behaviour above 3
-    u8 field_0x4;
+    s8 mSource;   // 0x04  0 the object's animations, 1 the global ones, 2 the person's, 3 the
+                  //       misc ones (resolveSkillForPrimitive). Name ours
     u8 mFlags;    // 0x05  bit 0 background, 1 backwards, 2 anim in parameter 0, 4 carry,
                   //       5 events to a local, 7 preload only
+    s8 mTableIndex; // 0x06  Wii: IdleAnimateParam's GetAnimTableIndex; only 5 is tested
 
     int GetBehavior() const
     {
@@ -146,6 +153,18 @@ public:
     int GetMirrored() const { return mAnimType >> 7; }
 };
 
+// The operands of the Idle primitive, as far as resolveSkillForPrimitive reads them.
+class IdleAnimateParam {
+public:
+    s16 mAnim;    // 0x00
+    u16 field_0x2;
+    s8 mSource;   // 0x04  as AnimateNewParam's
+    u8 mFlags;    // 0x05  bit 1 anim in a parameter, bits 5 to 7 the table index
+
+    int GetUsesStackVarForAnimID() const { return (mFlags >> 1) & 1; }
+    int GetAnimTableIndex() const { return mFlags >> 5; }
+};
+
 // Wii: EACTrack, one clip being played. Only what SAnimator2 reads.
 class EACTrack {
 public:
@@ -157,7 +176,9 @@ public:
     u32 mFlags;         // 0x38  bit 1: UpdateWalkRunStyleForMovingTurns blends only such a track
     u32 pad_0x3c[0xf];  // 0x3c
     f32 field_0x78;     // 0x78
-    u32 pad_0x7c[0x15]; // 0x7c
+    u32 pad_0x7c[4];    // 0x7c
+    class ERAnim *mAnim; // 0x8c  the clip
+    u32 pad_0x90[0x10]; // 0x90
 };
 STATIC_ASSERT(EACTrack_size, sizeof(EACTrack) == 0xd0);
 
@@ -224,6 +245,8 @@ public:
     void Enable(bool enable, const EMat4 &mat);                             // 0x404368
     void StopAllTracks();                                                   // 0x4037B0
     f32 GetTrackPos(eTrackFlags track);            // 0x3F3790
+    f32 GetTrackSpeed(eTrackFlags track);          // 0x3F26A0
+    bool IsTrackValid(eTrackFlags track);          // 0x3ED7E8
     void SetTrackPos(eTrackFlags track, f32 pos, bool a); // 0x3F3940
     void SetTrackPos(EACTrack *track, f32 pos, bool a); // 0x403EC8
     EACTrack *SetTrackAnim(eTrackFlags track, u32 id, int a, f32 blendTime, EACTrack **old); // 0x3F19B0
@@ -262,7 +285,8 @@ public:
     EResource *mNPCModel;     // 0x17c  Wii +0x16C; InitServiceNPC swaps it for the NPC's model
     u32 pad_0x180[0x87];      // 0x180
     EAnimController mAnimController; // 0x39c
-    u32 pad_0x418[0x18];      // 0x418
+    u32 pad_0x418[0x11];      // 0x418
+    u32 mLastHit[7];          // 0x45c  Wii: a RaycastLastHit, what the Sim last ran into
     u32 mSurface;             // 0x478  low four bits: the ground's kind (SAnimator2::GetSurfaceType). Wii +0x450
     u32 pad_0x47c[2];         // 0x47c
     f32 field_0x484;          // 0x484  below -1.75 puts the Sim in the water, above -1.55 out of it
@@ -281,6 +305,7 @@ public:
     int mUpdateModel;         // 0x7a0  Wii: a byte at 0x744, set by UpdateSimModel
 
     int HasQueuedOperation() const;
+    RaycastLastHit *GetLastHit() { return (RaycastLastHit *)mLastHit; }
     // Wii's names (game/unity), in src/game/ESim.cpp.
     bool IsPet();                    // 0x348978
     void DoAnimation();              // 0x348B68
@@ -341,7 +366,7 @@ public:
     f32 mAnimTime;       // 0x178
     f32 field_0x17c;     // 0x17c
     const AnimRef *mCurAnim; // 0x180  Wii: SetSkillName stores it
-    int field_0x184;     // 0x184
+    const AnimRef *mFXAnim; // 0x184  the overlay clip, on track 0x8000. Name ours
     eastl::vector<int, eastl::allocator> mAnimEvents; // 0x188  events waiting for DequeueAnimEvent
     int field_0x198;     // 0x198
     u32 pad_0x19c[3];    // 0x19c
@@ -355,7 +380,9 @@ public:
     int field_0x1c4;     // 0x1c4
     int field_0x1c8;     // 0x1c8
     int mIdleInitialized; // 0x1cc
-    u32 pad_0x1d0[3];    // 0x1d0
+    int mIdleState;      // 0x1d0  the person's idle state when the last idle was picked
+    f32 field_0x1d4;     // 0x1d4  cleared when an idle is picked
+    u32 pad_0x1d8;       // 0x1d8
     int mOutfit;         // 0x1dc  the outfit worn; TryChangeSuit waits for person data 2 to match
     EVec3 mCarryHandPos; // 0x1e0  bone 0 of GetBonePos
     EVec3 mCarryHandDir; // 0x1ec
@@ -472,7 +499,7 @@ public:
     virtual f32 GetRunToWalkDistance();
     virtual void setMovementVelocityFromAnimation();
     virtual void selectIdleOverlay();
-    virtual void selectRandomIdle();
+    virtual StdAnimIdx selectRandomIdle();
     virtual void startCarry();
     virtual long CarryBehavior(const AnimateNewParam *param, s16 anim, const AnimRef *&ref, StackElem *elem);
     virtual void SetFXNodeArrayBlendFactor(EACTrack *track);
@@ -509,6 +536,7 @@ public:
     int GetMinMovementIndex() const { return mMinMovementIndex; }
     void EnableSmoothRoute();
     void DisableSmoothRoute();
+    long resolveSkillForPrimitive(StackElem *elem, const IdleAnimateParam *param, const AnimRef *&ref, bool &second); // 0x1036E8
     long resolveSkillForPrimitive(StackElem *elem, const AnimateNewParam *param, const AnimRef *&ref, bool &second);
     void PreloadEvents(const AnimRef *ref);
     long PreloadOnly(bool &preloaded, const AnimateNewParam *param, const AnimRef *&ref, StackElem *elem);
@@ -542,10 +570,10 @@ public:
     void getWalkRunSkillID(const AnimRef *&ref, bool &scaled); // 0x11ECF0
     void SetSkillName(const AnimRef *ref)
     {
-        field_0x17c = 0.0f;
-        mAnimFlags |= 0x10000;
         mCurAnim = ref;
         mEventFrame = 0;
+        field_0x17c = 0.0f;
+        mAnimFlags |= 0x10000;
     }
     StdAnimIdx GetLocomotionAnimIndex(StdAnimIdx index); // 0x1210E8
     void UpdateTrackScale(EACTrack *track, bool scaled); // 0x120F60
@@ -637,6 +665,19 @@ public:
     void PreloadBoneParticleEvent(const REffectsAttachment *attachment); // 0x11FAC0
     void endMoveAnimation();             // 0x1053D0
     void DetachMonitoredTrack();         // 0x11DDF8
+    inline void DetachMonitoredTrackInline();
+    int SelectAlgorithmicIdle(const AnimRef *&ref, bool &mirrored); // 0x103E60
+    void UpdateProcessSkillEvents();     // 0x103370
+    int endFollowDone();                 // 0x104BB8
+    int followSidestepUpdate(f32 &direction, f32 &delta, f32 time); // 0x104E20
+    void CheckCollision(EVec2 &from, EVec2 &to); // 0x108BC8
+    void sidestepAlongNode(f32 &time);   // 0x106860
+    f32 getDesiredDir();                 // 0x11E410
+    inline void stopIdleOverlayInline();
+    void handleSkillIdleAnimation();     // 0x1099A8
+    void setAnimationState();            // 0x11E718
+    inline int loadSkillAnim(const AnimRef *ref);
+    inline void SetIdleAnimPlaybackParameters(EACTrack *track);
     void setFollowDone();                // 0x11DEC8
     int shouldUseLowMotiveIdle();        // 0x10C888
     f32 getDeltaDirFromShuffleDir(int shuffle); // 0x11EAA8

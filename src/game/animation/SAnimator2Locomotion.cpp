@@ -2,7 +2,7 @@
 
 #include "engine/manager/EAnimManager.h"
 #include "game/animation/LowMotiveAnim.h"
-#include "game/animation/TweakTools.h"
+#include "game/animation/SAnimator2Inlines.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core2/cXPerson.h"
 
@@ -351,7 +351,7 @@ void SAnimator2::UnloadPendingLongIdleAnim()
     UnloadPendingLongIdleAnimInline();
 }
 
-void SAnimator2::stopIdleOverlay()
+inline void SAnimator2::stopIdleOverlayInline()
 {
     if (mIdleFlags & 1) {
         const AnimRef *ref;
@@ -368,6 +368,64 @@ void SAnimator2::stopIdleOverlay()
         mAnimFlags &= ~0x1000;
         mESim->mAnimController.SetTrackBlendSmooth((eTrackFlags)0x100, 0.0f,
                                                    BlendingTweakTool::kExitIdleOverlayBlend, 0.01f);
+    }
+}
+
+void SAnimator2::stopIdleOverlay()
+{
+    stopIdleOverlayInline();
+}
+
+// While the Sim idles: ends an overlay that has played, and starts the low-motive idle once its
+// clip has loaded.
+void SAnimator2::handleSkillIdleAnimation()
+{
+    mESim->DrawSim(true);
+    const AnimRef *ref;
+    bool mirrored = false;
+    if (mIdleFlags & 1)
+        selectIdleOverlay();
+    if ((mAnimFlags & 0x1000) && mESim->mAnimController.IsTrackAnimComplete((eTrackFlags)0x100))
+        stopIdleOverlayInline();
+    else
+        selectIdleOverlay();
+    if (mAnimFlags & 0x200000)
+        return;
+    if (mAnimFlags & 0x100000) {
+        StdAnimIdx index;
+        switch (mIdleMotive) {
+        case 5:
+            index = GetLocomotionAnimIndex((StdAnimIdx)0x3c);
+            break;
+        case 9:
+            index = GetLocomotionAnimIndex((StdAnimIdx)0x3a);
+            break;
+        case 7:
+            index = GetLocomotionAnimIndex((StdAnimIdx)0x3e);
+            break;
+        case 8:
+            index = GetLocomotionAnimIndex((StdAnimIdx)0x3f);
+            break;
+        case 14:
+            index = GetLocomotionAnimIndex((StdAnimIdx)0x40);
+            break;
+        case 15:
+            index = GetLocomotionAnimIndex((StdAnimIdx)0x3d);
+            break;
+        default:
+            index = GetLocomotionAnimIndex((StdAnimIdx)3);
+            break;
+        }
+        GetStdAnimRef(mPerson, index, ref, mirrored);
+        SetPendingLowMotiveAnim(ref);
+        if (_animman.GetRef(ref->mId)) {
+            mAnimFlags |= 0x8000000;
+            EACTrack *track = mESim->mAnimController.SetTrackAnim((eTrackFlags)0x20, ref->mId, -1, -1.0f, 0);
+            UpdateTrackScale(track, mirrored);
+            SetSkillName(ref);
+            SetIdleAnimPlaybackParameters(track);
+            ClearLowMotivePendingAnimInline();
+        }
     }
 }
 

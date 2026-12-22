@@ -33,6 +33,9 @@ public:
     // Whether a circle moved from one point to the other meets a wall; `hit` is where. Wii's name.
     static bool DoesCollideEnvironment(const EVec2 &from, const EVec2 &to, f32 radius, bool a, bool b,
                                        bool c, EVec2 &hit, RaycastLastHit *last); // 0x314D90
+    // The same against the objects. Wii's name.
+    static bool DoesCollideObject(const EVec2 &from, const EVec2 &to, f32 radius, bool a,
+                                  EVec2 &hit); // 0x316410
 };
 
 #endif

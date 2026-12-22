@@ -337,7 +337,7 @@ void SAnimator2::Reset()
     if (mCurAnim)
         MakeSureAllAnimEventsAreDone(mCurAnim, mEventFrame);
     mCurAnim = 0;
-    field_0x184 = 0;
+    mFXAnim = 0;
     mAnimFlags &= 1;
     mRealDir = 0.0f;
     mOutfit = 0;

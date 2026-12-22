@@ -13,6 +13,10 @@ public:
     static f32 kTurnRateInPlace;         // 0x4A78DC  anim state 12's turn rate; our name
     static f32 kTurnRateMoving;          // 0x4A78E0  states 13 and 14's; our name
     static f32 kRoutingSidestepVelocity; // 0x4A78E4  24.0
+    // Wii's names. Where in the sidestep clip the Sim starts and stops moving.
+    static f32 kSidestepStartMotionTrackPos; // 0x4A78E8
+    static f32 kSidestepStopMotionTrackPos;  // 0x4A78EC
+    static f32 s_simRadius;                  // 0x4A78F4  Wii's name, by CheckCollision
 };
 
 class BlendingTweakTool {
