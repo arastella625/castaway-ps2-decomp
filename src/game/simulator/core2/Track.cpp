@@ -1,7 +1,31 @@
 #include "game/simulator/core2/HitMan.h"
+#include "common/StringFunctions.h"
+#include "engine/core/EClockMan.h"
 #include "engine/resource/ERSoundEvent.h"
 
 // Wii: cTrack, one playing sound. Its event's flags say how it ends and what its arguments are.
+
+// Wii: StartPos, the event's track data.
+inline void *cTrack::StartPos()
+{
+    return mEvent->field_0x2c;
+}
+
+// 0x1DB780. Wii: the destructor.
+cTrack::~cTrack()
+{
+    OnEndPlaying();
+    if (mChannel) {
+        mChannel->Shutdown();
+        delete mChannel;
+        mChannel = 0;
+    }
+    g_pHitMan->GetSoundCache()->onTrackDelete(this);
+    if (mEvent) {
+        mEvent->DelRef();
+        mEvent = 0;
+    }
+}
 
 // 0x1DB838. Wii: OnEndPlaying. Sends register 0x11 when the event asks for it; true unless the
 // event's bit 23 keeps the track.
@@ -11,6 +35,107 @@ int cTrack::OnEndPlaying()
         SetRegister(0x11, 0);
     if (mEvent->field_0x16_c)
         return 0;
+    return 1;
+}
+
+// 0x1DB8F0. Wii: Unpause. Its time starts again from now.
+int cTrack::Unpause()
+{
+    mPaused = 0;
+    if (IsPlaying()) {
+        if (mChannel)
+            mChannel->Unpause();
+        mStartCount = g_pHitMan->Timer()->GetElapsedTime();
+        g_pHitMan->AddToUpdateList(this);
+    }
+    return 1;
+}
+
+// 0x1DB990. Wii: Stop. A sound that can be heard fades out through its registers.
+int cTrack::Stop()
+{
+    if (!IsPlaying())
+        return 1;
+    if (mChannel && mChannel->IsPlaying()) {
+        SetRegister(0xf, 0);
+        SetRegister(0xe, 9);
+        SetRegister(0x10, 100);
+        field_0x84 = 1;
+        SetRegister(0xc, 1);
+        return 1;
+    }
+    Kill();
+    return 1;
+}
+
+// 0x1DBA30. Wii: Kill.
+int cTrack::Kill()
+{
+    mPlaying = 0;
+    NoteOff();
+    SetPatch(0, _pClockMan->GetSec(&_sysclock));
+    mReader = StartPos();
+    mStartCount = 0;
+    g_pHitMan->RemoveFromUpdateList(this);
+    g_pHitMan->DuckMapSetSndobPri(this, 0);
+    memset(mRegisters, 0, sizeof(mRegisters));
+    field_0x80 = 0;
+    field_0x88 = 0;
+    field_0x8c = 0;
+    field_0x90 = 0;
+    field_0x84 = 0;
+    return 1;
+}
+
+// 0x1DBB90. Wii: SetCompareFlags, for the track commands that branch on a comparison.
+void cTrack::SetCompareFlags(int a, int b)
+{
+    mEqual = a == b;
+    mGreater = a > b;
+    mLess = a < b;
+}
+
+// 0x1DBBB0. Wii: NoteOn. A track with nothing to play is killed.
+int cTrack::NoteOn()
+{
+    if (!mChannel || !mPatch) {
+        Kill();
+        return 0;
+    }
+    int result = mChannel->NoteOn();
+    UpdateVolPan();
+    return result;
+}
+
+// 0x1DBC18. Wii: SetPatch.
+int cTrack::SetPatch(const SndEvtHitPatch *patch, f32 a)
+{
+    if (mPatch) {
+        NoteOff();
+        delete mPatch;
+        mPatch = 0;
+    }
+    if (mChannel) {
+        mChannel->Shutdown();
+        delete mChannel;
+        mChannel = 0;
+    }
+    if (patch) {
+        mPatch = new cSamplePatch(patch, a, field_0x44);
+        if (!mPatch)
+            return 0;
+        mPatch->SetLooped(mEvent->field_0x16_c);
+        mChannel = mPatch->CreateChannel();
+        UpdateVolPan();
+    }
+    return 1;
+}
+
+// 0x1DBD08. Wii: NoteOff.
+int cTrack::NoteOff()
+{
+    if (mChannel)
+        return mChannel->NoteOff();
     return 1;
 }
 
@@ -51,4 +176,10 @@ u8 cTrack::GetMaxRange()
 int cTrack::GetArgsType()
 {
     return mEvent->field_0x16_b;
+}
+
+// 0x1DBDE0. Wii: GetControlGroup, which group's volume the sound follows.
+int cTrack::GetControlGroup()
+{
+    return mEvent->field_0x16_e;
 }

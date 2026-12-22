@@ -164,14 +164,22 @@ class ObjectDataBehaviorConstants;
 // Finds trees for an object: its own (private), its group's (semi-global) and the global ones.
 extern u32 sGlobNamespaceID;
 
-// Wii: Language, what Behavior::Init is given first. Only the slot it calls is declared, and that
-// slot's name is ours.
-class Language : public IConsoleUnknown {
+// Wii: Language, what Behavior::Init is given first: how a kind of tree describes itself. Slots
+// in the Wii vtable's order; on PS2 (0x4BCE00) all but the destructor and the last two are pure.
+class Behavior;
+class StringBuffer;
+
+class Language {
 public:
-    virtual void Slot3();
-    virtual void Slot4();
-    virtual void Slot5();
-    virtual int GetValue(); // +0x38
+    virtual ~Language() {} // 0x2461C8
+    virtual void GetTreeTypeName(int type, StringBuffer &name) = 0;
+    virtual void GetNodeText(Behavior *behavior, s16 treeID, const BehaviorNode *node,
+                             StringBuffer &text) = 0;
+    virtual void GetPrimName(s16 primitive, StringBuffer &name) = 0;
+    virtual int CountPrimitives() = 0;
+    virtual int IsSingleExit(const BehaviorNode *node); // 0x257E90
+    // The function that swaps a node's operand bytes; none on either build.
+    virtual int GetSwizzler();                          // 0x257E98
 };
 
 class Behavior : public IConsoleUnknown {
@@ -185,7 +193,7 @@ public:
 
     ObjSelector *mSelector; // 0x04
     Language *mLanguage;    // 0x08  Wii: GetLanguage
-    int field_0xc;          // 0x0c  mLanguage's +0x38 slot
+    int field_0xc;          // 0x0c  what mLanguage's GetSwizzler returned
 
     // Wii: GetTreeIDByNameFast only calls GetTreeIDByName. The PS2 callers make the virtual call
     // themselves: an inline wrapper would sign-extend the result again (BroadcastMessage).

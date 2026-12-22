@@ -1,6 +1,9 @@
 #ifndef GAME_SIMULATOR_CORE2_HITMAN_H
 #define GAME_SIMULATOR_CORE2_HITMAN_H
 
+// The vtables stay external symbols, so the rebuild links the game's copies.
+#pragma interface
+
 #include "common/eastl.h"
 #include "common/types.h"
 
@@ -27,6 +30,7 @@ public:
         return 1;
     }
     int Start();    // 0x1E5D60
+    int GetElapsedTime() const { return mCount; } // Wii's name
     // Wii: Update, inlined on PS2 (cBoxX::Update): counts frames while running.
     void Update()
     {
@@ -87,6 +91,21 @@ public:
     // Both act on the patch's sound, not the channel's.
     int Pause();               // 0x1DC180
     int Unpause();             // 0x1DC1C8
+    int NoteOn();              // 0x1DC050  plays the sound, no earlier than now
+};
+
+// Wii: TrackDataReader, a position in a sound event's track data.
+struct TrackDataReader {
+    const void *mData; // 0x00
+    int mPos;          // 0x04
+
+    ~TrackDataReader() { mData = 0; }
+    TrackDataReader &operator=(const void *data)
+    {
+        mData = data;
+        mPos = 0;
+        return *this;
+    }
 };
 
 // Wii: cTrack, one sound that is playing. Fields from cTrack's own accessors (Track.cpp); the
@@ -94,17 +113,36 @@ public:
 class cTrack {
 public:
     ERSoundEvent *mEvent;      // 0x00
-    u32 pad_0x4[0xb];          // 0x04
+    u32 pad_0x4[2];            // 0x04
+    cSamplePatch *mPatch;      // 0x0c  Wii +0x10
+    u32 pad_0x10;              // 0x10
+    int mStartCount;           // 0x14  the hit timer's count when it was unpaused; name ours
+    TrackDataReader mReader;   // 0x18  back at StartPos after Kill
+    TrackDataReader mReader2;  // 0x20
+    TrackDataReader mReader3;  // 0x28
     int mPlaying;              // 0x30  Wii: IsPlaying, inlined on PS2
     int mPaused;               // 0x34  Wii +0x38
-    u32 pad_0x38[6];           // 0x38
+    // Wii: SetCompareFlags. Names ours.
+    int mEqual;                // 0x38
+    int mGreater;              // 0x3c
+    int mLess;                 // 0x40
+    bool field_0x44;           // 0x44  cSamplePatch's last argument (Wii: a byte at 0x3f)
+    u32 pad_0x48[2];           // 0x48
     cSampleChannel *mChannel;  // 0x50
-    u32 pad_0x54[9];           // 0x54
+    // Registers 1 to 8 and on (RegisterVal, SetRegister); 10 is the pan. Kill clears all but the
+    // two in between.
+    int mRegisters[8];         // 0x54
+    int field_0x74;            // 0x74
     int mPan;                  // 0x78
-    u32 pad_0x7c[6];           // 0x7c
+    int field_0x7c;            // 0x7c
+    int field_0x80;            // 0x80
+    int field_0x84;            // 0x84
+    int field_0x88;            // 0x88
+    int field_0x8c;            // 0x8c
+    int field_0x90;            // 0x90
     // vtable pointer             0x94  cSoundCache::Shutdown deletes tracks through it
 
-    virtual ~cTrack();
+    virtual ~cTrack();                   // 0x1DB780
 
     // Wii: SetRegister. The CSV's name for 0x1A3E88, cTrack::Kill, is wrong: the Wii's
     // SetVolume (register 9), SetPan (10) and OnEndPlaying (0x11) call it with two arguments.
@@ -114,6 +152,16 @@ public:
     int UpdateVolPan();                  // 0x1DBD70
     int OnEndPlaying();                  // 0x1DB838
     int Pause();                         // 0x1DB890  Wii's name
+    int Unpause();                       // 0x1DB8F0
+    // Stops the sound and rewinds the track.
+    int Kill();                          // 0x1DBA30  Wii's name
+    int RegisterVal(int reg);            // 0x1DBAF0  Wii's name
+    void SetCompareFlags(int a, int b);  // 0x1DBB90  Wii's name; the CSV had it as NoteOff
+    int NoteOn();                        // 0x1DBBB0
+    int NoteOff();                       // 0x1DBD08
+    // Frees the patch and channel, then makes them again from a new one, if there is one.
+    int SetPatch(const SndEvtHitPatch *patch, f32 a); // 0x1DBC18
+    inline void *StartPos(); // Track.cpp
     int IsPlaying() const { return mPlaying; }
     int GetArgsType();                   // 0x1DBDF8
     int Stop();                   // 0x1DB990
@@ -144,7 +192,9 @@ public:
 class cHitMan {
 public:
     eastl::list<cTrack *, eastl::allocator> mActiveTracks; // 0x00
-    u8 pad_0xc[0x58 - 0xc];
+    u32 pad_0xc;              // 0x0c
+    cHitTimer mTimer;         // 0x10  Wii: Timer
+    u8 pad_0x18[0x58 - 0x18];
     cSoundCache *mSoundCache; // 0x58
     // Both builds index this from +0x5C as [group + 10] (Wii: SequenceGroupTrackId and
     // SetSequenceGroupTrackId), so the sequence groups' tracks start at slot 10. The extent is
@@ -163,6 +213,16 @@ public:
     void SetSequenceGroupTrackId(int group, ERSoundEvent *event); // 0x1DB640
     void RemoveFromUpdateList(const cTrack *track); // 0x1A3768  Wii's name
 
+    void DuckMapSetSndobPri(cTrack *track, int priority); // 0x1A3820  Wii's name
+    // Wii: AddToUpdateList, inlined on PS2 (cTrack::Unpause).
+    int AddToUpdateList(cTrack *track)
+    {
+        RemoveFromUpdateList(track);
+        mActiveTracks.push_back(track);
+        return 1;
+    }
+
+    cHitTimer *Timer() { return &mTimer; }
     cSoundCache *GetSoundCache() { return mSoundCache; }
     int NumActiveTracks() const { return mActiveTracks.size(); }
     eastl::list<cTrack *, eastl::allocator> *ActiveTrackList() { return &mActiveTracks; }

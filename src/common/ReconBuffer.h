@@ -29,6 +29,7 @@ public:
     int mBitCount;     // 0x28  Wii 0x20: PadBits clears it
     int mNextMark;     // 0x2c  Wii 0x24: ReadToNextMark moves the read position here
 
+    void EnableCompression(); // 0x1DEF68
     void Recon16(s16 *values, int count);
     void Recon32(int *values, int count);
     void ReconInt(int *values, int count); // 0x1DF0D0
@@ -52,6 +53,13 @@ public:
 void Swizzle4(void *p); // 0x263FE0
 // Wii: Swizzle2, which swaps two bytes in place.
 void Swizzle2(void *p); // 0x264030
+
+// Wii: ReconBuilder, whose Swizzle works on a saved record's header. Only what Swizzle touches
+// is known: a byte it sets to 1 and two words it reverses.
+class ReconBuilder {
+public:
+    static void Swizzle(void *data, int size); // 0x1DF460
+};
 
 // Wii: scheme8, scheme16 and scheme32, file statics of ReconBuffer's source. Declared extern
 // here so that the rebuild links the game's copies.

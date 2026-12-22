@@ -940,10 +940,10 @@ long cXObject::TryMakeActionString(StackElem *elem, XPrimParam *primParam)
     // decomp-permuter.
     do {
         strings.CreateInstance();
-        strings->Load(elem->mBehavior->GetNamespaceIDInline(), param->mStringSet);
+        strings->LoadLocRes(elem->mBehavior->GetNamespaceIDInline(), param->mStringSet);
     } while (0);
     s16 wanted = index;
-    if (!(wanted >= 0 && strings->GetStringCount(-1) >= wanted)) {
+    if (!(wanted >= 0 && strings->Count(-1) >= wanted)) {
         OBJECT_ERROR_CHECK(false, 0x62);
     }
 
@@ -3556,7 +3556,7 @@ long cXObject::TryUserEvent(StackElem *elem, XPrimParam *primParam)
         strings.CreateInstance();
         u32 resFile = elem->mBehavior->GetResFileID(elem->GetTreeID());
         if (resFile != (u32)-1) {
-            strings->Load(resFile, 0x131);
+            strings->LoadLocRes(resFile, 0x131);
             ELocString loc = strings->GetLocString(param->mString);
             if ((const u16 *)loc)
                 text.assign((const u16 *)loc);

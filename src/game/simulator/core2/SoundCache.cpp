@@ -1,5 +1,6 @@
 #include "game/simulator/core2/HitMan.h"
 #include "game/simulator/core/cGZSnd.h"
+#include "engine/core/EClockMan.h"
 #include "engine/resource/ResourceTArray.h"
 #include "common/eastl.h"
 
@@ -85,6 +86,15 @@ int cSampleChannel::SetPan(int pan)
     if (!mSnd)
         SetChannelPatch(mPatch);
     return mSnd->SetPan(pan);
+}
+
+int cSampleChannel::NoteOn()
+{
+    f32 now = _pClockMan->GetSec(&_sysclock);
+    if (mSnd->GetTimeToPlayAt() < now)
+        mSnd->SetTimeToPlayAt(now);
+    mSnd->SetPosition(0);
+    return mSnd->Play();
 }
 
 int cSampleChannel::NoteOff()

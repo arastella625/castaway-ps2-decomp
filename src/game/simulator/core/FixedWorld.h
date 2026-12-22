@@ -153,6 +153,12 @@ public:
     cArray<TileWallStorage> *mWalls; // 0x24  Wii: HasWalls, GetWallStorage
     class InfluenceMap *mInfluenceMap; // 0x28  Wii: GetInfluenceMap
 
+    virtual ~cFixedWorld();                                    // 0x1E4160
+    // Two commands: 0x86 recomputes the rooms, 0x98 moves the world by a packed tile offset.
+    virtual int DoCommand(s16 command, int arg);               // 0x1E4248
+    // Wii: Save, the floors, walls and flags as 'Arry' resources. The version is not used.
+    int Save(class iResFile *file, int version);               // 0x1E41A8
+    void OffsetWorld(const CTilePt &offset);                   // 0x1C8420  Wii's name
     void DeleteArrays();                                       // 0x1C4CB8
     void ComputeRooms(int a);                                  // 0x1C64E8
     int SetSize(int x, int y, bool clear);                     // 0x1C4790  0 when it can't
@@ -206,6 +212,10 @@ public:
     void DestroyFloorUndoBuffer(); // 0x1E4C38  Wii's name; FloorPainter::OnStop calls it
 };
 extern cFixedWorld *gFixedWorld;
+// Wii's names (the Wii's spelling too): the resource IDs cFixedWorld::Save writes its grids under.
+extern const s16 kFlagLayrerRsrcID; // 0x49244C
+extern const s16 kExtFloorRsrcID;   // 0x49244E
+extern const s16 kExtWallRsrcID;    // 0x492450
 // Wii: CheckWallFlags, whether the walls at a tile suit an object's facing and wall flags.
 int CheckWallFlags(const FTilePt &tile, int level, int facing, int flags); // 0x1C3CC8
 // Wii: GetFixedWorld, a function. On PS2 the inline's return-value copy is what orders the

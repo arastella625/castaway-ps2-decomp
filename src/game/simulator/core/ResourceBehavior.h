@@ -53,7 +53,7 @@ inline void Behavior::InitInline(Language *language, ObjSelector *selector)
 {
     mLanguage = language;
     mSelector = selector;
-    field_0xc = language->GetValue();
+    field_0xc = language->GetSwizzler();
     if (s_cachedTrees.size() == 0) {
         for (int i = 0; i < 3; i++) {
             ObjectDataBehaviorTree *tree = new ResourceBehaviorTree;

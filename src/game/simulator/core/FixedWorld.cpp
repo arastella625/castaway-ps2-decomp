@@ -2,8 +2,25 @@
 
 #include "common/EGlobal.h"
 #include "game/animation/SAnimator2.h"
+#include "game/simulator/core/_c2DArray.h"
 
 // cFixedWorld: the lot's tile grids. In the Wii order, from OutOfGrid to GetWallStorage.
+
+cFixedWorld::~cFixedWorld()
+{
+    DeleteArrays();
+}
+
+// The grids are _c2DArrays, of which cArray and TileFlagGrid show only the fields. The type is 'Arry'. A failed floor
+// write stops the rest; a failed wall write doesn't.
+int cFixedWorld::Save(iResFile *file, int version)
+{
+    int error = ((_c2DArray *)mFloors)->WriteToDisk(file, 0x41727279, kExtFloorRsrcID, true);
+    if (error)
+        return error;
+    ((_c2DArray *)mWalls)->WriteToDisk(file, 0x41727279, kExtWallRsrcID, true);
+    return ((_c2DArray *)mFlags)->WriteToDisk(file, 0x41727279, kFlagLayrerRsrcID, true);
+}
 
 // Wii: OutOfGrid. Unlike OutOfBounds, the edge row and column are in.
 int cFixedWorld::OutOfGrid(const CTilePt &tile) const
