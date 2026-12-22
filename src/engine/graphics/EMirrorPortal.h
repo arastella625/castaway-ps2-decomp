@@ -4,6 +4,8 @@
 #include "common/types.h"
 #include "common/EVec3.h"
 
+class EResource;
+
 // Wii: EMirrorPortal, a mirror's view of the scene. Only what the Create-a-Sim scenes use is
 // declared.
 class EMirrorPortal {
@@ -12,12 +14,14 @@ public:
     EVec3 mCorners[4]; // 0x04  Wii: SetCorner writes 0xC-byte entries from +4. Name ours.
     u8 pad_0x34[0x4];
     int mNumCorners;  // 0x38
-    u8 pad_0x3c[0xc];
+    u8 pad_0x3c[0x8];
+    EResource *mMirrorShader; // 0x44
     f32 mNearPlane;   // 0x48
     f32 mFarPlane;    // 0x4c
 
     ~EMirrorPortal(); // 0x406470
 
+    void SetMirrorShader(u32 shader);                // 0x406548
     void SetNumCorners(int count);                   // 0x406510
     void SetCorner(int index, const EVec3 &corner);  // 0x406518
 
