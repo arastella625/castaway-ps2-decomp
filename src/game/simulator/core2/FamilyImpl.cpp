@@ -1,4 +1,6 @@
 #include "game/simulator/core2/FamilyImpl.h"
+#include "common/EGlobal.h"
+#include "common/ReconBuffer.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/ObjectModule.h"
@@ -376,4 +378,38 @@ int FamilyImpl::LoadByResID(iResFile *file, int id, int *a)
         empty.swap(mMembers);
     } while (0);
     return ReconLoadObject(this, file, 0x46414D49, resource, a) == 0;
+}
+
+FamilyImpl::FamilyImpl(FamilyImpl *other)
+    : mNumber(other->mNumber), mHouseNumber(other->mHouseNumber), mCreationOrder(other->mCreationOrder),
+      mFunds(other->mFunds), mPetPoints(other->mPetPoints), mHouseValue(other->mHouseValue),
+      mFriendCount(other->mFriendCount), mFriendCountDirty(1), mMembers(other->mMembers),
+      mFlags(other->mFlags)
+{
+    mName = other->mName;
+    mInventory.SetFamily(this);
+}
+
+void FamilyImpl::DoStream(ReconBuffer *buffer, int version)
+{
+    buffer->ReconInt(&mHouseNumber, 1);
+    buffer->ReconInt(&mCreationOrder, 1);
+    SetFunds(mFunds);
+    buffer->ReconInt(&mFunds, 1);
+    if (version >= 0x66) {
+        SetPetPoints(mPetPoints);
+        buffer->ReconInt(&mPetPoints, 1);
+    }
+    buffer->ReconInt(&mHouseValue, 1);
+    buffer->ReconInt(&mFriendCount, 1);
+    buffer->ReconInt(&mFlags, 1);
+    DoContainerStream(mMembers, mMembers.begin(), buffer, version);
+    buffer->ReconString(mName);
+    if (buffer->IsReading())
+        Globs::pEORGlobals->GetNghFamilyName(mName);
+    if (version >= 0x66)
+        mInventory.DoStream(buffer, version);
+    mInventory.SetFamily(this);
+    if (version < 0x73)
+        SetHasFinishedCaf(true);
 }

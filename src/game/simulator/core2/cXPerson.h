@@ -92,7 +92,9 @@ public:
     RoutingSlot *GetRoutingSlot();
     bool HasCurrentGoal();
     RouteGoal *GetCurrentGoal();
-    void BuildGoalList();
+    void BuildGoalList();          // 0x1CC218
+    void ChooseStartingPoint();    // 0x1CD978  Wii's name
+    void ConstructGoals();         // 0x1CDBE0  Wii's name
     int IsPersonSittingOnChairGoal(cXPerson *person);
     int GetResult() const { return mResult; }
     int GetExitDirFlag() const { return mExitDirFlag; }
@@ -438,6 +440,7 @@ public:
     int FollowIsPathUpdated(cXObject *object); // 0x1A9108  Wii's names, both
     long TestAutonomy(bool &full);              // 0x1AFA38
     void CleanupMotiveStatics(); // 0x1A7130  Wii's name
+    void InitializeMotiveStatics(); // 0x1A6F90  Wii's name
     void LoadMotiveEffects();                       // 0x1A7238
     void Reset(bool a);
     int GosubObjectTree(cXObject *object, s16 *params, s16 treeID, bool setIcon);
@@ -507,6 +510,9 @@ public:
     Motives *GetMotives() { return (Motives *)pad_0x13c; }
     void SetNeighbor(Neighbor *neighbor); // 0x1DD3D8
     bool IsSleeping();                    // 0x1DD3F8
+    // Wii's names. Fewer interactions to pick from the worse the lowest motive is.
+    static int sUseScalingInteractionRange; // 0x492328
+    int CalcInteractionRandCount();         // 0x1B0238
     bool IsDog();                         // 0x1DD4D0
     bool IsCat();                         // 0x1DD4F8
     bool IsMale();                        // 0x1DD550

@@ -22,6 +22,8 @@ public:
     virtual ELocString GetName() = 0;
     virtual ELocString GetDescription() = 0;
     virtual ELocString GetShortName() = 0;
+
+    static CatalogResource *CreateInstance(); // 0x247288
 };
 
 // Wii: CatalogResourceImpl, the strings of one catalogue entry, copied from the object's

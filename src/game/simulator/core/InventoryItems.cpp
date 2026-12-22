@@ -515,3 +515,18 @@ int InventoryItems::AddOwnableItem(int guid)
     }
     return 0;
 }
+
+void InventoryItems::GetChooseableClothingItems(eastl::vector<ClothingItem *, eastl::allocator> &items,
+                                                Character::eBodyPart part, bool male, s16 neighborID)
+{
+    items.clear();
+    for (InventoryItem **it = mItems.begin(); it != mItems.end(); ++it) {
+        InventoryItem *item = *it;
+        if (item->GetCategory() == 3) {
+            ClothingItem *clothing = (ClothingItem *)item;
+            if (clothing->GetBodyPart() == part && clothing->IsMale() == male
+                && (clothing->field_0xc == 0 || clothing->field_0xc == neighborID))
+                items.push_back(clothing);
+        }
+    }
+}

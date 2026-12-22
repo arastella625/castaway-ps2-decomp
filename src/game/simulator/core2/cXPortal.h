@@ -36,6 +36,7 @@ public:
     // Saves older than version 0x34 get their wall style again.
     virtual void PostLoad(int version, Globs::TransitionType type); // 0x1DE970
     virtual void Place(const FTilePt &tile, int level, cXObject *object, int slot); // 0x1DE6D0
+    virtual void Pickup();                                             // 0x1B53E8
     virtual void Initialize();                                         // 0x1DE6A8
     virtual void ReconStream(ReconBuffer *buffer, int a, bool b);      // 0x1B5628
     virtual u32 ReconType();                                           // 0x1DE708  'DOOR'

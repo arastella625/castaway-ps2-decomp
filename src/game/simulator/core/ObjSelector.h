@@ -115,6 +115,9 @@ public:
     // Wii: GetSimDescription, out of line on PS2 too (0x2455B8).
     void *GetSimDescription() const;
     void DestroyThumbnail(); // 0x1DA1E0  Wii's name
+    void SetThumbnail(class ETexture *texture); // 0x19E910  Wii's name
+    void SetThumbnail(class ERShader *shader);  // 0x19EA60  Wii's name
+    int GetCatalogRating(int which);            // 0x19EBA8  Wii's name
     // Wii's name; PS2's address in the name list (GameData::SaveSimDescriptionToNeighbor).
     void SetSimDescription(class CasSimDescription *description); // 0x1DA480
     // Wii: FromUserObject, a selector with a Sim description: a character, not an object.

@@ -183,6 +183,7 @@ public:
     void *operator new(unsigned int size, void *place); // 0x44FE90
     void operator delete(void *block) { _shaderman.Free(block); }
     ERShader();                                         // 0x455318
+    void CreateEShaderForTexture(ETexture *texture);    // 0x4465D8  Wii's name
     static EStorable *New();                            // 0x44FD58
     static void Construct(ERShader *object);            // 0x44FD80
     static void Destruct(ERShader *object);             // 0x44FDA8

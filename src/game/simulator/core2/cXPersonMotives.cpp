@@ -57,3 +57,66 @@ void cXPerson::LoadMotiveEffects()
         mMotiveCurves->LoadFromFile(mSelector->mBehavior->GetGlobNamespaceID(), id);
     }
 }
+
+// Wii: a second file-local sMotiveCurveMap, the motive of each curve of a set. Motives.cpp has the
+// other, so the name here is ours.
+extern const int sMoodCurveMap[]; // 0x4B8858
+
+#ifdef NON_MATCHING
+// 77 of 103 words line up (21 differ): in all three loops the counter and the byte offset take
+// $s0 and $s1 the other way round. Tried: a counter for each loop, the loop as an inline taking the
+// set by pointer and by reference, a pointer that walks the map, the curve as a reference, the
+// motive as a local, and do/while around the body and its first call.
+void cXPerson::InitializeMotiveStatics()
+{
+    if (!sMoodCurvesSetup) {
+        MotiveCurveSet *set = &sMoodCurvesA;
+        int i;
+        for (i = 0; i < set->size(); i++) {
+            (*set)[i].SetMotive(sMoodCurveMap[i]);
+            (*set)[i].SetMaxPoints(5);
+        }
+        set->LoadFromFile(sGlobNamespaceID, 0x1f6);
+        set = &sMoodCurvesB;
+        for (i = 0; i < set->size(); i++) {
+            (*set)[i].SetMotive(sMoodCurveMap[i]);
+            (*set)[i].SetMaxPoints(5);
+        }
+        set->LoadFromFile(sGlobNamespaceID, 0x1fc);
+        set = &sMoodCurvesC;
+        for (i = 0; i < set->size(); i++) {
+            (*set)[i].SetMotive(sMoodCurveMap[i]);
+            (*set)[i].SetMaxPoints(5);
+        }
+        set->LoadFromFile(sGlobNamespaceID, 0x1f8);
+        sMoodCurvesSetup = 1;
+    }
+}
+#endif
+
+// Wii's names.
+extern int gInteractionRandCount; // 0x49231C
+
+int cXPerson::CalcInteractionRandCount()
+{
+    if (sUseScalingInteractionRange) {
+        f32 lowest = 100.0f;
+        for (int i = 0; i < 10; i++) {
+            int motive = sMoodCurveMap[i];
+            if (motive == 13)
+                continue;
+            if (motive == 10 && GetSimType() != 2)
+                continue;
+            if (motive == 12 && !IsDog())
+                continue;
+            if (mMotives[motive] < lowest)
+                lowest = mMotives[motive];
+        }
+        lowest += 100.0f;
+        lowest = lowest * 0.005f * gInteractionRandCount;
+        lowest += 0.75f;
+        int count = (int)lowest;
+        return count > 0 ? count : 1;
+    }
+    return gInteractionRandCount;
+}

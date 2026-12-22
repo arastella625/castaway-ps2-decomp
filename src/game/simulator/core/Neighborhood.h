@@ -46,7 +46,7 @@ public:
     static const int kMineBit;   // 0x4B9AD0
     static const int kPackBit;   // 0x4B9AD4
 
-    u32 pad_0x0;            // 0x00
+    int mPersDataVersion;   // 0x00  Wii: GetLatestPersDataVersion's 9 goes here when it is saved
     s16 mID;                // 0x04
     int field_0x8;          // 0x08  the argument of Family's membership test
     ObjSelector *mSelector; // 0x0c

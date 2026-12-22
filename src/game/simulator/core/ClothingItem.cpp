@@ -275,3 +275,24 @@ s16 ClothingItem::FindClothingItemID(const char *bodyPartName, const char *cloth
     }
     return 0;
 }
+
+// An ID with no row in the "ClothingItems" table leaves an empty item.
+ClothingItem::ClothingItem(s16 id, bool male)
+    : currentHitPoints(0), field_0xc(0), field_0xe(id), bodyPart(0x28), clothingSetIndex(0),
+      field_0x15(0), field_0x16(0), field_0x17(0), isMale(male), isDamaged(0)
+{
+    const ClothingItemsRow *row = InventoryItems::GetClothingItemsRow(field_0xe);
+    if (row) {
+        bodyPart = CasUtils::GetBodyPartByName(row->mBodyPartName);
+        clothingSetIndex = CasUtils::GetClothingSetIndexByName(isMale, (Character::eBodyPart)bodyPart,
+                                                              row->mClothingSetName);
+        field_0x15 = 0;
+        field_0x16 = 0;
+        field_0x17 = 0;
+        Sim::BodyPartGeometryTSC6 *set = GetClothingSetData();
+        if (set) {
+            currentHitPoints = ((const int *)set)[0x10 / 4];
+            isDamaged = 0;
+        }
+    }
+}

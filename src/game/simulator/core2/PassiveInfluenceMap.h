@@ -23,6 +23,7 @@ public:
     void AddItemToMap(PassiveInfluenceItem *item);          // 0x1A00B8  Wii's names, all
     void RemoveItemFromMap(PassiveInfluenceItem *item);     // 0x1A01E0
     void CalculateAffectedArea(PassiveInfluenceItem *item); // 0x1A2CA8
+    void FilledArc_Line(int x0, int x1, int y, PassiveInfluenceItem *item); // 0x1A26F0
     void EmptyMap();                                        // 0x1A0380
     ~PassiveInfluenceMap()
     {

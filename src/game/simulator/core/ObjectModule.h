@@ -66,7 +66,7 @@ public:
     void KillQueueFlush();                           // 0x222260
     void UpdateSimObjects();                         // 0x222898
     void RemoveObject(cXObject *object);             // 0x223298
-    void CheckIntegrity();                           // 0x2234D0
+    int CheckIntegrity();                            // 0x2234D0
     void PostLoad(class iResFile *file, int version, Globs::TransitionType type); // 0x254CC8
     void SelectPlayerSims();                         // 0x254D58
     void DoReconObject(class ReconBuffer *buffer, cXObject **object); // 0x254DE0

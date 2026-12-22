@@ -1,6 +1,8 @@
 #ifndef GAME_SIMULATOR_CORE_CLOTHINGITEM_H
 #define GAME_SIMULATOR_CORE_CLOTHINGITEM_H
 
+#pragma interface
+
 #include "common/types.h"
 #include "game/simulator/core/InventoryItems.h"
 

@@ -3729,6 +3729,49 @@ long cXObject::TryHUDAddItem(StackElem *elem, XPrimParam *primParam)
     return 1;
 }
 
+// Wii: HUDCreateParam's accessors. The field that starts at 0 gets the HUD's instance.
+struct HUDCreateParam {
+    s16 mInstanceData;   // 0x00
+    u8 mInstanceOwner;   // 0x02
+    u8 mHUDType;         // 0x03
+    s16 mJobLevel;       // 0x04
+    u8 mJobLevelOwner;   // 0x06
+};
+
+#ifdef NON_MATCHING
+// 92 of 97 words line up (6 differ): before the second and third error blocks the game loads the
+// 1 for g_bTreeAssert first, where this loads the global's address, which then serves both. Tried:
+// each of the three checks as a plain if, as OBJECT_ERROR_CHECK and as TREE_ERROR_LOOP, the Wii's
+// two nested person tests, and the test as an inline and written out.
+static inline bool IsPersonType(const s16 *definition) { return definition[9] == 2; }
+
+long cXObject::TryHUDCreate(StackElem *elem, XPrimParam *primParam)
+{
+    HUDCreateParam *param = (HUDCreateParam *)primParam;
+    if (_gd.mHudTarget == 0)
+        return 0;
+    u8 type = param->mHUDType;
+    if (!type) {
+        TREE_ERROR(0x4a);
+        return -1;
+    }
+    s16 jobLevel;
+    if (InterpValue(param->mJobLevelOwner, param->mJobLevel, 0, 0, &jobLevel, 0) == -1)
+        return 0;
+    const s16 *ref;
+    if (InterpValue(param->mInstanceOwner, param->mInstanceData, &ref, 0, 0, 0) == -1)
+        return 0;
+    OBJECT_ERROR_CHECK(ref, 0x13);
+    OBJECT_ERROR_CHECK(IsPersonType(mDef), 0x1c);
+    if (!mPerson->IsPrimarySim(0))
+        return 0;
+    if (!_gd.mHudTarget->RequestHUD(type, jobLevel, 0))
+        return 0;
+    InterpWriteValue(param->mInstanceOwner, param->mInstanceData, &ref, 0);
+    return 1;
+}
+#endif
+
 // The operands of the grab primitive.
 class GrabParam {
 public:
@@ -4066,5 +4109,34 @@ long cXObject::TryListenForInput(StackElem *elem, XPrimParam *primParam)
             result = 0;
     }
     return result;
+}
+#endif
+
+#ifdef NON_MATCHING
+#include "game/ISimInstance.h"
+
+// 97 of 98 words line up: the loop works out the address of the instance's IBaseSimInstance again
+// in the game, and here it is kept from before the loop, a move more. Tried: a while loop, the
+// base as a local, with a null test and as an inline, a second pointer to the instance, and do/while
+// around each of the first two calls.
+// Bits 0x40 and 0x80 of the flags go, for the instance of what was placed and of everything in
+// its first slot, one inside the other.
+void cXObject::SimObjectPlaced(IBaseSimInstance *instance)
+{
+    ISimInstance *sim = (ISimInstance *)instance;
+    if (sim == 0)
+        return;
+    cXObject *placed = sim->mObject;
+    if (sim->GetIsPerson())
+        return;
+    sim->BaseSimInstance()->SetFlags(sim->BaseSimInstance()->GetFlags() & ~0xc0u);
+    sim->BaseSimInstance()->ApplyFlags();
+    for (cXObject *object = placed->GetContainedObject(0); object; object = object->GetContainedObject(0)) {
+        ISimInstance *held = (ISimInstance *)object->GetISimInstance();
+        if (held) {
+            held->BaseSimInstance()->SetFlags(sim->BaseSimInstance()->GetFlags() & ~0xc0u);
+            held->BaseSimInstance()->ApplyFlags();
+        }
+    }
 }
 #endif
