@@ -437,6 +437,8 @@ public:
     bool CancelAllActions();                        // 0x1AEA10, Wii's name
     bool CancelAllButLastActions();                 // 0x1DCAB8, Wii's name
     int CancelLastAction();
+    void StackJustPopped(); // 0x1B0978
+    long FollowGetRoutingSlot(StackElem *elem, XPrimParam *param, cXObject *object, RoutingSlot **slot); // 0x1A8F08  Wii's name
     int FollowIsPathUpdated(cXObject *object); // 0x1A9108  Wii's names, both
     long TestAutonomy(bool &full);              // 0x1AFA38
     void CleanupMotiveStatics(); // 0x1A7130  Wii's name

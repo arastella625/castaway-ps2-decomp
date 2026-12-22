@@ -109,6 +109,12 @@ struct TrackDataReader {
         mPos = 0;
         return *this;
     }
+    TrackDataReader &operator=(TrackDataReader &other)
+    {
+        mData = other.mData;
+        mPos = other.mPos;
+        return *this;
+    }
 };
 
 // Wii: cTrack, one sound that is playing. Fields from cTrack's own accessors (Track.cpp); the
@@ -166,6 +172,8 @@ public:
     int SetPan(int pan);                 // 0x1DBD50
     int UpdateVolPan();                  // 0x1DBD70
     int OnEndPlaying();                  // 0x1DB838
+    inline int OnStartPlaying();         // Track.cpp
+    int PlayPause(int a, int b, int c, f32 d); // 0x1A3C40  Wii's name
     int Pause();                         // 0x1DB890  Wii's name
     int Unpause();                       // 0x1DB8F0
     // Stops the sound and rewinds the track.

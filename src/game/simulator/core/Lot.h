@@ -38,6 +38,8 @@ public:
     f32 field_0x50;          // 0x50
     int field_0x54;  // 0x54  twice the area: GetArea halves it
     int field_0x58;  // 0x58
+    // Wii's CollectObjectStats fills these: objects, two sums of lights, two of score, objects that
+    // add score, and two kinds of object.
     int field_0x5c[8]; // 0x5c
     int field_0x7c;  // 0x7c
     int field_0x80;  // 0x80
@@ -67,6 +69,7 @@ public:
         mIntensityScaled = 1;
     }
     int IsOutside();                  // 0x1BA7E8
+    void CollectObjectStats(class ObjectIterator it); // 0x1BA590
     int GetPeopleCount();             // 0x1BA910
     void SetOverheadLights(bool on);  // 0x1E0000
     f32 GetAmbientLight() const;         // 0x1E00D0  the interpreter's room light (temp 0x17)
@@ -121,7 +124,9 @@ struct RoomMap {
 class RoomManager {
 public:
     RoomMap mRooms;    // 0x00
-    u8 pad_0x18[0x20];
+    u32 pad_0x18;
+    u32 mDiagonals[0x6]; // 0x1c  a map from a tile to its two DiagonalNodes (ResolveDiagonal)
+    u32 pad_0x34;
     int mDirty;        // 0x38  Wii: a byte the room-change functions set
     u32 pad_0x3c;
     f32 mOutsideScore; // 0x40
@@ -138,7 +143,7 @@ public:
 
     Room *GetRoom(u16 id);     // 0x1DFEA0
     // Wii: the last two are Room::Sides. Declared for InteractorModule::GetRoomIdFromPoint.
-    void ResolveDiagonal(const class CTilePt &tile, Room **a, Room **b, int *sideA, int *sideB); // 0x1B9498
+    int ResolveDiagonal(const class CTilePt &tile, Room **a, Room **b, int *sideA, int *sideB); // 0x1B9498
     void ResetRoomManager();             // 0x1B97A0
     void RoomScoreChanged(int id);       // 0x1DFCA8
     void RoomLightingChanged(int id);    // 0x1DFD10

@@ -32,6 +32,7 @@ public:
         mTiles = 0;
         s_passiveInfluenceMap = 0;
     }
+    int CheckObjectInfluence(PassiveInfluenceTarget *target); // 0x1A0498
     void CalculateTargetArea(PassiveInfluenceItem *item); // 0x1DB3D8
     // 0x1A0698. 1 when the target's passive influence tree returned true.
     int ApplyInfluence(PassiveInfluenceObject *object, PassiveInfluenceTarget *target);

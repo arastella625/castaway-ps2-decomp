@@ -109,6 +109,8 @@ public:
         mY -= other.mY;
         return *this;
     }
+    bool operator==(const FTilePt &other) const; // 0x11D130
+    bool operator!=(const FTilePt &other) const { return !(*this == other); }
     // Wii: FTilePt(int, int), whole tiles. Out of line (0x175800), even where cXMTObject uses it.
     FTilePt(int x, int y);
 

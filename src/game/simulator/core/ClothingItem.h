@@ -86,6 +86,7 @@ public:
     const ClothingItemsRow *GetClothingItemLookup() const; // 0x1FB6B8
     u32 GetCatalogToken() const;
     inline u32 GetCatalogTokenInline() const; // its body, which GetSmallIconID inlines
+    void RepairToFull(); // 0x1FB760  Wii's name
     u32 GetSmallIconID(); // 0x24EC08, Wii's name
 };
 

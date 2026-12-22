@@ -42,6 +42,7 @@ public:
     void ReconString(class BString &string); // 0x1B77C8
     void ReconString(class StringBuffer &string); // 0x1B7BC8
     void ReconString(class BString2 &string); // 0x1B7938
+    void ReconString(class StringBuffer2 &string); // 0x1B7D28
     void ReconCmprInt(int *value, Scheme *scheme); // 0x1B6CE8
     void ReadToNextMark();                         // 0x1DF0F0
     void ReconMark();                              // 0x1B76C8

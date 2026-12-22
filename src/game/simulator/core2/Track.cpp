@@ -4,6 +4,7 @@
 #include "engine/core/EClockMan.h"
 #include "engine/resource/ERSoundEvent.h"
 #include "game/simulator/core/cGZSnd.h"
+#include "game/simulator/utility/Random.h"
 #include "game/ui/core/OptionsRecon.h"
 
 // Wii: cTrack, one playing sound. Its event's flags say how it ends and what its arguments are.
@@ -300,5 +301,68 @@ int cSampleChannel::SetChannelPatch(cSamplePatch *patch)
     mSnd->SetTimeToPlayAt(patch->field_0x10);
     mSnd->field_0x0 = patch->field_0x14;
     mSnd->AddRef();
+    return 1;
+}
+
+// Wii: OnStartPlaying, inlined on PS2. False when the event's chance says no this time.
+inline int cTrack::OnStartPlaying()
+{
+    if (mEvent->field_0x18_a < 100) {
+        if (mEvent->field_0x18_a == 0)
+            return 0;
+        if ((int)SRand(100) >= (int)mEvent->field_0x18_a)
+            return 0;
+    }
+    if (mEvent->field_0x18_b & 1) {
+        if (mEvent->field_0x16_d > 1)
+            SetRegister(0x11, mEvent->field_0x16_d - 1);
+    }
+    return 1;
+}
+
+// Starts the track, or lets it go on when it is paused. The arguments go in registers 1 to 3.
+int cTrack::PlayPause(int a, int b, int c, f32 d)
+{
+    field_0x4c = d;
+    if (mPlaying) {
+        if (mEvent->field_0x16_f)
+            return 1;
+    }
+    if (mPlaying && mPaused) {
+        mPaused = 1;
+        return Unpause();
+    }
+    int id = GetControlGroup();
+    if (id != 2) {
+        cHitControlGroup *group = g_pHitMan->ControlGroup(id);
+        if (group && group->Volume() == 0)
+            return 1;
+    }
+    memset(mRegisters, 0, sizeof(mRegisters));
+    field_0x80 = 0;
+    field_0x88 = 0;
+    field_0x8c = 0;
+    field_0x90 = 0;
+    field_0x84 = 0;
+    mPan = c;
+    SetRegister(1, a);
+    SetRegister(2, b);
+    SetRegister(3, c);
+    mPaused = 0;
+    SetRegister(9, b);
+    u32 type = mEvent->field_0x16_b;
+    if (type != 0) {
+        if (type < 3)
+            field_0x4 = a; // Wii: SetInstanceId
+    }
+    if (!OnStartPlaying())
+        return 1;
+    SetPatch((const SndEvtHitPatch *)field_0x7c, d);
+    UpdateVolPan();
+    mReader = StartPos();
+    mReader2 = mReader;
+    mStartCount = g_pHitMan->Timer()->GetElapsedTime();
+    mPlaying = 1;
+    Pause();
     return 1;
 }

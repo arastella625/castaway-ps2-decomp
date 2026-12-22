@@ -539,6 +539,7 @@ public:
     void push(const T &value) { c.push_back(value); }
     void pop() { c.pop_back(); }
     T &top() { return c.mpEnd[-1]; }
+    bool empty() const; // 0x2564C8 for int, InventoryItems::MergeInventories
 };
 
 // EASTL 1.03's vector::erase(position) for a class type: the rest move down one at a time

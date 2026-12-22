@@ -2,6 +2,8 @@
 
 #include "game/simulator/utility/BString.h"
 #include "game/simulator/utility/StringBuffer.h"
+#include "game/simulator/utility/StringBuffer2.h"
+#include "base/core/ewcs.h"
 #include "game/simulator/utility/StringSet.h"
 
 ReconBuffer::ReconBuffer(void *data, int size, Mode mode, bool compressed)
@@ -358,6 +360,48 @@ void ReconBuffer::ReconString(StringBuffer &string)
                 strcpy((char *)mBuffer + mPos, string.c_str());
         }
         mPos += string.length() + 1;
+        if (mPos & 1)
+            mPos++;
+    }
+}
+
+// The wide text begins with 0xFFFE, or 0xFEFF in the other byte order; without one it is plain
+// characters.
+void ReconBuffer::ReconString(StringBuffer2 &string)
+{
+    if (field_0x14) {
+        int index = ++field_0x20;
+        if (field_0xc != 2) {
+            if (field_0xc == 1)
+                mStrings->SetString(index, string.c_str(), -1);
+            else
+                string.assignDebug(mStrings->GetString(index, -1));
+        }
+    } else {
+        if (mCompressed)
+            PadBits();
+        if (mPos & 1)
+            mPos = (mPos + 1) & ~1;
+        if (field_0xc == 2) {
+            mPos += (string.length() + 2) * 2;
+        } else if (field_0xc == 0) {
+            const u16 *text = (const u16 *)((char *)mBuffer + mPos);
+            if (*text == 0xfffe) {
+                string.copy(text + 1);
+                mPos += (string.length() + 2) * 2;
+            } else if (*text == 0xfeff) {
+                string.copy(text + 1);
+                mPos += (string.length() + 2) * 2;
+            } else {
+                string.assignDebug((const char *)text);
+                mPos += string.length() + 1;
+            }
+        } else if (field_0xc == 1) {
+            u16 *text = (u16 *)((char *)mBuffer + mPos);
+            *text++ = 0xfffe;
+            ewcscpy(text, string.c_str());
+            mPos += (string.length() + 2) * 2;
+        }
         if (mPos & 1)
             mPos++;
     }

@@ -530,3 +530,26 @@ void InventoryItems::GetChooseableClothingItems(eastl::vector<ClothingItem *, ea
         }
     }
 }
+
+// Wii's name. The other inventory's items move here, and what doesn't fit goes out on the lot.
+void InventoryItems::MergeInventories(InventoryItems *other)
+{
+    eastl::stack<int, eastl::vector<int, eastl::allocator> > moved;
+    u32 spare[4]; // unused; the game's frame has room for it
+    int index = 0;
+    for (InventoryItem **it = other->mItems.begin(); it != other->mItems.end(); ++it) {
+        InventoryItem *item = *it;
+        if (item->GetCategory() == 2 && !item->IsTool()) {
+            s16 id = item->GetID();
+            AddTokenItem(id, item->GetCount());
+        } else if (AddItem(*it)) {
+            moved.push(index);
+        }
+        index++;
+    }
+    while (!moved.empty()) {
+        other->mItems.erase(&other->mItems[moved.top()]);
+        moved.pop();
+    }
+    other->PlaceAllItemsOnLot();
+}

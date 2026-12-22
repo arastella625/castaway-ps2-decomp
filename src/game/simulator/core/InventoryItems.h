@@ -132,6 +132,7 @@ public:
     void AddTokenItem(s16 id, s16 count);
     void AddClothingItem(s16 id);
     void RemoveItem(int index, s16 count);
+    void PlaceAllItemsOnLot(); // 0x1FA6B8  Wii's name
     void MergeInventories(InventoryItems *other); // 0x1FA4D0
     // Wii keeps these as functions; TryFamilyInventory inlines every one. Inventory.h has them.
     int CountItems();

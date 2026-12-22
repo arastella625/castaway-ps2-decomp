@@ -243,6 +243,7 @@ public:
     Neighbor *FindNeighborByGUID(int guid); // 0x2515B8
     inline Neighbor *FindNeighborByGUIDInline(int guid); // Neighborhood.cpp
     Neighbor *FindNeighborByType(const ObjSelector *selector); // 0x251608
+    inline Neighbor *FindNeighborByTypeInline(const ObjSelector *selector); // NeighborhoodPersistentData.cpp
     void RemoveNeighborRelationships(Neighbor *neighbor);       // 0x251648
     inline void RemoveNeighborRelationshipsInline(Neighbor *neighbor); // Neighborhood.cpp
     ObjSelector *GetNeighborSelector(int id);                   // 0x2516E8

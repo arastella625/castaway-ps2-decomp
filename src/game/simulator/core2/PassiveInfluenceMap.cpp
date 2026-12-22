@@ -86,3 +86,28 @@ int PassiveInfluenceMap::ApplyInfluence(PassiveInfluenceObject *object, PassiveI
     }
     return 0;
 }
+
+// Wii's name. The first object that reaches the target's tiles, has its kind and hasn't been applied
+// to it yet is applied. The result is that tree's, or 1 when there is no such object.
+int PassiveInfluenceMap::CheckObjectInfluence(PassiveInfluenceTarget *target)
+{
+    PassiveInfluenceTileVector *tiles = target->GetTileVector();
+    for (u32 i = 0; i < tiles->size(); i++) {
+        ItemVector &items = At((*tiles)[i].field_0x0, (*tiles)[i].field_0x4);
+        for (u32 j = 0; j < items.size(); j++) {
+            if (items[j]->GetType() == 1) {
+                PassiveInfluenceObject *object = (PassiveInfluenceObject *)items[j];
+                if (object->field_0x1b == target->field_0x18) {
+                    eastl::list<eastl::pair<cXObject *, int>, eastl::allocator>::iterator it;
+                    for (it = target->mApplied.begin(); it != target->mApplied.end(); it++) {
+                        if ((*it).first == object->GetObject())
+                            break;
+                    }
+                    if (!(it != target->mApplied.end()))
+                        return ApplyInfluence(object, target);
+                }
+            }
+        }
+    }
+    return 1;
+}
