@@ -36,7 +36,7 @@ public:
     struct CASUIScreenState {
         int field_0x0;         // 0x00  what BuildButtonString returns: how many buttons
         char mScreenName[0xc]; // 0x04  the first argument of cmuRefresh, the buttons' string
-        int mScreen;           // 0x10  the second, as a number: the selected button
+        u32 mScreen;           // 0x10  the second, as a number: the selected button
         int mButtons[9];       // 0x14  Wii: eCASMenuButtons, which BuildButtonString fills in
         int mScreenID;         // 0x38  an eScreenName
     };
@@ -82,7 +82,9 @@ public:
     CASArchetypeTarget *field_0x394; // 0x394  Wii 0x3BC: the archetype grid's target
     CASGridTarget *mGridTarget;  // 0x398  Wii 0x3C0
     f32 mLastMorphScale;         // 0x39c  our name: the last slider value posted (Wii 0x3C4)
-    u8 pad_0x3a0[0x20];
+    // The arrows beside a button step through its choices. Names ours.
+    int mArrowStep;              // 0x3a0  Wii 0x3C8: 1 or -1, 0 once the new choice is shown
+    int mCurrentChoice[7];       // 0x3a4  Wii 0x3CC: each button's choice, from 1 as shown
     s16 mDyeCounts[10];          // 0x3c0  the dyes held when the design screen opened, by colour
     CASUIScreenState mCurrentState; // 0x3d4  Wii 0x3FC
     u32 pad_0x410;
@@ -122,11 +124,15 @@ public:
     void SaveName();                                       // 0x2946C0
 
     int BuildButtonString(eScreenName screen, char *text, eCASMenuButtons *buttons); // 0x28B438
+    int FashionDesignBuildButtonStr(char *text, eCASMenuButtons *buttons);           // 0x28B6A8
     void InitializeToScreen(CASUIScreenState &state, eScreenName screen);            // 0x294240
     void OverlayNewFlashScreenHidePrevious(eScreenName screen, u32 selected);        // 0x294280
     void RestorePreviousFlashScreen(bool refresh);         // 0x294018
     void OverlayGridScreenHideCurrentScreen();             // 0x2943F8
     void OverlayPersonalScreen(bool a);                    // 0x294458
+    // Writes "choice/choices" for one of the design screen's buttons.
+    void PrintCurrentAndMaxOptionString(char *text, int focus, int option); // 0x28BA30
+    inline Character::eBodyPart ConvertPartUIFocusToBodyPartInline(int focus);
     int ConvertIndexToMorphRegion(eScreenName screen, u32 index); // 0x294508
     Character::eBodyPart ConvertPartUIFocusToBodyPart(int focus); // 0x2945C8
     void LaunchKeyboard();                                 // 0x28BD48
@@ -139,6 +145,10 @@ public:
     void DialogOKSelectionCallback(int selection);         // 0x294CE8
     void DialogNoSelectionCallback();                      // 0x294CE0
     void SpawnOKDialog(const u16 *text, const u16 *title); // 0x28D5C8
+    void SetVariable_CGR_Hit(const char *value);           // 0x286BD0
+    void SetVariable_CAS_nav(const char *value);           // 0x287748
+    void HandleArrowButton(const char *value);             // 0x288328
+    inline bool StorePersonality();
     void SetVariable_CMU_sexSet(const char *value);        // 0x287438
     void SetVariable_CMU_morphVal(const char *name, const char *value); // 0x287228
     void SetVariable_CGR_Delete(const char *value);        // 0x286FF0
@@ -163,17 +173,17 @@ public:
     void SetVariable_CMU_Randomize(const char *value);     // 0x287600
     void SetVariable_CHT_Accept(const char *value);        // 0x293B40
     f32 GetVariable_CMU_iniMorph(const char *name);        // 0x2889B0
-    bool GetLocalizable_GenderScreen(const char *name, u16 *text); // 0x288CD8
-    bool GetLocalizable_MainScreen(const char *name, u16 *text); // 0x288E58
-    bool GetLocalizable_BodyScreen(const char *name, u16 *text); // 0x289130
-    bool GetLocalizable_BodyMorphBodyScreen(const char *name, u16 *text); // 0x2894E0
-    bool GetLocalizable_BodyMorphHeadScreen(const char *name, u16 *text); // 0x289708
-    bool GetLocalizable_FashionScreen(const char *name, u16 *text); // 0x289A20
-    bool GetLocalizable_FashionHeadScreen(const char *name, u16 *text); // 0x289D08
-    bool GetLocalizable_FashionTopScreen(const char *name, u16 *text); // 0x28A348
-    bool GetLocalizable_FashionBottomScreen(const char *name, u16 *text); // 0x28A4B0
-    bool GetLocalizable_FashionAccessoriesScreen(const char *name, u16 *text); // 0x28A6E8
-    bool GetLocalizable_FashionDesignScreen(const char *name, u16 *text); // 0x28A920
+    void GetLocalizable_GenderScreen(const char *name, u16 *text); // 0x288CD8
+    void GetLocalizable_MainScreen(const char *name, u16 *text); // 0x288E58
+    void GetLocalizable_BodyScreen(const char *name, u16 *text); // 0x289130
+    void GetLocalizable_BodyMorphBodyScreen(const char *name, u16 *text); // 0x2894E0
+    void GetLocalizable_BodyMorphHeadScreen(const char *name, u16 *text); // 0x289708
+    void GetLocalizable_FashionScreen(const char *name, u16 *text); // 0x289A20
+    void GetLocalizable_FashionHeadScreen(const char *name, u16 *text); // 0x289D08
+    void GetLocalizable_FashionTopScreen(const char *name, u16 *text); // 0x28A348
+    void GetLocalizable_FashionBottomScreen(const char *name, u16 *text); // 0x28A4B0
+    void GetLocalizable_FashionAccessoriesScreen(const char *name, u16 *text); // 0x28A6E8
+    void GetLocalizable_FashionDesignScreen(const char *name, u16 *text); // 0x28A920
     bool ConvertPartUIFocusOptionToChangeEvent(int focus, int button, int &change); // 0x28B8C0
     void OnButtonSelect(const char *value);                // 0x287978
     void OnButtonChange(const char *value);                // 0x2881D8

@@ -27,6 +27,7 @@ class CasListener {
 public:
     CasMediator *mMediator; // 0x00  Wii 0x4
 
+    CasMediator *GetMediator() const { return mMediator; } // Wii's name
     CasListener() : mMediator(0) {}
     virtual ~CasListener();                                                  // 0x141A78
     virtual void HandleEvent(const CasEvent &event);                         // 0x124C10
