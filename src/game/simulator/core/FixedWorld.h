@@ -1,7 +1,10 @@
 #ifndef GAME_SIMULATOR_CORE_FIXEDWORLD_H
 #define GAME_SIMULATOR_CORE_FIXEDWORLD_H
 
+#pragma interface
+
 #include "common/types.h"
+#include "game/simulator/core/Commander.h"
 #include "game/simulator/core/cXObject.h"
 
 #include "game/simulator/core/CTilePt.h"
@@ -137,9 +140,11 @@ struct TileWallStorage {
 // the parameter without masking it.
 enum FloorPattern { kFloorNone = 0 };
 
-class cFixedWorld {
+// A Commander: the destructor stores vtable 0x4B74D0 over Commander's, at 0x0c, and ends in
+// ~Commander. The vtable has the destructor and DoCommand. The interface pragma keeps it
+// external, so the rebuild links the game's.
+class cFixedWorld : public Commander {
 public:
-    u8 pad_0x0[0x10];
     int mXSize;           // 0x10  GetXSize
     int mYSize;           // 0x14  GetYSize
     cArray<u8> *mFloors;  // 0x18  Wii: GetFloor, SetFloor
