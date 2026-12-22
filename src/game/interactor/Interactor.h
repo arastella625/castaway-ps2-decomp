@@ -9,6 +9,7 @@
 #include "common/EBound3.h"
 #include "common/EVec2.h"
 #include "common/EVec3.h"
+#include "engine/utility/Fade.h"
 #include "game/simulator/core/cXObject.h"
 #include "game/interactor/InteractorInputManager.h"
 
@@ -21,26 +22,6 @@ class ISimInstance;
 class Interaction;
 class IBaseSimInstance;
 class cXObject;
-
-// Wii: PyramidFade. Only SetInterestFade (a store at +0xC0), inlined on PS2.
-class PyramidFade {
-public:
-    u8 pad_0x0[0xc0];
-    int mInterestFade;  // 0xc0
-
-    void SetInterestFade(int type) { mInterestFade = type; }
-};
-
-extern PyramidFade g_pyramidFade; // 0x5A8898, from the store to 0x5A8958
-
-// Wii: HeightFade (engine/utility). Its setter is a one-store inline on the Wii but a call on
-// PS2 (BlueprintInteractor::SetBlueprintModeInteractorChanging).
-class HeightFade {
-public:
-    void SetCeilingForceInvisible(bool on); // 0x4641E0
-};
-
-extern HeightFade g_heightFade; // 0x5A89A0
 
 namespace InteractorModule {
 
