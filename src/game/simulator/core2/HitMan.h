@@ -142,6 +142,7 @@ public:
     int field_0x90;            // 0x90
     // vtable pointer             0x94  cSoundCache::Shutdown deletes tracks through it
 
+    int HandleTimerCallback();           // 0x1A3AB0  Wii's name
     virtual ~cTrack();                   // 0x1DB780
 
     // Wii: SetRegister. The CSV's name for 0x1A3E88, cTrack::Kill, is wrong: the Wii's
@@ -192,15 +193,20 @@ public:
 class cHitMan {
 public:
     eastl::list<cTrack *, eastl::allocator> mActiveTracks; // 0x00
-    u32 pad_0xc;              // 0x0c
+    // Where TimerCallback is in the list; RemoveFromUpdateList moves it past what it removes.
+    eastl::list<cTrack *, eastl::allocator>::iterator mUpdatePos; // 0x0c
     cHitTimer mTimer;         // 0x10  Wii: Timer
-    u8 pad_0x18[0x58 - 0x18];
+    int mReady;               // 0x18  Init sets it
+    typedef eastl::map<int, cHitControlGroup *, eastl::less<int>, eastl::allocator> ControlGroupMap;
+    typedef eastl::map<cTrack *, int, eastl::less<cTrack *>, eastl::allocator> DuckMap;
+    ControlGroupMap mControlGroups; // 0x1c
+    bool (*mDataHandler)(int, int, int *); // 0x38  RegisterSourceDataRequestHandler; name ours
+    DuckMap mDuckMap;         // 0x3c  Wii: DuckMapSetSndobPri, each ducking track's priority
     cSoundCache *mSoundCache; // 0x58
     // Both builds index this from +0x5C as [group + 10] (Wii: SequenceGroupTrackId and
-    // SetSequenceGroupTrackId), so the sequence groups' tracks start at slot 10. The extent is
-    // not known.
-    ERSoundEvent *mGroupTracks[0x20]; // 0x5c
-    u8 pad_0xdc[0x1088 - 0xdc];
+    // SetSequenceGroupTrackId), so the sequence groups' tracks start at slot 10. Init
+    // clears groups -10 to 0x400, which is the rest of the object.
+    ERSoundEvent *mGroupTracks[0x40b]; // 0x5c
 
     cHitMan();  // 0x1A3408
     ~cHitMan(); // 0x1DB5A8
@@ -211,7 +217,8 @@ public:
     void DuckMapRemoveAll(); // 0x1DB700
     void TimerCallback();    // 0x1A36A0  Wii's name; cBoxX::Update calls it each frame
     void SetSequenceGroupTrackId(int group, ERSoundEvent *event); // 0x1DB640
-    void RemoveFromUpdateList(const cTrack *track); // 0x1A3768  Wii's name
+    int RemoveFromUpdateList(const cTrack *track); // 0x1A3768  Wii's name; 0 when it wasn't there
+    void UpdateActiveTrackVolumes();               // 0x1A35F8  Wii's name
 
     void DuckMapSetSndobPri(cTrack *track, int priority); // 0x1A3820  Wii's name
     // Wii: AddToUpdateList, inlined on PS2 (cTrack::Unpause).

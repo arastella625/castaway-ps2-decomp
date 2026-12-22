@@ -479,3 +479,27 @@ int InventoryItems::PutOnClothingItem(s16 neighborID, ClothingItem *item)
     item->SetNeighborID(neighborID);
     return neighbor->UpdateSimModel(BitFlags<u32>(1));
 }
+
+InventoryItems *InventoryItems::GetInventoryByNeighborID(s16 id)
+{
+    Neighborhood *neighborhood = GetNeighborhood();
+    if (neighborhood == 0)
+        return 0;
+    Neighbor *neighbor = neighborhood->FindNeighborByID(id);
+    if (neighbor == 0)
+        return 0;
+    Family *family = neighbor->GetFamily();
+    if (family == 0)
+        return 0;
+    return family->GetInventory();
+}
+
+int InventoryItems::GetTokenItemCount(s16 id) const
+{
+    for (InventoryItem *const *i = mItems.begin(); i != mItems.end(); ++i) {
+        InventoryItem *item = *i;
+        if (item->GetCategory() == 2 && item->GetID() == id)
+            return item->GetCount();
+    }
+    return 0;
+}

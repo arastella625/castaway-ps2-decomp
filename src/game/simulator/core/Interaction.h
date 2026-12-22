@@ -96,7 +96,7 @@ public:
     int mExtraCount;        // 0x20  SetLocalVars: how many values mExtra has; name ours
     s16 *mExtra;            // 0x24  SetLocalVars: the local variables; the destructor frees it
     u32 field_0x28;         // 0x28
-    u32 field_0x2c;         // 0x2c
+    f32 field_0x2c;         // 0x2c
     u32 field_0x30;         // 0x30
     int mFlags;             // 0x34  bit 1 continuation, 5 push to head, 6 carry name over, 15 run as sub
     s16 field_0x38;         // 0x38

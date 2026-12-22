@@ -206,6 +206,14 @@ ClothingItem::~ClothingItem()
 }
 
 // Wii: GetCatalogToken. The row's last word, 0 for an item with no row.
+inline u32 ClothingItem::GetCatalogTokenInline() const
+{
+    const ClothingItemsRow *row = GetClothingItemLookup();
+    if (!row)
+        return 0;
+    return row->field_0xc;
+}
+
 u32 ClothingItem::GetCatalogToken() const
 {
     const ClothingItemsRow *row = GetClothingItemLookup();
@@ -235,4 +243,21 @@ const ClothingItemsRow *ClothingItem::GetClothingItemLookup() const
     if (field_0xe <= 0)
         return 0;
     return InventoryItems::GetClothingItemsRow(field_0xe);
+}
+
+// A part of the item's kind is made to ask it for its icon; without one the catalog row has it.
+u32 ClothingItem::GetSmallIconID()
+{
+    u32 icon = 0;
+    SimBodyPart *part = SimBodyPart::CreateInstance((Character::eBodyPart)bodyPart, isMale);
+    if (part) {
+        part->CopyFromClothingItem(this);
+        icon = part->GetIconTextureID();
+        delete part;
+    } else {
+        const IngredientShaders *token = (const IngredientShaders *)GetCatalogTokenInline();
+        if (token)
+            icon = token->mSmallShader;
+    }
+    return icon;
 }

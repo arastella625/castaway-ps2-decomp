@@ -13,13 +13,24 @@ class ObjSelector;
 // makes one for that type, 0x16C bytes). Only what the decompiled code calls is declared.
 class cXPortal : public cXMTObject {
 public:
-    u32 pad_0x15c[4]; // 0x15c
+    // Each route's score through this portal, by route ID less one; 10001 is one not planned yet.
+    eastl::vector<f32, eastl::allocator> mRouteScores; // 0x15c  name ours
 
     cXPortal(ObjSelector *selector, cXMTObject *leader, ObjectModule *module); // 0x1DE5D0
     static void FailedPortalTree(ObjectModule *module, cXObject *object, cXPortal *portal);
     static int InitPortalRoute(ObjectModule *module, cXObject *object, cXObject *dest);        // 0x1DE7A0
     static cXPortal *FindBestPortal(ObjectModule *module, cXObject *object, cXObject *dest);   // 0x1B60C0
     static void BeginningPortalTree(ObjectModule *module, cXObject *object, cXPortal *portal); // 0x1B6808
+    static s16 FindAvailRouteID(ObjectModule *module);                   // 0x1B57D8  Wii's name
+    static void ClearRoute(ObjectModule *module, s16 route, f32 score);  // 0x1DE828  Wii's name
+    // Wii's name, inlined on PS2.
+    void SetRouteScore(s16 route, f32 score)
+    {
+        while (mRouteScores.size() < route)
+            mRouteScores.push_back(10001.0f);
+        mRouteScores[route - 1] = score;
+    }
+    virtual ~cXPortal(); // 0x1DE618
     static void DirtyAllRoutes(ObjectModule *module); // 0x1DE718
     void ApplyWallStyle(bool a); // 0x1B4F68  Wii's name
     // Saves older than version 0x34 get their wall style again.

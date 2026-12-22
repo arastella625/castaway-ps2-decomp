@@ -310,6 +310,29 @@ restart:
 }
 
 // A negative ID clears the family.
+FamilyImpl::FamilyImpl(int number) : mNumber(number), mMembers(eastl::allocator())
+{
+    mInventory.SetFamily(this);
+    mHouseNumber = 0;
+    mCreationOrder = -1;
+    mFunds = 0;
+    mPetPoints = 0;
+    mHouseValue = 0;
+    mFriendCount = 0;
+    mName.erase(0, (unsigned int)-1);
+    mFriendCountDirty = 1;
+    mFlags = 0;
+}
+
+void FamilyImpl::ClearFamily()
+{
+    SetHouseNumber(0);
+    mFunds = 0;
+    mPetPoints = 0;
+    mHouseValue = 0;
+    mFriendCount = 0;
+}
+
 int FamilyImpl::LoadFamily(iResFile *file, int id)
 {
     if (id >= 0) {

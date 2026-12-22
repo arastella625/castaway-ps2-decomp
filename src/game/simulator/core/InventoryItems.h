@@ -81,6 +81,7 @@ public:
     // 0x24DD98: FamilyImpl's destructor calls it on its member with the in-charge flag 2.
     ~InventoryItems();
     void Clear(); // 0x1F9370, Wii's name
+    void SetFamily(Family *family) { mFamily = family; }
     static const struct InventoryTokens *GetTokenFromID(s16 id);
     static InventoryItems *GetTribeInventory();
     // The out-of-line copy of the inline lookup, which the plans and the interpreter call.

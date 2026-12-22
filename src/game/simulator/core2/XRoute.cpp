@@ -173,3 +173,16 @@ RoutingSlot *XRoute::GetRoutingSlot()
 {
     return &mSlot;
 }
+
+int XRoute::IsPersonSittingOnChairGoal(cXPerson *person)
+{
+    for (RouteGoal *goal = mGoals.begin(); goal != mGoals.end(); ++goal) {
+        if (goal->mObjectID == 0)
+            continue;
+        cXObject *object = mDest->GetObjectFromID(goal->mObjectID);
+        if (object && object->mSelector->GetFnTable()->HasFunction((ObjEntryPoint)0x1a)
+            && person->GetContainer() == object)
+            return 1;
+    }
+    return 0;
+}

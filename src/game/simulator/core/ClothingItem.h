@@ -28,7 +28,7 @@ public:
     u8 field_0x15;        // 0x15  CopyFromSimBodyPart takes these from the part's bytes 0x1B to 0x1D
     u8 field_0x16;        // 0x16
     u8 field_0x17;        // 0x17
-    int isMale;           // 0x18  a bool on Wii, a word here
+    bool isMale;          // 0x18  a byte on Wii, a word here
     s32 isDamaged;        // 0x1c  0x20 bytes in all: InventoryItems::AddClothingItem allocates that
 
     s16 GetID() const;
@@ -83,6 +83,7 @@ public:
     // inlined.
     const ClothingItemsRow *GetClothingItemLookup() const; // 0x1FB6B8
     u32 GetCatalogToken() const;
+    inline u32 GetCatalogTokenInline() const; // its body, which GetSmallIconID inlines
     u32 GetSmallIconID(); // 0x24EC08, Wii's name
 };
 

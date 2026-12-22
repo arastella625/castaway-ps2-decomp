@@ -52,9 +52,10 @@ public:
     }
 };
 
-// Wii: RouteGoal, one place a route may end, 16 bytes. Its fields aren't named yet.
+// Wii: RouteGoal, one place a route may end, 16 bytes. Most fields aren't named yet.
 struct RouteGoal {
-    u32 field_0x0[4];
+    u32 field_0x0[3];
+    s16 mObjectID; // 0x0c  the chair there (IsPersonSittingOnChairGoal), 0 for none; name ours
 };
 
 // Wii: XRoute, 0xA8 bytes on PS2. Made in GotoRoutingSlot and kept in the Sim's route list.
@@ -114,6 +115,9 @@ public:
     inline void RemoveActionFromHUD(int index);
     inline void AddActionToHUD(int index);
     bool Remove(u32 index);                          // 0x1A69B0, Wii: Queue::Remove
+    void EnableHUDAccess();                          // 0x1A6CC8, Wii's name
+    // Wii's name, inlined on PS2.
+    inline void DisableHUDAccess();
     void SendAllActionsToSimSwitcher();              // 0x1A6E58, Wii's name
     int CountVisible()
     {
@@ -146,7 +150,8 @@ public:
         return shown;
     }
     u8 mHudOff;               // 0x308  cleared whenever the HUD exists
-    u8 pad_0x309[3];
+    u8 field_0x309;           // 0x309  0xff when the HUD goes; Wii the same
+    u8 pad_0x30a[2];
 
     // Wii: Queue<Interaction, 12>::Insert. Later actions move back one place.
     bool QueueInsert(const Interaction &action, u32 index)
@@ -263,7 +268,8 @@ public:
     f32 mMotives[16];         // 0x180  scope 0xe, read through GetMotive
     u32 pad_0x1c0[0x10];      // 0x1c0
     eastl::vector<MotiveInc, eastl::allocator> mMotiveIncs; // 0x200
-    u32 pad_0x210[2];         // 0x210
+    class MotiveCurveSet *mMotiveCurves; // 0x210  LoadMotiveEffects fills it; name ours
+    u32 pad_0x214;            // 0x214
     int field_0x218;          // 0x218  Wii +0x214: Reset clears it
     ActionQueue mActionQueue; // 0x21c
     eastl::vector<ObjectRecord, eastl::allocator> mObjectRecords; // 0x528  Wii +0x524
@@ -286,6 +292,7 @@ public:
     u32 pad_0x5f8[7];         // 0x5f8  0x614 bytes in all: ObjectModule::ConstructObject's new
 
     static int sbAllowingCheckTreeAds;
+    static class CCollisionGrid *m_sCollisionGrid; // 0x492304  Wii's name
     static class CCollisionGrid *GetStaticCollisionGrid(); // 0x1DDAC0  Wii's name
 
     long TryGotoRoutingSlot(StackElem *elem, XPrimParam *primParam);

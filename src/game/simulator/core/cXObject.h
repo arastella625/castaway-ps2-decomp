@@ -718,7 +718,7 @@ public:
     }
     s16 GetID() const { return mID; }
     u16 GetRoom() const { return mVars[0x1d]; }
-    inline CTilePt GetCTilePt() const;
+    CTilePt GetCTilePt() const; // 0x253ED0; some files have an inline body too
     int GetNumRoutingSlots() { return mRoutingSlots.size(); }
     RoutingSlot *GetRoutingSlot(int index) { return &mRoutingSlots[index]; }
     FTilePt &GetLocationRef() { return *(FTilePt *)&mTileX; }

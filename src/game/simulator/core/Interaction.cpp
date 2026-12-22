@@ -60,6 +60,55 @@ cXObject *Interaction::GetIconObject() const
     return mIconObject;
 }
 
+Interaction::Interaction(const Interaction &other) : mName(other.mName)
+{
+    field_0x4 = 0;
+    field_0x8 = other.field_0x8;
+    mStackObject = other.mStackObject;
+    mIconObject = other.mIconObject;
+    mTreeTabIndex = other.mTreeTabIndex;
+    mExtraCount = 0;
+    mExtra = 0;
+    field_0x28 = other.field_0x28;
+    field_0x2c = other.field_0x2c;
+    field_0x30 = other.field_0x30;
+    mFlags = other.mFlags;
+    field_0x38 = other.field_0x38;
+    field_0x18[0] = other.field_0x18[0];
+    field_0x18[1] = other.field_0x18[1];
+    field_0x18[2] = other.field_0x18[2];
+    field_0x18[3] = other.field_0x18[3];
+    if (other.mExtraCount)
+        SetLocalVars(other.mExtra, other.mExtraCount);
+}
+
+// BUG: without variables to copy, this one's own are lost, not freed.
+Interaction &Interaction::operator=(const Interaction &other)
+{
+    mName = other.mName;
+    field_0x4 = 0;
+    field_0x8 = other.field_0x8;
+    mStackObject = other.mStackObject;
+    mIconObject = other.mIconObject;
+    mTreeTabIndex = other.mTreeTabIndex;
+    field_0x18[0] = other.field_0x18[0];
+    field_0x18[1] = other.field_0x18[1];
+    field_0x18[2] = other.field_0x18[2];
+    field_0x18[3] = other.field_0x18[3];
+    if (other.mExtraCount) {
+        SetLocalVars(other.mExtra, other.mExtraCount);
+    } else {
+        mExtra = 0;
+        mExtraCount = 0;
+    }
+    field_0x28 = other.field_0x28;
+    field_0x2c = other.field_0x2c;
+    field_0x30 = other.field_0x30;
+    mFlags = other.mFlags;
+    field_0x38 = other.field_0x38;
+    return *this;
+}
+
 void Interaction::SetLocalVars(s16 *vars, int count)
 {
     if (mExtra)
@@ -93,7 +142,7 @@ void Interaction::DoStream(ReconBuffer *buffer, int version)
     buffer->Recon16(field_0x18, 4);
     buffer->ReconInt((int *)&field_0x28, 1);
     buffer->Recon16(&field_0x38, 1);
-    buffer->ReconFloat((f32 *)&field_0x2c, 1);
+    buffer->ReconFloat(&field_0x2c, 1);
     buffer->ReconInt(&mFlags, 1);
     if (version < 0x74)
         SetJoin(join);

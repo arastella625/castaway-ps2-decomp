@@ -3,6 +3,7 @@
 
 #include "game/GameData.h"
 #include "game/simulator/core/Behavior.h"
+#include "game/simulator/core/CCollisionGrid.h"
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core2/ObjTestSim.h"
 
@@ -1915,6 +1916,41 @@ cXPerson *cXPerson::GetInteractionPerson()
     if (object)
         return object->GetPerson();
     return 0;
+}
+
+CCollisionGrid *cXPerson::GetStaticCollisionGrid()
+{
+    if (m_sCollisionGrid == 0)
+        m_sCollisionGrid = new CCollisionGrid;
+    return m_sCollisionGrid;
+}
+
+void cXPerson::DeleteCollisionGrid()
+{
+    delete m_sCollisionGrid;
+    m_sCollisionGrid = 0;
+}
+
+// Wii: DisableHUDAccess, inlined on PS2.
+inline void ActionQueue::DisableHUDAccess()
+{
+    if (!mHudOff) {
+        if (_gd.mHud)
+            _gd.mHud->RemoveAllActions();
+        mHudOff = 1;
+        field_0x309 = 0xff;
+    }
+}
+
+// Only the player's Sim can have its actions on the HUD.
+void cXPerson::AttachToHUD(bool attach)
+{
+    if (this != _globals.mPlayerPerson)
+        attach = false;
+    if (attach)
+        mActionQueue.EnableHUDAccess();
+    else
+        mActionQueue.DisableHUDAccess();
 }
 
 void cXPerson::UpdatetoNewPersonData(s16 *data, bool toPerson)

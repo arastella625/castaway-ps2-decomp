@@ -38,7 +38,10 @@ inline int CTilePt::GetLevel() const { return mLevel; }
 class TileWalls {
 public:
     u32 mSegments;        // 0x00  one bit per segment that has a wall or fence; 0x30 the diagonals
-    u32 pad_0x4[0xf];     // 0x04  styles from +8, a u16 per segment index (Wii GetStyle)
+    u32 pad_0x4;          // 0x04
+    u16 mStyles[6];       // 0x08  by segment index (Wii: GetStyle)
+    u16 mPatterns[8];     // 0x14  by segment index and side (Wii: SetPattern)
+    u32 pad_0x24[7];      // 0x24
 
     // Wii core2; these bodies are in core2/TileWallsCore2.cpp and its neighbours. The
     // constructors and assignment move 0x38 bytes (the Wii's 0x2C).
@@ -84,6 +87,30 @@ public:
     bool HasFenceNotWall(int segment) const;              // 0x1E2C08
     // Wii: GetStyle(TileWallsSegment), a WallStyle.
     int GetStyle(int segment) const;                      // 0x1E2E40
+    // Wii: GetPattern(TileWallsSegment, DiagonalSideSelector), a WallPattern.
+    int GetPattern(int segment, int side) const;          // 0x1E2C90
+    // Wii: SegmentToIndex(TileWallsSegment, DiagonalSideSelector), inlined on PS2.
+    static int SegmentToIndex(int segment, int side)
+    {
+        int index = 0;
+        for (int bits = 0xff; !(segment & 1) && bits; bits >>= 1) {
+            segment >>= 1;
+            index++;
+        }
+        switch (side) {
+        case 0:
+        case 2:
+            break;
+        case 1:
+        case 4:
+            index++;
+            break;
+        case 3:
+            index += 2;
+            break;
+        }
+        return index;
+    }
     // Wii: HasDiagonal, bits 0x30 of the first word.
     int HasDiagonal() const;                              // 0x1E2C70
     void Rotate(int quarterTurns);                        // 0x1C1B50
@@ -92,7 +119,7 @@ public:
     // Both return the segment.
     int AddWall(int segment);                             // 0x1E2EF0
     int SetStyle(int style, int segment);                 // 0x1E2EB8
-    void SetPattern(int pattern, int segment, int side);  // 0x1E2D60
+    int SetPattern(int pattern, int segment, int side);  // 0x1E2D60
     static int GetWallSegsBetweenTiles(CTilePt *a, CTilePt *b, int &segmentA, int &segmentB); // 0x1C1F98
 };
 

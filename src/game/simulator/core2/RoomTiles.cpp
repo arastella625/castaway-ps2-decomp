@@ -171,3 +171,13 @@ void RoomManager::SetRoomIntensityColorScale(int id, bool others, int colour, f3
     }
 }
 #endif
+
+Room *RoomManager::GetRoom(u16 id)
+{
+    if (VALIDROOMID(id)) {
+        RoomMapIterator it = mRooms.find(id);
+        if (it != mRooms.end())
+            return (*it).second;
+    }
+    return 0;
+}

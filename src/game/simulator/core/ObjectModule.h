@@ -32,7 +32,7 @@ public:
     eastl::vector<cXObject *, eastl::allocator> mModeBlockers; // 0x2030
     eastl::vector<s16, eastl::allocator> mKillQueue; // 0x2040  IDs KillQueueFlush kills
     eastl::vector<cXPerson *, eastl::allocator> mPeople; // 0x2050
-    u32 pad_0x2060[4];         // 0x2060
+    eastl::vector<class cXPortal *, eastl::allocator> mPortals; // 0x2060
     eastl::vector<RoutingSlot, eastl::allocator> mGlobalRoutingSlots; // 0x2070
     cXObject *mTutorialObject; // 0x2080
     int mDeletingAll;          // 0x2084  1 while KillAllObjects deletes; name ours
@@ -115,6 +115,9 @@ public:
     inline RoutingSlot *GetGlobalRoutingSlot(int index);
     int GetNumPeople() { return mPeople.size(); }
     cXPerson *GetPeople(int index) { return mPeople[index]; }
+    // Wii's names, inlined on PS2.
+    int GetNumPortals() const { return mPortals.size(); }
+    class cXPortal *GetPortal(int index) const { return mPortals[index]; }
 
     // The objects in the list by position, then the special ones.
     int GetNumObjects()

@@ -16,6 +16,8 @@ class PassiveInfluencePerson : public PassiveInfluenceItem {
 public:
     cXObject *mObject;                      // 0x04
     PassiveInfluenceTileVector mTileVector; // 0x08
+    u32 pad_0x18;                           // 0x18
+    const class AnimRef *mSkillName;        // 0x1c  PassiveInfluenceSystem::SetSkillNameID; name ours
 
     cXObject *GetObject();
     int GetType();

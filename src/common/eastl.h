@@ -260,6 +260,7 @@ public:
 
     list() {}
     list(const Allocator &allocator) : mNode(), mAllocator(allocator) { DoInit(); }
+    ~list() { DoClear(); }
 
     ListNode<T> *DoAllocateNode()
     {
