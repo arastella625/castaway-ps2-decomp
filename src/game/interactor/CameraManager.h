@@ -140,6 +140,14 @@ public:
     void AlignCameraToWorld();          // 0x345838  turns it to the nearest quarter
     void SetMode(CameraMode mode);      // 0x3457E8
     void SetZoom(f32 zoom);             // 0x308B58
+    void SetPos(const EVec3 &eye, const EVec3 &target, const EVec3 &up); // 0x30CD68, Wii's name
+    // Wii: a function; inlined on PS2 (CameraDirector::ReleaseToGameCamera).
+    void GetPos(EVec3 &eye, EVec3 &target, EVec3 &up) const
+    {
+        eye = mEye;
+        target = mTarget;
+        up = mUp;
+    }
     float GetCurZoomRatio() const; // 0x308258, 0 to 1
     void SetTarget(const EVec3 &pos);   // 0x3455A0
     void ForceTarget(const EVec3 &pos); // 0x345CB8

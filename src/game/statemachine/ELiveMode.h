@@ -32,6 +32,7 @@ public:
     virtual void PauseAllSounds();
 
     void TriggerIntroCamera(CameraDirector *camera);
+    bool EndIntroCamera(CameraDirector *camera, class ESimsCam *cam) const; // 0x2701F0
 };
 
 #endif

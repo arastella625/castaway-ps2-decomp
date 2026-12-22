@@ -45,6 +45,7 @@ public:
     // Wii's names (game/unity); a genre is 0 to 5, a song a bit of mMusicSelections[genre].
     int GetMusicGenreIndex(u32 id) const;                         // 0x34D958
     bool GetIsSongEnabledByIndex(int genre, int song) const;      // 0x34DB40
+    bool GetIsMusicGenreEnabled(int genre) const;                 // 0x34DA18
 };
 
 #endif

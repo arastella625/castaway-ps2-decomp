@@ -98,10 +98,10 @@ void EPictureInPicture::DoPictureInPicture(bool show, cXObject *object, bool b, 
 }
 
 #ifdef NON_MATCHING
-// 2 of 30 words differ: the game inlines E3DWindow's empty destructor and calls EWindow's
-// (0x40B620) with 0 for mWindow, where this calls ~E3DWindow (0x402A38) with 2. It needs
-// ~E3DWindow written inline in E3DWindow.h, which is the engine area's file (its body is in
-// E3DWindow.cpp now).
+// 2 of 30 words differ: the call for mWindow. The game calls EWindow's destructor (0x40B620) with 0
+// and stores no vtable, which is what GCC does for a class whose own destructor is not declared.
+// With ~E3DWindow's declaration taken out of E3DWindow.h this body matches. That file declares it
+// because E3DWindow.cpp writes the game's copy (0x402A38) as a plain definition.
 EPictureInPicture::~EPictureInPicture()
 {
     RESOURCE_DELREF(mPortal);

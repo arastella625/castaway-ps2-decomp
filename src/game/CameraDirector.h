@@ -90,6 +90,9 @@ public:
     bool IsForceDisableHud() const; // 0x346670
     void ForceDisableHud(bool disable);
     void ReleaseCurrentCamera();              // 0x30ED20
+    FrameEffectsManager *GetFrameEffectsManager(); // 0x3464F0  Wii's name
+    bool ReleaseToGameCamera();               // 0x30F970  Wii's name
+    void CalcSimsCam();                       // 0x30FD30  Wii's name
 
     // 0x346220: the same body as the Wii's (Enable, EnableControls, then three EMat4::Id at
     // +0x140, +0x100 and +0x80), and LiveModeChangeHouseStateMachine::Reset calls it through
