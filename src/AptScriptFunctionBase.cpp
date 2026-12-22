@@ -1,6 +1,26 @@
 #include "AptScriptFunctionBase.h"
 #include "AptCIH.h"
 #include "AptFrameStack.h"
+#include "AptAnimation.h"
+#define APTSCRIPTFUNCTION_OUT_OF_LINE
+#include "AptScriptFunctionInlines.h"
+
+void AptScriptFunctionBase::InitializeStaticData(const AptInitParmsT &parms)
+{
+    snRegisterBlockSize = parms.mRegisterBlockSize;
+    spRegBlockBase = new AptValue *[snRegisterBlockSize];
+    spRegBlockCurrentFrameBase = spRegBlockBase;
+    for (int i = 0; i < snRegisterBlockSize; i++)
+        spRegBlockBase[i] = gpUndefinedValue;
+    snRegBlockCurrentFrameCount = 0;
+}
+
+void AptScriptFunctionBase::ShutdownStaticData()
+{
+    delete[] spRegBlockBase;
+    spRegBlockBase = 0;
+    spRegBlockCurrentFrameBase = 0;
+}
 
 void AptScriptFunctionBase::PreDestroy()
 {
@@ -82,8 +102,6 @@ void AptScriptFunctionBase::PopStaticData(void *base)
     snRegBlockCurrentFrameCount = spRegBlockCurrentFrameBase - (AptValue **)base;
     spRegBlockCurrentFrameBase = (AptValue **)base;
 }
-
-#define APTFRAMESTACK_H_FILE APT_SOURCE_DIR "AptFrameStack.h"
 
 void AptFrameStack::DestroyGCPointers()
 {

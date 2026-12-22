@@ -892,6 +892,44 @@ void AptActionInterpreter::_FunctionAptActionGetUrl(AptActionInterpreter *interp
     }
 }
 
+// The same with the target and url from the stack: a movie is loaded into the target, anything
+// else is read as variables.
+void AptActionInterpreter::_FunctionAptActionGetUrl2(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *targetValue = interp->stackAt(0);
+    AptValue *urlValue = interp->stackAt(1);
+    EAStringC target;
+    EAStringC url;
+    urlValue->toString(url);
+    if (interp->isFSCommand(url.c_str())) {
+        targetValue->toString(target);
+        interp->doFSCommand(url.c_str(), target.c_str());
+    } else {
+        int length = url.Size();
+        EAStringC movie;
+        if (length == 0 || ((url[length - 1] == 'f' || url[length - 1] == 'F') && (url[length - 2] == 'w' || url[length - 2] == 'W')
+            && (url[length - 3] == 's' || url[length - 3] == 'S') && url[length - 4] == '.')) {
+            targetValue->toString(target);
+            movie = url;
+            if ((int)movie.Size() >= 4)
+                movie.Delete(movie.Size() - 4, 4);
+            AptValue *clip = interp->getVariable(context->mScope, context->mContext, &target, 1, 1, 0);
+            if (clip->isCIH(false))
+                getName(clip->c_cih(false), target);
+            interp->stackPop(2);
+            gpLinker->Load(movie, EAStringC(target));
+            return;
+        }
+        AptValue *object;
+        if (targetValue->isString())
+            object = interp->getVariable(context->mScope, context->mContext, targetValue->c_string()->GetInternalString(), 1, 1, 0);
+        else
+            object = targetValue;
+        interp->loadVariables(object, context->mContext, &url);
+    }
+    interp->stackPop(2);
+}
+
 // A function with a name becomes a variable; one without stays on the stack.
 void AptActionInterpreter::_FunctionAptActionDefineFunction(AptActionInterpreter *interp, LocalContextT *context)
 {

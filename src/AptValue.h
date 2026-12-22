@@ -159,8 +159,10 @@ public:
 
     // Wii c_array: the value as an array, unchecked.
     EAStringC urlEncode(); // 0x3AB7B8: the members as name=value pairs
+    EAStringC urlEncodeCustomRender(); // 0x3ABA60: only the members with an underscore
     AptArray *c_array() const { return (AptArray *)this; }
 
+    void toString(char *out) const;      // 0x3A8A48
     void toString(EAStringC &out) const; // 0x3A8AC8
     int toInteger() const;               // 0x3A8700
     float toFloat() const;               // 0x3A8808
@@ -199,6 +201,7 @@ extern AptValue *gpTrackThisObject;      // 0x49F5C4
 extern AptValueVector *gpValuesToRelease; // 0x49DF74
 // The script's undefined, an AptNone.
 extern AptValue *gpUndefinedValue;       // 0x52ABEC
+extern AptValue *gpExternValue;          // 0x52AC00
 // Wii: the prototype of movie clips.
 extern AptValue *gpGlobalMovieclipPrototype; // 0x52ABF4
 extern AptValue *gpObjRegistrationFunc;  // 0x52AC08

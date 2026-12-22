@@ -147,6 +147,8 @@ struct AptInitParmsT {
     int mMaxButtons;        // 0x14
     int mMaxNewInsts;       // 0x18
     int mMaxInputs;         // 0x1C
+    u8 pad_0x20[0x10];
+    int mRegisterBlockSize; // 0x30
 };
 
 // Wii: AptInputType, AptInputState and AptInputController, the parts of one input event.

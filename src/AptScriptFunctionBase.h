@@ -11,6 +11,7 @@
 #define APTSCRIPTFUNCTION_CPP APT_SOURCE_DIR "AptObject/AptScriptFunction.cpp"
 
 class AptCIH;
+struct AptInitParmsT;
 
 // Wii: _AptScriptFunctionState, what SetupBeforeExecution saves for CleanupAfterExecution to
 // restore. The game's __PRETTY_FUNCTION__ strings name it AptScriptFunctionState.
@@ -71,6 +72,8 @@ public:
         spFrameStack->SetInLocalScope(name, value);
     }
 
+    static void InitializeStaticData(const AptInitParmsT &parms); // 0x3AF450
+    static void ShutdownStaticData();                             // 0x3AF4E0
     static AptValue *GetRegisterValue(int index);
     static void SetRegisterValue(int index, AptValue *value);
     // Wii: opens an empty register frame above the current one, for a new execution.
@@ -79,8 +82,10 @@ public:
     // Wii: releases the frame's registers and returns to the frame that started at base.
     static void PopStaticData(void *base); // 0x3AF548
 
+    static AptValue **spRegBlockBase;             // 0x49F5E0
     static AptValue **spRegBlockCurrentFrameBase; // 0x49F5E4
     static int snRegBlockCurrentFrameCount;       // 0x49F5E8
+    static int snRegisterBlockSize;               // 0x49F5EC
     static AptFrameStack *spFrameStack;           // 0x49F5F0
 };
 

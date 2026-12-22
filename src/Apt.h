@@ -222,6 +222,7 @@ int AptGetSizeOfAptValue(const AptValue *value); // 0x363968
 // Wii: the Flash version of the movie that is playing.
 extern int nSwfVersion;   // 0x49DF94
 int AptGetSwfVersion();   // 0x3636D0
+float Apt_atoff(const char *text); // 0x3633A8
 void *AptNonGCAllocSaveSize(unsigned int size);  // 0x363998: the size goes in the word before
 
 #endif

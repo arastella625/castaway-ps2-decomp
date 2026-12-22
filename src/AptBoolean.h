@@ -10,7 +10,7 @@
 class AptBoolean : public AptValueNoGC {
 public:
     union {
-        int mValue;            // 0xC
+        bool mValue;           // 0xC: a bool is a word on PS2
         AptBoolean *mNextFree; // 0xC, while on the free list
     };
 
