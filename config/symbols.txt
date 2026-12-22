@@ -9299,3 +9299,5 @@
 0x003BB890 Classify__11ERTQuantizeRC5EVec3i
 0x003BBC40 Reduce__11ERTQuantizeP8ERTQNode
 0x003BBE20 GetClosestColor__11ERTQuantizePUc
+0x00581DB0 _7EShader$m_updateList
+0x00581DB8 _7EShader$m_updateListMutex
