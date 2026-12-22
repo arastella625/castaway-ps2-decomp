@@ -416,11 +416,8 @@ void cXMTObject::MergeInPlace()
     }
 }
 
-// 104 of 128 words are the game's at 0x2000A0, and the frame is one saved register bigger: the
-// address of the FTilePt(int, int) temporary stays in a register from the first use to the
-// loop's, and the game takes it again each time. Tried: GetFirstMultiTileObject() for the first
-// part (the game tests mFirstPart and then assigns this), partTile declared in the loop (its
-// stack slot comes first in the game).
+#endif
+
 // The tile and the level are for this part; each other part goes to its offset from there, or is
 // picked up where that is out of bounds. Then every part runs its placement tree (entry point 9).
 void cXMTObject::Place(const FTilePt &tile, int level, cXObject *object, int slot)
@@ -437,7 +434,7 @@ void cXMTObject::Place(const FTilePt &tile, int level, cXObject *object, int slo
         partTile = where;
         partTile += FTilePt(part->mPartOffset[0], part->mPartOffset[1]);
         int partLevel = level + part->mPartOffset[2];
-        if (IsOutOfBounds(CTilePt(partTile, 0)))
+        if (GetFixedWorld()->OutOfBounds(CTilePt(partTile, 0)))
             part->cXObject::Pickup();
         else
             part->cXObject::Place(partTile, partLevel, object, slot);
@@ -449,9 +446,6 @@ void cXMTObject::Place(const FTilePt &tile, int level, cXObject *object, int slo
         MergeInPlace();
 }
 
-// 125 of 128 words are the game's at 0x200620. The same difference as in Place: the address of
-// `offset` is taken before the loop and copied. Tried: FTilePt offset = FTilePt(x, y), offset
-// assigned after it is declared, and three forms of the loop that finds the last part.
 // The new parts face the way this object's first part does, and their positions in the object
 // are worked out from where they stand. The unused tests are probably what is left of asserts.
 void cXMTObject::MergeDynamic(cXMTObject *other)
@@ -485,6 +479,7 @@ void cXMTObject::MergeDynamic(cXMTObject *other)
     }
 }
 
+#ifdef NON_MATCHING
 // 115 of 136 words are the game's at 0x200900. The game writes the tile's y and level through
 // its address, kept in s4, and ours straight to the stack, so the bits have s4 and not s5.
 // Tried: ObjectsAtTile returning the temporary, a local made in five ways, the tile by value,

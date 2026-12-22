@@ -2811,7 +2811,7 @@
 0x001F2D90 CheckBook6__10GoalUnlock
 0x001F36C8 CheckMiscGoals__10GoalUnlock
 0x00200290 UserCanPlace__10cXMTObjectRC7FTilePtiP8cXObjecti
-0x00175800 __7FTilePtii
+0x00175800 SetOutOfLine__7FTilePtii
 0x001FF928 GetISimInstance__10cXMTObject
 0x001DAEE0 _$_22PassiveInfluenceObject
 0x004B7440 _vt$22PassiveInfluenceObject

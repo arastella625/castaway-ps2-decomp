@@ -111,8 +111,10 @@ public:
     }
     bool operator==(const FTilePt &other) const; // 0x11D130
     bool operator!=(const FTilePt &other) const { return !(*this == other); }
-    // Wii: FTilePt(int, int), whole tiles. Out of line (0x175800), even where cXMTObject uses it.
-    FTilePt(int x, int y);
+    // Wii: FTilePt(int, int), whole tiles. Inline on PS2, and it calls Set's copy.
+    FTilePt(int x, int y) { SetOutOfLine(x, y); }
+    // Set's copy. 0x175800 is not the constructor: it doesn't return `this` in v0.
+    void SetOutOfLine(int x, int y); // 0x175800
 
     // Wii: FInt::Frac on each coordinate, the four fraction bits. 8 is the tile's centre.
     int FracX() const { return mX & 0xf; }
