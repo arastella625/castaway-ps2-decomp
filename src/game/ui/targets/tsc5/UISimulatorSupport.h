@@ -69,6 +69,7 @@ public:
 };
 
 // The red motive icons' shader IDs, by catalog rating (MODTarget::SetWarning).
+extern u32 MotiveShaderIDs[];    // 0x4D2B48, Wii's name
 extern u32 RedMotiveShaderIDs[]; // 0x4D2B90
 
 // Wii: SelectorFilterFunctor, which catalog entries a shop lists. The Wii's two bools at 6 and 7

@@ -109,7 +109,7 @@ int LSMTarget::IsValidLot(int lot)
     return lot >= 0 && lot < 27;
 }
 
-int LSMTarget::DoesIslandHaveVisibleLot(int island)
+inline int LSMTarget::DoesIslandHaveVisibleLotInline(int island)
 {
     int first = 0;
     int last;
@@ -134,6 +134,11 @@ int LSMTarget::DoesIslandHaveVisibleLot(int island)
             found = 1;
     }
     return found;
+}
+
+int LSMTarget::DoesIslandHaveVisibleLot(int island)
+{
+    return DoesIslandHaveVisibleLotInline(island);
 }
 
 int LSMTarget::GetIslandFromLot(int lot)
@@ -214,4 +219,28 @@ void LSMTarget::UpdateAllLotShaders()
             }
         }
     }
+}
+
+// The island's name at the top of the map, with an arrow on each side that has an island to
+// go to.
+void LSMTarget::SetupIslandText()
+{
+    char action[256];
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("LSM_hud_text_container");
+    mReflow.Reflow_Visibility(true);
+    Sprintf(action, "SetText,qd:PDAStrings::island_name_%d", mIsland);
+    mReflow.Reflow_Id("LSM_island_gadget");
+    mReflow.Reflow_Action(action);
+    mReflow.Reflow_Action("SetAlign,center");
+    if (DoesIslandHaveVisibleLotInline(mIsland - 1))
+        mReflow.Reflow_Action("ShowArrowWithButton,Left");
+    else
+        mReflow.Reflow_Action("HideArrowWithButton,Left");
+    if (DoesIslandHaveVisibleLotInline(mIsland + 1))
+        mReflow.Reflow_Action("ShowArrowWithButton,Right");
+    else
+        mReflow.Reflow_Action("HideArrowWithButton,Right");
+    mReflow.SubmitReflowBlock();
+    mShownLot = mLot;
 }

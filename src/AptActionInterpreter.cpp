@@ -717,27 +717,21 @@ void AptActionInterpreter::_FunctionAptActionDefineLocal(AptActionInterpreter *i
     interp->stackPop(2);
 }
 
-// Wii: var name: declared undefined unless it already exists.
-// NON_MATCHING: 80 of 100 words align (dd.py). The logic is complete. The game loads the high
-// half of gpUndefinedValue's address once at the top, keeps a copy in s5, and reuses s4 for
-// spFrameStack's; we load both inside the arms. Tried: no local for mFunction (65), the
-// getVariable result in a local (80), gpUndefinedValue in a local first (96 of 102, but it
-// loads the value early), and ExistsInLocalScope reading spFrameStack once, picking
-// mParentScope into the same local, or as a ?: (80, 70, 70).
-#ifdef NON_MATCHING
+// Wii: var name: declared undefined unless it already exists. The reference is needed to match:
+// it takes gpUndefinedValue's address at the top.
 void AptActionInterpreter::_FunctionAptActionDefineLocal2(AptActionInterpreter *interp, LocalContextT *context)
 {
     EAStringC *name = interp->stackAt(0)->c_string()->GetInternalString();
     AptScriptFunctionBase *function = interp->mFunction;
+    AptValue *&undefined = gpUndefinedValue;
     if (function) {
         if (!function->ExistsInLocalScope(name))
             function->SetInLocalScope(name, gpUndefinedValue);
     } else if (interp->getVariable(context->mScope, context->mContext, name, 0, 1, 0)->isUndefined()) {
-        interp->setVariable(context->mScope, context->mContext, name, gpUndefinedValue, 0, 1, 0);
+        interp->setVariable(context->mScope, context->mContext, name, undefined, 0, 1, 0);
     }
     interp->stackPop();
 }
-#endif
 
 // Wii: substring(text, start, count), start counted from 1 in UTF-8 characters; a negative
 // count takes the rest.

@@ -5,8 +5,12 @@
 #include "game/simulator/core/ObjectModule.h"
 #include "common/EGlobal.h"
 #include "game/GameData.h"
+#include "game/simulator/core/ObjSelector.h"
+#include "game/simulator/core/cXObject.h"
+#include "game/statemachine/StateMachineFlow.h"
 #include "game/interactor/GrabManipulator.h"
 #include "game/interactor/InteractorManager.h"
+#include "game/simulator/core/Inventory.h"
 #include "game/simulator/core/InventoryItems.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "game/ui/core/CURTarget.h"
@@ -414,4 +418,42 @@ int NV5InteractorManager::GrabModeCallback(const InteractorModule::Interactor::C
         return 1;
     }
     return 0;
+}
+
+// Leaves the screen. In the browsing mode it returns to the pause menu's state unless b.
+bool NV5Target::end_dialog(bool accepted, bool b)
+{
+    m_ReturnGUID = 0;
+    m_ReturnInventoryIndex = 0;
+    m_ReturnInventoryTokenId = 0;
+    if (GetCurrentItem() && accepted && IsItemChoosable(GetCurrentItem())) {
+        if (m_Mode == 2) {
+            m_ReturnInventoryTokenId = GetCurrentItem()->GetInventoryItem()->GetToken()->mID;
+        } else {
+            m_ReturnGUID = GetCurrentItem()->GetItem()->GetSelector()->GetGUID();
+            m_ReturnInventoryIndex = GetCurrentItem()->GetSimulatorIndex();
+        }
+    }
+    switch (m_Mode) {
+    case 0:
+    default:
+        if (b) {
+            AptViewer_CallFunction("hideBlackPoly", 0, 0, 0, 0);
+            StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)10);
+        } else {
+            StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x1a);
+        }
+        break;
+    case 3:
+        AptViewer_CallFunction("hideBlackPoly", 0, 0, 0, 0);
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)10);
+        break;
+    case 1:
+    case 2:
+        cXObject::overrideDialogReturnCode = 0;
+        AptViewer_CallFunction("hideBlackPoly", 0, 0, 0, 0);
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)10);
+        break;
+    }
+    return true;
 }
