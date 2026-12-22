@@ -5,11 +5,34 @@
 
 #include "engine/graphics/EInstance.h"
 
+class EDL;
+class EResource;
+
+// Wii: EFloorTileGroup, the floor tiles that share a shader. Only what its destructor and
+// EIFloor::DrawShadow read; the field names are ours.
+class EFloorTileGroup {
+public:
+    EFloorTileGroup *mNext; // 0x00
+    EDL *mDL;               // 0x04
+    u32 pad_0x8[2];
+    EResource *mShader;     // 0x10
+
+    ~EFloorTileGroup(); // 0x34BEF0
+};
+
 // Wii: EIFloor, the floor's render instance (game/unity on Wii). PS2 vtables 0x4DA398 and
-// 0x4DA350. Its own fields are not laid out yet.
+// 0x4DA350. The field names are ours; what follows the bounds is not laid out.
 class EIFloor : public EInstance {
 public:
-    static ETypeInfo m_typeInfo;
+    u32 pad_0x80;
+    u16 mNumRooms;             // 0x84  Wii +0x7C: GetNumRoomID
+    u8 pad_0x86[0x82];
+    EFloorTileGroup *mGroups;  // 0x108  Wii +0x100: Cleanup deletes the list
+    int field_0x10c;           // 0x10c  Wii +0x104
+    int field_0x110;           // 0x110  Wii +0x108
+    EBound3 mFloorBounds;      // 0x114  VisibilityTest
+
+    static ETypeInfo m_typeInfo; // 0x5B9070
 
     void operator delete(void *block); // 0x34BC78
 

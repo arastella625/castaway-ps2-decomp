@@ -74,6 +74,9 @@ public:
     virtual u32 GetModifiableColor();                // 0x194518
     virtual void GetAnchorPos(EMat4 &mat, int index); // 0x191960
 
+    // The level's order table calls it for each floor piece (RegisterFloor). Wii's name.
+    static void AnimOrderTableCallback(ELevelDrawData &data, struct EOrderTableData *entry); // 0x194220
+
     // The type-info object's callbacks (Wii names).
     static EStorable *New();                         // 0x1917E8
     static void Construct(EIStaticModel *object);    // 0x191810
@@ -146,8 +149,10 @@ public:
     static void Construct(EIStaticSubModel *object); // 0x194570
     static void Destruct(EIStaticSubModel *object);  // 0x194598
 
-    // Wii: an out-of-line DeallocateModel; PS2 inlines it into SetupModel.
-    void DeallocateModel()
+    void Deallocate();       // 0x194758  Wii's name
+    void DeallocateModel();  // 0x194838  Wii's name
+    // The same, inlined (SetupModel).
+    void DeallocateModelInline()
     {
         if (mModel) {
             mModel->DelRef();

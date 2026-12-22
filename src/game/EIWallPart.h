@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "common/types.h"
+#include "game/simulator/core/CTilePt.h"
 #include "common/EVec2.h"
 #include "common/EVec3.h"
 #include "game/level/EIStaticModel.h"
@@ -22,7 +23,8 @@ u32 RemapWallShadowId(u32 modelId); // 0x324AD8
 // are the Wii's plus 0x18 from 0x38C on. Only what decompiled code reaches is laid out.
 class EIWallPart : public EIStaticModel {
 public:
-    u8 pad_0x380[0xc];
+    u8 pad_0x380[8];
+    CTilePt mTile;           // 0x388  the destructor destroys it. Name ours
     int mWallType[1];        // 0x38c  Wii +0x374, indexed by EInstance::GetContext (0 on
                              //        both). IsOpaque: 0x15 and 0x1F are see-through
     u8 pad_0x390[0x28];
@@ -37,8 +39,11 @@ public:
     u8 pad_0x404[0x8];
     EResource *mShadowModel; // 0x40c  GetShadowModel. Name ours
 
+    static ETypeInfo m_typeInfo; // 0x5B8FF8
+
     // Every wall part comes from a zeroed block of the main heap.
     void *operator new(unsigned int size); // 0x347DC0
+    void operator delete(void *block) { MainHeap()->Free(block); }
 
     virtual void SafeDelete();                       // 0x343040
     virtual const ETypeInfo *GetTypeInfo() const;    // 0x343078
@@ -53,6 +58,7 @@ public:
     virtual void RealizeShaderTuning();              // 0x3430E8
     virtual bool IsOpaque();                         // 0x347B90
 
+    void SetVisible(bool visible);             // 0x3482F0  Wii's name: bit 0 of the flags
     void GetPoints(EVec2 &start, EVec2 &end);  // 0x3480B8
     void GetNormal(EVec2 &normal);             // 0x348140
     void ChangeWallpaper(u32 shader);          // 0x348218

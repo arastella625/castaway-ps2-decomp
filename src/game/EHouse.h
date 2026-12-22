@@ -5,6 +5,7 @@
 #include "common/EVec2.h"
 #include "common/EVec3.h"
 #include "engine/graphics/EInstance.h"
+#include "game/level/EILight.h"
 #include "game/level/EResource.h"
 #include "game/simulator/core/FixedWorld.h"
 #include "game/simulator/core/Lot.h"
@@ -20,19 +21,6 @@ struct LightingEntry;
 struct LightingSequence;
 }
 
-// Wii: EILight, a light the level owns. EHouse::CleanUpRoomLights calls the destructor in
-// EStorable's slot. PS2 vtable 0x4B2EA0, with EInstance's own second table 0x4B3500.
-class EILight : public EInstance {
-public:
-    u8 pad_0x80[0x10];
-    f32 mIntensity; // 0x90
-    EVec3 mColor;   // 0x94
-
-    // Wii's names; inlined on PS2.
-    void SetIntensity(f32 intensity) { mIntensity = intensity; }
-    void SetColor(const EVec3 &color) { mColor = color; }
-};
-
 // Wii: ERLevel, the level's scene. Only what EHouse calls.
 class ERLevel : public EResource {
 public:
@@ -45,6 +33,14 @@ public:
     void RemoveInstance(EInstance *instance); // 0x186B70
     void RemoveInstanceFromRoom(EInstance *instance); // 0x186828  Wii's name
     void AddInstanceToRoom(EInstance *instance);      // 0x196470  Wii's name
+    void InsertInstance(EInstance *instance, EInstance *parent); // 0x1961F8  Wii's name
+    void RemoveWall(EInstance *wall);                 // 0x1962B0  Wii's name
+    void RegisterFloor(EOrderTableData &data);        // 0x189EE8  Wii's name
+    void RefreshRoomAssignment(EInstance *instance)   // Wii: a function; inlined on PS2
+    {
+        RemoveInstanceFromRoom(instance);
+        AddInstanceToRoom(instance);
+    }
     void SetBounds(EInstance *instance, const EBound3 &bounds); // 0x186D88  Wii's name
     void UpdateWallPosts(class cXObject *object); // 0x196A80  Wii's name (ObjectModule::KillObject)
     // Wii: a function; inlined on PS2 (EHouse::SetNextWallMode).

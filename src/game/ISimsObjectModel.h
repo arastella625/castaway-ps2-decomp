@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "common/types.h"
+#include "base/core/EContainerStream.h"
 #include "game/ISimInstance.h"
 #include "game/animation/SAnimator2.h"
 
@@ -15,9 +16,14 @@ class cXObject;
 // the Wii's plus 0x24 from 0x390 to 0x4F0, then 0x2C.
 class ISimsObjectModel : public ISimInstance {
 public:
-    u8 pad_0x4f0[0x8c];
+    class EHouse *mHouse;            // 0x4f0  Wii +0x4C4: Create. Name ours
+    u8 pad_0x4f4[0x78];
+    ISimInstance *mShadow;           // 0x56c  Wii +0x540: GetShadow
+    TNodeList<ISimInstance *> mSubModels; // 0x570  Wii +0x544: InsertSubModelsInHouse. Name ours
     EIWallPart *mWall;               // 0x57c  Wii +0x550: a portal's wall, found by
                                      //        SetWallForPortal. Name ours
+
+    static ETypeInfo m_typeInfo; // 0x5B8CA8
 
     virtual void SafeDelete();                       // 0x346A58
     virtual const ETypeInfo *GetTypeInfo() const;    // 0x346A90

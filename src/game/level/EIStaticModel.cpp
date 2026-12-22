@@ -1,6 +1,19 @@
 #include "game/level/EIStaticModel.h"
+#include "base/core/EBoundTreeNode.h"
+#include "base/core/EStream.h"
 #include "base/core/engine/dependencies/EAHeap.h"
+#include "common/eastl.h"
+#include "engine/graphics/E3DWindow.h"
 #include "engine/manager/EShaderManager.h"
+#include "game/EHouse.h"
+#include "game/animation/SAnimator2.h"
+#include "game/level/ELevelDrawData.h"
+#include "game/level/ERLevelStream.h"
+
+// The game has this out of line too (EIGameInstance.cpp), but EIStaticModel's destructor contains it.
+inline EIGameInstance::~EIGameInstance()
+{
+}
 
 // A virtual of EBaseInstance: slot 6 of EIStaticModel's vtable at 0x4B3028 holds it. The name
 // list's "Write" came from the Wii's neighbouring symbol.
@@ -84,7 +97,7 @@ void EIStaticModel::RebuildShaders()
 // DeallocateModel and 0x194A10 as SetupModel; the bodies say otherwise.
 void EIStaticSubModel::SetupModel()
 {
-    DeallocateModel();
+    DeallocateModelInline();
     mModel = (ERModel *)_modelman.AddRef(mModelID, 0, 0);
     BuildDigests();
 }
@@ -101,3 +114,162 @@ void EIStaticSubModel::RebuildShaders()
     if (mModel && mSubModelIndex <= mModel->mSubModels.GetCount())
         BuildDigests();
 }
+
+EStorable *EIStaticModel::New()
+{
+    return new EIStaticModel;
+}
+
+void EIStaticModel::Construct(EIStaticModel *object)
+{
+    new (object) EIStaticModel;
+}
+
+void EIStaticModel::Destruct(EIStaticModel *object)
+{
+    object->EIStaticModel::~EIStaticModel();
+}
+
+void EIStaticModel::SafeDelete()
+{
+    delete this;
+}
+
+const ETypeInfo *EIStaticModel::GetTypeInfo() const
+{
+    return &m_typeInfo;
+}
+
+const char *EIStaticModel::GetTypeName() const
+{
+    return m_typeInfo.mName;
+}
+
+u32 EIStaticModel::GetTypeKey() const
+{
+    return m_typeInfo.mKey;
+}
+
+u16 EIStaticModel::GetTypeVersion() const
+{
+    return m_typeInfo.mVersion;
+}
+
+void *EIStaticModel::operator new(unsigned int size)
+{
+    return MainHeap()->MallocAlignedWrapper(size, 0x10, 0, 0);
+}
+
+void *EIStaticModel::operator new(unsigned int size, void *where)
+{
+    return where;
+}
+
+void EIStaticModel::GetPos(EVec3 &pos)
+{
+    pos = *(const EVec3 *)&mOrient.m[3];
+}
+
+void *EIStaticModel::GetInstanceData()
+{
+    return &mBoundSphere;
+}
+
+void EIStaticModel::GetAnchorPos(EMat4 &mat, int index)
+{
+    mat = mMatrix;
+}
+
+EIStaticModel::~EIStaticModel()
+{
+    DeallocateModel();
+}
+
+void EIStaticModel::Write(EStream &stream)
+{
+    stream << mInstanceID << mLevel << mBoundNode << mInstanceFlags << mBounds;
+    stream << mModelID << mMatrix;
+}
+
+void EIStaticModel::Read(EStream &stream)
+{
+    EInstance::Read(stream);
+    if (m_typeInfo.mNoName == 0)
+        stream >> mModelID >> mMatrix;
+    Setup(0, 0);
+}
+
+int EIStaticModel::VisibilityTest(E3DWindow &window)
+{
+    return window.Test(*GetBounds());
+}
+
+void EIStaticModel::AnimOrderTableCallback(ELevelDrawData &data, EOrderTableData *entry)
+{
+    ERShader *shader = (ERShader *)entry->field_0x30[1];
+    data.ChangeShader(shader, ((EIStaticModel *)entry->mOwner)->GetModifiableColor());
+    data.mRC->DisplayList((EDL *)entry->mPlayer);
+}
+
+void EIStaticModel::RealizeShaderTuning()
+{
+    RebuildShaders();
+    if (mLevel)
+        mLevel->RefreshRoomAssignment(this);
+}
+
+void EIStaticModel::ModifyColor(u32 color)
+{
+    mModifiableColor = color;
+}
+
+u32 EIStaticModel::GetModifiableColor()
+{
+    return mModifiableColor;
+}
+
+#ifdef NON_MATCHING
+// Puts each shader of the model that has bit 11 of its properties in the level's floor table.
+// 4 of 112 words differ: the next count and the next sub-model trade s3 and s4. Tried: the two steps
+// in either order, for, do and while (count--) loops, an if/else for the first sub-model, a
+// reference to the shader list, and a second GetCount call.
+void EIStaticModel::RegisterFloor()
+{
+    if (mModel) {
+        int count = mModel->mSubModels.GetCount();
+        ESubModel *sub = count ? &mModel->mSubModels[0] : 0;
+        EOrderTableData data;
+        data.SetDefaults();
+        data.mOwner = this;
+        data.mCallback = AnimOrderTableCallback;
+        data.field_0x1c = (int)((u8 *)this + 0x184);
+        if (mAnimController && mAnimController->GetNodeCount()) {
+            u32 flags = (u32)mAnimController | (mModel->field_0x9c != 0);
+            data.field_0x30[0] = flags;
+            data.field_0x18 = flags;
+        } else {
+            data.field_0x18 = (int)&mMatrix;
+            data.field_0x30[0] = 0;
+        }
+        while (count) {
+            int shaders = sub->mShaders.GetCount();
+            ESubModelShader *shader = shaders ? &sub->mShaders[0] : 0;
+            for (int i = 0; i < shaders; i++) {
+                if (!shader->mShader)
+                    shader->mShader = (ERShader *)_shaderman.AddRef(shader->mShaderId, 0, 0);
+                EShaderDef &def = shader->mShader->GetShader()->mDef;
+                if (def.mProperties & 0x800) {
+                    data.mPlayer = (int)shader->mDL;
+                    data.field_0x30[1] = (int)shader->mShader;
+                    data.field_0x4 = def.mProperties;
+                    mLevel->RegisterFloor(data);
+                }
+                shader++;
+            }
+            count--;
+            count--;
+            sub++;
+        }
+    }
+}
+#endif

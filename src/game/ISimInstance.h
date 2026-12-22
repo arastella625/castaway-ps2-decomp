@@ -17,13 +17,13 @@ class cXObject;
 // the class has no constructor or destructor of its own to write yet.
 class ISimInstance : public EIStaticModel {
 public:
-    static ETypeInfo m_typeInfo;
+    static ETypeInfo m_typeInfo; // 0x5B8FD0
 
-    virtual void SafeDelete();
-    virtual const ETypeInfo *GetTypeInfo() const;
-    virtual const char *GetTypeName() const;
-    virtual u32 GetTypeKey() const;
-    virtual u16 GetTypeVersion() const;
+    virtual void SafeDelete();                             // 0x343470
+    virtual const ETypeInfo *GetTypeInfo() const;          // 0x3434A8
+    virtual const char *GetTypeName() const;               // 0x3434B8
+    virtual u32 GetTypeKey() const;                        // 0x3434C8
+    virtual u16 GetTypeVersion() const;                    // 0x3434D8
     virtual ~ISimInstance();                               // 0x338358
     virtual bool HasInteractions();                        // 0x338498
     // The Wii's names, from its table of the same length. SetObjOrient,
@@ -56,6 +56,7 @@ public:
     class EILight *mLights[2]; // 0x454  Wii +0x42C: the destructor takes both out of the level. Name ours
     u8 pad_0x45c[0x90];      // 0x45c  Wii: three RaycastLastHits
 
+    void SetHighlight(u32 mask, bool on); // 0x34D498  Wii's name: sets or clears bits of mFlags
     int GetIsPerson(); // 0x34D4C0, Wii's name
 };
 STATIC_ASSERT(ISimInstance_size, sizeof(ISimInstance) == 0x4f0);

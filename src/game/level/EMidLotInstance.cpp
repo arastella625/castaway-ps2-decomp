@@ -284,13 +284,3 @@ f32 TreeInstance::GetArea() const
 {
     return mObject->mScale.x * mObject->mScale.y;
 }
-
-void EIStaticModel::ModifyColor(u32 color)
-{
-    mModifiableColor = color;
-}
-
-u32 EIStaticModel::GetModifiableColor()
-{
-    return mModifiableColor;
-}
