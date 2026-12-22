@@ -578,12 +578,6 @@ f32 CASTargetTSC6::GetVariable_CMU_iniMorph(const char *name)
     return scale;
 }
 
-#ifdef NON_MATCHING
-// 2 of 132 words differ: building the event, the game stores the category (5) before the vtable
-// and we store the vtable first; HandleCAS in CAFTargetUpdate.cpp has the mirror image of this.
-// Tried: constructor with an init list, with body assignments, CasEvent(int) with a body
-// assignment, the region as int, a named local event (4).
-
 // Emitted here so the event built below is destroyed inline, as in the game.
 inline CasEventMorphCharacter::~CasEventMorphCharacter() {}
 
@@ -633,12 +627,12 @@ void CASTargetTSC6::SetVariable_CMU_morphVal(const char *name, const char *value
     }
     }
     if (mLastMorphRegion != region || mLastMorphScale != morph) {
-        mMediator->PostEvent(CasEventMorphCharacter((CasEventMorphCharacter::eMorphRegion)region, morph));
+        CasMediator *mediator = mMediator;
+        mediator->PostEvent(CasEventMorphCharacter((CasEventMorphCharacter::eMorphRegion)region, morph));
         mLastMorphRegion = region;
         mLastMorphScale = morph;
     }
 }
-#endif
 
 // The first screen: its title and the gender, randomize, customize and exit buttons.
 bool CASTargetTSC6::GetLocalizable_GenderScreen(const char *name, u16 *text)

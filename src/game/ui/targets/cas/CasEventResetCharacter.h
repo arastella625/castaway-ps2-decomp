@@ -14,7 +14,11 @@ class CasEventResetCharacter : public CasEvent {
 public:
     Character::eSpecies mSpecies; // 0x08  Wii: GetSpecies
 
-    CasEventResetCharacter(Character::eSpecies species) : CasEvent(1), mSpecies(species) {}
+    CasEventResetCharacter(Character::eSpecies species)
+    {
+        SetCategory(CATEGORY_RESET_CHARACTER);
+        mSpecies = species;
+    }
     virtual ~CasEventResetCharacter(); // 0x2937B0
     virtual void Log() const; // 0x2937D8, empty on PS2
 };

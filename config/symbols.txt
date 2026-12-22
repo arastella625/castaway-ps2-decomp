@@ -9262,3 +9262,8 @@
 0x00133D48 ConvertScaleToMorphVal__C12LatticeParamfQ29Character8eSpeciesQ23Sim19eLatticeMorphRegion
 0x004ACB50 _vt$22CasEventMorphCharacter
 0x002828B8 SetVariable__9CAFTargetPCcT1
+
+# area cas (round 14)
+0x00290918 SetVariable__13CASGridTargetPCcT1
+0x004491D8 SwapTexture__8ERShaderP9ERTexturei
+0x004C7670 _13CASGridTarget$GridGadgetShaderTable

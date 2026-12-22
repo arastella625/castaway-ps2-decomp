@@ -42,7 +42,7 @@ inline CasEventInitCharacter::~CasEventInitCharacter()
 inline CasEventInitCharacter::CasEventInitCharacter(CasSimDescription &description, bool render, int id, bool block)
     : mSimDescription(0), mRenderCharacter(render), mId(id), mBlockOnLoad(block)
 {
-    field_0x0 = 0;
+    SetCategory(CATEGORY_INIT_CHARACTER);
     mSimDescription = new CasSimDescription(description);
 }
 

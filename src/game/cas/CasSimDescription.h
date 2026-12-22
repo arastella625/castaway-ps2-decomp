@@ -72,8 +72,13 @@ public:
     int field_0x18;         // 0x18
 
     CasEventChangeCharacter(CharacterPart part, ChangeType type, u8 a, u8 b, int c)
-        : CasEvent(4), mPart(part), mChangeType(type), field_0x10(a), field_0x14(b), field_0x18(c)
     {
+        SetCategory(CATEGORY_CHANGE_CHARACTER);
+        mPart = part;
+        mChangeType = type;
+        field_0x10 = a;
+        field_0x14 = b;
+        field_0x18 = c;
     }
     virtual ~CasEventChangeCharacter() {}
     virtual void Log() const; // 0x145418, empty on PS2

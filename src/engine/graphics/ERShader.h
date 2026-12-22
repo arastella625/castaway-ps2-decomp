@@ -184,6 +184,9 @@ public:
     void operator delete(void *block) { _shaderman.Free(block); }
     ERShader();                                         // 0x455318
     static EStorable *New();                            // 0x44FD58
+    // Puts texture in slot index of the shader (of the one it copies, for a copy) and lets the
+    // old one go.
+    void SwapTexture(ERTexture *texture, int index); // 0x4491D8
     static void Construct(ERShader *object);            // 0x44FD80
     static void Destruct(ERShader *object);             // 0x44FDA8
 };
