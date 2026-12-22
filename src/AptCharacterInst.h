@@ -9,7 +9,6 @@
 #include "AptValueGCAllocator.h"
 #include "AptSharedPtr.h"
 
-struct AptControlRemoveObject2;
 class AptNativeHash;
 class AptValue;
 class EAStringC;
@@ -143,8 +142,73 @@ struct AptnCXForm;
 // Wii: _convertToCXForm, a colour transform from its packed timeline form.
 void _convertToCXForm(AptCXForm *out, AptnCXForm *in); // 0x3935E0
 
-// Wii: what a sprite's timeline places at one depth: +0x4 describes the placement.
-struct AptPseudoPlacement {
+// Wii: AptnCXForm, a colour transform as the file packs it.
+struct AptnCXForm {
+    unsigned int mMul; // 0x0
+    unsigned int mAdd; // 0x4
+};
+
+// Wii: AptEventActionSet, the handlers a placement gives its clip.
+struct AptEventAction {
+    int mEvents;            // 0x0: a mask of clip events
+    int mKey;               // 0x4: name ours, not read yet
+    unsigned char *mStream; // 0x8
+};
+class AptEventActionSet {
+public:
+    int mCount;               // 0x0
+    AptEventAction *mActions; // 0x4
+};
+
+// Wii: AptControlPlaceObject2, a tag that puts a character at a depth or moves the one there.
+struct AptControlPlaceObject2 {
+    int mFlags;                  // 0x00: 1 moves, 2 has a character, 4 a matrix, 8 a colour, 0x10 a
+                                 //       ratio, 0x20 a name, 0x80 handlers
+    int mDepth;                  // 0x04
+    int mCharacter;              // 0x08: -1 for none
+    AptMatrix mMatrix;           // 0x0C
+    AptnCXForm mCXForm;          // 0x24
+    float mRatio;                // 0x2C
+    char *mName;                 // 0x30
+    int mClipDepth;              // 0x34
+    AptEventActionSet *mActions; // 0x38
+};
+
+// Wii: AptControlRemoveObject2, a RemoveObject2 tag of a sprite's timeline: the depth.
+struct AptControlRemoveObject2 {
+    int mDepth; // 0x0
+};
+
+enum AptControlType {
+    AptControlType_Actions = 1,
+    AptControlType_Label = 2,
+    AptControlType_Place = 3,
+    AptControlType_Remove = 4,
+    AptControlType_Background = 5,
+    AptControlType_Sound = 6,
+    AptControlType_InitActions = 8
+};
+
+// Wii: AptControl, a tag of a frame. The names of the types and of the union's members are ours.
+struct AptControl {
+    int mType; // 0x0
+    union {    // 0x4
+        unsigned char *mStream; // the frame's actions, an AptActionBlock
+        char *mLabel;
+        AptControlPlaceObject2 mPlace;
+        AptControlRemoveObject2 mRemove;
+        unsigned int mColour; // the background's
+        int mSound;           // the character's index
+        struct {
+            int mSprite;             // negative once run
+            unsigned char *mActions; // 0x8
+        } mInit;
+    };
+};
+
+// Wii: AptPseudoData_t, what a placement in a frame that is skipped over leaves to be done
+// (mergeState), 0x1C bytes. The PS2's spelling of AptPseudoCIH_t suggests this one's.
+struct AptPseudoDataT {
     // Set when the placement names a character: ReplaceDisplyListItem then replaces the
     // instance outright.
     AptCharacter *mCharacter;      // 0x00
@@ -153,23 +217,57 @@ struct AptPseudoPlacement {
     AptEventActionSet *mActions;   // 0x0C
     float mRatio;                  // 0x10
     int mFlags;                    // 0x14
-    short field_0x18;              // 0x18: copied to the instance's AptCIH::mFlags17
+    short mFrame;                  // 0x18: goes to the instance's AptCIH::mFlags17
     short mClipDepth;              // 0x1A
+
+    AptPseudoDataT(AptControl *control, int frame, AptCharacter *character); // 0x3924D8
+    ~AptPseudoDataT()
+    {
+        mCharacter = 0;
+        mMatrix = 0;
+        mCXForm = 0;
+    }
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
+    static void operator delete(void *block, unsigned int size); // 0x38D2C8
 };
-struct AptPseudoItem {
-    u8 pad_0x0[0x4];
-    int mFlags;                    // 0x04: 0x20, it has a name
-    u8 pad_0x8[0x4];
-    int mFrame;                    // 0x0C: AddToDisplayList runs the init actions up to it
-    u8 pad_0x10[0x24];
-    const char *mName;             // 0x34
-};
+
 // Wii: AptPseudoCIH_t; the game's __PRETTY_FUNCTION__ strings spell it AptPseudoCIHT.
 struct AptPseudoCIHT {
-    AptPseudoItem *mItem;           // 0x0
-    AptPseudoPlacement *mPlacement; // 0x4
-    u8 pad_0x8[0x8];
-    int mDepth;                     // 0x10
+    AptControl *mControl;  // 0x0
+    AptPseudoDataT *mData; // 0x4: only for a placement
+    AptPseudoCIHT *mNext;  // 0x8
+    AptPseudoCIHT *mPrev;  // 0xC
+    int mDepth;            // 0x10
+
+    AptPseudoCIHT(AptControl *control, int frame, int depth, AptCharacter *character); // 0x392560
+    ~AptPseudoCIHT()
+    {
+        mControl = 0;
+        mNext = 0;
+        mPrev = 0;
+        if (mData) {
+            delete mData;
+            mData = 0;
+        }
+    }
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
+    static void operator delete(void *block, unsigned int size); // 0x38D2F8
+};
+
+// Wii: AptPseudoDisplayList, what the frames a sprite skips would have placed, in depth order.
+class AptPseudoDisplayList {
+public:
+    AptPseudoCIHT *mHead; // 0x0: an empty one
+    AptCIH *mSprite;      // 0x4
+
+    static void operator delete(void *block, unsigned int size); // 0x38D328
+    void ClearList();                                            // 0x392600
+    // *found gets the item at depth (0 if none) and *before the one it follows.
+    void FindInst(int depth, AptPseudoCIHT **before, AptPseudoCIHT **found); // 0x392688
+    void Insert(AptPseudoCIHT *item);                        // 0x3926D8: in place of one at its depth
+    void Insert(AptPseudoCIHT *before, AptPseudoCIHT *item); // 0x392770
+    void Remove(AptPseudoCIHT *item);                        // 0x392790
+    AptCIH *GetParentSprite() { return mSprite; }
 };
 
 // Wii: AptDisplayListState (AptDisplayList.cpp), the children a sprite shows: one word, a
@@ -227,16 +325,12 @@ public:
                         AptCIH *owner, int flags, int clipDepth, AptCXForm *cxform,
                         AptMatrix *matrix, AptEventActionSet *actions, float ratio,
                         AptValue *initObject); // 0x393C88
-    AptCIH *placeObject(AptPseudoCIHT *pseudo, AptCIH *parent); // 0x394298
+    AptCIH *placeObject(AptControlPlaceObject2 *control, AptCIH *parent); // 0x393FA0
+    AptCIH *placeObject(AptPseudoCIHT *pseudo, AptCIH *parent);           // 0x394298
     void _getBoundingRect(AptRenderingContext *context, AptRect *rect); // 0x394B70
     AptCIH *AddToDisplayList(AptNativeHash *hash, AptPseudoCIHT *pseudo, AptCIH *parent); // 0x394EE0
     void ReplaceDisplyListItem(AptNativeHash *hash, AptCIH *cih, AptPseudoCIHT *pseudo,
                                AptCIH *parent); // 0x394FE8
-};
-
-// Wii: AptControlRemoveObject2, a RemoveObject2 tag of a sprite's timeline: the depth.
-struct AptControlRemoveObject2 {
-    int mDepth; // 0x0
 };
 
 // Wii: AptCharacterSpriteInstBase, the character instance of a sprite or movie clip: what
@@ -292,27 +386,26 @@ struct AptButtonRecord {
 // Wii: AptMovie, a sprite's timeline: what every AptCharacter that plays starts with.
 class AptMovie {
 public:
-    // A tag of a frame; what follows the type depends on it.
-    struct Control {
-        int mType;      // 0x0: 3 places a character, 8 is a sprite's init actions
-        int mSprite;    // 0x4: of type 8, negative once run
-        const unsigned char *mActions; // 0x8: of type 8
-        int mCharacter; // 0xC: of type 3, -1 for none
-    };
     struct Frame {
         int mControlCount;   // 0x0
-        Control **mControls; // 0x4
+        AptControl **mControls; // 0x4
     };
     // createEmptyMovieClip makes an empty timeline of three zeros.
     int mFrameCount; // 0x0
     Frame *mFrames;  // 0x4
-    int field_0x8;   // 0x8
+    AptNativeHash *mLabels; // 0x8: the frames' numbers by name
 
     // The frame a label names, counted from 0, or -1.
     int labelToFrame(const EAStringC *label); // 0x3A23E0
     // Turns the offsets in the frames into pointers, and back.
     void resolve(unsigned char *data, AptConstFile *constants, int *count); // 0x3A1620
     void unresolve(unsigned char *data, int *count);                        // 0x3A1A10
+    // Notes what the frame places and removes, for a jump over it.
+    void DoTemporaryFrameControls(AptPseudoDisplayList *list, int frame); // 0x3A1D00
+    // Runs the frame's init actions, then does all its tags but the actions.
+    void doFrameControls(AptDisplayList *list, AptCIH *cih, int frame); // 0x3A1F80
+    void runFrameActions(AptCIH *cih, int frame);                       // 0x3A21D8
+    void queueFrameActions(AptCIH *cih, int frame);                     // 0x3A22F0
 };
 
 // Wii: AptCharacterAnimation, a movie's definition; only what callers use.

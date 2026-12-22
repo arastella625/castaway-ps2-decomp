@@ -12,6 +12,91 @@
 
 #define APTDISPLAYLIST_CPP APT_SOURCE_DIR "AptDisplayList.cpp"
 
+AptPseudoDataT::AptPseudoDataT(AptControl *control, int frame, AptCharacter *character)
+{
+    mFrame = frame;
+    mFlags = control->mPlace.mFlags;
+    mCharacter = character;
+    mClipDepth = control->mPlace.mClipDepth;
+    AptControlPlaceObject2 *place = &control->mPlace;
+    if (place->mFlags & 4)
+        mMatrix = &place->mMatrix;
+    else
+        mMatrix = 0;
+    mCXForm = place->mFlags & 8 ? &place->mCXForm : 0;
+    mActions = place->mFlags & 0x80 ? place->mActions : 0;
+    mRatio = place->mFlags & 0x10 ? place->mRatio : 0.0f;
+}
+
+AptPseudoCIHT::AptPseudoCIHT(AptControl *control, int frame, int depth, AptCharacter *character)
+{
+    mControl = control;
+    mDepth = depth;
+    if (control && control->mType == AptControlType_Place)
+        mData = new AptPseudoDataT(control, frame, character);
+    else
+        mData = 0;
+    mNext = 0;
+    mPrev = 0;
+}
+
+void AptPseudoDisplayList::ClearList()
+{
+    AptPseudoCIHT *item = mHead->mNext;
+    while (item) {
+        AptPseudoCIHT *next = item->mNext;
+        delete item;
+        item = next;
+    }
+}
+
+void AptPseudoDisplayList::FindInst(int depth, AptPseudoCIHT **before, AptPseudoCIHT **found)
+{
+    AptPseudoCIHT *cur = mHead->mNext;
+    AptPseudoCIHT *prev = mHead;
+    while (cur && cur->mDepth < depth) {
+        prev = cur;
+        cur = cur->mNext;
+    }
+    if (cur && cur->mDepth == depth)
+        *found = cur;
+    else
+        *found = 0;
+    *before = prev;
+}
+
+void AptPseudoDisplayList::Insert(AptPseudoCIHT *item)
+{
+    AptPseudoCIHT *before;
+    AptPseudoCIHT *found;
+    FindInst(item->mDepth, &before, &found);
+    if (found) {
+        Remove(found);
+        FindInst(item->mDepth, &before, &found);
+        Insert(before, item);
+    } else {
+        Insert(before, item);
+    }
+}
+
+void AptPseudoDisplayList::Insert(AptPseudoCIHT *before, AptPseudoCIHT *item)
+{
+    item->mNext = before->mNext;
+    item->mPrev = before;
+    if (item->mNext)
+        item->mNext->mPrev = item;
+    item->mPrev->mNext = item;
+}
+
+void AptPseudoDisplayList::Remove(AptPseudoCIHT *item)
+{
+    if (item->mPrev)
+        item->mPrev->mNext = item->mNext;
+    if (item->mNext)
+        item->mNext->mPrev = item->mPrev;
+    delete item;
+}
+
 // Both starts read the head twice, next first: written as prev = mHead then prev->mNext, the
 // game's copy of the head in $v0 goes and the second start shares the first's load.
 void AptDisplayListState::findInst(int depth, const EAStringC *name, AptCIH **before, AptCIH **found)
@@ -108,20 +193,63 @@ AptCIH *AptDisplayList::placeObjectNCXForm(AptCIH *parent, int depth, AptCharact
                        actions, ratio, 0);
 }
 
+// A tag with a character places it; one without moves what is at the depth, or places it when
+// nothing is there yet. Script that has moved the clip wins.
+AptCIH *AptDisplayList::placeObject(AptControlPlaceObject2 *control, AptCIH *parent)
+{
+    if (control->mFlags & 2) {
+        AptCharacter *character =
+            parent->mCharacterInst->mCharacter->mOwner->mAnimation.mCharacters[control->mCharacter];
+        EAStringC name;
+        const EAStringC *namePtr = 0;
+        if (control->mFlags & 0x20) {
+            name = EAStringC(control->mName);
+            namePtr = &name;
+        }
+        return placeObjectNCXForm(0, control->mDepth, character, namePtr, parent, 0, control->mClipDepth,
+                                  control->mFlags & 8 ? &control->mCXForm : 0,
+                                  control->mFlags & 4 ? &control->mMatrix : 0,
+                                  control->mFlags & 0x80 ? control->mActions : 0, control->mRatio);
+    } else if (control->mFlags & 1) {
+        AptCIH *before;
+        AptCIH *found;
+        mState->findInst(control->mDepth, 0, &before, &found);
+        if (!found) {
+            AptCharacter *character =
+                parent->mCharacterInst->mCharacter->mOwner->mAnimation.mCharacters[control->mCharacter];
+            EAStringC name;
+            const EAStringC *namePtr = 0;
+            if (control->mFlags & 0x20) {
+                name = EAStringC(control->mName);
+                namePtr = &name;
+            }
+            return placeObjectNCXForm(0, control->mDepth, character, namePtr, parent, 0, control->mClipDepth,
+                                      control->mFlags & 8 ? &control->mCXForm : 0,
+                                      control->mFlags & 4 ? &control->mMatrix : 0,
+                                      control->mFlags & 0x80 ? control->mActions : 0, control->mRatio);
+        }
+        if (!found->getASChanged())
+            return placeObjectNCXForm(found, 0, 0, 0, parent, 0, -1, control->mFlags & 8 ? &control->mCXForm : 0,
+                                      control->mFlags & 4 ? &control->mMatrix : 0,
+                                      control->mFlags & 0x80 ? control->mActions : 0, control->mRatio);
+    }
+    return 0;
+}
+
 // The Wii passes no parent here (0) and flags 1.
 AptCIH *AptDisplayList::placeObject(AptPseudoCIHT *pseudo, AptCIH *parent)
 {
     EAStringC name;
     const EAStringC *namePtr = 0;
-    if (pseudo->mItem->mFlags & 0x20) {
-        name = EAStringC(pseudo->mItem->mName);
+    if (pseudo->mControl->mPlace.mFlags & 0x20) {
+        name = EAStringC(pseudo->mControl->mPlace.mName);
         namePtr = &name;
     }
-    AptPseudoPlacement *placement = pseudo->mPlacement;
+    AptPseudoDataT *placement = pseudo->mData;
     AptCIH *cih = placeObjectNCXForm(0, pseudo->mDepth, placement->mCharacter, namePtr, parent, 1,
                                      placement->mClipDepth, placement->mCXForm, placement->mMatrix,
                                      placement->mActions, placement->mRatio);
-    cih->mFlags17 = pseudo->mPlacement->field_0x18;
+    cih->mFlags17 = pseudo->mData->mFrame;
     return cih;
 }
 
@@ -249,7 +377,7 @@ void AptDisplayList::RemoveFromDisplayList(AptNativeHash *hash, AptCIH *cih)
 
 AptCIH *AptDisplayList::AddToDisplayList(AptNativeHash *hash, AptPseudoCIHT *pseudo, AptCIH *parent)
 {
-    parent->mCharacterInst->mCharacter->mOwner->mAnimation.ExecuteInitActions(parent, pseudo->mItem->mFrame);
+    parent->mCharacterInst->mCharacter->mOwner->mAnimation.ExecuteInitActions(parent, pseudo->mControl->mPlace.mCharacter);
     AptCIH *cih = placeObject(pseudo, parent);
     if (!cih->mName.IsEmpty())
         hash->Set(&cih->mName, cih);
@@ -264,14 +392,14 @@ AptCIH *AptDisplayList::AddToDisplayList(AptNativeHash *hash, AptPseudoCIHT *pse
 void AptDisplayList::ReplaceDisplyListItem(AptNativeHash *hash, AptCIH *cih, AptPseudoCIHT *pseudo,
                                            AptCIH *parent)
 {
-    if (pseudo->mPlacement->mCharacter) {
+    if (pseudo->mData->mCharacter) {
         RemoveFromDisplayList(hash, cih);
         AddToDisplayList(hash, pseudo, parent);
     } else if (!cih->getASChanged()) {
-        if (pseudo->mPlacement->mFlags & 8)
-            _convertToCXForm(&cih->mColorTransform, pseudo->mPlacement->mCXForm);
-        if (pseudo->mPlacement->mFlags & 4)
-            cih->mMatrix = *pseudo->mPlacement->mMatrix;
+        if (pseudo->mData->mFlags & 8)
+            _convertToCXForm(&cih->mColorTransform, pseudo->mData->mCXForm);
+        if (pseudo->mData->mFlags & 4)
+            cih->mMatrix = *pseudo->mData->mMatrix;
     }
 }
 

@@ -26,7 +26,8 @@ struct AptUserFunctions {
     void *(*mMemAlloc)(unsigned int size);                       // 0x00
     void (*mMemFree)(void *block);                               // 0x04
     void (*mMemFreeSize)(void *block, unsigned int size);        // 0x08
-    void *mUnknownC[2];                                          // 0x0C
+    void *mUnknownC;                                             // 0x0C
+    void (*mSetBackgroundColour)(unsigned int colour);           // 0x10
     // Wii: where trace() output goes, printf-style (_FunctionAptActionTrace).
     void (*mTrace)(const char *format, ...);                     // 0x14
     void (*mSaveInput)(AptSavedInputRecord *record, int count);  // 0x18

@@ -23,6 +23,21 @@ AptActionQueueC::AptActionPool *AptActionQueueC::GetNextItem(AptActionPool *item
     return IncrementDequeLocation(item);
 }
 
+void AptPseudoDataT::operator delete(void *block, unsigned int size)
+{
+    gpNonGCPoolManager->Deallocate(block, size);
+}
+
+void AptPseudoCIHT::operator delete(void *block, unsigned int size)
+{
+    gpNonGCPoolManager->Deallocate(block, size);
+}
+
+void AptPseudoDisplayList::operator delete(void *block, unsigned int size)
+{
+    gpNonGCPoolManager->Deallocate(block, size);
+}
+
 AptActionQueueC *AptAnimationPoolData::GetActionPool()
 {
     return mActionQueue;

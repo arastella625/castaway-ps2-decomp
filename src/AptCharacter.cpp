@@ -459,7 +459,7 @@ AptValue *AptCharacterInst::sMethod_createEmptyMovieClip(AptValue *self, int cou
     character->mType = 5;
     character->mMovie.mFrameCount = 0;
     character->mMovie.mFrames = 0;
-    character->mMovie.field_0x8 = 0;
+    character->mMovie.mLabels = 0;
     character->mOwner = self->c_cih(false)->getCharacterInst()->mCharacter->mOwner->mAnimation.mCharacters[0];
     EAStringC name;
     newName->toString(name);

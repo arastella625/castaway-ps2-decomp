@@ -506,9 +506,9 @@ void AptCharacterAnimation::ExecuteInitActions(AptCIH *cih, int character)
     }
     if (movie->mFrameCount > 0) {
         for (int i = 0; i < movie->mFrames->mControlCount; i++) {
-            AptMovie::Control *control = movie->mFrames->mControls[i];
-            if (control->mType == 3 && control->mCharacter != -1)
-                animation->ExecuteInitAction(cih, control->mCharacter);
+            AptControl *control = movie->mFrames->mControls[i];
+            if (control->mType == 3 && control->mPlace.mCharacter != -1)
+                animation->ExecuteInitAction(cih, control->mPlace.mCharacter);
         }
     }
     if (character != -1)
@@ -518,15 +518,15 @@ void AptCharacterAnimation::ExecuteInitActions(AptCIH *cih, int character)
 void AptCharacterAnimation::ExecuteInitAction(AptCIH *cih, int character)
 {
     for (int i = 0; i < mFrames->mControlCount; i++) {
-        AptMovie::Control *control = mFrames->mControls[i];
-        if (control->mType == 8 && control->mSprite == character) {
+        AptControl *control = mFrames->mControls[i];
+        if (control->mType == 8 && control->mInit.mSprite == character) {
             ExportClassDefinitionAssets(cih);
             AptActionSetup setup;
             void *base = gAptActionInterpreter.PrepareForExecution(&setup);
             AptCharacterInst *animation = cih ? cih->getRootAnimation()->getAnimationInst() : 0;
-            gAptActionInterpreter.runStream(mFrames->mControls[i]->mActions, cih, -1, animation);
+            gAptActionInterpreter.runStream(mFrames->mControls[i]->mInit.mActions, cih, -1, animation);
             gAptActionInterpreter.CleanupAfterExecution(base, &setup);
-            control->mSprite = -control->mSprite;
+            control->mInit.mSprite = -control->mInit.mSprite;
             break;
         }
     }
@@ -546,12 +546,12 @@ void AptCharacterAnimation::ExportClassDefinitionAssets(AptCIH *cih)
         if (strstr(mExports[i].mName, "__Packages.")) {
             int character = mExports[i].mCharacter;
             for (int j = 0; j < mFrames->mControlCount; j++) {
-                AptMovie::Control *control = mFrames->mControls[j];
-                if (control->mType == 8 && control->mSprite == character) {
+                AptControl *control = mFrames->mControls[j];
+                if (control->mType == 8 && control->mInit.mSprite == character) {
                     AptActionSetup setup;
                     void *base = gAptActionInterpreter.PrepareForExecution(&setup);
                     AptCharacterInst *animation = cih ? cih->getRootAnimation()->getAnimationInst() : 0;
-                    gAptActionInterpreter.runStream(mFrames->mControls[j]->mActions, cih, -1, animation);
+                    gAptActionInterpreter.runStream(mFrames->mControls[j]->mInit.mActions, cih, -1, animation);
                     gAptActionInterpreter.CleanupAfterExecution(base, &setup);
                     break;
                 }
