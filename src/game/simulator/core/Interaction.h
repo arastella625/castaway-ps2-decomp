@@ -48,7 +48,7 @@ public:
     virtual void Slot31();
     virtual void Slot32();
     virtual void Slot33();
-    virtual void Slot34();
+    virtual int GetJoinIndex(); // ITreeTableEntry slot 34
     virtual void Slot35();
     virtual int GetDebugOnly();
     virtual void Slot37();

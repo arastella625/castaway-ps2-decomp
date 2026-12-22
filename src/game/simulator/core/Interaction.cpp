@@ -180,3 +180,46 @@ Interaction::Interaction(cXPerson *person, cXObject *object, int index, int prio
         SetMustRun(entry->GetMustRun());
     }
 }
+
+// The action that joins what the other Sim is doing: the tree table entry that the other's entry
+// names as its join. Without one the action has no object, and is called "?".
+Interaction::Interaction(cXPerson *person, cXPerson *other)
+{
+    field_0x4 = 0;
+    field_0x8 = (u32)person;
+    mStackObject = 0;
+    mExtraCount = 0;
+    mExtra = 0;
+    field_0x28 = 50;
+    field_0x2c = 0;
+    field_0x30 = 0;
+    field_0x38 = 0;
+    Interaction *action = other->GetCurrentAction();
+    mIconObject = action->mIconObject;
+    mTreeTabIndex = action->mTreeTabIndex;
+    mFlags = action->mFlags;
+    field_0x18[0] = 0;
+    field_0x18[1] = 0;
+    field_0x18[2] = 0;
+    field_0x18[3] = 0;
+    SetJoin(true);
+    mFlags &= ~7;
+    if (action->mStackObject) {
+        TreeTab *table = action->mStackObject->mSelector->GetTreeTab();
+        TreeTableEntry *entry = (TreeTableEntry *)table->GetEntry(action->mTreeTabIndex);
+        if (entry) {
+            int index = entry->GetJoinIndex();
+            TreeTableEntry *join = (TreeTableEntry *)table->GetEntry(index);
+            if (join) {
+                mStackObject = action->mStackObject;
+                mTreeTabIndex = index;
+                mName = join->GetName();
+                field_0x2c = join->GetAttenuationValue(((cXPerson *)field_0x8)->GetPersonData(13) != 0);
+                SetAutoFirstSelect(join->GetAutoFirstSelect());
+                field_0x38 = join->GetActionTreeID();
+            }
+        }
+    }
+    if (mStackObject == 0)
+        mName = (const u16 *)L"?";
+}

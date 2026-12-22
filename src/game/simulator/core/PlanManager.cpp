@@ -638,3 +638,16 @@ void PlanManager::ObjectPlanPlaced(int guid)
     if (plan)
         GetNeighborhood()->GetGoalAndUnlockData()->PlanMade(plan->mID);
 }
+
+// NON_MATCHING: 119 of 127 words are the game's at 0x1B3138; the other 8 are two saved registers the
+// other way round (the balloon list's address in s4 and the unused list's in s1). Tried: the last two
+// fields in the list of initialisers, the unused list named there, the balloon list copied from a
+// temporary, and LoadPlans in a do-while.
+#ifdef NON_MATCHING
+PlanManager::PlanManager() : mBalloons(eastl::allocator()), mBalloonTime(0), mBalloon(0)
+{
+    field_0x5e50 = 0;
+    field_0x5e54 = 0;
+    LoadPlans();
+}
+#endif

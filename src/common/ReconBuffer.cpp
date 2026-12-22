@@ -1,6 +1,7 @@
 #include "common/ReconBuffer.h"
 
 #include "game/simulator/utility/BString.h"
+#include "game/simulator/utility/BString2.h"
 #include "game/simulator/utility/StringBuffer.h"
 #include "game/simulator/utility/StringBuffer2.h"
 #include "base/core/ewcs.h"
@@ -397,6 +398,62 @@ void ReconBuffer::ReconString(StringBuffer2 &string)
                 mPos += string.length() + 1;
             }
         } else if (field_0xc == 1) {
+            u16 *text = (u16 *)((char *)mBuffer + mPos);
+            *text++ = 0xfffe;
+            ewcscpy(text, string.c_str());
+            mPos += (string.length() + 2) * 2;
+        }
+        if (mPos & 1)
+            mPos++;
+    }
+}
+
+// The text can also be in the other byte order here: each character is then turned round. Plain
+// characters are read when the mark is missing or the position is odd.
+void ReconBuffer::ReconString(BString2 &string)
+{
+    if (field_0x14) {
+        int index = ++field_0x20;
+        if (field_0xc != 2) {
+            if (field_0xc == 1) {
+                mStrings->SetString(index, string.c_str(), -1);
+            } else {
+                const char *text = mStrings->GetString(index, -1);
+                string.assignDebug(text ? text : "");
+            }
+        }
+    } else {
+        if (mCompressed)
+            PadBits();
+        if (mPos & 1)
+            mPos = (mPos + 1) & ~1;
+        if (field_0xc == 2) {
+            mPos += (string.length() + 2) * 2;
+        } else if (field_0xc == 0) {
+            const u16 *text = (const u16 *)((char *)mBuffer + mPos);
+            int odd = (u32)text & 1;
+            if (!odd && *text == 0xfffe) {
+                string = text + 1;
+                mPos += (string.length() + 2) * 2;
+            } else if (!odd && *text == 0xfeff) {
+                string = text + 1;
+                u32 length = string.length();
+                mPos += (length + 2) * 2;
+                for (u32 i = 0; i < length; i++) {
+                    u16 c = string[i];
+                    u8 *bytes = (u8 *)&c;
+                    u8 first = bytes[0];
+                    bytes[0] = bytes[1];
+                    bytes[1] = first;
+                    string[i] = c;
+                }
+            } else {
+                string.assignDebug((const char *)mBuffer + mPos);
+                mPos += string.length() + 1;
+            }
+        } else if (field_0xc == 1) {
+            if (mPos & 1)
+                mPos++;
             u16 *text = (u16 *)((char *)mBuffer + mPos);
             *text++ = 0xfffe;
             ewcscpy(text, string.c_str());

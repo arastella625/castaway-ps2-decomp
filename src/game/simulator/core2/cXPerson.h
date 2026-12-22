@@ -94,6 +94,7 @@ public:
     RouteGoal *GetCurrentGoal();
     void BuildGoalList();          // 0x1CC218
     void ChooseStartingPoint();    // 0x1CD978  Wii's name
+    int EvalTileForGoal(FTilePt &tile, int direction); // 0x1CAF08  Wii's name
     void ConstructGoals();         // 0x1CDBE0  Wii's name
     int IsPersonSittingOnChairGoal(cXPerson *person);
     int GetResult() const { return mResult; }
@@ -365,6 +366,7 @@ public:
     static bool PopFromRoutingQueue(cXPerson *person); // 0x1A9F08
     static RoutingQueue s_RoutingQueue;
     static int s_nNumRoutedThisFrame;
+    static int s_nNumTrappedThisFrame; // 0x50A6DC
     static bool IsRoutingQueueEmpty() { return s_RoutingQueue.mTail == s_RoutingQueue.mHead; }
     // Wii: CanRouteThisFrame, inlined on PS2. One Sim routes a frame, in queue order.
     bool CanRouteThisFrame()
