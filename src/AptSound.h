@@ -6,13 +6,13 @@
 #include "AptObject.h"
 
 class AptCIH;
-struct AptCharacterOwner;
+class AptCharacter;
 
 // Wii: AptSound (AptSound.cpp), Flash's Sound object (type 0x15): a sound that a clip's movie
 // exports by name. PS2 vtable 0x4ECB28; 48 bytes.
 class AptSound : public AptObject {
 public:
-    AptCharacterOwner *mOwner; // 0x24: the movie of the clip it was made for
+    AptCharacter *mOwner;      // 0x24: the movie of the clip it was made for
     void *mSound;              // 0x28: the exported sound, 0 until attachSound finds one
     const char *mName;         // 0x2C: the name it is exported under
 

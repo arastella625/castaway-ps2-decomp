@@ -179,6 +179,7 @@ public:
     AptValue *_createObject(AptValue *scope, AptValue *context, const EAStringC *name, int count,
                             bool isNew); // 0x368698
     void _doEnumerate(AptValue *scope, AptValue *context); // 0x369AA0
+    void loadVariables(AptValue *target, AptValue *context, const EAStringC *url); // 0x364F30
     // ASSetPropFlags does nothing in this build.
     static AptValue *cbCallMethod_ASSetPropFlags(AptValue *object, int argCount); // 0x367178
     // The global escape() and unescape(): a string argument escaped or unescaped; anything

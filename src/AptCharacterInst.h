@@ -4,6 +4,7 @@
 #include "common/types.h"
 #include "AptValue.h"
 #include "AptValueGCAllocator.h"
+#include "AptSharedPtr.h"
 
 struct AptControlRemoveObject2;
 class AptNativeHash;
@@ -50,6 +51,32 @@ public:
     AptNativeHash *GetNativeHash() const { return mNativeHash; }
 
     static void CleanNativeFunctions(); // 0x382688
+
+    // The movie clip's script methods.
+    static AptValue *_gotoAndX(AptValue *self, int count, int play); // 0x382548
+    static AptValue *sMethod_gotoAndStop(AptValue *self, int count);          // 0x382C90
+    static AptValue *sMethod_gotoAndPlay(AptValue *self, int count);          // 0x382CB0
+    static AptValue *sMethod_attachMovie(AptValue *self, int count);          // 0x382CD0
+    static AptValue *sMethod_loadMovie(AptValue *self, int count);            // 0x382FE0
+    static AptValue *sMethod_unloadMovie(AptValue *self, int count);          // 0x3831D0
+    static AptValue *sMethod_duplicateMovieClip(AptValue *self, int count);   // 0x3832A8
+    static AptValue *sMethod_removeMovieClip(AptValue *self, int count);      // 0x383358
+    static AptValue *sMethod_removeTextField(AptValue *self, int count);      // 0x3833D0
+    static AptValue *sMethod_createTextField(AptValue *self, int count);      // 0x383448
+    static AptValue *sMethod_getDepth(AptValue *self, int count);             // 0x3837D0
+    static AptValue *sMethod_swapDepths(AptValue *self, int count);           // 0x3838D8
+    static AptValue *sMethod_setMask(AptValue *self, int count);              // 0x383C40
+    static AptValue *sMethod_getBounds(AptValue *self, int count);            // 0x383D40
+    static AptValue *sMethod_startDrag(AptValue *self, int count);            // 0x384150
+    static AptValue *sMethod_hitTest(AptValue *self, int count);              // 0x384328
+    static AptValue *sMethod_createEmptyMovieClip(AptValue *self, int count); // 0x384760
+    static AptValue *sMethod_loadVariables(AptValue *self, int count);        // 0x384920
+    static AptValue *sMethod_stop(AptValue *self, int count);                 // 0x3849D0
+    static AptValue *sMethod_play(AptValue *self, int count);                 // 0x384A80
+    static AptValue *sMethod_nextFrame(AptValue *self, int count);            // 0x384B28
+    static AptValue *sMethod_prevFrame(AptValue *self, int count);            // 0x384B78
+    static AptValue *sMethod_getBytesTotal(AptValue *self, int count);        // 0x384BC8
+    static AptValue *sMethod_getBytesLoaded(AptValue *self, int count);       // 0x384E30
 
     static AptValue *objectMemberLookup(AptValue *context, const EAStringC *name); // 0x386160
     static int objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value); // 0x384FF0
@@ -173,6 +200,20 @@ public:
     int HasClipAction(int events) const { return mClipActions & events; }
 };
 
+// Wii: AptCharacterSpriteInst, a movie clip's.
+class AptSpriteInst : public AptSpriteInstBase {
+public:
+    u8 pad_0x28[0x4];
+    int field_0x2C; // 0x2C: createEmptyMovieClip sets it
+};
+
+// Wii: AptCharacterAnimationInst, a whole movie's.
+class AptAnimationInst : public AptSpriteInstBase {
+public:
+    u8 pad_0x28[0xC];
+    AptSharedPtr<AptFile> mFile; // 0x34
+};
+
 // Wii: AptCharacterButtonRecord, one entry of a button's record table, 0x44 bytes on both
 // builds (AptCIH::gotoState steps through it).
 struct AptButtonRecord {
@@ -183,43 +224,83 @@ struct AptButtonRecord {
     AptCXForm mCXForm;        // 0x24
 };
 
-// Wii: AptCharacterAnimation, a movie's definition; only what callers use.
-class AptCharacterAnimation {
+// Wii: AptMovie, a sprite's timeline: what every AptCharacter that plays starts with.
+class AptMovie {
 public:
+    int field_0x0; // 0x0: createEmptyMovieClip makes an empty timeline of three zeros
+    int field_0x4; // 0x4
+    int field_0x8; // 0x8
+
+    // The frame a label names, counted from 0, or -1.
+    int labelToFrame(const EAStringC *label); // 0x3A23E0
+};
+
+// Wii: AptCharacterAnimation, a movie's definition; only what callers use.
+class AptCharacterAnimation : public AptMovie {
+public:
+    // A character another movie provides.
+    struct Import {
+        const char *mMovie; // 0x0
+        const char *mName;  // 0x4
+        int mCharacter;     // 0x8: its index in mCharacters
+        void *field_0xC;    // 0xC
+    };
     // A character the movie exports for scripts to find by name.
     struct Export {
         const char *mName; // 0x0
         int mCharacter;    // 0x4: its index in mCharacters
     };
-    u8 pad_0x0[0x10];
-    AptCharacter **mCharacters; // 0x10
-    u8 pad_0x14[0x14];
+    int mCharacterCount;        // 0x0C
+    AptCharacter **mCharacters; // 0x10: the first is the movie itself (createEmptyMovieClip)
+    int mWidth;                 // 0x14 (AptGetAnimationSize)
+    int mHeight;                // 0x18
+    u8 pad_0x1c[0x4];
+    int mImportCount;           // 0x20
+    Import *mImports;           // 0x24
     int mExportCount;           // 0x28
     Export *mExports;           // 0x2C
 
     void ExecuteInitActions(AptCIH *cih, int frame); // 0x37DEF8
 };
 
-// What an AptCharacter's +0x4 points to: the movie's animation sits at +0x8 in it
-// (AptDisplayList::AddToDisplayList). The Wii's name for it isn't known.
-struct AptCharacterOwner {
-    u8 pad_0x0[0x8];
-    AptCharacterAnimation mAnimation; // 0x8
+// A text field's definition, as createTextField fills it.
+struct AptTextDefinition {
+    float x1;         // 0x00
+    float y1;         // 0x04
+    float x2;         // 0x08
+    float y2;         // 0x0C
+    int mFont;        // 0x10: the index of its font in the movie's characters, -1 for none
+    int field_0x14;   // 0x14
+    int field_0x18;   // 0x18
+    float mFontSize;  // 0x1C
+    int field_0x20;   // 0x20
+    int field_0x24;   // 0x24
+    int field_0x28;   // 0x28
+    int field_0x2C;   // 0x2C
+    int field_0x30;   // 0x30
 };
 
-// Wii: AptCharacter, the definition an instance is made from. Only a button's records are
-// placed.
+struct AptButtonDefinition {
+    u8 pad_0x0[0x24];
+    int mRecordCount;          // 0x24
+    AptButtonRecord *mRecords; // 0x28
+};
+
+// Wii: AptCharacter, the definition an instance is made from; 0x40 bytes.
 class AptCharacter {
 public:
-    int mType;                       // 0x00: 6 is a sound
-    AptCharacterOwner *mOwner;       // 0x04
-    void *mSound;                    // 0x08: in a sound, what the game plays
-    u8 pad_0xC[0x10];
-    int mWidth;                      // 0x1C: a movie's size (AptGetAnimationSize)
-    int mHeight;                     // 0x20
-    u8 pad_0x24[0x8];
-    int mButtonRecordCount;          // 0x2C
-    AptButtonRecord *mButtonRecords; // 0x30
+    int mType;             // 0x00: 2 a text field, 3 a font, 5 a sprite, 6 a sound
+    AptCharacter *mOwner;  // 0x04: the movie it belongs to
+    union {
+        void *mSound;                       // 0x08: what the game plays
+        AptTextDefinition mText;
+        AptButtonDefinition mButton;
+        AptMovie mMovie;
+        AptCharacterAnimation mAnimation;
+        char mSize[0x38];
+    };
+
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
 };
 
 // Wii: AptCharacterButtonInst, a button's instance: its state and what it shows in it.
@@ -227,6 +308,35 @@ class AptButtonInst : public AptCharacterInst {
 public:
     int mState;                  // 0x18
     AptDisplayList mDisplayList; // 0x1C
+};
+
+// Wii: AptCharacterTextInst, a text field's instance; only what createTextField sets.
+class AptTextInst : public AptCharacterInst {
+public:
+    u8 pad_0x18[0xC];
+    int field_0x24;           // 0x24
+    u8 pad_0x28[0x8];
+    unsigned int field_0x30;  // 0x30: a colour, white to begin with
+    unsigned int field_0x34;  // 0x34: a colour, black to begin with
+    u8 pad_0x38[0x4];
+    int field_0x3C;           // 0x3C: the definition's field_0x14
+    u8 pad_0x40[0x4];
+    float field_0x44;         // 0x44
+    float field_0x48;         // 0x48
+    u8 pad_0x4c[0x4];
+    float mX1;                // 0x50: the definition's box
+    float mY1;                // 0x54
+    float mX2;                // 0x58
+    float mY2;                // 0x5C
+    float mFontSize;          // 0x60
+    int mFont;                // 0x64
+    u8 pad_0x68[0x4];
+    int field_0x6C;           // 0x6C
+    u8 pad_0x70[0x4];
+    int mFlag0 : 1;           // 0x74
+    int mFlag1 : 1;
+    int mFlag2 : 1;
+    int mFlags3 : 29;
 };
 
 #endif

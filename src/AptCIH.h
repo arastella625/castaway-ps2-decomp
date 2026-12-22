@@ -40,6 +40,9 @@ struct AptClipEvent {
 };
 extern AptClipEvent _aClipEvents[6]; // 0x49E560
 
+// Wii: AptProceduralProperty, the _x, _y and so on of a clip: 0 is _x, 1 is _y.
+enum AptProceduralProperty { AptProceduralProperty_X, AptProceduralProperty_Y };
+
 // Wii: AptCIH (AptCIH.cpp), a character instance: a placed movie clip, button or text field.
 // PS2 vtable 0x4E34C0, stored by the destructor (0x389AD8); 0x64 bytes.
 class AptCIH : public AptValueGC {
@@ -161,7 +164,10 @@ public:
         return result;
     }
     AptSpriteInstBase *getSpriteInstBase() const { return (AptSpriteInstBase *)mCharacterInst; }
-    AptSpriteInstBase *getAnimationInst() const { return (AptSpriteInstBase *)mCharacterInst; }
+    AptSpriteInst *getSpriteInst() const { return (AptSpriteInst *)mCharacterInst; }
+    AptAnimationInst *getAnimationInst() const { return (AptAnimationInst *)mCharacterInst; }
+    AptTextInst *getTextInst() const { return (AptTextInst *)mCharacterInst; }
+    AptCharacterInst *getCharacterInst() const { return mCharacterInst; }
     AptButtonInst *getButtonInst() const { return (AptButtonInst *)mCharacterInst; }
     unsigned int getZombieState() const { return mZombieState; }
     unsigned int getASChanged() const { return mASChanged; }
@@ -187,6 +193,7 @@ public:
     void render(AptRenderingContext *context, void *clip, AptMaskRenderOperation operation); // 0x38A860
     void GetMovieclipInfo(AptMovieclipInformation *info);                // 0x38D158
     void gotoState(int state);                                           // 0x38C490
+    void setProceduralProperty(AptProceduralProperty property, float value, bool b); // 0x38B5F8
     void jumpToFrame(int frame);                                         // 0x38C578
     // Wii: whether the clip has an action, its prototype a handler, or it a handler for any of
     // the events.

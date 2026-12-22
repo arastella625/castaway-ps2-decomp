@@ -37,10 +37,13 @@ struct AptUserFunctions {
     void *mUnknown44[6];                                         // 0x44
     // Starts a sound a movie exports, by its handle and name (AptSound::sMethod_start).
     void (*mStartSound)(void *sound, const char *name);          // 0x5C
-    void *mUnknown60[13];                                        // 0x60
-    // How much of a file has loaded; both callers pass 0 and 3 (LoadVars).
-    int (*mGetBytesTotal)(int file, int type);                   // 0x94
-    int (*mGetBytesLoaded)(int file, int type);                  // 0x98
+    void *mUnknown60[11];                                        // 0x60
+    // Whether a point is on a clip's shape, not just in its box (hitTest).
+    int (*mHitTestShape)(AptValue *clip, float x, float y);      // 0x8C
+    void *mUnknown90;                                            // 0x90
+    // How much of a file has loaded; LoadVars passes no name and 3.
+    int (*mGetBytesTotal)(const char *file, int type);                   // 0x94
+    int (*mGetBytesLoaded)(const char *file, int type);                  // 0x98
 };
 
 extern AptUserFunctions gAptFuncs;  // 0x529820
@@ -120,6 +123,7 @@ public:
     float mRightStickY;          // 0x88
 
     void addInput(AptInputType type, AptInputState state, AptInputController controller); // 0x37D990
+    void _tickNewInsts();       // 0x37D420
     void clearBIL();            // 0x37DB98
     void RegisterReferences();  // 0x37E300
 };

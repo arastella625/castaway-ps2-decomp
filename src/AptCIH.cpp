@@ -163,8 +163,8 @@ void AptCIH::gotoState(int state)
     if (state != button->mState) {
         button->mState = state;
         button->mDisplayList.clear(0);
-        for (int i = 0; i < button->mCharacter->mButtonRecordCount; i++) {
-            AptButtonRecord *records = button->mCharacter->mButtonRecords;
+        for (int i = 0; i < button->mCharacter->mButton.mRecordCount; i++) {
+            AptButtonRecord *records = button->mCharacter->mButton.mRecords;
             if (records[i].mStates & button->mState)
                 button->mDisplayList.placeObject(0, i, records[i].mCharacter, 0, this, 0, -1,
                                                  &records[i].mCXForm, &records[i].mMatrix, 0, 0.0f, 0);

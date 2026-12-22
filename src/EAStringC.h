@@ -86,6 +86,7 @@ public:
     unsigned int Size() const { return mData->mSize; }
     const char *GetBuffer() const { return mData->mText; }
     const char *c_str() const { return mData->mText; }
+    char operator[](int index) const { return mData->mText[index]; }
     int operator==(const char *text) const { return strcmp(GetBuffer(), text) == 0; }
     // The same test, which the game calls out of line (AptPrototype::objectMemberLookup).
     int Equal(const char *text) const; // 0x3AE148

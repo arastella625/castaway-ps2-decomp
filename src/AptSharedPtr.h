@@ -21,6 +21,7 @@ public:
             AptSharedPtrIncRef(mPtr);
     }
     ~AptSharedPtr() { Dispose(); }
+    T *operator->() const { return mPtr; }
     void Dispose()
     {
         if (mPtr) {
