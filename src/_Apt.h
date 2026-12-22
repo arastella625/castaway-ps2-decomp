@@ -1,6 +1,7 @@
 #ifndef _APT_H
 #define _APT_H
 
+#include "AptNativeHash.h"
 #include "AptValue.h"
 
 // Inline bodies of AptValue's accessors, kept apart from the class as in Apt's own _Apt.h
@@ -148,6 +149,16 @@ inline int AptValue::isArray() const
     if (getVtblIndex() == 0x16 && !isUndefined())
         result = 1;
     return result;
+}
+
+// AptNativeHash.h's, here because it calls AptValue's virtuals.
+inline void AptNativeHash::Set__Proto__(AptValue *value)
+{
+    if (value)
+        value->AddRef(__PRETTY_FUNCTION__, APTNATIVEHASH_H_FILE, 0x50);
+    if (mProto)
+        mProto->Release(__PRETTY_FUNCTION__, APTNATIVEHASH_H_FILE, 0x51);
+    mProto = value;
 }
 
 #endif

@@ -29,6 +29,7 @@ public:
         mNextFree = spFirstFree;
         spFirstFree = this;
     }
+    float GetFloat() const { return mValue; }
     static void ClearPool(); // 0x3B3278
 
     // Out of line on Wii; inlined on PS2.

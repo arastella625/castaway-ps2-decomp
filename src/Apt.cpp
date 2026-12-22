@@ -75,7 +75,7 @@ void AptGetAnimationSize(int *width, int *height)
     if (gpPool && gpPool->mDisplayList.mState) {
         AptCIH *cih = gpPool->mDisplayList.mState->mHead->mNext;
         if (cih && cih->isAnimationInst(false)) {
-            AptSpriteInstBase *animation = gpPool->mDisplayList.mState->mHead->mNext->getAnimationInst();
+            AptCharacterSpriteInstBase *animation = gpPool->mDisplayList.mState->mHead->mNext->getAnimationInst();
             if (width)
                 *width = animation->mCharacter->mAnimation.mWidth;
             if (height)

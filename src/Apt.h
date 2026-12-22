@@ -37,7 +37,9 @@ struct AptUserFunctions {
     void *mUnknown44[6];                                         // 0x44
     // Starts a sound a movie exports, by its handle and name (AptSound::sMethod_start).
     void (*mStartSound)(void *sound, const char *name);          // 0x5C
-    void *mUnknown60[11];                                        // 0x60
+    void *mUnknown60[8];                                         // 0x60
+    void (*mDrawShape)(void *shape, AptMaskRenderOperation operation); // 0x80
+    void *mUnknown84[2];                                         // 0x84
     // Whether a point is on a clip's shape, not just in its box (hitTest).
     int (*mHitTestShape)(AptValue *clip, float x, float y);      // 0x8C
     void *mUnknown90;                                            // 0x90

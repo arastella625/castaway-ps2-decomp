@@ -1,7 +1,10 @@
 #ifndef APTCHARACTERINST_H
 #define APTCHARACTERINST_H
 
+#pragma interface
+
 #include "common/types.h"
+#include "AptNativeHash.h"
 #include "AptValue.h"
 #include "AptValueGCAllocator.h"
 #include "AptSharedPtr.h"
@@ -14,11 +17,20 @@ class AptCIH;
 class AptCharacter;
 class AptEventActionSet;
 class AptRenderingContext;
-struct AptRect;
+class TextFormat;
 
 // Wii: AptMaskRenderOperation, how render treats mask layers. Callers pass 0.
 enum AptMaskRenderOperation {
     AptMaskRenderOperation_Unnamed
+};
+
+// Wii: AptRect, a bounding box: the corners' x and y. GetProceduralProperty takes the width
+// as x2 - x1 and the height as y2 - y1.
+struct AptRect {
+    float x1; // 0x0
+    float y1; // 0x4
+    float x2; // 0x8
+    float y2; // 0xC
 };
 
 // Wii: AptMatrix, a 2D transform: a b c d, then the translation.
@@ -38,15 +50,25 @@ struct AptCXForm {
 // callers use is declared.
 class AptCharacterInst {
 public:
-    int field_0x0;               // 0x00: the Wii constructor stores -1
+    int field_0x0;               // 0x00: -1 at construction, else the depth after a mask's (setMask)
     int field_0x4;               // 0x04
     AptCharacter *mCharacter;    // 0x08: what it is an instance of (AptCIH::gotoState)
     AptNativeHash *mNativeHash;  // 0x0C: Wii GetNativeHash (Wii +0x10)
-    unsigned char field_0x10;    // 0x10
+    bool field_0x10;             // 0x10: a byte on Wii, a word here
 
-    virtual void PreDestroy();
-    virtual ~AptCharacterInst();
+    // Both inline on Wii and here; the game's out-of-line copies are 0x389A00 and 0x389A08.
+    virtual void PreDestroy() {}
+    virtual ~AptCharacterInst() { delete mNativeHash; }
     virtual void DestroyGCPointers();
+
+    AptCharacterInst()
+    {
+        field_0x0 = -1;
+        field_0x10 = false;
+        mCharacter = 0;
+        mNativeHash = 0;
+    }
+    void SetNativeHash(AptNativeHash *hash) { mNativeHash = hash; }
 
     AptNativeHash *GetNativeHash() const { return mNativeHash; }
 
@@ -77,6 +99,10 @@ public:
     static AptValue *sMethod_prevFrame(AptValue *self, int count);            // 0x384B78
     static AptValue *sMethod_getBytesTotal(AptValue *self, int count);        // 0x384BC8
     static AptValue *sMethod_getBytesLoaded(AptValue *self, int count);       // 0x384E30
+    static AptValue *sMethod_setTextFormat(AptValue *self, int count);        // 0x3888E0
+    static AptValue *sMethod_getNewTextFormat(AptValue *self, int count);     // 0x388BE8
+    static AptValue *sMethod_getTextFormat(AptValue *self, int count);        // 0x389048
+    static AptValue *sMethod_localToGlobal(AptValue *self, int count);        // 0x389678
 
     static AptValue *objectMemberLookup(AptValue *context, const EAStringC *name); // 0x386160
     static int objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value); // 0x384FF0
@@ -183,34 +209,34 @@ struct AptControlRemoveObject2 {
     int mDepth; // 0x0
 };
 
-// Wii: AptSpriteInstBase, the character instance of a sprite or movie clip: what
+// Wii: AptCharacterSpriteInstBase, the character instance of a sprite or movie clip: what
 // AptCIH::getSpriteInstBase returns for those kinds.
-class AptSpriteInstBase : public AptCharacterInst {
+class AptCharacterSpriteInstBase : public AptCharacterInst {
 public:
     int mCurrentFrame;           // 0x18: the next/prevFrame actions step it
     // The clip events this sprite has actions for, in the low 24 bits (the Wii's top 24).
     int mClipActions : 24;       // 0x1C
     int mFlag24 : 1;             // bit 24
     int mPlaying : 1;            // bit 25: the play action sets it, stop and next/prevFrame clear it
-    int mFlags0x1c : 6;          // bits 26-31
-    u8 pad_0x20[0x4];
+    int mFlags26 : 2;            // bits 26-27
+    int mFlags28 : 4;            // bits 28-31, which the constructor leaves alone
+    int field_0x20;              // 0x20
     AptDisplayList mDisplayList; // 0x24
+    int field_0x28;              // 0x28
+    int mOwnsCharacter;          // 0x2C: 1 after createEmptyMovieClip: the destructor frees mCharacter
+
+    AptCharacterSpriteInstBase();          // 0x381AA8
+    virtual void PreDestroy();             // 0x381C98
+    virtual ~AptCharacterSpriteInstBase(); // 0x381C00
 
     // Wii: AptCharacterSpriteInstBase::HasClipAction, out of line there.
     int HasClipAction(int events) const { return mClipActions & events; }
 };
 
-// Wii: AptCharacterSpriteInst, a movie clip's.
-class AptSpriteInst : public AptSpriteInstBase {
-public:
-    u8 pad_0x28[0x4];
-    int field_0x2C; // 0x2C: createEmptyMovieClip sets it
-};
-
 // Wii: AptCharacterAnimationInst, a whole movie's.
-class AptAnimationInst : public AptSpriteInstBase {
+class AptCharacterAnimationInst : public AptCharacterSpriteInstBase {
 public:
-    u8 pad_0x28[0xC];
+    u8 pad_0x30[0x4];
     AptSharedPtr<AptFile> mFile; // 0x34
 };
 
@@ -280,6 +306,11 @@ struct AptTextDefinition {
     int field_0x30;   // 0x30
 };
 
+struct AptShapeDefinition {
+    AptRect mBounds;   // 0x00
+    void *mShape;      // 0x10: what the game draws
+};
+
 struct AptButtonDefinition {
     u8 pad_0x0[0x24];
     int mRecordCount;          // 0x24
@@ -289,29 +320,35 @@ struct AptButtonDefinition {
 // Wii: AptCharacter, the definition an instance is made from; 0x40 bytes.
 class AptCharacter {
 public:
-    int mType;             // 0x00: 2 a text field, 3 a font, 5 a sprite, 6 a sound
+    int mType;             // 0x00: 1 a shape, 2 a text field, 3 a font, 5 a sprite, 6 a sound
     AptCharacter *mOwner;  // 0x04: the movie it belongs to
     union {
         void *mSound;                       // 0x08: what the game plays
+        const char *mFontName;
         AptTextDefinition mText;
         AptButtonDefinition mButton;
         AptMovie mMovie;
+        AptShapeDefinition mShape;
         AptCharacterAnimation mAnimation;
         char mSize[0x38];
     };
 
     static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
+
+    // The game draws the shapes; matrix, if any, applies to this one only.
+    void render(AptRenderingContext *context, AptMaskRenderOperation operation, AptMatrix *matrix); // 0x381968
+    void _getBoundingRect(AptRenderingContext *context, AptRect *rect, AptMatrix *matrix); // 0x3819F8
 };
 
 // Wii: AptCharacterButtonInst, a button's instance: its state and what it shows in it.
-class AptButtonInst : public AptCharacterInst {
+class AptCharacterButtonInst : public AptCharacterInst {
 public:
     int mState;                  // 0x18
     AptDisplayList mDisplayList; // 0x1C
 };
 
 // Wii: AptCharacterTextInst, a text field's instance; only what createTextField sets.
-class AptTextInst : public AptCharacterInst {
+class AptCharacterTextInst : public AptCharacterInst {
 public:
     u8 pad_0x18[0xC];
     int field_0x24;           // 0x24
@@ -330,8 +367,8 @@ public:
     float mY2;                // 0x5C
     float mFontSize;          // 0x60
     int mFont;                // 0x64
-    u8 pad_0x68[0x4];
-    int field_0x6C;           // 0x6C
+    TextFormat *mFormat;      // 0x68
+    unsigned int mTextFlags;  // 0x6C: what setTextFormat and the like changed
     u8 pad_0x70[0x4];
     int mFlag0 : 1;           // 0x74
     int mFlag1 : 1;

@@ -87,7 +87,8 @@ public:
     const char *GetBuffer() const { return mData->mText; }
     const char *c_str() const { return mData->mText; }
     char operator[](int index) const { return mData->mText[index]; }
-    int operator==(const char *text) const { return strcmp(GetBuffer(), text) == 0; }
+    int operator==(const char *text) const;
+    int operator!=(const char *text) const;
     // The same test, which the game calls out of line (AptPrototype::objectMemberLookup).
     int Equal(const char *text) const; // 0x3AE148
     int operator==(const EAStringC &other) const;
@@ -216,6 +217,14 @@ public:
 // this header again for the bodies.
 #if !defined(EASTRINGC_OUT_OF_LINE) && !defined(EASTRINGC_DEFER_INLINES) && !defined(EASTRINGC_INLINES)
 #define EASTRINGC_INLINES
+inline int EAStringC::operator==(const char *text) const
+{
+    return strcmp(GetBuffer(), text) == 0;
+}
+inline int EAStringC::operator!=(const char *text) const
+{
+    return strcmp(GetBuffer(), text) != 0;
+}
 inline EAStringC::EAStringC()
 {
     mData = &s_EmptyInternalData;

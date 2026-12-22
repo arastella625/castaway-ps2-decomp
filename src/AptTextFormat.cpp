@@ -1,3 +1,11 @@
+#ifdef NON_MATCHING
+// All 49 words of the game's copy of TextFormat::copyTextFormatObj (0x389938) line up; ours has
+// one more nop, after the mtc1 of the constant -1.0f.
+#define TEXTFORMAT_OUT_OF_LINE
+#define EASTRINGC_DEFER_INLINES
+#include "AptTextFormat.h"
+#undef EASTRINGC_DEFER_INLINES
+#endif
 #include "AptMembersIndex.h"
 
 inline unsigned int TextFormatMembersIndex::hash(const char *text, unsigned int length)

@@ -95,7 +95,7 @@ void AptCIH::RegisterReferences() const
     if (hash)
         hash->RegisterReferences(this);
     if (isSpriteInstBase(false)) {
-        AptSpriteInstBase *sprite = getSpriteInstBase();
+        AptCharacterSpriteInstBase *sprite = getSpriteInstBase();
         if (sprite)
             sprite->mDisplayList.getState()->RegisterReferences(this);
     }
@@ -159,7 +159,7 @@ float AptCIH::GetVectorLength(const AptMatrix *matrix)
 // in the new state, with the record's index as its depth.
 void AptCIH::gotoState(int state)
 {
-    AptButtonInst *button = getButtonInst();
+    AptCharacterButtonInst *button = getButtonInst();
     if (state != button->mState) {
         button->mState = state;
         button->mDisplayList.clear(0);

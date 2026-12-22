@@ -2,18 +2,83 @@
 #include "AptMembersIndex.h"
 #include "AptActionInterpreter.h"
 #include "AptCIH.h"
+#include "AptTextFormat.h"
 #include "_Apt.h"
 #include "AptString.h"
 #include "AptObject.h"
+#include "AptGlobal.h"
 #undef EASTRINGC_DEFER_INLINES
 #include "EAStringC.h"
 #include "AptInteger.h"
 #include "AptFloat.h"
+#include "AptBoolean.h"
 #include "Apt.h"
 #include "AptFile.h"
 #include "AptLinker.h"
 
 #define APTCHARACTER_FILE APT_SOURCE_DIR "AptCharacter.cpp"
+
+void AptCharacter::render(AptRenderingContext *context, AptMaskRenderOperation operation, AptMatrix *matrix)
+{
+    if (matrix) {
+        context->pushVertexMatrix();
+        context->appendVertexMatrix(matrix);
+    }
+    switch (mType) {
+    case 1:
+        gAptFuncs.mDrawShape(mShape.mShape, operation);
+        break;
+    }
+    if (matrix)
+        context->popVertexMatrix();
+}
+
+void AptCharacter::_getBoundingRect(AptRenderingContext *context, AptRect *rect, AptMatrix *matrix)
+{
+    if (matrix) {
+        context->pushVertexMatrix();
+        context->appendVertexMatrix(matrix);
+    }
+    switch (mType) {
+    case 1:
+        context->expandBoundingRect(rect, &mShape.mBounds);
+        break;
+    case 10:
+        context->expandBoundingRect(rect, &mShape.mBounds);
+        break;
+    case 11:
+        break;
+    }
+    if (matrix)
+        context->popVertexMatrix();
+}
+
+AptCharacterSpriteInstBase::AptCharacterSpriteInstBase()
+{
+    field_0x20 = 0;
+    mFlag24 = 0;
+    mPlaying = 1;
+    field_0x28 = 0;
+    mFlags26 = 0;
+    mClipActions = 0;
+    SetNativeHash(new AptNativeHash(8));
+    mCurrentFrame = -1;
+    mOwnsCharacter = 0;
+    AptValue *prototype =
+        gpGlobalGlobalObject->Lookup(StringPool::GetString(0x5e))->GetNativeHashVirtual()->GetPrototype();
+    GetNativeHash()->Set__Proto__(prototype);
+}
+
+AptCharacterSpriteInstBase::~AptCharacterSpriteInstBase()
+{
+    if (mOwnsCharacter == 1)
+        gpNonGCPoolManager->Deallocate(mCharacter, sizeof(AptCharacter));
+}
+
+void AptCharacterSpriteInstBase::PreDestroy()
+{
+    mDisplayList.PreDestroy();
+}
 
 // Wii: goes to a frame named by number, counted from 1, or by label.
 AptValue *AptCharacterInst::_gotoAndX(AptValue *self, int count, int play)
@@ -196,7 +261,7 @@ AptValue *AptCharacterInst::sMethod_createTextField(AptValue *self, int count)
     AptCIH *field = cih->getSpriteInstBase()->mDisplayList.placeObject(0, depth + 0x4000, character, &name, cih, 1,
                                                                        -1, 0, 0, 0, 0.0f, 0);
     if (field->isTextInst()) {
-        AptTextInst *text = field->getTextInst();
+        AptCharacterTextInst *text = field->getTextInst();
         text->mFlag0 = 1;
         text->mFlag1 = 0;
         text->mFlag2 = 0;
@@ -212,7 +277,7 @@ AptValue *AptCharacterInst::sMethod_createTextField(AptValue *self, int count)
         text->mFontSize = 12.0f;
         text->field_0x3C = character->mText.field_0x14;
         text->mFont = character->mText.mFont;
-        text->field_0x6C = 6;
+        text->mTextFlags = 6;
         field->setProceduralProperty(AptProceduralProperty_X, x, false);
         field->setProceduralProperty(AptProceduralProperty_Y, y, false);
     }
@@ -401,7 +466,7 @@ AptValue *AptCharacterInst::sMethod_createEmptyMovieClip(AptValue *self, int cou
     AptCIH *clip = cih->getSpriteInstBase()->mDisplayList.placeObject(0, depth + 0x4000, character, &name, cih, 1, -1,
                                                                       0, 0, 0, 0.0f, 0);
     if (clip->isCIH(false))
-        clip->getSpriteInst()->field_0x2C = 1;
+        clip->getSpriteInstBase()->mOwnsCharacter = 1;
     if (clip)
         return clip;
     return gpUndefinedValue;
@@ -475,6 +540,136 @@ AptValue *AptCharacterInst::sMethod_getBytesLoaded(AptValue *self, int count)
     return AptFloat::Create(size);
 }
 #endif
+
+inline int AptValue::isTextFormat() const
+{
+    int result = 0;
+    if (getVtblIndex() == 0x24 && !isUndefined())
+        result = 1;
+    return result;
+}
+
+#ifdef NON_MATCHING
+// 193 of 194 words line up. Ours has three nops the game lacks, each after an mtc1 of a float
+// constant (-1.0f twice, 1.0f once), and lacks the game's one nop after the mfc1.
+AptValue *AptCharacterInst::sMethod_setTextFormat(AptValue *self, int count)
+{
+    if (count > 3)
+        return gpUndefinedValue;
+    AptValue *value = gAptActionInterpreter.stackAt(0);
+    if (value->getIsDefined() && value->isTextFormat()) {
+        AptCharacterTextInst *text = self->c_cih(false)->getTextInst();
+        AptTextFormat *format = (AptTextFormat *)value;
+        unsigned int style;
+        if (!text->mFormat) {
+            text->mFormat = new TextFormat(format);
+            style = text->mFormat->mStyle | format->mStyle;
+        } else {
+            style = text->mFormat->mStyle | format->mStyle;
+            text->mFormat->copyTextFormatObj(format);
+        }
+        text->mFormat->mStyle = style;
+        if (!format->mFont.IsEmpty())
+            text->mFormat->mFont = format->mFont;
+        if (format->mColour != -1)
+            text->mTextFlags = (text->mTextFlags & ~1u) | 0x10400;
+        if (format->mSize != -1.0f) {
+            text->mFontSize = format->mSize;
+            if ((int)text->mFontSize <= 0)
+                text->mFontSize = 1.0f;
+            text->mTextFlags = (text->mTextFlags & ~1u) | 0x10004;
+        }
+        if (format->mAlign != 3) {
+            text->field_0x3C = format->mAlign;
+            text->mTextFlags = (text->mTextFlags & ~1u) | 0x20004;
+        }
+        if (format->mColour != -1)
+            text->mTextFlags |= 0x400;
+    }
+    return gpUndefinedValue;
+}
+#endif
+
+// The format new text gets.
+AptValue *AptCharacterInst::sMethod_getNewTextFormat(AptValue *self, int count)
+{
+    if (count > 0)
+        return gpUndefinedValue;
+    if (!self->c_cih(false)->getTextInst()->mFormat)
+        self->c_cih(false)->getTextInst()->mFormat =
+            new TextFormat(gpUndefinedValue, -1.0f, 0xFFFFFFFF, -1, -1, -1, 0, 0, gpUndefinedValue, -1, -1, -1, 0);
+    AptTextFormat *format = new AptTextFormat(self->c_cih(false)->getTextInst()->mFormat);
+    if (format->mColour == -1)
+        format->mColour = self->c_cih(false)->getTextInst()->field_0x24;
+    AptCharacterAnimation *movie = &self->c_cih(false)->getCharacterInst()->mCharacter->mOwner->mAnimation;
+    if (self->c_cih(false)->getTextInst()->mCharacter->mText.mFont < movie->mCharacterCount &&
+        self->c_cih(false)->getTextInst()->mCharacter->mText.mFont != -1 &&
+        movie->mCharacters[self->c_cih(false)->getTextInst()->mCharacter->mText.mFont]->mType == 3)
+        format->mFont = EAStringC(
+            movie->mCharacters[self->c_cih(false)->getTextInst()->mCharacter->mText.mFont]->mFontName);
+    else
+        format->mFont = EAStringC("");
+    format->mAlign = self->c_cih(false)->getTextInst()->field_0x3C;
+    format->mSize = self->c_cih(false)->getTextInst()->mFontSize;
+    return format;
+}
+
+#ifdef NON_MATCHING
+// All 395 words line up; ours has one more nop, after an mtc1 of the constant -1.0f.
+AptValue *AptCharacterInst::sMethod_getTextFormat(AptValue *self, int count)
+{
+    if (count > 2)
+        return gpUndefinedValue;
+    AptTextFormat *format =
+        new AptTextFormat(gpUndefinedValue, 0.0f, 0xFFFFFFFF, 0, 0, 0, 0, 0, AptBoolean::Create(true), 0, 0, 0, 0);
+    if (!self->c_cih(false)->getTextInst()->mFormat)
+        self->c_cih(false)->getTextInst()->mFormat =
+            new TextFormat(gpUndefinedValue, -1.0f, 0xFFFFFFFF, -1, -1, -1, 0, 0, gpUndefinedValue, -1, -1, -1, 0);
+    format->copyTextFormatObj(self->c_cih(false)->getTextInst()->mFormat);
+    if ((format->mStyle & 0x100000) != 0x100000)
+        format->mStyle |= 0x100000;
+    if ((format->mStyle & 0x1000000) != 0x1000000)
+        format->mStyle |= 0x1000000;
+    if ((format->mStyle & 0x10000) != 0x10000)
+        format->mStyle |= 0x10000;
+    if (format->mColour == -1)
+        format->mColour = self->c_cih(false)->getTextInst()->field_0x24 & 0xFFFFFF;
+    AptCharacterAnimation *movie = &self->c_cih(false)->getCharacterInst()->mCharacter->mOwner->mAnimation;
+    if (self->c_cih(false)->getTextInst()->mCharacter->mText.mFont < movie->mCharacterCount &&
+        self->c_cih(false)->getTextInst()->mCharacter->mText.mFont != -1 &&
+        movie->mCharacters[self->c_cih(false)->getTextInst()->mCharacter->mText.mFont]->mType == 3)
+        format->mFont = EAStringC(
+            movie->mCharacters[self->c_cih(false)->getTextInst()->mCharacter->mText.mFont]->mFontName);
+    else
+        format->mFont = EAStringC("");
+    format->mAlign = self->c_cih(false)->getTextInst()->field_0x3C;
+    format->mSize = self->c_cih(false)->getTextInst()->mFontSize;
+    return format;
+}
+#endif
+
+// A point in this clip's coordinates in the movie's.
+// BUG: the matrix's scale and rotation are never set, so what multMatrix makes of them is
+// whatever the stack held.
+AptValue *AptCharacterInst::sMethod_localToGlobal(AptValue *self, int count)
+{
+    if (count == 0)
+        return gpUndefinedValue;
+    AptObject *point = gAptActionInterpreter.stackAt(0)->c_object();
+    EAStringC xName("x");
+    EAStringC yName("y");
+    AptValue *x = point->Lookup(&xName);
+    AptValue *y = point->Lookup(&yName);
+    AptMatrix matrix;
+    matrix.tx = x->c_float()->GetFloat();
+    matrix.ty = y->c_float()->GetFloat();
+    for (AptCIH *cih = self->c_cih(false); cih; cih = cih->mParent)
+        AptRenderingContext::multMatrix(&cih->mMatrix, &matrix, &matrix);
+    x = AptFloat::Create(matrix.tx);
+    point->Set(&xName, x);
+    point->Set(&yName, AptFloat::Create(matrix.ty));
+    return gpUndefinedValue;
+}
 
 inline unsigned int TextMembersIndex::hash(const char *text, unsigned int length)
 {

@@ -28,6 +28,7 @@ public:
 
     // Out of line on Wii; inlined on PS2 (_FunctionAptActionInitObject).
     void Set(const EAStringC *name, AptValue *value) { mHash.Set(name, value); }
+    AptValue *Lookup(const EAStringC *name) const { return mHash.Lookup(name); }
 
     virtual int getHasClass() const;
     virtual void setHasClass(int hasClass);

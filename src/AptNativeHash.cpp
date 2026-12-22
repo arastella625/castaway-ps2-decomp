@@ -30,15 +30,6 @@ public:
 // The event bit of each clip event, by code - 200; -1 for codes that aren't events.
 extern const int aSpriteGperfToActionFlag[]; // 0x4EACE0
 
-inline void AptNativeHash::Set__Proto__(AptValue *value)
-{
-    if (value)
-        value->AddRef(__PRETTY_FUNCTION__, APTNATIVEHASH_H_FILE, 0x50);
-    if (mProto)
-        mProto->Release(__PRETTY_FUNCTION__, APTNATIVEHASH_H_FILE, 0x51);
-    mProto = value;
-}
-
 inline void AptNativeHash::Unset__Proto__()
 {
     if (mProto) {

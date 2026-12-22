@@ -10,15 +10,6 @@
 // A character instance's pointer after it was freed; the Wii tests for it everywhere.
 #define APT_FREED_CHARACTER_INST ((AptCharacterInst *)0xBAADF00D)
 
-// Wii: AptRect, a bounding box: the corners' x and y. GetProceduralProperty takes the width
-// as x2 - x1 and the height as y2 - y1.
-struct AptRect {
-    float x1; // 0x0
-    float y1; // 0x4
-    float x2; // 0x8
-    float y2; // 0xC
-};
-
 // Wii: AptRenderingContext, the transform stacks drawing goes through. Only what callers use.
 class AptRenderingContext {
 public:
@@ -28,6 +19,8 @@ public:
     void pushVertexMatrix();                       // 0x3A3BA0
     void popVertexMatrix();                        // 0x3A3BF0
     void appendVertexMatrix(AptMatrix *matrix);    // 0x3A3D68
+    static void multMatrix(const AptMatrix *a, const AptMatrix *b, AptMatrix *out); // 0x3A3C60
+    void expandBoundingRect(AptRect *rect, AptRect *shape); // 0x3A3DA8
 };
 // Wii: gpRenderingContext, the context bounding boxes are measured in.
 extern AptRenderingContext *gpRenderingContext; // 0x52ABFC
@@ -163,12 +156,11 @@ public:
             result = 1;
         return result;
     }
-    AptSpriteInstBase *getSpriteInstBase() const { return (AptSpriteInstBase *)mCharacterInst; }
-    AptSpriteInst *getSpriteInst() const { return (AptSpriteInst *)mCharacterInst; }
-    AptAnimationInst *getAnimationInst() const { return (AptAnimationInst *)mCharacterInst; }
-    AptTextInst *getTextInst() const { return (AptTextInst *)mCharacterInst; }
+    AptCharacterSpriteInstBase *getSpriteInstBase() const { return (AptCharacterSpriteInstBase *)mCharacterInst; }
+    AptCharacterAnimationInst *getAnimationInst() const { return (AptCharacterAnimationInst *)mCharacterInst; }
+    AptCharacterTextInst *getTextInst() const { return (AptCharacterTextInst *)mCharacterInst; }
     AptCharacterInst *getCharacterInst() const { return mCharacterInst; }
-    AptButtonInst *getButtonInst() const { return (AptButtonInst *)mCharacterInst; }
+    AptCharacterButtonInst *getButtonInst() const { return (AptCharacterButtonInst *)mCharacterInst; }
     unsigned int getZombieState() const { return mZombieState; }
     unsigned int getASChanged() const { return mASChanged; }
 

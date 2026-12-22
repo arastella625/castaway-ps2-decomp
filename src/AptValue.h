@@ -10,6 +10,8 @@ class AptArray;
 class AptCIH;
 class AptDate;
 class AptInteger;
+class AptObject;
+class AptFloat;
 class AptNativeHash;
 class AptString;
 class AptValue;
@@ -81,8 +83,11 @@ public:
     int isExtern() const; // Wii, inlined on PS2
     int isArray() const;  // Wii, inlined on PS2
     int isObject() const; // Wii, inlined on PS2
+    int isTextFormat() const; // Wii, inlined on PS2 (AptCharacter.cpp)
     int isSound() const;  // Wii, inlined on PS2 (AptSound.cpp)
     // Wii: the value as an integer, unchecked.
+    AptObject *c_object() const { return (AptObject *)this; }
+    AptFloat *c_float() const { return (AptFloat *)this; }
     AptInteger *c_integer() const { return (AptInteger *)this; }
     AptString *c_string() const;
     AptDate *c_date() const; // unchecked (AptDate.h)
