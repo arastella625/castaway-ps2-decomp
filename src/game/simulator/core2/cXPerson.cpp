@@ -1998,3 +1998,24 @@ bool cXPerson::IsSelectableByPlayer()
     }
     return false;
 }
+
+// Whether whoever this Sim follows has moved off the path: another room, or further from where
+// the path ends than the distance to them allows.
+int cXPerson::FollowIsPathUpdated(cXObject *object)
+{
+    if (GetFixedWorld()->ResolveRoomID(mFollowPoint, 1) != (u16)object->GetData(0x1d))
+        return 1;
+    int distance = object->GetLocationRef().SquareDist(GetLocationRef());
+    int moved = mFollowPoint.SquareDist(object->GetLocationRef());
+    if (distance > 0x4000 && moved > 0x900)
+        return 1;
+    if (distance > 0x2400 && moved > 0x400)
+        return 1;
+    if (distance > 0x1000 && moved > 0x100)
+        return 1;
+    if (distance > 0x400 && moved > 0x80)
+        return 1;
+    if (distance > 0x100 && moved > 0)
+        return 1;
+    return 0;
+}

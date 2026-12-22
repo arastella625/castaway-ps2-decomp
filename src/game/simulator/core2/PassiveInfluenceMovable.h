@@ -7,12 +7,14 @@
 #include "common/types.h"
 #include "game/simulator/core2/PassiveInfluenceItem.h"
 #include "game/simulator/core2/PassiveInfluenceTileVector.h"
+#include "game/simulator/core2/TypedMotiveInc.h"
 
 // Wii: PassiveInfluenceMovable: a moving object's influence. Its tiles are the class's shared
 // m_TileVector; its destructor (0x1DAB70) also frees a vector of 16-byte Wii TypedMotiveInc at +8.
 class PassiveInfluenceMovable : public PassiveInfluenceItem {
 public:
     cXObject *mObject; // 0x04
+    eastl::vector<TypedMotiveInc, eastl::allocator> mMotives; // 0x08  as PassiveInfluencePerson's
 
     // Wii: m_TileVector, one 16-byte vector shared by the class (Wii 0x8048E0B8 and on).
     static PassiveInfluenceTileVector m_TileVector;

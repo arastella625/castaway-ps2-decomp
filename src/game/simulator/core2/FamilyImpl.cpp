@@ -365,3 +365,15 @@ s16 FamilyImpl::FindInstancedFamilyMember()
     }
     return 0;
 }
+
+// The members go first: the vector is swapped for an empty one.
+int FamilyImpl::LoadByResID(iResFile *file, int id, int *a)
+{
+    s16 resource = id;
+    do {
+        typedef eastl::vector<FamilyMember, eastl::allocator> Members;
+        Members empty = Members(eastl::allocator());
+        empty.swap(mMembers);
+    } while (0);
+    return ReconLoadObject(this, file, 0x46414D49, resource, a) == 0;
+}

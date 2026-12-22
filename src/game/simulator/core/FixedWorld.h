@@ -41,7 +41,13 @@ public:
     u32 pad_0x4;          // 0x04
     u16 mStyles[6];       // 0x08  by segment index (Wii: GetStyle)
     u16 mPatterns[8];     // 0x14  by segment index and side (Wii: SetPattern)
-    u32 pad_0x24[7];      // 0x24
+    // Names ours, from CanAdd.
+    int mRotation;        // 0x24  quarter turns; Wii too
+    bool mBlocked8;       // 0x28  the sides no wall can go on, by segment bit
+    bool mBlocked4;       // 0x2c
+    bool mBlocked1;       // 0x30
+    bool mBlocked2;       // 0x34
+    u32 pad_0x38[2];      // 0x38
 
     // Wii core2; these bodies are in core2/TileWallsCore2.cpp and its neighbours. The
     // constructors and assignment move 0x38 bytes (the Wii's 0x2C).
@@ -231,6 +237,7 @@ public:
     u16 GetRoom(const CTilePt &tile); // 0x1E4540
     // Wii: IsGrassAt and IsOutside.
     int IsGrassAt(const CTilePt &tile); // 0x1C9560
+    int ResolveRoomID(const FTilePt &tile, int a); // 0x1CA2F8  Wii's name
     int IsOutside(const CTilePt &tile); // 0x1E4680
     int MayEditTile(const CTilePt &tile) const; // 0x1E47C0  Wii's name; PS2 by cXObject::UserCanPickup
     // Wii: GetFlags and SetFlags, inlined in GenericSimCall 0x33.

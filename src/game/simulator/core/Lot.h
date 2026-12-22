@@ -191,6 +191,13 @@ enum ECTRL_CMD { ECTRL_CMD_NONE = 0 };
 // Wii: GameTime. Its constructor and SetToCurrentTime are out of line.
 class GameTime {
 public:
+    // Wii's names: when a new game starts, 1 January 2000 at 9:00.
+    static const s16 GameStartYear;   // 0x4B6730
+    static const s16 GameStartMonth;  // 0x4B6732
+    static const s16 GameStartDay;    // 0x4B6734
+    static const s16 GameStartHour;   // 0x4B6736
+    static const s16 GameStartMinute; // 0x4B6738
+    static const s16 GameStartSecond; // 0x4B673A
     static int SecondsInAnHour; // 0x4B6714  Wii's name (WeatherManager::GetDamageEvents)
     static s16 EpochMonth;  // 0x4B6726  Wii's name (WeatherManager::ChooseNewWeatherState)
     static s16 EpochHour;   // 0x4B672A
@@ -299,6 +306,7 @@ public:
     void Init();           // 0x1BEAB8
     bool SimulateOneTick(); // 0x1BEF10  Wii's names, all three
     bool TickAllObjects();  // 0x1BF1B8
+    void CheckForEvent(ListenPacket &packet); // 0x1E1000  Wii's name
     void UpdateGameTime(s16 seconds, bool &timeOfDay, bool &lotData); // 0x1BF480
     // Wii's names. The first is out of line once, for Resume.
     bool IsPausedAtAll() const

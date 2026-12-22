@@ -1,7 +1,10 @@
 #include "game/simulator/core2/HitMan.h"
+#include "common/EGlobal.h"
 #include "common/StringFunctions.h"
 #include "engine/core/EClockMan.h"
 #include "engine/resource/ERSoundEvent.h"
+#include "game/simulator/core/cGZSnd.h"
+#include "game/ui/core/OptionsRecon.h"
 
 // Wii: cTrack, one playing sound. Its event's flags say how it ends and what its arguments are.
 
@@ -202,4 +205,100 @@ cTrack::cTrack(ERSoundEvent *event)
         mHit = &mEvent->mHits[0];
     if (mHit && mHit->GetCount() > 0)
         field_0x7c = (int)&(*mHit)[0];
+}
+
+// Slides register field_0x88 towards field_0x8c, field_0x90 a tick, then runs the track's
+// commands that are due.
+void cTrack::HandleTimerCallback()
+{
+    if (mPlaying && !mPaused) {
+        if (field_0x80) {
+            int value = RegisterVal(field_0x88);
+            if (field_0x90 == 0)
+                field_0x80 = 0;
+            bool down = field_0x90 <= 0;
+            if ((value < field_0x8c) ^ !down)
+                field_0x90 = -field_0x90;
+            value += field_0x90;
+            bool done = false;
+            if ((field_0x90 > 0 && value > field_0x8c) || (field_0x90 < 0 && value < field_0x8c))
+                done = true;
+            if (done) {
+                value = field_0x8c;
+                field_0x80 = 0;
+            }
+            SetRegister(field_0x88, value);
+        }
+        if (field_0x84 && field_0x80) {
+            Kill();
+            field_0x84 = 0;
+        } else {
+            int elapsed = g_pHitMan->Timer()->GetElapsedTime();
+            if (elapsed < 0)
+                HandleTrackFlowError();
+            int count = 0;
+            while (mStartCount && (u32)elapsed >= (u32)mStartCount) {
+                if (mStartCount < 0)
+                    HandleTrackFlowError();
+                DoCommand();
+                int commands = count++;
+                if (commands > 100)
+                    HandleTrackFlowError();
+            }
+        }
+    }
+}
+
+extern f32 g_musicMinVolume; // 0x4922FC  Wii's name
+
+// The event's volume, the track's and its group's, each out of 0x400. Music keeps a tenth of
+// its option's volume, and a sound under its group's ducking priority is halved or silenced.
+int cTrack::CalculateCurrentVolume()
+{
+    int volume = mEvent->field_0x14 * field_0x74 / 1024;
+    int group = GetControlGroup();
+    if (group)
+        volume = volume * g_pHitMan->ControlGroup(group)->Volume() / 1024;
+    if (group == 2) {
+        int least = (int)(g_musicMinVolume * ((s8)_globals.mOptionsRecon->mMusicVolume * 1024.0f) * 0.1f);
+        if (volume < least)
+            volume = least;
+    }
+    if ((group == 1 && mEvent->field_0x16_d < s_maxSfxDuckPri)
+        || (group == 2 && mEvent->field_0x16_d < s_maxMusicDuckPri)
+        || (group == 3 && mEvent->field_0x16_d < s_maxVoxDuckPri)) {
+        if (s_superDuckEnabled)
+            volume = 0;
+        else
+            volume /= 2;
+    }
+    return volume;
+}
+
+extern cIGZSndSys *g_pSndSys; // 0x5108F4  Wii's name
+
+inline void cSamplePatch::CreateSnd()
+{
+    if (mSampleID)
+        mSnd = g_pSndSys->CreateSoundEffect(mSampleID, field_0x10, field_0x14);
+    else
+        mSnd = g_pSndSys->CreateAudioStream(field_0x8, mLooped == 2, field_0x10);
+}
+
+int cSampleChannel::SetChannelPatch(cSamplePatch *patch)
+{
+    mPatch = patch;
+    if (mSnd) {
+        mSnd->Release();
+        mSnd = 0;
+    }
+    mSnd = patch->TempGetSnd();
+    if (!mSnd) {
+        patch->CreateSnd();
+        mSnd = patch->TempGetSnd();
+    }
+    mSnd->SetTimeToPlayAt(patch->field_0x10);
+    mSnd->field_0x0 = patch->field_0x14;
+    mSnd->AddRef();
+    return 1;
 }

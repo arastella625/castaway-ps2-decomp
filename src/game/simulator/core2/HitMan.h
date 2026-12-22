@@ -71,6 +71,7 @@ public:
     ~cSamplePatch();                                         // 0x1DBE40
     void SetLooped(int looped);                              // 0x1DBE98
     int FreeSnd();                                           // 0x1DBEA0
+    inline void CreateSnd();                                 // Wii's name; Track.cpp
     cSampleChannel *CreateChannel();                         // 0x1DBEE8
     cIGZSnd *TempGetSnd() { return mSnd; }
 };
@@ -138,6 +139,11 @@ public:
     int mRegisters[8];         // 0x54
     int field_0x74;            // 0x74
     int mPan;                  // 0x78
+    // Wii: s_maxSfxDuckPri and the next three: sounds of a lower priority are ducked.
+    static bool s_superDuckEnabled; // 0x4922F4  silences them instead of halving them
+    static u8 s_maxSfxDuckPri;      // 0x4922F8
+    static u8 s_maxVoxDuckPri;      // 0x4922F9
+    static u8 s_maxMusicDuckPri;    // 0x4922FA
     int field_0x7c;            // 0x7c  the hit's first sample (a SndEvtHitPatch *)
     int field_0x80;            // 0x80
     int field_0x84;            // 0x84
@@ -147,7 +153,10 @@ public:
     // vtable pointer             0x94  cSoundCache::Shutdown deletes tracks through it
 
     cTrack(ERSoundEvent *event);         // 0x1A39B0
-    int HandleTimerCallback();           // 0x1A3AB0  Wii's name
+    void HandleTimerCallback();          // 0x1A3AB0  Wii's name
+    int DoCommand();                     // 0x1A3FD0  Wii's name
+    // Wii's name, inlined on PS2, where the message is gone and only this is left.
+    void HandleTrackFlowError() { Kill(); }
     virtual ~cTrack();                   // 0x1DB780
 
     // Wii: SetRegister. The CSV's name for 0x1A3E88, cTrack::Kill, is wrong: the Wii's
@@ -191,6 +200,7 @@ public:
     void PauseGroup(int group);                              // 0x1DC338
     void UnpauseGroup(int group);                            // 0x1A5FE8
     cTrack *GetTrackObject(ERSoundEvent *event, bool create); // 0x1A60F0
+    void printTrackList(); // 0x1DC468  Wii's name
     bool IsInMemory(const cTrack *track) const;              // 0x1DC408
 };
 

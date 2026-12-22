@@ -96,6 +96,7 @@ public:
     int IsPersonSittingOnChairGoal(cXPerson *person);
     int GetResult() const { return mResult; }
     int GetExitDirFlag() const { return mExitDirFlag; }
+    int ShouldIgnore(cXObject *object); // 0x1CB268  Wii's name
 };
 
 // Wii: ActionQueue, a Queue<Interaction, 12>: a ring of twelve actions.
@@ -279,7 +280,9 @@ public:
     Neighbor *mNeighbor;      // 0x590
     u32 pad_0x594[2];         // 0x594
     eastl::vector<FTilePt, eastl::allocator> mPath; // 0x59c  8-byte tile points
-    u32 pad_0x5ac[9];         // 0x5ac
+    u32 pad_0x5ac[4];         // 0x5ac
+    FTilePt mFollowPoint;     // 0x5bc  where whoever it follows was; FollowIsPathUpdated. Name ours
+    u32 pad_0x5c4[3];         // 0x5c4
     eastl::vector<XRoute, eastl::allocator> mRoutes; // 0x5d0  the last is current
     cXObject *mIgnoredObject; // 0x5e0  Wii: IgnoringObject; XRoute::Construct clears it
     u16 mCurrentRoom;         // 0x5e4  Wii +0x5d8: UpdateCurrentRoom
@@ -432,6 +435,8 @@ public:
     void CancelAllActions();                        // 0x1AEA10, Wii's name
     bool CancelAllButLastActions();                 // 0x1DCAB8, Wii's name
     int CancelLastAction();
+    int FollowIsPathUpdated(cXObject *object); // 0x1A9108  Wii's names, both
+    long TestAutonomy(bool &full);              // 0x1AFA38
     void CleanupMotiveStatics(); // 0x1A7130  Wii's name
     void LoadMotiveEffects();                       // 0x1A7238
     void Reset(bool a);
