@@ -51,6 +51,8 @@ public:
     virtual int GetNumRoomID();                      // 0x347638
 
     void Cleanup();                    // 0x34BE10
+    static class ERShader *m_sCeilingShader; // 0x49AD90  Wii's name
+    static void LoadCeilingShader();   // 0x34BD80
     static void UnloadCeilingShader(); // 0x34BDD0
     static void DestroyFloors();       // 0x32E858
     // Wii's name. Whether the changed floors can be built; FloorPainter::PaintFloor undoes

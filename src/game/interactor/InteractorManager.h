@@ -154,6 +154,7 @@ int ClearCameraFilter(int player);
 int SetCameraFilter(int player); // 0x1785D0
 
 void ShutdownInteractorModule(); // 0x178088
+void InitializeInteractorModule(); // 0x1520D0  Wii's name
 
 // Wii: ClampPosToWorld(EVec3 &), a free function in the namespace. Return type not known.
 void ClampPosToWorld(EVec3 &pos); // 0x152EA8

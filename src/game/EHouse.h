@@ -110,6 +110,9 @@ public:
     // Wii's names.
     void SetNextWallMode();   // 0x3476F0
     void Draw(ERC *erc);      // 0x347780
+    void BuildHouse();                // 0x3174E8  Wii's name
+    void Init();                      // 0x3476C0  Wii's name
+    void Update();                    // 0x317DE0  Wii's name (ChangeHouseLoadHouse::Update)
     void UpdateRoomAmbient(const Level::LightingEntry &entry) const; // 0x3477D8
     void Cleanup();           // 0x347898
     void DestroyWalls();      // 0x347940

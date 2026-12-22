@@ -1,8 +1,10 @@
 #include "game/EIFloor.h"
 #include "engine/graphics/E3DWindow.h"
 #include "engine/graphics/EGraphics.h"
+#include "engine/manager/EShaderManager.h"
 #include "game/EHouse.h"
 #include "game/level/ELevelDrawData.h"
+#include "game/level/EResource.h"
 
 const char *EIFloor::GetInstName(EInstance::InstType &type)
 {
@@ -83,4 +85,16 @@ EFloorTileGroup::~EFloorTileGroup()
 {
     _pGfx->Destroy(mDL);
     mShader->DelRef();
+}
+
+// The first of the level's four shaders (g_levelShaders), held once more for the ceilings.
+void EIFloor::LoadCeilingShader()
+{
+    if (!m_sCeilingShader)
+        m_sCeilingShader = (ERShader *)_shaderman.AddRef(0xCA32F60F, 0, 0);
+}
+
+void EIFloor::UnloadCeilingShader()
+{
+    RESOURCE_DELREF(m_sCeilingShader);
 }
