@@ -56,7 +56,9 @@ public:
     u8 mNumBrowseTargets;             // 0x44
     ESMLattice *mLattices;            // 0x48
     int mNumLattices;                 // 0x4C
-    u8 pad_0x50[0x30];
+    u8 pad_0x50[0x1c];
+    int field_0x6c;                   // 0x6C  CreateQuadTrees does nothing when the first one's is negative
+    u8 pad_0x70[0x10];
     int mIndex;                       // 0x80
 
     ~ESubModelShader() { Deallocate(); }
@@ -99,6 +101,13 @@ public:
     virtual ~ESubModelQuadTree();
 };
 
+// Wii: EQuadTree, the boxes a ray cast tests before a submodel's triangles.
+class EQuadTree {
+public:
+    void SetQuadTreeSMS(ESubModelShader *shader); // 0x400720
+    void UpdateActualBoundingBox();               // 0x40BF28
+};
+
 // Wii: ESubModel, one part of a model.
 class ESubModel {
 public:
@@ -110,6 +119,7 @@ public:
     ESubModel();  // 0x409B98
     ~ESubModel(); // 0x409BD0
 
+    void CreateQuadTrees();         // 0x3F8E58
     void DelRefSubResources();      // 0x409C80
     void AddRefSubResources();      // 0x409CE0
     int TryIncrementSubResources(); // 0x409D40

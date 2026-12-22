@@ -71,6 +71,8 @@ struct EMat4 {
     EMat4 &BlendQuat(f32 amount, const EMat4 &from, const EMat4 &to); // 0x3C8320
     f32 ExtractAxisRotation(const EVec3 &axis) const; // 0x3DBF58
     void Mult4x4(const EMat4 &a, const EMat4 &b); // 0x3DB2C8
+    // Wii: the angle in degrees, the aspect, and the near and far distances. Return type unproven.
+    void Projection(f32 fieldOfView, f32 aspect, f32 nearPlane, f32 farPlane); // 0x3DBFD0
     EMat4 &Invert(const EMat4 &source);       // 0x3C7878
     EMat4 &LookAtPos(const EVec3 &eye, const EVec3 &at, const EVec3 &up); // 0x3C7F50
     f32 GetMaxScale() const;                  // 0x3DBE18
