@@ -29,6 +29,10 @@ void BackgroundImpl::Shutdown()
     EThread::Destroy();
 }
 
+BackgroundImpl::~BackgroundImpl()
+{
+}
+
 void BackgroundImpl::TerminateThread()
 {
     BackgroundCmd *command = new BackgroundCmd;

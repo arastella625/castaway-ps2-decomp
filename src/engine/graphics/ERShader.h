@@ -236,6 +236,20 @@ public:
     void AddToUpdateList();                       // 0x447EE8
     void RemoveFromUpdateList();                  // 0x447FA0
     inline int FindState(u8 state);
+    inline bool UseState(u8 state); // SetCurrentShaderForState's body. Name ours.
+    void SetDayNightShaderToClosestTime(int hour, int minute); // 0x448E90
+    bool HasCommonTexture(ERShader *a, ERShader *b);           // 0x4483E0
+    void SwapTexture(ERTexture *texture, int index);           // 0x4491D8
+    void ReplaceTexture(ERTexture *texture, int index);        // 0x448FE0
+    // Whether a shader with a single state has extra textures. Name ours.
+    bool HasExtraTextures()
+    {
+        if ((mFlags >> 1) & 1)
+            return false;
+        if (GetShader() && &GetShader()->mDef)
+            return (GetShader()->mDef.mProperties >> 26) & 1;
+        return false;
+    }
     static u8 m_defaultState;                     // 0x4A4188  Wii: m_defaultShaderState
 
     // New, Construct and Destruct are the type-info object's callbacks (Wii names): a new

@@ -12,13 +12,16 @@ class EMirrorPortal {
 public:
     f32 mFieldOfView; // 0x00
     EVec3 mCorners[4]; // 0x04  Wii: SetCorner writes 0xC-byte entries from +4. Name ours.
-    u8 pad_0x34[0x4];
+    void *mVertices;  // 0x34  0x140 bytes, four of something; StartRendering draws them
     int mNumCorners;  // 0x38
-    u8 pad_0x3c[0x8];
+    EMat4 *field_0x3c; // 0x3c
+    EMat4 *field_0x40; // 0x40
     EResource *mMirrorShader; // 0x44
     f32 mNearPlane;   // 0x48
     f32 mFarPlane;    // 0x4c
+    bool mRendering;  // 0x50  StartRendering sets it
 
+    EMirrorPortal();  // 0x3F6690
     ~EMirrorPortal(); // 0x406470
 
     void SetMirrorShader(u32 shader);                // 0x406548

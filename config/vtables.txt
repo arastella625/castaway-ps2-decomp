@@ -449,5 +449,7 @@
 0x004FDB68 ERTQuantize4D              base/core/engine/dependencies/ERTQuantize4D.h
 0x004FDBB8 ERTQuantize                base/core/engine/dependencies/ERTQuantize.h
 0x00505318 EResPrefetchFile           engine/resource/EResPrefetchFile.h
+0x005052E0 EResPrefetch               engine/resource/EResPrefetch.h
+0x00505CF8 EScratchBuffUser           engine/resource/EResPrefetch.h
 # cXPortal's constructor (0x1DE5D0) stores this address.
 0x004B71C0 cXPortal                   game/simulator/core2/cXPortal.h

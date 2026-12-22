@@ -345,7 +345,7 @@ inline int ERShader::FindState(u8 state)
     return i;
 }
 
-bool ERShader::SetCurrentShaderForState(u8 state)
+inline bool ERShader::UseState(u8 state)
 {
     if ((mFlags >> 1) & 1) {
         int i = FindState(state);
@@ -358,6 +358,11 @@ bool ERShader::SetCurrentShaderForState(u8 state)
         return true;
     }
     return false;
+}
+
+bool ERShader::SetCurrentShaderForState(u8 state)
+{
+    return UseState(state);
 }
 
 u32 ERShader::GetMultiShaderStateID(int state)
@@ -721,3 +726,75 @@ char *ERShader::CopyShedData(EShaderDef &def, char *data)
     }
     return data;
 }
+
+void ERShader::SetDayNightShaderToClosestTime(int hour, int minute)
+{
+    u8 time = hour * 4 + minute / 15;
+    int last = 0;
+    int i;
+    for (i = 0; i < mDef.mStateCount; i++) {
+        if (mDef.mStates[i] <= time)
+            last = i;
+        else
+            break;
+    }
+    if (i != mDef.mStateCount)
+        UseState(mDef.mStates[last]);
+}
+
+bool ERShader::HasCommonTexture(ERShader *a, ERShader *b)
+{
+    if (!a || !b)
+        return false;
+    if (b->HasExtraTextures())
+        return false;
+    u8 passes = a->GetShader()->mDef.mTextureCount;
+    if (passes != b->GetShader()->mDef.mTextureCount)
+        return false;
+    u8 count = a->GetShader()->mDef.mTextureCount;
+    for (u32 i = 0; i < count; i++) {
+        if (a->mTextureIds[i] != b->mTextureIds[i])
+            return false;
+    }
+    return true;
+}
+
+#ifdef NON_MATCHING
+// SwapTexture: 99 of the game's 104 words line up, and ReplaceTexture differs at the same place. The game
+// tests bit 1 of mFlags again inside HasExtraTextures, from the register that still holds mFlags; ours
+// knows the answer from the first test and drops it. Tried: if/else for the early return, a switch, a
+// do-while around the first test, and the first test in an inline accessor (with an if, a ternary or a
+// local), which brings back the second branch but not the second shift.
+void ERShader::ReplaceTexture(ERTexture *texture, int index)
+{
+    if ((mFlags >> 1) & 1) {
+        mOriginal->ReplaceTexture(texture, index);
+        return;
+    }
+    if (HasExtraTextures())
+        return;
+    if (mTextures[index] && mTextureIds[index]) {
+        mTextures[index]->DelRef();
+        mTextures[index] = 0;
+    }
+    mTextures[index] = texture;
+    mTextures[index]->AddRef();
+    mTextureIds[index] = mTextures[index]->field_0x8;
+    GetShader()->SetTexture(texture->mTexture, index);
+}
+
+void ERShader::SwapTexture(ERTexture *texture, int index)
+{
+    if ((mFlags >> 1) & 1) {
+        mOriginal->SwapTexture(texture, index);
+        return;
+    }
+    if (HasExtraTextures())
+        return;
+    if (mTextures[index])
+        mTextures[index]->DelRef();
+    mTextures[index] = texture;
+    mTextureIds[index] = mTextures[index]->field_0x8;
+    GetShader()->SetTexture(texture->mTexture, index);
+}
+#endif
