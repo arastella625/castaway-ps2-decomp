@@ -3,6 +3,7 @@
 
 // Free functions of Apt.cpp. Only what callers use is declared.
 
+#include "AptValueSet.h"
 #include "AptCIH.h"
 
 // Wii: walks gpZombieVector and frees the clips whose zombie count reached zero.
@@ -33,6 +34,13 @@ struct AptUserFunctions {
     void (*mSetExternMember)(const char *name, const char *value); // 0x3C
     // The value of a member of an extern object, by name (_FunctionAptActionGetMember).
     AptValue *(*mGetExternMember)(const char *name);             // 0x40
+    void *mUnknown44[6];                                         // 0x44
+    // Starts a sound a movie exports, by its handle and name (AptSound::sMethod_start).
+    void (*mStartSound)(void *sound, const char *name);          // 0x5C
+    void *mUnknown60[13];                                        // 0x60
+    // How much of a file has loaded; both callers pass 0 and 3 (LoadVars).
+    int (*mGetBytesTotal)(int file, int type);                   // 0x94
+    int (*mGetBytesLoaded)(int file, int type);                  // 0x98
 };
 
 extern AptUserFunctions gAptFuncs;  // 0x529820
@@ -87,7 +95,9 @@ public:
     // The instances placed while the frame runs, each counted (AddToDisplayList).
     AptCIH **mPlaced;            // 0x00
     int mPlacedCount;            // 0x04
-    u8 pad_0x8[0x20];
+    u8 pad_0x8[0x10];
+    AptValueSet<AptValue *> mKeyListeners; // 0x18: what Key.addListener adds
+    u8 pad_0x20[0x8];
     AptDisplayList mDisplayList; // 0x28: _AptInternalRender renders it
     u8 pad_0x2c[0x8];
     int mInputCount;             // 0x34: AptFlushInputQueue clears it
@@ -102,6 +112,12 @@ public:
     u8 pad_0x58[0x14];
     int mMouseX;                 // 0x6C
     int mMouseY;                 // 0x70
+    // The two analog sticks (AptKey::sMethod_getAnalogStickInfo).
+    float mLeftStickX;           // 0x74
+    float mLeftStickY;           // 0x78
+    u8 pad_0x7c[0x8];
+    float mRightStickX;          // 0x84
+    float mRightStickY;          // 0x88
 
     void addInput(AptInputType type, AptInputState state, AptInputController controller); // 0x37D990
     void clearBIL();            // 0x37DB98
@@ -137,10 +153,7 @@ public:
 };
 
 // Wii: the classes whose native method tables CleanAllNativeFunctions empties, in its order.
-// Only that member is declared; AptDate and AptMathObj have headers.
-class AptKey { public: static void CleanNativeFunctions(); };          // 0x39D998
-class AptLoadVars { public: static void CleanNativeFunctions(); };     // 0x39FB80
-class AptSound { public: static void CleanNativeFunctions(); };        // 0x3A40C0
+// Only that member is declared; the others have headers.
 class AptScriptColour { public: static void CleanNativeFunctions(); }; // 0x3AE350
 class AptXml { public: static void CleanNativeFunctions(); };          // 0x3B0F28
 class AptXmlNode { public: static void CleanNativeFunctions(); };      // 0x3B1E40

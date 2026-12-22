@@ -186,6 +186,17 @@ struct AptButtonRecord {
 // Wii: AptCharacterAnimation, a movie's definition; only what callers use.
 class AptCharacterAnimation {
 public:
+    // A character the movie exports for scripts to find by name.
+    struct Export {
+        const char *mName; // 0x0
+        int mCharacter;    // 0x4: its index in mCharacters
+    };
+    u8 pad_0x0[0x10];
+    AptCharacter **mCharacters; // 0x10
+    u8 pad_0x14[0x14];
+    int mExportCount;           // 0x28
+    Export *mExports;           // 0x2C
+
     void ExecuteInitActions(AptCIH *cih, int frame); // 0x37DEF8
 };
 
@@ -200,9 +211,10 @@ struct AptCharacterOwner {
 // placed.
 class AptCharacter {
 public:
-    int field_0x0;                   // 0x00
+    int mType;                       // 0x00: 6 is a sound
     AptCharacterOwner *mOwner;       // 0x04
-    u8 pad_0x8[0x14];
+    void *mSound;                    // 0x08: in a sound, what the game plays
+    u8 pad_0xC[0x10];
     int mWidth;                      // 0x1C: a movie's size (AptGetAnimationSize)
     int mHeight;                     // 0x20
     u8 pad_0x24[0x8];

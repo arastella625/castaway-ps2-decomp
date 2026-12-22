@@ -18,7 +18,13 @@ public:
     unsigned int mInMainInst : 1;            // bit 9
     unsigned int mObjectFlags : 22;          // bits 10-31, not read yet
 
-    AptObject(AptVirtualFunctionTable_Indices type, int size);
+    // Out of line on Wii; inlined on PS2 (AptArray's constructor).
+    AptObject(AptVirtualFunctionTable_Indices type, int size) : AptValueWithHash(type, size)
+    {
+        mNumImplementedObjects = 0;
+        mHasClass = 0;
+        mInMainInst = 0;
+    }
 
     // Out of line on Wii; inlined on PS2 (_FunctionAptActionInitObject).
     void Set(const EAStringC *name, AptValue *value) { mHash.Set(name, value); }

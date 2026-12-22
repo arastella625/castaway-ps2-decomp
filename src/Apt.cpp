@@ -6,6 +6,7 @@
 #include "AptArray.h"
 #include "AptDate.h"
 #include "AptMiscObjects.h"
+#include "AptSound.h"
 #include "AptString.h"
 #include "AptNativeHash.h"
 #include "_Apt.h"

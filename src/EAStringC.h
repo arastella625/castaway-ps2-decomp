@@ -155,6 +155,7 @@ public:
             return 1;
         return stricmp(mData->mText, other.mData->mText) == 0;
     }
+    int EqualNoCase(const char *text) const { return stricmp(mData->mText, text) == 0; }
     // The buffers first, then the hashes, then stricmp (AptNativeHash::HashFindKey).
     int EqualNoCaseHash(const EAStringC &other) const
     {

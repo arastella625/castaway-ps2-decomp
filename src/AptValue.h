@@ -76,6 +76,7 @@ public:
     int isExtern() const; // Wii, inlined on PS2
     int isArray() const;  // Wii, inlined on PS2
     int isObject() const; // Wii, inlined on PS2
+    int isSound() const;  // Wii, inlined on PS2 (AptSound.cpp)
     // Wii: the value as an integer, unchecked.
     AptInteger *c_integer() const { return (AptInteger *)this; }
     AptString *c_string() const;
@@ -104,6 +105,7 @@ public:
     AptValue(AptVirtualFunctionTable_Indices type, CIH_ONLY); // 0x3ACC28
 
     // Wii c_array: the value as an array, unchecked.
+    EAStringC urlEncode(); // 0x3AB7B8: the members as name=value pairs
     AptArray *c_array() const { return (AptArray *)this; }
 
     void toString(EAStringC &out) const; // 0x3A8AC8

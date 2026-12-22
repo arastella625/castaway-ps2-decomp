@@ -12,7 +12,8 @@ class AptValueWithHash : public AptValueGC {
 public:
     AptNativeHash mHash; // 0xC
 
-    AptValueWithHash(AptVirtualFunctionTable_Indices type, int size);
+    // Out of line on Wii; inlined on PS2.
+    AptValueWithHash(AptVirtualFunctionTable_Indices type, int size) : AptValueGC(type), mHash(size) {}
 
     virtual AptNativeHash *GetNativeHashVirtual();
     virtual int ContainsNativeHashVirtual() const;

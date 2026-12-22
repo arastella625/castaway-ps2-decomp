@@ -4,7 +4,12 @@
 #include "common/types.h"
 #include "AptValue.h"
 
-class AptActionSetup;
+// Wii: AptActionSetup, what PrepareForExecution would save for CleanupAfterExecution. Neither
+// reads it on PS2; its size (at most 16 bytes) is from scriptFunctionSortFunc's frame.
+class AptActionSetup {
+public:
+    int field_0x0;
+};
 class AptCIH;
 
 // Wii: NameStringType, which form of a clip's name _getNameString writes. getName asks for 1.
@@ -93,6 +98,17 @@ AptValue *_concatAsStrings(AptValue *second, AptValue *first); // 0x369DE0
 // that GetProperty and SetProperty name by index.
 extern int gaszPropertyNames[]; // 0x49DFA0
 
+// One input event, packed in a word (AptKey's methods read it back).
+struct AptInputEvent {
+    // Bits 0-1: 1 while the key is down. Bits 2-9: 0 for the keyboard, else the pad's number
+    // plus 2. Bits 17-31: a character, or a button below 0x14.
+    unsigned int mPacked;
+
+    int GetState() const { return mPacked & 3; }
+    int GetController() const { return (mPacked >> 2) & 0xff; }
+    int GetCode() const { return mPacked >> 17; }
+};
+
 class AptActionInterpreter;
 class AptScriptFunctionBase;
 // Wii: gAptActionInterpreter, the one interpreter.
@@ -115,7 +131,9 @@ public:
     AptBasePtrStack<AptValue> mStack; // 0x0: the operand stack
     u8 pad_0xC[0x24];
     AptScriptFunctionBase *mFunction; // 0x30: the script function running, 0 outside one
-    u8 pad_0x34[0x20];
+    u8 pad_0x34[0x8];
+    AptInputEvent mInput;   // 0x3C: the key press being handled, what the Key methods report
+    u8 pad_0x40[0x14];
     AptValue *mThrownValue; // 0x54: what a throw action left, released after the run
     int mStackFloor;        // 0x58: pop leaves the values below this alone
 

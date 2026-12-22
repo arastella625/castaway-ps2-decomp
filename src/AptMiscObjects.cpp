@@ -1,10 +1,17 @@
 // The float and integer values' inline functions come after AptValue's inline bodies.
+#define EASTRINGC_DEFER_INLINES
 #include "AptMembersIndex.h"
 #include "AptActionInterpreter.h"
 #include "AptMiscObjects.h"
 #include "_Apt.h"
 #include "AptFloat.h"
 #include "AptInteger.h"
+#include "AptBoolean.h"
+#include "AptString.h"
+#undef EASTRINGC_DEFER_INLINES
+#include "EAStringC.h"
+#include "Apt.h"
+#include "AptCIH.h"
 
 extern "C" {
 int abs(int value);
@@ -265,4 +272,143 @@ const AptMemberName *LoadVarsMembersIndex::in_word_set(const char *text, unsigne
         }
     }
     return 0;
+}
+
+// Wii: BUTTONACTIONCODE_TO_KEYCODE, Flash's key code for each pad button.
+extern int BUTTONACTIONCODE_TO_KEYCODE[]; // 0x4E98E0
+extern "C" const char _ctype_[];
+
+// ctype.h's macro: it evaluates its argument once.
+static inline int upper(int c)
+{
+    return (_ctype_ + 1)[c] & 2 ? c - 'a' + 'A' : c;
+}
+
+static inline int keyCode(int code)
+{
+    if (code >= 0x20 && code <= 0x7e)
+        code = upper(code);
+    else if (code < 0x14)
+        code = BUTTONACTIONCODE_TO_KEYCODE[code];
+    return code;
+}
+
+AptValue *AptKey::sMethod_isDown(AptValue *self, int count)
+{
+    AptValue *key = gAptActionInterpreter.stackAt(0);
+    if (gAptActionInterpreter.mInput.GetState() == 1) {
+        int code = keyCode(gAptActionInterpreter.mInput.GetCode());
+        return AptBoolean::Create(code == key->toInteger());
+    }
+    return AptBoolean::Create(false);
+}
+
+AptValue *AptKey::sMethod_isToggled(AptValue *self, int count)
+{
+    return AptBoolean::Create(false);
+}
+
+AptValue *AptKey::sMethod_getCode(AptValue *self, int count)
+{
+    return AptInteger::Create(keyCode(gAptActionInterpreter.mInput.GetCode()));
+}
+
+AptValue *AptKey::sMethod_getAscii(AptValue *self, int count)
+{
+    int controller = gAptActionInterpreter.mInput.GetController();
+    int code = gAptActionInterpreter.mInput.GetCode();
+    if (controller == 0)
+        return AptInteger::Create(code);
+    if (code < 0x14)
+        code = BUTTONACTIONCODE_TO_KEYCODE[code];
+    return AptInteger::Create(code);
+}
+
+AptValue *AptKey::sMethod_getController(AptValue *self, int count)
+{
+    // Changed in place, here and in getAnalogStickInfo: the game keeps one register for both.
+    int controller = gAptActionInterpreter.mInput.GetController();
+    controller -= 2;
+    return AptInteger::Create(controller);
+}
+
+AptValue *AptKey::sMethod_addListener(AptValue *self, int count)
+{
+    if (count != 1)
+        return gpUndefinedValue;
+    AptValue *listener = gAptActionInterpreter.stackAt(0);
+    if (listener->getIsDefined()) {
+        if (listener->isCIH(false) && ((AptCIH *)listener)->getZombieState())
+            return gpUndefinedValue;
+        if (!gpPool->mKeyListeners.has(listener))
+            gpPool->mKeyListeners.add(listener);
+    }
+    return gpUndefinedValue;
+}
+
+AptValue *AptKey::sMethod_removeListener(AptValue *self, int count)
+{
+    if (count != 1)
+        return AptBoolean::Create(false);
+    AptValue *listener = gAptActionInterpreter.stackAt(0);
+    if (listener->getIsDefined()) {
+        if (gpPool->mKeyListeners.has(listener)) {
+            gpPool->mKeyListeners.remove(listener);
+            return AptBoolean::Create(true);
+        }
+    }
+    return AptBoolean::Create(false);
+}
+
+// An object holding the pad and, for a stick event, how far the stick is pushed.
+AptValue *AptKey::sMethod_getAnalogStickInfo(AptValue *self, int count)
+{
+    int controller = 0;
+    int code = 0x1f7;
+    if (gAptActionInterpreter.mInput.mPacked) {
+        code = gAptActionInterpreter.mInput.GetCode();
+        controller = gAptActionInterpreter.mInput.GetController();
+    }
+    AptObject *info = new AptObject((AptVirtualFunctionTable_Indices)0x1b, 8);
+    controller -= 2;
+    AptValue *pad = AptInteger::Create(controller);
+    info->Set(StringPool::GetString(0x2f), pad);
+    EAStringC name("fXAxisValue");
+    if (code == 0x1f5) {
+        AptValue *x = AptFloat::Create(gpPool->mLeftStickX);
+        AptValue *y = AptFloat::Create(gpPool->mLeftStickY);
+        info->Set(&name, x);
+        name = EAStringC("fYAxisValue");
+        info->Set(&name, y);
+    } else if (code == 0x1f6) {
+        AptValue *x = AptFloat::Create(gpPool->mRightStickX);
+        AptValue *y = AptFloat::Create(gpPool->mRightStickY);
+        name = EAStringC("fXAxisValue");
+        info->Set(&name, x);
+        name = EAStringC("fYAxisValue");
+        info->Set(&name, y);
+    }
+    return info;
+}
+
+#ifdef NON_MATCHING
+// Each is one word longer than the game's: our assembler puts a nop between mtc1 and cvt.s.w,
+// the game's did not.
+AptValue *AptLoadVars::sMethod_getBytesTotal(AptValue *self, int count)
+{
+    return AptFloat::Create(gAptFuncs.mGetBytesTotal(0, 3));
+}
+
+AptValue *AptLoadVars::sMethod_getBytesLoaded(AptValue *self, int count)
+{
+    return AptFloat::Create(gAptFuncs.mGetBytesLoaded(0, 3));
+}
+#endif
+
+AptValue *AptLoadVars::sMethod_toString(AptValue *self, int count)
+{
+    AptString *result = AptString::Create();
+    EAStringC text(self->urlEncode());
+    result->cpy(text.c_str());
+    return result;
 }

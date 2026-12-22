@@ -31,4 +31,34 @@ public:
     static void CleanNativeFunctions(); // 0x39B368
 };
 
+// Wii: AptKey (AptMiscObjects.cpp), Flash's Key object. Its methods report the input event the
+// interpreter is handling, not the keyboard's state now.
+class AptKey : public AptObject {
+public:
+    AptKey(); // not found yet
+
+    static AptValue *sMethod_isDown(AptValue *self, int count);             // 0x39E3F0
+    static AptValue *sMethod_isToggled(AptValue *self, int count);          // 0x39E5D0
+    static AptValue *sMethod_getCode(AptValue *self, int count);            // 0x39E690
+    static AptValue *sMethod_getAscii(AptValue *self, int count);           // 0x39E7A8
+    static AptValue *sMethod_getController(AptValue *self, int count);      // 0x39E8E8
+    static AptValue *sMethod_addListener(AptValue *self, int count);        // 0x39E9C0
+    static AptValue *sMethod_removeListener(AptValue *self, int count);     // 0x39EB48
+    static AptValue *sMethod_getAnalogStickInfo(AptValue *self, int count); // 0x39EE18
+
+    static void CleanNativeFunctions(); // 0x39D998
+};
+
+// Wii: AptLoadVars (AptMiscObjects.cpp), variables loaded from a file.
+class AptLoadVars : public AptObject {
+public:
+    AptLoadVars(); // not found yet
+
+    static AptValue *sMethod_getBytesTotal(AptValue *self, int count);  // 0x3A0998
+    static AptValue *sMethod_getBytesLoaded(AptValue *self, int count); // 0x3A0A78
+    static AptValue *sMethod_toString(AptValue *self, int count);       // 0x3A0B58
+
+    static void CleanNativeFunctions(); // 0x39FB80
+};
+
 #endif
