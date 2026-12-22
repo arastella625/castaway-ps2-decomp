@@ -148,6 +148,15 @@ struct EShaderStateList {
         mShaderIds = 0;
     }
     ~EShaderStateList() { Deallocate(); }
+    // Name ours; ERShader::DoLoadMultiShader inlines it.
+    void Allocate()
+    {
+        Deallocate();
+        if (mStateCount) {
+            mStates = (u8 *)_shaderman.Alloc(mStateCount, 8);
+            mShaderIds = (u32 *)_shaderman.Alloc(mStateCount * sizeof(u32), 8);
+        }
+    }
     void Deallocate(); // 0x44FD00
 };
 
@@ -220,6 +229,9 @@ public:
     bool SetCurrentShaderForState(u8 state);      // 0x4554D0
     void ChangeCurrentShader(ERShader *shader);   // 0x4473C8
     void Deallocate();                            // 0x445830
+    void DoLoad(EFile &file, EShaderDef &def);    // 0x4474E8
+    void DoLoadMultiShader(char *data, EShaderDef &def); // 0x446FD8
+    char *CopyShedData(EShaderDef &def, char *data);     // 0x447C00  returns the byte after its own
     void DeallocateIncomingShader();              // 0x445BE8
     void AddToUpdateList();                       // 0x447EE8
     void RemoveFromUpdateList();                  // 0x447FA0
@@ -236,5 +248,9 @@ public:
     static void Construct(ERShader *object);            // 0x44FD80
     static void Destruct(ERShader *object);             // 0x44FDA8
 };
+
+extern u32 _shaderVersion;            // 0x4A4184  of the file DoLoad read last (Wii names, these three)
+extern u32 *_localizationShaders;     // 0x4A417C
+extern u32 _localizationShadersCount; // 0x4A4180
 
 #endif

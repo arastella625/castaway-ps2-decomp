@@ -15,6 +15,10 @@ Effect::Effect(const ClientParams &params)
     DefaultInit();
 }
 
+Effect::~Effect()
+{
+}
+
 // Wii: the effect starts at its own transform, with flags 0xD04.
 void Effect::DefaultInit()
 {
