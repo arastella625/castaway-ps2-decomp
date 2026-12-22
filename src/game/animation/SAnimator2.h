@@ -489,6 +489,21 @@ public:
     bool IsRouting() { return mFollowMode == 1; }
     int GetAnimState() { return mAnimState; }
     void SetDesiredAnimState(int state) { mDesiredAnimState = state; }
+    // A change of more than an eighth of a turn drops field_0x678.
+    void SetDesiredFacing(f32 facing)
+    {
+        if (-10000.0f != field_0x160) {
+            f32 change = facing - field_0x160;
+            while (change > 3.1415927f)
+                change -= 6.2831855f;
+            while (change < -3.1415927f)
+                change += 6.2831855f;
+            if (CallFabsf(change) > 0.3926991f)
+                field_0x678 = -10000.0f;
+        }
+        field_0x160 = facing;
+    }
+    void SetCameraZoomRatio(f32 ratio) { field_0x164 = ratio; }
 
     int PendingAnimationLoaded(long &result, const AnimateNewParam *param);
     int GetMinMovementIndex() const { return mMinMovementIndex; }

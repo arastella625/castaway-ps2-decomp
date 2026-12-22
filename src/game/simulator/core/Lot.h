@@ -134,6 +134,7 @@ class EController;
 class cSimulator : public Commander {
 public:
     void NotifySimOfCancel(); // 0x1E1200
+    bool IsPaused();          // 0x1DB320  Wii's name: words 0xd0 and 0xd8, and simulator global 0x11
     // Wii: cSimulator::ListenPacket, an object listening for a controller command for a Sim.
     // 0x14 bytes: the Wii's two flag bytes are 4-byte bools here.
     struct ListenPacket {
@@ -177,7 +178,9 @@ public:
     int field_0xc4;    // 0xc4  counted up by command 0x83 when its argument equals it (Wii 0xc0)
     u32 pad_0xc8;      // 0xc8
     int mGameTime;     // 0xcc  Wii: GetCurrentGameTime, read as an int
-    u32 pad_0xd0[5];   // 0xd0
+    u32 pad_0xd0;      // 0xd0
+    int mStalled;      // 0xd4  Wii: IsStalled
+    u32 pad_0xd8[3];   // 0xd8
 
     cSimulator();          // 0x1E0738
     virtual ~cSimulator(); // 0x1E07E8

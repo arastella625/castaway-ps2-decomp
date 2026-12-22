@@ -100,7 +100,8 @@ public:
     // Wii: GetTransitionID and SetTransitionID, the way between lots the Sims are taking (0 for
     // none). LotManager::PerformLotToLotTransition clears it.
     int mTransitionID;         // 0x208
-    u8 field_0x20c[0x4];       // 0x20c
+    int mFastForwardEnable;    // 0x20c  Wii: SetFastForwardEnable. DirectInteractor::Update clears
+                               //        it for a frame in which the left stick moved
     // H2DTarget::ToggleHutObjectTransparency steps it 0, 1, 2, 0. Name ours.
     int mHutTransparency;      // 0x210
     u8 field_0x214[0x4];       // 0x214

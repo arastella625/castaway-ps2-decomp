@@ -71,7 +71,7 @@ public:
     int field_0x14;         // 0x14
     int field_0x18;         // 0x18
 
-    CasEventChangeCharacter(CharacterPart part, ChangeType type, u8 a, u8 b, int c)
+    CasEventChangeCharacter(CharacterPart part, ChangeType type, u32 a, u32 b, bool c)
     {
         SetCategory(CATEGORY_CHANGE_CHARACTER);
         mPart = part;

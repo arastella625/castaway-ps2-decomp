@@ -1,3 +1,5 @@
+// The game calls CTilePt's out-of-line copies here.
+#define CTILEPT_DECLARE_ONLY
 #include "game/interactor/RayInteractor.h"
 
 #include "common/EGlobal.h"
@@ -8,6 +10,7 @@
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 #include "game/interactor/InteractorManager.h"
 #include "game/interactor/InteractorVisualizer.h"
+#include "game/interactor/PersonPosition.h"
 #include "game/simulator/core/FixedWorld.h"
 #include "game/simulator/core/Interaction.h"
 #include "game/simulator/core/Lot.h"
@@ -350,4 +353,196 @@ EVec3 InteractorModule::RayInteractor::GetPositionAlongCamZ(f32 distance)
     result += EVec3(direction.x * distance, direction.y * distance, direction.z);
     result.z = 0.0f;
     return EVec3(result.x, result.y, result.z);
+}
+
+// Pans the camera's target by the cursor's leftover movement, along the camera's own right and
+// backward directions on the ground.
+void InteractorModule::RayInteractor::UpdateCameraPosition()
+{
+    CameraWindow *window = (CameraWindow *)_globals.GetWin();
+    if (!window)
+        return;
+    ESimsCam *camera = CameraManager::GetSingleton()->GetCamera();
+    if (!camera)
+        return;
+    f32 step = m_sCameraPanningSpeed * _dt;
+    f32 right = mCursorMove.x * step;
+    f32 back = mCursorMove.y * step;
+    EMat4 matrix;
+    CopyMat4(&matrix, window->mCameraMat);
+    EVec3 xAxis;
+    EVec3 zAxis;
+    xAxis = *(EVec3 *)matrix.m[0];
+    zAxis = *(EVec3 *)matrix.m[2];
+    back = -back;
+    f32 speed = GetCameraSpeedScaledByZoom();
+    EVec3 xMove;
+    xMove = xAxis * (speed * right);
+    xMove.z = 0.0f;
+    EVec3 zMove;
+    zMove = zAxis * (speed * back);
+    zMove.z = 0.0f;
+    EVec3 move(xMove.x + zMove.x, xMove.y + zMove.y, xMove.z);
+    EVec3 target(*mCamera->GetTarget());
+    target += move;
+    ClampPosToLot(target, 0);
+    if (field_0x44 != 1 || field_0x48)
+        camera->SetTarget(target);
+}
+
+// IsCameraDirectorInControl's body, inlined here.
+inline bool IsCameraDirectorInControlInline()
+{
+    if (_globals.mCameraDirector && _globals.mCameraDirector->IsInControl())
+        return true;
+    return false;
+}
+
+// Wii: ParseControls, inlined on PS2: which sticks are centred.
+inline void InteractorModule::RayInteractor::ParseControls()
+{
+    field_0x44 = field_0x48 = 0;
+    if (CallFabsf(mAxis[0].x) < ESimsCam::s_newControlParms.mDeadZone
+        && CallFabsf(mAxis[0].y) < ESimsCam::s_newControlParms.mDeadZone)
+        field_0x44 = 1;
+    if (CallFabsf(mAxis[1].x) < ESimsCam::s_newControlParms.mDeadZone
+        && CallFabsf(mAxis[1].y) < ESimsCam::s_newControlParms.mDeadZone)
+        field_0x48 = 1;
+    if (!field_0x44)
+        field_0x78 = 0;
+}
+
+// The switcher closes without a Sim, when the pause menu is up, or when its delay runs out.
+// The Wii has it inline too; the name is ours.
+inline bool InteractorModule::RayInteractor::ShouldCloseSimSwitcher()
+{
+    bool close = false;
+    if (!_globals.mPlayerPerson || _gd.mG2DShown) {
+        close = true;
+    } else if (mRepeatDelay > 0) {
+        mRepeatDelay--;
+        if (mRepeatDelay == 0)
+            close = true;
+    }
+    return close;
+}
+
+// FixedWorld.h's returns an int, and Update's test needs the xor that inverting a bool leaves.
+static inline bool IsOutOfBounds(const cFixedWorld *world, const CTilePt &tile)
+{
+    return world->OutOfBounds(tile);
+}
+
+// One frame of the live-mode cursor: the sticks move the screen cursor and the camera, the floor
+// point under it is found, and the plumb bob follows the selected Sim or opens the action menu.
+void InteractorModule::RayInteractor::Update(float seconds)
+{
+    if (InteractorManager::GetSingletonInline()->GetPlayerInteractorInline(0, 0))
+        return;
+    if (mMovingToSim)
+        ResetCursor();
+    CastRay();
+    CalculateCameraRotationPoint();
+    Interactor::Update(seconds);
+    ParseControls();
+    if (mSimSwitcherOpen)
+        field_0xe8 = 0;
+    if (IsSimulatorPaused())
+        field_0xe8 = 0;
+    {
+        EVec2 offset(0.0f);
+        mTracker.UpdateInline(mAxis[0], mCursor, mCursorMove, field_0xe8);
+    }
+    if (field_0xe8)
+        CURTarget::Instance()->SetCursorState(0xb);
+    else
+        CURTarget::Instance()->SetCursorState(mBaseCursorState);
+    UpdateCameraPosition();
+    UpdateInteractorOnFloorPosition();
+    if (field_0x70 < 1000.0f)
+        field_0x70 += _dt;
+    EVec3 pos;
+    if (mSimSwitcherOpen && _gd.mHud) {
+        cXPerson *chosen = _gd.mHud->GetSimSwitcherPlayer();
+        if (chosen && chosen != _globals.mPlayerPerson) {
+            _globals.SetSelectedPerson(chosen);
+            if (_globals.mPlayerPerson) {
+                FTilePt &location = _globals.mPlayerPerson->GetLocationRef();
+                EVec3 target;
+                target.x = location.mY * 0.0625f;
+                target.y = location.mX * 0.0625f;
+                target.z = 0.0f;
+                MoveToNewSim(target);
+            }
+        }
+        if (mSimSwitcherOpen && ShouldCloseSimSwitcher()) {
+            mRepeatDelay = 0;
+            mSimSwitcherOpen = 0;
+            _gd.mHud->DeactivateSimSwitcher();
+        }
+    }
+    cXPerson *person = _globals.mPlayerPerson;
+    if (!person)
+        return;
+    GetPersonPositionInline(&pos, person, false, true);
+    FTilePt tile((int)pos.y, (int)pos.x);
+    tile.CenterOnTile();
+    if (!field_0x84) {
+        bool inside = !IsOutOfBounds(GetFixedWorld(), CTilePt(tile, 0));
+        if (inside && mPlumbBob) {
+            field_0x84 = 1;
+            if (mPos == s_invalidPos) {
+                mPos = pos;
+                mPos.z = 0.0f;
+            }
+        }
+    }
+    if (mPos == s_invalidPos) {
+        mPos.x = mPos.y = 1.0f;
+        mPos.z = 0.0f;
+    }
+    if (mPlumbBob)
+        mPlumbBob->ClearFrameUpdateCount();
+    if (mCamera && !IsCameraDirectorInControlInline()) {
+        if (mSnapPending) {
+            mSnapPending = 0;
+            mPos = mSnapPos;
+        } else {
+            switch (mActive) {
+            case 0:
+                mActive = 1;
+                break;
+            case 1: {
+                EVec2 offset(pos.x, pos.y);
+                offset -= EVec2(mPos.x, mPos.y);
+                mPlumbBob->SetState(3);
+                mPlumbBob->SetTargetPos(&pos);
+                if (field_0x30 && _gd.mHud && _gd.mHud->IsActionMenuFlashReady()) {
+                    mActive = 2;
+                    ExecuteActionMenu();
+                    field_0x30 = 0;
+                }
+                break;
+            }
+            case 2:
+                if (!field_0x44)
+                    mActive = 1;
+                break;
+            }
+        }
+        if (field_0x78) {
+            mSnapTimer = 0.0f;
+            MoveToNewSim(pos);
+        }
+    }
+    if (IsCameraDirectorInControlInline() && mPlumbBob)
+        ReturnPlumbobToSim(mPlumbBob, pos);
+    if (mPlumbBob) {
+        mPlumbBob->Update(mPlayer);
+        mPlumbBob->GetExtents(mExtents);
+        if (mPlumbBob->GetParticleVisibility())
+            IsSimulatorPaused();
+        else
+            IsSimulatorPaused();
+    }
 }

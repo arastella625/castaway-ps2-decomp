@@ -109,8 +109,10 @@ public:
         mY -= other.mY;
         return *this;
     }
-    // Wii: FTilePt(int, int), whole tiles. Out of line (0x175800), even where cXMTObject uses it.
-    FTilePt(int x, int y);
+    // Wii: FTilePt(int, int), whole tiles. Inline on PS2, and it calls Set's copy.
+    FTilePt(int x, int y) { SetOutOfLine(x, y); }
+    // Set's copy. 0x175800 is not the constructor: it doesn't return `this` in v0.
+    void SetOutOfLine(int x, int y); // 0x175800
 
     // Wii: FInt::Frac on each coordinate, the four fraction bits. 8 is the tile's centre.
     int FracX() const { return mX & 0xf; }
@@ -121,6 +123,12 @@ public:
     // Wii: FInt::SetInteger and FInt::SetFrac, one coordinate at a time.
     static void SetInteger(int *value, int integer) { *value = (integer << 4) | (*value & 0xf); }
     static void SetFrac(int *value, int frac) { *value = (*value & ~0xf) | (frac & 0xf); }
+    // Wii: CenterOnTile, inlined on PS2 (RayInteractor::Update).
+    void CenterOnTile()
+    {
+        SetFrac(&mX, 8);
+        SetFrac(&mY, 8);
+    }
     void Set(int x, int y)
     {
         SetInteger(&mX, x);

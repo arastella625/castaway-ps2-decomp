@@ -171,6 +171,7 @@ extern EVec3 white; // 0x50ABD0  Wii's name
 extern f32 kCursorBaseAdditionalRotation; // 0x50AC44  Wii's name
 void SnapPositionToTile(const EVec3 &pos, EVec3 &snapped, IMSnapType type); // 0x152390
 int IsPosOutsideWorld(const EVec3 &pos);                  // 0x178268
+bool IsCameraDirectorInControl();                         // 0x178598
 cXObject *CreateObjectFromGUID(u32 guid);                 // 0x178338
 void UpdateAllObjectsInWorldAfterFirstPickupOrFinalPlace(cXObject *object); // 0x1783C0
 int GetRoomIdFromPoint(const class CTilePt &tile);        // 0x1542A8

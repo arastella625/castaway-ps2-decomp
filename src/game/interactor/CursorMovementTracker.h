@@ -4,6 +4,7 @@
 #include "common/EVec2.h"
 #include "common/types.h"
 #include "game/ui/core/CURTarget.h"
+#include "game/ui/targets/tsc5/UISimulatorSupport.h"
 
 namespace InteractorModule {
 
@@ -22,6 +23,7 @@ public:
     inline void InitInline(int a, int b, int c, int d);
     inline void SetCursorInline(int x, int y);
     inline void ResetInline();
+    inline void UpdateInline(const EVec2 &stick, EVec2 &pos, EVec2 &out, bool raw);
 
     // Moves the cursor by the stick and clamps it to the box; `out` gets the stick, scaled by
     // the speed when the stick moves it.
@@ -68,6 +70,32 @@ inline void CursorMovementTracker::ResetInline()
 {
     field_0x8 = 0;
     CURTarget::Instance()->SetPosition(mX, mY);
+}
+
+inline void CursorMovementTracker::UpdateInline(const EVec2 &stick, EVec2 &pos, EVec2 &out, bool raw)
+{
+    if (UISimulatorSupport::IsG2DSpawned())
+        return;
+    mStick = stick;
+    field_0x28 = raw;
+    UpdateCursorPositionFromJoystick();
+    if (mX < field_0x10 || mX > field_0x14 || mY < field_0x18 || mY > field_0x1c) {
+        if (mX > field_0x14)
+            mX = field_0x14;
+        if (mX < field_0x10)
+            mX = field_0x10;
+        if (mY > field_0x1c)
+            mY = field_0x1c;
+        if (mY < field_0x18)
+            mY = field_0x18;
+    }
+    CURTarget::Instance()->SetPosition(mX, mY);
+    pos.x = mX;
+    pos.y = mY;
+    if (raw)
+        out = stick;
+    else
+        out = stick * field_0x4;
 }
 
 } // namespace InteractorModule

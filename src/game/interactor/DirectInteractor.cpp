@@ -1,3 +1,5 @@
+// The game calls CTilePt's out-of-line copies here.
+#define CTILEPT_DECLARE_ONLY
 #include "game/interactor/DirectInteractor.h"
 #include "game/GameData.h"
 #include "game/PlumbBob.h"
@@ -16,8 +18,19 @@
 #include "game/CameraDirector.h"
 #include "game/EHouse.h"
 #include "game/interactor/FlashPiMenu.h"
+#include "game/simulator/core/FixedWorld.h"
+#include "game/simulator/core/InfluenceMap.h"
 #include "game/simulator/core/ObjectModule.h"
+#include "game/ISimInstance.h"
+#include "game/ui/core/OptionsRecon.h"
 #include "game/statemachine/StateMachineFlow.h"
+#include "engine/utility/Intersect.h"
+#include "game/level/EBaseInstance.h"
+
+extern "C" {
+f32 cosf(f32 x);
+f32 sinf(f32 x);
+}
 
 // FloorPainter's shape: both calls stay out of line.
 void InteractorModule::DirectInteractor::OnCreate()
@@ -436,4 +449,548 @@ void InteractorModule::DirectInteractor::ClearUsingEdithMenu()
     FlashPiMenu *menu = _gd.GetPlayerPiMenu();
     if (menu)
         menu->InitDirectControlData();
+}
+
+// The nearby objects the Sim can act on light up: those within five tiles in the lists of the
+// Sim's tile, and the people within one and a half with nothing between. The one the action menu
+// is open on gets its own bit, unless it is what the Sim carries and nothing else is lit.
+void InteractorModule::DirectInteractor::UpdateObjectHighlights(EIObjectMan *man)
+{
+    man->TurnOffAllHighlights(0);
+    man->TurnOffAllHighlights(1);
+    cXPerson *person = _globals.mPlayerPerson;
+    if (!person)
+        return;
+    if (mPerson != person)
+        mPerson = person;
+    if (mPerson && mPerson->CountActions(true) > 0)
+        return;
+    if (GetSimulator()->IsPaused())
+        return;
+    InfluenceMap::ObjectList *list = GetFixedWorld()->mInfluenceMap->GetObjectList((int)mPos.y, (int)mPos.x);
+    if (!list)
+        return;
+    cXObject *selected = 0;
+    if (_gd.mHud && _gd.mHud->mActionMenu)
+        selected = _gd.mHud->mActionMenu->GetSelectedObject();
+    if (selected) {
+        int lit = 0;
+        for (cXObject **i = list->begin(); i != list->end(); ++i) {
+            cXObject *object = *i;
+            ISimInstance *instance = (ISimInstance *)object->GetISimInstance();
+            if (ShouldHighlightObject(object, 5.0f)) {
+                instance->SetHighlight(8, true);
+                lit++;
+            }
+            instance->PropigateFlagsToSubModels();
+        }
+        s16 id = _globals.mPlayerPerson->GetObjectSlotOutOfLine(0)->mObjectID;
+        cXObject *carried = GetObjectModule()->GetObjectFromID(id);
+        ISimInstance *instance = (ISimInstance *)selected->GetISimInstance();
+        if (instance && (!carried || instance != (ISimInstance *)carried->GetISimInstance() || lit)) {
+            if (instance->HasInteractions())
+                instance->SetHighlight(1, true);
+        }
+    }
+    for (cXObject **i = list->begin(); i != list->end(); ++i) {
+        cXObject *object = *i;
+        if (ShouldHighlightObject(object, 5.0f)) {
+            mNumHighlighted++;
+            ISimInstance *instance = (ISimInstance *)object->GetISimInstance();
+            instance->SetHighlight(8, true);
+            instance->PropigateFlagsToSubModels();
+        }
+    }
+    int count = GetObjectModule()->GetNumPeople();
+    for (int i = 0; i < count; i++) {
+        cXPerson *other = GetObjectModule()->GetPeople(i);
+        if (other)
+            ((ISimInstance *)other->GetISimInstance())->SetHighlight(8, false);
+        if (ShouldHighlightObject(other, 1.5f)) {
+            EVec2 to;
+            to.x = other->GetLocationRef().mY * 0.0625f;
+            to.y = other->GetLocationRef().mX * 0.0625f;
+            cXPerson *player = _globals.mPlayerPerson;
+            EVec2 from;
+            from.x = player->GetLocationRef().mY * 0.0625f;
+            from.y = player->GetLocationRef().mX * 0.0625f;
+            EVec2 hit;
+            if (!CollisionMap::DoesCollideEnvironment(from, to, 0.0625f, false, false, false, hit, 0)) {
+                mNumHighlighted++;
+                ISimInstance *instance = (ISimInstance *)other->GetISimInstance();
+                instance->SetHighlight(8, true);
+                instance->PropigateFlagsToSubModels();
+            }
+        }
+    }
+}
+
+// EVec3's minus for a first point on the floor. The game has -b.z where operator- gives a.z - b.z
+// with a.z loaded, and only as a function of its own does it keep the order of the loads.
+inline EVec3 OffsetFromFloor(const EVec3 &a, const EVec3 &b)
+{
+    return EVec3(a.x - b.x, a.y - b.y, -b.z);
+}
+
+// Whether an object is close enough, in front of the Sim, and has something to offer. A pet counts
+// from twice as far, and as a box half a tile around its own position.
+bool InteractorModule::DirectInteractor::ShouldHighlightObject(cXObject *object, f32 radius)
+{
+    cXPerson *person = _globals.mPlayerPerson;
+    bool result = false;
+    if (!person)
+        return false;
+    f32 reach = radius;
+    ISimInstance *instance = (ISimInstance *)object->GetISimInstance();
+    bool pet = false;
+    if (instance->mObject->IsPerson()) {
+        pet = ((ESim *)instance)->IsPet();
+        if (pet)
+            reach *= 2.0f;
+    }
+    FTilePt location = object->GetAverageLocation();
+    EVec3 pos(location.mY * 0.0625f, location.mX * 0.0625f, 0.0f);
+    EVec3 offset = OffsetFromFloor(pos, mPos);
+    if (offset.MagSq() < reach * reach) {
+        ISimInstance *instance = (ISimInstance *)object->GetISimInstance();
+        // The EBaseInstance part, after the four bytes of EStorable.
+        EBound3 bounds;
+        bounds = *((EBaseInstance *)((EStorable *)instance + 1))->GetBounds();
+        if (pet) {
+            EVec3 center;
+            instance->GetPos(center);
+            EVec3 min(center.x - 0.5f, center.y - 0.5f, center.z - 0.5f);
+            EVec3 max(center.x + 0.5f, center.y + 0.5f, center.z + 0.5f);
+            bounds.mMin = min;
+            bounds.mMax = max;
+        }
+        f32 angle = ((SAnimator *)person->mAnimator)->GetRealDir() + 1.5707964f;
+        EVec2 direction(cosf(angle), sinf(angle));
+        if (IsRectTouchingArc(*(EVec2 *)&mPos, direction, mReach, *(EVec2 *)&bounds.mMin,
+                              *(EVec2 *)&bounds.mMax))
+            result = instance->HasInteractions();
+    } else {
+        result = false;
+    }
+    return result;
+}
+
+inline void InteractorModule::DirectInteractor::SendNeutralFreeMoveInputInline()
+{
+    if (mPerson) {
+        SAnimator2 *animator = (SAnimator2 *)mPerson->mAnimator;
+        if (animator) {
+            animator->SetDesiredFacing(-10000.0f);
+            animator->SetDesiredAnimState(9);
+        }
+    }
+}
+
+// The Sim stands still: no facing, animation state 9.
+void InteractorModule::DirectInteractor::SendNeutralFreeMoveInput()
+{
+    SendNeutralFreeMoveInputInline();
+}
+
+static inline bool IsOutOfBounds(const cFixedWorld *world, const CTilePt &tile)
+{
+    return world->OutOfBounds(tile);
+}
+
+// The interactor starts where the Sim is, once the Sim is on the lot.
+bool InteractorModule::DirectInteractor::InitPlayerPos()
+{
+    EVec3 pos;
+    bool result = true;
+    FTilePt location = mPerson->GetLocationRef();
+    pos.z = 0.0f;
+    pos.y = location.mX * 0.0625f;
+    pos.x = location.mY * 0.0625f;
+    FTilePt tile((int)pos.y, (int)pos.x);
+    tile.CenterOnTile();
+    if (!field_0x88) {
+        bool inside = !IsOutOfBounds(GetFixedWorld(), CTilePt(tile, 0));
+        if (inside && mPlumbBob) {
+            field_0x88 = 1;
+            if (mPos == s_invalidPos) {
+                mPos = pos;
+                mPos.z = 0.0f;
+            }
+        }
+    }
+    if (!IsPosOutsideWorld(pos)) {
+        field_0x74 = 1;
+        mPos = pos;
+        mSnapPending = 0;
+    } else {
+        result = false;
+    }
+    return result;
+}
+
+// Which sticks are centred.
+inline void InteractorModule::DirectInteractor::ParseControls()
+{
+    field_0x44 = 0;
+    field_0x48 = 0;
+    if (CallFabsf(mAxis[0].x) < ESimsCam::s_newControlParms.mDeadZone
+        && CallFabsf(mAxis[0].y) < ESimsCam::s_newControlParms.mDeadZone)
+        field_0x44 = 1;
+    if (CallFabsf(mAxis[1].x) < ESimsCam::s_newControlParms.mDeadZone
+        && CallFabsf(mAxis[1].y) < ESimsCam::s_newControlParms.mDeadZone)
+        field_0x48 = 1;
+}
+
+inline bool InteractorModule::DirectInteractor::CameraDirectorPermitsDirectControl()
+{
+    bool permits = true;
+    if (!mCamera || IsCameraDirectorInControl())
+        permits = false;
+    return permits;
+}
+
+inline void InteractorModule::DirectInteractor::UpdateControlStatus()
+{
+    mControlStatus = 1;
+    if (!CameraDirectorPermitsDirectControl())
+        mControlStatus = 3;
+    else if (mSnapPending)
+        mControlStatus = 2;
+    else if (mPerson) {
+        if (!((SAnimator2 *)mPerson->mAnimator)->IsDirectControlEnabled())
+            mControlStatus = 0;
+    }
+}
+
+inline void InteractorModule::DirectInteractor::UpdateInteractorPos()
+{
+    if (mPerson)
+        mPos = mPerson->mAnimator->GetEngineFormatPos();
+}
+
+inline void InteractorModule::DirectInteractor::SetVelocityModifiers()
+{
+    if (mPerson) {
+        SAnimator2 *animator = (SAnimator2 *)mPerson->mAnimator;
+        animator->SetCameraZoomRatio(mCamera->GetCurZoomRatio());
+    }
+}
+
+inline void InteractorModule::DirectInteractor::UpdatePlumbBob()
+{
+    EVec3 pos;
+    GetPersonPosition(&pos, mPerson, false, true);
+    SAnimator2 *animator = (SAnimator2 *)mPerson->mAnimator;
+    if (animator) {
+        f32 z = pos.z;
+        animator->GetBonePos((SAnimator::BoneIdx)2, pos);
+        pos.z = z;
+    }
+    mPlumbBob->SetState(3);
+    mPlumbBob->SetTargetPos(&pos);
+    mPlumbBob->Update(mPlayer);
+    mPlumbBob->GetExtents(mExtents);
+    if (mPlumbBob->GetParticleVisibility())
+        IsSimulatorPaused();
+    else
+        IsSimulatorPaused();
+}
+
+// RayInteractor's, with this class's fields.
+inline bool InteractorModule::DirectInteractor::ShouldCloseSimSwitcher()
+{
+    bool close = false;
+    if (!_globals.mPlayerPerson || _gd.mG2DShown) {
+        close = true;
+    } else if (field_0x9c > 0) {
+        field_0x9c--;
+        if (field_0x9c == 0)
+            close = true;
+    }
+    return close;
+}
+
+// Wii: ENodeList::Next. It reads the pointer through a cast, so the compiler can't rule out that
+// the read is of the caller's own position, and that one stays in memory while a loop steps it.
+static inline NLIteratorPtrType *Next(NLIteratorPtrType *node)
+{
+    return *(NLIteratorPtrType **)&node->mNext;
+}
+
+// Wii: G2DTarget::HasPendingTransition.
+static inline bool HasPendingTransition(const G2DTarget *g2d)
+{
+    bool pending = false;
+    if (g2d->mState)
+        pending = g2d->mState != 3;
+    return pending;
+}
+
+// One frame of direct control: idling hands the Sim to autonomy, the Sim switcher changes who is
+// driven, the stick moves the Sim, and the objects in reach open, change or close the action menu.
+void InteractorModule::DirectInteractor::Update(float seconds)
+{
+    _globals.mFastForwardEnable = field_0xa4 ^ 1;
+    if (GetSimulator()->mStalled) {
+        if (mSimSwitcherOn && _gd.mHud) {
+            if (HasPendingTransition(_globals.mG2D) || _globals.mG2D->IsG2DSpawned()) {
+                field_0x9c = 0;
+                mSimSwitcherOn = 0;
+                _gd.mHud->DeactivateSimSwitcher();
+            }
+        }
+        return;
+    }
+    ParseControls();
+    UpdateOutOfLine(seconds);
+    if (!_globals.mPlayerPerson) {
+        ResetIdleTime();
+        return;
+    }
+    FlashPiMenu *menu = _gd.GetPlayerPiMenu();
+    mPerson = _globals.mPlayerPerson;
+    if (!GetSimulator()->GetGlobal(0x1e))
+        ResetIdleTime();
+    if (!mAutonomous && mPerson->IsPet() && !_globals.mEnablePlayerSelectablePets) {
+        mPerson->SetIdlePlayerSimAutonomous();
+    } else if (!mAutonomous
+               && mIdleTime > (f32)(*(s8 *)&_globals.mOptionsRecon->mDelayInitiateFreeWill * 60)) {
+        if (mPerson->CountActions(true) > 0) {
+            ResetIdleTime();
+        } else {
+            ((SAnimator2 *)mPerson->mAnimator)->SetDesiredAnimState(10);
+            mControlStatus = 0;
+        }
+    }
+    if (mSimSwitcherOn && _gd.mHud) {
+        cXPerson *chosen = _gd.mHud->GetSimSwitcherPlayer();
+        if (chosen && chosen != mPerson) {
+            _globals.SetSelectedPerson(chosen);
+            if (_globals.mPlayerPerson && _globals.mPlayerPerson != mPerson) {
+                if (mPerson) {
+                    SAnimator2 *animator = (SAnimator2 *)mPerson->mAnimator;
+                    if (animator && !animator->IsSimulatorControlled())
+                        animator->StartDefaultIdle();
+                    SendNeutralFreeMoveInputInline();
+                }
+                if (_gd.mHud)
+                    _gd.mHudTarget->CloseMenu(false);
+                menu->InitDirectControlData();
+                mPerson = _globals.mPlayerPerson;
+                FTilePt &location = _globals.mPlayerPerson->GetLocationRef();
+                EVec3 pos;
+                pos.x = location.mY * 0.0625f;
+                pos.y = location.mX * 0.0625f;
+                pos.z = 0.0f;
+                SnapToPos(pos);
+                StartCancelTimer();
+            }
+        }
+        if (mSimSwitcherOn && ShouldCloseSimSwitcher()) {
+            field_0x9c = 0;
+            mSimSwitcherOn = 0;
+            _gd.mHud->DeactivateSimSwitcher();
+        }
+    }
+    if (!field_0x74 && !InitPlayerPos())
+        return;
+    if (mPlumbBob)
+        mPlumbBob->ClearFrameUpdateCount();
+    if (!IsSimulatorPaused()) {
+        if (!mAutonomous && CheckCancelTimer()) {
+            ClearCancelTimer();
+            CancelQueuedActions();
+        }
+        if (!field_0x78
+            && mIdleTime <= (f32)(*(s8 *)&_globals.mOptionsRecon->mDelayInitiateFreeWill * 60)) {
+            UpdateControlStatus();
+            switch (mControlStatus) {
+            case 3:
+                break;
+            case 2:
+                mSnapPending = 0;
+                mPos = mSnapPos;
+                SendNeutralFreeMoveInputInline();
+                break;
+            case 1:
+                UpdateInteractorPos();
+                InterpretFreeMoveInput();
+                SetVelocityModifiers();
+                break;
+            case 0:
+                UpdateInteractorPos();
+                SendNeutralFreeMoveInputInline();
+                break;
+            }
+        }
+    }
+    if (mAdvanceRightISim && mNumHighlighted > 1) {
+        if (_gd.mHud && _gd.mHud->IsActionMenuFlashReady() && _gd.mHudTarget) {
+            if (_gd.mHudTarget->IsMenuAvailable()) {
+                NLIteratorPtrType *node = mMenuObjects.Head();
+                IBaseSimInstance *next = 0;
+                while (node && !next) {
+                    if (mAdvanceRightISim == mMenuObjects.GetValue(node)) {
+                        node = Next(node);
+                        if (node)
+                            next = mMenuObjects.GetValue(node);
+                    } else {
+                        node = Next(node);
+                    }
+                }
+                if (!next) {
+                    node = mMenuObjects.Tail();
+                    if (node)
+                        next = mMenuObjects.GetValue(node);
+                }
+                ResetDisplayArrows(mMenuObjects, node);
+                if (next) {
+                    TNodeList<IBaseSimInstance *> objects(true);
+                    objects.AddHead(next);
+                    if (menu)
+                        menu->DirectControlCreateObjectMenuFromObjList(objects, true, mMoved, true);
+                }
+                mAdvanceRightISim = 0;
+            } else if (_gd.mHud->mActionMenu && _gd.mHud->mActionMenu->IsMenuActive()) {
+                _gd.mHudTarget->CloseMenu(false);
+            }
+        }
+    } else if (mAdvanceLeftISim && mNumHighlighted > 1) {
+        if (_gd.mHud && _gd.mHud->IsActionMenuFlashReady() && _gd.mHudTarget) {
+            if (_gd.mHudTarget->IsMenuAvailable()) {
+                NLIteratorPtrType *node = mMenuObjects.Head();
+                NLIteratorPtrType *current = node;
+                IBaseSimInstance *previous = 0;
+                IBaseSimInstance *last = mMenuObjects.GetValue(node);
+                while (node && !previous) {
+                    if (mAdvanceLeftISim == mMenuObjects.GetValue(node)) {
+                        previous = last;
+                    } else {
+                        current = node;
+                        last = mMenuObjects.GetValue(node);
+                        node = Next(node);
+                    }
+                }
+                if (!previous) {
+                    current = mMenuObjects.Head();
+                    previous = mMenuObjects.GetValue(current);
+                }
+                ResetDisplayArrows(mMenuObjects, current);
+                if (previous) {
+                    TNodeList<IBaseSimInstance *> objects(true);
+                    objects.AddHead(previous);
+                    if (menu)
+                        menu->DirectControlCreateObjectMenuFromObjList(objects, true, mMoved, true);
+                }
+                mAdvanceLeftISim = 0;
+            } else if (_gd.mHud->mActionMenu && _gd.mHud->mActionMenu->IsMenuActive()) {
+                _gd.mHudTarget->CloseMenu(false);
+            }
+        }
+    } else if (mExpandedMenuISim) {
+        if (_gd.mHud && _gd.mHud->IsActionMenuFlashReady() && _gd.mHudTarget) {
+            if (_gd.mHudTarget->IsMenuAvailable()) {
+                NLIteratorPtrType *node;
+                IBaseSimInstance *expanded = 0;
+                for (node = mMenuObjects.Head(); node; node = node->mNext) {
+                    if (mExpandedMenuISim == mMenuObjects.GetValue(node)) {
+                        expanded = mMenuObjects.GetValue(node);
+                        break;
+                    }
+                }
+                if (!expanded) {
+                    node = mMenuObjects.Head();
+                    if (node)
+                        expanded = mMenuObjects.GetValue(node);
+                }
+                ResetDisplayArrows(mMenuObjects, node);
+                if (expanded) {
+                    TNodeList<IBaseSimInstance *> objects(true);
+                    objects.AddHead(expanded);
+                    if (menu)
+                        menu->DirectControlCreateObjectMenuFromObjList(objects, false, mMoved, false);
+                }
+                mExpandedMenuISim = 0;
+            } else if (_gd.mHud->mActionMenu && _gd.mHud->mActionMenu->IsMenuActive()) {
+                _gd.mHudTarget->CloseMenu(false);
+            }
+        }
+    } else {
+        mMoved = 0;
+        if (field_0xa4) {
+            if (!s_lastPosReady) {
+                s_lastPosReady = 1;
+                s_lastPos.z = 0.0f;
+                s_lastPos.y = 0.0f;
+                s_lastPos.x = 0.0f;
+            }
+            if (mPos != s_lastPos) {
+                mMoved = 1;
+                s_lastPos = mPos;
+            }
+        }
+        bool canUseCarried = false;
+        if (mPerson->IsCarrying() || mPerson->IsCarryingDCObject()) {
+            s16 id = mPerson->GetObjectSlotOutOfLine(0)->mObjectID;
+            if (id) {
+                ISimInstance *instance = (ISimInstance *)GetObjectModule()->GetObjectFromID(id)->GetISimInstance();
+                if (instance && instance->HasInteractions())
+                    canUseCarried = true;
+            }
+        }
+        if (!GetSimulator()->IsPaused() && _gd.mHud && _gd.mHud->IsActionMenuFlashReady()
+            && _gd.mHud->mActionMenu && _gd.mHudTarget && !mInObjectMenu && menu) {
+            TNodeList<IBaseSimInstance *> objects(true);
+            GetInteractionMenuObjects(objects);
+            if (mNumHighlighted && objects.GetSize() && !menu->IsExpandedMenuLocked()) {
+                SetLeftArrow(false);
+                SetRightArrow(objects.GetSize() > 1);
+                if (_gd.mHudTarget->IsMenuAvailable()) {
+                    field_0x30 = 1;
+                } else if (_gd.mHud->mActionMenu->IsMenuActive()) {
+                    bool different = false;
+                    if (objects.GetSize() == mMenuObjects.GetSize()) {
+                        bool same = true;
+                        NLIteratorPtrType *i = objects.Head();
+                        NLIteratorPtrType *j = mMenuObjects.Head();
+                        while (i && j && same) {
+                            if (objects.GetValue(i) != mMenuObjects.GetValue(j))
+                                same = false;
+                            i = i->mNext;
+                            j = j->mNext;
+                        }
+                        if (!same)
+                            different = true;
+                    } else {
+                        different = true;
+                    }
+                    if (different) {
+                        field_0xc8 = 1;
+                        _gd.mHudTarget->CloseMenu(true);
+                    }
+                }
+            } else if (canUseCarried && !menu->IsExpandedMenuLocked()) {
+                if (_gd.mHudTarget->IsMenuAvailable())
+                    field_0x30 = 1;
+            } else if (_gd.mHud->mActionMenu
+                       && (_gd.mHud->mActionMenu->IsMenuActive() || _gd.mHud->mActionMenu->IsGhostDisplay()
+                           || menu->IsExpandedMenuLocked())) {
+                if (!mInObjectMenu && (!menu->IsExpandedMenuLocked() || mMoved)) {
+                    menu->InitDirectControlData();
+                    _gd.mHudTarget->CloseMenu(false);
+                }
+            }
+            if (field_0x30) {
+                mMenuObjects.RemoveAll();
+                mMenuObjects.ENodeList::AddTail(objects);
+                if (_gd.mHudTarget->IsMenuAvailable())
+                    ExecuteActionMenu();
+            }
+        }
+    }
+    if (mPlumbBob)
+        UpdatePlumbBob();
+    if (mCamera && mCamera->GetMode() == 2)
+        mCamera->SetMode((ESimsCam::CameraMode)1);
+    field_0xa4 = 0;
 }

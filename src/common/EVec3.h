@@ -32,11 +32,13 @@ struct EVec3 {
     void ToS8s(s8 *out) const;  // 0x3DF508
     void FromS8s(const s8 *in); // 0x3DF568
     void Set(f32 v) { x = y = z = v; } // Wii: Set__5EVec3Ff
+    f32 MagSq() const { return x * x + y * y + z * z; } // Wii: MagSq__5EVec3CFv
 };
 
 inline EVec3 operator+(const EVec3 &a, const EVec3 &b) { return EVec3(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline EVec3 operator-(const EVec3 &a, const EVec3 &b) { return EVec3(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline bool operator!=(const EVec3 &a, const EVec3 &b) { return !(a.x == b.x && a.y == b.y && a.z == b.z); }
+inline bool operator==(const EVec3 &a, const EVec3 &b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 inline EVec3 operator*(f32 s, const EVec3 &v) { return EVec3(s * v.x, s * v.y, s * v.z); }
 // Wii: __ml__5EVec3CFf.
 inline EVec3 operator*(const EVec3 &v, f32 s) { return EVec3(v.x * s, v.y * s, v.z * s); }

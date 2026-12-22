@@ -33,7 +33,7 @@ public:
     virtual void Slot28();
     virtual void Slot29();
     virtual void Slot30();
-    virtual void Slot31();
+    virtual void GetPos(EVec3 &pos);                       // +0xf8
     virtual void Slot32();
     virtual void Slot33();
     virtual void Slot34();
@@ -41,7 +41,7 @@ public:
     virtual void Slot36();
     virtual void Slot37();
     virtual void Slot38();
-    virtual void Slot39();
+    virtual bool HasInteractions();                        // 0x338498  +0x138
     virtual void Slot40();
     virtual void Slot41();
     virtual void Slot42();
@@ -52,7 +52,7 @@ public:
     virtual void Slot47();
     virtual void Slot48();
     virtual void RemoveSubModelsFromHouse(ERLevel *level); // +0x188
-    virtual void Slot50();
+    virtual void PropigateFlagsToSubModels();              // 0x3435A8  +0x190
     virtual void Slot51();
     virtual void CleanupStuff(ERLevel *level);             // +0x1a0
 
@@ -63,6 +63,7 @@ public:
     cXObject *mObject;       // 0x390  Wii: GetXOb
     u32 mFlags;              // 0x394  Wii +0x370, the highlight bits among others
 
+    void SetHighlight(u32 mask, bool on); // 0x34D498  Wii's name: sets or clears bits of mFlags
     int GetIsPerson(); // 0x34D4C0, Wii's name
 };
 

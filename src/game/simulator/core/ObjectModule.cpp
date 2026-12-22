@@ -4,6 +4,7 @@
 
 #include "game/simulator/core/cXObject.h"
 #include "game/simulator/core/FixedWorld.h"
+#include "game/simulator/core/InfluenceMap.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "game/simulator/core2/StackElem.h"
 #include "game/simulator/core/Behavior.h"
@@ -26,13 +27,6 @@
 #include "game/simulator/objectdata/XObjLang.h"
 #include "game/simulator/core/Commander.h"
 #include "game/EHouse.h"
-
-// Wii: InfluenceMap, what Sims find interesting near them. Only what this file calls.
-class InfluenceMap {
-public:
-    void AddObjectToMap(cXObject *object); // 0x32EEA0
-    void RemoveAll();                      // 0x34C0B0
-};
 
 class ESpriteRenderMan {
 public:
