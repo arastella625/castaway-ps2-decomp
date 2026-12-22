@@ -81,7 +81,7 @@ int IFFBehaviorTree::LoadFromDataID(const ObjectDataID &id)
         return 0;
     mHeader = (BehaviorHeader *)node->mData;
     mLoaded = 0;
-    file->GetName(node, *(StringBuffer *)mResourceName);
+    file->GetName(node, mResourceName);
     s16 resID = 0;
     file->GetID(node, &resID);
     SetResID(resID);
@@ -99,7 +99,7 @@ int IFFBehaviorTree::LoadFromIndex(u32 namespaceID, int index)
         return 0;
     mHeader = (BehaviorHeader *)node->mData;
     mLoaded = 0;
-    file->GetName(node, *(StringBuffer *)mResourceName);
+    file->GetName(node, mResourceName);
     s16 resID = 0;
     file->GetID(node, &resID);
     SetResID(resID);
@@ -158,7 +158,7 @@ int IFFBehaviorTree::SaveDataByID(const ObjectDataID &id)
     out->field_0x7 = 0;
     for (int i = 0; i < GetNumNodesInline(); i++)
         ((BehaviorNode *)((u8 *)out + 0xc))[i] = *GetNodeInline(i);
-    file->Add(node, 0x42484156, id.GetResourceID(), *(StringBuffer *)mResourceName, true);
+    file->Add(node, 0x42484156, id.GetResourceID(), mResourceName, true);
     if (file->GetError() == 0) {
         file->Write(node);
         file->GetError();

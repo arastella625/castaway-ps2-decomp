@@ -25,3 +25,16 @@ SpriteSlot::SpriteSlot(cXObject *object)
     field_0x4c = 0.0f;
     Reset();
 }
+
+void SpriteSlot::Reset()
+{
+    mSpriteID = 0;
+    field_0x1c = 0;
+    mOptions = 0;
+    field_0x50[0] = 1.0f;
+    field_0x50[1] = 1.0f;
+    field_0x58 = 1.0f;
+    mPopSize = 1.0f;
+    mAltOffset = field_0x4c;
+    mSprite = 0;
+}

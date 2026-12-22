@@ -436,6 +436,8 @@ public:
     const T &operator[](unsigned int index) const { return mpBegin[index]; }
     T *begin() { return mpBegin; }
     T *end() { return mpEnd; }
+    const T *begin() const { return mpBegin; }
+    const T *end() const { return mpEnd; }
 
     void reserve(unsigned int count);
     // EASTL 1.03's insert(position, value): at the end with room it constructs in place,
@@ -555,6 +557,9 @@ inline T *erase_by_copy(vector<T, Allocator> &v, T *position)
 // EASTL 1.03's basic_string, so far only its layout and assignment from a C string
 // (ObjectDataObjDefinition's resource name). The length loop is inlined; assign(first, last)
 // stays out of line (0x25D9E0 for basic_string<char>).
+// EASTL's gEmptyString, what every empty string points at.
+extern char gEmptyString[]; // 0x4A49C0
+
 template <class T, class Allocator>
 class basic_string {
 public:
@@ -569,6 +574,19 @@ public:
         while (*current)
             ++current;
         return current - p;
+    }
+    // EASTL 1.03: the three pointers cleared, then AllocateSelf (ObjectDataObjDefinition's
+    // constructor, whose frame has room for the temporary allocator).
+    basic_string(const Allocator &allocator = Allocator())
+        : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(allocator)
+    {
+        AllocateSelf();
+    }
+    void AllocateSelf()
+    {
+        mpBegin = (T *)gEmptyString;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
     }
     basic_string &assign(const T *first, const T *last);
     basic_string &operator=(const T *p) { return assign(p, p + CharStrlen(p)); }

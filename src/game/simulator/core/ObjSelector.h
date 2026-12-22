@@ -63,7 +63,9 @@ public:
     u32 mNamespaceID;      // 0x04
     u32 mSemiNamespaceID;  // 0x08
     class Behavior *mBehavior; // 0x0c
-    u8 pad_0x10[0x28];     // 0x10
+    u8 pad_0x10[8];        // 0x10
+    const char *mFilename; // 0x18  the object file's path (GetShortFilename)
+    u8 pad_0x1c[0x1c];     // 0x1c
     s16 *mDefinition;      // 0x38
     TreeTab *mTreeTab;     // 0x3c  Wii: a ConsoleAutoRefCount<ITreeTable>
     class AnimTable *mAnimTables[8]; // 0x40  ObjectFolder::DeleteSelectorAnimLists
@@ -92,10 +94,12 @@ public:
     int mMainTreeVersion;  // 0xa8  Wii: GetMainTreeVersion, -1 until asked
     int mFlags;            // 0xac  bit 1: GetNeedsReset; the high half is GetDefID
     class CatalogResource *mCachedCatalogResource; // 0xb0  Wii: GetCachedSelectorCatalogResource
-    u8 pad_0xb4[8];        // 0xb4
-    void *mSimDescription; // 0xbc
+    class BString2 *mUserName;     // 0xb4  made by SetUserName the first time
+    class BString2 *mUserLastName; // 0xb8
+    class CasSimDescription *mSimDescription; // 0xbc
     struct ServiceNPCData *mServiceNPC; // 0xc0  Wii: GetServiceNPC, read when there is no description
-    u32 pad_0xc4[2];       // 0xc4
+    class EResource *mThumbnail; // 0xc4  Wii: DestroyThumbnail
+    u32 pad_0xc8;          // 0xc8
     // EGlobal::LoadSelectorData sets the first to 1; ForceDataPreload counts a type as ready
     // when the second is 1. Names ours.
     int mDataRequested;    // 0xcc

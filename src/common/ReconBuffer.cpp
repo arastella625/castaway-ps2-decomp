@@ -1,5 +1,30 @@
 #include "common/ReconBuffer.h"
 
+#include "game/simulator/utility/StringSet.h"
+
+ReconBuffer::ReconBuffer(void *data, int size, Mode mode, bool compressed)
+{
+    mBuffer = (u8 *)data;
+    field_0x4 = size;
+    mPos = 0;
+    field_0xc = mode;
+    mSwap = compressed;
+    field_0x14 = 0;
+    mCompressed = 0;
+    mStrings = 0;
+    field_0x20 = 0;
+    mBitCount = 0;
+    mNextMark = 0;
+}
+
+ReconBuffer::~ReconBuffer()
+{
+    if (IsWriting() && mStrings)
+        mStrings->Save();
+    StringSet::DestroyInstance(mStrings);
+    mStrings = 0;
+}
+
 // Wii: Recon8. Compressed, each value goes through ReconCmprInt as an int; otherwise the bytes
 // are copied between the buffer and the values (mode 0 reads, 1 writes) or only counted
 // (mode 2).

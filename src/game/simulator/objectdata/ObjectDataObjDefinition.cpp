@@ -4,6 +4,16 @@
 #include "game/simulator/core2/ResFileData.h"
 #include "game/simulator/objectdata/XObjLang.h"
 
+ObjectDataObjDefinition::ObjectDataObjDefinition()
+{
+    mRefCount = 0;
+    mResID = 0;
+    mOwnsDefinition = 0;
+    field_0x1b = 0;
+    mDefinition = 0;
+    mName = "";
+}
+
 ObjectDataObjDefinition::~ObjectDataObjDefinition()
 {
     Reset();

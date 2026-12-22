@@ -2,6 +2,8 @@
 
 #include "common/ReconBuffer.h"
 #include "game/cas/CasUtils.h"
+#include "game/cas/SimBodyPart.h"
+#include "game/simulator/core/Inventory.h"
 
 s16 ClothingItem::GetID() const
 {
@@ -215,4 +217,22 @@ u32 ClothingItem::GetCatalogToken() const
 Sim::BodyPartGeometryTSC6 *ClothingItem::GetClothingSetData() const
 {
     return CasUtils::GetClothingSetData(isMale, (Character::eBodyPart)bodyPart, clothingSetIndex);
+}
+
+// Only from a part of its own kind.
+void ClothingItem::CopyFromSimBodyPart(SimBodyPart *part)
+{
+    if (part && part->GetType() == bodyPart) {
+        clothingSetIndex = part->clothingSetIndex;
+        field_0x15 = part->styleIndex;
+        field_0x16 = part->textureIndex;
+        field_0x17 = part->degradationState;
+    }
+}
+
+const ClothingItemsRow *ClothingItem::GetClothingItemLookup() const
+{
+    if (field_0xe <= 0)
+        return 0;
+    return InventoryItems::GetClothingItemsRow(field_0xe);
 }

@@ -6,6 +6,7 @@
 
 #include "common/eastl.h"
 #include "common/types.h"
+#include "game/simulator/utility/StackString.h"
 
 class StringBuffer;
 
@@ -86,9 +87,11 @@ public:
     s16 mResID;              // 0x04  Wii: SetResID, from the IFF file's own ID for the tree
     u8 pad_0x6[0x2];
     s32 mLoaded;             // 0x08  Wii a byte at +6; the subclasses free their data when set
-    u8 mResourceName[0x48];  // 0x0c  a StringBuffer: GetResourceName and SetResourceName
+    StackString<64> mResourceName; // 0x0c  GetResourceName and SetResourceName
     BehaviorHeader *mHeader; // 0x54
     ObjectDataID mID;        // 0x58
+
+    ObjectDataBehaviorTree() : mResID(0), mLoaded(0), mResourceName(""), mHeader(0), mID(0, 0) {}
 
     void SetResID(s16 id) { mResID = id; }
     // Wii: GetStructVersion and GetTreeVersion, the header's signature and its byte at +8.

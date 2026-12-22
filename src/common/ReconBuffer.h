@@ -25,7 +25,9 @@ public:
     int mSwap;         // 0x10  set: each value's bytes are copied in reverse order
     u32 field_0x14;    // 0x14
     int mCompressed;   // 0x18  Wii: a byte at 0x12. Set: values go through ReconCmprInt.
-    u32 field_0x1c[3]; // 0x1c
+    class StringSet *mStrings; // 0x1c  the destructor saves it when writing and destroys it
+    u32 field_0x20;    // 0x20
+    u32 field_0x24;    // 0x24  the constructor leaves it unset
     int mBitCount;     // 0x28  Wii 0x20: PadBits clears it
     int mNextMark;     // 0x2c  Wii 0x24: ReadToNextMark moves the read position here
 
