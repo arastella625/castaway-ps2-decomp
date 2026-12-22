@@ -467,3 +467,7 @@
 0x004F5000 AptScriptColour            AptScriptColour.h
 # Every method object they make stores this one.
 0x004E15D0 AptNativeFunction          AptNativeFunction.h
+# The XML classes: each constructor stores its own.
+0x004F6C30 AptXml                     AptXml.h
+0x004F77E8 AptXmlNode                 AptXml.h
+0x004FD9D0 AptXmlAttributes           AptXml.h

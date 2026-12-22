@@ -161,4 +161,24 @@ inline void AptNativeHash::Set__Proto__(AptValue *value)
     mProto = value;
 }
 
+// The XML values: a node (0x20), a document (0x21) and a node's attributes (0x22).
+inline int AptValue::isXmlNode() const
+{
+    bool result = getVtblIndex() == 0x20;
+    return result;
+}
+inline int AptValue::isXml() const
+{
+    bool result = getVtblIndex() == 0x21;
+    return result;
+}
+inline int AptValue::isXmlAttributes() const
+{
+    bool result = getVtblIndex() == 0x22;
+    return result;
+}
+inline AptXmlNode *AptValue::c_xmlnode() const { return (AptXmlNode *)this; }
+inline AptXml *AptValue::c_xml() const { return (AptXml *)this; }
+inline AptXmlAttributes *AptValue::c_xmlattributes() const { return (AptXmlAttributes *)this; }
+
 #endif

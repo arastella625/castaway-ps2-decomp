@@ -3,6 +3,7 @@
 
 // Free functions of Apt.cpp. Only what callers use is declared.
 
+#include "AptXml.h"
 #include "AptValueSet.h"
 #include "AptCIH.h"
 #include "AptMiscObjects.h"
@@ -90,7 +91,10 @@ struct AptSIPlayback {
 extern AptSIPlayback gSIPlayback; // 0x529920
 
 // Wii: IAptXmlImpl, the game's XML parser behind Apt's XML object.
-class IAptXmlImpl;
+class IAptXmlImpl {
+public:
+    virtual IAptXml *createNewAptXml(const char *text) = 0;
+};
 extern IAptXmlImpl *gpAptXmlImpl; // 0x49DF90
 
 // Wii: AptInputType, AptInputState and AptInputController, the parts of one input event.
@@ -165,8 +169,6 @@ public:
 
 // Wii: the classes whose native method tables CleanAllNativeFunctions empties, in its order.
 // Only that member is declared; the others have headers.
-class AptXml { public: static void CleanNativeFunctions(); };          // 0x3B0F28
-class AptXmlNode { public: static void CleanNativeFunctions(); };      // 0x3B1E40
 
 void AptAllocatorInitialize(unsigned int a, unsigned int b, unsigned int c, unsigned int d); // 0x361388
 void AptAllocatorShutdown();             // 0x361460

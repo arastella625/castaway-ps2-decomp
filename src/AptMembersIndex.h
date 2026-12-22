@@ -37,6 +37,15 @@ public:
     static const AptMemberName sNames[];        // 0x49E3F8
 };
 
+class XmlMemberIndex {
+public:
+    static const AptMemberName *in_word_set(const char *text, unsigned int length); // 0x3BAF80
+    static unsigned int hash(const char *text, unsigned int length);
+
+    static const AptLetterValues sLetterValues; // 0x4FCDB0
+    static const AptMemberName sNames[];        // 0x49F648
+};
+
 class DateMembersIndex {
 public:
     static const AptMemberName *in_word_set(const char *text, unsigned int length); // 0x38D430

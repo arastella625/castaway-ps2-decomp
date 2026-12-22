@@ -1,3 +1,4 @@
+#define APTOBJECT_DEFINES_DESTRUCTOR
 #include "AptObject.h"
 #include "AptArray.h"
 

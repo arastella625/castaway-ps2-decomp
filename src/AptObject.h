@@ -42,6 +42,12 @@ public:
     int DoesImplementObject(AptValue *object) const;
 };
 
+// Inline in the original: the subclasses' destructors have this body. AptObject.cpp writes it
+// out of line instead, for the game's own copy (0x3AE0D8).
+#ifndef APTOBJECT_DEFINES_DESTRUCTOR
+inline AptObject::~AptObject() {}
+#endif
+
 // Wii: AptPrototype, the prototype object of a class, holding its super constructor at +0x20.
 // PS2 vtable 0x4F44C0, stored by the destructor (0x3AE010); 36 bytes.
 class AptPrototype : public AptValueWithHash {

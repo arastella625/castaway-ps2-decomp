@@ -15,6 +15,9 @@ class AptObject;
 class AptFloat;
 class AptNativeHash;
 class AptString;
+class AptXmlNode;
+class AptXml;
+class AptXmlAttributes;
 class AptValue;
 
 // Wii: AptValueVector, the values whose last Release waits for the end of the frame.
@@ -83,6 +86,12 @@ public:
     int isFloat() const;  // Wii, inlined on PS2
     int isExtern() const; // Wii, inlined on PS2
     int isArray() const;  // Wii, inlined on PS2
+    int isXmlNode() const;
+    int isXml() const;
+    int isXmlAttributes() const;
+    AptXmlNode *c_xmlnode() const;
+    AptXml *c_xml() const;
+    AptXmlAttributes *c_xmlattributes() const;
     int isObject() const; // Wii, inlined on PS2
     int isKey() const;        // Wii, inlined on PS2 (AptKeyMembers.cpp)
     int isTextFormat() const; // Wii, inlined on PS2 (AptCharacter.cpp)
