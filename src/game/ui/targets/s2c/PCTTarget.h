@@ -125,6 +125,7 @@ public:
     u32 pad_0x33c;
     bool field_0x340;    // 0x340  Wii 0x355, set_dialog_visible's third argument
     u32 mNoFloorShader;  // 0x344  Wii 0x358: taking up this floor pays nothing. Name ours.
+    int mBBSCursorRef;   // 0x348  Wii 0x35C, the "Secondary PCT BBS" cursor reference. Name ours.
 
     virtual ~PCTTarget();                                          // 0x2AF9E8
     virtual void SetVariable(const char *name, const char *value); // 0x2AFDB0
@@ -177,6 +178,8 @@ public:
     bool can_afford_selection() const; // 0x2B2288
     bool update_object_shader();       // 0x2B1F78
     bool on_PCT_EnterPlaceMode();      // 0x2B1C88
+    bool on_PCT_SetVisible(bool visible); // 0x2B1DC8
+    bool enter_place_mode(cCellInfo *cell); // 0x2B2CE0
     bool on_PCT_ShowHelp(int a);       // 0x2BFDC8
     bool on_tab_changed();             // 0x2BFC08
     bool on_tab_changed_objects(ePCTType type); // 0x2B11B0
@@ -226,6 +229,7 @@ public:
 // Orders for qsort over the cells. Wii's names; the cost ones put equal prices in name order.
 int sort_selectors_by_name(const void *a, const void *b); // 0x2BF420
 int sort_cellinfo_by_cost(const void *a, const void *b);  // 0x2BF4E8
+int sort_selectors_by_selector_name(const void *a, const void *b); // 0x2AE468
 int sort_walls_by_name(const void *a, const void *b);     // 0x2BF548
 int sort_wallpaper_by_name(const void *a, const void *b); // 0x2BF598
 int sort_wallpaper_by_cost(const void *a, const void *b); // 0x2BF5E8

@@ -114,6 +114,9 @@ public:
     void SetSimDescription(class CasSimDescription *description); // 0x1DA480
     // Wii: FromUserObject, a selector with a Sim description: a character, not an object.
     bool FromUserObject() { return GetSimDescription() != 0; }
+    // Wii: GetName, the string at +0x14.
+    const char *GetName() const { return *(const char *const *)&pad_0x10[4]; }
+    const class BString2 &GetUserName() const;        // 0x1D9F78, Wii's name
     const class BString2 &GetUserLastName() const;    // 0x1DA068
     void SetUserName(const class BString2 &name);     // 0x1D9FD8
     void SetUserLastName(const class BString2 &name); // 0x1DA0C8

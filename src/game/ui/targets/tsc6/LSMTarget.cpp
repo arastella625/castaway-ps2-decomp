@@ -175,3 +175,43 @@ EVec2 LSMTarget::GetTextSize(u16 *text, EVec2 origin, EVec2 bounds, f32 fontSize
 {
     MEASURE_TEXT(text, origin, bounds, fontSize)
 }
+
+// Each lot's shader ids by state, 6 being off the island on screen. Names ours.
+extern u32 sLotShadersOff[27];        // 0x49A290
+extern u32 sLotShadersPlain[27];      // 0x49A300
+extern u32 sLotShadersKnown[27];      // 0x49A370
+extern u32 sLotShadersHere[27];       // 0x49A3E0
+extern u32 sLotShadersHereKnown[27];  // 0x49A450
+
+void LSMTarget::UpdateAllLotShaders()
+{
+    for (int i = 0; i < 27; i++) {
+        LotRecord *lot = mLotData[i];
+        if ((mIsland == 0 && i > 5) || (mIsland == 1 && (i > 15 || i < 6)) || (mIsland == 2 && i < 16)) {
+            if (lot->mState != 6) {
+                lot->mState = 6;
+                Install2DObject(field_0x110.GetString(i), sLotShadersOff[i], 0);
+            }
+        } else if (lot->mVisible) {
+            if (lot->mHere) {
+                if (lot->mKnown) {
+                    if (lot->mState != 5) {
+                        lot->mState = 5;
+                        Install2DObject(field_0x110.GetString(i), sLotShadersHereKnown[i], 0);
+                    }
+                } else if (lot->mState != 4) {
+                    lot->mState = 4;
+                    Install2DObject(field_0x110.GetString(i), sLotShadersHere[i], 0);
+                }
+            } else if (lot->mKnown) {
+                if (lot->mState != 3) {
+                    lot->mState = 3;
+                    Install2DObject(field_0x110.GetString(i), sLotShadersKnown[i], 0);
+                }
+            } else if (lot->mState != 2) {
+                lot->mState = 2;
+                Install2DObject(field_0x110.GetString(i), sLotShadersPlain[i], 0);
+            }
+        }
+    }
+}
