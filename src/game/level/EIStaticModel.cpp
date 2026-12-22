@@ -13,7 +13,7 @@ void EIStaticModel::SetModel(u32 id, bool b, EInstance *parent, EAnimController 
 {
     mModelID = id;
     field_0x180 = b;
-    mPortalType = 0;
+    SetPortalType(0);
     Setup(parent, anim);
 }
 

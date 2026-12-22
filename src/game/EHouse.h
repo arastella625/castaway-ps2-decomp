@@ -21,10 +21,10 @@ struct LightingSequence;
 }
 
 // Wii: EILight, a light the level owns. EHouse::CleanUpRoomLights calls the destructor in
-// EStorable's slot.
-class EILight : public EStorable {
+// EStorable's slot. PS2 vtable 0x4B2EA0, with EInstance's own second table 0x4B3500.
+class EILight : public EInstance {
 public:
-    u8 pad_0x4[0x8c];
+    u8 pad_0x80[0x10];
     f32 mIntensity; // 0x90
     EVec3 mColor;   // 0x94
 
@@ -42,7 +42,10 @@ public:
     void SetRoomCount(int count);          // 0x18A4E8
     void RemoveLight(EILight *light);      // 0x196380
     void InsertHouseObject(EOrderTableData *data); // 0x1970A0
-    void RemoveInstance(ISimInstance *instance); // 0x186B70  Wii: takes an EInstance
+    void RemoveInstance(EInstance *instance); // 0x186B70
+    void RemoveInstanceFromRoom(EInstance *instance); // 0x186828  Wii's name
+    void AddInstanceToRoom(EInstance *instance);      // 0x196470  Wii's name
+    void SetBounds(EInstance *instance, const EBound3 &bounds); // 0x186D88  Wii's name
     void UpdateWallPosts(class cXObject *object); // 0x196A80  Wii's name (ObjectModule::KillObject)
     // Wii: a function; inlined on PS2 (EHouse::SetNextWallMode).
     void SetWallFadeState(int mode) { *(int *)((u8 *)this + 0x2f698) = mode; }

@@ -1,69 +1,63 @@
 #ifndef GAME_ISIMINSTANCE_H
 #define GAME_ISIMINSTANCE_H
 
+#pragma interface
+
 #include "common/types.h"
-#include "game/level/EStorable.h"
+#include "game/animation/SAnimator2.h"
+#include "game/level/EIStaticModel.h"
 #include "game/simulator/core2/TreeSim.h"
 
 class ERLevel;
 class cXObject;
 
-// Wii: ISimInstance, the model of a simulator object on the lot, an EIStaticModel. Only what
-// EIObjectMan uses is declared. The first slots are EStorable's; the unnamed ones aren't read.
-class ISimInstance : public EStorable {
+// Wii: ISimInstance, the model of a simulator object on the lot. PS2 vtable 0x4DB5C8, with
+// EIStaticModel's own second table (0x4B3028) and a third at 0x4DB590 for the IBaseSimInstance
+// part. TreeSim.h's IBaseSimInstance isn't laid out as the Wii's, so that part stays raw here and
+// the class has no constructor or destructor of its own to write yet.
+class ISimInstance : public EIStaticModel {
 public:
-    virtual void Slot10();
-    virtual void Slot11();
-    virtual void Slot12();
-    virtual void Slot13();
-    virtual void Slot14();
-    virtual void Slot15();
-    virtual void Slot16();
-    virtual void Slot17();
-    virtual void Slot18();
-    virtual void Slot19();
-    virtual void Slot20();
-    virtual void Slot21();
-    virtual void Slot22();
-    virtual void Slot23();
-    virtual void Slot24();
-    virtual void Slot25();
-    virtual void Slot26();
-    virtual void Slot27();
-    virtual void Slot28();
-    virtual void Slot29();
-    virtual void Slot30();
-    virtual void Slot31();
-    virtual void Slot32();
-    virtual void Slot33();
-    virtual void Slot34();
-    virtual void Slot35();
-    virtual void Slot36();
-    virtual void Slot37();
-    virtual void Slot38();
-    virtual void Slot39();
-    virtual void Slot40();
-    virtual void Slot41();
-    virtual void Slot42();
-    virtual void Slot43();
-    virtual void Slot44();
-    virtual void Slot45();
-    virtual void Slot46();
-    virtual void Slot47();
-    virtual void Slot48();
-    virtual void RemoveSubModelsFromHouse(ERLevel *level); // +0x188
-    virtual void Slot50();
-    virtual void Slot51();
-    virtual void CleanupStuff(ERLevel *level);             // +0x1a0
+    static ETypeInfo m_typeInfo;
 
-    u8 pad_0x4[0x37c];
+    virtual void SafeDelete();
+    virtual const ETypeInfo *GetTypeInfo() const;
+    virtual const char *GetTypeName() const;
+    virtual u32 GetTypeKey() const;
+    virtual u16 GetTypeVersion() const;
+    virtual ~ISimInstance();                               // 0x338358
+    virtual bool HasInteractions();                        // 0x338498
+    // The Wii's names, from its table of the same length. SetObjOrient,
+    // SetCursFlags, GetCursFlags and GetSimInstance override IBaseSimInstance's, so their slots are
+    // in the third table.
+    virtual void Create(cXObject *object, class EHouse *house); // 0x343570  +0x160
+    virtual void OrientSubObject(cXObject *object);        // 0x343578
+    virtual void SetCarryOrient();                         // 0x343588
+    virtual void CreateShadow();                           // 0x343590
+    virtual void InsertSubModelsInHouse(ERLevel *level);   // 0x343598
+    virtual void RemoveSubModelsFromHouse(ERLevel *level); // 0x3435A0  +0x188
+    virtual void PropigateFlagsToSubModels();              // 0x3435A8
+    virtual ISimInstance *GetShadow();                     // 0x3435B0
+    virtual void CleanupStuff(ERLevel *level);             // 0x3435B8  +0x1a0
+    virtual void SetOutOfWorld();                          // 0x3435C0
+    virtual void StartBurp();                              // 0x3435C8
+    virtual int GetTreeType();                             // 0x3435D0
+    virtual EVec3 GetObCenter();                           // 0x3435D8
+    virtual void SetPlacementError(bool error);            // 0x34D478
+    virtual bool IsMultiTilePart();                        // 0x343618
+
     IBaseSimInstance *BaseSimInstance() { return (IBaseSimInstance *)mBaseSimInstance; }
     // The IBaseSimInstance part: ReOrientHouse calls through its vtable.
     u32 mBaseSimInstance[4]; // 0x380
     cXObject *mObject;       // 0x390  Wii: GetXOb
-    u32 mFlags;              // 0x394  Wii +0x370, the highlight bits among others
+    u32 mFlags;              // 0x394  Wii +0x370, GetCursFlags: the highlight bits among others
+    u8 pad_0x398[0x4];
+    EAnimController mAnimController; // 0x39c  Wii +0x378
+    u8 pad_0x418[0x3c];
+    class EILight *mLights[2]; // 0x454  Wii +0x42C: the destructor takes both out of the level. Name ours
+    u8 pad_0x45c[0x90];      // 0x45c  Wii: three RaycastLastHits
 
     int GetIsPerson(); // 0x34D4C0, Wii's name
 };
+STATIC_ASSERT(ISimInstance_size, sizeof(ISimInstance) == 0x4f0);
 
 #endif
