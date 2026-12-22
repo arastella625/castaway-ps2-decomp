@@ -30,6 +30,16 @@ public:
             mRouteScores.push_back(10001.0f);
         mRouteScores[route - 1] = score;
     }
+    // Wii's name, inlined on PS2. No score for a route the portal hasn't seen.
+    f32 GetRouteScore(s16 route)
+    {
+        u16 index = route;
+        if (route > 0 && mRouteScores.size() >= index)
+            return mRouteScores[route - 1];
+        return 0.0f;
+    }
+    cXPortal *GetOtherSide();                                       // 0x1B5578
+    static void ClearRouteScores(ObjectModule *module, s16 route); // 0x1B5EF8
     virtual ~cXPortal(); // 0x1DE618
     static void DirtyAllRoutes(ObjectModule *module); // 0x1DE718
     void ApplyWallStyle(bool a); // 0x1B4F68  Wii's name

@@ -1,5 +1,7 @@
 #include "common/ReconBuffer.h"
 
+#include "game/simulator/utility/BString.h"
+#include "game/simulator/utility/StringBuffer.h"
 #include "game/simulator/utility/StringSet.h"
 
 ReconBuffer::ReconBuffer(void *data, int size, Mode mode, bool compressed)
@@ -304,4 +306,59 @@ void ReconBuffer::ReconMark()
         }
     }
     mPos += 4;
+}
+
+// Wii: ReconString. With a string set the text goes there, by a number counted up from 1; without
+// one it is in the buffer, padded to an even length.
+void ReconBuffer::ReconString(BString &string)
+{
+    if (field_0x14) {
+        int index = ++field_0x20;
+        if (field_0xc != 2) {
+            if (field_0xc == 1) {
+                mStrings->SetString(index, string.c_str(), -1);
+            } else {
+                const char *text = mStrings->GetString(index, -1);
+                string = text ? text : "";
+            }
+        }
+    } else {
+        if (mCompressed)
+            PadBits();
+        if (field_0xc != 2) {
+            if (field_0xc == 0)
+                string = (const char *)mBuffer + mPos;
+            else if (field_0xc == 1)
+                strcpy((char *)mBuffer + mPos, string.c_str());
+        }
+        mPos += string.length() + 1;
+        if (mPos & 1)
+            mPos++;
+    }
+}
+
+void ReconBuffer::ReconString(StringBuffer &string)
+{
+    if (field_0x14) {
+        int index = ++field_0x20;
+        if (field_0xc != 2) {
+            if (field_0xc == 1) {
+                mStrings->SetString(index, string.c_str(), -1);
+            } else {
+                string.copy(mStrings->GetString(index, -1));
+            }
+        }
+    } else {
+        if (mCompressed)
+            PadBits();
+        if (field_0xc != 2) {
+            if (field_0xc == 0)
+                string.copy((const char *)mBuffer + mPos);
+            else if (field_0xc == 1)
+                strcpy((char *)mBuffer + mPos, string.c_str());
+        }
+        mPos += string.length() + 1;
+        if (mPos & 1)
+            mPos++;
+    }
 }

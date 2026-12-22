@@ -101,6 +101,14 @@ public:
         }
     }
     void SetStackObject(cXObject *object); // 0x1DA640
+    // Its body, for cXPerson::GatherInteractions, which has it inlined.
+    void SetStackObjectInline(cXObject *object)
+    {
+        if (object)
+            object = object->GetInteractionLeader();
+        mStackObject = object;
+    }
+    void AppendInteractionsForAuto(class InteractionList &list); // 0x19FCC0  Wii's name
     void TestInteraction(Interaction *action, bool a, bool b, bool c, TTabScratchEntry **entry); // 0x19F548
     static int IsMenuInProgress();
     // Its body, for MakeNewMenuItem, which has it inlined.

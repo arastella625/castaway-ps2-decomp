@@ -9,6 +9,8 @@ class ObjDefinition {
 public:
     u8 pad_0x0[0xbc];
     s16 mResourceID; // 0xbc  ObjectDataObjDefinition takes it as its resource ID
+    u8 pad_0xbe[0x2];
+    u32 pad_0xc0;   // 0xc0  0xC4 bytes, from what SaveToIFFFile allocates
 
     void GetMultiTileOffsets(int *x, int *y) const; // 0x253278
 };

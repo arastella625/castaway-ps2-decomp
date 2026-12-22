@@ -513,6 +513,7 @@ public:
     // Wii's names. Fewer interactions to pick from the worse the lowest motive is.
     static int sUseScalingInteractionRange; // 0x492328
     int CalcInteractionRandCount();         // 0x1B0238
+    void GatherInteractions(cXObject *object, class InteractionList &list, class ObjTestSim &sim, bool force); // 0x1AFB60
     bool IsDog();                         // 0x1DD4D0
     bool IsCat();                         // 0x1DD4F8
     bool IsMale();                        // 0x1DD550
