@@ -6,6 +6,7 @@
 
 #include "common/eastl.h"
 #include "common/types.h"
+#include "engine/resource/ResourceTArray.h"
 
 class ERSoundEvent;
 class cIGZSnd;
@@ -99,6 +100,7 @@ struct TrackDataReader {
     const void *mData; // 0x00
     int mPos;          // 0x04
 
+    TrackDataReader() : mData(0), mPos(0) {}
     ~TrackDataReader() { mData = 0; }
     TrackDataReader &operator=(const void *data)
     {
@@ -113,9 +115,10 @@ struct TrackDataReader {
 class cTrack {
 public:
     ERSoundEvent *mEvent;      // 0x00
-    u32 pad_0x4[2];            // 0x04
+    int field_0x4;             // 0x04
+    int field_0x8;             // 0x08
     cSamplePatch *mPatch;      // 0x0c  Wii +0x10
-    u32 pad_0x10;              // 0x10
+    SndEvtHit *mHit;               // 0x10  the event's first hit, or null; name ours
     int mStartCount;           // 0x14  the hit timer's count when it was unpaused; name ours
     TrackDataReader mReader;   // 0x18  back at StartPos after Kill
     TrackDataReader mReader2;  // 0x20
@@ -127,14 +130,15 @@ public:
     int mGreater;              // 0x3c
     int mLess;                 // 0x40
     bool field_0x44;           // 0x44  cSamplePatch's last argument (Wii: a byte at 0x3f)
-    u32 pad_0x48[2];           // 0x48
+    int field_0x48;            // 0x48
+    f32 field_0x4c;            // 0x4c
     cSampleChannel *mChannel;  // 0x50
     // Registers 1 to 8 and on (RegisterVal, SetRegister); 10 is the pan. Kill clears all but the
     // two in between.
     int mRegisters[8];         // 0x54
     int field_0x74;            // 0x74
     int mPan;                  // 0x78
-    int field_0x7c;            // 0x7c
+    int field_0x7c;            // 0x7c  the hit's first sample (a SndEvtHitPatch *)
     int field_0x80;            // 0x80
     int field_0x84;            // 0x84
     int field_0x88;            // 0x88
@@ -142,6 +146,7 @@ public:
     int field_0x90;            // 0x90
     // vtable pointer             0x94  cSoundCache::Shutdown deletes tracks through it
 
+    cTrack(ERSoundEvent *event);         // 0x1A39B0
     int HandleTimerCallback();           // 0x1A3AB0  Wii's name
     virtual ~cTrack();                   // 0x1DB780
 

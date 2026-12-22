@@ -156,6 +156,8 @@ public:
     static void SetRoomIntensityColorScale(int id, bool others, int colour, f32 scale); // 0x1B9998
     // Wii's name, inlined on PS2.
     static Room *GetRoom(RoomMapConstIterator it) { return (*it).second; }
+    inline Room *GetRoomInline(u16 id);  // GetRoom's body, in RoomTiles.cpp
+    void ChangeLightingGroup(u16 id, u16 group); // 0x1B9AD8
     void AllRoomsLightingChanged();      // 0x1DFD78
     void AllRoomsScoreChanged();         // 0x1DFE08
     void ComputeRooms();                 // 0x1B8DC8
@@ -295,6 +297,9 @@ public:
     cSimulator();          // 0x1E0738
     virtual ~cSimulator(); // 0x1E07E8
     void Init();           // 0x1BEAB8
+    bool SimulateOneTick(); // 0x1BEF10  Wii's names, all three
+    bool TickAllObjects();  // 0x1BF1B8
+    void UpdateGameTime(s16 seconds, bool &timeOfDay, bool &lotData); // 0x1BF480
     // Wii's names. The first is out of line once, for Resume.
     bool IsPausedAtAll() const
     {

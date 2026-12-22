@@ -34,7 +34,8 @@ int cFixedWorld::OutOfGrid(const CTilePt &tile) const
 // NON_MATCHING: 4 of 20 words. The game loads both sizes first and subtracts y's 2 into a new
 // register before the first test, x's in place in its delay slot; ours does x first. Tried:
 // the subtractions in the condition, both limits as locals in either order, in-place
-// subtraction in either order, a local copy of x, a constant border.
+// subtraction in either order, a local copy of x, a constant border; and in round 14 the sizes
+// through getters or an array, the tile's coordinates as ints and split ifs, all further off.
 #ifdef NON_MATCHING
 int cFixedWorld::OutOfBuildingBounds(const CTilePt &tile, bool) const
 {

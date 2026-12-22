@@ -25,7 +25,7 @@ public:
     // name is ours.
     eastl::vector<int, eastl::allocator> mSimFlags; // 0x0018
     cXObject *mFirst;          // 0x0028  the object list, linked through cXObject::mNext
-    u32 pad_0x2c;              // 0x002c
+    int field_0x2c;            // 0x002c
     s16 mTileObjects[0x40][0x40]; // 0x0030
     // GenericSimCall 0xA and 0xB add and remove objects here. Buy and build are off while
     // anything is on it.

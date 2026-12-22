@@ -172,6 +172,16 @@ void RoomManager::SetRoomIntensityColorScale(int id, bool others, int colour, f3
 }
 #endif
 
+inline Room *RoomManager::GetRoomInline(u16 id)
+{
+    if (VALIDROOMID(id)) {
+        RoomMapIterator it = mRooms.find(id);
+        if (it != mRooms.end())
+            return (*it).second;
+    }
+    return 0;
+}
+
 Room *RoomManager::GetRoom(u16 id)
 {
     if (VALIDROOMID(id)) {
@@ -180,4 +190,16 @@ Room *RoomManager::GetRoom(u16 id)
             return (*it).second;
     }
     return 0;
+}
+
+// Nothing is left of the loop's body on PS2: the Wii build gives each room of the same lighting
+// group the new one, and PS2's rooms keep no group.
+void RoomManager::ChangeLightingGroup(u16 id, u16 group)
+{
+    Room *found = GetRoomInline(id);
+    if (found) {
+        RoomMapIterator it;
+        for (it = mRooms.begin(); it != mRooms.end(); ++it)
+            Room *room = (*it).second;
+    }
 }

@@ -3,6 +3,29 @@
 #include "game/simulator/core/Behavior.h"
 #include "game/simulator/core/Motives.h"
 
+// Wii: sMoodCurvesSetup, and the three sets of mood curves; the sets' names are ours.
+extern int sMoodCurvesSetup;                 // 0x49233C
+extern MotiveCurveArray<10> sMoodCurvesA;    // 0x5101C8
+extern MotiveCurveArray<10> sMoodCurvesB;    // 0x510298
+extern MotiveCurveArray<10> sMoodCurvesC;    // 0x510368
+
+static inline void FreeCurves(MotiveCurveSet &set)
+{
+    for (int i = 0; i < set.size(); i++)
+        set[i].SetMaxPoints(0);
+}
+
+void cXPerson::CleanupMotiveStatics()
+{
+    if (sMoodCurvesSetup) {
+        FreeCurves(sMoodCurvesA);
+        FreeCurves(sMoodCurvesB);
+        sMoodCurvesSetup = 0;
+        FreeCurves(sMoodCurvesC);
+        sMoodCurvesSetup = 0;
+    }
+}
+
 // A Sim whose definition has its own curves (word 0x33) loads those; the rest take the global
 // ones for their species.
 void cXPerson::LoadMotiveEffects()

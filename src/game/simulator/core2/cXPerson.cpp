@@ -1979,3 +1979,22 @@ int GetIndividualMemory(int memories, int index)
 {
     return (memories >> (index * 3)) & 7;
 }
+
+// During play in a family's house, a Sim of the player's family; otherwise a resident.
+bool cXPerson::IsSelectableByPlayer()
+{
+    if (!IsInWorldOutOfLine())
+        return false;
+    if (GetPersonData(0x22) & 1) {
+        if (_globals.mPlayerPerson) {
+            if (_globals.mPlayerPerson->mNeighbor->GetFamily()) {
+                int number = _globals.mPlayerPerson->mNeighbor->GetFamily()->GetNumber();
+                if (mNeighbor->GetFamily()->GetNumber() == number)
+                    return true;
+            }
+        } else if (GetHouse()->IsResident(this)) {
+            return true;
+        }
+    }
+    return false;
+}

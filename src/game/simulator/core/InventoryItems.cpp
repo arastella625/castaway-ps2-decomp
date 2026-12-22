@@ -503,3 +503,15 @@ int InventoryItems::GetTokenItemCount(s16 id) const
     }
     return 0;
 }
+
+int InventoryItems::AddOwnableItem(int guid)
+{
+    if (CanHoldMoreNonTokens()) {
+        mNonTokenCount++;
+        OwnableItem *item = new OwnableItem(guid);
+        SetInstanceID(item);
+        mItems.push_back(item);
+        return 1;
+    }
+    return 0;
+}

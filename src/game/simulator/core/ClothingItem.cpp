@@ -261,3 +261,17 @@ u32 ClothingItem::GetSmallIconID()
     }
     return icon;
 }
+
+// The ID of the "ClothingItems" row with both names, or 0.
+s16 ClothingItem::FindClothingItemID(const char *bodyPartName, const char *clothingSetName)
+{
+    const ERQTable *table = GetObjectFolder()->mDatabase->GetTable("ClothingItems");
+    if (table == 0)
+        return 0;
+    for (u32 i = 0; i < table->count; i++) {
+        if (strncmp(bodyPartName, ((const ClothingItemsRow *)table->rows)[i].mBodyPartName, 100) == 0
+            && strncmp(clothingSetName, ((const ClothingItemsRow *)table->rows)[i].mClothingSetName, 100) == 0)
+            return ((const ClothingItemsRow *)table->rows)[i].mID;
+    }
+    return 0;
+}

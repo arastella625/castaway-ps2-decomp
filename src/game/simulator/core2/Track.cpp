@@ -183,3 +183,23 @@ int cTrack::GetControlGroup()
 {
     return mEvent->field_0x16_e;
 }
+
+// 0x1A39B0. Wii: the constructor.
+cTrack::cTrack(ERSoundEvent *event)
+    : mPatch(0), mStartCount(0), mPlaying(0), mPaused(0), field_0x48(-1), mChannel(0),
+      field_0x74(0x400), mPan(0x200), field_0x7c(0), field_0x80(0), field_0x84(0), field_0x88(0),
+      field_0x8c(0), field_0x90(0)
+{
+    field_0x8 = 0;
+    field_0x4 = 0;
+    memset(mRegisters, 0, sizeof(mRegisters));
+    event->AddRef();
+    mEvent = event;
+    field_0x4c = 0.0f;
+    mHit = 0;
+    mPatch = 0;
+    if (mEvent->mHits.GetCount() > 0)
+        mHit = &mEvent->mHits[0];
+    if (mHit && mHit->GetCount() > 0)
+        field_0x7c = (int)&(*mHit)[0];
+}

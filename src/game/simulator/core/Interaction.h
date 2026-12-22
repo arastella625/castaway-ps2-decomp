@@ -56,7 +56,7 @@ public:
     virtual void Slot39();
     virtual void Slot40();
     virtual void Slot41();
-    virtual void Slot42();
+    virtual int GetManualOnly();
     virtual void Slot43();
     virtual void Slot44();
     virtual void Slot45();

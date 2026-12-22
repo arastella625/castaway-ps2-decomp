@@ -89,7 +89,7 @@ ELocString ObjSelector::GetSelectorCatalogDescription()
 }
 
 // Wii: GetIsPerson, the definition's word 9 (the object type) being 2.
-int ObjSelector::GetIsPerson()
+bool ObjSelector::GetIsPerson()
 {
     return mDefinition[9] == 2;
 }

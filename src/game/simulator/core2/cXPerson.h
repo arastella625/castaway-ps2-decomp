@@ -432,6 +432,7 @@ public:
     void CancelAllActions();                        // 0x1AEA10, Wii's name
     bool CancelAllButLastActions();                 // 0x1DCAB8, Wii's name
     int CancelLastAction();
+    void CleanupMotiveStatics(); // 0x1A7130  Wii's name
     void LoadMotiveEffects();                       // 0x1A7238
     void Reset(bool a);
     int GosubObjectTree(cXObject *object, s16 *params, s16 treeID, bool setIcon);

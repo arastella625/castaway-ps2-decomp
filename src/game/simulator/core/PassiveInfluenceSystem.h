@@ -16,6 +16,8 @@ public:
 
     ~PassiveInfluenceSystem(); // 0x1A0878
     void FlushSystem(); // 0x1DB3A0
+    int CheckObjects(int a);  // 0x1A2180  Wii's name
+    int ShouldItemAffectPerson(class PassiveInfluenceItem *item, class cXPerson *person); // 0x1A2088
     int SetSkillNameID(cXObject *object, const AnimRef *anim); // 0x1A2690; 0 when it isn't there
     void ClearInfluenceMotiveDeltas(cXObject *object);
     void SetInfluenceMotiveDelta(cXObject *object, u8 motive, f32 delta, s16 limit, s8 type);

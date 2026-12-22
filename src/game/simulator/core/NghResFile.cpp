@@ -479,7 +479,8 @@ inline int NghResFile::WriteThumbSectionInline(void *buffer)
 // spends the register on the constant 1 that both loops compare with (s4, s5), so the house
 // loop's registers rotate. Tried: the house loop as a while, the result tested in the
 // assignment, a named constant, i set to the house; mHouse and the name copy inside the do,
-// which the game's block order needs, fixed the size and the order.
+// which the game's block order needs, fixed the size and the order. A named constant for just
+// one of the loops, or for every comparison, is further off, and the permuter found nothing.
 #ifdef NON_MATCHING
 // Wii: SaveToMemoryCardCache. The host, both and thumbnail sections are written in turn, then
 // every house whose contents are loaded; the first that doesn't return 1 ends it, and the file

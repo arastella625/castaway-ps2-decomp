@@ -49,8 +49,9 @@ public:
     virtual void Slot10();
     virtual void Slot11();
     virtual void Slot12();
-    virtual void Slot13();
-    virtual void Slot14();
+    // TreeTableQuickData's names.
+    virtual int CountEntries();
+    virtual void *GetNthEntry(int n);
     virtual void Slot15();
     virtual void *GetEntry(int index);
 };
@@ -74,7 +75,7 @@ public:
 
     u32 GetNamespaceID() const { return mNamespaceID; }
     // Wii: GetIsPerson, whether the definition is a Sim's.
-    int GetIsPerson(); // 0x1DA268
+    bool GetIsPerson(); // 0x1DA268
     int GetIsMultiTileSubObject(); // 0x1DA240
     int GetInitTreeVersion();      // 0x1DA288
     int GetMainTreeVersion();      // 0x1DA2F0

@@ -67,9 +67,14 @@ int cXMTObject::IsPartOfMe(cXObject *object)
 #endif
 
 // Wii: IsDynamic, through cXObject::GetTreeID, which tests the tree as an s16.
-int cXMTObject::IsDynamic()
+inline int cXMTObject::IsDynamicInline()
 {
     return (s16)mSelector->GetFnTable()->HasFunction(8) != 0;
+}
+
+int cXMTObject::IsDynamic()
+{
+    return IsDynamicInline();
 }
 
 // Wii: GetNumTiles. The largest footprint of any part: the definition's word 0xB holds the
@@ -107,7 +112,7 @@ cXMTObject::~cXMTObject()
 
 // Wii: RemoveFromChain. The lead part hands the chain to the next part; any other part is
 // unlinked from its lead's list.
-void cXMTObject::RemoveFromChain()
+inline void cXMTObject::RemoveFromChainInline()
 {
     if (!mFirstPart) {
         cXMTObject *next = mNextPart;
@@ -126,6 +131,11 @@ void cXMTObject::RemoveFromChain()
     }
     mNextPart = 0;
     mFirstPart = 0;
+}
+
+void cXMTObject::RemoveFromChain()
+{
+    RemoveFromChainInline();
 }
 
 // The definition gives this part's place in the object; its word 0x38 is the third coordinate.
@@ -498,3 +508,38 @@ void cXMTObject::UpdateDynAdjacency()
     }
 }
 #endif
+
+// Every part of a multi-tile object is lit together, unless it is a dynamic one.
+void cXObject::SetHilite(int hilite)
+{
+    hilite &= 0x1f;
+    if (IsMultiTile()) {
+        cXMTObject *object = GetMTObject();
+        if (object->IsDynamicInline()) {
+            if ((mMiscFlags & 0x1f) != hilite)
+                mMiscFlags = (mMiscFlags & ~0x1f) | hilite;
+        } else {
+            for (cXMTObject *part = object->GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject()) {
+                if ((part->mMiscFlags & 0x1f) != hilite)
+                    part->mMiscFlags = (part->mMiscFlags & ~0x1f) | hilite;
+            }
+        }
+    } else {
+        if ((mMiscFlags & 0x1f) != hilite)
+            mMiscFlags = (mMiscFlags & ~0x1f) | hilite;
+    }
+}
+
+// Wii: IsDynamic is called and its answer dropped.
+void cXMTObject::RemoveFromDynamic()
+{
+    IsDynamicInline();
+    cXMTObject *other = GetFirstMultiTileObject();
+    if (other == this)
+        other = GetNextMultiTileObject();
+    RemoveFromChainInline();
+    if (other)
+        other->UpdateAllAdjacecy();
+    if (IsInWorldOutOfLine())
+        UpdateAllAdjacecy();
+}
