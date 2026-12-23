@@ -16,7 +16,7 @@ public:
     int GetMorphRegion() const { return mMorphRegion; }
     CasEventSetMorphRegion(int region)
     {
-        field_0x0 = 7;
+        SetCategory(CATEGORY_SET_MORPH_REGION);
         mMorphRegion = region;
     }
     virtual ~CasEventSetMorphRegion(); // 0x293780

@@ -1,4 +1,5 @@
 #include "game/ui/targets/cas/CASTargetTSC6.h"
+#include "game/ui/targets/cas/CASTargetTSC6Inline.h"
 
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
@@ -32,13 +33,6 @@
 #include "game/ui/targets/cas/CASPersonalTarget.h"
 #include "game/ui/targets/s2c/K2YTarget.h"
 
-// Wii: vector::back, whose value the assignment copies through a temporary.
-static inline CASTargetTSC6::CASUIScreenState
-LastState(eastl::vector<CASTargetTSC6::CASUIScreenState, eastl::allocator> &states)
-{
-    return *(states.end() - 1);
-}
-
 inline CasEventChangeFocus::~CasEventChangeFocus()
 {
 }
@@ -68,6 +62,20 @@ void CASTargetTSC6::OverlayNewFlashScreenHidePrevious(eScreenName screen, u32 se
     mPreviousStates.push_back(mCurrentState);
     mCurrentState = state;
     HideFlashUIScreen();
+}
+
+// The same for a screen that replaces what the Flash movie shows.
+void CASTargetTSC6::OverlayNewFlashScreen(eScreenName screen, u32 selected)
+{
+    CASUIScreenState state;
+    for (int i = 0; i < 7; i++)
+        mCurrentChoice[i] = 1;
+    state.mScreen = selected;
+    state.mScreenID = screen;
+    state.field_0x0 = BuildButtonString(screen, state.mScreenName, (eCASMenuButtons *)state.mButtons);
+    mPreviousStates.push_back(mCurrentState);
+    mCurrentState = state;
+    RefreshFlashUIScreenInline(mCurrentState);
 }
 
 void CASTargetTSC6::RestorePreviousFlashScreen(bool refresh)
@@ -127,41 +135,7 @@ int CASTargetTSC6::ConvertIndexToMorphRegion(eScreenName screen, u32 index)
 
 Character::eBodyPart CASTargetTSC6::ConvertPartUIFocusToBodyPart(int focus)
 {
-    switch (focus) {
-    case 18:
-    case 19:
-    case 20:
-    case 21:
-    case 22:
-    case 24:
-    case 33:
-        return (Character::eBodyPart)0x1a;
-    case 32:
-        return (Character::eBodyPart)0x1b;
-    case 12:
-    case 29:
-        return (Character::eBodyPart)0x1c;
-    case 35:
-    case 44:
-        return (Character::eBodyPart)0x1e;
-    case 37:
-        return (Character::eBodyPart)0x1f;
-    case 38:
-        return (Character::eBodyPart)0x20;
-    case 30:
-        return (Character::eBodyPart)0x21;
-    case 31:
-        return (Character::eBodyPart)0x1d;
-    case 40:
-        return (Character::eBodyPart)0x23;
-    case 41:
-        return (Character::eBodyPart)0x24;
-    case 42:
-        return (Character::eBodyPart)0x22;
-    case 45:
-        return (Character::eBodyPart)0x27;
-    }
-    return (Character::eBodyPart)0x28;
+    return ConvertPartUIFocusToBodyPartInline(focus);
 }
 
 void CASTargetTSC6::LaunchKeyboard()
@@ -578,12 +552,6 @@ f32 CASTargetTSC6::GetVariable_CMU_iniMorph(const char *name)
     return scale;
 }
 
-#ifdef NON_MATCHING
-// 2 of 132 words differ: building the event, the game stores the category (5) before the vtable
-// and we store the vtable first; HandleCAS in CAFTargetUpdate.cpp has the mirror image of this.
-// Tried: constructor with an init list, with body assignments, CasEvent(int) with a body
-// assignment, the region as int, a named local event (4).
-
 // Emitted here so the event built below is destroyed inline, as in the game.
 inline CasEventMorphCharacter::~CasEventMorphCharacter() {}
 
@@ -633,15 +601,14 @@ void CASTargetTSC6::SetVariable_CMU_morphVal(const char *name, const char *value
     }
     }
     if (mLastMorphRegion != region || mLastMorphScale != morph) {
-        mMediator->PostEvent(CasEventMorphCharacter((CasEventMorphCharacter::eMorphRegion)region, morph));
+        GetMediator()->PostEvent(CasEventMorphCharacter((CasEventMorphCharacter::eMorphRegion)region, morph));
         mLastMorphRegion = region;
         mLastMorphScale = morph;
     }
 }
-#endif
 
 // The first screen: its title and the gender, randomize, customize and exit buttons.
-bool CASTargetTSC6::GetLocalizable_GenderScreen(const char *name, u16 *text)
+void CASTargetTSC6::GetLocalizable_GenderScreen(const char *name, u16 *text)
 {
     if (strcmp("CMU_title", name) == 0) {
         ewcscpy(text, _globals.GetNewUIString("cas_title", 0));
@@ -659,7 +626,7 @@ bool CASTargetTSC6::GetLocalizable_GenderScreen(const char *name, u16 *text)
 
 // The main menu: body, fashion, personality and name, then accept. Mode 8 (editing a Sim
 // already in the family) has its own title.
-bool CASTargetTSC6::GetLocalizable_MainScreen(const char *name, u16 *text)
+void CASTargetTSC6::GetLocalizable_MainScreen(const char *name, u16 *text)
 {
     if (strcmp("CMU_title", name) == 0) {
         if (mMediator->GetCasMode() == 8)
@@ -685,7 +652,7 @@ bool CASTargetTSC6::GetLocalizable_MainScreen(const char *name, u16 *text)
 }
 
 // Skin colour and body type show as "n/count" beside their buttons (5 skins, 2 bodies).
-bool CASTargetTSC6::GetLocalizable_BodyScreen(const char *name, u16 *text)
+void CASTargetTSC6::GetLocalizable_BodyScreen(const char *name, u16 *text)
 {
     if (strcmp("CMU_title", name) == 0) {
         if (mGridTarget) {
@@ -729,7 +696,7 @@ bool CASTargetTSC6::GetLocalizable_BodyScreen(const char *name, u16 *text)
 }
 
 // BUG: buttons 02 and 03 install each other's icon names, and 02 installs before its text.
-bool CASTargetTSC6::GetLocalizable_BodyMorphHeadScreen(const char *name, u16 *text)
+void CASTargetTSC6::GetLocalizable_BodyMorphHeadScreen(const char *name, u16 *text)
 {
     if (strcmp("CMU_title", name) == 0) {
         ewcscpy(text, _globals.GetNewUIString("cas_headmorph", 0));
@@ -754,7 +721,7 @@ bool CASTargetTSC6::GetLocalizable_BodyMorphHeadScreen(const char *name, u16 *te
     }
 }
 
-bool CASTargetTSC6::GetLocalizable_BodyMorphBodyScreen(const char *name, u16 *text)
+void CASTargetTSC6::GetLocalizable_BodyMorphBodyScreen(const char *name, u16 *text)
 {
     if (strcmp("CMU_title", name) == 0) {
         ewcscpy(text, _globals.GetNewUIString("cas_bodymorph", 0));
@@ -774,7 +741,7 @@ bool CASTargetTSC6::GetLocalizable_BodyMorphBodyScreen(const char *name, u16 *te
 }
 
 // The last button goes back to the game in mode 1 (editing from the game), else finishes.
-bool CASTargetTSC6::GetLocalizable_FashionScreen(const char *name, u16 *text)
+void CASTargetTSC6::GetLocalizable_FashionScreen(const char *name, u16 *text)
 {
     if (strcmp("CMU_title", name) == 0) {
         ewcscpy(text, _globals.GetNewUIString("cas_title_fashion", 0));
@@ -805,7 +772,7 @@ bool CASTargetTSC6::GetLocalizable_FashionScreen(const char *name, u16 *text)
 }
 
 // Flag 0 of the first Sim's description chooses between "pants" and "pants and skirts".
-bool CASTargetTSC6::GetLocalizable_FashionBottomScreen(const char *name, u16 *text)
+void CASTargetTSC6::GetLocalizable_FashionBottomScreen(const char *name, u16 *text)
 {
     if (strcmp("CMU_title", name) == 0) {
         if (mGridTarget) {
@@ -828,7 +795,7 @@ bool CASTargetTSC6::GetLocalizable_FashionBottomScreen(const char *name, u16 *te
     }
 }
 
-bool CASTargetTSC6::GetLocalizable_FashionAccessoriesScreen(const char *name, u16 *text)
+void CASTargetTSC6::GetLocalizable_FashionAccessoriesScreen(const char *name, u16 *text)
 {
     if (strcmp("CMU_title", name) == 0) {
         if (mGridTarget) {
@@ -851,7 +818,7 @@ bool CASTargetTSC6::GetLocalizable_FashionAccessoriesScreen(const char *name, u1
     }
 }
 
-bool CASTargetTSC6::GetLocalizable_FashionTopScreen(const char *name, u16 *text)
+void CASTargetTSC6::GetLocalizable_FashionTopScreen(const char *name, u16 *text)
 {
     if (strcmp("CMU_title", name) == 0) {
         if (mGridTarget) {

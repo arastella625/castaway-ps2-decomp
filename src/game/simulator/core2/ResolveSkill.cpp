@@ -18,7 +18,7 @@ int resolveSkillForPassiveInfluence(cXObject *object, StackElem *elem, const Ani
     int anim = param->mAnim;
     if (param->GetUsesStackVar())
         anim = elem->GetParams()[anim];
-    switch ((s8)param->field_0x4) {
+    switch (param->mSource) {
     case 0:
         if (GetObjectAnimRefPassiveInfluence(object, anim, ref) == -1)
             return -1;

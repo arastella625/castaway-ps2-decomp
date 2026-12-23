@@ -117,6 +117,9 @@ public:
     }
     // Wii's name, inlined on PS2 (H2DTarget::IsActionMenuFlashReady).
     bool IsActionMenuFlashReady() const { return field_0x1b4; }
+    // Wii's names, inlined on PS2 (DirectInteractor::Update).
+    bool IsMenuActive() const { return mShown && field_0x164 && !mCloseRequested; }
+    bool IsGhostDisplay() const { return field_0x16c; }
     cXObject *field_0x1a4;     // 0x1a4  Wii +0x1B4: UpdateIcon stores the selected item's object
     int mDrawOne;              // 0x1a8  Wii +0x1B8, a byte: GetVariable's IMU_draw_one
     int mDirectControl;        // 0x1ac  Wii +0x1B9, a byte: GetVariable's IMU_DirectControl

@@ -1,10 +1,10 @@
 // The game inlines cXMTObject's constructor in ConstructObject (cXMTObject.h).
 #define CXMTOBJECT_CTOR_INLINE inline
-#include "game/simulator/core/InfluenceMap.h"
 #include "game/simulator/core/ObjectModule.h"
 
 #include "game/simulator/core/cXObject.h"
 #include "game/simulator/core/FixedWorld.h"
+#include "game/simulator/core/InfluenceMap.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "game/simulator/core2/StackElem.h"
 #include "game/simulator/core/Behavior.h"
@@ -28,7 +28,6 @@
 #include "game/simulator/core/Commander.h"
 #include "game/EHouse.h"
 
-// Wii: InfluenceMap, what Sims find interesting near them. Only what this file calls.
 class ESpriteRenderMan {
 public:
     void RemoveMarkedSprites(); // 0x349140

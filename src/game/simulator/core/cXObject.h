@@ -125,6 +125,12 @@ public:
     // Wii: FInt::SetInteger and FInt::SetFrac, one coordinate at a time.
     static void SetInteger(int *value, int integer) { *value = (integer << 4) | (*value & 0xf); }
     static void SetFrac(int *value, int frac) { *value = (*value & ~0xf) | (frac & 0xf); }
+    // Wii: CenterOnTile, inlined on PS2 (RayInteractor::Update).
+    void CenterOnTile()
+    {
+        SetFrac(&mX, 8);
+        SetFrac(&mY, 8);
+    }
     void Set(int x, int y)
     {
         SetInteger(&mX, x);
@@ -754,6 +760,8 @@ public:
             return GetObjectFromID(slot->mObjectID);
         return 0;
     }
+    void SetElevation(f32 elevation) { field_0xcc = elevation; } // Wii's name
+    bool WaterSurfacePlacement() { return ((u16)mVars[0x2a] >> 7) & 1; } // Wii's name
     int CountObjectSlots() { return mObjectSlots.size() - 1; }
     inline ObjectSlot *GetObjectSlot(int index);
     // The out-of-line copy (0x2537D0) by a second name, for callers outside this class that the

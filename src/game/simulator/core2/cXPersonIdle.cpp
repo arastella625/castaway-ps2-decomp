@@ -7,23 +7,6 @@
 
 using namespace InteractorModule;
 
-// Primitive 0x40. Wii's names for the class and its functions; the fields' are ours.
-class IdleAnimateParam {
-public:
-    u8 pad_0x0[2];
-    s8 mDecParam;  // 0x02  the parameter that holds the count
-    u8 pad_0x3[2];
-    u8 mFlags;     // 0x05  bit 1 uses a stack variable for the animation, bit 4 the count is mLoops
-    s8 mBehavior;  // 0x06  0 no wait, 1 count ticks, 2 count the animation's loops
-    u8 mLoops;     // 0x07
-
-    s8 GetBehavior() const { return mBehavior; }
-    s8 GetDecParam() { return mDecParam; }
-    u8 GetLiteralLoopCount() { return mLoops; }
-    bool GetLoopsStoredInLiteralField() const { return (mFlags >> 4) & 1; }
-    bool GetUsesStackVarForAnimID() const { return (mFlags >> 1) & 1; }
-};
-
 // Starts the animation, then waits for the count to run out: false the first tick it is 0, or 2,
 // come back next tick. The player's Sim under direct control doesn't wait.
 long cXPerson::TryIdleAnimate(StackElem *elem, XPrimParam *primParam)
@@ -38,7 +21,7 @@ long cXPerson::TryIdleAnimate(StackElem *elem, XPrimParam *primParam)
     if (control && _globals.mPlayerPerson == this) {
         DirectInteractor *interactor =
             (DirectInteractor *)InteractorManager::GetSingleton()->GetPlayerInteractor(0, 0);
-        if (interactor && interactor->pad_0x6c[1] == 1) // Wii: GetControlStatus
+        if (interactor && interactor->mControlStatus == 1) // Wii: GetControlStatus
             return 1;
     }
     long result = ((SAnimator2 *)mAnimator)->TryIdleAnimate(elem, param);

@@ -239,6 +239,8 @@ public:
     inline bool UseState(u8 state); // SetCurrentShaderForState's body. Name ours.
     void SetDayNightShaderToClosestTime(int hour, int minute); // 0x448E90
     bool HasCommonTexture(ERShader *a, ERShader *b);           // 0x4483E0
+    // Puts texture in slot index of the shader (of the one it copies, for a copy) and lets the
+    // old one go.
     void SwapTexture(ERTexture *texture, int index);           // 0x4491D8
     void ReplaceTexture(ERTexture *texture, int index);        // 0x448FE0
     // Whether a shader with a single state has extra textures. Name ours.

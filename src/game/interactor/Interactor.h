@@ -88,6 +88,7 @@ public:
     virtual void OnStart(const InteractorParams *params) = 0;
     virtual void OnStop() = 0;
     virtual void Update(float seconds) = 0;
+    void UpdateOutOfLine(float seconds); // 0x177340  its copy, which DirectInteractor::Update calls
     virtual void AttachCamera(ESimsCam *value);
     virtual ESimsCam *GetAttachedCamera();
     virtual void GetInteractorInfo(InteractorInfo &info);

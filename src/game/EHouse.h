@@ -25,6 +25,9 @@ struct LightingSequence;
 class ERLevel : public EResource {
 public:
     void ResetLightLocations();            // 0x196F58
+    // Wii's name: the ground below a point outside the lot.
+    static bool FindOuterLotIntersectionDown(const EVec3 &pos, f32 distance, f32 &height,
+                                             class RaycastLastHit *last); // 0x18C4E8
     void Draw(ERC *erc);                   // 0x1872E8
     void InitializeLightingGrid();         // 0x196F38
     void SetRoomCount(int count);          // 0x18A4E8
