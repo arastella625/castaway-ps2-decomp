@@ -4,6 +4,25 @@
 #include "game/simulator/core/Inventory.h"
 #include "game/simulator/core/ObjectModule.h"
 
+// At most 999 of a token.
+TokenItem::TokenItem(s16 id, s16 count)
+{
+    field_0x8 = id;
+    field_0xa = count;
+    mToken = InventoryItems::GetTokenFromID(id);
+    if (field_0xa > 999)
+        field_0xa = 999;
+}
+
+const IngredientToken *TokenItem::GetIngredientToken()
+{
+    if (mToken == 0)
+        return 0;
+    if (mToken->mFlags & 4)
+        return GetIngredientManager()->FindIngredientToken(mToken->field_0xe);
+    return 0;
+}
+
 s16 TokenItem::GetID() const
 {
     return field_0x8;

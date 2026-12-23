@@ -57,6 +57,7 @@ public:
     virtual void SetInfo(Memory::HandleNode *node, s16 id, const StringBuffer &name, char language); // 0x248610
     virtual void AddWithLanguage(Memory::HandleNode *node, int type, s16 id, const StringBuffer &name, char language, bool a); // 0x1ED2E0
 
+    void AddFile(iResFile *file);           // 0x1ECD80  Wii's name
     void RemoveFile(const iResFile *file);  // 0x247420
     // Wii: AddProhibitedType and AddExclusiveType, a type the file does not take, or one of the
     // only types it takes. Each does nothing once the file has a list of the other kind.

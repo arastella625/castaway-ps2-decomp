@@ -81,6 +81,8 @@ public:
     // 0x24DD98: FamilyImpl's destructor calls it on its member with the in-charge flag 2.
     ~InventoryItems();
     void Clear(); // 0x1F9370, Wii's name
+    void DoStream(ReconBuffer *buffer, int version); // 0x1FA970
+    void SetFamily(Family *family) { mFamily = family; }
     static const struct InventoryTokens *GetTokenFromID(s16 id);
     static InventoryItems *GetTribeInventory();
     // The out-of-line copy of the inline lookup, which the plans and the interpreter call.
@@ -130,6 +132,7 @@ public:
     void AddTokenItem(s16 id, s16 count);
     void AddClothingItem(s16 id);
     void RemoveItem(int index, s16 count);
+    void PlaceAllItemsOnLot(); // 0x1FA6B8  Wii's name
     void MergeInventories(InventoryItems *other); // 0x1FA4D0
     // Wii keeps these as functions; TryFamilyInventory inlines every one. Inventory.h has them.
     int CountItems();

@@ -173,3 +173,37 @@ RoutingSlot *XRoute::GetRoutingSlot()
 {
     return &mSlot;
 }
+
+int XRoute::IsPersonSittingOnChairGoal(cXPerson *person)
+{
+    for (RouteGoal *goal = mGoals.begin(); goal != mGoals.end(); ++goal) {
+        if (goal->mObjectID == 0)
+            continue;
+        cXObject *object = mDest->GetObjectFromID(goal->mObjectID);
+        if (object && object->mSelector->GetFnTable()->HasFunction((ObjEntryPoint)0x1a)
+            && person->GetContainer() == object)
+            return 1;
+    }
+    return 0;
+}
+
+// Whether an object isn't in the route's way. Only people are asked about further here; the
+// rest answer through their own tree. Further than three tiles off a person doesn't count yet.
+int XRoute::ShouldIgnore(cXObject *object)
+{
+    if (object->CanIntersectPeople() && !object->GetData(0xa))
+        return 1;
+    if (object->GetContainer())
+        return 1;
+    if (object->GetType() != 2)
+        return object->RunTree((ObjEntryPoint)5, mStart->GetID(), 0) != 0;
+    if (field_0x94)
+        return 1;
+    if (object->GetPerson()) {
+        if (object == (cXObject *)field_0x80)
+            return 1;
+        if (mStart->CalcShortDistance(object) > 3.0f)
+            return 1;
+    }
+    return 0;
+}

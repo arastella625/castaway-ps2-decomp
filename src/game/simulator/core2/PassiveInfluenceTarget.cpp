@@ -14,3 +14,12 @@ PassiveInfluenceTileVector *PassiveInfluenceTarget::GetTileVector()
 {
     return &mTileVector;
 }
+
+PassiveInfluenceTarget::~PassiveInfluenceTarget()
+{
+    do {
+        PassiveInfluenceTileVector empty = PassiveInfluenceTileVector(eastl::allocator());
+        empty.swap(mTileVector);
+    } while (0);
+    mApplied.clear();
+}

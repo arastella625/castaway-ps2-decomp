@@ -8,6 +8,10 @@
 class AnimTable {
 public:
     virtual ~AnimTable();
+    virtual void Slot1();
+    virtual void Slot2();
+    // Our name: the clip at an index, null for none (GetStdAnimRef).
+    virtual const class AnimRef *GetEntry(int index);
 
     // Wii: DestroyInstance, inlined on PS2 (ObjectFolder::DeleteSelectorAnimLists).
     static void DestroyInstance(AnimTable *table) { delete table; }

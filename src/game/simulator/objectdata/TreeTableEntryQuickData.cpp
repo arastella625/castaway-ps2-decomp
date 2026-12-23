@@ -32,7 +32,7 @@ s16 TreeTableEntryQuickData::GetCheckTreeID() const
 
 u32 TreeTableEntryQuickData::GetAttenuation() const
 {
-    return field_0x4->field_0xc;
+    return (u16)field_0x4->field_0xc;
 }
 
 f32 TreeTableEntryQuickData::GetCustomAttenuationValue() const

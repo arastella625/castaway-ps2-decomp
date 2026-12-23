@@ -1,5 +1,6 @@
 #include "game/simulator/core2/HitMan.h"
 #include "game/simulator/core/cGZSnd.h"
+#include "engine/core/EClockMan.h"
 #include "engine/resource/ResourceTArray.h"
 #include "common/eastl.h"
 
@@ -87,6 +88,15 @@ int cSampleChannel::SetPan(int pan)
     return mSnd->SetPan(pan);
 }
 
+int cSampleChannel::NoteOn()
+{
+    f32 now = _pClockMan->GetSec(&_sysclock);
+    if (mSnd->GetTimeToPlayAt() < now)
+        mSnd->SetTimeToPlayAt(now);
+    mSnd->SetPosition(0);
+    return mSnd->Play();
+}
+
 int cSampleChannel::NoteOff()
 {
     if (mSnd) {
@@ -164,4 +174,32 @@ int cTrack::Pause()
         g_pHitMan->RemoveFromUpdateList(this);
     }
     return 1;
+}
+
+// The event's track, or a new one in the next free slot when it may make one.
+cTrack *cSoundCache::GetTrackObject(ERSoundEvent *event, bool create)
+{
+    int i;
+    for (i = 0; i < 0x40; i++) {
+        cTrack *track = mTracks[i];
+        if (track && track->mEvent == event) {
+            field_0x100 = (field_0x100 + 1) % 0x40;
+            return mTracks[i];
+        }
+    }
+    if (create) {
+        for (i = 0; i < 0x40; i++) {
+            if (mTracks[field_0x100] == 0) {
+                if ((mTracks[field_0x100] = new cTrack(event)) != 0) {
+                    cTrack *track = mTracks[field_0x100];
+                    field_0x100 = (field_0x100 + 1) % 0x40;
+                    return track;
+                }
+                break;
+            }
+            field_0x100 = (field_0x100 + 1) % 0x40;
+        }
+        printTrackList();
+    }
+    return 0;
 }

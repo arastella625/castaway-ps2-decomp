@@ -1,5 +1,15 @@
 #include "game/simulator/objectdata/SmartDataFactory.h"
 
+// Wii: gpSmartDataFactoryInstance.
+extern SmartDataFactory *gpSmartDataFactoryInstance; // 0x4928C0
+
+ISmartDataFactory *GetSmartDataFactory()
+{
+    if (!gpSmartDataFactoryInstance)
+        gpSmartDataFactoryInstance = new SmartDataFactory;
+    return gpSmartDataFactoryInstance;
+}
+
 // The map is built from a temporary allocator, as on Wii, which leaves 16 bytes at the
 // bottom of the frame.
 SmartDataFactory::SmartDataFactory()

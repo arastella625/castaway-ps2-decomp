@@ -62,6 +62,19 @@ int GameTime::GetDeltaSeconds(GameTime later)
     return later.mSeconds - mSeconds;
 }
 
+void GameTime::SetToCurrentTime()
+{
+    cSimulator *simulator = gSimulator;
+    if (simulator) {
+        mSeconds = (simulator->mGlobals[8] - 2000) * kSecondsPerYear
+            + (simulator->mGlobals[7] - 1) * kSecondsPerMonth
+            + (simulator->mGlobals[1] - 1) * kSecondsPerDay + simulator->mGlobals[0] * 3600
+            + simulator->mGlobals[5] * 60 + simulator->mGlobals[6];
+    } else {
+        mSeconds = 0;
+    }
+}
+
 GameTime GameTime::Now()
 {
     GameTime now;

@@ -1,4 +1,6 @@
 #include "game/simulator/core2/FamilyImpl.h"
+#include "common/EGlobal.h"
+#include "common/ReconBuffer.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/ObjectModule.h"
@@ -310,6 +312,29 @@ restart:
 }
 
 // A negative ID clears the family.
+FamilyImpl::FamilyImpl(int number) : mNumber(number), mMembers(eastl::allocator())
+{
+    mInventory.SetFamily(this);
+    mHouseNumber = 0;
+    mCreationOrder = -1;
+    mFunds = 0;
+    mPetPoints = 0;
+    mHouseValue = 0;
+    mFriendCount = 0;
+    mName.erase(0, (unsigned int)-1);
+    mFriendCountDirty = 1;
+    mFlags = 0;
+}
+
+void FamilyImpl::ClearFamily()
+{
+    SetHouseNumber(0);
+    mFunds = 0;
+    mPetPoints = 0;
+    mHouseValue = 0;
+    mFriendCount = 0;
+}
+
 int FamilyImpl::LoadFamily(iResFile *file, int id)
 {
     if (id >= 0) {
@@ -341,4 +366,50 @@ s16 FamilyImpl::FindInstancedFamilyMember()
             return object->GetID();
     }
     return 0;
+}
+
+// The members go first: the vector is swapped for an empty one.
+int FamilyImpl::LoadByResID(iResFile *file, int id, int *a)
+{
+    s16 resource = id;
+    do {
+        typedef eastl::vector<FamilyMember, eastl::allocator> Members;
+        Members empty = Members(eastl::allocator());
+        empty.swap(mMembers);
+    } while (0);
+    return ReconLoadObject(this, file, 0x46414D49, resource, a) == 0;
+}
+
+FamilyImpl::FamilyImpl(FamilyImpl *other)
+    : mNumber(other->mNumber), mHouseNumber(other->mHouseNumber), mCreationOrder(other->mCreationOrder),
+      mFunds(other->mFunds), mPetPoints(other->mPetPoints), mHouseValue(other->mHouseValue),
+      mFriendCount(other->mFriendCount), mFriendCountDirty(1), mMembers(other->mMembers),
+      mFlags(other->mFlags)
+{
+    mName = other->mName;
+    mInventory.SetFamily(this);
+}
+
+void FamilyImpl::DoStream(ReconBuffer *buffer, int version)
+{
+    buffer->ReconInt(&mHouseNumber, 1);
+    buffer->ReconInt(&mCreationOrder, 1);
+    SetFunds(mFunds);
+    buffer->ReconInt(&mFunds, 1);
+    if (version >= 0x66) {
+        SetPetPoints(mPetPoints);
+        buffer->ReconInt(&mPetPoints, 1);
+    }
+    buffer->ReconInt(&mHouseValue, 1);
+    buffer->ReconInt(&mFriendCount, 1);
+    buffer->ReconInt(&mFlags, 1);
+    DoContainerStream(mMembers, mMembers.begin(), buffer, version);
+    buffer->ReconString(mName);
+    if (buffer->IsReading())
+        Globs::pEORGlobals->GetNghFamilyName(mName);
+    if (version >= 0x66)
+        mInventory.DoStream(buffer, version);
+    mInventory.SetFamily(this);
+    if (version < 0x73)
+        SetHasFinishedCaf(true);
 }

@@ -1,6 +1,12 @@
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core2/ObjFnTable.h"
 
+#include "base/core/engine/dependencies/EAHeap.h"
+#include "engine/manager/EShaderManager.h"
+#include "game/cas/CasSimDescription.h"
+#include "game/simulator/utility/BString2.h"
+#include "game/simulator/utility/StackString.h"
+
 #include "game/simulator/objectdata/XObjLang.h"
 #include "game/simulator/core/CatalogResourceImpl.h"
 
@@ -83,7 +89,7 @@ ELocString ObjSelector::GetSelectorCatalogDescription()
 }
 
 // Wii: GetIsPerson, the definition's word 9 (the object type) being 2.
-int ObjSelector::GetIsPerson()
+bool ObjSelector::GetIsPerson()
 {
     return mDefinition[9] == 2;
 }
@@ -109,4 +115,46 @@ int ObjSelector::GetMainTreeVersion()
     if (mMainTreeVersion == -1)
         mMainTreeVersion = mBehavior->GetCumulativeTreeVersion(GetFnTable()->HasFunction(1));
     return mMainTreeVersion;
+}
+
+// Wii: BString2's operator new, inlined here.
+inline void *BString2::operator new(unsigned int size) { return MainHeap()->MallocWrapper(size, 0); }
+
+void ObjSelector::SetUserName(const BString2 &name)
+{
+    if (!mUserName)
+        mUserName = new BString2();
+    *mUserName = name;
+}
+
+void ObjSelector::SetUserLastName(const BString2 &name)
+{
+    if (!mUserLastName)
+        mUserLastName = new BString2();
+    *mUserLastName = name;
+}
+
+void ObjSelector::DestroyThumbnail()
+{
+    if (mThumbnail && mThumbnail->GetRefCount()) {
+        _shaderman.DelRef(mThumbnail, 0);
+        mThumbnail = 0;
+    }
+}
+
+void ObjSelector::GetShortFilename(StringBuffer *name)
+{
+    StackString<260> path(mFilename);
+    StackString<260> shortName;
+    ExtractFileName(path, shortName);
+    name->copy(shortName);
+}
+
+void ObjSelector::SetSimDescription(CasSimDescription *description)
+{
+    if (mSimDescription) {
+        delete mSimDescription;
+        mSimDescription = 0;
+    }
+    mSimDescription = description;
 }

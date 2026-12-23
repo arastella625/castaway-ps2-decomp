@@ -20,8 +20,7 @@ struct TreeTableEntry {
     s16 field_0x2; // 0x02  Wii: GetActionTreeID
     TreeTableAd *mAds; // 0x04  Wii: a VECTOR<TreeTableAd>; only its first word is read here
     f32 field_0x8; // 0x08  Wii: GetCustomAttenuationValue
-    u16 field_0xc; // 0x0c  Wii: GetAttenuation
-    u8 pad_0xe[0x2];
+    u32 field_0xc; // 0x0c  Wii: GetAttenuation
     // Wii: GetFlags. Signed: every bit getter shifts it with sra. Bits: 0 visitors, 1 can
     // join, 2 immediate, 3 allow consecutive, 4 ghosts, 5 large dogs, 6 not adults, 7 debug
     // only, 8 auto first select, 9 visiting players, 10 ignore prefix tree, 11 must run,

@@ -453,3 +453,10 @@
 0x00505CF8 EScratchBuffUser           engine/resource/EResPrefetch.h
 # cXPortal's constructor (0x1DE5D0) stores this address.
 0x004B71C0 cXPortal                   game/simulator/core2/cXPortal.h
+# area sim (round 14).
+0x004B74D0 cFixedWorld                game/simulator/core/FixedWorld.h
+0x004BDB88 QuickStringSet             game/simulator/utility/StringSet.h
+0x004BDCC0 StringSet                  game/simulator/utility/StringSet.h
+0x004B7178 XObjLang                   game/simulator/objectdata/XObjLang.h
+0x004BCE00 Language                   game/simulator/core/Behavior.h
+0x004B73A8 cTrack                     game/simulator/core2/HitMan.h

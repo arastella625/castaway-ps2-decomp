@@ -6,6 +6,7 @@
 
 #include "common/eastl.h"
 #include "common/types.h"
+#include "game/simulator/utility/StackString.h"
 
 class StringBuffer;
 
@@ -86,9 +87,11 @@ public:
     s16 mResID;              // 0x04  Wii: SetResID, from the IFF file's own ID for the tree
     u8 pad_0x6[0x2];
     s32 mLoaded;             // 0x08  Wii a byte at +6; the subclasses free their data when set
-    u8 mResourceName[0x48];  // 0x0c  a StringBuffer: GetResourceName and SetResourceName
+    StackString<64> mResourceName; // 0x0c  GetResourceName and SetResourceName
     BehaviorHeader *mHeader; // 0x54
     ObjectDataID mID;        // 0x58
+
+    ObjectDataBehaviorTree() : mResID(0), mLoaded(0), mResourceName(""), mHeader(0), mID(0, 0) {}
 
     void SetResID(s16 id) { mResID = id; }
     // Wii: GetStructVersion and GetTreeVersion, the header's signature and its byte at +8.
@@ -164,14 +167,22 @@ class ObjectDataBehaviorConstants;
 // Finds trees for an object: its own (private), its group's (semi-global) and the global ones.
 extern u32 sGlobNamespaceID;
 
-// Wii: Language, what Behavior::Init is given first. Only the slot it calls is declared, and that
-// slot's name is ours.
-class Language : public IConsoleUnknown {
+// Wii: Language, what Behavior::Init is given first: how a kind of tree describes itself. Slots
+// in the Wii vtable's order; on PS2 (0x4BCE00) all but the destructor and the last two are pure.
+class Behavior;
+class StringBuffer;
+
+class Language {
 public:
-    virtual void Slot3();
-    virtual void Slot4();
-    virtual void Slot5();
-    virtual int GetValue(); // +0x38
+    virtual ~Language() {} // 0x2461C8
+    virtual void GetTreeTypeName(int type, StringBuffer &name) = 0;
+    virtual void GetNodeText(Behavior *behavior, s16 treeID, const BehaviorNode *node,
+                             StringBuffer &text) = 0;
+    virtual void GetPrimName(s16 primitive, StringBuffer &name) = 0;
+    virtual int CountPrimitives() = 0;
+    virtual int IsSingleExit(const BehaviorNode *node); // 0x257E90
+    // The function that swaps a node's operand bytes; none on either build.
+    virtual int GetSwizzler();                          // 0x257E98
 };
 
 class Behavior : public IConsoleUnknown {
@@ -185,7 +196,7 @@ public:
 
     ObjSelector *mSelector; // 0x04
     Language *mLanguage;    // 0x08  Wii: GetLanguage
-    int field_0xc;          // 0x0c  mLanguage's +0x38 slot
+    int field_0xc;          // 0x0c  what mLanguage's GetSwizzler returned
 
     // Wii: GetTreeIDByNameFast only calls GetTreeIDByName. The PS2 callers make the virtual call
     // themselves: an inline wrapper would sign-extend the result again (BroadcastMessage).

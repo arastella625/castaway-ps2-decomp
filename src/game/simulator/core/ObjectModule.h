@@ -25,14 +25,14 @@ public:
     // name is ours.
     eastl::vector<int, eastl::allocator> mSimFlags; // 0x0018
     cXObject *mFirst;          // 0x0028  the object list, linked through cXObject::mNext
-    u32 pad_0x2c;              // 0x002c
+    int field_0x2c;            // 0x002c
     s16 mTileObjects[0x40][0x40]; // 0x0030
     // GenericSimCall 0xA and 0xB add and remove objects here. Buy and build are off while
     // anything is on it.
     eastl::vector<cXObject *, eastl::allocator> mModeBlockers; // 0x2030
     eastl::vector<s16, eastl::allocator> mKillQueue; // 0x2040  IDs KillQueueFlush kills
     eastl::vector<cXPerson *, eastl::allocator> mPeople; // 0x2050
-    u32 pad_0x2060[4];         // 0x2060
+    eastl::vector<class cXPortal *, eastl::allocator> mPortals; // 0x2060
     eastl::vector<RoutingSlot, eastl::allocator> mGlobalRoutingSlots; // 0x2070
     cXObject *mTutorialObject; // 0x2080
     int mDeletingAll;          // 0x2084  1 while KillAllObjects deletes; name ours
@@ -66,7 +66,7 @@ public:
     void KillQueueFlush();                           // 0x222260
     void UpdateSimObjects();                         // 0x222898
     void RemoveObject(cXObject *object);             // 0x223298
-    void CheckIntegrity();                           // 0x2234D0
+    int CheckIntegrity();                            // 0x2234D0
     void PostLoad(class iResFile *file, int version, Globs::TransitionType type); // 0x254CC8
     void SelectPlayerSims();                         // 0x254D58
     void DoReconObject(class ReconBuffer *buffer, cXObject **object); // 0x254DE0
@@ -115,6 +115,9 @@ public:
     inline RoutingSlot *GetGlobalRoutingSlot(int index);
     int GetNumPeople() { return mPeople.size(); }
     cXPerson *GetPeople(int index) { return mPeople[index]; }
+    // Wii's names, inlined on PS2.
+    int GetNumPortals() const { return mPortals.size(); }
+    class cXPortal *GetPortal(int index) const { return mPortals[index]; }
 
     // The objects in the list by position, then the special ones.
     int GetNumObjects()
