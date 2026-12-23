@@ -9,6 +9,13 @@ struct EBoundSphere {
     EVec3 mCenter; // 0x00
     f32 mRadius;   // 0x0c
 
+    // Wii: __ct__12EBoundSphereFv; inlined in ERModel's constructor.
+    EBoundSphere()
+    {
+        mCenter = EVec3(0.0f);
+        mRadius = 0.0f;
+    }
+
     // Wii: __as__12EBoundSphereFRC12EBoundSphere, a call there; member by member, so the radius
     // goes through a float register.
     EBoundSphere &operator=(const EBoundSphere &other)

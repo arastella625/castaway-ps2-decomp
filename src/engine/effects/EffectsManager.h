@@ -1,6 +1,8 @@
 #ifndef ENGINE_EFFECTS_EFFECTSMANAGER_H
 #define ENGINE_EFFECTS_EFFECTSMANAGER_H
 
+#pragma interface
+
 #include "common/types.h"
 #include "base/core/EContainerStream.h"
 #include "common/EVec3.h"
@@ -9,11 +11,26 @@
 class ERC;
 struct EVec3;
 class REffectsEmitter;
+class ERTexture;
+class FastAllocPool;
+struct EffectsEmitterData;
 
 namespace Effects {
 
-class EffectsVisitor;
+class Effect;
 class EffectsManager;
+class EffectsSequencer;
+class FastParticleEmitter;
+
+// Wii: Effects::EffectsVisitor, what ForEachActiveEffect shows each effect to. Slots from the
+// Wii's vtable; PS2's FastParticleEmitter::Accept calls the third (+0x18).
+class EffectsVisitor {
+public:
+    virtual ~EffectsVisitor();
+    virtual bool Visit(Effect &effect) = 0;
+    virtual bool Visit(FastParticleEmitter &emitter) = 0;
+    virtual bool Visit(EffectsSequencer &sequencer) = 0;
+};
 
 // Wii: Effects::Effect, the base of what EffectsManager runs. Its vtable (PS2 0x4FF8E0) has the
 // destructor (0x3E7CB0) and four pure slots, named from FastParticleEmitter's (Wii). PS2 keeps
@@ -56,11 +73,13 @@ public:
     };
 
     ClientParams mParams; // 0x00
-    u8 pad_0x50[0xB0];
+    EMat4 mLocal;         // 0x50  FastParticleEmitter turns this one (RotateEmitter). Name ours.
+    EMat4 mCombined;      // 0x90  mLocal by mWorld (ComputeCombinedMatrix). Name ours.
+    u8 pad_0xd0[0x30];
     EMat4 mWorld;         // 0x100  the parent's transform (SetParentTransform). Name ours.
     // 0xD04 from DefaultInit; with bit 2 set SetParentTransform keeps the parent's rotation.
     // Name ours.
-    u32 mFlags;           // 0x140
+    int mFlags;           // 0x140
     // vptr 0x144
 
     // CreateEffect allocates 16-aligned from the main heap. Inline and throwing, so PS2 calls
@@ -75,7 +94,7 @@ public:
     void DefaultInit();                    // 0x3E9218
     void SetParentTransform(const EMat4 &transform); // 0x3E9248
 
-    virtual ~Effect();
+    virtual ~Effect();                     // 0x3E7CB0  inlined in FastParticleEmitter's
     virtual void Update(f32 dt, EVec3 &position) = 0;
     virtual void Render(ERC *rc) = 0;
     virtual void Stop() = 0;
@@ -119,21 +138,47 @@ public:
     bool ForEachEffectInList(EffectsVisitor &visitor, EntryList &list);   // 0x3E7388
 };
 
+// Wii: FastParticlePacket, 16 particles in one block of gFastParticlePacketsPool. Fields ours.
+struct FastParticlePacket {
+    struct Particle {
+        u32 mTime;      // 0x0  the low 12 bits are how far through its cycle it is
+        u8 pad_0x4[0x8];
+        f32 field_0xc;  // 0xC  1024 when the emitter's bit 12 is set
+        u8 pad_0x10[0x10];
+    };
+
+    u8 pad_0x0[0xD0];
+    Particle mParticles[16]; // 0xD0
+    u8 pad_0x2d0[0x30];
+};
+
 // Wii: FastParticleEmitter, the one kind of effect; vtable 0x4FF8A8. CreateEffect allocates
 // 0x1B0 bytes. Fields from the constructors; the Wii's are at PS2's - 4. Names ours.
 class FastParticleEmitter : public Effect {
 public:
-    u8 pad_0x150[0x1C];
-    s16 field_0x16c;  // 0x16C
-    u8 pad_0x16e[0x22];
-    int field_0x190;  // 0x190
-    int field_0x194;  // 0x194
-    int field_0x198;  // 0x198
-    s16 field_0x19c;  // 0x19C
-    s16 field_0x19e;  // 0x19E
-    int field_0x1a0;  // 0x1A0
-    int field_0x1a4;  // 0x1A4
-    int field_0x1a8;  // 0x1A8
+    u32 mState;       // 0x150  bits 2 and 11 once it has stopped
+    f32 field_0x154;  // 0x154
+    f32 field_0x158;  // 0x158
+    f32 field_0x15c;  // 0x15C
+    f32 mAge;         // 0x160
+    int field_0x164;  // 0x164  Stop puts the particle limit here
+    u8 pad_0x168[0x4];
+    s16 mPacketCount;     // 0x16C
+    s16 mParticleCapacity; // 0x16E  16 for each packet
+    u8 pad_0x170[0x8];
+    f32 mRotationA;   // 0x178
+    f32 mRotationB;   // 0x17C
+    f32 field_0x180;  // 0x180
+    f32 mBurstScale;  // 0x184
+    u8 pad_0x188[0x8];
+    EffectsEmitterData *mData; // 0x190  mEmitter's, or its own when there is no mEmitter
+    void *mBlock;     // 0x194  the same
+    ERTexture *mTexture; // 0x198
+    u16 field_0x19c;  // 0x19C
+    u16 field_0x19e;  // 0x19E
+    FastParticlePacket **mPackets; // 0x1A0
+    REffectsEmitter *mEmitter;     // 0x1A4
+    f32 field_0x1a8;  // 0x1A8
     u8 pad_0x1ac[0x4];
 
     FastParticleEmitter();                              // 0x3E7420
@@ -148,9 +193,27 @@ public:
     bool Init(REffectsEmitter &emitter); // 0x3E7970
 
     static void InitModule(); // 0x3E73F8
+
+    void ComputeCombinedMatrix();              // 0x3E5AC8
+    bool SharedInitPart2();                    // 0x3E4A18
+    f32 UpdateBurst(int a, f32 b, int *c, EVec3 &d); // 0x3E4D98
+    void FreeParticlePackets();                // 0x3E75C0
+    bool PreRollParticles();                   // 0x3E7670
+    bool AllocateParticlePackets(int count);   // 0x3E7880
+    void RotateEmitter(f32 dt);                // 0x3E7A08
+    static void InitParticlePool();            // 0x3E7AA8
+    f32 DieOnLastFrame_Lifetime(FastParticlePacket *packet, u32 index); // 0x3E7B78
+    void DoSimulationAndRender(ERC *rc);       // 0x3E8850
+
+    static void operator delete(void *block) { MainHeap()->Free(block); }
 };
 
 void InitEffectsMath(); // 0x3E93D8  Wii name
+void Mat4SetEulerAngles34(f32 a, f32 b, f32 c, EMat4 &out); // 0x3E7CE0  Wii name
+
+extern FastAllocPool *gFastParticlePacketsPool; // 0x49FE0C  Wii names, these three
+extern int gsNumberFastParticlePacketsInPool;   // 0x49FE10
+extern void *gFastParticlePoolBuffer;           // 0x57B2F0
 
 // Both are false when there was nothing to do.
 bool InitializeEffectsSystem();  // 0x3E6EC8

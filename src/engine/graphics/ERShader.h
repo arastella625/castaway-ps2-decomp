@@ -9,9 +9,56 @@
 #include "engine/graphics/EMaterial.h"
 #include "engine/graphics/EShaderRenderPassDef.h"
 
+class EMutex;
 class ERC;
 class ERTexture;
 class ETexture;
+class EShader;
+
+// A shader's place on the update list, 0x24 bytes (EShader::AddToUpdateList). Names ours.
+struct EShaderUpdateNode {
+    EShader *mShader;         // 0x00
+    EVec2 mScroll[3];         // 0x04  how far each pass's texture has moved, -1 to 1
+    EShaderUpdateNode *mPrev; // 0x1C
+    EShaderUpdateNode *mNext; // 0x20
+
+    EShaderUpdateNode()
+    {
+        mScroll[0] = EVec2(0.0f);
+        mScroll[1] = EVec2(0.0f);
+        mScroll[2] = EVec2(0.0f);
+    }
+    void *operator new(unsigned int size) { return _shaderman.Alloc(size, 8); }
+    void operator delete(void *block) { _shaderman.Free(block); }
+};
+
+// Name ours.
+struct EShaderUpdateList {
+    EShaderUpdateNode *mHead; // 0x0
+    EShaderUpdateNode *mTail; // 0x4
+
+    void Add(EShaderUpdateNode *node)
+    {
+        node->mPrev = mTail;
+        if (mTail)
+            mTail->mNext = node;
+        else
+            mHead = node;
+        node->mNext = 0;
+        mTail = node;
+    }
+    void Remove(EShaderUpdateNode *node)
+    {
+        if (mHead == node)
+            mHead = node->mNext;
+        else
+            node->mPrev->mNext = node->mNext;
+        if (mTail == node)
+            mTail = node->mPrev;
+        else
+            node->mNext->mPrev = node->mPrev;
+    }
+};
 
 // Wii: EShaderDef, what EGraphics::CreateShader and EShader::Create take; an EShader keeps one
 // at +0 (EShader::Clone passes it back to CreateShader). PS2 puts the material at 0x10, not the
@@ -43,7 +90,7 @@ class EShader {
 public:
     EShaderDef mDef;   // 0x00
     u32 mMagic;        // 0x40  0x900DBEEF while alive, 0xDEADBEEF once destroyed. Name ours.
-    int field_0x44;    // 0x44
+    EShaderUpdateNode *mUpdateNode; // 0x44  set while it is on the update list
     // Wii's Update steps the next two by time and sets mCurrentPass from the first pass's frame
     // table. Names ours.
     u8 mCurrentPass;   // 0x48  which extra texture GetTexture returns
@@ -77,6 +124,8 @@ public:
 
     // Wii: m_gLastShaderSet__7EShader. EGraphics::DeselectTextures clears it.
     static EShader *m_gLastShaderSet; // 0x50A6B8
+    static EShaderUpdateList m_updateList; // 0x581DB0
+    static EMutex m_updateListMutex;       // 0x581DB8
 };
 
 // The multi-state part of ERShader (+0x44): with kind 2 the resource is only a list of other
@@ -99,6 +148,15 @@ struct EShaderStateList {
         mShaderIds = 0;
     }
     ~EShaderStateList() { Deallocate(); }
+    // Name ours; ERShader::DoLoadMultiShader inlines it.
+    void Allocate()
+    {
+        Deallocate();
+        if (mStateCount) {
+            mStates = (u8 *)_shaderman.Alloc(mStateCount, 8);
+            mShaderIds = (u32 *)_shaderman.Alloc(mStateCount * sizeof(u32), 8);
+        }
+    }
     void Deallocate(); // 0x44FD00
 };
 
@@ -171,10 +229,27 @@ public:
     bool SetCurrentShaderForState(u8 state);      // 0x4554D0
     void ChangeCurrentShader(ERShader *shader);   // 0x4473C8
     void Deallocate();                            // 0x445830
+    void DoLoad(EFile &file, EShaderDef &def);    // 0x4474E8
+    void DoLoadMultiShader(char *data, EShaderDef &def); // 0x446FD8
+    char *CopyShedData(EShaderDef &def, char *data);     // 0x447C00  returns the byte after its own
     void DeallocateIncomingShader();              // 0x445BE8
     void AddToUpdateList();                       // 0x447EE8
     void RemoveFromUpdateList();                  // 0x447FA0
     inline int FindState(u8 state);
+    inline bool UseState(u8 state); // SetCurrentShaderForState's body. Name ours.
+    void SetDayNightShaderToClosestTime(int hour, int minute); // 0x448E90
+    bool HasCommonTexture(ERShader *a, ERShader *b);           // 0x4483E0
+    void SwapTexture(ERTexture *texture, int index);           // 0x4491D8
+    void ReplaceTexture(ERTexture *texture, int index);        // 0x448FE0
+    // Whether a shader with a single state has extra textures. Name ours.
+    bool HasExtraTextures()
+    {
+        if ((mFlags >> 1) & 1)
+            return false;
+        if (GetShader() && &GetShader()->mDef)
+            return (GetShader()->mDef.mProperties >> 26) & 1;
+        return false;
+    }
     static u8 m_defaultState;                     // 0x4A4188  Wii: m_defaultShaderState
 
     // New, Construct and Destruct are the type-info object's callbacks (Wii names): a new
@@ -187,5 +262,9 @@ public:
     static void Construct(ERShader *object);            // 0x44FD80
     static void Destruct(ERShader *object);             // 0x44FDA8
 };
+
+extern u32 _shaderVersion;            // 0x4A4184  of the file DoLoad read last (Wii names, these three)
+extern u32 *_localizationShaders;     // 0x4A417C
+extern u32 _localizationShadersCount; // 0x4A4180
 
 #endif

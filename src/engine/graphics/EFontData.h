@@ -109,7 +109,7 @@ public:
     int field_0x10;                // 0x10
     int field_0x14;                // 0x14  with field_0x10, what ERFont::GetLineSpacing divides by
     int field_0x18;                // 0x18
-    int field_0x1c;                // 0x1C  a factor of the line spacing, when it is above 1
+    int field_0x1c;                // 0x1C  a factor of the line spacing, when it is above 0
     int field_0x20;                // 0x20
     int field_0x24;                // 0x24
     THashTable<u32, int> field_0x28; // 0x28  New allocates 0x38 bytes
