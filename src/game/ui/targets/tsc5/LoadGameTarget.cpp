@@ -1,5 +1,8 @@
 #include "game/ui/targets/tsc5/LoadGameTarget.h"
 #include "engine/core/Background.h"
+#include "engine/resource/EResourceLoader.h"
+#include "engine/utility/EController.h"
+#include "game/AptViewer.h"
 #include "game/BG.h"
 #include "game/GameData.h"
 #include "game/simulator/core/MemoryCardCache.h"
@@ -55,4 +58,43 @@ bool LoadGameTarget::PerformLoad()
         }
     }
     return mLoaded;
+}
+
+// One step a frame while the game loads in the background, with the buttons blocked: start,
+// wait, finish. field_0x134 and field_0x138 are for the target's owner to read.
+void LoadGameTarget::BackgroundPerformLoad()
+{
+    switch (mLoadStep) {
+    case 0:
+        if (BGCall_IsComplete()) {
+            _pResLoader->EnableReloads(false);
+            mFilter = _gpAptViewer->GetPlayersController()->AddFilter(
+                0xFFFFFFFF, "BackGroundLoadGrabControl", 100);
+            g_backgroundLoadInProgress = true;
+            BGCall_PerformLoad();
+            mLoadStep++;
+        }
+        field_0x138 = 1;
+        break;
+    case 1:
+        if (BGCall_IsComplete()) {
+            g_backgroundLoadInProgress = false;
+            _gpAptViewer->GetPlayersController()->RemoveFilter(mFilter);
+            mLoadStep++;
+        }
+        field_0x138 = 1;
+        break;
+    case 2:
+        if (mLoaded) {
+            field_0x134 = 6;
+            field_0x138 = 1;
+        } else {
+            HideDialog();
+            field_0x134 = 5;
+            field_0x138 = 1;
+        }
+        _gd.ClearFlag(1);
+        mLoadStep = 0;
+        break;
+    }
 }

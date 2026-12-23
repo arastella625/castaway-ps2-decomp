@@ -5,13 +5,24 @@
 
 #include "AptObject.h"
 
-// Wii: AptGlobal, the script's _global object. Only its inline lookup is declared.
+// Wii: AptGlobal, the script's _global object. Only what is matched is declared.
 class AptGlobal : public AptObject {
 public:
     AptGlobal();
     AptValue *Lookup(const EAStringC *name) const { return mHash.Lookup(name); }
+
+    virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const;
+    virtual int objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value);
 };
 
-extern AptGlobal *gpGlobalGlobalObject; // 0x49F5CC
+// Wii: AptGlobalExtensionObject, the functions and values the game adds to _global.
+class AptGlobalExtensionObject : public AptObject {
+public:
+    AptGlobalExtensionObject();
+    AptValue *Lookup(const EAStringC *name) const { return mHash.Lookup(name); }
+};
+
+extern AptGlobalExtensionObject *gpGlobalExtensionObject; // 0x49F5C8
+extern AptGlobal *gpGlobalGlobalObject;                   // 0x49F5CC
 
 #endif

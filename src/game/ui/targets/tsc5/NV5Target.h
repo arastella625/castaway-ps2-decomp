@@ -66,6 +66,11 @@ public:
     // Wii: m_Mode, what the screen was opened for. 0 browses the family's inventory; 1 keeps
     // the items a Sim can carry, 2 the ones that can be planted (IsItemChoosable).
     static int m_Mode; // 0x499C38
+    // Wii's names: what end_dialog leaves for the tree, the object's GUID and place in the
+    // inventory, or the seed's token.
+    static int m_ReturnGUID;              // 0x499C3C
+    static s16 m_ReturnInventoryIndex;    // 0x499C40
+    static s16 m_ReturnInventoryTokenId;  // 0x499C42
 
     virtual ~NV5Target();                                          // 0x2CEA70
     virtual void SetVariable(const char *name, const char *value); // 0x2CED30
@@ -73,6 +78,7 @@ public:
     virtual int GetLocalizable(const char *name);                  // 0x2CF998, a u16 *
     virtual void Update();                                         // 0x2E4DA8
 
+    bool end_dialog(bool accepted, bool b); // 0x2CFE78, Wii's name
     void EnterToolMode(); // 0x2E4D18
     void ExitToolMode();  // 0x2E4D60
     void UpdatedSelectedItemInfo(); // 0x2D0010

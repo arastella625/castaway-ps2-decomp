@@ -48,3 +48,13 @@ int EAStringC::operator==(const EAStringC &other) const
         return 1;
     return memcmp(mData->mText, other.mData->mText, len) == 0;
 }
+
+int EAStringC::operator==(const char *text) const
+{
+    return strcmp(GetBuffer(), text) == 0;
+}
+
+int EAStringC::operator!=(const char *text) const
+{
+    return strcmp(GetBuffer(), text) != 0;
+}

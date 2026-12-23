@@ -75,6 +75,13 @@ public:
             return m2D->InstallEntry(name, shader, mBankName, a);
         return 0;
     }
+    // PCTTarget::on_selection_changed
+    int UnInstall2DObject(const char *name)
+    {
+        if (mEnabled && m2D)
+            return m2D->UnInstallEntry(name);
+        return 0;
+    }
     int InstallAudio(const char *name, u32 sound)
     {
         if (mEnabled && mAudio)

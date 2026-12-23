@@ -109,7 +109,7 @@ int LSMTarget::IsValidLot(int lot)
     return lot >= 0 && lot < 27;
 }
 
-int LSMTarget::DoesIslandHaveVisibleLot(int island)
+inline int LSMTarget::DoesIslandHaveVisibleLotInline(int island)
 {
     int first = 0;
     int last;
@@ -134,6 +134,11 @@ int LSMTarget::DoesIslandHaveVisibleLot(int island)
             found = 1;
     }
     return found;
+}
+
+int LSMTarget::DoesIslandHaveVisibleLot(int island)
+{
+    return DoesIslandHaveVisibleLotInline(island);
 }
 
 int LSMTarget::GetIslandFromLot(int lot)
@@ -174,4 +179,68 @@ void LSMTarget::UpdateAllLotVisibility()
 EVec2 LSMTarget::GetTextSize(u16 *text, EVec2 origin, EVec2 bounds, f32 fontSize)
 {
     MEASURE_TEXT(text, origin, bounds, fontSize)
+}
+
+// Each lot's shader ids by state, 6 being off the island on screen. Names ours.
+extern u32 sLotShadersOff[27];        // 0x49A290
+extern u32 sLotShadersPlain[27];      // 0x49A300
+extern u32 sLotShadersKnown[27];      // 0x49A370
+extern u32 sLotShadersHere[27];       // 0x49A3E0
+extern u32 sLotShadersHereKnown[27];  // 0x49A450
+
+void LSMTarget::UpdateAllLotShaders()
+{
+    for (int i = 0; i < 27; i++) {
+        LotRecord *lot = mLotData[i];
+        if ((mIsland == 0 && i > 5) || (mIsland == 1 && (i > 15 || i < 6)) || (mIsland == 2 && i < 16)) {
+            if (lot->mState != 6) {
+                lot->mState = 6;
+                Install2DObject(field_0x110.GetString(i), sLotShadersOff[i], 0);
+            }
+        } else if (lot->mVisible) {
+            if (lot->mHere) {
+                if (lot->mKnown) {
+                    if (lot->mState != 5) {
+                        lot->mState = 5;
+                        Install2DObject(field_0x110.GetString(i), sLotShadersHereKnown[i], 0);
+                    }
+                } else if (lot->mState != 4) {
+                    lot->mState = 4;
+                    Install2DObject(field_0x110.GetString(i), sLotShadersHere[i], 0);
+                }
+            } else if (lot->mKnown) {
+                if (lot->mState != 3) {
+                    lot->mState = 3;
+                    Install2DObject(field_0x110.GetString(i), sLotShadersKnown[i], 0);
+                }
+            } else if (lot->mState != 2) {
+                lot->mState = 2;
+                Install2DObject(field_0x110.GetString(i), sLotShadersPlain[i], 0);
+            }
+        }
+    }
+}
+
+// The island's name at the top of the map, with an arrow on each side that has an island to
+// go to.
+void LSMTarget::SetupIslandText()
+{
+    char action[256];
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("LSM_hud_text_container");
+    mReflow.Reflow_Visibility(true);
+    Sprintf(action, "SetText,qd:PDAStrings::island_name_%d", mIsland);
+    mReflow.Reflow_Id("LSM_island_gadget");
+    mReflow.Reflow_Action(action);
+    mReflow.Reflow_Action("SetAlign,center");
+    if (DoesIslandHaveVisibleLotInline(mIsland - 1))
+        mReflow.Reflow_Action("ShowArrowWithButton,Left");
+    else
+        mReflow.Reflow_Action("HideArrowWithButton,Left");
+    if (DoesIslandHaveVisibleLotInline(mIsland + 1))
+        mReflow.Reflow_Action("ShowArrowWithButton,Right");
+    else
+        mReflow.Reflow_Action("HideArrowWithButton,Right");
+    mReflow.SubmitReflowBlock();
+    mShownLot = mLot;
 }

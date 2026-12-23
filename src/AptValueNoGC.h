@@ -9,7 +9,7 @@
 // Wii: AptValueNoGC, a value the collector never sees, allocated from the non-GC pool.
 class AptValueNoGC : public AptValue {
 public:
-    AptValueNoGC(AptVirtualFunctionTable_Indices type); // 0x3ACB48
+    AptValueNoGC(AptVirtualFunctionTable_Indices type) : AptValue(type) {}
     virtual bool IsGarbageCollected() const;  // 0x37B1F0
     virtual void RegisterReferences() const;  // 0x37B1F8
 

@@ -14,6 +14,9 @@ public:
     static AptString *spFirstFree; // 0x49F640
     static EAStringC sStrings[]; // 0x52AC18, name ours
 
+    static void Teardown();           // 0x3BA788
+    static void ClearTemporaryPool(); // 0x3BAD38
+
     static const EAStringC *GetString(int code) { return &sStrings[code]; }
 };
 

@@ -2,6 +2,7 @@
 #define GAME_UI_TARGETS_TSC5_KPKTARGET_H
 
 #include "common/types.h"
+#include "common/EGlobal.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/HelpDialog.h"
 
@@ -14,15 +15,22 @@ class KPKTarget : public UIObjectBase {
 public:
     u8 pad_0x88[0x8];
     HelpDialog mDialog;     // 0x90  Wii +0xAC
-    u8 pad_after_dialog[0x138 - 0x90 - sizeof(HelpDialog)];
+    int mMaxLength;         // 0x130  Wii 0x154: the characters asked for. Name ours.
+    u32 pad_0x134;
     const u16 *mHeader;     // 0x138  the movie's KPK_header. Name ours.
-    u8 pad_0x13c[0x340 - 0x13c];
-    u16 mUserText[0x102];   // 0x340  its KPK_user_text. Name ours; the length is the gap's.
+    u32 pad_0x13c;
+    u16 mTyped[0x100];      // 0x140  Wii 0x164, what has been typed. Name ours.
+    u16 mUserText[0x100];   // 0x340  Wii 0x364, the movie's KPK_user_text: mTyped in groups.
+    int mCursor;            // 0x540  Wii 0x564: where the cursor's text goes. Name ours.
     bool mWaiting;          // 0x544  Wii 0x568, cleared when a command goes to the router
     u8 pad_0x548[0x8];
     const char *mCommand;   // 0x550  Wii 0x56C, the router command for accept and cancel
+    u32 pad_0x554;
+    ELocString mPrompt;     // 0x558  Wii 0x574, shown after the text while it is short. Name ours.
+    bool mNoGroups;         // 0x55c  Wii 0x578: the text isn't cut into fours. Name ours.
 
     virtual int GetLocalizable(const char *name); // 0x2EACB0, a u16 *
+    void MakeDisplayString();         // 0x2DDFA0
     void InvokeRouterAcceptCommand(); // 0x2EAD98
     void InvokeRouterCancelCommand(); // 0x2EADE0
     void CreateInvalidCodeDialog();   // 0x2EAE28
