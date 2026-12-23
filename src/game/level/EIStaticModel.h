@@ -1,22 +1,22 @@
 #ifndef GAME_LEVEL_EISTATICMODEL_H
 #define GAME_LEVEL_EISTATICMODEL_H
 
+#pragma interface
+
 #include "common/types.h"
 #include "common/EVec3.h"
 #include "common/EBoundSphere.h"
 #include "engine/graphics/EInstance.h"
 #include "engine/resource/ERModel.h"
+#include "base/core/TArray.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 
 class EAnimController;
 class EResource;
 
-// Wii: EIStaticModel, a placed model. Only what decompiled code reads is declared. It is an
-// EInstance, whose PS2 constructor (0x17C920) puts EStorable at 0 and EBaseInstance at 4 with
-// that part's vtable pointer at 0x18; EInstance is not laid out yet, so the virtuals here are
-// declared as plain members. The PS2 vtables are 0x4B3070 (EStorable part) and 0x4B3028
-// (EBaseInstance part): GetBoundSphere sits in the second's sixth slot.
-class EIStaticModel {
+// Wii: EIStaticModel, a placed model. PS2 vtables 0x4B3070 (EStorable part) and 0x4B3028
+// (EBaseInstance part). Only what decompiled code reads is declared.
+class EIStaticModel : public EIGameInstance {
 public:
     // One shader of the model per entry, in sub-model order (EMidLotInstance has the same).
     struct Digest {
@@ -25,21 +25,13 @@ public:
         u32 pad_0x8[2];
     };
 
-    u8 pad_0x0[0x4];
-    f32 mFade;               // 0x004  EBaseInstance's (EInstance puts EStorable at 0 and it at 4).
-                             //        Wii: GetInstAlpha; EIWallPart::IsOpaque
-    u8 pad_0x8[0x24];
-    int mPortalType;         // 0x02c  EInstance's; SetModel clears it where the Wii calls
-                             //        SetPortalType(0)
-    u8 pad_0x30[0x4];
-    // EInstance's (Wii +0x2C and +0x38): who answers GetLocationId, and what it is passed.
-    void (*mLocationFunc)(void *data, int a, s16 &id, s16 &sub); // 0x034
-    u8 pad_0x38[0x8];
-    void *mLocationData;     // 0x040
-    u8 pad_0x44[0x4c];
+    EAnimController *mAnimController; // 0x080  Wii +0x78: RegisterFloor asks it for its nodes. Not set
+                             //        by the constructor. Name ours
+    u8 pad_0x84[0xc];
     EMat4 mMatrix;           // 0x090  Wii +0x80: the orientation, scaled by the model's scale
     u8 pad_0xd0[0x40];
     EMat4 mOrient;           // 0x110  Wii +0x100: GetOrient
+    // Wii: an InstanceData from here to 0x374; GetInstanceData returns its address.
     EBoundSphere mBoundSphere; // 0x150  GetBoundSphere
     u8 pad_0x160[0xc];
     u32 mModelID;            // 0x16c  Wii +0x15C: SetModel. Name ours
@@ -48,51 +40,119 @@ public:
     int mNumDigests;         // 0x178  Wii +0x168
     ERModel *mModel;         // 0x17c  Wii +0x16C, GetModel
     int field_0x180;         // 0x180  Wii +0x170, a byte there: SetModel's bool
+    u8 pad_0x184[0x1f0];     // 0x184  the rest of the InstanceData; New allocates 0x380 bytes
+
+    static ETypeInfo m_typeInfo; // 0x5B80A8
+
+    EIStaticModel();                                 // 0x17E4B8
+    void *operator new(unsigned int size);           // 0x1918F0
+    void *operator new(unsigned int size, void *where); // 0x191930
+    void operator delete(void *block) { MainHeap()->Free(block); }
+
+    virtual void SafeDelete();                       // 0x191858
+    virtual const ETypeInfo *GetTypeInfo() const;    // 0x191890
+    virtual const char *GetTypeName() const;         // 0x1918A0
+    virtual u32 GetTypeKey() const;                  // 0x1918B0
+    virtual u16 GetTypeVersion() const;              // 0x1918C0
+    virtual ~EIStaticModel();                        // 0x193E10
+    virtual void Read(EStream &stream);              // 0x193F78
+    virtual void Write(EStream &stream);             // 0x193EA0
+    virtual int VisibilityTest(E3DWindow &window);   // 0x1941D8
+    virtual void Draw(ELevelDrawData &data);         // 0x17F018
+    virtual void DrawShadow(ELevelDrawData &data);   // 0x17F520
+    virtual void SetOrient(const EMat4 &orient);     // 0x1940E0
+    virtual void RebuildShaders();                   // 0x1943F8
+    virtual const char *GetInstName(InstType &type); // 0x194520
+    virtual void RegisterFloor();                    // 0x17E7F0
+    virtual void GetBoundSphere(EBoundSphere &sphere); // 0x193FF0  (the name list's "Write")
+    virtual void GetPos(EVec3 &pos);                 // 0x191938
+    virtual bool HasModifiableColor();               // 0x1944E8
+    virtual void ModifyColor(u32 color);             // 0x194510
+    virtual void RealizeShaderTuning();              // 0x194480
+    virtual void *GetInstanceData();                 // 0x191958
+    virtual void DrawAsShadow(ELevelDrawData &data); // 0x17F378
+    virtual u32 GetModifiableColor();                // 0x194518
+    virtual void GetAnchorPos(EMat4 &mat, int index); // 0x191960
+
+    // The level's order table calls it for each floor piece (RegisterFloor). Wii's name.
+    static void AnimOrderTableCallback(ELevelDrawData &data, struct EOrderTableData *entry); // 0x194220
+
+    // The type-info object's callbacks (Wii names).
+    static EStorable *New();                         // 0x1917E8
+    static void Construct(EIStaticModel *object);    // 0x191810
+    static void Destruct(EIStaticModel *object);     // 0x191838
 
     void GetOrient(EMat4 &mat) const { mat = mOrient; }
-    // Wii: EInstance::GetLocationId, out of line there.
-    void GetLocationId(s16 &id, s16 &sub)
-    {
-        if (mLocationFunc)
-            mLocationFunc(mLocationData, 0, id, sub);
-        else
-            id = sub = 0;
-    }
     enum ERenderPassReplaceTexture { RENDER_PASS_REPLACE_TEXTURE_0 };
 
-    const char *GetInstName(EInstance::InstType &type); // 0x194520
     // 0x17F760. SimModelPart::ApplySkin: the model's own texture, then a shader and its texture.
     void ReplaceBaseTexture(class ERTexture *texture, u32 shader, class ERTexture *altTexture,
                             ERenderPassReplaceTexture pass);
-    void ModifyColor(u32 color);
-    u32 GetModifiableColor();
-    void GetBoundSphere(EBoundSphere &sphere); // 0x193FF0  (the name list's "Write")
     void SetModel(u32 id, bool b, EInstance *parent, EAnimController *anim); // 0x1940B0
-    void SetOrient(const EMat4 &orient);       // 0x1940E0
-    bool HasModifiableColor();                 // 0x1944E8
     void Setup(EInstance *parent, EAnimController *anim); // 0x17E638
     void SetupBounds();                        // 0x17ED48
     void BuildDigests();                       // 0x17EB08
     void DeallocateModel();                    // 0x194018
-    void RebuildShaders();                     // 0x1943F8
     // Wii's name: swaps one shader id of the model for another. EIWallPart::ChangeWallpaper.
     void ChangeShader(u32 oldShader, u32 newShader); // 0x1942D8
 };
+STATIC_ASSERT(EIStaticModel_size, sizeof(EIStaticModel) == 0x380);
 
-// Wii: EIStaticSubModel, one piece of a static model.
-class EIStaticSubModel {
+// Wii: EIStaticSubModel, one piece of a static model. PS2 vtables 0x4B2230 and 0x4B21E8.
+class EIStaticSubModel : public EInstance {
 public:
-    u8 pad_0x0[0x80];
     int mSubModelIndex;      // 0x80  Wii +0x78: which of the model's sub-models. Name ours
-    u8 pad_0x84[0x1c];
+    // Wii: an InstanceData from here to 0x2a8, the same 0x224 bytes as EIStaticModel's.
+    EBoundSphere mBoundSphere; // 0x84  Wii +0x7C
+    u8 pad_0x94[0xc];
     u32 mModelID;            // 0xa0  Wii +0x98: SetupModel's AddRef. Name ours
     u32 mModifiableColor;    // 0xa4  Wii +0x9C, as EIStaticModel's
     EIStaticModel::Digest *mDigests; // 0xa8  Wii +0xA0
     int mNumDigests;         // 0xac  Wii +0xA4
     ERModel *mModel;         // 0xb0  Wii +0xA8
+    int field_0xb4;          // 0xb4  Wii +0xAC, a byte
+    u8 pad_0xb8[0x1f0];
+    TArray<u32, TArrayDefaultAllocator> mShaderIndices; // 0x2a8  Wii +0x2A0. Name ours
 
-    // Wii: an out-of-line DeallocateModel; PS2 inlines it into SetupModel.
-    void DeallocateModel()
+    static ETypeInfo m_typeInfo; // 0x5B7F90
+
+    EIStaticSubModel();                              // 0x17FE28
+    void *operator new(unsigned int size);           // 0x194650
+    void *operator new(unsigned int size, void *where); // 0x194690
+    void operator delete(void *block) { MainHeap()->Free(block); }
+
+    virtual void SafeDelete();                       // 0x1945B8
+    virtual const ETypeInfo *GetTypeInfo() const;    // 0x1945F0
+    virtual const char *GetTypeName() const;         // 0x194600
+    virtual u32 GetTypeKey() const;                  // 0x194610
+    virtual u16 GetTypeVersion() const;              // 0x194620
+    virtual ~EIStaticSubModel();                     // 0x1946B8
+    virtual void Read(EStream &stream);              // 0x194778
+    virtual void Write(EStream &stream);             // 0x17FF90
+    virtual void Load(EFile &file);                  // 0x180088
+    virtual int VisibilityTest(E3DWindow &window);   // 0x194988
+    virtual void Draw(ELevelDrawData &data);         // 0x180548
+    virtual void DrawWireFrame(ERC *erc);            // 0x1949B0
+    virtual void RebuildShaders();                   // 0x194BA0
+    virtual const char *GetInstName(InstType &type); // 0x194E88
+    virtual void GetBoundSphere(EBoundSphere &sphere); // 0x194810
+    virtual void *GetInstanceData();                 // 0x194698
+    virtual int GetSubModelId();                     // 0x1946A0
+    virtual EIStaticSubModel *GetStaticSubModel();   // 0x1946A8
+    virtual bool HasModifiableColor();               // 0x194B88
+    virtual void ModifyColor(u32 color);             // 0x194B90
+    virtual void RealizeShaderTuning();              // 0x194C40
+    virtual u32 GetModifiableColor();                // 0x194B98
+
+    // The type-info object's callbacks (Wii names).
+    static EStorable *New();                         // 0x194548
+    static void Construct(EIStaticSubModel *object); // 0x194570
+    static void Destruct(EIStaticSubModel *object);  // 0x194598
+
+    void Deallocate();       // 0x194758  Wii's name
+    void DeallocateModel();  // 0x194838  Wii's name
+    // The same, inlined (SetupModel).
+    void DeallocateModelInline()
     {
         if (mModel) {
             mModel->DelRef();
@@ -106,10 +166,8 @@ public:
         mModifiableColor = 0;
     }
     void SetupModel();       // 0x1948D0  (the name list calls it DeallocateModel)
-    void RebuildShaders();   // 0x194BA0  vtable 0x4B22BC
     void BuildDigests();     // 0x180148  Wii: what SetupModel and RebuildShaders call last
-
-    const char *GetInstName(EInstance::InstType &type); // 0x194E88
 };
+STATIC_ASSERT(EIStaticSubModel_size, sizeof(EIStaticSubModel) == 0x2b4);
 
 #endif

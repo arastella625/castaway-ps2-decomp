@@ -460,3 +460,16 @@
 0x004B7178 XObjLang                   game/simulator/objectdata/XObjLang.h
 0x004BCE00 Language                   game/simulator/core/Behavior.h
 0x004B73A8 cTrack                     game/simulator/core2/HitMan.h
+
+# The level's instances. Each constructor or destructor stores its class's address; the second base's
+# table is not checked.
+0x004B3548 EInstance                  engine/graphics/EInstance.h
+0x004B33B0 EIGameInstance             engine/graphics/EInstance.h
+0x004B3070 EIStaticModel              game/level/EIStaticModel.h
+0x004B2230 EIStaticSubModel           game/level/EIStaticModel.h
+0x004B2098 Emitter                    game/level/Emitter.h
+0x004DA398 EIFloor                    game/EIFloor.h
+0x004DBC38 EIWallPart                 game/EIWallPart.h
+0x004DB5C8 ISimInstance               game/ISimInstance.h
+0x004DAE50 ISimsObjectModel           game/ISimsObjectModel.h
+0x004B2EA0 EILight                    game/level/EILight.h

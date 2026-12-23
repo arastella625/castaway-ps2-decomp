@@ -197,6 +197,22 @@ public:
     int mEditableTilesOnly; // 0x1c
     int mPreferUnderRoof;   // 0x20
 
+    // Wii: the constructor and the setters are functions; inlined on PS2
+    // (LiveModeInitState::Update).
+    FindGoodLocationParams()
+        : mHasStart(0), mDirection(-1), mStayInRoom(1), mPreferEmptyTiles(1), mEditableTilesOnly(0),
+          mPreferUnderRoof(0)
+    {
+    }
+    void SetStartLocation(const FTilePt &tile, int level)
+    {
+        mHasStart = 1;
+        mStart = tile;
+        mLevel = level;
+    }
+    void SetPreferEmptyTiles(bool prefer) { mPreferEmptyTiles = prefer; }
+    void SetEditableTilesOnly(bool only) { mEditableTilesOnly = only; }
+    void SetStayInRoom(bool stay) { mStayInRoom = stay; }
     int GetStartLocation(FTilePt *tile) const
     {
         if (mHasStart) {

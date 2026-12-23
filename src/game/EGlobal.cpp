@@ -383,12 +383,12 @@ int GetSimPetPoints()
     return 0;
 }
 
-void LoadHousePreloadDataset(int lot, char *suffix)
+u32 LoadHousePreloadDataset(int lot, char *suffix)
 {
     char name[0x40];
     Sprintf(name, "lot_%02d%s", lot, suffix);
     _datasetman.AddRefAsync(name);
-    EResourceManager::CalcId(name, true);
+    return EResourceManager::CalcId(name, true);
 }
 
 // Wii: the three debug cheats author mode turns on, as bytes there.

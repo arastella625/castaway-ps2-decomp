@@ -2,6 +2,7 @@
 #include "common/EGlobal.h"
 #include "common/EVec3.h"
 #include "game/animation/SAnimator2.h"
+#include "game/interactor/CameraManager.h"
 #include "game/simulator/core/Lot.h"
 #include "engine/effects/FrameEffectsManager.h"
 
@@ -167,4 +168,41 @@ void CameraDirector::ProcessPropertyEventTags()
             mAnimTime += ticks;
         }
     }
+}
+
+// Wii: TurnOffSocialModeEffects, a function of the file there; inlined on PS2.
+static inline void TurnOffSocialModeEffects(FrameEffectsManager *effects)
+{
+    if (effects) {
+        FrameEffect *focus = effects->DepthOfFieldObject();
+        if (focus && focus->GetEffectState() != 1)
+            focus->Enable(false);
+    }
+}
+
+// After the intro the game's camera starts from where the director's last one was, level, and
+// zoomed all the way in.
+bool CameraDirector::ReleaseToGameCamera()
+{
+    if (mMode == 2 || !IsEnabled())
+        return false;
+    TurnOffSocialModeEffects(GetFrameEffectsManager());
+    if (mCamera && field_0x298) {
+        mCamera->mParams->mZoomMode = 0;
+        field_0x298 = 0;
+    }
+    LetterBox(false);
+    if (mIntroPlaying && mCamera) {
+        EVec3 eye, target, up;
+        mCamera->GetPos(eye, target, up);
+        up = EVec3(0.0f, 0.0f, 1.0f);
+        CalcSimsCam();
+        mCamera->SetPos(eye, target, up);
+        mCamera->SetZoom(mCamera->mParams->GetMinZoom());
+        // Wii: SetInterpolatingFromLotIntroCameraFlag.
+        *(int *)((u8 *)mCamera + 0x758) = 1;
+        mIntroPlaying = 0;
+    }
+    ReleaseCurrentCamera();
+    return true;
 }

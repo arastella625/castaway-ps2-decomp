@@ -9,6 +9,7 @@
 #include "game/simulator/core/NghResFile.h"
 #include "game/ui/targets/tsc5/MMUTarget.h"
 #include "game/statemachine/LoadingScreenStateMachine.h"
+#include "game/statemachine/UIObjectBase.h"
 
 TheSimsMainMenuState::~TheSimsMainMenuState()
 {
@@ -56,4 +57,12 @@ void TheSimsMainMenuState::Reset()
         _globals.SetUIUpdateEnable(1);
         LoadingScreenStateMachine::LoadFinishingInline();
     }
+}
+
+void TheSimsMainMenuState::LeavingMainMenuCleanup() const
+{
+    delete _gd.mMainMenuUI;
+    _gd.mMainMenuUI = 0;
+    delete _gd.field_0x58;
+    _gd.field_0x58 = 0;
 }
