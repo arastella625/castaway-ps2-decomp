@@ -88,6 +88,7 @@ public:
     void CompleteMenu();          // 0x2E19E0
     int ShowMenu(bool a);         // 0x2E1A30
     bool IsMenuAvailable() const;  // 0x2E1A90
+    HUDTarget();                  // 0x2C5B50
     virtual ~HUDTarget();         // 0x2C6090
     virtual void Update();        // 0x2E15E8
     void UpdateClock() const;     // 0x2C68E0
@@ -167,13 +168,14 @@ public:
     int mDrawGameStates;      // 0x80
     u32 pad_0x84;
     int field_0x88;           // 0x88  Wii +0x6A, a byte; ChangeHouseUnloadHouse::Reset sets it
-    u32 pad_0x8c;
+    int field_0x8c;           // 0x8c  Wii +0x6B, a byte: a house's load ends early while it is set
     int field_0x90;           // 0x90  Wii +0x6C, a byte; TheSimsMainMenuState::Reset clears it
     int field_0x94;           // 0x94  Wii +0x6D, a byte; GamePlayReset clears it
     int mChangeHouseFlag;     // 0x98  Wii +0x6e (a byte); ChangeHouseDemolishHouse::Reset clears it
     // Wii +0x70, _gd's ELiveMode: its constructor sets it, its destructor clears it.
     ELiveMode *mLoadInfo;     // 0x9c
-    u32 pad_0xa0[2];
+    int field_0xa0;           // 0xa0  Wii +0x74, a byte; ChangeHouseLoadHouse::Update sets both
+    int field_0xa4;           // 0xa4  Wii +0x78
     int mInitialSimSelection; // 0xa8
     int mSelectedFamily;      // 0xac  Wii: GetSelectedFamily
     u32 pad_0xb0[2];

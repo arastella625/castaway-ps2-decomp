@@ -109,8 +109,12 @@ public:
         mY -= other.mY;
         return *this;
     }
-    // Wii: FTilePt(int, int), whole tiles. Out of line (0x175800), even where cXMTObject uses it.
-    FTilePt(int x, int y);
+    bool operator==(const FTilePt &other) const; // 0x11D130
+    bool operator!=(const FTilePt &other) const { return !(*this == other); }
+    // Wii: FTilePt(int, int), whole tiles. Inline on PS2, and it calls Set's copy.
+    FTilePt(int x, int y) { SetOutOfLine(x, y); }
+    // Set's copy. 0x175800 is not the constructor: it doesn't return `this` in v0.
+    void SetOutOfLine(int x, int y); // 0x175800
 
     // Wii: FInt::Frac on each coordinate, the four fraction bits. 8 is the tile's centre.
     int FracX() const { return mX & 0xf; }
@@ -121,6 +125,12 @@ public:
     // Wii: FInt::SetInteger and FInt::SetFrac, one coordinate at a time.
     static void SetInteger(int *value, int integer) { *value = (integer << 4) | (*value & 0xf); }
     static void SetFrac(int *value, int frac) { *value = (*value & ~0xf) | (frac & 0xf); }
+    // Wii: CenterOnTile, inlined on PS2 (RayInteractor::Update).
+    void CenterOnTile()
+    {
+        SetFrac(&mX, 8);
+        SetFrac(&mY, 8);
+    }
     void Set(int x, int y)
     {
         SetInteger(&mX, x);
@@ -193,6 +203,22 @@ public:
     int mEditableTilesOnly; // 0x1c
     int mPreferUnderRoof;   // 0x20
 
+    // Wii: the constructor and the setters are functions; inlined on PS2
+    // (LiveModeInitState::Update).
+    FindGoodLocationParams()
+        : mHasStart(0), mDirection(-1), mStayInRoom(1), mPreferEmptyTiles(1), mEditableTilesOnly(0),
+          mPreferUnderRoof(0)
+    {
+    }
+    void SetStartLocation(const FTilePt &tile, int level)
+    {
+        mHasStart = 1;
+        mStart = tile;
+        mLevel = level;
+    }
+    void SetPreferEmptyTiles(bool prefer) { mPreferEmptyTiles = prefer; }
+    void SetEditableTilesOnly(bool only) { mEditableTilesOnly = only; }
+    void SetStayInRoom(bool stay) { mStayInRoom = stay; }
     int GetStartLocation(FTilePt *tile) const
     {
         if (mHasStart) {
@@ -718,7 +744,7 @@ public:
     }
     s16 GetID() const { return mID; }
     u16 GetRoom() const { return mVars[0x1d]; }
-    inline CTilePt GetCTilePt() const;
+    CTilePt GetCTilePt() const; // 0x253ED0; some files have an inline body too
     int GetNumRoutingSlots() { return mRoutingSlots.size(); }
     RoutingSlot *GetRoutingSlot(int index) { return &mRoutingSlots[index]; }
     FTilePt &GetLocationRef() { return *(FTilePt *)&mTileX; }
@@ -734,6 +760,8 @@ public:
             return GetObjectFromID(slot->mObjectID);
         return 0;
     }
+    void SetElevation(f32 elevation) { field_0xcc = elevation; } // Wii's name
+    bool WaterSurfacePlacement() { return ((u16)mVars[0x2a] >> 7) & 1; } // Wii's name
     int CountObjectSlots() { return mObjectSlots.size() - 1; }
     inline ObjectSlot *GetObjectSlot(int index);
     // The out-of-line copy (0x2537D0) by a second name, for callers outside this class that the

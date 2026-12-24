@@ -4,6 +4,57 @@
 #include "game/simulator/core/Inventory.h"
 #include "game/simulator/core2/RelMatrix.h"
 
+typedef eastl::vector<OwnableItem::OwnerInfo, eastl::allocator> OwnerList;
+
+// The game calls this instance's empty() rather than inlining it.
+template <> bool OwnerList::empty() const; // 0x258168
+
+// Wii calls ObjectItem's constructor here; PS2 has it inline.
+inline ObjectItem::ObjectItem(cXObject *object)
+    : field_0x8(*(u32 *)&object->mDef[0xe]), field_0xc(-1), field_0xe(object->GetData(0x29)),
+      field_0x10(object->GetData(0xf)), field_0x12(object->GetData(0x27)),
+      mAttributes(eastl::allocator())
+{
+}
+
+OwnableItem::OwnableItem(cXObject *object) : ObjectItem(object), mOwners(eastl::allocator())
+{
+    SetupOwnershipInfo(object);
+}
+
+OwnableItem::OwnableItem(u32 guid) : ObjectItem(guid), mOwners(eastl::allocator())
+{
+}
+
+// Sorted by points, the highest first.
+void OwnableItem::AddOwner(OwnerInfo &info)
+{
+    for (OwnerInfo *i = mOwners.begin(); i != mOwners.end(); i++) {
+        if (i->mPoints < info.mPoints) {
+            mOwners.insert(i, info);
+            return;
+        }
+    }
+    mOwners.push_back(info);
+}
+
+// The Sim with the most points, or 0.
+s16 OwnableItem::GetOwnerID() const
+{
+    if (mOwners.empty())
+        return 0;
+    return mOwners[0].mOwner;
+}
+
+int OwnableItem::GetOwnershipPoints(s16 a) const
+{
+    for (const OwnerInfo *i = mOwners.begin(); i != mOwners.end(); i++) {
+        if (i->mOwner == a)
+            return i->mPoints;
+    }
+    return 0;
+}
+
 s8 OwnableItem::GetCategory() const
 {
     return 1;

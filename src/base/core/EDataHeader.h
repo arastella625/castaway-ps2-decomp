@@ -10,7 +10,7 @@ class EFile;
 class EDataHeader {
 public:
     char *mName;     // 0x00  heap-allocated; Clear frees it
-    int field_0x4;   // 0x04
+    u32 field_0x4;   // 0x04  the file's version (ERShader::DoLoad)
     int field_0x8;   // 0x08
     u32 field_0xc;   // 0x0C  Clear sets all bits
     u32 field_0x10;  // 0x10  ERTexture::Load keeps its low 24 bits

@@ -5,7 +5,7 @@
 
 #include "common/types.h"
 #include "game/simulator/core/Behavior.h"
-#include "game/simulator/utility/StringBuffer.h"
+#include "game/simulator/utility/StackString.h"
 
 class SlotDescriptor;
 
@@ -16,8 +16,10 @@ class SlotDescriptor;
 // stores this class's vtable (0x4B8180) and nothing below it, so the base declares none.
 class ObjectDataSlotDescList : public IConsoleUnknown {
 public:
-    u8 mResourceName[0x48]; // 0x04  a StringBuffer: GetResourceName and SetResourceName
+    StackString<64> mResourceName; // 0x04  GetResourceName and SetResourceName
     ObjectDataID mDataID;   // 0x4c  GetDataID copies it out
+
+    ObjectDataSlotDescList(); // 0x1E1C70
 
     virtual ObjectDataID GetDataID() const;
     virtual bool LoadFromDataID(const ObjectDataID &id); // bool: Load's test is xori 1

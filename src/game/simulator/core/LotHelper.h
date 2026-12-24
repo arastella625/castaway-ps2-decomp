@@ -18,6 +18,9 @@ public:
     int findResFileObjectIndex(u32 guid);                // 0x1FC728
     void FinalizeQueuedResFileAdds();                    // 0x1FC618
     void FlagDatasetForLot(u32 guid, int lot, bool used); // 0x24FA20
+    // Wii's names: load, or let go of, every data set flagged for the lot.
+    void AddRefObjectsInLot(int lot); // 0x24FAD8
+    void DelRefObjectsInLot(int lot); // 0x24FB48
     void ResetFlagsForLot(int lot);                      // 0x24F9D8  Wii's name
 };
 

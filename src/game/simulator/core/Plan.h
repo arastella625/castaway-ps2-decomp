@@ -109,6 +109,7 @@ public:
 
     // Wii keeps these as functions; PS2 inlines them.
     int GetNumberOfBuildMotives() const { return mBuildMotives.size(); }
+    u16 GetResourceTokenID(int index) const; // 0x1DDD50  our name
     int GetNumberOfResources() const { return mResourceCount.size(); }
     int GetNumberOfRequirements() const { return mRequirementKind.size(); }
     int GetNumberOfMotivesForCatalog() const { return mCatalogMotive.size(); }

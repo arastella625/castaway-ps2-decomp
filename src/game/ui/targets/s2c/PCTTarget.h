@@ -7,6 +7,7 @@
 #include "game/statemachine/UIObjectBase.h"
 
 #include "game/interactor/Interactor.h"
+#include "game/ui/targets/tsc5/UIStringGenerator.h"
 #include "game/ui/core/HelpDialog.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 
@@ -90,7 +91,8 @@ public:
     static int m_SavedFloorTabIndex;  // 0x49985C
     static bool InitializeStaticData(); // 0x2BF940
 
-    u8 pad_0x88[0x10];
+    u32 pad_0x88[2];
+    UIStringGenerator mMotiveNames; // 0x90  Wii 0xAC, the rating icons in the movie. Name ours.
     u32 mFilter;         // 0x98  Wii 0xB4, the controller filter Update reads the button with
     u32 pad_0x9c;
     bool field_0xa0;     // 0xa0  Wii 0xBC, set by exit_build_buy
@@ -102,7 +104,8 @@ public:
     int mSelection;      // 0xc0  the cell within the grid
     cCellInfo *mCells;   // 0xc4
     u32 mCellCount;      // 0xc8
-    u8 pad_0xcc[8];
+    bool mShow2D;        // 0xcc  Wii 0xE8, the picture or the model is shown. Names ours.
+    bool mShow3D;        // 0xd0  Wii 0xE9
     int mMotiveKinds[4]; // 0xd4  the selected object's ratings (get_motive_rating_value)
     int mMotiveValues[4]; // 0xe4
     bool mPlacing;       // 0xf4  on_PCT_EnterPlaceMode sets it. Name ours.
@@ -125,6 +128,7 @@ public:
     u32 pad_0x33c;
     bool field_0x340;    // 0x340  Wii 0x355, set_dialog_visible's third argument
     u32 mNoFloorShader;  // 0x344  Wii 0x358: taking up this floor pays nothing. Name ours.
+    int mBBSCursorRef;   // 0x348  Wii 0x35C, the "Secondary PCT BBS" cursor reference. Name ours.
 
     virtual ~PCTTarget();                                          // 0x2AF9E8
     virtual void SetVariable(const char *name, const char *value); // 0x2AFDB0
@@ -175,8 +179,12 @@ public:
     }
     bool get_motive_rating_value(u32 index, u16 *text) const; // 0x2BFCE8
     bool can_afford_selection() const; // 0x2B2288
+    bool calc_motive_ratings();        // 0x2B2090
+    bool on_selection_changed();       // 0x2B1A80
     bool update_object_shader();       // 0x2B1F78
     bool on_PCT_EnterPlaceMode();      // 0x2B1C88
+    bool on_PCT_SetVisible(bool visible); // 0x2B1DC8
+    bool enter_place_mode(cCellInfo *cell); // 0x2B2CE0
     bool on_PCT_ShowHelp(int a);       // 0x2BFDC8
     bool on_tab_changed();             // 0x2BFC08
     bool on_tab_changed_objects(ePCTType type); // 0x2B11B0
@@ -226,6 +234,7 @@ public:
 // Orders for qsort over the cells. Wii's names; the cost ones put equal prices in name order.
 int sort_selectors_by_name(const void *a, const void *b); // 0x2BF420
 int sort_cellinfo_by_cost(const void *a, const void *b);  // 0x2BF4E8
+int sort_selectors_by_selector_name(const void *a, const void *b); // 0x2AE468
 int sort_walls_by_name(const void *a, const void *b);     // 0x2BF548
 int sort_wallpaper_by_name(const void *a, const void *b); // 0x2BF598
 int sort_wallpaper_by_cost(const void *a, const void *b); // 0x2BF5E8

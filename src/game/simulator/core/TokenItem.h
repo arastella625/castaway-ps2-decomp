@@ -1,6 +1,9 @@
 #ifndef GAME_SIMULATOR_CORE_TOKENITEM_H
 #define GAME_SIMULATOR_CORE_TOKENITEM_H
 
+// The vtable stays an external symbol, so the rebuild links the game's copy at 0x4BB570.
+#pragma interface
+
 #include "common/types.h"
 #include "game/simulator/core/InventoryItems.h"
 

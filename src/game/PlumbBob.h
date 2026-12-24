@@ -2,6 +2,7 @@
 #define GAME_PLUMBBOB_H
 
 #include "base/core/engine/dependencies/EAHeap.h"
+#include "common/EVec2.h"
 #include "common/EVec3.h"
 #include "engine/graphics/ELights.h"
 #include "game/interactor/Physics.h"
@@ -53,6 +54,7 @@ public:
     void DrawShadow(ERC *rc); // 0x34E900
     void Draw(ERC *rc);       // 0x34E9A0
     void Update();            // 0x33B060  CAFTarget's own marker calls it
+    void GetExtents(EVec2 &extents) const; // 0x34EA00
 };
 
 // Wii: PlumbBobStackEntry and PlumbBobStack.
@@ -94,7 +96,7 @@ public:
     // 0x1b4: the marker's shadow in the draw order table. PlumbBobOrderTableCallback casts the
     // entry it is given back to the marker, so this sits where the callback expects it.
     EOrderTableData mOrderEntry; // 0x1b4
-    u32 pad_0x1f0;
+    int mFrameUpdateCount;    // 0x1f0  Wii: ClearFrameUpdateCount
 
     static PlumbBobParms s_plumbBobParms; // 0x525360
 
@@ -140,6 +142,12 @@ public:
     // Wii: SetState(PlumbBob_MotionState); SimInteractor::OnStop passes 3.
     void SetState(int state); // 0x34E4E0
     void Draw(class ERC *erc);  // 0x33AE28
+    void Update(int player);    // 0x33AA80
+    // Wii's names; the four are inlined on PS2 (RayInteractor::Update).
+    void ClearFrameUpdateCount() { mFrameUpdateCount = 0; }
+    void SetTargetPos(const EVec3 *pos) { mTargetPos = *pos; }
+    void GetExtents(EVec2 &extents) const { mModel->GetExtents(extents); }
+    bool GetParticleVisibility() const { return mFlags[4]; }
     // Wii's names, inlined on PS2 (DirectInteractor::OnStart). The Wii's flags are two bytes.
     void SetBobbing(bool on) { mModel->field_0x20 = on; }
     void SetRotating(bool on) { mModel->field_0x24 = on; }

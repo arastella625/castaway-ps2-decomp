@@ -29,6 +29,8 @@ public:
     virtual bool Flush();                               // 0x452B38
     virtual int GetLastError() const;                   // 0x452B40
     virtual void *GetSystemHandle() const;              // 0x452B48
+
+    inline u32 CopyFromWindow(void *buffer, u32 size);
 };
 
 #endif

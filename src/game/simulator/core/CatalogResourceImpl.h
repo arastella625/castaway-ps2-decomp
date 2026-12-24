@@ -9,6 +9,8 @@
 
 class ObjSelector;
 
+extern const ELocEntry gEmptyLocEntry; // 0x4924A4, an entry of no characters; name ours
+
 // Wii: CatalogResource, an object's catalogue strings. Its vtable (0x4BCDC8) has the
 // destructor and then only __pure_virtual; the slot names are the Wii's __vt__19CatalogResourceImpl,
 // which lines up with the PS2 one (0x4BBF28, checked by tools/verify_vtables.py).
@@ -20,6 +22,8 @@ public:
     virtual ELocString GetName() = 0;
     virtual ELocString GetDescription() = 0;
     virtual ELocString GetShortName() = 0;
+
+    static CatalogResource *CreateInstance(); // 0x247288
 };
 
 // Wii: CatalogResourceImpl, the strings of one catalogue entry, copied from the object's
@@ -31,6 +35,14 @@ public:
     ELocString mDescription; // 0x08
     ELocString mShortName;   // 0x0c
 
+    // Inlined where the game makes one; 0x247288 is new's copy. Until Load they are all the
+    // same empty string.
+    CatalogResourceImpl()
+    {
+        mName.entry = &gEmptyLocEntry;
+        mDescription.entry = &gEmptyLocEntry;
+        mShortName.entry = &gEmptyLocEntry;
+    }
     ~CatalogResourceImpl();
     // 0 when the file has the entry, else -1. The bool is unused on PS2.
     int Load(ObjSelector *selector, s16 id, bool a);

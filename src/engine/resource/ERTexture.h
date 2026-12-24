@@ -38,6 +38,8 @@ public:
     void Attach(ETexture *texture);       // 0x456100
     void Deallocate();                    // 0x456138
     void LoadFromFile(EFile *file);       // 0x449B80
+    void Load(u8 *data);                  // 0x4562D8
+    void LoadFromMemory(u8 *data);        // 0x449E70
 
     // New, Construct and Destruct are the type-info object's callbacks (Wii names): a new
     // object, one built in place, and one destroyed in place.

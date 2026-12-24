@@ -16,7 +16,9 @@ class BString2;
 // reads the first as a word. Names ours.
 struct LotRecord {
     bool mVisible; // 0x0  DoesIslandHaveVisibleLot tests it
-    u32 pad_0x4[3];
+    bool mHere;    // 0x4  names ours: the two UpdateAllLotShaders picks the shader by
+    bool mKnown;   // 0x8
+    u32 pad_0xc;
     int mKind;    // 0x10  Wii +0x4: no icon for 0, its own icon for 2 (UpdateAllLotVisibility)
     int mState;   // 0x14  Wii +0x8: GetLotAtCursor skips a lot in state 6
 };
@@ -40,7 +42,11 @@ public:
     u32 pad_0x124[2];
     int mMapX;      // 0x12c Wii +0x148, the map's offset on screen, taken off the cursor
     int mMapY;      // 0x130 Wii +0x14C
-    u32 pad_0x134[13];
+    u32 pad_0x134[3];
+    int mIsland;    // 0x140 Wii +0x15C, the island on screen. Name ours.
+    u32 pad_0x144[4];
+    int mShownLot;  // 0x154 Wii +0x168: SetupIslandText copies mLot here. Name ours.
+    u32 pad_0x158[4];
     InteractorModule::CursorMovementTracker mTracker; // 0x168 Wii +0x17C
     EVec2 mCursor;  // 0x19c Wii +0x1CC, the cursor on screen
     u32 pad_0x1a4[5]; // NeighborhoodState::Update allocates 0x1B8 bytes
@@ -59,7 +65,10 @@ public:
     void GetLotCenterPoint(int lot, int &x, int &y); // 0x2FAEC8
 
     static LotRect m_LotRectTable[27];       // 0x49A520
+    void UpdateAllLotShaders();          // 0x2F4C60, Wii's name
     void UpdateAllLotVisibility();       // 0x2F4AF0, Wii's name
+    void SetupIslandText();              // 0x2F4E88, Wii's name
+    inline int DoesIslandHaveVisibleLotInline(int island);
     void ResetCursor();                  // 0x2FAAB8
     void SetCursor(u32 x, u32 y);        // 0x2FAB18
     int GetLotAtCursor(EVec2 &cursor);   // 0x2FACE8

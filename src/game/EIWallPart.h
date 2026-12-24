@@ -1,7 +1,10 @@
 #ifndef GAME_EIWALLPART_H
 #define GAME_EIWALLPART_H
 
+#pragma interface
+
 #include "common/types.h"
+#include "game/simulator/core/CTilePt.h"
 #include "common/EVec2.h"
 #include "common/EVec3.h"
 #include "game/level/EIStaticModel.h"
@@ -15,11 +18,13 @@ template <class T> class TNodeList;
 u32 RemapWallShadowId(u32 modelId); // 0x324AD8
 
 // Wii: EIWallPart, a piece of wall the level draws (game/unity on Wii). It is an
-// EIStaticModel: ChangeWallpaper calls EIStaticModel::ChangeShader on itself. PS2 offsets
+// EIStaticModel: ChangeWallpaper calls EIStaticModel::ChangeShader on itself. PS2 vtables
+// 0x4DBC38 and 0x4DBBF0. PS2 offsets
 // are the Wii's plus 0x18 from 0x38C on. Only what decompiled code reaches is laid out.
 class EIWallPart : public EIStaticModel {
 public:
-    u8 pad_0x190[0x1fc];      // EIStaticModel ends at 0x190 (EMat4 aligns it to 16)
+    u8 pad_0x380[8];
+    CTilePt mTile;           // 0x388  the destructor destroys it. Name ours
     int mWallType[1];        // 0x38c  Wii +0x374, indexed by EInstance::GetContext (0 on
                              //        both). IsOpaque: 0x15 and 0x1F are see-through
     u8 pad_0x390[0x28];
@@ -34,10 +39,26 @@ public:
     u8 pad_0x404[0x8];
     EResource *mShadowModel; // 0x40c  GetShadowModel. Name ours
 
+    static ETypeInfo m_typeInfo; // 0x5B8FF8
+
     // Every wall part comes from a zeroed block of the main heap.
     void *operator new(unsigned int size); // 0x347DC0
+    void operator delete(void *block) { MainHeap()->Free(block); }
 
-    bool IsOpaque();                           // 0x347B90
+    virtual void SafeDelete();                       // 0x343040
+    virtual const ETypeInfo *GetTypeInfo() const;    // 0x343078
+    virtual const char *GetTypeName() const;         // 0x343088
+    virtual u32 GetTypeKey() const;                  // 0x343098
+    virtual u16 GetTypeVersion() const;              // 0x3430A8
+    virtual ~EIWallPart();                           // 0x348158
+    virtual int VisibilityTest(E3DWindow &window);   // 0x347FF8
+    virtual void Draw(ELevelDrawData &data);         // 0x3480B0
+    virtual void DrawShadow(ELevelDrawData &data);   // 0x31AEE0
+    virtual void SetOrient(const EMat4 &orient);     // 0x31AD98
+    virtual void RealizeShaderTuning();              // 0x3430E8
+    virtual bool IsOpaque();                         // 0x347B90
+
+    void SetVisible(bool visible);             // 0x3482F0  Wii's name: bit 0 of the flags
     void GetPoints(EVec2 &start, EVec2 &end);  // 0x3480B8
     void GetNormal(EVec2 &normal);             // 0x348140
     void ChangeWallpaper(u32 shader);          // 0x348218

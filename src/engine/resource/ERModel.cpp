@@ -60,6 +60,20 @@ void ERModel::Destruct(ERModel *object)
     object->ERModel::~ERModel();
 }
 
+ERModel::ERModel()
+    : mBound(0.0f), field_0x80(0.0f), mScale(1.0f), field_0x9c(0), mBrowseTargets(0), mBrowseWeights(0),
+      mNumBrowseTargets(0), mUserTargets(0), mUserWeights(0), mNumUserTargets(0), field_0xc4(0),
+      field_0xf8(0), field_0xf9(-1), field_0xfc(0), field_0x100(0), field_0x104(0)
+{
+    mScaleMatrix = 0;
+    field_0x13c = 0;
+    mUVTransformed = false;
+    mMorphDirty = true;
+    mBound.mMin = mBound.mMax = EVec3(0.0f);
+    field_0x80.mMin = field_0x80.mMax = EVec3(0.0f);
+    memset(field_0x108, 0, sizeof(field_0x108));
+}
+
 ERModel::~ERModel()
 {
     DeallocateScaleMatrix();

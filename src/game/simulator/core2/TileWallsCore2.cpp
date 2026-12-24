@@ -59,6 +59,12 @@ TileWalls &TileWalls::operator=(const TileWalls &other)
     return *this;
 }
 
+int TileWalls::GetStyle(int segment) const
+{
+    IsSingleWallInline(segment);
+    return mStyles[SegmentToIndex(segment, 0)];
+}
+
 // Wii: SetStyle(WallStyle, TileWallsSegment).
 int TileWalls::SetStyle(int style, int segment)
 {
@@ -141,4 +147,42 @@ int TileWalls::SetFloorValue(int floor, int side)
         words[10] = floor;
     }
     return old;
+}
+
+// Wii: IndexToSegment whole: indices 4 to 7 are the four sides of the two diagonals.
+static inline int PatternIndexToSegment(int index, int *side)
+{
+    int segment = 1 << index;
+    *side = 0;
+    if (segment >= 0x10) {
+        if (segment == 0x10) {
+            *side = 2;
+        } else if (segment == 0x20) {
+            segment = 0x10;
+            *side = 4;
+        } else if (segment == 0x40) {
+            segment = 0x20;
+            *side = 1;
+        } else if (segment == 0x80) {
+            segment = 0x20;
+            *side = 3;
+        }
+    }
+    return segment;
+}
+
+// Wii: SetPattern(WallPattern, TileWallsSegment, DiagonalSideSelector), which returns the
+// segment. A diagonal with no side given is side 4 of the first and side 1 of the second.
+int TileWalls::SetPattern(int pattern, int segment, int side)
+{
+    if (segment == 0x10 && side == 0)
+        side = 4;
+    else if (segment == 0x20 && side == 0)
+        side = 1;
+    for (u32 i = 0; i < 8; i++) {
+        int indexSide;
+        if ((PatternIndexToSegment(i, &indexSide) & segment) && indexSide == side)
+            mPatterns[i] = pattern;
+    }
+    return segment;
 }

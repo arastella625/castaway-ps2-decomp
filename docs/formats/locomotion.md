@@ -20,7 +20,7 @@ So **1.8 tiles a second** means 1.8 of the clip's own length units a second.
   - Under 1e-4: the Sim snaps to the point.
   - Otherwise it moves by speed × dt along the direction.
   - If that would overshoot, it lands on the point and the unused part of dt goes on to the next segment.
-- **`sidestepAlongNode`** (PS2 `0x106860`) is the same, without acceleration.
+- **`sidestepAlongNode`** (PS2 `0x106860`, section 15) is the same, without acceleration.
 
 **Corrected in round 10:** the function first matched here (`0x123AA0`, with run 64 and style 9 folded into walk) is `BoarAnimator`'s, and `0x4A7B18` is the boar's vtable. The six animator vtables are proven by `verify_vtables.py`: `SAnimator2` `0x4A86A8` (slots 26 and 53 pure), `AdultSimAnimator` `0x4A8458`, the female `0x4A8208` (its destructor calls the adult's), the male `0x4A7FB8`, the chimp `0x4A7D68`, the boar `0x4A7B18`. Each overrides the same slots as its Wii class.
 
@@ -323,3 +323,115 @@ all in the order of four stores).
 - `AwarenessManager::AwarenessCheck` (`0x121C38`, **matched**) turns a Sim towards what it notices.
   It runs only while the Sim is in the world with its model loaded, and never for the chimp or the
   boar. In a paused game it only goes on turning the head.
+
+## 13. The animation state (proven)
+
+`updateRenderAnimation` (`0x107400`) runs once per update. It picks the state (`setAnimationState`,
+`0x11E718`; the state is at `+0xC4`), calls that state's handler, and then places the Sim. Both
+functions are **matched**.
+
+**The state**, first rule that applies. The follow stage is at `+0xA4`, the follow mode at `+0x9C`.
+
+| When | State |
+|---|---|
+| Follow stage 6, 7, 8 | 15, 16, 17 |
+| Following a route (mode 1), a chimp in a sitting clip | 18 |
+| Following a route, stage 3 | 1 |
+| Following a route, stage 1 | 2 |
+| Following a route, stage 2 | 4 |
+| Following a route, stage 4, or stage 5 while not yet facing the person's direction | 3 |
+| State 10 already, and the person's idle state is 1 or 2 | 9, and the person's idle turns autonomous |
+| State 10 otherwise | 10 |
+| Not controlled by the simulator, object data 2 is not 0 | 8 |
+| Not controlled by the simulator, object data 2 is 0 | 9, or unchanged when it is above 9 |
+| No skill clip is running, or a track with flag 1 is | 0 |
+| A skill clip runs on a track with flag 0x20 | 7 |
+| Any other skill clip | 5 |
+
+**The handlers:**
+
+| State | Handler |
+|---|---|
+| 0, 8, 9 | `handleIdleAnimation` (`0x109D20`, **matched**) |
+| 1 | `handleWalkRunAnimation` (`0x108238`) |
+| 2, 3, 12, 15, 17 | `handleTurnAnimation` (`0x10AE38`) |
+| 4 | `handleSidestepAnimation` (`0x107CE8`) |
+| 5, 6, 16 | None: only the idle overlay stops |
+| 7 | `handleSkillIdleAnimation` (`0x1099A8`, **matched**) |
+| 10 | `handleImpatientIdleAnimation` (`0x10A618`) |
+| 11 | `handleRunStopAnimation` (`0x1094C0`) |
+| 13, 14 | `handleFreeMoveWalkRunAnimation` (`0x108DE0`) |
+| 18 | `handleSitToIdleAnimation` |
+
+Every handler but the idle ones (0, 7, 8, 9) and 18 stops the idle overlay first.
+
+**Placing the Sim.** Nothing is placed while a clip is still loading. The drawn position
+(`+0xD4`) is the route position (`+0xA8`) with a height added when `enable_uneven_terrain` is on:
+
+- The ground is looked for from the last drawn height, down to 1000 below. When nothing is found,
+  the height added is 0.
+- With `enable_ik` on and `disable_additional_raycasting` off it is `GetSimTerrainOffset`
+  (section 12); otherwise it is 16 × the ground's height.
+- A Sim in a container that sits on the water (bit 7 of the container's object data 0x2A) is
+  drawn at height 0.
+
+## 14. Idles (proven)
+
+The person's idle state decides which clip plays (`SelectAlgorithmicIdle`, `0x103E60`, and
+`handleIdleAnimation`, `0x109D20`, both **matched**):
+
+| Idle state | Standard clip |
+|---|---|
+| −1 | None |
+| 0 | A random idle |
+| 1 | 1 |
+| 2 | 2 |
+| 3 | A random idle. Once the wait passes `MiscTweakTool::kImpatientWaitTime` (`0x4A7918`, 3 s), `handleIdleAnimation` plays 0x42 |
+| 4 | 0x4D |
+
+- `handleIdleAnimation` picks again when the running idle ends, or at the moment the wait passes
+  that limit. Only state 3 counts the wait; the other states set it back to 0.
+- **A low motive replaces the idle** when its clip is wanted (bit 20 of the animator's flags,
+  `0x6AC`): clip 0x3C for motive 5, 0x3A for 9, 0x3E for 7, 0x3F for 8, 0x40 for 14, 0x3D for 15,
+  and 3 for any other. It starts only once it has loaded. `handleSkillIdleAnimation` does the same
+  on the skill's track.
+- An idle that follows a turn blends in over `BlendingTweakTool::kTurnToIdleBlendTime`
+  (`0x4A78B0`), 0.3 s.
+
+**At the end of a route** (`endFollowDone`, `0x104BB8`, **matched**) the Sim is put on the route's
+last point but one, or on its own tile when the route has fewer than two points. An idle starts
+unless the Sim is in a portal or a main clip is still valid. It blends in over
+`kDefaultBlendTime`, but with no blend for the chimp, the boar and a wading Sim.
+
+## 15. Sidesteps and free-move collision (proven)
+
+**Sidestep** (`followSidestepUpdate`, `0x104E20`, **matched**). The styles 5, 6 and 7 are the
+parts of one step, by the clip's position on its track:
+
+- 5 becomes 6 past `kSidestepStartMotionTrackPos` (`0x4A78E8`, 0.25), 6 becomes 7 past
+  `kSidestepStopMotionTrackPos` (`0x4A78EC`, 0.7), and 7 becomes 5 again when the clip is back at or
+  before the first one.
+- When the play rate times the time multiplier is 2 or more, the style is always 6.
+- Styles 5 and 7 have speed 0, so the Sim only moves in the middle part.
+
+**Collision while the player steers** (`CheckCollision`, `0x108BC8`, **matched**). It works in
+tiles, with x and y swapped against the animator's, and a Sim radius of 0.06 (`s_simRadius`,
+`0x4A78F4`). When the first test hits, the move ends at the hit:
+
+1. The environment, and after a hit the environment again for the shortened move.
+2. The objects, but never for a ghost. After a hit, the environment and then the objects again.
+
+## 16. Which clip a primitive names, and its events (proven)
+
+`resolveSkillForPrimitive` has one version for the Animate primitive (`0x1038D8`) and one for Idle
+(`0x1036E8`), both **matched**. The clip's number is the operand's, or the value of the parameter
+that the operand names; then the object is the stack object instead of the controlling one. The
+operand's source picks the table: 0 the object's own, 1 the global one, 2 the person's stock
+clips, 3 the miscellaneous ones. A parameter out of range is error 8, and source 0 without an
+object is error 0x17.
+
+**The event clock** (`UpdateProcessSkillEvents`, `0x103370`, **matched**): each update adds
+1000 × dt × the time multiplier × |the track's speed| milliseconds. The main clip keeps the
+fraction for the next update; the effects overlay drops it. A looping clip that passes its end
+starts its events again from 0. When the overlay's track is gone, all its remaining
+events fire at once.

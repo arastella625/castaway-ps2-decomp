@@ -4,6 +4,7 @@
 
 #include "game/simulator/core/cXObject.h"
 #include "game/simulator/core/FixedWorld.h"
+#include "game/simulator/core/InfluenceMap.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "game/simulator/core2/StackElem.h"
 #include "game/simulator/core/Behavior.h"
@@ -26,13 +27,6 @@
 #include "game/simulator/objectdata/XObjLang.h"
 #include "game/simulator/core/Commander.h"
 #include "game/EHouse.h"
-
-// Wii: InfluenceMap, what Sims find interesting near them. Only what this file calls.
-class InfluenceMap {
-public:
-    void AddObjectToMap(cXObject *object); // 0x32EEA0
-    void RemoveAll();                      // 0x34C0B0
-};
 
 class ESpriteRenderMan {
 public:
@@ -770,4 +764,20 @@ int ObjectModule::Save(iResFile *file)
     StackString<64> name;
     file->Add(0, 0x44554D50, 1, name, true);
     return result;
+}
+
+// The selector whose GUID it is, then the first object made from that selector.
+cXObject *ObjectModule::GetObjectByGUID(int guid)
+{
+    ObjSelector *selector = GetObjectFolder()->GetSelectorByGUIDInline(guid);
+    cXObject **end = mObjects.end();
+    for (cXObject **it = mObjects.begin(); it != end && it; ++it) {
+        if (*it && (*it)->GetSelector() == selector)
+            return *it;
+    }
+    for (int i = 0; i < 0x10; i++) {
+        if (mSpecialObjects[i] && mSpecialObjects[i]->GetSelector() == selector)
+            return mSpecialObjects[i];
+    }
+    return 0;
 }

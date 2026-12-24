@@ -1,5 +1,10 @@
 #include "game/simulator/core/Inventory.h"
 
+IngredientManager *GetIngredientManager()
+{
+    return GetIngredientManagerInline();
+}
+
 // The "Ingredient" rows' accessors.
 
 u32 IngredientToken::GetLargeShaderSymbol() const

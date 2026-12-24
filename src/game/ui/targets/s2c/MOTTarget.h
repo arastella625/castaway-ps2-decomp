@@ -37,6 +37,7 @@ public:
     virtual int GetLocalizable(const char *name);                  // 0x2AB6B8, a u16 *
     virtual void Update();                                         // 0x2AB808
 
+    void ShowMotives();                        // 0x2AB9F0, Wii's name
     void UpdateMotiveBars(bool force);         // 0x2ABBE0
     bool HideMotives();                        // 0x2BE790, whether they were shown
     int ReadMotiveBar(int bar);                // 0x2BE7A0

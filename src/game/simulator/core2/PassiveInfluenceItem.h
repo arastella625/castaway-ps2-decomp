@@ -1,6 +1,9 @@
 #ifndef GAME_SIMULATOR_CORE2_PASSIVEINFLUENCEITEM_H
 #define GAME_SIMULATOR_CORE2_PASSIVEINFLUENCEITEM_H
 
+// The vtable stays an external symbol, so the rebuild links the game's copy at 0x4B8930.
+#pragma interface
+
 #include "common/types.h"
 #include "game/simulator/core2/PassiveInfluenceTileVector.h"
 

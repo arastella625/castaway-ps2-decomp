@@ -52,9 +52,10 @@ public:
     }
 };
 
-// Wii: RouteGoal, one place a route may end, 16 bytes. Its fields aren't named yet.
+// Wii: RouteGoal, one place a route may end, 16 bytes. Most fields aren't named yet.
 struct RouteGoal {
-    u32 field_0x0[4];
+    u32 field_0x0[3];
+    s16 mObjectID; // 0x0c  the chair there (IsPersonSittingOnChairGoal), 0 for none; name ours
 };
 
 // Wii: XRoute, 0xA8 bytes on PS2. Made in GotoRoutingSlot and kept in the Sim's route list.
@@ -91,10 +92,14 @@ public:
     RoutingSlot *GetRoutingSlot();
     bool HasCurrentGoal();
     RouteGoal *GetCurrentGoal();
-    void BuildGoalList();
+    void BuildGoalList();          // 0x1CC218
+    void ChooseStartingPoint();    // 0x1CD978  Wii's name
+    int EvalTileForGoal(FTilePt &tile, int direction); // 0x1CAF08  Wii's name
+    void ConstructGoals();         // 0x1CDBE0  Wii's name
     int IsPersonSittingOnChairGoal(cXPerson *person);
     int GetResult() const { return mResult; }
     int GetExitDirFlag() const { return mExitDirFlag; }
+    int ShouldIgnore(cXObject *object); // 0x1CB268  Wii's name
 };
 
 // Wii: ActionQueue, a Queue<Interaction, 12>: a ring of twelve actions.
@@ -114,6 +119,9 @@ public:
     inline void RemoveActionFromHUD(int index);
     inline void AddActionToHUD(int index);
     bool Remove(u32 index);                          // 0x1A69B0, Wii: Queue::Remove
+    void EnableHUDAccess();                          // 0x1A6CC8, Wii's name
+    // Wii's name, inlined on PS2.
+    inline void DisableHUDAccess();
     void SendAllActionsToSimSwitcher();              // 0x1A6E58, Wii's name
     int CountVisible()
     {
@@ -146,7 +154,8 @@ public:
         return shown;
     }
     u8 mHudOff;               // 0x308  cleared whenever the HUD exists
-    u8 pad_0x309[3];
+    u8 field_0x309;           // 0x309  0xff when the HUD goes; Wii the same
+    u8 pad_0x30a[2];
 
     // Wii: Queue<Interaction, 12>::Insert. Later actions move back one place.
     bool QueueInsert(const Interaction &action, u32 index)
@@ -263,7 +272,8 @@ public:
     f32 mMotives[16];         // 0x180  scope 0xe, read through GetMotive
     u32 pad_0x1c0[0x10];      // 0x1c0
     eastl::vector<MotiveInc, eastl::allocator> mMotiveIncs; // 0x200
-    u32 pad_0x210[2];         // 0x210
+    class MotiveCurveSet *mMotiveCurves; // 0x210  LoadMotiveEffects fills it; name ours
+    u32 pad_0x214;            // 0x214
     int field_0x218;          // 0x218  Wii +0x214: Reset clears it
     ActionQueue mActionQueue; // 0x21c
     eastl::vector<ObjectRecord, eastl::allocator> mObjectRecords; // 0x528  Wii +0x524
@@ -273,7 +283,9 @@ public:
     Neighbor *mNeighbor;      // 0x590
     u32 pad_0x594[2];         // 0x594
     eastl::vector<FTilePt, eastl::allocator> mPath; // 0x59c  8-byte tile points
-    u32 pad_0x5ac[9];         // 0x5ac
+    u32 pad_0x5ac[4];         // 0x5ac
+    FTilePt mFollowPoint;     // 0x5bc  where whoever it follows was; FollowIsPathUpdated. Name ours
+    u32 pad_0x5c4[3];         // 0x5c4
     eastl::vector<XRoute, eastl::allocator> mRoutes; // 0x5d0  the last is current
     cXObject *mIgnoredObject; // 0x5e0  Wii: IgnoringObject; XRoute::Construct clears it
     u16 mCurrentRoom;         // 0x5e4  Wii +0x5d8: UpdateCurrentRoom
@@ -286,6 +298,7 @@ public:
     u32 pad_0x5f8[7];         // 0x5f8  0x614 bytes in all: ObjectModule::ConstructObject's new
 
     static int sbAllowingCheckTreeAds;
+    static class CCollisionGrid *m_sCollisionGrid; // 0x492304  Wii's name
     static class CCollisionGrid *GetStaticCollisionGrid(); // 0x1DDAC0  Wii's name
 
     long TryGotoRoutingSlot(StackElem *elem, XPrimParam *primParam);
@@ -353,6 +366,7 @@ public:
     static bool PopFromRoutingQueue(cXPerson *person); // 0x1A9F08
     static RoutingQueue s_RoutingQueue;
     static int s_nNumRoutedThisFrame;
+    static int s_nNumTrappedThisFrame; // 0x50A6DC
     static bool IsRoutingQueueEmpty() { return s_RoutingQueue.mTail == s_RoutingQueue.mHead; }
     // Wii: CanRouteThisFrame, inlined on PS2. One Sim routes a frame, in queue order.
     bool CanRouteThisFrame()
@@ -422,9 +436,15 @@ public:
     }
     Interaction *GetIndAction(int index, bool all); // 0x1DCB40
     int RemoveAction(int id);                       // 0x1AE7C8
-    void CancelAllActions();                        // 0x1AEA10, Wii's name
+    bool CancelAllActions();                        // 0x1AEA10, Wii's name
     bool CancelAllButLastActions();                 // 0x1DCAB8, Wii's name
     int CancelLastAction();
+    void StackJustPopped(); // 0x1B0978
+    long FollowGetRoutingSlot(StackElem *elem, XPrimParam *param, cXObject *object, RoutingSlot **slot); // 0x1A8F08  Wii's name
+    int FollowIsPathUpdated(cXObject *object); // 0x1A9108  Wii's names, both
+    long TestAutonomy(bool &full);              // 0x1AFA38
+    void CleanupMotiveStatics(); // 0x1A7130  Wii's name
+    void InitializeMotiveStatics(); // 0x1A6F90  Wii's name
     void LoadMotiveEffects();                       // 0x1A7238
     void Reset(bool a);
     int GosubObjectTree(cXObject *object, s16 *params, s16 treeID, bool setIcon);
@@ -494,6 +514,12 @@ public:
     Motives *GetMotives() { return (Motives *)pad_0x13c; }
     void SetNeighbor(Neighbor *neighbor); // 0x1DD3D8
     bool IsSleeping();                    // 0x1DD3F8
+    // Wii's names. Fewer interactions to pick from the worse the lowest motive is.
+    void SimMotives();                      // 0x1ADD48
+    void CalcHappy();                       // 0x1ADF30
+    static int sUseScalingInteractionRange; // 0x492328
+    int CalcInteractionRandCount();         // 0x1B0238
+    void GatherInteractions(cXObject *object, class InteractionList &list, class ObjTestSim &sim, bool force); // 0x1AFB60
     bool IsDog();                         // 0x1DD4D0
     bool IsCat();                         // 0x1DD4F8
     bool IsMale();                        // 0x1DD550

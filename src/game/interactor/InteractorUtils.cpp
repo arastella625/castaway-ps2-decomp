@@ -1,3 +1,4 @@
+#include "game/CameraDirector.h"
 #include "game/interactor/InteractorManager.h"
 #include "game/interactor/CreateObject.h"
 
@@ -67,6 +68,14 @@ int InteractorModule::IsPosOutsideWorld(const EVec3 &pos)
     if (pos.y < 1.0f || pos.y > width)
         return 1;
     return 0;
+}
+
+bool InteractorModule::IsCameraDirectorInControl()
+{
+    CameraDirector *director = _globals.mCameraDirector;
+    if (director && director->IsInControl())
+        return true;
+    return false;
 }
 
 cXObject *InteractorModule::CreateObjectFromGUID(u32 guid)
@@ -150,7 +159,6 @@ void InteractorModule::GetObjectInstancesList(cXObject *object, TNodeList<IBaseS
     }
 }
 
-#ifdef NON_MATCHING
 // 2 of 85 words differ: the switch's range check is in v1 and the game's in v0.
 void InteractorModule::SnapPositionToTile(const EVec3 &pos, EVec3 &snapped, IMSnapType type)
 {
@@ -181,4 +189,3 @@ void InteractorModule::SnapPositionToTile(const EVec3 &pos, EVec3 &snapped, IMSn
     }
     snapped.z = pos.z;
 }
-#endif
