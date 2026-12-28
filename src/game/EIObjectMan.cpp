@@ -93,3 +93,61 @@ int ISimInstance::GetIsPerson()
         return mObject->GetSelector()->GetIsPerson();
     return 0;
 }
+
+// 0x3377E0: 189 of the game's 240 words line up with our 217. The models' constructors each store a
+// third table at +0x380, the IBaseSimInstance part's, which ISimInstance.h has as raw words, so
+// `new` can't give it until that base is laid out. The tests before the first `new` differ by a
+// few words as well. Tried: a return for each test, and one return for the three.
+#ifdef NON_MATCHING
+#include "common/Vector.h"
+#include "game/level/EResourceManager.h"
+#include "game/ISimsObjectModel.h"
+#include "game/interactor/Interactor.h"
+#include "game/simulator/core/CTilePt.h"
+#include "game/simulator/core/cXObject.h"
+
+// An object definition's list of graphics, with what follows it: two bytes that choose the
+// model's class. Names ours, from the classes they choose.
+struct ObjAnimDefList : public VECTOR<ObjAnimDef> {
+    u8 field_0x4;        // 0x4
+    u8 mIsWallObject;    // 0x5
+    u8 mIsCounterObject; // 0x6
+};
+
+// The model of a simulator object on the lot, by what the object is; none for an object without
+// graphics.
+ISimInstance *EIObjectMan::AllocSimsObjectInstance(cXObject *object)
+{
+    s16 *def = object->GetDef();
+    if (*(int *)&def[0xe] == 0x7c4)
+        return 0;
+    CTilePt tile = object->GetCTilePt();
+    ObjAnimDefList *anims;
+    u32 model;
+    if (!def || (anims = *(ObjAnimDefList **)&def[0x60], (anims ? anims->size() : 0) <= 0)
+        || !(model = (*anims)[0].mModelID))
+        return 0;
+    ISimInstance *instance;
+    if (def[0xa] == 0) {
+        if (anims->mIsWallObject == 1)
+            instance = new ISimsWallObjectModel;
+        else if (anims->mIsCounterObject == 1)
+            instance = new ISimsCounterTopObject;
+        else if (EResourceManager::CalcId("boxwood_hedge", true) == model)
+            instance = new IShrubObject;
+        else
+            instance = new ISimsObjectModel;
+    } else {
+        if (anims->mIsWallObject == 1)
+            instance = new ISimsWallObjectModel;
+        else if (anims->mIsCounterObject == 1)
+            instance = new ISimsCounterTopObject;
+        else
+            instance = new ISimsMultiTileObjectModel;
+    }
+    instance->Create(object, mHouse);
+    if (!(object->GetDef()[0x5b] & 6))
+        instance->CreateShadow();
+    return instance;
+}
+#endif

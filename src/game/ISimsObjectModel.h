@@ -6,6 +6,7 @@
 #include "common/types.h"
 #include "base/core/EContainerStream.h"
 #include "base/core/TArray.h"
+#include "base/core/engine/dependencies/EAHeap.h"
 #include "game/ISimInstance.h"
 #include "game/animation/SAnimator2.h"
 
@@ -72,6 +73,15 @@ public:
     int field_0x5c0;                 // 0x5c0  Wii +0x58B, a byte
     u8 pad_0x5c4[0x10];
     u32 mPreloadAnim;                // 0x5d4  Wii +0x59C: PreloadAnimation's pending clip. Name ours
+    u8 pad_0x5d8[0x18];
+
+    ISimsObjectModel(); // 0x330070
+    void *operator new(unsigned int size)
+    {
+        void *block = MainHeap()->MallocAlignedWrapper(size, 0x10, 0, 0);
+        memset(block, 0, size);
+        return block;
+    }
 
     static ETypeInfo m_typeInfo; // 0x5B8CA8
 

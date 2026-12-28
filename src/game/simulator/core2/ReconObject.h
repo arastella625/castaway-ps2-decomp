@@ -9,6 +9,7 @@
 class ReconBuffer;
 
 class iResFile;
+namespace Memory { class HandleNode; }
 
 // Wii: ReconSaveObject<T>(T *, iResFile *, int type, short id, int), which streams an object
 // into a resource; PS2 passes the ID as a full word. 0 is success (FamilyImpl::SaveFamily).
@@ -30,6 +31,10 @@ void DoContainerStream(Container &container, Value *first, ReconBuffer *buffer, 
 
 template <class T>
 int ReconLoadObject(T *object, iResFile *file, int type, s16 id, int *version);
+
+// Wii: the overload that has the resource already. UserDataSaveLoad's instance is 0x14A080.
+template <class T>
+void ReconLoadObject(T *object, Memory::HandleNode *node, int type, int *version);
 
 // Generated from the Wii symbol names and the PS2 code of each function. Only the functions
 // decompiled so far are declared, as plain member functions: the base class, the vtable order

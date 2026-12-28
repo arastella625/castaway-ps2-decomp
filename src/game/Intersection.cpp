@@ -51,3 +51,32 @@ bool GetCircleSegmentClosedIX(const EVec2 &center, f32 radius, const EVec2 &move
     }
     return result;
 }
+
+// The rectangle by two opposite corners: its four sides, then its corners when no side is met.
+bool GetCircleRectangleIX(const EVec2 &center, f32 radius, const EVec2 &move, const EVec2 &a, const EVec2 &b,
+                          Intersection &hit)
+{
+    EVec2 c(a.x, b.y);
+    EVec2 d(b.x, a.y);
+    bool result = false;
+    Intersection side;
+    if (GetCircleSegmentIX(center, radius, move, a, d, side, false))
+        result = hit.AssignIfCloser(side) || result;
+    if (GetCircleSegmentIX(center, radius, move, d, b, side, false))
+        result = hit.AssignIfCloser(side) || result;
+    if (GetCircleSegmentIX(center, radius, move, b, c, side, false))
+        result = hit.AssignIfCloser(side) || result;
+    if (GetCircleSegmentIX(center, radius, move, c, a, side, false))
+        result = hit.AssignIfCloser(side) || result;
+    if (!result) {
+        if (GetCirclePointIX(center, radius, move, a, side))
+            result = hit.AssignIfCloser(side) || result;
+        if (GetCirclePointIX(center, radius, move, d, side))
+            result = hit.AssignIfCloser(side) || result;
+        if (GetCirclePointIX(center, radius, move, b, side))
+            result = hit.AssignIfCloser(side) || result;
+        if (GetCirclePointIX(center, radius, move, c, side))
+            result = hit.AssignIfCloser(side) || result;
+    }
+    return result;
+}

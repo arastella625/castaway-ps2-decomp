@@ -10,6 +10,8 @@ public:
     static void MoveInFamily(int house, Family *family); // 0x34B4D0
     // The list is an eastl::vector<Neighbor *> *.
     static void GetRelatedPeople(int sort, class cXPerson *person, void *list); // 0x32D2B0
+    static bool ResetToPristine(); // 0x32C878  Wii's names, both
+    static bool ResetNeighbors();  // 0x32CEB0
     static bool ShouldObjectBeDeletedOnEvict(class ObjSelector *selector); // 0x34B580
 };
 

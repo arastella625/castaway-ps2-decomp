@@ -5,6 +5,7 @@
 #include "common/ERQuickdata.h"
 #include "common/types.h"
 #include "game/simulator/core/Behavior.h"
+#include "game/simulator/core/Commander.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/utility/StringSet.h"
 
@@ -218,8 +219,15 @@ public:
     inline bool Release(T *file);
 };
 
-class ObjectFolder {
+// Wii: BehaviorFinder, an interface; its one word is its vptr, whose slots aren't read here.
+class BehaviorFinder {
 public:
+    u32 pad_0x0;
+};
+
+class ObjectFolder : public BehaviorFinder, public Commander {
+public:
+    virtual ~ObjectFolder(); // the Commander part's slot (Globs::Shutdown), not written yet
     // Wii: PrepareForModuleSave, called before ObjectModule streams the objects.
     void PrepareForModuleSave(class iResFile *file); // 0x21E950
     // Wii: told when an object resource file opens and closes (ObjResFile::Open and its
@@ -229,7 +237,7 @@ public:
     void DeletingResFile(iResFile *file); // 0x254AF0
     // Wii: the open resource file with this namespace ID (IFFSlotDescList::SaveDataByID).
     iResFile *GetFileByID(u32 id);         // 0x21D8E8
-    u32 pad_0x0[0x14];          // 0x000
+    u32 pad_0x14[0xf];          // 0x014
     FileAllocator<class QuickResFile> *mFiles; // 0x050  name ours
     SelectorHashList mSelectors; // 0x054
     iResFile *mGlobalFile;      // 0x454  the file with the global trees; name ours
