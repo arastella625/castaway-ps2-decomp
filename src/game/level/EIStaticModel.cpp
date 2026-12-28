@@ -312,3 +312,58 @@ void EIStaticModel::RegisterFloor()
     }
 }
 #endif
+
+// Wii: in the unnamed namespace. Half a tile more on each side.
+static inline void ExpandBoundingBox(EBound3 &bounds)
+{
+    EVec3 points[2];
+    points[0] = EVec3(bounds.mMin.x - 0.5f, bounds.mMin.y - 0.5f, bounds.mMin.z);
+    points[1] = EVec3(bounds.mMax.x + 0.5f, bounds.mMax.y + 0.5f, bounds.mMax.z);
+    bounds.Add(points, 2);
+}
+
+#ifdef NON_MATCHING
+// The logic is complete. 167 of the game's 177 words are the same once the two are aligned (130
+// differ in place). The game keeps the wider of width and height in a register of its own (f1, a
+// copy of f5) and copies it back to f5 for the test against the depth; ours has one register for
+// both. Tried: an inline Max by value with one and two results, nested and in two statements, the
+// ?: form both ways round, plain locals with a copy between the two tests, and Max for the first
+// test only.
+static inline f32 Max(f32 a, f32 b)
+{
+    f32 max = a;
+    if (a <= b)
+        max = b;
+    return max;
+}
+
+void EIStaticModel::SetupBounds()
+{
+    if (mModel) {
+        mModel->CalcOrientedBoundSphere(mMatrix, mBoundSphere);
+        EBound3 bounds(0.0f);
+        bounds.Transform(mModel->mBound, mMatrix);
+        if (mIsShadow) {
+            EVec3 center = bounds.Center();
+            EVec3 size;
+            center.z = 0.0f;
+            f32 widest = Max(bounds.mMax.x - bounds.mMin.x, bounds.mMax.y - bounds.mMin.y);
+            f32 width = widest;
+            f32 depth = bounds.mMax.z - bounds.mMin.z;
+            if (width <= depth)
+                widest = depth;
+            size.x = widest * 5.0f;
+            size.y = widest * 5.0f;
+            size.z = 1.0f;
+            bounds.mMin = center - size;
+            bounds.mMax = center + size;
+        }
+        if (!mIsWall)
+            ExpandBoundingBox(bounds);
+        if (mLevel)
+            mLevel->SetBounds(this, bounds);
+        else
+            mBounds = bounds;
+    }
+}
+#endif

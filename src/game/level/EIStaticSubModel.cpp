@@ -3,9 +3,13 @@
 #include "base/core/EStream.h"
 #include "common/eastl.h"
 #include "engine/graphics/E3DWindow.h"
+#include "engine/graphics/EGraphics.h"
+#include "engine/graphics/EPS2RC.h"
 #include "engine/graphics/ERC.h"
 #include "game/EHouse.h"
 #include "game/level/EIStaticModel.h"
+#include "game/level/ELevelDrawData.h"
+#include "game/level/EOrderTableData.h"
 #include "game/level/ERLevelStream.h"
 
 // The game has this out of line too (EInstance.cpp), but EIStaticSubModel's destructor contains it.
@@ -212,4 +216,197 @@ void EIStaticSubModel::GetSubModelShaderIndexList(TArray<u32, TArrayDefaultAlloc
     list.RemoveAll();
     for (ERedBlackTreeNode *node = sub.mQuadTrees.Head(); node; node = ERedBlackTree::Next(node))
         ((EQuadTree *)ERedBlackTree::GetValue(node))->GetSMSListForFrustumVisibility(window, list, other, points);
+}
+
+extern EVec3 s_vDistantPointToForceSkySortOrder; // 0x50AC90  Wii's name
+
+void EIStaticSubModel::OrderTableCallback(ELevelDrawData &data, EOrderTableData *entry)
+{
+    EIStaticSubModel *owner = (EIStaticSubModel *)entry->mOwner;
+    ERC *erc = data.mRC;
+    EDL *dl = (EDL *)entry->mPlayer;
+    ERShader *shader = (ERShader *)entry->field_0x30[1];
+    u32 color = owner->GetModifiableColor();
+    data.ChangeShader(shader, color);
+    erc->DisplayList(dl);
+}
+
+void EIStaticSubModel::SkyOrderTableCallback(ELevelDrawData &data, EOrderTableData *entry)
+{
+    EIStaticSubModel *owner = (EIStaticSubModel *)entry->mOwner;
+    EDL *dl = (EDL *)entry->mPlayer;
+    ERShader *shader = (ERShader *)entry->field_0x30[1];
+    u32 color = owner->GetModifiableColor();
+    data.ChangeShader(shader, color);
+    data.mRC->DisplayList(dl);
+}
+
+// The camera's rotation undone about the piece's own centre, so its front stays to the viewer.
+void EIStaticSubModel::FaceOrderTableCallback(ELevelDrawData &data, EOrderTableData *entry)
+{
+    EIStaticSubModel *owner = (EIStaticSubModel *)entry->mOwner;
+    ERC *erc = data.mRC;
+    ERShader *shader = (ERShader *)entry->field_0x30[1];
+    EMat4 matrix(*owner->mModel->GetScaleMatrix());
+    EVec3 center(*entry->mPos);
+    matrix.PostTranslate(EVec3(-center.x, -center.y, -center.z));
+    EMat4 face;
+    face.Transpose(*(const EMat4 *)((u8 *)data.mWindow + 0xa0));
+    face.m[0][3] = face.m[1][3] = face.m[2][3] = 0.0f;
+    EMat4 product;
+    product.Mult4x4(matrix, face);
+    matrix = product;
+    matrix.PostTranslate(center);
+    data.ForceModelMatrix(&matrix);
+    data.DirtyModelMatrix();
+    EDL *dl = (EDL *)entry->mPlayer;
+    data.ChangeShader(shader, owner->GetModifiableColor());
+    erc->DisplayList(dl);
+}
+
+void EIStaticSubModel::DrawBeforeLevel(ELevelDrawData &data, EOrderTableData &entry,
+                                       const DigestGeomShaderPtr *digest, bool sort)
+{
+    if (!sort && !(entry.field_0x4 & 0x10000)) {
+        data.ModelMatrix((const EMat4 *)entry.field_0x18);
+        data.ChangeShader(digest->mShader, 0);
+        data.mRC->DisplayList(digest->mDL);
+    } else {
+        entry.mPlayer = (int)digest->mDL;
+        entry.field_0x30[0] = 0;
+        entry.field_0x30[1] = (int)digest->mShader;
+        entry.field_0x4 = digest->mFlags;
+        entry.field_0x8[0] = digest->mShader->GetShader()->mDef.mSortOffset;
+        mLevel->InsertInOrderTable(entry);
+    }
+}
+
+#ifdef NON_MATCHING
+// The logic is complete. 89 of the game's 92 words are the same once aligned (44 match in place).
+// Only the IsSortEnabled test differs: the game compares 0 < x and flips the result (sltu, xori)
+// where ours tests x == 0 (sltiu). Tried about 25 spellings, all sltiu: !x, x == 0, x <= 0, an
+// unsigned, pointer and enum field, bool locals, a nested inline, the && form.
+void EIStaticSubModel::DrawNormal(ELevelDrawData &data, EOrderTableData &entry,
+                                  const DigestGeomShaderPtr *digest, bool sort)
+{
+    entry.mPlayer = (int)digest->mDL;
+    entry.field_0x30[0] = 0;
+    ERShader *shader = digest->mShader;
+    if (shader->GetCurrentShader())
+        shader = shader->GetCurrentShader();
+    entry.field_0x30[1] = (int)shader;
+    entry.field_0x4 = digest->mFlags;
+    if (digest->mFlags & 0xc)
+        entry.mCallback = FaceOrderTableCallback;
+    else
+        entry.mCallback = OrderTableCallback;
+    bool sorted = false;
+    if (sort || (digest->mFlags & 0x10000)) {
+        sorted = true;
+        if (!data.IsSortEnabled())
+            sorted = false;
+    }
+    if (!sorted) {
+        data.ModelMatrix((const EMat4 *)entry.field_0x18);
+        entry.mCallback(data, &entry);
+    } else {
+        entry.field_0x8[0] = digest->mShader->GetShader()->mDef.mSortOffset;
+        mLevel->InsertInOrderTable(entry);
+    }
+}
+#endif
+
+void EIStaticSubModel::Draw(ELevelDrawData &data)
+{
+    bool sort = false;
+    if (mFade < 1.0f || field_0xb4)
+        sort = true;
+    EOrderTableData entry;
+    entry.SetDefaults();
+    entry.mOwner = this;
+    entry.field_0x1c = (int)mLevel->GetOuterLotLights();
+    entry.mPos = &mBoundSphere.mCenter;
+    entry.field_0x18 = (int)mModel->GetScaleMatrix();
+    entry.mCallback = OrderTableCallback;
+    data.Lights((ELights *)entry.field_0x1c);
+    DigestGeomShaderPtr *digest = mDigests;
+    int count = mNumDigests;
+    bool level = IsLevel();
+    if (level)
+        GetSubModelShaderIndexList(mShaderIndices, data.mWindow);
+    u32 size = mShaderIndices.GetCount();
+    if (digest->mFlags & 0x200) {
+        entry.field_0x1c = (int)mLevel->GetSkyLights();
+        data.Lights((ELights *)entry.field_0x1c);
+        entry.mCallback = SkyOrderTableCallback;
+        entry.field_0x18 = (int)&data;
+        entry.mPos = &s_vDistantPointToForceSkySortOrder;
+        if (level) {
+            for (u32 i = 0; i < size; i++)
+                DrawBeforeLevel(data, entry, &mDigests[mShaderIndices[i]], sort);
+        } else {
+            while (count) {
+                DrawBeforeLevel(data, entry, digest, sort);
+                count--;
+                digest++;
+            }
+        }
+    } else if (digest->mFlags & 0x800) {
+        data.ModelMatrix((const EMat4 *)entry.field_0x18);
+        if (level) {
+            for (u32 i = 0; i < size; i++) {
+                DigestGeomShaderPtr *seen = &mDigests[mShaderIndices[i]];
+                data.ChangeShader(seen->mShader, GetModifiableColor());
+                data.mRC->DisplayList(seen->mDL);
+            }
+        } else {
+            while (count) {
+                data.ChangeShader(digest->mShader, GetModifiableColor());
+                data.mRC->DisplayList(digest->mDL);
+                count--;
+                digest++;
+            }
+        }
+    } else {
+        if (level) {
+            for (u32 i = 0; i < size; i++)
+                DrawNormal(data, entry, &mDigests[mShaderIndices[i]], sort);
+        } else {
+            while (count) {
+                DrawNormal(data, entry, digest, sort);
+                count--;
+                digest++;
+            }
+        }
+    }
+}
+
+void EIStaticSubModel::DrawWithShadow(ELevelDrawData &data, EMat4 &mat, E3DWindow *window, f32 alpha)
+{
+    if (mModel) {
+        data.Lights(mLevel->GetOuterLotLights());
+        data.ModelMatrix(mModel->GetScaleMatrix());
+        EShader::SetShadowAlpha(alpha);
+        ((EPS2RC *)data.mRC)->SetShadowModes();
+        data.mRC->Texture(_pGfx->GetShadowMapTexture(), 0);
+        data.mRC->TextureMatrix(&mat, (ETCTransformSource)0, 0, 0, 0);
+        if (IsLevel()) {
+            TArray<u32, TArrayDefaultAllocator> list;
+            TArray<EVec3, TArrayDefaultAllocator> points;
+            GetSubModelShaderIndexList(list, mShaderIndices, window, points);
+            u32 size = list.GetCount();
+            for (u32 i = 0; i < size; i++) {
+                DigestGeomShaderPtr *digest = &mDigests[list[i]];
+                data.mRC->DisplayList(digest->mDL);
+            }
+        } else {
+            DigestGeomShaderPtr *digest = mDigests;
+            int count = mNumDigests;
+            while (count) {
+                data.mRC->DisplayList(digest->mDL);
+                count--;
+                digest++;
+            }
+        }
+    }
 }

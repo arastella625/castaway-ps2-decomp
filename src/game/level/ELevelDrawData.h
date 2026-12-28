@@ -11,12 +11,14 @@ class ELevelDrawData {
 public:
     u8 pad_0x0[0x98];
     ERC *mRC;          // 0x98
-    u32 pad_0x9c[3];
+    class E3DWindow *mWindow; // 0x9c  what the sub-models' quad trees are tested against
+    int mSortDisabled; // 0xa0  IsSortEnabled is true at 0. Name ours
+    u32 pad_0xa4;
     ERShader *mShader; // 0xa8  ChangeShader; the Wii's offsets too. Name ours
-    int field_0xac;    // 0xac
+    const EMat4 *mModelMatrix; // 0xac  ModelMatrix. Name ours
     int field_0xb0;    // 0xb0
     int field_0xb4;    // 0xb4
-    int field_0xb8;    // 0xb8
+    ELights *mLights;  // 0xb8  Lights. Name ours
 
     // Wii's names; inlined on PS2.
     void ChangeShader(ERShader *shader, u32 a)
@@ -26,6 +28,13 @@ public:
             shader->Select(mRC, a);
         }
     }
+    // Its body is always the shader's own; the low bit marks the shader as set for a shadow.
+    bool ChangeShaderShadow(ERShader *shader)
+    {
+        mShader = (ERShader *)((u32)shader | 1);
+        shader->SelectForShadowMask(mRC);
+        return true;
+    }
     void DirtyShader()
     {
         EShader::m_gLastShaderSet = 0;
@@ -33,11 +42,33 @@ public:
     }
     void DirtyModelMatrix()
     {
-        field_0xac = 0;
+        mModelMatrix = 0;
         field_0xb4 = 0;
     }
+    void ForceModelMatrix(const EMat4 *matrix)
+    {
+        mModelMatrix = matrix;
+        field_0xb4 = 0;
+        mRC->ModelMatrices(matrix, 1);
+    }
+    void ModelMatrix(const EMat4 *matrix)
+    {
+        if (mModelMatrix != matrix) {
+            field_0xb4 = 0;
+            mModelMatrix = matrix;
+            mRC->ModelMatrices(matrix, 1);
+        }
+    }
+    void Lights(ELights *lights)
+    {
+        if (mLights != lights) {
+            mLights = lights;
+            mRC->Lights(lights);
+        }
+    }
+    bool IsSortEnabled() const { return !mSortDisabled; }
     void DirtyViewMatrix() { field_0xb0 = 0; }
-    void DirtyLights() { field_0xb8 = 0; }
+    void DirtyLights() { mLights = 0; }
 };
 
 #endif

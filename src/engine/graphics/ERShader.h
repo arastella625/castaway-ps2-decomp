@@ -119,6 +119,7 @@ public:
 
     ETexture *GetTexture(int pass) const; // 0x409AA8
     void ClearZTest();                    // 0x409B50
+    static void SetShadowAlpha(f32 alpha); // 0x409B30  Wii's name
     void AddToUpdateList();               // 0x3F8690
     void RemoveFromUpdateList();          // 0x3F87C0
 
@@ -219,9 +220,17 @@ public:
         return 0;
     }
     void Select(ERC *erc, u32 a) { GetShader()->Select(erc, a); }
+    void SelectForShadowMask(ERC *erc) { GetShader()->SelectForShadowMask(erc); }
 
     // Wii's names; the first two are inlined on PS2 (UI2D::AddEntry).
     bool SupportsMultiShaderStates() { return mDef.mKind == 2; }
+    bool IsMultiShader() const;            // 0x44FEB8  mFlags bit 1
+    ERShader *GetCurrentShader() 
+    {
+        if (IsMultiShader())
+            return mOriginal;
+        return 0;
+    }
     bool IsStateChangePending() { return (mFlags >> 2) & 1; }
     int SetShaderASyncForState(int state); // 0x455638
     u32 GetMultiShaderStateID(int state);  // 0x4555B8

@@ -22,6 +22,7 @@ struct LightingSequence;
 }
 
 // Wii: ERLevel, the level's scene. Only what EHouse calls.
+class ELights;
 class ERLevel : public EResource {
 public:
     void ResetLightLocations();            // 0x196F58
@@ -39,6 +40,10 @@ public:
     void InsertInstance(EInstance *instance, EInstance *parent); // 0x1961F8  Wii's name
     void RemoveWall(EInstance *wall);                 // 0x1962B0  Wii's name
     void RegisterFloor(EOrderTableData &data);        // 0x189EE8  Wii's name
+    void InsertInOrderTable(EOrderTableData &data);   // 0x196AA8  Wii's name
+    // Wii: a member of the level's ELightGrid (+0x18). The second set is the one the sky is lit by.
+    ELights *GetOuterLotLights() { return (ELights *)((u8 *)this + 0x2ab18); }
+    ELights *GetSkyLights() { return (ELights *)((u8 *)this + 0x2ac18); }
     void RefreshRoomAssignment(EInstance *instance)   // Wii: a function; inlined on PS2
     {
         RemoveInstanceFromRoom(instance);

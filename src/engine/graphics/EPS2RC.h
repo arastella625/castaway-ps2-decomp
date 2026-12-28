@@ -43,6 +43,7 @@ public:
     int mNumSaved;            // 0x5E0
 
     EPS2RC();
+    void SetShadowModes(); // 0x437BE0  the blend and test registers a shadow is drawn with. Name ours
     virtual ~EPS2RC();                               // 0x431410
     virtual void Texture(ETexture *texture, int stage); // 0x435E30
     virtual void EnableGeometryModes(u32 modes);     // 0x435E98

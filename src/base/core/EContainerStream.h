@@ -40,6 +40,27 @@ public:
     NLIteratorPtrType *AddTail(T data) { return ENodeList::AddTail((u32)data); }
     NLIteratorPtrType *Search(T data) const { return ENodeList::Search((u32)data); }
     static T GetValue(NLIteratorPtrType *node) { return (T)node->mValue; }
+    // Wii's names; inlined on PS2 (EMidLotInstance). They delete the objects only when the list's
+    // flag is set.
+    void Delete(NLIteratorPtrType *position)
+    {
+        T object = (T)position->mValue;
+        if (field_0x8)
+            delete object;
+        Remove(position);
+    }
+    void DeleteAll()
+    {
+        ENodeListNode *node = mList.Tail();
+        while (node) {
+            ENodeListNode *last = node->mLast;
+            T object = (T)node->mData;
+            if (field_0x8)
+                delete object;
+            node = last;
+        }
+        RemoveAll();
+    }
 
     // Our name, for what EFontData::Deallocate inlines. It starts from the list's end, and only
     // deletes the objects when the list's flag is set.

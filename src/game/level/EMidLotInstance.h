@@ -7,21 +7,21 @@
 #include "common/EBound3.h"
 #include "common/EBoundSphere.h"
 #include "base/core/engine/dependencies/EAHeap.h"
+#include "base/core/EContainerStream.h"
 #include "engine/resource/ERModel.h"
+#include "game/animation/EParticleObj.h"
+#include "game/animation/SAnimator2.h"
 #include "game/level/EBaseInstance.h"
 #include "game/level/DigestGeomShaderPtr.h"
 #include "game/level/InstanceData.h"
 
-class EAnimController;
 class ERC;
 class ERCharacter;
 class ERLevel;
 class REffectsAttachment;
 struct EAnimNote;
 struct NLIteratorPtrType;
-namespace Effects {
-class EParticleObj;
-}
+struct EOrderTableData;
 class ISimInstance;
 
 // Wii: MidLotObject, the placed object a mid-lot instance draws. Only what decompiled code
@@ -44,12 +44,15 @@ class EMidLotInstance : public EBaseInstance {
 public:
     // Wii: the EAnimController inside the instance. Only the fields decompiled code reaches.
     struct AnimData {
-        u8 pad_0x0[0x2c];
+        u8 pad_0x0[0x18];
+        EMat4 *mNodeMatrices;    // 0x18
+        u8 pad_0x1c[0x10];
         ERCharacter *mCharacter; // 0x2c
         u8 pad_0x30[0x30];
         f32 mModelScaler;        // 0x60  Wii: SetModelScaler
         u8 pad_0x64[0x4c];
 
+        ~AnimData() { ((EAnimController *)this)->~EAnimController(); }
         EAnimController *Controller() { return (EAnimController *)this; }
         void SetModelScaler(f32 scale) { mModelScaler = scale; }
     };
@@ -79,7 +82,7 @@ public:
     ERLevel *mLevel;             // 0x3a0  Wii +0x39C: SetLevel
     u32 mLastNoteTime;           // 0x3a4  ProcessAnimationNotes: milliseconds into the animation.
                                  //        Name ours
-    u8 pad_0x3a8[0xc];           // 0x3a8  Wii: TNodeList<Effects::EParticleObj *>
+    TNodeList<Effects::EParticleObj *> mParticles; // 0x3a8  Wii +0x3A4. Name ours
     int mAnimationFrozen;        // 0x3b4  Wii +0x3B0, a byte: FreezeAnimation. Name ours
     u8 pad_0x3b8[8];
 
@@ -110,6 +113,12 @@ public:
     void SetDrawMatrix(const EMat4 &mat) { mMatrix = mat; }
 
     void FreezeAnimation(); // 0x195CA0  CasSceneDefault::PlayClosingSequence calls it
+    // Wii: EAnimController's GetNodeCount.
+    static int GetNodeCount(ERCharacter *character)
+    {
+        const EAnimController::NodeInfo *info = (const EAnimController::NodeInfo *)character;
+        return info ? info->GetSize() : 0;
+    }
     void MagicCookieInit(u32 cookie); // 0x195670
     void SetupModel();                // 0x1956C8
     void SetupAnimation();            // 0x1957C0
@@ -123,6 +132,11 @@ public:
     Effects::EParticleObj *FindMidLotParticleEffect(const REffectsAttachment *effect,
                                                     NLIteratorPtrType *&position); // 0x195948
     void LightingCalculation();       // 0x1831B8
+    static EVec3 s_vDistantPointToForceSkySortOrder; // 0x50B9D8
+    static void MidlotOrderTableCallback(ELevelDrawData &data, EOrderTableData *entry); // 0x182FB8
+    void DrawSetup(ERC *rc, InstanceData *data);                                        // 0x195988
+    void DrawDigests(ERC *rc, EOrderTableData &entry, bool sort, InstanceData *data);   // 0x182950
+    void DrawFinish(ERC *rc);                                                           // 0x195AE8
 };
 
 // Wii: BranchInstance, a mid-lot instance of type 0 made from a MidLotObject. Its SetLevel is
@@ -143,6 +157,9 @@ public:
     void SetLevel(ERLevel *level);
     void UpdateDrawRotation(EVec3 &rotation); // 0x1925F0
     void RegisterBranchInstance();            // 0x192698
+    void UpdateDrawPosition(EVec3 &offset);   // 0x192550
+    static void BranchMidOrderTableCallback(ELevelDrawData &data, EOrderTableData *entry); // 0x17C1F8
+    static void BranchSimOrderTableCallback(ELevelDrawData &data, EOrderTableData *entry); // 0x17C3B8
 };
 
 // Wii: TreeInstance. PS2 vtable 0x4B31D8.
@@ -156,6 +173,7 @@ public:
 
     f32 GetLength() const;
     f32 GetArea() const;
+    EVec3 GetTreeTipPos();               // 0x18CD60
     void RegisterTreeInstance();         // 0x1973C0
     void RegisterBranchStyle(int style); // 0x197400
 };

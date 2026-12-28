@@ -15,6 +15,7 @@
 
 class EAnimController;
 class EResource;
+struct EOrderTableData;
 
 // Wii: EIStaticModel, a placed model. PS2 vtables 0x4B3070 (EStorable part) and 0x4B3028
 // (EBaseInstance part). Only what decompiled code reads is declared.
@@ -129,6 +130,7 @@ public:
     virtual void Read(EStream &stream);              // 0x194778
     virtual void Write(EStream &stream);             // 0x17FF90
     virtual void Load(EFile &file);                  // 0x180088
+    void DrawWithShadow(ELevelDrawData &data, EMat4 &mat, E3DWindow *window, f32 alpha); // 0x1802F8
     virtual int VisibilityTest(E3DWindow &window);   // 0x194988
     virtual void Draw(ELevelDrawData &data);         // 0x180548
     virtual void DrawWireFrame(ERC *erc);            // 0x1949B0
@@ -165,6 +167,16 @@ public:
         mModifiableColor = 0;
     }
     void SetupModel();       // 0x1948D0  (the name list calls it DeallocateModel)
+    // Wii's names. The two Draw functions send one shader's piece, or put it in the order table.
+    void DrawBeforeLevel(ELevelDrawData &data, EOrderTableData &entry, const DigestGeomShaderPtr *digest,
+                         bool sort);  // 0x180B78
+    void DrawNormal(ELevelDrawData &data, EOrderTableData &entry, const DigestGeomShaderPtr *digest,
+                    bool sort);       // 0x180CB8
+    // The order table's callbacks: the usual one, the sky's, and one for a shader that turns its
+    // piece to the camera.
+    static void OrderTableCallback(ELevelDrawData &data, EOrderTableData *entry);     // 0x194AC8
+    static void SkyOrderTableCallback(ELevelDrawData &data, EOrderTableData *entry);  // 0x194A10
+    static void FaceOrderTableCallback(ELevelDrawData &data, EOrderTableData *entry); // 0x1809C0
     void BuildDigests();     // 0x180148  Wii: what SetupModel and RebuildShaders call last
     // Wii: IsLevel, whether this piece of its owner's model has quad trees to cull by.
     bool IsLevel();          // 0x194C68

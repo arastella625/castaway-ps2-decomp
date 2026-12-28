@@ -8,8 +8,9 @@
 // instances' BuildDigests make one for every shader of every sub-model.
 class DigestGeomShaderPtr {
 public:
-    u16 mSortKey;      // 0x00  the sub-model's field_0xc. Name ours
-    u16 field_0x2;     // 0x02  always 0
+    s16 mSortKey;      // 0x00  the sub-model's field_0xc: the animation node it hangs from, or -1.
+                       //       Name ours
+    s16 field_0x2;     // 0x02  bit 3 while that node is hidden (EMidLotInstance::DoAnimation)
     ERShader *mShader; // 0x04  holds a reference
     int mFlags;        // 0x08  the shader's properties, by UpdateShaderFlags. Name ours
     class EDL *mDL;    // 0x0c  Wii: ESubModelShader::GetDisplayList
