@@ -476,3 +476,22 @@ void M2MTarget::GetItemTextDeviceSelect(int item, u16 *text)
     }
     ewcscpy(text, field_0x150[item].c_str());
 }
+
+// The first item that can be picked starts selected, or item 0 when none can.
+void M2MTarget::FillWidget()
+{
+    mSelection = -1;
+    CalcNumItems();
+    for (int i = 0; i < mNumItems; i++) {
+        if (IsItemEnabled(i) && mSelection == -1)
+            mSelection = i;
+    }
+    if (mSelection == -1)
+        mSelection = 0;
+    SetupWidgetLayout();
+    ReflowButtonSelection();
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("M2M_swf");
+    mReflow.Reflow_SwfAnimation("a0");
+    mReflow.SubmitReflowBlock();
+}

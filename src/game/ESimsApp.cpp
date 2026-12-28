@@ -26,3 +26,8 @@ void ESimsApp::SetNghName(const char *name) const
         }
     }
 }
+
+void ESimsApp::SetStartLot(int lot) const
+{
+    m_startLot = lot;
+}

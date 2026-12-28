@@ -154,3 +154,36 @@ int AptViewer::AllowControllerReading(bool allow)
     mAllowControllerReading = allow;
     return old;
 }
+
+// The UI objects the movies send messages to: one on PS2, cleared by AptAuxPCEorGL_Initialize.
+// Name ours.
+extern UIObjectBase *gAptAuxUiObjects[1]; // 0x525C50
+
+#ifdef NON_MATCHING
+// 1 of 33 words differs: the game copies `found`'s register into i (move a2, a3) where ours
+// loads zero again. Tried: found as bool, int, u32, s8 and long, i started from found, both
+// set in one statement, a while loop and a do loop.
+// Wii's name; a real function there, inlined on PS2.
+static inline int AptAuxPCEorGL_RemoveUiObject(UIObjectBase *object)
+{
+    bool found = false;
+    int i = 0;
+    for (; i < 1; i++) {
+        if (object == gAptAuxUiObjects[i]) {
+            found = true;
+            break;
+        }
+    }
+    if (found) {
+        for (; i < 0; i++)
+            gAptAuxUiObjects[i] = gAptAuxUiObjects[i + 1];
+        gAptAuxUiObjects[0] = 0;
+    }
+    return found;
+}
+
+int AptViewer::NewRemoveMessageHandler(UIObjectBase *object) const
+{
+    return AptAuxPCEorGL_RemoveUiObject(object);
+}
+#endif

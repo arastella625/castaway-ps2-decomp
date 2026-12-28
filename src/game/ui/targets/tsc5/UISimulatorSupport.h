@@ -150,9 +150,22 @@ void RecordPetPointsSpent(s16 points); // 0x2E8DE0, into the family's statistic 
 FenceData *GetFenceDataFromWallStyle(int style); // 0x2DB510, 0 for a style that is not there
 
 // The resource data an object type's definition points to (+0xC0). Name ours.
+struct ObjectAnimDef { // Wii: ObjAnimDef, with these two getters
+    u32 mModelID;     // 0x0
+    u32 pad_0x4;
+    u32 mAnimationID; // 0x8
+};
 struct ObjectResData {
-    u32 pad_0x0[7];
-    u32 mIconShader; // 0x1c  the catalog icon. Name ours.
+    ObjectAnimDef *mAnims; // 0x0  a VECTOR's array: its count is in the word before it
+    u32 pad_0x4[6];
+    u32 mIconShader;  // 0x1c  the catalog icon. Name ours.
+    u32 field_0x20;   // 0x20  GetObjSelector3dDisplayInfo's first word
+
+    ObjectAnimDef *GetFirstAnim() const { return mAnims; }
+    int CountAnims() const
+    {
+        return mAnims ? ((int *)mAnims)[-1] : 0;
+    }
 };
 ObjectResData *GetResDataFromSelector(ObjSelector *selector); // 0x2E8EB8
 u32 GetObjectIconFromObject(cXObject *object);                // 0x2DB9E8, 0 without one

@@ -2,8 +2,10 @@
 #include "game/ui/targets/tsc6/HUTIO.h"
 #include "game/EMemoryMeterWin.h"
 #include "game/GameData.h"
+#include "game/ISimInstance.h"
 #include "game/interactor/ObjectManipulator.h"
 #include "game/simulator/core/CTilePt.h"
+#include "game/simulator/core/FixedWorld.h"
 #include "game/simulator/core/cXMTObject.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/ObjectModule.h"
@@ -39,4 +41,39 @@ int HUTIO::AddObject(const CTilePt &tile, int rotation, int guid)
         }
     }
     return 1;
+}
+
+// Wii: ShadeModelToShowValidState, in the interactors.
+namespace InteractorModule {
+void ShadeModelToShowValidState(cXObject *object, bool valid); // 0x153B50
+}
+
+// Wii: cFixedWorld::IsBuildable, a function; inlined on PS2. Bits 5 and 7 rule a tile out.
+static inline int IsBuildable(cFixedWorld *world, const CTilePt &tile)
+{
+    u8 flags = world->GetFlags(tile);
+    int buildable = 0;
+    if ((flags & 1) && !(flags & 0x20) && !(flags & 0x80))
+        buildable = 1;
+    return buildable;
+}
+
+// Lights each part of the placement object: bit 1 where the hut may stand, bit 2 where not.
+// A hut that may not stand still shows its buildable tiles as good.
+void HUTIO::SetColor(const CTilePt &tile, cXMTObject *object, bool valid)
+{
+    if (field_0x4)
+        InteractorModule::ShadeModelToShowValidState(field_0x4, valid);
+    cFixedWorld *world = GetFixedWorld();
+    for (cXMTObject *part = object->GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject()) {
+        bool good = valid;
+        if (!good) {
+            CTilePt where = tile + CTilePt(part->mPartOffset[0], part->mPartOffset[1], 0);
+            if (!world->OutOfBounds(where) && IsBuildable(world, where))
+                good = true;
+        }
+        ISimInstance *instance = (ISimInstance *)part->GetISimInstance();
+        instance->SetHighlight(2, good);
+        instance->SetHighlight(4, !good);
+    }
 }

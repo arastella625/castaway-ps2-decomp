@@ -10727,3 +10727,11 @@
 # area Apt build setting (round 15): libgcc's double helpers, named by the compiler's own calls in Equals
 0x00357E58 dpcmp
 0x003583B8 fptodp
+# area ui (round 15)
+0x002EF908 SetColor__5HUTIORC7CTilePtP10cXMTObjectb
+0x00153B50 ShadeModelToShowValidState__16InteractorModuleP8cXObjectb
+0x00525C50 gAptAuxUiObjects
+0x002A8C40 FillWidget__9M2MTarget
+0x002A8DE0 SetupWidgetLayout__9M2MTarget
+0x002C2158 AcceptMenu__10ActionMenu
+0x002C3120 SortSelectedSimToBottom__10ActionMenuPQ210ActionMenu8MenuItemT1

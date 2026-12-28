@@ -36,7 +36,7 @@ public:
         void *mAptString;        // 0x48  freed with SimsAptFreeFunc. Name ours.
         u32 mIconShader;         // 0x4c  a shader id UpdateIcon installs, before mIcon. Name ours.
         EResource *mIcon;        // 0x50  a shader resource released with DelRef. Name ours.
-        u32 pad_0x54;
+        int mDisabled;           // 0x54  Wii: IsDisabled returns it
         MenuItem *mSubMenu;      // 0x58  Wii +0x58 (GetSubMenu)
         MenuItem *mNext;         // 0x5c  Wii +0x5C (GetNext)
 
@@ -50,6 +50,8 @@ public:
                    ERShader *shader, bool a); // 0x2E0060
         // Wii: a real function; PS2 inlines it into ActionMenu::AddMenu.
         bool IsNamed(const BString2 &name) const { return mText == name; }
+        // Wii: a real function; PS2 inlines it into ActionMenu::AcceptMenu.
+        int IsDisabled() const { return mDisabled; }
         // Wii: a real function; PS2 inlines it into AddSubItem.
         void AddItem(MenuItem *item)
         {
@@ -80,7 +82,7 @@ public:
     int mFirstRow[8];          // 0x130  the list's first row in each, which imuRefresh gets
     int mMenuDepth;            // 0x150  Wii +0x16C, the top of mMenuStack. Name ours.
     int mIconShown;            // 0x154  Wii +0x170, a byte: an icon is installed. Name ours.
-    u32 pad_0x158;
+    int mFirstShown;           // 0x158  Wii +0x174: the row IMU_Choice gave. Name ours.
     u32 mControllerFilter;     // 0x15c  the EController filter PopControllerButtonFilter removes
     int mShown;                // 0x160  Wii +0x17C, a byte: DoHide acts only while set. Name ours.
     int field_0x164;           // 0x164  Wii +0x17D, a byte; DoHide clears it
@@ -123,7 +125,7 @@ public:
     cXObject *field_0x1a4;     // 0x1a4  Wii +0x1B4: UpdateIcon stores the selected item's object
     int mDrawOne;              // 0x1a8  Wii +0x1B8, a byte: GetVariable's IMU_draw_one
     int mDirectControl;        // 0x1ac  Wii +0x1B9, a byte: GetVariable's IMU_DirectControl
-    u32 pad_0x1b0;
+    int field_0x1b0;           // 0x1b0  Wii +0x1BA, a byte: set by IMU_ShowCallback, cleared by hide
     bool field_0x1b4;          // 0x1b4  IsActionMenuFlashReady returns it
     int mArrowRight;           // 0x1b8  Wii +0x1BC, a byte: the right arrow shows while set
     int mArrowLeft;            // 0x1bc  Wii +0x1BD, a byte: the left arrow shows while set
@@ -131,6 +133,8 @@ public:
     int field_0x1c4;           // 0x1c4  Wii +0x1C2, a byte; TerminateMenu sets it in direct control
     BString2 field_0x1c8;      // 0x1c8  Wii +0x1C4
     int mHarvestCount;         // 0x1cc  the movie's IMU_count, shown by imuShowCount
+    int mShownCount;           // 0x1d0  Wii +0x1CC: the count on screen. Name ours.
+    f32 mCountTimer;           // 0x1d4  Wii +0x1D0: seconds the count stays up. Name ours.
 
     virtual ~ActionMenu();                                         // 0x2C1B50
     virtual void SetVariable(const char *name, const char *value); // 0x2C2B00
@@ -140,6 +144,9 @@ public:
 
     void SetupHarvestCount(int count);
     void BackOutMenu();         // 0x2C1FE8, Wii's name
+    void AcceptMenu();          // 0x2C2158, Wii's name
+    void SortSelectedSimToBottom(MenuItem *item, MenuItem *parent); // 0x2C3120, Wii's name
+    inline int FillInMenu();    // Wii's name, inlined on PS2
     void TerminateMenu(bool a); // 0x2C28A0
     // Wii: GetSelectedItemIndex, inlined on PS2 (UpdateIcon).
     int GetSelectedItemIndex() const { return field_0x8c; }
@@ -158,6 +165,7 @@ public:
     void SetBackdrop(bool on);         // 0x2E04C8
     void PopControllerButtonFilter();  // 0x2E0478
     void InitMenuStack();              // 0x2DFD30
+    inline void InitMenuStackInline(); // its body, for GetLocalizable, which contains it
     // Wii's name; TerminateMenu calls it where the Wii calls DoHide.
     void DoHide();                     // 0x2C3090
     void DoRefresh(int a, int b);      // 0x2DFEF0  Wii's name ("imuRefresh")

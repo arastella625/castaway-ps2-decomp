@@ -39,6 +39,7 @@ public:
     int IsHutPlacementObjectInBounds(HutRecipe *recipe, const CTilePt &tile, int direction); // 0x2EF458
     int PlaceHutPlacementObject(HutRecipe *recipe, const CTilePt &tile, int direction);      // 0x2EF6A0
     void DeleteHutPlacementObject();                                                         // 0x2F9D80
+    void SetColor(const CTilePt &tile, cXMTObject *object, bool valid);                      // 0x2EF908, Wii's name
 };
 
 #endif

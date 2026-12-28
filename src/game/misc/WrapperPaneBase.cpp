@@ -1,5 +1,6 @@
 #include "game/misc/WrapperPaneBase.h"
 #include "game/misc/PaneItem.h"
+#include "game/misc/TextBaseItem.h"
 #include "engine/manager/EShaderManager.h"
 #include "game/level/EResource.h"
 
@@ -63,4 +64,47 @@ void WrapperPaneBase::SetBackgroundShader(u32 id)
 void WrapperPaneBase::ReleaseBackgroundShader()
 {
     RESOURCE_DELREF(mBackgroundShader);
+}
+
+// The index-th item of a type, or 0. Name ours.
+static inline PaneItem *FindItem(eastl::vector<PaneItem *, eastl::allocator> &items, int type, int index)
+{
+    int count = 0;
+    for (PaneItem **it = items.begin(); it != items.end(); it++) {
+        PaneItem *item = *it;
+        if (item->mType == type) {
+            if (count == index)
+                return item;
+            count++;
+        }
+    }
+    return 0;
+}
+
+void WrapperPaneBase::SetItemText(int type, int index, const u16 *text)
+{
+    TextBaseItem *item = (TextBaseItem *)FindItem(mItems, type, index);
+    if (text) {
+        item->mText.field_0x0 = (int)text;
+        item->mText.SetDirty();
+        item->SetDirtySize();
+    }
+}
+
+void WrapperPaneBase::SetItemFontSize(int type, int index, f32 size)
+{
+    TextBaseItem *item = (TextBaseItem *)FindItem(mItems, type, index);
+    item->SetFontSize(size);
+}
+
+void WrapperPaneBase::SetItemStyle(int type, int index, int style)
+{
+    TextBaseItem *item = (TextBaseItem *)FindItem(mItems, type, index);
+    item->SetStyle(style);
+}
+
+void WrapperPaneBase::SetItemPos(int type, int index, EVec2 &pos)
+{
+    PaneItem *item = FindItem(mItems, type, index);
+    item->SetPos(pos);
 }

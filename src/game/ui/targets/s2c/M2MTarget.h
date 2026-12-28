@@ -81,6 +81,8 @@ public:
     void OnSaveLoadSucceed();        // 0x2A7CB0
     void StartLoadedGame();          // 0x2BD888
     void CalcNumItems();             // 0x2BDAF8
+    void FillWidget();               // 0x2A8C40, Wii's name
+    void SetupWidgetLayout();        // 0x2A8DE0, Wii's name
     // Wii's name, inlined on PS2.
     inline int OnGetNumItems(const MemoryDevicePort_t &port) const;
 };

@@ -52,7 +52,7 @@ public:
     // Wii: a function; inlined on PS2 as a word store (LiveModeInitState::Reset).
     void SetUseButtonFilters(bool use) { mUseButtonFilters = use; }
 
-    void NewRemoveMessageHandler(UIObjectBase *object) const; // 0x344FF8
+    int NewRemoveMessageHandler(UIObjectBase *object) const; // 0x344FF8
     EController *GetPlayersController() const; // 0x344EC8
     // Stores the flag at +0x3A0 and returns the old one.
     int AllowControllerReading(bool allow); // 0x345080

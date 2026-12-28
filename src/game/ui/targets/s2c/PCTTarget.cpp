@@ -1336,3 +1336,8 @@ int sort_selectors_by_selector_name(const void *a, const void *b)
     }
     return stricmp(name1, name2);
 }
+
+bool IsStockEmpty(const eastl::vector<InteractorModule::InvStock, eastl::allocator> *stock)
+{
+    return stock->begin() == stock->end();
+}

@@ -15,6 +15,7 @@
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/objectdata/XObjLang.h"
 #include "game/ui/targets/tsc5/UISimulatorSupportInline.h"
+#include "game/ui/targets/s2c/G2DTarget.h"
 
 // GetFamily gives a Family, but the two calls below reach slot 51, one past Family's own:
 // PlayerFamilyImpl adds it (0x4B6FA0 has SetStatValue there). Name ours.
@@ -373,4 +374,32 @@ bool UISimulatorSupport::IsDeathImminentOrNoSim()
     else if (_globals.mPlayerPerson->mMotives[7] <= -98.0f)
         result = true;
     return result;
+}
+
+bool UISimulatorSupport::IsG2DSpawned()
+{
+    return _globals.mG2D ? _globals.mG2D->IsG2DSpawned() : false;
+}
+
+// What a catalog entry's 3D picture needs: the four words its callers pass to Install3DObject.
+// False without a model.
+int UISimulatorSupport::GetObjSelector3dDisplayInfo(ObjSelector *selector, ObjectDefinition *definition)
+{
+    if (definition == 0)
+        return 0;
+    if (selector == 0)
+        return 0;
+    ObjSelector *found = FindSelectorContainingResData(selector);
+    if (found == 0)
+        return 0;
+    ObjectResData *data = GetResData(found->GetDefinition());
+    if (data->CountAnims() == 0)
+        return 0;
+    ObjectAnimDef *anim = data->GetFirstAnim();
+    u32 *info = (u32 *)definition;
+    info[1] = anim->mModelID;
+    info[0] = data->field_0x20;
+    info[2] = anim->mAnimationID;
+    info[3] = 0;
+    return info[1] != 0;
 }

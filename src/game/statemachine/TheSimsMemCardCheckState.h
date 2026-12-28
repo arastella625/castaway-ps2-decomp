@@ -12,7 +12,9 @@
 // check state calls is declared, and the fields are not laid out.
 class MemCardSaveLoad : public UIObjectBase {
 public:
-    u8 pad_0x88[0x134 - 0x88];
+    u8 pad_0x88[0x11c - 0x88];
+    int mState; // 0x11c  name ours
+    u8 pad_0x120[0x134 - 0x120];
 
     MemCardSaveLoad(); // 0x2C3250
     virtual ~MemCardSaveLoad();

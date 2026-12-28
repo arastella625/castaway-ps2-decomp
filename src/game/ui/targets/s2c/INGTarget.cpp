@@ -145,3 +145,10 @@ int INGTarget::EndDialog(bool accepted)
     return 1;
 }
 #endif
+
+int INGTarget::SetRefrigeratorLevelOutOfLine(int level)
+{
+    int old = s_RefrigeratorLevel;
+    s_RefrigeratorLevel = level;
+    return old;
+}
