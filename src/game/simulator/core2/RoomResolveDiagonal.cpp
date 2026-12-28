@@ -3,20 +3,7 @@
 #define EASTL_TREE_ITERATOR_OUT_OF_LINE
 #include "game/simulator/core/FixedWorld.h"
 #include "game/simulator/core/Lot.h"
-
-// Wii: DiagonalNode, one side of a tile that a diagonal wall splits. Field names ours.
-struct DiagonalNode {
-    u16 mRoom;  // 0x00
-    int mSides; // 0x04  Wii: Room::Sides
-};
-
-typedef eastl::map<CTilePt, eastl::pair<DiagonalNode, DiagonalNode>, eastl::less<CTilePt>, eastl::allocator>
-    DiagonalMap;
-
-static inline DiagonalMap &DiagonalsOf(RoomManager *manager)
-{
-    return *(DiagonalMap *)&manager->mDiagonals;
-}
+#include "game/simulator/core2/DiagonalMap.h"
 
 // GetRoom, inlined.
 inline Room *RoomManager::GetRoomInline(u16 id)

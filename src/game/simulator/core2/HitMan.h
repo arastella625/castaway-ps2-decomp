@@ -252,6 +252,7 @@ public:
     cHitControlGroup *ControlGroup(int id); // 0x1A3218
     int RegisterSourceDataRequestHandler(bool (*handler)(int, int, int *)); // 0x1DB508
     void DuckMapRemoveAll(); // 0x1DB700
+    int DuckMapMaxPri();     // 0x1DB668  Wii's name
     void TimerCallback();    // 0x1A36A0  Wii's name; cBoxX::Update calls it each frame
     void SetSequenceGroupTrackId(int group, ERSoundEvent *event); // 0x1DB640
     int RemoveFromUpdateList(const cTrack *track); // 0x1A3768  Wii's name; 0 when it wasn't there

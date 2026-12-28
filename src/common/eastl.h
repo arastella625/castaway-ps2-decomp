@@ -267,7 +267,12 @@ public:
     {
         return (ListNode<T> *)mAllocator.allocate(sizeof(ListNode<T>), 4, 0);
     }
-    void DoFreeNode(ListNode<T> *node) { mAllocator.deallocate(node); }
+    // The value's destructor first (NamespaceSelector's caches are counted references).
+    void DoFreeNode(ListNode<T> *node)
+    {
+        node->mValue.~T();
+        mAllocator.deallocate(node);
+    }
     ListNode<T> *DoCreateNode(const T &value)
     {
         ListNode<T> *const node = DoAllocateNode();
@@ -1015,6 +1020,16 @@ public:
     // cHitMan::Shutdown).
     iterator erase(iterator position) { return base_type::erase(position); }
     iterator erase(iterator first, iterator last) { return base_type::erase(first, last); }
+    // By key (cHitMan::DuckMapSetSndobPri).
+    unsigned int erase(const Key &key)
+    {
+        iterator it(find(key));
+        if (it != end()) {
+            base_type::erase(it);
+            return 1;
+        }
+        return 0;
+    }
 };
 
 // EASTL's multimap, a tree whose keys may repeat.

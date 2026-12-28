@@ -84,6 +84,7 @@ public:
     NamespaceSelector(const NamespaceSelector &other); // 0x245B50
     ~NamespaceSelector();                              // 0x200DF0
 
+    void FlushAllCaches();                            // 0x200F48  Wii's name
     EREdithTreeSet *GetTreeSetResource();             // 0x250800
     void SetTreeSetResource(EREdithTreeSet *treeSet); // 0x250808
     ObjectDataBehaviorConstants *GetBehaviorConstants(s16 id);

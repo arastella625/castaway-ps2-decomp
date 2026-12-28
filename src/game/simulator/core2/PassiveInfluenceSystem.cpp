@@ -49,3 +49,12 @@ void PassiveInfluenceSystem::FlushSystem()
             PassiveInfluenceMap::s_passiveInfluenceMap->EmptyMap();
     }
 }
+
+PassiveInfluenceSystem::~PassiveInfluenceSystem()
+{
+    if (s_passiveInfluenceSystem == this) {
+        s_passiveInfluenceSystem = 0;
+        if (PassiveInfluenceMap::s_passiveInfluenceMap)
+            PassiveInfluenceMap::s_passiveInfluenceMap->EmptyMap();
+    }
+}

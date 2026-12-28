@@ -42,3 +42,28 @@ void cHitMan::DuckMapRemoveAll()
     s_activeDuckPri = 0;
     UpdateActiveTrackVolumes();
 }
+
+// The highest priority of any track, 0 for none.
+int cHitMan::DuckMapMaxPri()
+{
+    int highest = 0;
+    DuckMap::iterator last = mDuckMap.end();
+    for (DuckMap::iterator it = mDuckMap.begin(); it != last; it++) {
+        int priority = (*it).second;
+        if (priority > highest)
+            highest = priority;
+    }
+    return highest;
+}
+
+// A priority of 0 takes the track out.
+void cHitMan::DuckMapSetSndobPri(cTrack *track, int priority)
+{
+    if (priority) {
+        mDuckMap[track] = priority;
+    } else {
+        mDuckMap.erase(track);
+    }
+    s_activeDuckPri = DuckMapMaxPri();
+    UpdateActiveTrackVolumes();
+}
