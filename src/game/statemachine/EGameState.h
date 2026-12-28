@@ -65,6 +65,12 @@ public:
     void AddState(EGameState *state);  // 0x26F938  Wii's name
     void SetState(EGameStateId state); // 0x264FE0, by GameData::GotoLiveMode
     void DeleteAllStates();            // 0x2650A0  Wii's name
+    // Wii: KillState, inlined on PS2 (ELiveMode::QuitToMainMenu).
+    void KillState()
+    {
+        if (mCurrent)
+            SetState(EGameStateId(2));
+    }
     // Inlined on PS2 (InLevelBaseState::Draw).
     void Draw(ERC *erc) { mStates.GetValue(mCurrent)->Draw(erc); }
 };

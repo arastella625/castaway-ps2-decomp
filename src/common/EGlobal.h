@@ -80,7 +80,7 @@ public:
     class ERFont *mFont;       // 0x1b8
     u8 field_0x1bc[0x4];       // 0x1bc
     class ESpriteRenderMan *mSpriteRenderMan; // 0x1c0  ObjectModule::KillAllObjects, Wii +0x1C0 too
-    u8 field_0x1c4[0x4];       // 0x1c4
+    class EPictureInPicture *mPictureInPicture; // 0x1c4  ELiveMode::Update. Name ours
     // Wii +0x1C8 too: TheSimsEnterMainMenuState::Reset stops its rumble when it is set.
     class EVibrate *mVibrate;  // 0x1c8
     class ECheats *mCheats;    // 0x1cc  LoadPreGlobalRequirements makes it. Name ours
@@ -215,7 +215,8 @@ public:
     // reset and the main menu's set-up. M2MTarget::ReturnFailureDestination sets it
     // when a failed save or load came from MEM_source 8 or 10. Meaning open.
     int field_0x4b8;           // 0x4b8
-    u8 field_0x4bc[0x8];       // 0x4bc
+    u32 pad_0x4bc;
+    int field_0x4c0;           // 0x4c0  Wii +0x3FA, a byte: ELiveMode skips the intro camera while set
     int field_0x4c4;           // 0x4c4  GenericSimCall 0x25 sets it to t0 != 0
     s16 mTransitioningNeighbor; // 0x4c8
 

@@ -1,8 +1,11 @@
 #ifndef GAME_INTERACTOR_CAMERAMANAGER_H
 #define GAME_INTERACTOR_CAMERAMANAGER_H
 
+#pragma interface
+
 #include "common/types.h"
 #include "common/EVec3.h"
+#include "game/level/ERLevel.h"
 
 // EMat4's copy constructor, four quadwords (0x11D0B8). Not declared in EMat4 itself, where it
 // would change how every other file copies one.
@@ -39,30 +42,54 @@ struct SimsCameraParameters {
     f32 mMaxZoomAlt;               // 0x34
     f32 mMinTilt;                  // 0x38  Wii +0x4C
     f32 mMaxTilt;                  // 0x3c  Wii +0x50
-    u8 pad_0x40[0x1c];
+    f32 mMinTiltAlt;               // 0x40  while mZoomMode is 1. Name ours
+    u8 pad_0x44[0x18];
     f32 mMinFov;                   // 0x5c  Wii +0x70, the field of view at zoom ratio 0
     f32 mMaxFov;                   // 0x60  Wii +0x74, and at 1
     f32 mFarPlane;                 // 0x64
-    u8 pad_0x68[0x20];
+    // Reset copies the two from a fresh set, like the fields of view. Names ours.
+    f32 field_0x68;                // 0x68
+    f32 field_0x6c;                // 0x6c
+    u8 pad_0x70[0x18];
     f32 mLookatHeight;             // 0x88
     f32 mLookatHeightAlt;          // 0x8c  while mZoomMode is 1
     f32 mScreenLeft;               // 0x90  PointOffScreen's rectangle, names ours
     f32 mScreenTop;                // 0x94
     f32 mScreenRight;              // 0x98
     f32 mScreenBottom;             // 0x9c
-    u8 pad_0xa0[0xdc];
+    // Where ResetPos puts the camera: the angle is added to the Sim's. Names ours.
+    f32 mStartRotAng;              // 0xa0
+    f32 mStartTilt;                // 0xa4
+    f32 mStartZoom;                // 0xa8
+    u8 pad_0xac[0xc];
+    EVec3 mStartTarget;            // 0xb8
+    EVec3 mStartUp;                // 0xc4
+    u8 pad_0xd0[0xac];
     int mNoisePriority[7];         // 0x17c  by CameraNoiseSetting
     int mNoiseEnabled[7];          // 0x198
     u32 pad_0x1b4;
     int mZoomMode;                 // 0x1b8  1 picks the second zoom range and height. Name ours
     // vptr                           0x1bc
 
+    SimsCameraParameters(); // 0x307C28
+    virtual ~SimsCameraParameters() {}
+    // Wii's name; inlined on PS2 (ESimsCam::Update).
+    inline void Validate();
+    // GetMinZoom and GetMinTilt also have a copy of their own.
+    f32 GetMinZoomOutOfLine() const; // 0x3454D8
+    f32 GetMinTiltOutOfLine() const; // 0x3454F8
     // Wii's names; inlined on PS2.
     f32 GetMinZoom() const
     {
         if (mZoomMode != 1)
             return mMinZoom;
         return mMinZoomAlt;
+    }
+    f32 GetMinTilt() const
+    {
+        if (mZoomMode != 1)
+            return mMinTilt;
+        return mMinTiltAlt;
     }
     f32 GetMaxZoom() const
     {
@@ -87,12 +114,26 @@ public:
     enum eCameraParamIdx { };
     // One row of the defaults table, not read further.
     struct CameraParam {
-        u8 pad_0x0[0x18];
+        u8 pad_0x0[0xc];
+        f32 mZoom; // 0x0c  TransitionToCameraParams takes the zoom range from two rows
+        u32 pad_0x10;
+        f32 mTilt; // 0x14  and the tilt's
+    };
+
+    // Wii: ESimsCam::CameraParameters. Only what InterpolateSmoothCameraHeight reads.
+    struct CameraParameters {
+        u8 pad_0x0[0x14];
+        f32 mTilt; // 0x14
     };
 
     // Wii keeps a vptr first, so PS2 = Wii - 4 throughout.
     SimsCameraParameters *mParams; // 0x00  Wii +0x04
-    u8 pad_0x4[0x1fc];
+    int mTrackState;               // 0x04  Wii +0x08: SetTrackSimCameraState. Name ours
+    RaycastLastHit mTargetHit;     // 0x08  Wii +0x10; the three single ones' names are ours
+    RaycastLastHit mSimHit;        // 0x38  Wii +0x40, FollowSimStiff's
+    RaycastLastHit mEyeHit;        // 0x68  Wii +0x70, AdjustEyePositionForNoCameraZone's
+    RaycastLastHit mLegalHits[6];  // 0x98  Wii +0xA0
+    u8 pad_0x1b8[0x48];
     u8 mWindow[0x350];             // 0x200  an E3DWindow first: GetWin
     u8 mNoiseAnimator[0x110];      // 0x550  an EAnimController, which plays the shakes
     EVec3 mEye;                    // 0x660  what CalcEyePosition fills
@@ -107,11 +148,21 @@ public:
     f32 mZoom;                     // 0x708  what SetZoom sets
     f32 mRotAng;                   // 0x70c  degrees, GetRotAng and SetRotAng
     f32 mTilt;                     // 0x710  Wii +0x714, GetTilt and SetTilt
-    u32 pad_0x714;
-    f32 mHeightOverWater;          // 0x718  below 0 the Sim is in the water (IsSimOnWater)
-    u8 pad_0x71c[0x18];
+    f32 mSimHeightOverWater;       // 0x714  Wii +0x718, IsSimOnWater's. Name ours
+    f32 mHeightOverWater;          // 0x718  below 0 the camera is over water (IsCameraOnWater)
+    u8 pad_0x71c[0x8];
+    f32 field_0x724;               // 0x724  Wii +0x728: Update clears it once it is over 5000
+    u8 pad_0x728[0xc];
     CameraNoiseSetting mNoise;     // 0x734  Wii +0x738, the shake playing
-    u8 pad_0x738[0x34];
+    u8 pad_0x738[0x14];
+    int mMoved;                    // 0x74c  Wii: GetbMoved
+    u32 pad_0x750;
+    int field_0x754;               // 0x754  Wii +0x746 and +0x747, bytes: either stops the controls
+    int field_0x758;               // 0x758
+    u32 pad_0x75c;
+    int field_0x760;               // 0x760  Wii +0x749, a byte: GetStateFromFlag looks at the ground only with it
+    f32 field_0x764;               // 0x764  Wii +0x74C: ResetPos clears it
+    int mEyeAdjusted;              // 0x768  Wii +0x750, a byte: the eye was moved to a legal place. Name ours
     EVec3 mStaticEye;              // 0x76c  UpdateStaticCamera's two; names ours
     EVec3 mStaticTarget;           // 0x778
     // vptr                           0x784
@@ -125,6 +176,7 @@ public:
     const EVec3 *GetTarget() const { return &mTarget; }
     class E3DWindow *GetWin() { return (class E3DWindow *)mWindow; } // Wii's name
     f32 GetZoom() const { return mZoom; }
+    bool GetbMoved() const { return mMoved != 0; } // Wii's name, inlined on PS2
     f32 GetTilt() const { return mTilt; }
     // Wii: SetTilt and SetUp, inlined on PS2 (BlueprintInteractor::ExitBlueprintMode).
     void SetTilt(f32 tilt) { mTilt = tilt; }
@@ -163,7 +215,26 @@ public:
     float GetFarPlane() const;               // 0x3455C0
     float GetFov();                          // 0x3455D0
     void ForceFullScreenViewport();          // 0x3456A8
-    int IsSimOnWater(u16 a);                 // 0x345B00
+    int IsCameraOnWater();                   // 0x345B00  its callers pass nothing: not IsSimOnWater
+    // By its body, the Wii's too, and its place in SetTrackSimCameraState.
+    bool IsSimOnWater(u16 surface);          // 0x345C10
+    bool IsCameraIllegalFlagSet(u16 flags);  // 0x345C58
+    int GetStateFromFlag(u16 flags, bool a); // 0x30BA70
+    inline void SetTrackSimCameraState(class cXPerson *person);
+    void TransitionToCameraParams(eCameraParamIdx from, eCameraParamIdx to); // 0x30BD20
+    void UpdateTrackSimCameraState(class SAnimator2 *animator, class cXPerson *person,
+                                   EVec3 pos); // 0x30BB90
+    bool IsCameraCloseToGround(EVec3 pos);   // 0x345B28
+    void InterpolateSmoothCameraHeight(EVec3 &eye, f32 z, CameraParameters &params); // 0x30B328
+    void ResetPos(f32 angle);                // 0x30B628
+    bool AdjustEyePositionForNoCameraZone(EVec3 &eye, EVec3 &target, bool a); // 0x345978
+    void FindLegalCameraPosition(EVec3 &eye, EVec3 &target); // 0x30A898
+    bool IsManipulatorOnIllegalSpot();       // 0x30D450
+    void FollowPlayerInteractor();           // 0x308580
+    void FollowSimStiff();                   // 0x30B850
+    bool HandlePlayerRotation();             // 0x308BF0
+    bool HandleRotation();                   // 0x308DA0
+    bool HandleZoom();                       // 0x3091B8
     int PointOffScreen(const EVec3 &point);  // 0x345D20
     int PointOutsideScreenRect(const EVec3 &point, float left, float top, float right,
         float bottom);                       // 0x345D50

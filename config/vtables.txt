@@ -505,3 +505,4 @@
 0x004E08B8 AptCharacterAnimationInst  AptCharacterInst.h
 0x004DA338 ESpriteRender              game/ESpriteRender.h
 0x004DB038 ESims3DHead                game/ESims3DHead.h
+0x004DB830 SimsCameraParameters       game/interactor/CameraManager.h

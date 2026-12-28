@@ -254,6 +254,7 @@ public:
     int Load(class NghResFile *file);              // 0x203970
     int Save(class NghResFile *file, int version); // 0x204220
     // Wii's name. The return type is a guess: BGExec_LoadHouse drops it.
+    int SaveHouse(class NghResFile *file); // 0x2063A8  Wii's name
     void LoadHouse(class NghResFile *file, int lot, Globs::TransitionType type); // 0x205D20
     // Wii's name. Its callers reach the goals through the interface's slots.
     IGoalUnlock *GetGoalAndUnlockData() { return &mGoals; }

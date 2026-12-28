@@ -86,6 +86,8 @@ public:
     int GetLetterBox() const { return mLetterBox; }
     // Wii: IsLockedState, inlined on PS2 (EGlobal::IsSaveGameEnabled).
     bool IsLockedState() const { return mState == 1; }
+    // Wii: a function; inlined on PS2 (ELiveMode::UpdateIntroCamera).
+    bool IsHoldState() const { return mState == 2; }
     // Wii's name; out of line in HUDTarget::ShouldHUDBeVisible. Reads +0x29C.
     bool IsForceDisableHud() const; // 0x346670
     void ForceDisableHud(bool disable);

@@ -168,7 +168,7 @@ public:
     // Wii +0x68, a byte: InLevelBaseState::Draw draws the game states while it is set, and
     // LiveModeChangeHouseStateMachine::Reset clears it. Name ours.
     int mDrawGameStates;      // 0x80
-    u32 pad_0x84;
+    int field_0x84;           // 0x84  Wii +0x69, a byte; ELiveMode::QuitToMainMenu sets it
     int field_0x88;           // 0x88  Wii +0x6A, a byte; ChangeHouseUnloadHouse::Reset sets it
     int field_0x8c;           // 0x8c  Wii +0x6B, a byte: a house's load ends early while it is set
     int field_0x90;           // 0x90  Wii +0x6C, a byte; TheSimsMainMenuState::Reset clears it

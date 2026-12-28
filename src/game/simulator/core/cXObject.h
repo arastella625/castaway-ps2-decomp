@@ -612,6 +612,8 @@ public:
     virtual void Error(s16 code);
     virtual int HandleBreakpoint(StackElem *elem, BehaviorNode *node);
     virtual int Simulate(int a);
+    static void SetFreeWill(bool on);        // 0x253460  Wii's names
+    static void SetFreeWillClassic(bool on); // 0x253488
     virtual SpriteSlot *GetSpriteSlot();
     virtual SpriteSlot *GetSpriteSlot(u32 index);
     virtual void TransitionToNewHouse(s16 a, s16 b, s16 c);

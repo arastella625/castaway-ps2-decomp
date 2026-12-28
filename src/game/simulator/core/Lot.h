@@ -344,6 +344,7 @@ public:
     cSimulator();          // 0x1E0738
     virtual ~cSimulator(); // 0x1E07E8
     void Init();           // 0x1BEAB8
+    void Simulate();       // 0x1BF008  Wii's name
     bool SimulateOneTick(); // 0x1BEF10  Wii's names, all three
     bool TickAllObjects();  // 0x1BF1B8
     void CheckForEvent(ListenPacket &packet); // 0x1E1000  Wii's name

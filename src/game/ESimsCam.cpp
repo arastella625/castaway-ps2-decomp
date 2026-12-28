@@ -76,8 +76,7 @@ void ESimsCam::AlignCameraToWorld()
     SetRotAng(side);
 }
 
-// The argument, a room on Wii, isn't read on PS2.
-int ESimsCam::IsSimOnWater(u16)
+int ESimsCam::IsCameraOnWater()
 {
     return mHeightOverWater < 0.0f;
 }

@@ -40,7 +40,10 @@ public:
     u8 pad_0x0[0x1c];
     u32 mSurface; // 0x1c  low four bits: the ground's kind, as in SAnimator2; 0x10: routable.
                   //       Name ours
-    u8 pad_0x20[0x10];
+    u8 pad_0x20[0xc];
+    int mValid;   // 0x2c  Wii: Invalidate clears it. Name ours
+
+    void Invalidate() { mValid = 0; }
 };
 
 // Wii: ERLevel, the level's scene: every instance that is drawn, by room, by update order and by

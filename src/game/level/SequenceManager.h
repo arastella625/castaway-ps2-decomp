@@ -73,6 +73,7 @@ public:
     void ReleaseAllBackgroundModels(); // 0x198008
     void LoadAllCommonModels();        // 0x198638
     void SwapBackgroundCache();
+    void UpdateSequenceManager(f32 seconds);              // 0x18E370
     void UpdateSequence(eSequenceType type, f32 seconds); // 0x197788
     void AdvanceSequence(eSequenceType type);             // 0x197818
     void AdvanceCatamaranSequence();                      // 0x18E588
