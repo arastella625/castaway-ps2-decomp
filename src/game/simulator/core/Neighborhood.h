@@ -211,7 +211,10 @@ public:
     static class WeatherManager *pWeatherManager; // 0x50A6A4  Wii: GetWeatherManager
     static int s_handlingPlacementObject; // 0x4924BC  Wii's name: a build tool moves the object
     static class NghResFile *pNghResFile; // 0x4924B8  Wii: GetNghResFile
+
+    void Shutdown(); // 0x1EF588
 };
+extern Globs *globs; // 0x4924B4  Wii's name
 
 // Wii: Neighborhood. Its vptr comes after the fields, at 0x21ec.
 class Neighborhood {

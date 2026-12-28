@@ -8,6 +8,8 @@ class HoodManager {
 public:
     static void EvictFamily(int house, bool a);          // 0x32C218
     static void MoveInFamily(int house, Family *family); // 0x34B4D0
+    // The list is an eastl::vector<Neighbor *> *.
+    static void GetRelatedPeople(int sort, class cXPerson *person, void *list); // 0x32D2B0
     static bool ShouldObjectBeDeletedOnEvict(class ObjSelector *selector); // 0x34B580
 };
 

@@ -213,3 +213,57 @@ bool EIWallPart::DoFadeCollisonWallList(PyramidFade &fade, EVec3 &pos, TNodeList
     }
     return faded;
 }
+
+// The tiles on the wall part's two sides.
+void EIWallPart::GetPoints(CTilePt &first, CTilePt &second, bool acrossDiagonal)
+{
+    GetPoint(first, acrossDiagonal);
+    if (mSegment & 0x30) {
+        switch (mSide) {
+        case 1:
+            second = CTilePt(mTile.GetXOutOfLine() - 1, mTile.GetYOutOfLine() + 1, 1);
+            break;
+        case 3:
+            second = CTilePt(mTile.GetXOutOfLine() + 1, mTile.GetYOutOfLine() - 1, 1);
+            break;
+        case 2:
+            second = CTilePt(mTile.GetXOutOfLine() + 1, mTile.GetYOutOfLine() + 1, 1);
+            break;
+        case 4:
+            second = CTilePt(mTile.GetXOutOfLine() - 1, mTile.GetYOutOfLine() - 1, 1);
+            break;
+        }
+    } else {
+        switch (mSegment) {
+        case 8:
+            second = CTilePt(mTile.GetXOutOfLine(), mTile.GetYOutOfLine() + 1, 1);
+            break;
+        case 4:
+            second = CTilePt(mTile.GetXOutOfLine() + 1, mTile.GetYOutOfLine(), 1);
+            break;
+        case 2:
+            second = CTilePt(mTile.GetXOutOfLine(), mTile.GetYOutOfLine() - 1, 1);
+            break;
+        case 1:
+            second = CTilePt(mTile.GetXOutOfLine() - 1, mTile.GetYOutOfLine(), 1);
+            break;
+        }
+    }
+}
+
+void EIWallPart::SetOrient(const EMat4 &orient)
+{
+    mNormal.x = mLocalNormal.x * orient.m[0][0] + mLocalNormal.y * orient.m[1][0];
+    mNormal.y = mLocalNormal.x * orient.m[0][1] + mLocalNormal.y * orient.m[1][1];
+    EVec2 point;
+    point.x = mLocalPoint.x * orient.m[0][0] + mLocalPoint.y * orient.m[1][0] + orient.m[3][0];
+    point.y = mLocalPoint.x * orient.m[0][1] + mLocalPoint.y * orient.m[1][1] + orient.m[3][1];
+    mDistance = point.x * mNormal.x + point.y * mNormal.y;
+    mStart.x = mLocalStart.x * orient.m[0][0] + mLocalStart.y * orient.m[1][0] + orient.m[3][0];
+    mStart.y = mLocalStart.x * orient.m[0][1] + mLocalStart.y * orient.m[1][1] + orient.m[3][1];
+    mStart.z = 0.0f;
+    mEnd.x = mLocalEnd.x * orient.m[0][0] + mLocalEnd.y * orient.m[1][0] + orient.m[3][0];
+    mEnd.y = mLocalEnd.x * orient.m[0][1] + mLocalEnd.y * orient.m[1][1] + orient.m[3][1];
+    mEnd.z = 0.0f;
+    EIStaticModel::SetOrient(orient);
+}

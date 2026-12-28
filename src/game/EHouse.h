@@ -79,6 +79,8 @@ public:
     void Cleanup();           // 0x347898
     void DestroyWalls();      // 0x347940
     void CleanUpRoomLights(); // 0x3479F0
+    void UpdateRoomLights();  // 0x318178  Wii's name
+    void InitRoomLighting();  // 0x318310  Wii's name
     void Refresh() const;     // 0x347AE8
 };
 

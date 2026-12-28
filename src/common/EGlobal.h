@@ -44,7 +44,10 @@ public:
     void LoadSelectorData(class ObjSelector *selector, bool a) const; // 0x34AED8
     void UnloadSelectorData(class ObjSelector *selector) const;       // 0x34AFB8
 
-    u8 field_0x0[0x154];       // 0x000
+    // InitPlayerCheats fills these three. Names ours.
+    u16 mAllCheatButtons;      // 0x000
+    u16 mCheatButtons[24][6];  // 0x002
+    u16 mCheatMasks[24];       // 0x122
     int mPlayerCheats;         // 0x154  Wii ClearPlayerCheats
     int mGameStateId;          // 0x158  Wii too, a GameStateId; BeginSaveGame tests it for 1
     f32 field_0x15c;           // 0x15c  two floats SetCurHouse gives EHouse's constructor
@@ -226,6 +229,7 @@ public:
     void SetTransitionID(int way) { mTransitionID = way; }
     // Wii: ClearPlayerCheats, SetUIUpdateEnable and SetUIDrawEnable, inlined on PS2. The two
     // flags are globals, words on PS2 (bytes on Wii).
+    void InitPlayerCheats(); // 0x32BB60
     void ClearPlayerCheats() { mPlayerCheats = 0; }
     void SetListenFlag(bool on) { mListenFlag = on; }
     // Wii: InNPCEditorBasedToolMode, inlined on PS2 (PreGameSetupState::Startup).

@@ -38,6 +38,7 @@ public:
     EGameStateMan *mManager; // 0x04  AddState stores itself. Name ours
     // vptr                   0x08
 
+    EGameState() { mState = EGameStateId(); }
     EGameStateId GetState() { return mState; } // Wii's name
 
     // Wii: __dl__10EGameStateFPv, MainHeap()->Free(p). Inlined into both destructors on PS2.

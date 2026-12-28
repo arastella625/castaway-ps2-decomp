@@ -512,3 +512,5 @@
 0x004DB160 ScrollingTextBox           game/ScrollingTextBox.h
 0x004BEBA0 UrbzModeNewGameState       game/statemachine/UrbzModeNewGameState.h
 0x004BF0F0 InLevelStoryState          game/statemachine/InLevelStoryState.h
+0x004DB818 NewControlParms            game/NewControlParms.h
+0x004DB870 ESimsDataManager           game/ESimsDataManager.h

@@ -8,6 +8,7 @@
 #include "game/animation/SAnimator2.h" // EAnimController
 
 class AnimRef;
+struct EAnimNote;
 class EMat4;
 class ESimsCam;
 
@@ -92,6 +93,7 @@ public:
     bool IsForceDisableHud() const; // 0x346670
     void ForceDisableHud(bool disable);
     void ReleaseCurrentCamera();              // 0x30ED20
+    int AnimEventHandler(const AnimRef *anim, const EAnimNote &note, int arg); // 0x311698
     FrameEffectsManager *GetFrameEffectsManager(); // 0x3464F0  Wii's name
     bool ReleaseToGameCamera();               // 0x30F970  Wii's name
     void CalcSimsCam();                       // 0x30FD30  Wii's name

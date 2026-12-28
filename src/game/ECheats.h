@@ -5,6 +5,7 @@
 #include "common/eastl.h"
 
 class EGlobal;
+class EFile;
 
 enum CheatType { };
 
@@ -23,6 +24,7 @@ struct ECheatLookup {
 
     ECheatLookup(int id, const char *name, CheatType type, void *value, const char *description,
                  bool a, bool b); // 0x346800
+    void WriteCheat(EFile *file, int &count); // 0x314740
     // Wii: destroy, inlined on PS2 (ECheats::EmptyLookupList); a plain delete there.
     void destroy() { delete this; }
 };

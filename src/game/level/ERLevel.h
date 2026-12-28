@@ -31,6 +31,7 @@ class WallPostCollection {
 public:
     void UpdateWallPosts(cXObject *object); // 0x18DA58
     void Update();                          // 0x1974C8
+    static void FindRoofBounds(cXObject *object, EBound3 &bounds); // 0x18D5A0
 };
 
 // Wii: RaycastLastHit, what a ray against the level's meshes met last. 0x30 bytes on PS2, the
@@ -56,7 +57,9 @@ public:
     f32 mGroundHeight;           // 0x00014  the shadows of the outer lots are drawn 0.3 above it
     u8 mLightGrid[0x2ac00];      // 0x00018  an ELightGrid: GetLightGrid
     u8 mSkyLights[0xf8];         // 0x2ac18  an ELights: GetSkyLights
-    u8 pad_0x2ad10[0x10];        // 0x2ad10
+    int field_0x2ad10;           // 0x2ad10  a byte on Wii: EHouse::UpdateRoomLights keeps it off while
+                                 //          the lighting tuning allows the grid
+    u8 pad_0x2ad14[0xc];         // 0x2ad14
     int mNumRoofs;               // 0x2ad20  ERoom::CalRoofOpaque: what may cover a room
     EInstance *mRoofs[0x10a];    // 0x2ad24
     u8 mWallPosts[0x48];         // 0x2b14c  a WallPostCollection
@@ -97,11 +100,14 @@ public:
                              ELevelDrawData &data); // 0x2f69c
     u8 pad_0x2f6a0[4];           // 0x2f6a0
     EOrderTableData *mDOFForeground; // 0x2f6a4  sorted by field_0x4
-    u8 pad_0x2f6a8[0x228];       // 0x2f6a8
+    u8 mSun[0xbc];               // 0x2f6a8  an EIDirLight: GetSun
+    u8 pad_0x2f764[0xb0];        // 0x2f764
+    u8 mMoon[0xbc];              // 0x2f814  an EIDirLight: GetMoon
     const Level::LightingSequence *mDayNightLightTable; // 0x2f8d0
     u8 pad_0x2f8d4[8];           // 0x2f8d4
     f32 mSunYawOffset;           // 0x2f8dc
-    u8 pad_0x2f8e0[8];           // 0x2f8e0
+    u32 pad_0x2f8e0;             // 0x2f8e0
+    f32 mPointLightDimmer;       // 0x2f8e4  Wii: GetPointLightDimmer
     EMidLotInstance *mMidLotInstances[MAX_MID_LOT_INSTANCES]; // 0x2f8e8
     int mNumMidLotInstances;     // 0x318e8
     int field_0x318ec;           // 0x318ec
@@ -175,6 +181,9 @@ public:
     ELightGrid *GetLightGrid() { return (ELightGrid *)mLightGrid; }
     // Wii: a member of the level's ELightGrid. The second set is the one the sky is lit by.
     ELights *GetOuterLotLights() { return (ELights *)(mLightGrid + 0x2ab00); }
+    EILight *GetSun() { return (EILight *)mSun; }
+    EILight *GetMoon() { return (EILight *)mMoon; }
+    f32 GetPointLightDimmer() const { return mPointLightDimmer; }
     ELights *GetSkyLights() { return (ELights *)mSkyLights; }
     void IncrementNumInstances()
     {

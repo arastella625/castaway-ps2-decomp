@@ -33,7 +33,10 @@ public:
     u8 pad_0x390[0x28];
     s16 mRooms[2];           // 0x3b8  Wii +0x3A0: the rooms on the wall's two sides, 0 for
                              //        outside. GetAdjacentRoom returns the second. Name ours
-    u8 pad_0x3bc[0x20];
+    EVec2 mLocalNormal;      // 0x3bc  Wii +0x3A4: SetOrient turns these four. Names ours
+    EVec2 mLocalPoint;       // 0x3c4  Wii +0x3AC
+    EVec2 mLocalStart;       // 0x3cc  Wii +0x3B4
+    EVec2 mLocalEnd;         // 0x3d4  Wii +0x3BC
     EVec2 mNormal;           // 0x3dc  Wii +0x3C4: GetNormal
     f32 mDistance;           // 0x3e4  Wii +0x3CC: VisibilityTest's plane offset. Name ours
     EVec3 mStart;            // 0x3e8  Wii +0x3D0: GetPoints. Name ours
@@ -83,6 +86,7 @@ public:
     static bool DoFadeCollisonWallList(PyramidFade &fade, EVec3 &pos,
                                        TNodeList<EIWallPart *> &parts); // 0x31DDB8
     void SetVisible(bool visible);             // 0x3482F0  Wii's name: bit 0 of the flags
+    void GetPoints(CTilePt &first, CTilePt &second, bool acrossDiagonal); // 0x31B508
     void GetPoints(EVec2 &start, EVec2 &end);  // 0x3480B8
     void GetNormal(EVec2 &normal);             // 0x348140
     void ChangeWallpaper(u32 shader);          // 0x348218

@@ -187,6 +187,13 @@ void StateMachineManager::Startup()
     s_pStateMachineManager = new StateMachineManager;
 }
 
+void StateMachineManager::Shutdown()
+{
+    if (s_pStateMachineManager)
+        s_pStateMachineManager->RemoveAllMachines();
+    s_pStateMachineManager = 0;
+}
+
 // Wii: UpdateMachines calls UpdateMachine on the instance; PS2 inlines it. Draw and
 // DrawTopmost the same.
 void StateMachineManager::UpdateMachines(float seconds)

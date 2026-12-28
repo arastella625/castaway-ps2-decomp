@@ -98,3 +98,64 @@ void EIFloor::UnloadCeilingShader()
 {
     RESOURCE_DELREF(m_sCeilingShader);
 }
+
+// 0x32E910: 2 of 140 words differ. The load of the iterator's first object goes to $v1, the
+// game's to $v0. Tried: for and while loops, one exit and three, int and bool results, the choice
+// as an if and as ?:, and the object named outside the loop.
+#ifdef NON_MATCHING
+#define CTILEPT_DECLARE_ONLY
+#include "game/EFloorShdTblNode.h"
+#include "game/simulator/core/CTilePt.h"
+#include "game/simulator/core/FixedWorld.h"
+#include "game/simulator/core/ObjectIterator.h"
+
+// Whether an object on the tile takes the place of its floor.
+inline int EFloorShdTblNode::CheckForObjectsInFloor(const CTilePt &tile)
+{
+    ObjectIterator it(tile, ObjectIterator::kAll);
+    for (; !it.finished(); ++it) {
+        cXObject *object = *it;
+        if (object->mDef[0x5b] & 6)
+            return true;
+        if (object->GetData(8) & 0x2000)
+            return true;
+    }
+    return false;
+}
+
+// Whether the lot's floors fit: fewer than 400 strips.
+int EFloorShdTblNode::PreviewTable()
+{
+    EFloorStripInfo info;
+    int count = 0;
+    int rows = GetFixedWorld()->GetXSize() - 1;
+    int cols = GetFixedWorld()->GetYSize() - 1;
+    for (int row = 1; row < rows; row++) {
+        info.SetRow(row);
+        u8 lastFloor = 0xff;
+        info.SetCol0(0);
+        info.SetCol1(0);
+        CTilePt start(row, 0, 1);
+        u16 lastRoom = GetFixedWorld()->GetRoom(start);
+        for (u8 col = 1; col < cols; col++) {
+            CTilePt tile(row, col, 1);
+            FloorPattern pattern = GetFixedWorld()->GetFloor(tile);
+            u8 floor = CheckForObjectsInFloor(tile) ? 0xff : (u8)pattern;
+            u16 room = GetFixedWorld()->GetRoom(tile);
+            if (floor != lastFloor || room != lastRoom) {
+                if (lastFloor != 0xff)
+                    count++;
+                lastRoom = room;
+                info.SetCol0(col);
+                info.SetCol1(col);
+                lastFloor = floor;
+            } else {
+                info.SetCol1(col);
+            }
+        }
+        if (lastFloor != 0xff)
+            count++;
+    }
+    return count < 400;
+}
+#endif

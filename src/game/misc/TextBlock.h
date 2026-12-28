@@ -71,10 +71,35 @@ public:
         }
     }
     void SetLineGap(f32 gap) { mLineGap = gap; }
+    f32 GetFontSize() const { return mFontSize; }
     void SetFontSize(f32 size)
     {
         mFontSize = size;
         SetDirty();
+    }
+    void DrawWrappedText(class ERC *rc, EVec2 &pos, f32 y, f32 alpha); // 0x198EB8  Wii's name
+    // Wii: DrawText, inlined on PS2 (TextBaseItem::Draw). The box is around the position, or
+    // starts or ends there.
+    void DrawText(class ERC *rc, f32 alpha)
+    {
+        EVec2 topLeft(mPos);
+        EVec2 bottomRight(mPos);
+        if (!(mFlags & 0x10))
+            bottomRight.x += field_0xc.x * 0.5f;
+        else
+            topLeft.x -= field_0xc.x * 0.5f;
+        if (!(mFlags & 0x20))
+            bottomRight.y += field_0xc.y * 0.5f;
+        else
+            topLeft.y -= field_0xc.y * 0.5f;
+        EVec2 pos(topLeft);
+        if (mFlags & 1)
+            ;
+        else
+            pos.x = bottomRight.x;
+        if (mFlags & 8)
+            pos.y = bottomRight.y;
+        DrawWrappedText(rc, pos, topLeft.y + field_0xc.y - field_0x14.y, alpha);
     }
     EVec2 &GetActualSize()
     {

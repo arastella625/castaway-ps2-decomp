@@ -78,7 +78,7 @@ void ESim::UpdateQueuedOperation()
 // Builds the model with its new clothes, then keeps the skin colour in the neighbour's data.
 void ESim::ChangeClothing()
 {
-    ((SimModelTSC6 *)pad_0x728[0])->ChangeClothing(false, false); // Wii +0x6F0
+    mSimModel->ChangeClothing(false, false); // Wii +0x6F0
     CasSimDescription *description = (CasSimDescription *)mPerson->GetSelector()->mSimDescription;
     if (description) {
         Neighbor *neighbor = mPerson->mNeighbor;

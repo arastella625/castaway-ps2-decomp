@@ -156,7 +156,13 @@ public:
         }
         return 0;
     }
+    // Wii: a function; inlined on PS2 (Shutdown). The machines themselves stay.
+    void RemoveAllMachines()
+    {
+        (eastl::vector<StateMachine *, eastl::allocator>(eastl::allocator(""))).swap(mMachines);
+    }
     static void Startup();
+    static void Shutdown(); // 0x264500
     static void UpdateMachines(float seconds);
     static void DrawMachines(ERC *erc);
     static void DrawTopmostMachines(ERC *erc);

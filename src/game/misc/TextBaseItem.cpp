@@ -80,3 +80,22 @@ f32 TextBaseItem::GetPosY()
 {
     return mText.mPos.y;
 }
+
+// The selected item is drawn larger and in style 9, then put back.
+void TextBaseItem::Draw(ERC *rc, f32 alpha)
+{
+    if (!IsEnabled())
+        return;
+    ItemStyle style = mStyle;
+    f32 size = mText.GetFontSize();
+    if (IsSelected()) {
+        SetFontSize(size * 1.178f);
+        if (style != 7)
+            SetStyle((ItemStyle)9);
+    }
+    mText.DrawText(rc, alpha);
+    if (IsSelected()) {
+        SetFontSize(size);
+        SetStyle(style);
+    }
+}

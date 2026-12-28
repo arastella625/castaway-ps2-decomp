@@ -122,6 +122,6 @@ void CUnlockDisplayObjectSim::Draw(ERC *erc)
     int count = mController->GetNodeCount();
     EMat4 *matrices = mController->GetNodeMatrices();
     // Wii: ESim::DrawCharacterModel.
-    SimRenderer::Render(erc, (SimModelTSC6 *)mSim->pad_0x728[0], mSim->mAnimController, 0, matrices, count,
+    SimRenderer::Render(erc, mSim->mSimModel, mSim->mAnimController, 0, matrices, count,
                         false, true, true);
 }

@@ -425,7 +425,8 @@ public:
     f32 field_0x484;          // 0x484  below -1.75 puts the Sim in the water, above -1.55 out of it
     u32 pad_0x488[0xa7];      // 0x488
     cXPerson *mPerson;        // 0x724  Wii GetPerson
-    u32 pad_0x728[3];         // 0x728
+    class SimModelTSC6 *mSimModel; // 0x728  Wii +0x6F0. Name ours
+    u32 pad_0x72c[2];         // 0x72c
     int mPlumbBobState;       // 0x734  Wii +0x6FC: GetPlumbBobState
     u32 pad_0x738;            // 0x738
     f32 mPlumbBobTime;        // 0x73c  Wii +0x704: SetPlumbBobState clears it. Name ours
@@ -459,6 +460,7 @@ public:
     void InitModel();                // 0x320230
     void ChangeClothing();           // 0x348EE8
     void DrawSim(bool draw);
+    void CreateThumbnail(); // 0x322268
     // Wii's names.
     static void ServiceNpcOrderTableCallback(class ELevelDrawData &data, struct EOrderTableData *entry); // 0x348A98
     void DrawSimAndNpcCommonItems(ERC *erc); // 0x3210D0

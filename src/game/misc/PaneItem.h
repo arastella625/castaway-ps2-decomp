@@ -49,6 +49,9 @@ public:
     // Wii: IsDrawBeforeApt, flag 8. The game shifts the word signed (sra, in
     // WrapperPaneBase::DrawItems), although ClearDirtySize's mask shows mFlags is unsigned.
     bool IsDrawBeforeApt() { return ((int)mFlags >> 3) & 1; }
+    // Wii's names.
+    bool IsEnabled() const { return mFlags & 1; }
+    bool IsSelected() const { return ((int)mFlags >> 2) & 1; }
     // Wii: SetDirtySize(bool), inline on PS2.
     void SetDirtySize() { mFlags |= 2; }
     void ClearDirtySize() { mFlags &= ~2; }
