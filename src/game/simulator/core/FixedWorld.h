@@ -240,6 +240,15 @@ public:
             return 1;
         return 0;
     }
+    // Wii's name: flag 1 and neither 0x20 nor 0x80.
+    int IsBuildable(const CTilePt &tile) const
+    {
+        u8 flags = mFlags->Get(tile);
+        int buildable = 0;
+        if ((flags & 1) && !(flags & 0x20) && !(flags & 0x80))
+            buildable = 1;
+        return buildable;
+    }
     TileWalls GetWall(const CTilePt &tile);              // 0x1C5470
     void SetWall(const CTilePt &tile, TileWalls walls);  // 0x1C5910
     void CommitWallChanges();                            // 0x1E4998

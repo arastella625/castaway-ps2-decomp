@@ -1,8 +1,12 @@
+#define CTILEPT_DECLARE_ONLY
 #include "game/interactor/ObjectManipulator.h"
 
 #include "common/EGlobal.h"
+#include "game/ISimInstance.h"
 #include "game/interactor/CreateObject.h"
 #include "game/interactor/InteractorManager.h"
+#include "game/simulator/core/CTilePt.h"
+#include "game/simulator/core/FixedWorld.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/ObjectModule.h"
@@ -214,5 +218,36 @@ void InteractorModule::PlacementObject::Place(const FTilePt &tile, PlacementData
         Globs::s_handlingPlacementObject = 0;
         if (mGridObject)
             mGridObject->Place(tile, 1, 0, 0);
+    }
+}
+
+// Shades the object, and marks each part of the grid object with highlight 2 where it may stand
+// and 4 where it may not. A part on a buildable tile is marked as free either way.
+void InteractorModule::PlacementObject::SetShaderToValidState(bool valid)
+{
+    if (mObject) {
+        ShadeModelToShowValidState(mObject, valid);
+        if (mObject->IsMultiTile()) {
+            cFixedWorld *world = GetFixedWorld();
+            FTilePt location = mObject->GetLocationRef();
+            for (cXMTObject *part = mGridObject->GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject()) {
+                bool free = valid;
+                if (!valid) {
+                    FTilePt tile = location;
+                    tile += FTilePt(part->mPartOffset[0], part->mPartOffset[1]);
+                    if (!world->OutOfBounds(CTilePt(tile, 0)) && world->IsBuildable(CTilePt(tile, 0)))
+                        free = true;
+                }
+                ISimInstance *instance = (ISimInstance *)part->GetISimInstance();
+                instance->SetHighlight(2, free);
+                instance->SetHighlight(4, !free);
+            }
+        } else {
+            for (cXMTObject *part = mGridObject->GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject()) {
+                ISimInstance *instance = (ISimInstance *)part->GetISimInstance();
+                instance->SetHighlight(2, valid);
+                instance->SetHighlight(4, !valid);
+            }
+        }
     }
 }

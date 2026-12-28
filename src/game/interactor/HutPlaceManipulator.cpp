@@ -98,15 +98,15 @@ void InteractorModule::HutPlaceManipulator::OnCommandPressed(InteractorInputMana
         mMoved = 1;
         UISimulatorSupport::play_sound(0x735AADB9);
         mPlacement.Rotate(1);
-        field_0x1dc = 0;
-        field_0x1e0 = 0;
+        mLastTile.mX = 0;
+        mLastTile.mY = 0;
         break;
     case 6:
         mMoved = 1;
         UISimulatorSupport::play_sound(0x735AADB9);
         mPlacement.Rotate(0);
-        field_0x1dc = 0;
-        field_0x1e0 = 0;
+        mLastTile.mX = 0;
+        mLastTile.mY = 0;
         break;
     case 23: {
         CallbackData data;

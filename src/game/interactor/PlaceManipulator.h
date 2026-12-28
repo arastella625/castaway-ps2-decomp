@@ -41,6 +41,7 @@ public:
     void TryPlacingCurrentObject(); // 0x15CCB8
     void CancelSession();           // 0x15CF38
 
+    inline void StartPlacementInline(const PlaceManipulatorParams *params);
     void StartPlacement(const PlaceManipulatorParams *params); // 0x1794E8  Wii's name
 
     PlaceManipulator(); // 0x15C9C0

@@ -22,7 +22,9 @@ struct CameraWindow {
 // at +0x54 and RayManipulator::ParseControls the one at +0x4C, through the block's address
 // 0x513978.
 struct ESimsCamControlParms {
-    u8 pad_0x0[0x4c];
+    u8 pad_0x0[0x10];
+    f32 mCursorHeightRate; // 0x10  how much of the way the cursor rises a frame; our name
+    u8 pad_0x14[0x38];
     f32 mDeadZone;   // 0x4c  a stick inside it is centred; our name
     u32 pad_0x50;
     f32 mSnapTime;   // 0x54
@@ -111,7 +113,9 @@ public:
     f32 mHeightOverWater;          // 0x718  below 0 the Sim is in the water (IsSimOnWater)
     u8 pad_0x71c[0x18];
     CameraNoiseSetting mNoise;     // 0x734  Wii +0x738, the shake playing
-    u8 pad_0x738[0x34];
+    u8 pad_0x738[0x24];
+    int mInterpolatingInLivemode;  // 0x75c  Wii: InterpolatingInLivemode
+    u8 pad_0x760[0xc];
     EVec3 mStaticEye;              // 0x76c  UpdateStaticCamera's two; names ours
     EVec3 mStaticTarget;           // 0x778
 
@@ -136,6 +140,7 @@ public:
     void SetUp(const EVec3 &up) { mUp = up; }
     const EVec3 &GetUp() const { return mUp; }
     f32 GetRotAng() const { return mRotAng; }
+    int InterpolatingInLivemode() const { return mInterpolatingInLivemode; }
     CameraMode GetMode() const { return (CameraMode)mMode; }
     void AlignCameraToWorld();          // 0x345838  turns it to the nearest quarter
     void SetMode(CameraMode mode);      // 0x3457E8

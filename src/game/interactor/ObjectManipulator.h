@@ -58,6 +58,7 @@ public:
     int Drop(PlacementData *data);                            // 0x15D720
     void Place(const FTilePt &tile, PlacementData &data);      // 0x15D5E8
     int IsLegalToPlaceAtLocation(FTilePt &tile, PlacementData &data); // 0x179970
+    void SetShaderToValidState(bool valid); // 0x15E498
     int CanObjectBeDestroyed();     // 0x179AA0
     void ResetDirection();          // 0x179AC8
     void SetDirection(int direction); // 0x179B08
@@ -65,6 +66,7 @@ public:
     cXObject *GetObjectInHandInline() { return mObject; } // the same, inlined (the manipulators)
     s16 GetOriginalDir() const { return mStartDirection; }
     int GetDrawOverrideFlag(); // 0x178B48
+    const FTilePt &GetOverrideLocation() const { return mDrawTile; }
     void ClearDrawOverride()
     {
         field_0x14 = 0;
@@ -99,9 +101,10 @@ public:
     f32 mOverlapDistSq;      // 0x1bc  Wii +0x1D0
     int mTrackOverlap;       // 0x1c0  Wii byte +0x1D4
     EVec3 mGrabOffset;       // 0x1c4  Wii +0x1D8; UpdateObjectGrabOffset
-    u8 pad_0x1d0[0xc];
-    int field_0x1dc;         // 0x1dc  Wii an FTilePt; turning the object sets it to 0, 0
-    int field_0x1e0;         // 0x1e0
+    int field_0x1d0;         // 0x1d0  Wii byte +0x1E4; while 0, a grab turns the camera to the object first
+    int mReturning;          // 0x1d4  Wii byte +0x1E5: the cursor goes to the placement's mDrawTile. Name ours
+    int mReturnFrames;       // 0x1d8  Wii +0x1E8: how many frames more. Name ours
+    FTilePt mLastTile;       // 0x1dc  Wii +0x1EC: where Update last put the object; turning it sets 0, 0. Name ours
     int field_0x1e4;         // 0x1e4  Wii byte +0x1F4; OnStop leaves blueprint mode when set
     int field_0x1e8;         // 0x1e8  Wii byte +0x1F5
     int mMoved;              // 0x1ec  Wii byte +0x1F6; set when the first axis moves
@@ -116,8 +119,9 @@ public:
 
     PlacementObject *GetPlacementObject();
     int GetIsCursorModelEnabled() const; // 0x178E20  reads mTrackOverlap
-    int ResetGrab();             // 0x178D88
-    int GradualCenterToObject(); // 0x15AEA8
+    int LockCursorToObject();    // 0x178D88
+    int ResetGrab();             // 0x15AEA8
+    int GradualCenterToObject(); // 0x15B010
     virtual void OnCommandReleased(InteractorInputManager::InteractorCommand command);
     virtual void OnCommandUpdate(InteractorInputManager::InteractorCommand command, float value);
     virtual void UpdateOverlapIntersection(OverlapData *data);

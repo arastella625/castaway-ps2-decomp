@@ -5,6 +5,10 @@
 #include "game/interactor/BlueprintInteractor.h"
 #include "common/EGlobal.h"
 #include "game/EHouse.h"
+#include "game/simulator/core/ObjectModule.h"
+#include "game/ISimInstance.h"
+#include "game/interactor/CameraManager.h"
+#include "game/simulator/core/InventoryItems.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/cXMTObject.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
@@ -119,8 +123,8 @@ void InteractorModule::GrabManipulator::OnCommandPressed(InteractorInputManager:
             if (placement->mObject) {
                 UISimulatorSupport::play_sound(0x735AADB9);
                 placement->Rotate(1);
-                field_0x1dc = 0;
-                field_0x1e0 = 0;
+                mLastTile.mX = 0;
+                mLastTile.mY = 0;
             }
         }
         break;
@@ -135,8 +139,8 @@ void InteractorModule::GrabManipulator::OnCommandPressed(InteractorInputManager:
             if (placement->mObject) {
                 UISimulatorSupport::play_sound(0x735AADB9);
                 placement->Rotate(0);
-                field_0x1dc = 0;
-                field_0x1e0 = 0;
+                mLastTile.mX = 0;
+                mLastTile.mY = 0;
             }
         }
         break;
@@ -279,15 +283,6 @@ void InteractorModule::GrabManipulator::DestroyObjectInHand(eDestroyObjectContex
 }
 #endif
 
-// Wii: ISimInstance, what the cursor highlights. GetXOb gives the simulator's object.
-class ISimInstance {
-public:
-    u8 pad_0x0[0x390];
-    cXObject *mXOb; // 0x390
-
-    cXObject *GetXOb() { return mXOb; }
-};
-
 // Wii: is_object_cloneable: bit 5 of the object's data 0x2B forbids it.
 static inline int is_object_cloneable(cXObject *object)
 {
@@ -303,7 +298,7 @@ void InteractorModule::GrabManipulator::TryGrabbingWorldObject()
     objects.RemoveAll();
     _globals.mHouse->mObjects->GetObjectsWithCursorHighlight(1, objects);
     if (objects.Head() && objects.Head() == objects.Tail()) {
-        TryGrabbingWorldObjectFromId(((ISimInstance *)objects.Head()->mValue)->GetXOb()->GetID());
+        TryGrabbingWorldObjectFromId(((ISimInstance *)objects.Head()->mValue)->mObject->GetID());
     } else if (objects.Head()) {
         ResetInputState();
         if (mParams.field_0x1c) {
@@ -311,8 +306,8 @@ void InteractorModule::GrabManipulator::TryGrabbingWorldObject()
             cXObject *found = 0;
             for (NLIteratorPtrType *node = objects.Head(); node; node = node->mNext) {
                 ISimInstance *instance = (ISimInstance *)node->mValue;
-                if (is_object_cloneable(instance ? instance->GetXOb() : 0)) {
-                    found = instance->GetXOb();
+                if (is_object_cloneable(instance ? instance->mObject : 0)) {
+                    found = instance->mObject;
                     count++;
                 }
             }
@@ -365,4 +360,252 @@ void InteractorModule::GrabManipulator::DropCurrentObject()
             mPlacement.Place(tile, data);
         }
     }
+}
+
+// Picks an object up, or with field_0x1c set buys another like it. The point of the object under
+// the cursor, halfway between where the cursor's ray enters it and where it leaves, sets the grab
+// offset; a ray that misses sets none.
+void InteractorModule::GrabManipulator::TryGrabbingWorldObjectFromId(s16 id)
+{
+    cXObject *object = GetObjectModule()->GetObjectFromID(id);
+    if (object) {
+        cXMTObject *whole = object->GetMTObject();
+        if (whole)
+            object = whole->GetFirstMultiTileObject();
+        field_0x1e8 = 1;
+        EVec3 pos(object->GetLocationRef().mY * 0.0625f, object->GetLocationRef().mX * 0.0625f, 0.0f);
+        if (!field_0x1d0) {
+            mReturning = 1;
+            mReturnFrames = 3;
+            CameraManager::GetSingleton()->GetCamera()->SetTarget(pos);
+        } else {
+            EVec2 arrow = GetArrowPos();
+            EVec3 direction;
+            _globals.TransformToWorld(arrow, direction);
+            CameraWindow *window = (CameraWindow *)_globals.GetWin();
+            if (!window)
+                return;
+            EVec3 from = window->mCameraPos;
+            ISimInstance *instance = (ISimInstance *)object->GetISimInstance();
+            EVec3 back;
+            EVec3 front;
+            f32 distance = 3.40282347e+38f;
+            bool missed = false;
+            if (SimInstanceHitAABB(-direction, from + direction * 1000.0f, instance, back, distance) != 1)
+                missed = true;
+            if (!SimInstanceHitAABB(direction, from, instance, front, distance))
+                missed = true;
+            if (!missed) {
+                EVec3 middle = (back + front) * 0.5f;
+                UpdateFloorOffset(middle.z);
+                EVec3 offset = pos - middle;
+                UpdateObjectGrabOffset(offset);
+            } else {
+                UpdateObjectGrabOffset(EVec3(0.0f));
+                UpdateFloorOffset(0.0f);
+            }
+        }
+    }
+    if (mParams.field_0x1c) {
+        if (!is_object_cloneable(object)) {
+            UISimulatorSupport::play_sound(0x6E2778B7);
+            return;
+        }
+        if (!object)
+            return;
+        cXObject *lead = GetLeadObjectImpl(object);
+        if (!lead)
+            return;
+        ObjSelector *selector = lead->GetSelector();
+        if (!selector)
+            return;
+        selector = selector->GetMasterSelector();
+        if (!selector)
+            return;
+        int price = UISimulatorSupport::get_price(selector);
+        int funds = GetSimulatorFunds();
+        if (!_globals.mEnableFreeItems && price > funds) {
+            UISimulatorSupport::play_sound(0x6E2778B7);
+            return;
+        }
+        if (mParams.mFireMarshall && !mParams.mFireMarshall->AllowPlacement()) {
+            UISimulatorSupport::play_sound(0x6E2778B7);
+            return;
+        }
+        if (mPlacement.CreateNewPlacementObjectFromGuid(selector->GetGUID(), 0)) {
+            cXObject *copy = mPlacement.GetObjectInHandInline();
+            if (copy) {
+                copy->SetWasPlacedByPlayer(true);
+                int direction = lead->GetData(1);
+                for (u32 i = 0; i < 4; i++) {
+                    if (copy->GetData(1) == direction)
+                        break;
+                    mPlacement.Rotate(0);
+                }
+                mMoved = 1;
+            }
+            UISimulatorSupport::play_sound(0x89B47036);
+            mTrackOverlap = 0;
+            CallbackData data(mParams.field_0x1c, copy);
+            NotifyClient(3, data, mParams);
+            SetBaseCursorState(5);
+        } else {
+            UISimulatorSupport::play_sound(0x6E2778B7);
+        }
+    } else {
+        if (mPlacement.GrabExistingObjectInstanceFromId(id)) {
+            mTrackOverlap = 0;
+            UISimulatorSupport::play_sound(0x66DEDE72);
+            CallbackData data(mParams.field_0x1c);
+            data.mObject = mPlacement.GetObjectInHandInline();
+            NotifyClient(3, data, mParams);
+            SetBaseCursorState(3);
+            mMoved = 1;
+        } else {
+            UISimulatorSupport::play_sound(0x6E2778B7);
+        }
+    }
+    mLastTile.mX = 0;
+    mLastTile.mY = 0;
+}
+
+// Undoes the last command and leaves the one that redoes it. Not with an object in hand.
+bool InteractorModule::GrabManipulator::OnUndoButton()
+{
+    if (mPlacement.GetObjectInHandInline())
+        return false;
+    if (!m_UndoRedoCommand.mType)
+        return false;
+    cXObject *object;
+    ObjSelector *selector;
+    InventoryItems *items;
+    PlacementData data;
+    PlacementObject placement;
+    UndoRedoCommand command = m_UndoRedoCommand;
+    m_UndoRedoCommand.EraseInline();
+    switch (command.mType) {
+    case 0x64:
+        object = GetObjectModule()->GetObjectFromID(command.mObjectID);
+        if (CanPickupObject(object)) {
+            if (object) {
+                m_UndoRedoCommand.mType = 0x64;
+                m_UndoRedoCommand.mObjectID = object->GetID();
+                m_UndoRedoCommand.mDirection = object->GetData(1);
+                m_UndoRedoCommand.mTile = object->GetLocationRef();
+            }
+            placement.GrabExistingObjectInstanceFromId(command.mObjectID);
+            mMoved = 1;
+            placement.SetDirection(command.mDirection);
+            placement.Place(command.mTile, data);
+            placement.Drop(0);
+        }
+        break;
+    case 0x65:
+        m_UndoRedoCommand.mType = 0x66;
+        m_UndoRedoCommand.mObjectID = 0;
+        m_UndoRedoCommand.mDirection = command.mDirection;
+        m_UndoRedoCommand.mTile = command.mTile;
+        placement.CreateNewPlacementObjectFromGuid(command.mGUID, 0);
+        mMoved = 1;
+        placement.SetDirection(command.mDirection);
+        placement.Place(command.mTile, data);
+        object = placement.GetObjectInHandInline();
+        if (object)
+            m_UndoRedoCommand.mObjectID = object->GetID();
+        placement.Drop(0);
+        break;
+    case 0x66:
+        object = GetObjectModule()->GetObjectFromID(command.mObjectID);
+        if (CanPickupObject(object)) {
+            if (object) {
+                m_UndoRedoCommand.mType = 0x65;
+                selector = object->GetSelector();
+                m_UndoRedoCommand.mGUID = selector ? selector->GetGUID() : 0;
+                m_UndoRedoCommand.mDirection = object->GetData(1);
+                m_UndoRedoCommand.mTile = object->GetLocationRef();
+            }
+            placement.GrabExistingObjectInstanceFromId(command.mObjectID);
+            placement.Destroy();
+        }
+        break;
+    case 0x67:
+        m_UndoRedoCommand.mType = 0x68;
+        m_UndoRedoCommand.mObjectID = 0;
+        m_UndoRedoCommand.mDirection = command.mDirection;
+        m_UndoRedoCommand.mTile = command.mTile;
+        m_UndoRedoCommand.mFunds = command.mFunds;
+        placement.CreateNewPlacementObjectFromGuid(command.mGUID, 0);
+        mMoved = 1;
+        placement.SetDirection(command.mDirection);
+        placement.Place(command.mTile, data);
+        object = placement.GetObjectInHandInline();
+        if (object) {
+            m_UndoRedoCommand.mObjectID = object->GetID();
+            object->SetWasPlacedByPlayer(true);
+            object->SetData(0x29, command.mFunds);
+        }
+        placement.Drop(0);
+        SetSimulatorFunds(GetSimulatorFunds() - command.mFunds);
+        UISimulatorSupport::play_sound(0x80E1A9CD);
+        break;
+    case 0x68:
+        object = GetObjectModule()->GetObjectFromID(command.mObjectID);
+        if (CanPickupObject(object)) {
+            if (object) {
+                selector = object->GetSelector();
+                m_UndoRedoCommand.mType = 0x67;
+                m_UndoRedoCommand.mGUID = selector ? selector->GetGUID() : 0;
+                m_UndoRedoCommand.mDirection = command.mDirection;
+                m_UndoRedoCommand.mTile = command.mTile;
+                m_UndoRedoCommand.mFunds = command.mFunds;
+            }
+            placement.GrabExistingObjectInstanceFromId(command.mObjectID);
+            placement.Destroy();
+            SetSimulatorFunds(GetSimulatorFunds() + command.mFunds);
+            UISimulatorSupport::play_sound(0x590D3A50);
+        }
+        break;
+    case 0x6a:
+        m_UndoRedoCommand.mType = 0x69;
+        m_UndoRedoCommand.mObjectID = 0;
+        m_UndoRedoCommand.mDirection = command.mDirection;
+        m_UndoRedoCommand.mTile = command.mTile;
+        placement.CreateNewPlacementObjectFromGuid(command.mGUID, 0);
+        mMoved = 1;
+        placement.SetDirection(command.mDirection);
+        placement.Place(command.mTile, data);
+        object = placement.GetObjectInHandInline();
+        if (object) {
+            m_UndoRedoCommand.mObjectID = object->GetID();
+            object->SetWasPlacedByPlayer(true);
+        }
+        placement.Drop(0);
+        items = UISimulatorSupport::GetInventoryFromCurrentFamily();
+        if (items)
+            items->RemoveObjectItemOutOfLine(command.mGUID);
+        break;
+    case 0x69:
+        object = GetObjectModule()->GetObjectFromID(command.mObjectID);
+        if (CanPickupObject(object)) {
+            if (object) {
+                selector = object->GetSelector();
+                m_UndoRedoCommand.mType = 0x6a;
+                m_UndoRedoCommand.mGUID = selector ? selector->GetGUID() : 0;
+                m_UndoRedoCommand.mDirection = command.mDirection;
+                m_UndoRedoCommand.mTile = command.mTile;
+            }
+            items = UISimulatorSupport::GetInventoryFromCurrentFamily();
+            if (items)
+                items->AddObjectItem(object);
+            placement.GrabExistingObjectInstanceFromId(command.mObjectID);
+            placement.Destroy();
+        }
+        break;
+    default:
+        return false;
+    }
+    UISimulatorSupport::play_sound(0x2AAFF358);
+    CallbackData callback(mParams.field_0x1c);
+    NotifyClient(10, callback, mParams);
+    return true;
 }

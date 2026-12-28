@@ -78,7 +78,7 @@ public:
     virtual void Slot53();
     virtual void Slot54();
     virtual void Slot55();
-    // At +0x1C0: where it is drawn, by ObjectManipulator::GradualCenterToObject. Name ours.
+    // At +0x1C0: where it is drawn, by ObjectManipulator::ResetGrab. Name ours.
     virtual EVec3 GetCenter();
 };
 

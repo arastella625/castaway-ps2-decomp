@@ -139,6 +139,8 @@ public:
         SetFrac(&mY, 0);
     }
 
+    // Wii: ToWorldSpace3, the same with 0 for the height.
+    EVec3 ToWorldSpace3() const { return EVec3(mY * 0.0625f, mX * 0.0625f, 0.0f); }
     // Wii: ToWorldSpace2, the position in tiles as floats. The Wii builds EVec2(y, x).
     EVec2 ToWorldSpace2() const { return EVec2(mY * 0.0625f, mX * 0.0625f); }
 
@@ -308,6 +310,48 @@ public:
         mMinY = minY;
         mMaxX = maxX;
         mMaxY = maxY;
+    }
+
+    // Wii: Offset and Rotate, inlined on PS2 (ObjectManipulator::Update). Rotate turns the
+    // footprint about the origin by a direction, 2, 4 or 6; anything else leaves it.
+    void Offset(const FTilePt &by)
+    {
+        mMinX += by.mX;
+        mMinY += by.mY;
+        mMaxX += by.mX;
+        mMaxY += by.mY;
+    }
+    void Rotate(int direction)
+    {
+        switch (direction) {
+        case 0:
+            break;
+        case 2: {
+            int minX = mMinX;
+            mMinX = -mMaxY;
+            mMaxY = mMaxX;
+            mMaxX = -mMinY;
+            mMinY = minX;
+            break;
+        }
+        case 4: {
+            int minX = mMinX;
+            mMinX = -mMaxX;
+            mMaxX = -minX;
+            int maxY = mMaxY;
+            mMaxY = -mMinY;
+            mMinY = -maxY;
+            break;
+        }
+        case 6: {
+            int minX = mMinX;
+            mMinX = mMinY;
+            mMinY = -mMaxX;
+            mMaxX = mMaxY;
+            mMaxY = -minX;
+            break;
+        }
+        }
     }
 
     // Wii: Sect, whether two footprints overlap; touching edges do not count.

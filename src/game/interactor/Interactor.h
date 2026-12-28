@@ -148,6 +148,8 @@ class Interactor::OverlapData {
 public:
     const EBound3 *mBound; // 0x00
     cXObject *mObject;     // 0x04
+
+    OverlapData(const EBound3 *bound, cXObject *object) : mBound(bound), mObject(object) {}
 };
 
 // Wii: Interactor::CallbackData, what an interactor tells its owner. PS2 vtable 0x4B16F0.
