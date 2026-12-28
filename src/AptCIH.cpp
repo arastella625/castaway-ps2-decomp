@@ -104,6 +104,36 @@ void AptCIH::decZombieCount()
         AptUpdateZombieVector(false);
 }
 
+void AptCIH::GetMovieclipInfo(AptMovieclipInformation *info)
+{
+    switch (getVtblIndex()) {
+    case 0xc:
+        info->mShapes++;
+        break;
+    case 0xd:
+        info->mSprites++;
+        break;
+    case 0xe:
+        info->mButtons++;
+        getButtonInst()->mDisplayList.getState()->GetMovieclipInfo(info);
+        break;
+    case 0xf:
+        info->mTexts++;
+        break;
+    case 0x10:
+        info->mStaticTexts++;
+        break;
+    case 0x11:
+        info->mMorphs++;
+        break;
+    case 0x12:
+        info->mAnimations++;
+        break;
+    }
+    if (isSpriteInstBase(false))
+        getSpriteInstBase()->mDisplayList.getState()->GetMovieclipInfo(info);
+}
+
 void AptCIH::setHasClass(int hasClass)
 {
     mHasClass = hasClass != 0;

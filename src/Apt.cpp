@@ -1,15 +1,15 @@
 // AptCIH's inline constructor calls the out-of-line EAStringC(), as the game's does.
 #define EASTRINGC_DEFER_INLINES
 #include "Apt.h"
-#undef EASTRINGC_DEFER_INLINES
-#include "EAStringC.h"
 #include "AptArray.h"
 #include "AptDate.h"
 #include "AptMiscObjects.h"
 #include "AptSound.h"
-#include "AptString.h"
 #include "AptNativeHash.h"
 #include "_Apt.h"
+#include "AptString.h"
+#undef EASTRINGC_DEFER_INLINES
+#include "EAStringC.h"
 #include "AptLoader.h"
 #include "AptLinker.h"
 #include "AptFile.h"
@@ -18,6 +18,7 @@
 #include "AptFloat.h"
 #include "AptInteger.h"
 #include "AptActionInterpreter.h"
+#include "AptScriptFunctionBase.h"
 #include "common/StringFunctions.h"
 
 void AptShutdown(int force)
@@ -244,6 +245,36 @@ void AptAddToInputQueue(AptInputType type, AptInputState state, AptInputControll
     gpPool->addInput(type, state, controller);
 }
 
+// Calls a function of the movie with count strings, target being the variable that holds its
+// object (0: the main movie), and puts the text it returns in result.
+void AptCallFunction(const char *name, char *result, const char *target, int count, ...)
+{
+    AptString *arguments[32];
+    AptValue *object;
+    if (target) {
+        EAStringC path(target);
+        object = gAptActionInterpreter.getVariable(_AptGetAnimationAtLevel(0), 0, &path, 1, 1, 0);
+    } else {
+        object = _AptGetAnimationAtLevel(0);
+    }
+    char *next = (char *)__builtin_next_arg(count) - (8 - 4) * 8; // 4 registers used by named arguments
+    int i;
+    for (i = 0; i < count; i++) {
+        arguments[i] = AptString::Create();
+        arguments[i]->cpy(*(const char **)((next += 8) - 8));
+    }
+    for (i = count - 1; i >= 0; i--)
+        gAptActionInterpreter.stackPush(arguments[i]);
+    EAStringC function(name);
+    AptValue *value = gAptActionInterpreter.getVariable(object, 0, &function, 1, 1, 0);
+    void *data = AptScriptFunctionBase::PushStaticData();
+    gAptActionInterpreter.callFunction(object, value, count);
+    AptScriptFunctionBase::PopStaticData(data);
+    if (result)
+        gAptActionInterpreter.stackAt(0)->toString(result);
+    gAptActionInterpreter.stackPop();
+}
+
 void AptDebugPlaySavedInputs(AptSavedInputRecord *records, int count)
 {
     gSIPlayback.mRecords = records;
@@ -251,6 +282,70 @@ void AptDebugPlaySavedInputs(AptSavedInputRecord *records, int count)
     gSIPlayback.mCount = count;
     gSIPlayback.mIndex = 0;
 }
+
+extern "C" const char _ctype_[];
+#define isspace(c) ((_ctype_ + 1)[(int)(c)] & 8)
+#define isdigit(c) ((_ctype_ + 1)[(int)(c)] & 4)
+#define isupper(c) ((_ctype_ + 1)[(int)(c)] & 1)
+#define tolower(c) ({ int x = (c); isupper(x) ? (x - 'A' + 'a') : x; })
+
+// 0.1, 0.01 and so on.
+extern "C" const float sTenths[17]; // 0x4DDDE0, name ours
+
+// NON_MATCHING: 3 of 174 words differ: the game negates the exponent behind a branch-likely
+// (beql, negu) and we get a conditional move (movz). Tried: *= -1, *= sign, a switch on sign, an
+// else branch, if (sign != -1) with an empty body, a goto.
+#ifdef NON_MATCHING
+float Apt_atoff(const char *text)
+{
+    int c;
+    while (isspace(*text))
+        text++;
+    bool positive = true;
+    c = *text;
+    if (c == '+') {
+        text++;
+    } else if (c == '-') {
+        text++;
+        positive = false;
+    }
+    float value = 0.0f;
+        while (isdigit(c = *text))
+        value = value * 10.0f + (c - '0'), text++;
+    if (*text == '.') {
+        text++;
+        const float *next = sTenths;
+        float scale = *next;
+        while (isdigit(c = *text) && next < sTenths + 17)
+            value += scale * (c - '0'), text++, scale = *++next;
+    }
+    while (isdigit(*text))
+        text++;
+    if (tolower(*text) == 'e') {
+        text++;
+        int sign = 1;
+        if (!isdigit(c = *text)) {
+            if (c == '-')
+                sign = -1;
+            text++;
+        }
+        int exponent = 0;
+        while (isdigit(c = *text))
+            exponent = exponent * 10 + (c - '0'), text++;
+        if (sign == -1)
+            exponent *= -1;
+        while (exponent < 0) {
+            value *= 0.1f;
+            exponent++;
+        }
+        while (exponent > 0) {
+            value *= 10.0f;
+            exponent--;
+        }
+    }
+    return positive ? value : -value;
+}
+#endif
 
 void AptSetXMLImplementor(IAptXmlImpl *impl)
 {

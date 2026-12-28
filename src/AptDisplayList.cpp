@@ -336,6 +336,90 @@ void _drawCharacterInst(AptRenderingContext *context, AptCIH *cih, AptMaskRender
     context->popColourTransform();
 }
 
+// The same through the clip stack, on the vector unit.
+void _drawCharacterInstOpti(AptRenderingContext *context, AptCIH *cih, AptMaskRenderOperation operation); // 0x3946F0
+
+// NON_MATCHING: 29 of 124 words differ once aligned, all from one cause: the game loads the
+// address of m_nStackCount and the entry's size again after each block of vector code, and we
+// keep both, the address in s0, which moves cih to s1. Tried: each block in a do-while (0),
+// one asm for each load, a memory clobber on the first, the operands in another order.
+#ifdef NON_MATCHING
+void _drawCharacterInstOpti(AptRenderingContext *context, AptCIH *cih, AptMaskRenderOperation operation)
+{
+    if (cih->isTextInst())
+        cih->ensureStringAllocated(cih->mParent);
+    AptMath::ClipEntry *top = AptMath::ClipStackGetTop();
+    AptMath::ClipLoad(top);
+    AptMath::ClipEntry *entry = AptMath::ClipStackPush();
+    AptMath::MatConvert(entry, &cih->mMatrix);
+    entry->mMul = *(AptMath::ClipEntry::Colour *)cih->mColorTransform.mMul;
+    entry->mAdd = *(AptMath::ClipEntry::Colour *)cih->mColorTransform.mAdd;
+    AptMath::ClipConcat(entry);
+    cih->render(context, entry, operation);
+    AptMath::ClipStackPop();
+}
+#endif
+
+// Wii: SortedArrayMask, the masks being drawn, the one that ends last first.
+class SortedArrayMask {
+public:
+    AptCIH *mItems[32]; // 0x00
+    int mCount;         // 0x80
+
+    SortedArrayMask() { mCount = 0; }
+    int getNumElements() { return mCount; }
+    AptCIH *getElement(int index) { return mItems[index]; }
+    void insert(AptCIH *cih)
+    {
+        int i = 0;
+        while (i < mCount && mItems[i]->getCharacterInst()->field_0x0 >= cih->getCharacterInst()->field_0x0)
+            i++;
+        for (int j = mCount; j > i; j--)
+            mItems[j] = mItems[j - 1];
+        mItems[i] = cih;
+        mCount++;
+    }
+    void remove(int index)
+    {
+        for (; index < mCount - 1; index++)
+            mItems[index] = mItems[index + 1];
+        mCount--;
+    }
+};
+
+// A mask (field_0x0 is the depth it masks up to) is drawn once to start it, and again to end it
+// before the first child past that depth.
+void AptDisplayList::render(AptRenderingContext *context, AptMaskRenderOperation operation)
+{
+    AptCIH *cih = mState->mHead->mNext;
+    SortedArrayMask masks;
+    void (*draw)(AptRenderingContext *context, AptCIH *cih, AptMaskRenderOperation operation);
+    if (gAptOptFlags & 4)
+        draw = _drawCharacterInstOpti;
+    else
+        draw = _drawCharacterInst;
+    while (cih) {
+        if (!cih->isUndefined() && !cih->isLevelInst()) {
+            if (cih->getCharacterInst()->field_0x0 >= 0) {
+                masks.insert(cih);
+                draw(context, cih, AptMaskRenderOperation_Begin);
+            } else {
+                while (masks.getNumElements() > 0 &&
+                       masks.getElement(masks.getNumElements() - 1)->mCharacterInst->field_0x0 < cih->mDepth) {
+                    draw(context, masks.getElement(masks.getNumElements() - 1), AptMaskRenderOperation_End);
+                    masks.remove(masks.getNumElements() - 1);
+                }
+                draw(context, cih, operation);
+            }
+        }
+        cih = cih->mNext;
+    }
+    while (masks.getNumElements() > 0) {
+        draw(context, masks.getElement(0), AptMaskRenderOperation_End);
+        masks.remove(0);
+    }
+}
+
 // Only sprites, clips and buttons are ticked.
 void AptDisplayList::tick()
 {

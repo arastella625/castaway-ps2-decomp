@@ -159,6 +159,7 @@ public:
     AptCharacterAnimationInst *getAnimationInst() const { return (AptCharacterAnimationInst *)mCharacterInst; }
     AptCharacterTextInst *getTextInst() const { return (AptCharacterTextInst *)mCharacterInst; }
     AptCharacterInst *getCharacterInst() const { return mCharacterInst; }
+    AptCharacterMorphInst *getMorphInst() const { return (AptCharacterMorphInst *)mCharacterInst; }
     AptCharacterButtonInst *getButtonInst() const { return (AptCharacterButtonInst *)mCharacterInst; }
     unsigned int getZombieState() const { return mZombieState; }
     void setZombieState(int state) { mZombieState = state; }

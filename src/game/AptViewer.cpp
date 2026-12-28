@@ -8,6 +8,7 @@
 // Wii's names (code/Apt).
 void AptLoadAnimation(const char *file, const char *target); // 0x3618F0
 void AptUpdate(u32 ms);                                      // 0x362EF0
+void AptCallFunction(const char *name, char *result, const char *target, int count, ...); // 0x362FD8
 
 void AptViewer::CallFunction(char *name, char *result, char *target, int count, ...) const
 {
@@ -187,3 +188,28 @@ int AptViewer::NewRemoveMessageHandler(UIObjectBase *object) const
     return AptAuxPCEorGL_RemoveUiObject(object);
 }
 #endif
+
+// Calls a function of the movie with up to five strings.
+void AptViewer::NewCallFunction2(const char *a, char *b, const char *c, int d, const char *const *e) const
+{
+    switch (d) {
+    case 0:
+        AptCallFunction(a, b, c, 0);
+        break;
+    case 1:
+        AptCallFunction(a, b, c, d, e[0]);
+        break;
+    case 2:
+        AptCallFunction(a, b, c, d, e[0], e[1]);
+        break;
+    case 3:
+        AptCallFunction(a, b, c, d, e[0], e[1], e[2]);
+        break;
+    case 4:
+        AptCallFunction(a, b, c, d, e[0], e[1], e[2], e[3]);
+        break;
+    case 5:
+        AptCallFunction(a, b, c, d, e[0], e[1], e[2], e[3], e[4]);
+        break;
+    }
+}

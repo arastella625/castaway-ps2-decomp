@@ -56,7 +56,7 @@ void AptCharacter::_getBoundingRect(AptRenderingContext *context, AptRect *rect,
 
 AptCharacterSpriteInstBase::AptCharacterSpriteInstBase()
 {
-    field_0x20 = 0;
+    mActions = 0;
     mFlag24 = 0;
     mPlaying = 1;
     field_0x28 = 0;
@@ -724,4 +724,11 @@ void AptCharacterInst::CleanNativeFunctions()
     APT_RELEASE_NATIVE_METHOD(swapDepths, APTCHARACTER_FILE, 0x238)
     APT_RELEASE_NATIVE_METHOD(setMask, APTCHARACTER_FILE, 0x239)
     APT_RELEASE_NATIVE_METHOD(localToGlobal, APTCHARACTER_FILE, 0x23a)
+}
+
+void AptCharacterInst::DestroyGCPointers()
+{
+    if (mNativeHash)
+        mNativeHash->DestroyGCPointers();
+    field_0x10 = true;
 }

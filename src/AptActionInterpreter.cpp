@@ -55,6 +55,37 @@ void AptActionInterpreter::getName(AptCIH *cih, EAStringC &name)
     _getNameString(cih, name, (NameStringType)1);
 }
 
+AptValue *AptActionInterpreter::_doCloneSprite(AptCIH *scope, AptValue *context, AptValue *source, AptValue *name,
+                                               int depth, AptValue *initObject)
+{
+    AptCIH *copy = 0;
+    AptValue *object = 0;
+    valueToObject(scope, context, source, &object);
+    EAStringC string;
+    name->toString(string);
+    if (object) {
+        AptCIH *cih = object->c_cih(false);
+        if (!cih->mParent)
+            return gpUndefinedValue;
+        copy = cih->mParent->getSpriteInstBase()->mDisplayList.placeObject(
+            0, depth, cih->getSpriteInstBase()->mCharacter, &string, cih->mParent, 1, -1,
+            &cih->mColorTransform, &cih->mMatrix,
+            cih->isSpriteInstBase(false) ? cih->getSpriteInstBase()->mActions : 0,
+            cih->isMorphInst() ? cih->getMorphInst()->mRatio : 0.0f, initObject);
+        if (cih->getSpriteInstBase()->mOwnsCharacter == 1) {
+            AptCIH *clone = 0;
+            AptCIH *before = 0;
+            cih->mParent->getSpriteInstBase()->mDisplayList.mState->findInst(depth, &string, &before, &clone);
+            if (clone->isCIH(false))
+                clone->getSpriteInstBase()->mOwnsCharacter = 1;
+        }
+        gpPool->_tickNewInsts();
+    }
+    if (copy)
+        return copy;
+    return gpUndefinedValue;
+}
+
 void AptActionInterpreter::valueToObject(AptValue *scope, AptValue *context, AptValue *value, AptValue **object)
 {
     if (value->isCIH(false) || value->ContainsNativeHashVirtual()) {
@@ -568,14 +599,40 @@ void AptActionInterpreter::_FunctionAptActionModulo(AptActionInterpreter *interp
     interp->stackPush(result);
 }
 
+// BUG: a value that is not a string is converted into a null string, which is then read.
+void AptActionInterpreter::loadVariables(AptValue *target, AptValue *context, const EAStringC *url)
+{
+    AptValue *value;
+    if (!url)
+        value = gAptFuncs.mLoadVariablesNULL();
+    else
+        value = gAptFuncs.mLoadVariables(url->c_str());
+    EAStringC *text = 0;
+    if (value->isString())
+        text = &value->c_string()->mString;
+    else
+        value->toString(*text);
+    const char *pair = text->c_str();
+    EAStringC name;
+    EAStringC setting;
+    while ((pair = urlDecode(pair, name, setting)) != 0) {
+        if (!name.IsEmpty()) {
+            AptString *string = AptString::Create();
+            string->mString = setting;
+            setVariable(target, context, &name, string, 1, 1, 0);
+        }
+    }
+}
+
 // Wii: follows a target path ("/a.b.c:name" or "a..b") from scope; puts the object holding
 // the last part in *object and the part after it in name. Returns whether the path started at
 // the root. The PS2 body differs from the Wii's: it sets *object as it goes.
-// NON_MATCHING: 2 of 132 words differ (dd.py: 130 aligned): the game keeps path's text in a1
-// for the root test and we use a0. Tried: in++ on one variable (126), in = text first (126),
-// *object stored before the if (126), the buffer pointer set before it (31 differ), name
-// cleared first (122), the text read first, through a char local or GetBuffer (130), and
-// in chosen by ?: after the if (119).
+// NON_MATCHING: 2 of 132 words differ: the game keeps path's text in a1 for the root test and
+// we use a0. Tried: in++ on one variable (126), in = text first (126), *object stored before the
+// if (126), the buffer pointer set before it (31 differ), name cleared first (122), the text read
+// first, through a char local or c_str() twice (29 differ), in chosen by ?: after the if (119),
+// and, all still 2: the root branch's statements in any order, absolute declared after the text,
+// the buffer declared first, the operands of the test swapped.
 #ifdef NON_MATCHING
 int AptActionInterpreter::getContext(AptValue *scope, AptValue *context, const EAStringC *path,
                                      AptValue **object, char *name)

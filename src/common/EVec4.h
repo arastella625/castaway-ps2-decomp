@@ -1,6 +1,7 @@
 #ifndef COMMON_EVEC4_H
 #define COMMON_EVEC4_H
 
+#include "base/core/engine/dependencies/EAHeap.h"
 #include "common/types.h"
 #include "common/EVec3.h"
 
@@ -10,6 +11,12 @@ struct EVec4 {
     f32 x, y, z, w;
 
     EVec4() {}
+    // Wii: __nw__5EVec4FUl and the matching delete: 16-aligned, on the main heap.
+    static void *operator new(unsigned int size)
+    {
+        return MainHeap()->MallocAlignedWrapper(size, 0x10, 0, 0);
+    }
+    static void operator delete(void *vector) { MainHeap()->Free(vector); }
     // All four the same, as EVec2 has (ERFont's constructor).
     explicit EVec4(f32 v) { x = y = z = w = v; }
     EVec4(f32 x_, f32 y_, f32 z_, f32 w_) : x(x_), y(y_), z(z_), w(w_) {}

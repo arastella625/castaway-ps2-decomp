@@ -19,9 +19,11 @@ class AptRenderingContext;
 struct AptConstFile;
 class TextFormat;
 
-// Wii: AptMaskRenderOperation, how render treats mask layers. Callers pass 0.
+// Wii: AptMaskRenderOperation, how render treats mask layers. The enumerators' names are ours.
 enum AptMaskRenderOperation {
-    AptMaskRenderOperation_Unnamed
+    AptMaskRenderOperation_End = -1, // what the mask covers has been drawn
+    AptMaskRenderOperation_None,
+    AptMaskRenderOperation_Begin
 };
 
 // Wii: AptRect, a bounding box: the corners' x and y. GetProceduralProperty takes the width
@@ -137,7 +139,16 @@ public:
     static int objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value); // 0x384FF0
 };
 
-struct AptMovieclipInformation;
+// Wii: AptMovieclipInformation, how many instances of each kind a clip shows. Names ours.
+struct AptMovieclipInformation {
+    int mAnimations;  // 0x00
+    int mSprites;     // 0x04
+    int mButtons;     // 0x08
+    int mStaticTexts; // 0x0C
+    int mTexts;       // 0x10
+    int mMorphs;      // 0x14
+    int mShapes;      // 0x18
+};
 struct AptnCXForm;
 // Wii: _convertToCXForm, a colour transform from its packed timeline form.
 void _convertToCXForm(AptCXForm *out, AptnCXForm *in); // 0x3935E0
@@ -357,7 +368,7 @@ public:
     int mPlaying : 1;            // bit 25: the play action sets it, stop and next/prevFrame clear it
     int mFlags26 : 2;            // bits 26-27
     int mFlags28 : 4;            // bits 28-31, which the constructor leaves alone
-    int field_0x20;              // 0x20
+    AptEventActionSet *mActions; // 0x20: the handlers its placement gave it (_doCloneSprite)
     AptDisplayList mDisplayList; // 0x24
     int field_0x28;              // 0x28
     int mOwnsCharacter;          // 0x2C: 1 after createEmptyMovieClip: the destructor frees mCharacter
@@ -555,6 +566,12 @@ class AptCharacterButtonInst : public AptCharacterInst {
 public:
     int mState;                  // 0x18
     AptDisplayList mDisplayList; // 0x1C
+};
+
+// Wii: AptCharacterMorphInst, a morph's instance.
+class AptCharacterMorphInst : public AptCharacterInst {
+public:
+    float mRatio; // 0x18: how far it has changed
 };
 
 // Wii: AptCharacterTextInst, a text field's instance; only what createTextField sets.

@@ -508,3 +508,6 @@
 0x004D3A10 MemCardSaveLoad            game/statemachine/TheSimsMemCardCheckState.h
 0x004D3458 SaveGameTarget             game/ui/targets/tsc5/SaveGameTarget.h
 0x004D3950 LoadGameTarget             game/ui/targets/tsc5/LoadGameTarget.h
+0x004DB148 AptFormat                  game/AptFormat.h
+0x004DB118 AptWord                    game/AptWord.h
+0x004DB0E8 AptShaderWord              game/AptShaderWord.h
