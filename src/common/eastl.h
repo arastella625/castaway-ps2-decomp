@@ -260,6 +260,15 @@ public:
 
     list() {}
     list(const Allocator &allocator) : mNode(), mAllocator(allocator) { DoInit(); }
+#ifdef EASTL_COPY_CONSTRUCTORS
+    // Behind a macro, because every other file so far has the compiler's own (NamespaceSelector).
+    list(const list &other) : mNode(), mAllocator(other.mAllocator)
+    {
+        DoInit();
+        for (const ListNodeBase *node = other.mNode.mpNext; node != &other.mNode; node = node->mpNext)
+            push_back(((const ListNode<T> *)node)->mValue);
+    }
+#endif
     ~list() { DoClear(); }
     list &operator=(const list &other);
 
@@ -778,6 +787,20 @@ public:
     {
         DoReset();
     }
+#ifdef EASTL_COPY_CONSTRUCTORS
+    rbtree(const rbtree &other)
+        : mCompare(other.mCompare), mAnchor(), mnSize(0), mAllocator(other.mAllocator)
+    {
+        DoReset();
+        if (other.mAnchor.mpNodeParent) {
+            mAnchor.mpNodeParent = DoCopySubtree((const node_type *)other.mAnchor.mpNodeParent,
+                                                 (node_type *)&mAnchor);
+            mAnchor.mpNodeRight = RBTreeGetMaxChild(mAnchor.mpNodeParent);
+            mAnchor.mpNodeLeft = RBTreeGetMinChild(mAnchor.mpNodeParent);
+            mnSize = other.mnSize;
+        }
+    }
+#endif
     ~rbtree() { DoNukeSubtree((node_type *)mAnchor.mpNodeParent); }
     rbtree &operator=(const rbtree &other)
     {

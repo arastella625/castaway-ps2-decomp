@@ -294,7 +294,7 @@ public:
     int mListeningForInput; // 0x28  Wii: a byte at 0x24
     int mListenCount;  // 0x2c  commands turned on (Wii 0x28)
     u32 mListenerFilter; // 0x30  the controller filter's handle, 0 for none (Wii 0x2c)
-    u32 pad_0x34;      // 0x34
+    int mFilterStopped; // 0x34  ListenForInputs took the filter away for a pause (Wii: a byte at 0x30). Our name
     s16 mGlobals[0x30]; // 0x38  scope 6
     f32 field_0x98;    // 0x98  Wii +0x94; Pause clears it
     // Wii: GetSpeedMultiplier, what cGZSnd sets a voice's pitch to.
@@ -330,6 +330,7 @@ public:
     void Init();           // 0x1BEAB8
     bool SimulateOneTick(); // 0x1BEF10  Wii's names, all three
     bool TickAllObjects();  // 0x1BF1B8
+    void ListenForInputs(); // 0x1BFB40  Wii's name
     void CheckForEvent(ListenPacket &packet); // 0x1E1000  Wii's name
     void UpdateGameTime(s16 seconds, bool &timeOfDay, bool &lotData); // 0x1BF480
     // Wii's names. The first is out of line once, for Resume.
@@ -365,6 +366,14 @@ public:
     void RestoreTrueDt();       // 0x1E0948
     // Wii: cSimulator::SimSpeed. Our names for the values; 0 is normal speed.
     enum SimSpeed { kSpeedThirty = -3, kSpeedFive = -2, kSpeedHalf = -1, kSpeedNormal = 0 };
+    // Wii's names, both inlined on PS2 (DoStream).
+    int IsValidSpeed(int speed) { return speed <= 0 && speed >= -3; }
+    void SetSpeed(SimSpeed speed)
+    {
+        mGlobals[0x10] = speed;
+        UpdateSpeed();
+        field_0xa0 = 0.0f;
+    }
     f32 TranslateSpeedToFloat(SimSpeed speed); // 0x1E0CD8
     EController *GetPlayersController(); // 0x1E11D0: a member, TurnOnEvent passes this
     void StartListenerFilter();                 // 0x1E1118

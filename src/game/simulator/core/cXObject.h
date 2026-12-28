@@ -752,6 +752,7 @@ public:
     // Names ours; the name list calls the first DayPassed.
     static bool sFreeWill;        // 0x492818
     static bool sFreeWillClassic; // 0x49281C
+    static bool GetFreeWill() { return sFreeWill; } // Wii's name, inlined on PS2 (cSimulator::DoStream)
     static void SetFreeWill(bool on);        // 0x253460
     static void SetFreeWillClassic(bool on); // 0x253488
     // Wii: GetData, a variable by index through the out-of-line operator[].

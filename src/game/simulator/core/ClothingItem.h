@@ -72,6 +72,8 @@ public:
     inline Sim::BodyPartGeometryTSC6 *GetClothingSetDataInline() const;
     Sim::BodyPartGeometryTSC6 *GetClothingSetData() const; // 0x24EB18
 
+    // Wii: for a stream to fill (InventoryItems::DoStream).
+    ClothingItem() {}
     ClothingItem(s16 id, bool male);
     static s16 FindClothingItemID(const char *bodyPartName, const char *clothingSetName);
     // The PS2 build inlines these four; the Wii build keeps them as functions.
