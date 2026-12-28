@@ -1,3 +1,5 @@
+// The game calls CTilePt's out-of-line copies here.
+#define CTILEPT_DECLARE_ONLY
 #include "game/interactor/SimInteractor.h"
 #include "game/interactor/InteractorVisualizer.h"
 #include "common/EGlobal.h"
@@ -9,6 +11,16 @@
 #include "game/simulator/core2/cXPerson.h"
 #include "game/GameData.h"
 #include "game/PlumbBob.h"
+#include "game/CameraDirector.h"
+#include "game/EHouse.h"
+#include "game/ISimInstance.h"
+#include "game/interactor/FlashPiMenu.h"
+#include "game/interactor/PersonPosition.h"
+#include "game/level/EBaseInstance.h"
+#include "game/simulator/core/FixedWorld.h"
+#include "game/ui/core/UIAUDIO.h"
+#include "game/ui/targets/tsc5/ActionMenu.h"
+#include "game/ui/targets/tsc5/UISimulatorSupport.h"
 
 // Wii: CreateResources(SimInteractor &), a resource set with the cursor's model.
 inline int InteractorModule::InteractorVisualizer::CreateResources(SimInteractor &s)
@@ -271,6 +283,327 @@ void InteractorModule::SimInteractor::OnStart(const InteractorParams *params)
         mSquares[i].StopDrawInline();
     field_0x188 = 0;
     mBeamTime = 0.0f;
+}
+
+// IsCameraDirectorInControl's body, inlined here.
+inline bool IsCameraDirectorInControlInline()
+{
+    if (_globals.mCameraDirector && _globals.mCameraDirector->IsInControl())
+        return true;
+    return false;
+}
+
+// Wii: ParseControls, inlined on PS2: which sticks are centred.
+inline void InteractorModule::SimInteractor::ParseControls()
+{
+    field_0x44 = field_0x48 = 0;
+    if (CallFabsf(mAxis[0].x) < ESimsCam::s_newControlParms.mDeadZone
+        && CallFabsf(mAxis[0].y) < ESimsCam::s_newControlParms.mDeadZone)
+        field_0x44 = 1;
+    if (CallFabsf(mAxis[1].x) < ESimsCam::s_newControlParms.mDeadZone
+        && CallFabsf(mAxis[1].y) < ESimsCam::s_newControlParms.mDeadZone)
+        field_0x48 = 1;
+}
+
+// The switcher closes without a Sim, or when its delay runs out.
+inline bool InteractorModule::SimInteractor::ShouldCloseSimSwitcher()
+{
+    bool close = false;
+    if (!_globals.mPlayerPerson) {
+        close = true;
+    } else if (mRepeatDelay > 0) {
+        mRepeatDelay--;
+        if (mRepeatDelay == 0)
+            close = true;
+    }
+    return close;
+}
+
+// FixedWorld.h's returns an int, and Update's test needs the xor that inverting a bool leaves.
+static inline bool IsOutOfBounds(const cFixedWorld *world, const CTilePt &tile)
+{
+    return world->OutOfBounds(tile);
+}
+
+// IsPosOutsideWorld's body (InteractorUtils.cpp), with its swapped axes.
+static inline int IsPosOutsideWorldInline(const EVec3 &pos)
+{
+    f32 height = GetFixedWorld()->GetYSize() - 1.0f;
+    f32 width = GetFixedWorld()->GetXSize() - 1.0f;
+    if (pos.x < 1.0f || pos.x > height)
+        return 1;
+    if (pos.y < 1.0f || pos.y > width)
+        return 1;
+    return 0;
+}
+
+// Wii: ReturnPlumbobToSim, which only turns the cursor off here.
+void InteractorModule::SimInteractor::ReturnPlumbobToSim(PlumbBob *bob, EVec3 &pos)
+{
+    mActive = 0;
+}
+
+// One frame of the live-mode cursor: it walks the ground with the left stick, lights the tile it
+// is on, and the plumb bob stays over the selected Sim.
+void InteractorModule::SimInteractor::Update(float seconds)
+{
+    Interactor::Update(seconds);
+    ParseControls();
+    if (mBeamTime < 1000.0f)
+        mBeamTime += _dt;
+    EVec3 pos;
+    cXPerson *person = _globals.mPlayerPerson;
+    if (!person)
+        return;
+    GetPersonPositionInline(&pos, person, false, true);
+    FTilePt tile((int)pos.y, (int)pos.x);
+    tile.CenterOnTile();
+    if (!field_0x1a0 && !IsOutOfBounds(GetFixedWorld(), CTilePt(tile, 0))) {
+        if (mPlumbBob) {
+            field_0x1a0 = 1;
+            if (mPos == s_invalidPos) {
+                mPos = pos;
+                mPos.z = 0.0f;
+                EVec3 square((int)mPos.x + 0.5f, (int)mPos.y + 0.5f, 0.05f);
+                mSquares[field_0x188].StartDraw(square, true);
+                mSquares[field_0x188].StartFade();
+            }
+        }
+    }
+    if (mPos == s_invalidPos) {
+        mPos.x = mPos.y = 1.0f;
+        mPos.z = 0.0f;
+        EVec3 square((int)mPos.x + 0.5f, (int)mPos.y + 0.5f, 0.05f);
+        mSquares[field_0x188].StartDraw(square, true);
+        mSquares[field_0x188].StartFade();
+    }
+    if (mPlumbBob)
+        mPlumbBob->ClearFrameUpdateCount();
+    for (int i = 0; i < 10; i++)
+        mSquares[i].Update(_dt);
+    if (mCamera && !IsCameraDirectorInControlInline()) {
+        if (mSnapPending) {
+            mSnapPending = 0;
+            mPos = mSnapPos;
+        } else {
+            if (!field_0x44) {
+                EVec3 next(mPos);
+                MoveCursorAlongCameraTargetVector(next, mAxis[0], mCamera, mCamera->GetCursorSpeed());
+                if (IsPosOutsideWorldInline(next)) {
+                    mAxis[0].x = 0.0f;
+                    mAxis[0].y = 0.0f;
+                } else {
+                    mPos = next;
+                }
+            }
+            switch (mActive) {
+            case 0:
+                mActive = 1;
+                break;
+            case 1: {
+                EVec2 offset(pos.x, pos.y);
+                offset -= EVec2(mPos.x, mPos.y);
+                if (offset.x * offset.x + offset.y * offset.y <= 0.0625f)
+                    mOverlapPos.z = pos.z;
+                mPos.z += (mOverlapPos.z - mPos.z) * ESimsCam::s_newControlParms.mCursorHeightRate;
+                mPlumbBob->SetState(3);
+                mPlumbBob->SetTargetPos(&pos);
+                if ((int)mLastPos.x != (int)mPos.x || (int)mLastPos.y != (int)mPos.y) {
+                    mSquares[field_0x188].StartFade();
+                    EVec3 square((int)mPos.x + 0.5f, (int)mPos.y + 0.5f, 0.05f);
+                    for (int i = 0; i < 10; i++) {
+                        if (mSquares[i].GetPos() == square)
+                            mSquares[i].StopDrawInline();
+                    }
+                    field_0x188 = (field_0x188 + 1) % 10;
+                    mSquares[field_0x188].StartDraw(square, false);
+                }
+                if (field_0x30) {
+                    mActive = 2;
+                    ExecuteActionMenu();
+                    field_0x30 = 0;
+                }
+                break;
+            }
+            case 2:
+                if (!field_0x44)
+                    mActive = 1;
+                break;
+            }
+        }
+        if (field_0x194) {
+            mSnapTimer = 0.0f;
+            field_0x194 = 0;
+            ImmediatelyCutCursorAndCameraToPos(pos);
+        }
+    }
+    if (IsCameraDirectorInControlInline() && mPlumbBob)
+        ReturnPlumbobToSim(mPlumbBob, pos);
+    if (mPlumbBob) {
+        mPlumbBob->Update(mPlayer);
+        mPlumbBob->GetExtents(mExtents);
+        if (mPlumbBob->GetParticleVisibility())
+            IsSimulatorPaused();
+        else
+            IsSimulatorPaused();
+    }
+    if (mSimSwitcherOpen && _gd.mHud) {
+        cXPerson *chosen = _gd.mHud->GetSimSwitcherPlayer();
+        if (chosen && chosen != _globals.mPlayerPerson) {
+            _globals.SetSelectedPerson(chosen);
+            if (_globals.mPlayerPerson) {
+                FTilePt &location = _globals.mPlayerPerson->GetLocationRef();
+                EVec3 target;
+                target.x = location.mY * 0.0625f;
+                target.y = location.mX * 0.0625f;
+                target.z = 0.0f;
+                SnapToPos(target);
+            }
+        }
+        if (mSimSwitcherOpen && ShouldCloseSimSwitcher()) {
+            mRepeatDelay = 0;
+            mSimSwitcherOpen = 0;
+            _gd.mHud->DeactivateSimSwitcher();
+        }
+    }
+}
+
+// The pie menu for everything under the cursor. What the Sim carries goes to the head of the list.
+void InteractorModule::SimInteractor::ExecuteActionMenu()
+{
+    if (!_gd.mHudTarget || !_gd.mHudTarget->IsMenuAvailable()) {
+        UIAUDIO::Instance()->PlaySound(0x3804219F);
+        field_0x30 = 0;
+        return;
+    }
+    TNodeList<IBaseSimInstance *> objects(true);
+    _globals.mHouse->mObjects->GetObjectsWithCursorHighlight(1, objects);
+    if (objects.Head() && _globals.mPlayerPerson) {
+        ObjectSlot *slot = _globals.mPlayerPerson->GetObjectSlotOutOfLine(0);
+        if (slot && slot->mObjectID) {
+            cXObject *carried = GetObjectModule()->GetObjectFromID(slot->mObjectID);
+            IBaseSimInstance *instance = carried->GetISimInstance();
+            NLIteratorPtrType *node = objects.Head();
+            if (node) do {
+                if (objects.GetValue(node) == instance) {
+                    objects.Remove(node);
+                    objects.AddHead(carried->GetISimInstance());
+                    break;
+                }
+                node = node->mNext;
+            } while (node);
+        }
+    }
+    FlashPiMenu *menu = _gd.GetPlayerPiMenu();
+    if (menu && menu->CreateObjectMenuFromObjList(objects))
+        UIAUDIO::Instance()->PlaySound(0x374BDCEA);
+    ResetInputState();
+}
+
+// CameraDirector::IsInControl, with the branch the caller below needs: the header's version
+// compiles to a sltu where the game has a movz of zero.
+inline bool IsDirectorInControl(const CameraDirector *director)
+{
+    bool inControl = false;
+    if (director->mState && director->mState != 8)
+        inControl = true;
+    return inControl;
+}
+
+// Command 0 asks for the pie menu, 1 cuts back to the Sim, 0x14 changes to the direct interactor
+// and stops what the Sim does, 0x12 opens the Sim switcher and 4 drops the last action queued.
+// The next-Sim branch under 0x12 can't be reached; it is in the Wii build too.
+void InteractorModule::SimInteractor::OnCommandPressed(InteractorInputManager::InteractorCommand command, float value)
+{
+    cXPerson *person = _globals.mPlayerPerson;
+    if (!person)
+        return;
+    if (command == 0 && (!person->IsPet() || _globals.mEnablePlayerSelectablePets)) {
+        field_0x30 = 1;
+    } else if (command == 1) {
+        field_0x194 = 1;
+    } else if (command == 0x14) {
+        if (!_gd.field_0x64) {
+            InteractorParams params;
+            params.field_0x0 = 0;
+            params.mPlayer = mPlayer;
+            params.mCallback = 0;
+            params.mUserData = 0;
+            InteractorManager::GetSingletonInline()->ChangeActiveInteractorInline(&params);
+            if (_gd.mHudTarget)
+                _gd.mHudTarget->CloseMenu(false);
+            if (person && !person->IsPet()) {
+                if (person->IsSleeping())
+                    person->CancelAllButLastActions();
+                else
+                    person->CancelAllActions();
+            }
+        }
+    } else if (command == 0x12) {
+        bool free = true;
+        CameraDirector *director = _globals.mCameraDirector;
+        if (director && IsDirectorInControl(director)) {
+            if (director->mMode)
+                director->ReleaseCurrentCamera();
+            else
+                free = false;
+        }
+        if (free && _gd.mHud && !mSimSwitcherOpen) {
+            if (command == 0x12) {
+                mSimSwitcherOpen = 1;
+                mRepeatDelay = 0x1e;
+                _gd.mHud->ActivateSimSwitcher();
+            } else {
+                _globals.AdvanceSelectedPerson();
+                person = _globals.mPlayerPerson;
+                if (person) {
+                    FTilePt &location = person->GetLocationRef();
+                    EVec3 target;
+                    target.x = location.mY * 0.0625f;
+                    target.y = location.mX * 0.0625f;
+                    target.z = 0.0f;
+                    SnapToPos(target);
+                }
+            }
+        }
+    } else if (command == 4) {
+        if (!UISimulatorSupport::SelectedSimIsPet() || _globals.mEnablePlayerSelectablePets)
+            person->CancelLastAction();
+    }
+}
+
+// Lights what a tall box around the cursor overlaps and offers interactions, or only the object
+// the open menu is for.
+void InteractorModule::SimInteractor::UpdateObjectHighlights(EIObjectMan *man)
+{
+    cXObject *selected = 0;
+    if (_gd.mHud && _gd.mHud->mActionMenu)
+        selected = _gd.mHud->mActionMenu->GetSelectedObject();
+    if (selected) {
+        man->TurnOffAllHighlights(0);
+        ISimInstance *instance = (ISimInstance *)selected->GetISimInstance();
+        if (instance)
+            instance->SetHighlight(1, true);
+    } else {
+        TNodeList<IBaseSimInstance *> instances(true);
+        man->GetObjects(instances);
+        for (NLIteratorPtrType *it = instances.Head(); it; it = it->mNext) {
+            ISimInstance *instance = (ISimInstance *)instances.GetValue(it);
+            EBound3 area(0.0f);
+            f32 radius = GetSelectionRadius();
+            area.mMax.Set(mPos.x + radius, mPos.y + radius, 10.0f);
+            area.mMin.Set(mPos.x - radius, mPos.y - radius, 0.0f);
+            bool lit;
+            if (((EBaseInstance *)((EStorable *)instance + 1))->GetBounds()->Overlap(area) && instance->HasInteractions())
+                lit = true;
+            else
+                lit = false;
+            if (mPlayer == 0)
+                instance->SetHighlight(1, lit);
+            else
+                instance->SetHighlight(8, lit);
+        }
+    }
 }
 
 // Last in the file so that zeros follow its float in .rodata, as in the game: the rebuild

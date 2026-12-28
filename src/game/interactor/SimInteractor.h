@@ -74,6 +74,11 @@ public:
     FadeSquare *GetFadeSquare(int i) { return &mSquares[i]; } // Wii's name
     bool IsSimulatorPaused(); // 0x17ABE0
     void SetupCamera();       // 0x17AC10
+    // Wii's names; ParseControls and ShouldCloseSimSwitcher (ours) are inlined on PS2.
+    void ExecuteActionMenu(); // 0x164D30
+    void ReturnPlumbobToSim(PlumbBob *bob, EVec3 &pos); // 0x17ABD8
+    inline void ParseControls();
+    inline bool ShouldCloseSimSwitcher();
 
     static EVec3 s_invalidPos; // 0x50AC38
 

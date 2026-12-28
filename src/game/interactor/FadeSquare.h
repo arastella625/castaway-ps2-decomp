@@ -14,8 +14,8 @@ public:
     EVec3 mPos;        // 0x00
     ERModel *mModel;   // 0x0c
     f32 mFade;         // 0x10  ShouldDraw wants it above 0
-    int mStopped;      // 0x14  Wii byte
-    u32 pad_0x18;      // 0x18
+    int mStopped;      // 0x14  Wii byte: StopDraw and StartFade set it, and Update then fades
+    int mGrowing;      // 0x18  Wii byte: StartDraw's bool. Draw shrinks while it is set. Name ours
 
     FadeSquare()
     {
@@ -36,6 +36,28 @@ public:
     {
         mStopped = 1;
         mFade = 0.0f;
+    }
+    // Wii's names, inlined on PS2 (SimInteractor::Update).
+    EVec3 &GetPos() { return mPos; }
+    void StartDraw(EVec3 &pos, bool growing)
+    {
+        mPos = pos;
+        mFade = 0.5f;
+        mStopped = 0;
+        mGrowing = growing;
+    }
+    void StartFade() { mStopped = 1; }
+    void Update(f32 seconds)
+    {
+        if (!mModel)
+            mModel = (ERModel *)_modelman.GetRef(kModelId);
+        if (mStopped) {
+            mFade -= seconds;
+            if (mGrowing && mFade <= 0.0f) {
+                mGrowing = 0;
+                mFade += 0.5f;
+            }
+        }
     }
 };
 

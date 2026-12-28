@@ -590,12 +590,6 @@ inline bool InteractorModule::RayInteractor::CurrentHitPointisValid() const
     return mFloorPos.z >= 0.0f;
 }
 
-// CameraDirector::IsInControl, with its test in one piece (DirectInteractor.cpp has the same).
-inline bool IsInControl(const CameraDirector *director)
-{
-    return director->mState && director->mState != 8;
-}
-
 // Command 0 asks for the pie menu, 0x14 changes to the social or the direct interactor and stops
 // what the Sim does, 0x12 opens the Sim switcher and 4 drops the last action queued.
 void InteractorModule::RayInteractor::OnCommandPressed(InteractorInputManager::InteractorCommand command, float value)
@@ -635,7 +629,7 @@ void InteractorModule::RayInteractor::OnCommandPressed(InteractorInputManager::I
     } else if (command == 0x12) {
         bool free = true;
         CameraDirector *director = _globals.mCameraDirector;
-        if (director && IsInControl(director)) {
+        if (director && IsDirectorInControl(director)) {
             if (director->mMode)
                 director->ReleaseCurrentCamera();
             else
