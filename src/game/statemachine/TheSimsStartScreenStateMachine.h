@@ -16,6 +16,8 @@ public:
     // Makes the window and sets its clip from the screen height (a float division).
     void Startup(); // 0x270D00
 
+    void DrawPressStart(class ERC *erc) const; // Wii's name; inlined on PS2
+
     f32 mTime;           // 0x00
     f32 field_0x4;       // 0x04  Reset sets 15
     f32 mBlinkTime;      // 0x08

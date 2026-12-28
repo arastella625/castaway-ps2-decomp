@@ -58,6 +58,7 @@ public:
     // (TheSimsMaxisLogoState::Update).
     bool IsFadingIn() { return (mState & 1) != 0; }
     bool IsFadingOut() { return (mState & 2) != 0; }
+    bool IsFadedIn() { return (mState & 4) != 0; }
     bool IsFadedOut() { return (mState & 8) != 0; }
     f32 GetFadeOpacity()
     {

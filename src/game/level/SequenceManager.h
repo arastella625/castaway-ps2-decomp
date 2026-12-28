@@ -60,7 +60,7 @@ public:
     bool mNeedCommon;                               // 0x48c Wii +0x494
     bool mCommonLoading[kNumCommonModels];          // 0x490
     u32 mButtonFilter;           // 0x4ac Wii +0x49C; the controller filter the sequence holds
-    u8 pad_0x4b0[0x4];
+    int field_0x4b0;             // 0x4b0 Wii +0x4A0, a byte: UpdateSequenceManager does nothing while set
     bool mStaticCamera;          // 0x4b4 Wii +0x4A1: the camera is in mode 5. Name ours
 
     SequenceManager();             // 0x18E018
@@ -107,6 +107,10 @@ public:
     void ReleaseCommonModel(eCommonModels model);         // 0x18FD58
     void SetCommonModelShaderState(eCommonModels model);  // 0x198698
     void PositionCommonModelsForNewSlide();               // 0x1986D8
+    bool AreCommonModelsLoaded();                         // 0x1985C8  Wii's names, all four
+    void UpdateCommonModels();                            // 0x1987E8
+    void RenderCommonModels(class ERC *erc);              // 0x1988D8
+    void RenderSequence(class ERC *erc);                  // 0x18EDC8
     // Asks a yes/no question; without a callback the answer goes to DialogYesNoSelectionCallback.
     void SpawnYesNoDialog(eDialogNavOptions nav, const u16 *text, const u16 *title, int selected,
                           CBFunctor1<int> *callback);     // 0x18F048

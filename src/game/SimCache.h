@@ -118,6 +118,9 @@ public:
     }
     void SetPosition(const EVec3 &position) { mPosition = position; }
     void SetIndex(u32 index) { mIndex = index; } // Wii's name; inlined on PS2
+    // Wii's names. PS2 inlines the first, and Update, into the manager's.
+    inline void GetBoneOrientation(int node, EMat4 &mat);
+    void Render(class ERC *erc); // 0x33F710
 };
 STATIC_ASSERT(CachedSimRenderer, sizeof(CachedSimRenderer) == 0xD0);
 
@@ -140,6 +143,10 @@ public:
     void TurnOffBoneRendering();                     // 0x350478
     void AddAllCachedSimsForRendering(); // 0x3501F0
     void TurnOffAllSims();               // 0x3502A8
+    // Wii's names.
+    void GetSimBoneOrientation(u32 sim, int node, EMat4 &mat); // 0x350358
+    void Update();                       // 0x33F978
+    void Render(class ERC *erc);         // 0x3503E0
 };
 
 #endif

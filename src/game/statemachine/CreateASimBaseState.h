@@ -23,6 +23,8 @@ public:
     virtual void Update(float seconds);
     virtual void Draw(ERC *erc);
 
+    void OnBackOut(); // 0x264E88  Wii's name
+
     // Reset's body. InLevelCreateASimState::Reset and PreGameCreateAFamilyState::Reset call
     // Reset on Wii and inline it on PS2, so the out-of-line Reset calls this twin.
     // Wii calls StateMachineState::Reset (empty) after the second marker; PS2 has no call.
