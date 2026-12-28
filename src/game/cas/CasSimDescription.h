@@ -83,6 +83,7 @@ public:
     virtual ~CasEventChangeCharacter() {}
     virtual void Log() const; // 0x145418, empty on PS2
     CharacterPart GetPart() const { return mPart; }
+    int GetBlockOnLoad() const { return field_0x18; } // Wii's name
     ChangeType GetChangeType() const { return mChangeType; }
 
     static Character::eBodyPart GetBodyPart(CharacterPart part);          // 0x145420

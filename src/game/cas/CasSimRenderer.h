@@ -50,6 +50,7 @@ public:
     int mClothingChange;              // 0x120  -1 when there is none
     int mAnimationsFrozen;            // 0x124
 
+    static CasSimRenderer *s_changingSim;         // 0x491EFC  the one whose clothes are being changed
     static const u32 s_nCasMaleSimAnimations[];   // 0x4A9EC8
     static const u32 s_nCasFemaleSimAnimations[]; // 0x4A9E28
 
@@ -66,6 +67,7 @@ public:
     void processEvents(u32 anim, int from, int count); // 0x12F948
     void DoSoundEvents(f32 dt);     // 0x144B28
     void DrawFaceImage(ERC *erc);   // 0x12FA30
+    void SetupSimCommon(bool newSpecies); // 0x12FC20  Wii's name
     void UpdateClothingChange();        // 0x130D10  Wii's names, both
     void SelectNextStandingAnimation(); // 0x130590
     void Update(f32 dt);            // 0x12F458

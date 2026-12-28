@@ -8,6 +8,11 @@
 #include "game/animation/SAnimator2.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "game/animation/TweakTools.h"
+#include "engine/manager/EAnimManager.h"
+#include "game/animation/AnimProps.h"
+#include "game/simulator/core/Interaction.h"
+
+extern "C" f32 fabsf(f32 x); // abs.s here, unlike CallFabsf
 
 // Wii: DetachMonitoredTrack, which PS2 also has as a function.
 inline void SAnimator2::DetachMonitoredTrackInline()
@@ -118,6 +123,106 @@ inline void SAnimator2::UpdateInline()
     updateRenderModels();
     updateCensor();
     UpdateAnimationValidity();
+}
+
+// How much lower the Sim this one is interacting with stands.
+inline f32 SAnimator2::GetSocialModeDelta()
+{
+    f32 delta = 0.0f;
+    if (!IsIKEnabled())
+        return delta;
+    cXObject *object = mPerson->GetCurrentAction()->GetIconObject();
+    if (object && object->GetPerson()) {
+        f32 offset = ComputeOffset();
+        cXPerson *person = object->GetPerson();
+        if (person) {
+            f32 other = ((SAnimator2 *)person->mAnimator)->ComputeOffset();
+            if (other < offset)
+                delta = offset - other;
+        }
+    }
+    return delta;
+}
+
+inline f32 SAnimator2::GetIKLeftRightDelta()
+{
+    return fabsf(mFootHeights[1] - mFootHeights[3]);
+}
+
+// Wii: GetIKFrontBackDelta and IsFrontBoneLower.
+inline f32 SAnimator2::GetIKFrontBackDelta()
+{
+    return fabsf(mFootHeights[0] - mFootHeights[2]);
+}
+
+inline bool SAnimator2::IsFrontBoneLower()
+{
+    if (mFootHeights[0] < mFootHeights[2])
+        return true;
+    return false;
+}
+
+// Wii: IsLeftBoneLower, which PS2 also has as a function.
+inline bool SAnimator2::IsLeftBoneLowerInline()
+{
+    if (mFootHeights[1] < mFootHeights[3])
+        return true;
+    return false;
+}
+
+// Whether the lowest of the four heights is a front or a back foot's.
+inline bool SAnimator2::IsFrontBackLower()
+{
+    f32 lowest = 30.0f;
+    int index = 0;
+    for (u32 i = 0; i < 4; i++) {
+        if (mFootHeights[i] < lowest) {
+            lowest = mFootHeights[i];
+            index = i;
+        }
+    }
+    switch (index) {
+    case 0:
+    case 2:
+        return true;
+    case 1:
+    case 3:
+        return false;
+    }
+    return false;
+}
+
+// Wii: loadSkillAnim. 1 when the clip is there, 2 when it had to be asked for.
+inline long SAnimator2::loadSkillAnim(const AnimRef *ref)
+{
+    if (!ref)
+        return 1;
+    u32 id = ref->mId;
+    if (id && !_animman.IsLoaded(id)) {
+        mPendingAnimID = id;
+        PreloadEvents(ref);
+        _animman.AddRefAsync(id);
+        mNumPendingAnims++;
+        return 2;
+    }
+    return 1;
+}
+
+// -1, 0 or 1. Name ours.
+inline f32 SignOf(f32 x)
+{
+    return 0.0f == x ? 0.0f : (x < 0.0f ? -1.0f : 1.0f);
+}
+
+// Wii: setPersonDirection, which PS2 also has as a function.
+inline void SAnimator2::setPersonDirectionInline(f32 direction)
+{
+    int eighth = (int)CallFloorf((0.3926991f - direction) * 1.2732395f);
+    eighth += 2;
+    while (eighth < 0)
+        eighth += 8;
+    eighth %= 8;
+    mPerson->mVars.WriteVar(1, eighth);
 }
 
 #endif

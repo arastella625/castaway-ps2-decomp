@@ -82,6 +82,7 @@ struct EMat4 {
     EMat4 &Invert(const EMat4 &source);       // 0x3C7878
     EMat4 &LookAtPos(const EVec3 &eye, const EVec3 &at, const EVec3 &up); // 0x3C7F50
     f32 GetMaxScale() const;                  // 0x3DBE18
+    EVec3 ToEulerXYZ() const;                 // 0x3C8490
     void GetHPR(f32 &heading, f32 &pitch, f32 &roll); // 0x3DBEB8
     EMat4() {}
     EMat4(const EMat4 &other); // 0x11D0B8  out of line on PS2 too

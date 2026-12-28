@@ -14,8 +14,6 @@
 #include "game/animation/TweakTools.h"
 #include "game/simulator/core2/cXPerson.h"
 
-extern "C" f32 fabsf(f32 x); // abs.s here, unlike CallFabsf
-
 int SAnimator2::Initialize(cXPerson *person)
 {
     mPerson = person;
@@ -129,25 +127,6 @@ void SAnimator2::DeallocateStaticAnimationElements()
     } while (0);
 }
 
-// How much lower the Sim this one is interacting with stands.
-inline f32 SAnimator2::GetSocialModeDelta()
-{
-    f32 delta = 0.0f;
-    if (!IsIKEnabled())
-        return delta;
-    cXObject *object = mPerson->GetCurrentAction()->GetIconObject();
-    if (object && object->GetPerson()) {
-        f32 offset = ComputeOffset();
-        cXPerson *person = object->GetPerson();
-        if (person) {
-            f32 other = ((SAnimator2 *)person->mAnimator)->ComputeOffset();
-            if (other < offset)
-                delta = offset - other;
-        }
-    }
-    return delta;
-}
-
 // Whether any limb's inverse kinematics is on.
 bool SAnimator2::IsIKEnabled()
 {
@@ -161,11 +140,6 @@ bool SAnimator2::IsIKEnabled()
 bool SAnimator2::IsLeftBoneLower()
 {
     return mFootHeights[1] < mFootHeights[3];
-}
-
-inline f32 SAnimator2::GetIKLeftRightDelta()
-{
-    return fabsf(mFootHeights[1] - mFootHeights[3]);
 }
 
 // Raises the target of the leg on the higher ground.

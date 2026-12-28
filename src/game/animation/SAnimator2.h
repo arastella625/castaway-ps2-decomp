@@ -150,6 +150,7 @@ public:
         }
         return behavior;
     }
+    int GetBackwards() const { return (mFlags >> 1) & 1; }
     int GetUsesStackVar() const { return (mFlags >> 2) & 1; }
     int GetMirrored() const { return mAnimType >> 7; }
 };
@@ -800,6 +801,9 @@ public:
     // Wii: functions, inlined on PS2 (AdjustIKTargetHeight, DisableSmoothRoute).
     inline f32 GetSocialModeDelta();
     inline f32 GetIKLeftRightDelta();
+    inline f32 GetIKFrontBackDelta();
+    inline bool IsFrontBoneLower();
+    inline bool IsLeftBoneLowerInline();
     inline void UpdateWalkRunMonitoredTrack(f32 intensity);
     void handleImpatientIdleAnimation(); // 0x10A618
     void updateCarryAnimation();         // 0x10C1D8
@@ -824,6 +828,7 @@ public:
     void stopCurAnim(bool restart);      // 0x10C0B8
     void setPersonDirection(f32 direction); // 0x11FDF0
     inline f32 getPersonDirectionInline();
+    inline void setPersonDirectionInline(f32 direction);
     // Wii: functions, inlined on PS2 (awarenessMove, rotateAnimation).
     inline int followMoveToTurnUpdate(f32 &desired, f32 &delta, f32 time);
     inline int followStandToTurnUpdate(f32 &desired, f32 &delta, f32 time);
@@ -838,7 +843,7 @@ public:
     void endMoveAnimation();             // 0x1053D0
     void DetachMonitoredTrack();         // 0x11DDF8
     inline void DetachMonitoredTrackInline();
-    int SelectAlgorithmicIdle(const AnimRef *&ref, bool &mirrored); // 0x103E60
+    long SelectAlgorithmicIdle(const AnimRef *&ref, bool &mirrored); // 0x103E60
     void UpdateProcessSkillEvents();     // 0x103370
     int endFollowDone();                 // 0x104BB8
     int followSidestepUpdate(f32 &direction, f32 &delta, f32 time); // 0x104E20
@@ -857,7 +862,7 @@ public:
     void handleTurnAnimation();          // 0x10AE38
     void handleFreeMoveWalkRunAnimation(); // 0x108DE0
     void positionCharacter(EMat4 *mat);  // 0x491860
-    inline int loadSkillAnim(const AnimRef *ref);
+    inline long loadSkillAnim(const AnimRef *ref);
     inline void SetIdleAnimPlaybackParameters(EACTrack *track);
     void setFollowDone();                // 0x11DEC8
     int shouldUseLowMotiveIdle();        // 0x10C888

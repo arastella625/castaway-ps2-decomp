@@ -9,6 +9,8 @@
 // are the Wii's; the PS2 table replaces the same slots.
 class ChimpAnimator : public SAnimator2 {
 public:
+    static f32 s_RightArmCarryIndexArray[]; // 0x5B7D10
+
     u32 pad_0x884[3];
     int mSitting;   // 0x890  Wii: a byte at 0x86c, as IsCurrentlySitting last said. Name ours
     u32 mIdleCount; // 0x894  idles since it last sat down or stood up. Name ours

@@ -17,6 +17,7 @@ public:
     // How much of the load is done, 0 to 1, or -1 when there is none.
     f32 GetLoadProgress(); // 0x3473C0
     void FlushCommands();  // 0x347498
+    void QueueCASCommand(class CasSimRenderer *renderer, u32 command); // 0x317120
 };
 
 extern ESimsDataManager _simsdataman; // 0x513C30

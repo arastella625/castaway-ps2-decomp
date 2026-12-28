@@ -242,3 +242,8 @@ void InteractorModule::RayManipulator::UpdateCameraPosition()
             mCamera->SetTarget(target);
     }
 }
+
+void InteractorModule::RayManipulator::UpdateFloorOffset(f32 offset)
+{
+    field_0x184 = offset;
+}

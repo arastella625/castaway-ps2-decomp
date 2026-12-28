@@ -1,6 +1,7 @@
 #include "game/animation/AdultSimAnimator.h"
 
 #include "engine/manager/EAnimManager.h"
+#include "game/animation/SAnimator2Inlines.h"
 #include "game/animation/TweakTools.h"
 
 // A grown-up Sim's route speed for each walk/run style, in sixteenths of a tile per second, from
@@ -122,4 +123,52 @@ AdultSimAnimator::~AdultSimAnimator()
 
 AdultFemaleSimAnimator::~AdultFemaleSimAnimator()
 {
+}
+
+// Starts the clip for something held in one hand, or overhead, or fades it out when there is none. 2 while
+// the clip loads.
+long AdultSimAnimator::CarryBehavior(const AnimateNewParam *param, s16 anim, const AnimRef *&ref, StackElem *elem)
+{
+    bool mirrored = false;
+    f32 blendTime = 0.0f;
+    if (param->GetBehavior() == 5)
+        blendTime = BlendingTweakTool::kCarryBlendTime;
+    if (anim == 0) {
+        if (mESim->mAnimController.IsTrackValid((eTrackFlags)0x800))
+            mESim->mAnimController.SetTrackBlendSmooth((eTrackFlags)0x800, 0.0f, blendTime, 0.01f);
+        if (mAnimFlags & 0x800) {
+            mAnimFlags |= 0x8000;
+            mAnimFlags &= ~0x800;
+        } else {
+            mAnimFlags &= ~0x4000;
+        }
+        UpdateAnimationValidityInline();
+        return 1;
+    }
+    long result = resolveSkillForPrimitive(elem, param, ref, mirrored);
+    if (result == 1)
+        result = loadSkillAnim(ref);
+    if (result != 1) {
+        UpdateAnimationValidityInline();
+        return result;
+    }
+    EACTrack *track = mESim->mAnimController.SetTrackAnim((eTrackFlags)0x800, ref->mId, -1, -1.0f, 0);
+    if (mirrored)
+        mESim->mAnimController.SetTrackScale(track, MiscTweakTool::kTrackScale);
+    mESim->mAnimController.SetTrackIntensity(track, 0.0001f, true);
+    mESim->mAnimController.SetTrackBlendSmooth(track, 1.0f, blendTime, 0.01f);
+    if (ref->mId == 0xf5548783)
+        lockHandsUpCarryNodes();
+    else
+        lockCarryArmNodes(s_RightArmCarryIndexArray, track);
+    if (param->GetBackwards() == 1) {
+        mESim->mAnimController.SetTrackSpeed(track, -mPlayRate);
+        mESim->mAnimController.SetTrackPos(track, 1.0f, true);
+    } else {
+        mESim->mAnimController.SetTrackSpeed(track, mPlayRate);
+    }
+    mAnimFlags |= 0x4000;
+    mAnimFlags &= ~0x800;
+    UpdateAnimationValidityInline();
+    return 1;
 }

@@ -131,25 +131,9 @@ long SAnimator2::resolveSkillForPrimitive(StackElem *elem, const AnimateNewParam
     return 1;
 }
 
-// Wii: loadSkillAnim. 1 when the clip is there, 2 when it had to be asked for.
-inline int SAnimator2::loadSkillAnim(const AnimRef *ref)
-{
-    if (ref) {
-        u32 id = ref->mId;
-        if (id && !_animman.IsLoaded(id)) {
-            mPendingAnimID = id;
-            PreloadEvents(ref);
-            _animman.AddRefAsync(id);
-            mNumPendingAnims++;
-            return 2;
-        }
-    }
-    return 1;
-}
-
 // Picks an idle for the state the person is in: 0 when there is none, 1 when its clip is
 // loaded, 2 while it loads.
-int SAnimator2::SelectAlgorithmicIdle(const AnimRef *&ref, bool &mirrored)
+long SAnimator2::SelectAlgorithmicIdle(const AnimRef *&ref, bool &mirrored)
 {
     int index = -1;
     if (mPendingAnimID) {
@@ -183,7 +167,7 @@ int SAnimator2::SelectAlgorithmicIdle(const AnimRef *&ref, bool &mirrored)
     }
     if (index == -1)
         return 0;
-    int result;
+    long result;
     if (!mIdleMotive) {
         GetStdAnimRef(mPerson, (StdAnimIdx)index, ref, mirrored);
         result = loadSkillAnim(ref);

@@ -122,6 +122,7 @@ public:
     void WeldChangedBodyParts(SimModelPart **parts); // 0x132B90, Wii's name
     bool PrepareChangingModels();   // 0x132680
     void UseChangingModels();       // 0x1324B0
+    void DeallocateChangingData();  // 0x1321F8  Wii's name
     bool AllMorphDataDeallocated(); // 0x132F28
     // Fill parts with what a portrait or the head's picture shows, up to max, and count them.
     void GetPortraitModels(Character::eBodyPart *parts, u32 max, u32 &count); // 0x145E48

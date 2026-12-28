@@ -460,3 +460,8 @@ cXObject *InteractorModule::PlacementObject::GetObjectInHand()
 InteractorModule::PlacementObject::~PlacementObject()
 {
 }
+
+void InteractorModule::PlacementObject::Initialize()
+{
+    ClearDrawOverride();
+}
