@@ -1,4 +1,6 @@
 #include "game/ui/targets/tsc5/MSOTarget.h"
+#include "game/ui/targets/tsc5/UICatalogItemIngredient.h"
+#include "game/ui/targets/tsc5/UICatalogItemObject.h"
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
@@ -446,4 +448,65 @@ MSOTarget::MSOTarget()
     InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
     _globals.mScreenManager->LoadUIScreen((UIScreenID)0x47);
     CURTarget::Instance()->DelVisibilityRef(mCursorRef, "MSOTarget::MSOTarget");
+}
+
+int sort_shopitem_by_cost(const void *a, const void *b)
+{
+    if (a == b)
+        return 0;
+    int first = ((const MSOItemPtr *)a)->mItem->GetPrice();
+    int second = ((const MSOItemPtr *)b)->mItem->GetPrice();
+    if (first == second)
+        return 0;
+    return first < second ? -1 : 1;
+}
+
+// The shop's list: the objects and then the ingredients that the filter allows, by price.
+void MSOItemManager::Initialize(UISimulatorSupport::SelectorFilterFunctor *filter)
+{
+    ObjSelector **all = 0;
+    u32 allCount = 0;
+    ObjSelector **allowed;
+    u32 allowedCount;
+    UISimulatorSupport::CreateObjectFolderSelectorArray(&all, &allCount);
+    UISimulatorSupport::CreateFilteredObjectFolderSelectorArray(&allowed, &allowedCount, all, allCount,
+                                                                filter);
+    int tokens = 0;
+    const IngredientToken *rows[376];
+    IngredientManager *manager = GetIngredientManager();
+    int rowCount = manager->mIngredientCount;
+    manager->GetIngredientTokens(rows, rowCount);
+    for (int i = 0; i < rowCount; i++) {
+        if (rows[i] && TokenItemAllowable(filter, rows[i]))
+            tokens++;
+    }
+    delete[] mItems;
+    mCount = allowedCount + tokens;
+    if (mCount == 0) {
+        delete[] allowed;
+        delete[] all;
+        mItems = 0;
+        return;
+    }
+    mItems = new MSOItemPtr[mCount];
+    if (allowed) {
+        for (u32 j = 0; j < allowedCount; j++) {
+            UISimulatorSupport::UICatalogItemObject *item = new UISimulatorSupport::UICatalogItemObject;
+            item->Initialize(allowed[j]->GetGUID());
+            mItems[j].mItem = item;
+        }
+    }
+    int n = 0;
+    for (int i = 0; i < rowCount && rows[i]; i++) {
+        if (TokenItemAllowable(filter, rows[i])) {
+            UISimulatorSupport::UICatalogItemIngredient *item =
+                new UISimulatorSupport::UICatalogItemIngredient;
+            item->Initialize(rows[i]);
+            mItems[n + allowedCount].mItem = item;
+            n++;
+        }
+    }
+    qsort(mItems, mCount, sizeof(MSOItemPtr), sort_shopitem_by_cost);
+    delete[] allowed;
+    delete[] all;
 }

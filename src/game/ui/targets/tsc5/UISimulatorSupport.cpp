@@ -1,4 +1,7 @@
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
+#include "base/core/EContainerStream.h"
+#include "engine/graphics/ERShader.h"
+#include "game/ISimInstance.h"
 #include "game/ui/targets/tsc5/ActionMenuInline.h"
 #include "game/ui/targets/tsc5/ActionMenu.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
@@ -16,6 +19,10 @@
 #include "game/simulator/objectdata/XObjLang.h"
 #include "game/ui/targets/tsc5/UISimulatorSupportInline.h"
 #include "game/ui/targets/s2c/G2DTarget.h"
+
+// Wii's names. A Sim's name, else the object's; and its icon, with the shader through the pointer.
+const u16 *GetObjectMenuName(cXObject *object);          // 0x3495D8
+u32 GetShaderForObject(cXObject *object, ERShader **shader); // 0x3260E8
 
 // GetFamily gives a Family, but the two calls below reach slot 51, one past Family's own:
 // PlayerFamilyImpl adds it (0x4B6FA0 has SetStatValue there). Name ours.
@@ -470,5 +477,61 @@ int UISimulatorSupport::get_motives(ObjSelector *selector, u32 count, int *value
         values[i] = (*it).first;
         ++it;
     }
+    return 1;
+}
+
+void UISimulatorSupport::CreateFilteredObjectFolderSelectorArray(ObjSelector ***selectors, u32 *count,
+                                                                 ObjSelector **all, u32 allCount,
+                                                                 SelectorFilterFunctor *filter)
+{
+    int allowed = 0;
+    u32 i;
+    int n = 0;
+    i = 0;
+    if (allCount) {
+        do {
+            allowed += filter->ObjectAllowed(all[i]);
+        } while (++i < allCount);
+    }
+    if (allowed == 0) {
+        *count = 0;
+        *selectors = 0;
+        return;
+    }
+    ObjSelector **result = new ObjSelector *[allowed];
+    for (i = 0; i < allCount; i++) {
+        if (filter->ObjectAllowed(all[i]))
+            result[n++] = all[i];
+    }
+    *count = allowed;
+    *selectors = result;
+}
+
+// The menu for picking one of several objects at the cursor, each by its name.
+int UISimulatorSupport::CreateGrabObjectMenu(TNodeList<IBaseSimInstance *> &objects)
+{
+    if (objects.Head() == 0) {
+    none:
+        return 0;
+    }
+    if (_gd.mHud == 0)
+        goto none;
+    ActionMenu *menu = ((H2DTarget *)_gd.mHud)->mActionMenu;
+    if (menu == 0)
+        goto none;
+    menu->CloseMenuInline(false);
+    BString2 name;
+    ERShader *shader = 0;
+    for (NLIteratorPtrType *node = objects.Head(); node; node = node->mNext) {
+        cXObject *object = ((ISimInstance *)node->mValue)->mObject;
+        name = GetObjectMenuName(object);
+        u32 icon = GetShaderForObject(object, &shader);
+        menu->AddMenuItem(object, 0, name, icon, shader, false);
+        if (shader) {
+            shader->DelRef();
+            shader = 0;
+        }
+    }
+    menu->ShowMenu(false);
     return 1;
 }

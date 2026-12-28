@@ -1,4 +1,7 @@
 #include "game/ui/targets/tsc5/KBXTarget.h"
+#include "base/core/ewcs.h"
+#include "common/EGlobal.h"
+#include "game/simulator/core2/cXPerson.h"
 #include "game/ui/targets/s2c/K2YTarget.h"
 #include "common/StringFunctions.h"
 #include "common/eastl.h"
@@ -111,4 +114,26 @@ KBXTarget::KBXTarget() : mFilter(0), field_0x124(0), mChild(0)
     CURTarget::Instance()->DelVisibilityRef(mCursorRef, "KBXTarget::KBXTarget");
     mChild = new K2YTarget;
     LaunchKeyboard();
+}
+
+// Starts the keyboard child on the Sim's name, or on a pet's default name when it still has the
+// player's.
+void KBXTarget::LaunchKeyboard()
+{
+    if (mChild) {
+        K2YTarget::KeyboardWorkOrder orders[1];
+        orders[0].mName = "enter_chimp_name";
+        const u16 *name = m_spNeighbor->GetSelector()->GetUserName().c_str();
+        if (ewcscmp(name, _globals.GetNewUIString("default_player1_first_name", 0)) == 0) {
+            if (m_spNeighbor->mPerson->IsMale())
+                orders[0].mText = _globals.GetNewUIString("default_pet_name_male", 0);
+            else
+                orders[0].mText = _globals.GetNewUIString("default_pet_name_female", 0);
+        } else {
+            orders[0].mText = m_spNeighbor->GetSelector()->GetUserName().c_str();
+        }
+        orders[0].mResult = mText;
+        ((K2YTarget *)mChild)->StartUp(orders, 1, (K2YTarget::K2Y_INPUT_MAXIMUM)1);
+        ((K2YTarget *)mChild)->SetRouterCompletionString("K2Y_done");
+    }
 }

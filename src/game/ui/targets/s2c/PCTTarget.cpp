@@ -2002,3 +2002,47 @@ bool PCTTarget::on_tab_changed_floor()
         qsort(mCells, mCellCount, sizeof(cCellInfo), compare);
     return true;
 }
+
+typedef eastl::multimap<int, int, eastl::greater<int>, eastl::allocator> RatingMap;
+
+// The game's copy is out of line, at 0x2C1308.
+template <>
+eastl::rbtree_iterator<RatingMap::value_type, const RatingMap::value_type *, const RatingMap::value_type &>::
+rbtree_iterator(const RatingMap::iterator &other);
+
+// Wii's name. The four best ratings of the selected object, and what each is of.
+bool PCTTarget::calc_motive_ratings()
+{
+    memset(mMotiveKinds, 0, sizeof(mMotiveKinds));
+    memset(mMotiveValues, 0, sizeof(mMotiveValues));
+    u32 index = mRow * 6 + mSelection;
+    if (index >= mCellCount)
+        return false;
+    cCellInfo *cell = &mCells[index];
+    if (cell == 0)
+        return false;
+    if (cell->mType != PCT_OBJECT)
+        return false;
+    ObjSelector *selector = (ObjSelector *)cell->mData;
+    if (selector == 0)
+        return false;
+    selector = selector->GetMasterSelector();
+    if (selector == 0)
+        return false;
+    RatingMap ratings;
+    int i;
+    for (i = 0; i < 18; i++) {
+        int rating = selector->GetCatalogRating(i);
+        if (UISimulatorSupport::IsSkillCatalogRating(i) && rating)
+            rating = 99;
+        ratings.insert(eastl::pair<const int, int>(rating, i));
+    }
+    int count = ratings.size() > 3 ? 4 : ratings.size();
+    RatingMap::const_iterator it = ratings.begin();
+    for (i = 0; i < count; i++) {
+        mMotiveKinds[i] = (*it).second;
+        mMotiveValues[i] = (*it).first;
+        ++it;
+    }
+    return true;
+}

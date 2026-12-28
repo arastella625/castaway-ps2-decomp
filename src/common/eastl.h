@@ -773,6 +773,7 @@ public:
         DoNukeSubtree((node_type *)mAnchor.mpNodeParent);
         DoReset();
     }
+    unsigned int size() const { return mnSize; }
     iterator begin() { return iterator((node_type *)mAnchor.mpNodeLeft); }
     iterator end() { return iterator((node_type *)&mAnchor); }
     const_iterator end() const { return const_iterator((const node_type *)&mAnchor); }

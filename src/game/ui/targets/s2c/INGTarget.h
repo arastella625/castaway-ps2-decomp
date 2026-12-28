@@ -21,6 +21,7 @@ struct RefrigeratorIngredient {
     int mAvailable;          // 0x8: how many the inventory still has. Name ours.
     int mCount;              // 0xC: how many are on the plate
 
+    inline void Initialize(const IngredientToken *token);
     // Wii's names. Each moves a helping, GetMealMultiplier of the ingredient, and the price of a
     // bought one. AvailableForMeal is a call here and inlined below: its body came later.
     bool MoveToFridge(int &cost);
@@ -103,6 +104,13 @@ struct RefrigeratorTab {
     const u32 *mType;                  // 0x304  its IngredientType row: the name at 0x4, the
                                        //        tab's two pictures at 0x8 and 0xc. Name ours.
 
+    void Initialize(const IngredientType *type)
+    {
+        mCount = 0;
+        mType = (const u32 *)type;
+    }
+    // Wii's name; dropped when the tab is full.
+    inline void AddIngredient(const IngredientToken *token);
     int GetCount() { return mCount; }
     void GetName(u16 *text)
     {
@@ -135,6 +143,7 @@ struct RefrigeratorManager {
     RefrigeratorTab mTabs[9]; // 0x000
 
     // Wii's names. The tab of an ingredient is its type's ID less one; -1 for anything else.
+    void Initialize(int unused);                     // 0x2A0A80
     int GetTabFromIng(const IngredientToken *token); // 0x2BC158
     int GetTabIndexFromIngID(int id);                // 0x2BC190
     RefrigeratorTab *GetTab(u32 tab)
@@ -315,6 +324,36 @@ inline bool RefrigeratorIngredient::AvailableForMealInline(int cost, bool onPlat
     if (mFromInventory)
         return mAvailable >= INGTarget::GetMealMultiplier();
     return true;
+}
+
+inline void RefrigeratorIngredient::Initialize(const IngredientToken *token)
+{
+    InventoryItems *inventory = UISimulatorSupport::GetInventoryFromCurrentFamily();
+    if (inventory == 0)
+        return;
+    mToken = (IngredientToken *)token;
+    if (token->field_0x2) {
+        mFromInventory = false;
+        mAvailable = -1;
+    } else {
+        mFromInventory = true;
+        mAvailable = 0;
+        int index = inventory->GetTokenItemIndexOutOfLine(token->mID);
+        if (index >= 0) {
+            InventoryItem *held = inventory->GetItem(index);
+            if (held)
+                mAvailable = held->GetCount();
+        }
+    }
+}
+
+// Adds one ingredient: a bought one has no count, the inventory's own has what it holds.
+inline void RefrigeratorTab::AddIngredient(const IngredientToken *token)
+{
+    if (mCount >= 48)
+        return;
+    int n = mCount++;
+    mItems[n].Initialize(token);
 }
 
 #endif

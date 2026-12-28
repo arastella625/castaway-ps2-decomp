@@ -497,3 +497,35 @@ int INGTarget::GetLocalizable(const char *name)
     ewcscpy(result, text);
     return (int)result;
 }
+
+// Sorts the family's ingredients into the nine tabs by type.
+void RefrigeratorManager::Initialize(int unused)
+{
+    IngredientManager *manager = GetIngredientManager();
+    if (manager) {
+        const IngredientType *types[9];
+        manager->GetIngredientTypes(types, 9);
+        for (int tab = 0; tab < 9; tab++)
+            mTabs[GetTabIndexFromIngID(*(const s16 *)types[tab])].Initialize(types[tab]);
+        InventoryItems *inventory = UISimulatorSupport::GetInventoryFromCurrentFamily();
+        int count = inventory->CountItems();
+        for (int i = 0; i < count; i++) {
+            InventoryItem *item = inventory->GetItem(i);
+            bool skip = false;
+            if (item->GetCategory() == 2 && item->GetToken() == 0)
+                skip = true;
+            const InventoryTokens *held;
+            if (!skip && item->IsFood() && (held = item->GetToken()) != 0) {
+                u16 id = ((const u16 *)held)[7];
+                if (id) {
+                    const IngredientToken *token = manager->FindIngredientToken(id);
+                    if (token) {
+                        int tab = GetTabFromIng(token);
+                        if (tab >= 0)
+                            mTabs[tab].AddIngredient(token);
+                    }
+                }
+            }
+        }
+    }
+}
