@@ -93,6 +93,8 @@ public:
     struct ResourceIndex {
         int mCount;     // 0x0
         int mLongCount; // 0x4
+        u8 pad_0x8[0x6];
+        u16 mExtraSize; // 0xe  longer header only: bytes kept for each id after the records
     };
 
     EThreadMutex mMutex;       // 0x00  Wii 4 (after Wii's vptr); 0x38 bytes here, 0x40 on Wii

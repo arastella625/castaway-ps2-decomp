@@ -94,3 +94,106 @@ int Snprintf(char *buffer, u32 size, const char *format, ...)
     VA_START(args, format);
     return Print(buffer, size, format, &args);
 }
+
+#ifdef NON_MATCHING
+extern "C" unsigned int strlen(const char *text);
+
+// Wii: FormatData, one parsed printf conversion. Field names ours, from what ReadFormat8
+// (0x3D5728) and WriteDouble do with them.
+struct FormatData {
+    int mAlignment;    // 0x00  1 right (the default)
+    int mSign;         // 0x04  2 '+' before a positive number, 3 a space
+    int field_0x8;     // 0x08
+    int mWidth;        // 0x0c
+    int mPrecision;    // 0x10  0x7FFFFFFF when not given
+    int field_0x14;    // 0x14
+    int mType;         // 0x18  the conversion's letter
+};
+
+// Wii: the digits of a number, its decimal point's place and its sign.
+char *local_fcvt(f32 value, int precision, int *point, int *negative, char *buffer); // 0x3D5330
+
+// 16 of 166 words differ, all from one register: the game keeps two copies of the letter 'I', one
+// for the test and one for the store, and we keep one. Tried: the character in a local of either
+// width, else-if for the second test, and three loop shapes.
+//
+// Writes the text backwards from `end` and returns its start; 0 for a precision or a type it
+// doesn't know.
+char *WriteDouble(const FormatData &format, f32 value, char *end)
+{
+    char *result = 0;
+    if (format.mPrecision <= 520) {
+        char buffer[64];
+        int point, negative;
+        char *start = local_fcvt(value, format.mPrecision, &point, &negative, buffer);
+        char *digits = start;
+        for (; start < digits + 4; start++) {
+            if (*start == 'n' || *start == 'N') {
+                *--end = 0;
+                if (format.mType >= 'a') {
+                    *--end = 'n';
+                    *--end = 'a';
+                    *--end = 'n';
+                } else {
+                    *--end = 'N';
+                    *--end = 'A';
+                    *--end = 'N';
+                }
+                if (negative)
+                    *--end = '-';
+                return end;
+            }
+            if (*start == 'i' || *start == 'I') {
+                *--end = 0;
+                if (format.mType >= 'a') {
+                    *--end = 'f';
+                    *--end = 'n';
+                    *--end = 'i';
+                } else {
+                    *--end = 'F';
+                    *--end = 'N';
+                    *--end = 'I';
+                }
+                if (negative)
+                    *--end = '-';
+                return end;
+            }
+        }
+        start = end;
+        *--start = 0;
+        switch (format.mType) {
+        case 'E':
+        case 'F':
+        case 'G':
+        case 'e':
+        case 'f':
+        case 'g':
+            int length;
+            if (point > 0) {
+                char *fraction = digits + point;
+                length = strlen(fraction);
+                start -= length;
+                memcpy(start, fraction, length);
+                *fraction = 0;
+            }
+            *--start = '.';
+            length = strlen(digits);
+            start -= length;
+            memcpy(start, digits, length);
+            if (negative)
+                *--start = '-';
+            else if (format.mSign == 2)
+                *--start = '+';
+            else if (format.mSign == 3)
+                *--start = ' ';
+            if (format.mAlignment == 1) {
+                for (int count = end - start; count < format.mWidth; count++)
+                    *--start = ' ';
+            }
+            result = start;
+            break;
+        }
+    }
+    return result;
+}
+#endif

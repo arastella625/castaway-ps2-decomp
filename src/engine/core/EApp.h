@@ -8,6 +8,7 @@
 
 class EAHeap;
 class EString;
+class ERMovie;
 
 // Wii: OVERALL_GAME_STATE, what the game is doing (front end, in a level and so on). Only the
 // type is needed here, for the setters' mangled names.
@@ -29,7 +30,7 @@ public:
     u8 pad_0x34[0x134 - 0x34];
     int mMoviePlaying;             // 0x134 Wii 0x448: IsMoviePlaying tests for 1 or 2
     int mMovieStarting;            // 0x138 Wii 0x44C: PlayMovie sets 1, StopMovie clears it
-    int field_0x13c;               // 0x13C Wii 0x450
+    ERMovie *mMovie;               // 0x13C Wii 0x450
     u32 mMovieId;                  // 0x140 Wii 0x454: PlayMovie's first argument
     int mMovieArg1;                // 0x144 Wii 0x458
     int mMovieArg2;                // 0x148 Wii 0x45C

@@ -2,6 +2,11 @@
 #include "engine/core/EApp.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "common/EString.h"
+#include "engine/core/EAudio.h"
+#include "engine/core/EEngine.h"
+#include "engine/graphics/EGraphics.h"
+#include "engine/manager/EMovieMan.h"
+#include "engine/resource/ERMovie.h"
 
 // PS2 only: the "-mp" path from SetupPaths.
 const char *EApp::GetMediaPath()
@@ -87,12 +92,72 @@ EApp::EApp()
     field_0x24 = 0;
     mMoviePlaying = 0;
     mMovieStarting = 0;
-    field_0x13c = 0;
+    mMovie = 0;
     mMovieId = 0;
     mRootDirectory = 0;
     EORDbgTrace("\nConstructing application.\n\n");
     _pApp = this;
     mGameState = OVERALL_GAME_STATE_NONE;
+}
+
+// Runs the game: starts the engine, updates until something asks to leave, shuts down.
+void EApp::Main()
+{
+    EORDbgTrace("Datatype sizes:\n");
+    EORDbgTrace("  sizeof(char)      = %d\n", sizeof(char));
+    EORDbgTrace("  sizeof(short)     = %d\n", sizeof(short));
+    EORDbgTrace("  sizeof(long)      = %d\n", sizeof(long));
+    EORDbgTrace("  sizeof(long long) = %d\n", sizeof(long long));
+    EORDbgTrace("  sizeof(int)       = %d\n", sizeof(int));
+    EORDbgTrace("  sizeof(float)     = %d\n", sizeof(float));
+    // The game prints 4 here: its build makes a double as short as a float (-fshort-double).
+    EORDbgTrace("  sizeof(double)    = %d\n", sizeof(float));
+    _pApp->SetupPaths();
+    if (_pEngine->Init()) {
+        SystemInit();
+        while (!field_0x24)
+            SystemUpdate();
+        Shutdown();
+        _pEngine->ShutdownThreads(true);
+    }
+}
+
+// One frame, and the switches into and out of a movie.
+void EApp::SystemUpdate()
+{
+    if (mMoviePlaying == 2 && mMovieStarting != 2) {
+        _pGfx->Flush();
+        if (mMovie) {
+            mMovie->Stop();
+            _movieman.DelRef(mMovie, 1);
+            mMovie = 0;
+        }
+        _pEngine->ExitMovieMode();
+        CleanupAfterMovie();
+    }
+    if (mMovieStarting == 1) {
+        _pActualAudio->StopMusic();
+        SetupForMovie();
+        mMovie = (ERMovie *)_movieman.AddRef(mMovieId, 0, 0);
+        if (mMovie) {
+            _pEngine->EnterMovieMode();
+            mMovie->Start(mMovieArg1, mMovieArg2);
+            mMovieStarting = 2;
+        } else {
+            mMovieStarting = 0;
+        }
+        mMovieId = 0;
+    }
+    mMoviePlaying = mMovieStarting;
+    _pEngine->PreFrameUpdate();
+    if (mMovie)
+        mMovie->Update();
+    Update();
+    _pEngine->PostFrameUpdate();
+    PostFrameUpdate();
+    if (mMovie && mMovie->IsFinished())
+        mMovieStarting = 0;
+    ValidateAllStacks();
 }
 
 EApp::~EApp()

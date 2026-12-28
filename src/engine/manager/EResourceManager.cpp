@@ -268,6 +268,87 @@ void EResourceManager::Free(void *block)
     }
 }
 
+// The archive's index, then the map's capacity and the kind, both from the name.
+void EResourceManager::Init(const char *name)
+{
+    mName = name;
+    CalcPath();
+    field_0x48 = (ResourceIndex *)_pResLoader->AddManager(this);
+    if (strcmp("shaders", mName) == 0) {
+        mMap.SetCapacity(800, mName);
+        mKind = 1;
+    } else if (strcmp("textures", mName) == 0) {
+        mMap.SetCapacity(800, mName);
+        mKind = 2;
+    } else if (strcmp("animations", mName) == 0) {
+        mMap.SetCapacity(500, mName);
+        mKind = 3;
+    } else if (strcmp("models", mName) == 0) {
+        mMap.SetCapacity(250, mName);
+        mKind = 4;
+    } else if (strcmp("samples", mName) == 0) {
+        mMap.SetCapacity(125, mName);
+        mKind = 5;
+    } else if (strcmp("characters", mName) == 0) {
+        mMap.SetCapacity(100, mName);
+        mKind = 6;
+    } else if (strcmp("datasets", mName) == 0) {
+        mMap.SetCapacity(100, mName);
+        mKind = 7;
+    } else if (strcmp("quickdatas", mName) == 0) {
+        mMap.SetCapacity(10, mName);
+        mKind = 8;
+    } else if (strcmp("flashes", mName) == 0) {
+        mMap.SetCapacity(50, mName);
+        mKind = 9;
+    } else if (strcmp("emitters", mName) == 0) {
+        mMap.SetCapacity(4, mName);
+        mKind = 10;
+    } else if (strcmp("effectsAttachments", mName) == 0) {
+        mMap.SetCapacity(475, mName);
+        mKind = 11;
+    } else if (strcmp("effectsEmitters", mName) == 0) {
+        mMap.SetCapacity(50, mName);
+        mKind = 12;
+    } else if (strcmp("effectsSequencers", mName) == 0) {
+        mMap.SetCapacity(4, mName);
+        mKind = 13;
+    } else if (strcmp("fonts", mName) == 0) {
+        mMap.SetCapacity(4, mName);
+        mKind = 14;
+    } else if (strcmp("edithtreesets", mName) == 0) {
+        mMap.SetCapacity(600, mName);
+        mKind = 15;
+    } else if (strcmp("audiostreams", mName) == 0) {
+        mMap.SetCapacity(4, mName);
+        mKind = 16;
+    } else if (strcmp("movies", mName) == 0) {
+        mMap.SetCapacity(4, mName);
+        mKind = 17;
+    } else if (strcmp("binaries", mName) == 0) {
+        mMap.SetCapacity(10, mName);
+        mKind = 18;
+    } else if (strcmp("ambientscores", mName) == 0) {
+        mMap.SetCapacity(4, mName);
+        mKind = 19;
+    } else if (strcmp("soundtrackdatas", mName) == 0) {
+        mMap.SetCapacity(4, mName);
+        mKind = 20;
+    } else if (strcmp("levels", mName) == 0) {
+        mMap.SetCapacity(4, mName);
+        mKind = 21;
+    } else if (strcmp("socialanimationsets", mName) == 0) {
+        mMap.SetCapacity(125, mName);
+        mKind = 22;
+    } else if (strcmp("soundevents", mName) == 0) {
+        mMap.SetCapacity(2400, mName);
+        mKind = 23;
+    } else {
+        mMap.SetCapacity(16, mName);
+    }
+    field_0x44 = 1;
+}
+
 // Wii: forgets every resource, the name and the loader's registration.
 void EResourceManager::Shutdown()
 {

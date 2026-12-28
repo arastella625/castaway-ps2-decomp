@@ -22,3 +22,16 @@ void EVibrate::StopAllVibration()
         StopVibration(1);
     }
 }
+
+bool EVibrate::VibrateAll(u8 pad, f32 low, f32 high, f32 lowTime, f32 highTime)
+{
+    if (!field_0x0 || IsPadInvalidInline(pad) || !IsPadReady(pad))
+        return false;
+    g_vibrateTimer.Start(&mPads[pad], low, high, lowTime, highTime);
+    return true;
+}
+
+bool EVibrate::IsPadInvalid(u8 pad)
+{
+    return pad >= 2;
+}

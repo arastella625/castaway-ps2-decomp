@@ -1040,3 +1040,32 @@ void *ERC::AllocAndCopy(const void *data, int size)
     memcpy(copy, data, size);
     return copy;
 }
+
+// Draws a rectangle that writes only depth.
+void ERC::ZClear(f32 left, f32 top, f32 right, f32 bottom, f32 z)
+{
+    AlphaTest(true, 1, 0.5f, 0);
+    ZTest(true, 1, 0, 0);
+    SetRasterModes(0x40, 0);
+    SetBlendMode(0, 1, 2, 1, 0.0f, 0);
+    SetCombineMode(0, 0);
+    Texture(0, 0);
+    DisableGeometryModes(0x20);
+    Rect(EVec2(left, top), EVec2(right, bottom), EVec2(0.0f), EVec2(1.0f), EVec4(1.0f), z);
+    AlphaTest(true, 5, 0.5f, 0);
+    ZTest(true, 2, 0, 0);
+}
+
+// Draws a rectangle that writes only the stencil value.
+void ERC::StencilClear(f32 left, f32 top, f32 right, f32 bottom, int value)
+{
+    ZTest(true, 1, 1, 0);
+    AlphaTest(false, 5, 0.5f, 0);
+    SetRasterModes(0x40, 0);
+    Stencil(2, 0, value);
+    Rect(EVec2(left, top), EVec2(right, bottom), EVec2(0.0f), EVec2(0.0f),
+         EVec4(1.0f, 0.0f, 0.0f, 0.0f), 1.0f);
+    Stencil(0, 0, 0);
+    AlphaTest(true, 5, 0.5f, 0);
+    ZTest(true, 2, 0, 0);
+}

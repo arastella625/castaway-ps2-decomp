@@ -4,7 +4,30 @@
 #include "game/animation/SAnimator2.h" // CallFabsf
 #include "base/core/ewcs.h"
 #include "engine/graphics/EGraphics.h"
+#include "engine/graphics/ERFont.h"
+#include "engine/graphics/ERShader.h"
+#include "engine/manager/EFontManager.h"
+#include "engine/manager/EShaderManager.h"
 #include "game/simulator/core/cXObject.h"
+
+// The caption's font at 36 by 1, and the frame's shaders.
+EPictureInPicture::EPictureInPicture()
+{
+    resetPiP();
+    mFont = 0;
+    mFont = (ERFont *)_fontman.AddRef(0x67F664FB, 0, 0);
+    mFont->SetSize(36.0f, 1.0f, true);
+    mFont->LoadFont();
+    mObjectID = -1;
+    mShaders[0] = (ERShader *)_shaderman.AddRef(0xE5FF60A8, 0, 0);
+    mShaders[1] = (ERShader *)_shaderman.AddRef(0x1FF05DCB, 0, 0);
+    mShaders[2] = (ERShader *)_shaderman.AddRef(0xF967D57F, 0, 0);
+    mShaders[3] = (ERShader *)_shaderman.AddRef(0x0368E81C, 0, 0);
+    mShaders[4] = (ERShader *)_shaderman.AddRef(0x4AAC3900, 0, 0);
+    mShaders[5] = (ERShader *)_shaderman.AddRef(0x98374181, 0, 0);
+    mShaders[6] = (ERShader *)_shaderman.AddRef(0x8E36B498, 0, 0);
+    mShaders[7] = (ERShader *)_shaderman.AddRef(0x81950BA3, 0, 0);
+}
 
 // The view closes when the HUD hides, when mObject is cleared, when a set duration has run
 // out, or after 120 seconds in any case.
@@ -99,5 +122,5 @@ void EPictureInPicture::DoPictureInPicture(bool show, cXObject *object, bool b, 
 
 EPictureInPicture::~EPictureInPicture()
 {
-    RESOURCE_DELREF(mPortal);
+    RESOURCE_DELREF(mFont);
 }

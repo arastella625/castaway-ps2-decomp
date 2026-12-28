@@ -61,6 +61,8 @@ public:
     void WarnHeapFull(u32 size); // 0x3BDF20
     void Free(void *block);
     EAHeap *FindHeapForAddress(const void *address) const; // 0x3C00E0
+    // Our name; inlined.
+    bool Contains(const void *address) const { return FindCoreBlockForAddress(address) != 0; }
     void Compact();
     void Clear();
 

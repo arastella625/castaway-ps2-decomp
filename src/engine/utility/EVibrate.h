@@ -31,7 +31,19 @@ public:
     // Stops one pad's motors. Name ours.
     void StopVibration(u8 pad); // 0x463F30
     // SAnimator2::playRumble's call: the pad, the two motors and their times.
-    void VibrateAll(u8 pad, f32 low, f32 high, f32 lowTime, f32 highTime); // 0x463C80
+    bool VibrateAll(u8 pad, f32 low, f32 high, f32 lowTime, f32 highTime); // 0x463C80
+    // Two copies, since VibrateAll inlines one and calls the other.
+    bool IsPadInvalidInline(u8 pad) { return pad >= 2; }
+    bool IsPadInvalid(u8 pad); // 0x349648, our name
+    // Whether a pad's motors are set up. Our name; inlined everywhere.
+    int IsPadReady(u8 pad) { return IsPadInvalid(pad) ? 0 : mPads[pad].field_0x30; }
 };
+
+// The object at 0x594DF8 that runs the motors' times. All its names are ours.
+class EVibrateTimer {
+public:
+    void Start(EVibrate::PadState *pad, f32 low, f32 high, f32 lowTime, f32 highTime); // 0x418208
+};
+extern EVibrateTimer g_vibrateTimer; // 0x594DF8
 
 #endif
