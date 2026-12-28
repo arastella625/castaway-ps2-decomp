@@ -1,6 +1,6 @@
 #include "engine/utility/EVibrate.h"
 
-// Wii: EVibrate's methods (engine/utility). Only the constructor so far.
+// Wii: EVibrate's methods (engine/utility). The constructor and StopAllVibration so far.
 
 EVibrate::EVibrate()
 {
@@ -13,4 +13,12 @@ EVibrate::EVibrate()
     mPads[1].field_0x30 = 0;
     mPads[0].field_0x36 = 0;
     mPads[1].field_0x36 = 0;
+}
+
+void EVibrate::StopAllVibration()
+{
+    if (field_0x0) {
+        StopVibration(0);
+        StopVibration(1);
+    }
 }

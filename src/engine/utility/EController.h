@@ -153,6 +153,7 @@ public:
     void RemoveBtnFromFilter(u32 handle, u32 buttons);    // 0x462FD0
     u32 GetCmdButtonMask(u32 cmd);
     int GetFilterIndex(u32 handle);
+    inline int GetFilterIndexInline(u32 handle); // its body, which other functions inline
     u32 GetBtnDownMask(u32 handle);                       // 0x4631D0
     u32 GetBtnPressedMask(u32 handle);                    // 0x463330  Wii's name, by GetCmdPressed
     u32 GetBtnUpMask(u32 handle);                         // 0x463280
@@ -160,6 +161,7 @@ public:
     u32 GetBtnRepeatMask(u32 handle);                     // 0x463490
     // Every button the filters above this one hide; handle 0xFFFFFFFF is never hidden.
     u32 GetFilterMask(u32 handle);                        // 0x463140
+    inline u32 GetFilterMaskInline(u32 handle); // its body, which other functions inline
     bool GetBtnResult(u32 buttons, bool consume, u32 mask); // 0x462B08  all of the buttons
     int GetBtnResultAny(u32 buttons, bool a, u32 mask);   // 0x462B48
     int GetCmdResult(u32 cmd, u32 a, u32 b, bool c);      // 0x462BB8

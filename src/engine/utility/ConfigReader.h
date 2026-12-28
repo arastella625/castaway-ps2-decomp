@@ -37,6 +37,7 @@ public:
     void AdvanceToNextLine(char *&text);              // 0x461DD8
     int GetItemIndex(int section, const char *name);  // 0x461E78, -1 if there is none
     const char *GetValue(int section, int item);      // 0x461F68
+    inline const char *GetValueInline(int section, int item); // its body, which other functions inline
     bool GetStringValue(int section, int item, const char *&out); // 0x142F38
 };
 

@@ -28,6 +28,8 @@ public:
     EVibrate(); // 0x4638E0
     // Wii's name; TheSimsEnterMainMenuState::Reset calls it where the Wii does.
     void StopAllVibration(); // 0x463AF0
+    // Stops one pad's motors. Name ours.
+    void StopVibration(u8 pad); // 0x463F30
     // SAnimator2::playRumble's call: the pad, the two motors and their times.
     void VibrateAll(u8 pad, f32 low, f32 high, f32 lowTime, f32 highTime); // 0x463C80
 };

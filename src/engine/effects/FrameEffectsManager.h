@@ -10,16 +10,24 @@
 // Wii: FrameEffect, one full-screen effect.
 class FrameEffect {
 public:
-    u32 pad_0x0[3];
-    int mState; // 0x0c  Wii: GetEffectState. 1 is off already. Name ours.
+    u32 pad_0x0[2];
+    f32 field_0x8; // 0x08
+    int mState;    // 0x0c  Wii: GetEffectState. 1 is off already. Name ours.
+    // vptr           0x10
 
+    virtual ~FrameEffect();
+    virtual void field_vt2();
+    virtual void field_vt3();
+    // Enable calls it with the state it has set. Name ours.
+    virtual void OnStateChange(int state);
     int GetEffectState() const { return mState; }
     void Enable(bool enable); // 0x3E9798
 };
 
 class FrameEffectsManager {
 public:
-    u32 pad_0x0[3];
+    u32 pad_0x0[2];
+    FrameEffect *mDepthOfField; // 0x08
 
     void Init(); // 0x3E86E0
     FrameEffect *DepthOfFieldObject(); // 0x3E9EA8

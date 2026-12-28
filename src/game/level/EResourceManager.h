@@ -169,6 +169,9 @@ public:
     // Wii: where a resource is in the archive; false for one it doesn't hold.
     bool LookupId(u32 id, u32 &offset, u32 &size);     // 0x40D4C8
     int GetIdIndex(u32 id);                            // 0x412368  our name; -1 for none
+    // Its body and GetIdCount's, which the functions in EResourceManager.cpp inline.
+    inline int GetIdIndexInline(u32 id);
+    inline int GetIdCountInline();
     int GetIdCount();                                  // 0x412350  our name
     void DelRefAll();                                  // 0x412400
     EResource *GetRef(const char *name);               // 0x4124A0

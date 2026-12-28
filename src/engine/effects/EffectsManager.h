@@ -209,6 +209,10 @@ public:
 };
 
 void InitEffectsMath(); // 0x3E93D8  Wii name
+// Sets two numbers that nothing matched so far reads. Names ours.
+void InitUnusedNumbers();      // 0x3E9EB0
+extern int gUnusedNumber1;     // 0x49FE20
+extern int gUnusedNumber2;     // 0x49FE24
 void Mat4SetEulerAngles34(f32 a, f32 b, f32 c, EMat4 &out); // 0x3E7CE0  Wii name
 
 extern FastAllocPool *gFastParticlePacketsPool; // 0x49FE0C  Wii names, these three
@@ -220,6 +224,12 @@ bool InitializeEffectsSystem();  // 0x3E6EC8
 bool ShutdownEffectsSystem();    // 0x3E6F18
 void PreComputeRand32Table();    // 0x3E92B8
 void SetSeed2(int seed);         // 0x3E9338
+
+// Wii names. The generator that fills the table below: 20 numbers, an index that counts down
+// through them, and the seed.
+extern u32 gRandTable2[]; // 0x57B540
+extern int gRandIndexk2;  // 0x57B590
+extern int gRand;         // 0x49FE14
 
 // Wii: a table of precomputed random numbers read in turn (game/animation on the Wii, which
 // keeps it in namespace Effects with the rest). A namespace, not a class: the game's

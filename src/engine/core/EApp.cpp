@@ -1,3 +1,4 @@
+#include "base/core/EFixedString.h"
 #include "engine/core/EApp.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "common/EString.h"
@@ -161,4 +162,22 @@ bool EApp::IsMoviePlaying()
 EAHeap *EApp::GetMovieHeap()
 {
     return MainHeap();
+}
+
+const char *EApp::GetArg(const char *name) const
+{
+    const char *value = 0;
+    if (!name) {
+        value = mArgs[0];
+    } else {
+        for (int i = 0; i < mArgCount; i++) {
+            TString<0x200> text(mArgs[i]);
+            if (text.FindNoCase(name) == 0) {
+                int length = strlen(name);
+                value = mArgs[i] + length;
+                break;
+            }
+        }
+    }
+    return value;
 }

@@ -29,7 +29,15 @@ inline void ConfigReader::AdvancePastWhiteSpace(char *&text)
         text++;
 }
 
-inline const char *ConfigReader::GetValue(int section, int item)
+inline const char *ConfigReader::GetValueInline(int section, int item)
+{
+    if (section >= 0 && section < (int)mSections.size() && item >= 0 &&
+        item < (int)mSections[section]->mItems.size())
+        return mSections[section]->mItems[item].mValue;
+    return 0;
+}
+
+const char *ConfigReader::GetValue(int section, int item)
 {
     if (section >= 0 && section < (int)mSections.size() && item >= 0 &&
         item < (int)mSections[section]->mItems.size())
@@ -76,7 +84,7 @@ bool ConfigReader::AddSection(char *&text)
 
 bool ConfigReader::GetBoolValue(int section, int item, bool &out)
 {
-    const char *value = GetValue(section, item);
+    const char *value = GetValueInline(section, item);
     if (!value)
         return false;
     if (strncmp(value, "1", 0x400) == 0 || strnicmp(value, "true", 0x400) == 0) {

@@ -34,7 +34,11 @@ public:
     f32 mNear;                  // 0x2F0
     f32 field_0x2f4;            // the near distance, at most 3.2
     f32 mFar;                   // 0x2F8
-    u8 pad_0x2fc[0x20];         // which corner of a box each plane tests (3EA738 fills it)
+    // Which two corners of a box each plane tests: on each axis, a float's byte offset in EBound3.
+    // CalcViewportStructures fills them.
+    u8 mCornerA[5][3];          // 0x2FC
+    u8 mCornerB[5][3];          // 0x30B
+    u8 pad_0x31a[2];
     int mFrustumType;           // 0x31C  SetFrustumType; 1 from the constructor
     EVec3 mCorners[4];          // 0x320  the view's corner rays in camera space
 
@@ -72,6 +76,8 @@ public:
     void TransformToScreen(const EVec3 &world, EVec2 &screen); // 0x3EC348
     int Test(const EBoundSphere &sphere);             // 0x3EBB20
     int Test(const EBound3 &box);                     // 0x3EBC80
+    // Wii's name: x and y only.
+    int TestAsRect(const EBound3 &box);               // 0x3EC050
 };
 
 #endif

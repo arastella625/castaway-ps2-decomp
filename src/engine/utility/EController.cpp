@@ -476,7 +476,7 @@ u32 EController::GetCmdButtonMask(u32 cmd)
 }
 
 // Searches from the top, starting one past the last filter as the Wii does.
-inline int EController::GetFilterIndex(u32 handle)
+inline int EController::GetFilterIndexInline(u32 handle)
 {
     if (handle) {
         for (int i = mNumFilters; i >= 0; i--) {
@@ -487,37 +487,47 @@ inline int EController::GetFilterIndex(u32 handle)
     return -1;
 }
 
-inline u32 EController::GetFilterMask(u32 handle)
+int EController::GetFilterIndex(u32 handle)
+{
+    return GetFilterIndexInline(handle);
+}
+
+inline u32 EController::GetFilterMaskInline(u32 handle)
 {
     u32 mask = 0;
     if (handle == 0xFFFFFFFF)
         return 0;
-    for (int i = GetFilterIndex(handle) + 1; i <= mNumFilters; i++)
+    for (int i = GetFilterIndexInline(handle) + 1; i <= mNumFilters; i++)
         mask |= mFilters[i].mButtonMask;
     return mask;
 }
 
+u32 EController::GetFilterMask(u32 handle)
+{
+    return GetFilterMaskInline(handle);
+}
+
 u32 EController::GetBtnDownMask(u32 handle)
 {
-    return mData->mDown & ~GetFilterMask(handle);
+    return mData->mDown & ~GetFilterMaskInline(handle);
 }
 
 u32 EController::GetBtnUpMask(u32 handle)
 {
-    return mData->mUp & ~GetFilterMask(handle);
+    return mData->mUp & ~GetFilterMaskInline(handle);
 }
 
 u32 EController::GetBtnPressedMask(u32 handle)
 {
-    return mData->mPressed & ~GetFilterMask(handle);
+    return mData->mPressed & ~GetFilterMaskInline(handle);
 }
 
 u32 EController::GetBtnReleasedMask(u32 handle)
 {
-    return mData->mReleased & ~GetFilterMask(handle);
+    return mData->mReleased & ~GetFilterMaskInline(handle);
 }
 
 u32 EController::GetBtnRepeatMask(u32 handle)
 {
-    return mRepeated & ~GetFilterMask(handle);
+    return mRepeated & ~GetFilterMaskInline(handle);
 }

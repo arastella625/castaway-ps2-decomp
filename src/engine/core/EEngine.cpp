@@ -376,3 +376,14 @@ void EEngine::GetSystemHeapInfo(HeapInfo *info)
     info->field_0x24 = 0;
     info->mHeapId = 0x17;
 }
+
+// Not checked: tools/asm_filter.py refuses a short loop whose branch the compiler leaves outside
+// .set noreorder, and this one is only that branch. The game has 4 nops before it, as in every
+// short loop.
+#ifdef NON_MATCHING
+void EEngine::Idle()
+{
+    for (;;)
+        ;
+}
+#endif

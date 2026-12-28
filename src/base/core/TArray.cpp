@@ -74,6 +74,13 @@ TArray<ENCameraPoint, TArrayDefaultAllocator>::AllocateItems(int capacity)
     return (ENCameraPoint *)MainHeap()->MallocAlignedWrapper(size, 16, 0, 0);
 }
 
+template <> inline EFileSystem::FileCreator *
+TArray<EFileSystem::FileCreator, TArrayDefaultAllocator>::AllocateItems(int capacity)
+{
+    unsigned long size = capacity * sizeof(EFileSystem::FileCreator);
+    return (EFileSystem::FileCreator *)MainHeap()->MallocAlignedWrapper(size, 16, 0, 0);
+}
+
 TARRAY_SET_SIZE(EShaderRenderPassDef)
 TARRAY_SET_SIZE(u8 *)
 TARRAY_SET_SIZE(int)
@@ -87,11 +94,13 @@ TARRAY_SET_SIZE(EFontPage *)
 TARRAY_SET_SIZE(EACTrackMorphWeightChannelStreams)
 TARRAY_SET_SIZE(ESubModelShader *)
 TARRAY_SET_SIZE(EILight *)
+TARRAY_SET_SIZE(EFileSystem::FileCreator)
 TARRAY_INSERT(u8 *)
 TARRAY_INSERT(int)
 TARRAY_INSERT(u32)
 TARRAY_INSERT(ESubModelShader *)
 TARRAY_INSERT(EILight *)
+TARRAY_INSERT(EFileSystem::FileCreator)
 TARRAY_ADD(u8 *)
 TARRAY_ADD(int)
 TARRAY_ADD(EFileSystem::FileCreator)

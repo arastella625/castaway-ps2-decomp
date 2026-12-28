@@ -100,3 +100,8 @@ bool EResLoaderMsgPriQueue::Receive(u32 *message, bool wait)
     mFree.Release();
     return true;
 }
+
+void EResLoaderMsgPriQueue::Destroy()
+{
+    DestroyInline();
+}

@@ -32,6 +32,7 @@ public:
     EStorable **mObjects;        // 0x14  reading
     // vptr 0x18
 
+    EStream() { mInStructure = false; }
     virtual ~EStream() {}
     virtual int ReadString(char *buffer, int size);
     virtual int WriteString(const char *text);

@@ -80,7 +80,7 @@ void EResourceLoaderImpl::Shutdown()
 {
     FlushCommandQueue();
     TerminateThread();
-    mQueue.Destroy();
+    mQueue.DestroyInline();
     for (int i = 0; i < 2; i++) {
         MainHeap()->Free(mIndexData[i]);
         mIndexData[i] = 0;

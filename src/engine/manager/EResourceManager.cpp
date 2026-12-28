@@ -66,7 +66,7 @@ static inline u32 *GetIds(EResourceManager::ResourceIndex *index)
     return (u32 *)((u8 *)index + start);
 }
 
-inline int EResourceManager::GetIdIndex(u32 id)
+inline int EResourceManager::GetIdIndexInline(u32 id)
 {
     ResourceIndex *index = field_0x48;
     int count = index->mCount;
@@ -91,7 +91,7 @@ static inline void GetRecord(EResourceManager *manager, int index, u32 &offset, 
 bool EResourceManager::LookupId(u32 id, u32 &offset, u32 &size)
 {
     if (field_0x48) {
-        int index = GetIdIndex(id);
+        int index = GetIdIndexInline(id);
         if (index != -1) {
             GetRecord(this, index, offset, size);
             return true;
@@ -116,12 +116,22 @@ u32 EResourceManager::GetSize(u32 id)
     return size;
 }
 
-inline int EResourceManager::GetIdCount()
+inline int EResourceManager::GetIdCountInline()
 {
     int count = field_0x48->mCount;
     if (!count)
         count = field_0x48->mLongCount;
     return count;
+}
+
+int EResourceManager::GetIdCount()
+{
+    return GetIdCountInline();
+}
+
+int EResourceManager::GetIdIndex(u32 id)
+{
+    return GetIdIndexInline(id);
 }
 
 void EResourceManager::DelRefAll()

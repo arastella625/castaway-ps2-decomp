@@ -56,6 +56,8 @@ struct EBound3 {
     void CalcBoundSphere(EBoundSphere &sphere) const; // 0x3C5AA0  Wii's name
     void GetCorners(EVec3 *corners) const;         // 0x3D9360
     void Add(EVec3 *points, int count);            // 0x3D93C8
+    // The same after the matrix. Name ours.
+    void Add(const EVec3 *points, int count, const EMat4 &mat); // 0x3C5800
     void Compute(const EVec3 &center, f32 radius); // 0x3D9448
     void Compute(const EBoundSphere &sphere);      // 0x3D9498
 };
