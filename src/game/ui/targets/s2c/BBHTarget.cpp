@@ -404,3 +404,47 @@ BBHTarget::BBHTarget(bool a)
     mMode = 0;
     mNextMode = 0;
 }
+
+// Wii's name. The icon for the mode, turned by 90 degrees in two of them.
+void BBHTarget::UpdateCornerIcon()
+{
+    switch (mMode) {
+    case 0:
+        Install2DObject("BBH_icon_tool", 0x487AEAEB, 0);
+        break;
+    case 1:
+        Install2DObject("BBH_icon_tool", 0x7A3C8D7F, 0);
+        break;
+    case 2:
+        Install2DObject("BBH_icon_tool", 0x487AEAEB, 0);
+        break;
+    case 3:
+        Install2DObject("BBH_icon_tool", 0x2432B84D, 0);
+        break;
+    case 4:
+        Install2DObject("BBH_icon_tool", 0xD9AF5BB5, 0);
+        break;
+    case 5:
+        Install2DObject("BBH_icon_tool", 0x17EC8873, 0);
+        break;
+    case 6:
+        Install2DObject("BBH_icon_tool", 0xF3217510, 0);
+        break;
+    case 7:
+        Install2DObject("BBH_icon_tool", 0xCCA26531, 0);
+        break;
+    case 8:
+        Install2DObject("BBH_icon_tool", 0x8351FB23, 0);
+        break;
+    case 9:
+        Install2DObject("BBH_icon_tool", 0xECF4D019, 0);
+        break;
+    }
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("BBH_item");
+    if (mMode == 5 || mMode == 8)
+        mReflow.Reflow_Rotation(-90.0f);
+    else
+        mReflow.Reflow_Rotation(0.0f);
+    mReflow.SubmitReflowBlock();
+}

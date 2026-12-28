@@ -20,10 +20,16 @@ public:
     BString2 field_0xc;  // 0x0c  first name
     BString2 field_0x10; // 0x10  last name
     int mValue;          // 0x14
-    u32 pad_0x18;
+    bool mIsMarried;     // 0x18  name ours
     bool mIsMaster;      // 0x1c  "rel_master"
     bool mIsMine;        // 0x20  "rel_mine"
-    u32 pad_0x24;
+    bool mIsPack;        // 0x24  name ours
+
+    R2LRecord()
+        : mTableID(0), mNeighbor(0), mThumbnail(0), mIsMarried(false), mIsMaster(false),
+          mIsMine(false), mIsPack(false)
+    {
+    }
 };
 
 // Wii: R2LTarget, a UI target (its strings say "R2L"). PS2 vtable 0x4CE0F0: the destructor
@@ -53,6 +59,7 @@ public:
 
     void SetTabState(bool selected);     // 0x2C0BB0, Wii's name
     void ChangeSelection(int selection); // 0x2B77F0
+    void SetupRelationships();           // 0x2B7490, Wii's name
     void SpawnSummaryDialog();           // 0x2C0BA0, empty
 
     // Wii: R2L_IconHappyFaceShaders, a shader for each level; Wii keeps it outside the class.

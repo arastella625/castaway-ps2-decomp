@@ -712,7 +712,8 @@ struct use_first {
 };
 
 template <class T>
-struct greater {
+struct greater : public binary_function<T, T, bool> {
+    bool operator()(const T &a, const T &b) const { return a > b; }
 };
 
 template <class T>

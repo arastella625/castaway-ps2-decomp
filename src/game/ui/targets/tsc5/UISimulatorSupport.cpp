@@ -31,7 +31,7 @@ inline IGoalUnlock *GetGoals()
 
 // Catalog ratings 7 to 13 are skills; 0 to 6 and 14 to 17 are not. Anything outside 0 to 17
 // counts as a skill.
-bool UISimulatorSupport::IsSkillCatalogRating(int rating)
+inline bool IsSkillCatalogRatingInline(int rating)
 {
     switch (rating) {
     case 0:
@@ -57,6 +57,11 @@ bool UISimulatorSupport::IsSkillCatalogRating(int rating)
         return false;
     }
     return true;
+}
+
+bool UISimulatorSupport::IsSkillCatalogRating(int rating)
+{
+    return IsSkillCatalogRatingInline(rating);
 }
 
 inline bool IsPlazaShopObjectInline(u16 type, u16 category)
@@ -431,4 +436,39 @@ int UISimulatorSupport::SellObjectInHand()
             FireMarshall::GetCompositeFireValue(true);
         }
     }
+}
+
+typedef eastl::multimap<int, int, eastl::greater<int>, eastl::allocator> RatingMap;
+
+// The game's copy is out of line, at 0x2C1308.
+template <>
+eastl::rbtree_iterator<RatingMap::value_type, const RatingMap::value_type *, const RatingMap::value_type &>::
+rbtree_iterator(const RatingMap::iterator &other);
+
+// The catalog ratings from the best down: the first `count` of them, with what each is of. A
+// skill the object teaches at all counts as 99.
+int UISimulatorSupport::get_motives(ObjSelector *selector, u32 count, int *values, int *kinds)
+{
+    if (selector == 0)
+        return 0;
+    ObjSelector *master = selector->GetMasterSelector();
+    if (master == 0)
+        return 0;
+    RatingMap ratings;
+    u32 i;
+    for (i = 0; i < 18; i++) {
+        int rating = master->GetCatalogRating(i);
+        if (i == 16)
+            rating = 0;
+        if (IsSkillCatalogRatingInline(i) && rating)
+            rating = 99;
+        ratings.insert(eastl::pair<const int, int>(rating, i));
+    }
+    RatingMap::const_iterator it = ratings.begin();
+    for (i = 0; i < count; i++) {
+        kinds[i] = (*it).second;
+        values[i] = (*it).first;
+        ++it;
+    }
+    return 1;
 }

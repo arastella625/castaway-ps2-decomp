@@ -11099,3 +11099,9 @@
 0x002F53F0 __9MODTarget
 0x004997F0 s_FrameCount
 0x004997F4 s_GameOverTimer
+0x00272958 GetShader__4UI2DPCc
+0x00448070 Update__8ERShaderfiii
+0x0033CAF8 __14CUnlockDisplay
+0x0033CEC0 SetupForObject__14CUnlockDisplayPC20UnlockDisplayObjectsRC5EVec3N22
+0x0032D2B0 GetRelatedPeople__11HoodManageriP8cXPersonPv
+0x002B7490 SetupRelationships__9R2LTarget

@@ -1,4 +1,7 @@
 #include "game/ui/targets/tsc5/RSPTarget.h"
+#include "engine/graphics/ERShader.h"
+#include "common/EASTLVector.h"
+#include "game/simulator/core/HoodManager.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 #include "base/core/ewcs.h"
@@ -213,7 +216,7 @@ extern const char *sRSPShaderNames[8]; // 0x4D4358
 
 RSPTarget::RSPTarget()
     : mExists(0), mActive(0), mShown(0), mTextButtonPressed(0), mTextShown(0), mEntries(0),
-      field_0xa0(0), mNumEntries(0), mDirty(0), mRefreshTimer(20.0f), mRefreshStep(0.0f), mHilite(8)
+      mTotalEntries(0), mNumEntries(0), mDirty(0), mRefreshTimer(20.0f), mRefreshStep(0.0f), mHilite(8)
 {
     UI_OBJECT_FUNCTORS(RSPTarget);
     mBankName = "RSPTarget";
@@ -240,4 +243,72 @@ RSPTarget::RSPTarget()
     for (int i = 0; i < 8; i++)
         Install2DObject(sRSPShaderNames[i], 0x9F93FF74, 0);
     _globals.mScreenManager->LoadUIScreen((UIScreenID)0x3E);
+}
+
+// The up to eight people on the lot nearest to the player's Sim, by relationship.
+void RSPTarget::RefreshRelationships()
+{
+    for (int i = 0; i < 8; i++)
+        Install2DObject(sRSPShaderNames[i], 0x9F93FF74, 0);
+    mTotalEntries = 0;
+    cXPerson *player = _globals.mPlayerPerson;
+    if (player) {
+        cXPerson *partner = player->GetInteractionPerson();
+        eastl::vector<Neighbor *, eastl::allocator> people = eastl::allocator();
+        HoodManager::GetRelatedPeople(0, player, &people);
+        Neighbor *self = GetNeighborhood()->FindNeighborByGUID(player->GetGUID());
+        int i;
+        for (i = 0; i < (int)people.size(); i++) {
+            if (people[i]->GetNeighborPersonData(0x28))
+                mTotalEntries++;
+        }
+        mNumEntries = 0;
+        if (mEntries)
+            delete[] mEntries;
+        mEntries = 0;
+        if (mTotalEntries) {
+            int count = 0;
+            mEntries = new RSPEntry[mTotalEntries];
+            for (i = 0; i < (int)people.size(); i++) {
+                Neighbor *other = people[i];
+                if (other->GetNeighborPersonData(0x28)) {
+                    if (!self->GetRelationship(other, mEntries[count].field_0xc))
+                        mEntries[count].field_0xc = 0;
+                    mEntries[count].mGUID = other->GetGUID();
+                    mEntries[count].field_0x18 = other->GetSelector()->GetUserName();
+                    mEntries[count].field_0x1c = other->GetSelector()->GetUserLastName();
+                    mEntries[count].mNeighbor = other;
+                    mEntries[count].mIsMarried = self->IsMarriedTo(other);
+                    mEntries[count].mThumbnail = 0;
+                    if (other->mPerson)
+                        mEntries[count].mDistance =
+                            other->mPerson->GetLocationRef().SquareDist(player->GetLocationRef());
+                    count++;
+                }
+            }
+            qsort(mEntries, mTotalEntries, sizeof(RSPEntry), sort_records_by_distance);
+            mNumEntries = people.size() > 8 ? 8 : people.size();
+            i = 0;
+            do {
+                if (mEntries[i].mNeighbor->mPerson == 0)
+                    mNumEntries = i;
+                i++;
+            } while (i < mNumEntries);
+            if (mNumEntries) {
+                qsort(mEntries, mNumEntries, sizeof(RSPEntry), sort_records_by_relationship);
+                mHilite = 8;
+                for (i = 0; i < mNumEntries; i++) {
+                    RSPEntry *entry = &mEntries[i];
+                    ERShader *thumbnail = 0;
+                    entry->mNeighbor->GetSelector()->GetThumbnail(&thumbnail);
+                    if (thumbnail) {
+                        Install2DObject(sRSPShaderNames[i], thumbnail, 0);
+                        thumbnail->DelRef();
+                    }
+                    if (partner && partner->GetNeighbor() == entry->mNeighbor)
+                        mHilite = i;
+                }
+            }
+        }
+    }
 }

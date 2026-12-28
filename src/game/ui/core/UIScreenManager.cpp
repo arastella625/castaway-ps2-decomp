@@ -76,7 +76,8 @@ int UIScreenManager::FindRecordIndexByID(UIScreenID id) const
 // A string array, not a literal: strcpy from a literal is expanded inline, and the game calls it.
 static const char sBogus[] = "BOGUS";
 
-bool UIScreenManager::GetScreenFlashName(char *name, UIScreenID id)
+// GetScreenFlashName's body: SetHandlesInput and SetVariable inline it.
+inline bool UIScreenManager::GetScreenFlashNameInline(char *name, UIScreenID id)
 {
     bool result = false;
     const UIScreenData *data = FindDataByID(id);
@@ -103,6 +104,11 @@ bool UIScreenManager::GetScreenFlashName(char *name, UIScreenID id)
         }
     }
     return result;
+}
+
+bool UIScreenManager::GetScreenFlashName(char *name, UIScreenID id)
+{
+    return GetScreenFlashNameInline(name, id);
 }
 
 bool UIScreenManager::IsUIScreenUnloaded(UIScreenID id)
@@ -193,4 +199,62 @@ int UIScreenManager::SuspendScreenList(const UIScreenID *screens)
         }
     }
     return result;
+}
+
+bool UIScreenManager::SetHandlesInput(UIScreenID id, bool handles)
+{
+    char name[0x40] = { 0 };
+    GetScreenFlashNameInline(name, id);
+    const char *const args[] = { "SetHandlesInput", name, handles ? "1" : "0" };
+    _gpAptViewer->NewCallFunction2("cmdProc", 0, 0, 3, args);
+    return true;
+}
+
+// FindRecordIndexByIDInline with two returns, which only SetVariable needs: -1 gets a register
+// of its own there, and the other callers want the assignment.
+static inline int FindRecord(const UIScreenManager *manager, UIScreenID id)
+{
+    int index = -1;
+    bool found = false;
+    do {
+        index++;
+        if (manager->mRecords[index].mID == id)
+            found = true;
+    } while (!found && index < 23);
+    if (!found)
+        return -1;
+    return index;
+}
+
+// Flash says that a screen has gone: its record is freed.
+void UIScreenManager::SetVariable(const char *name, const char *value)
+{
+    if (strcmp("USM_screen_unloaded", name) == 0) {
+        bool found = false;
+        bool end = false;
+        int i = 0;
+        char flashName[0x80];
+        const UIScreenData *data;
+        do {
+            data = &UIScreenDataTable[i];
+            i++;
+            if (data->mID == UISCREEN_END) {
+                end = true;
+            } else {
+                GetScreenFlashNameInline(flashName, data->mID);
+                if (strcmp(flashName, value) == 0)
+                    found = true;
+            }
+        } while (!found && !end);
+        if (found) {
+            int index = FindRecord(this, data->mID);
+            if (index != -1) {
+                UIScreenRecord *record = &mRecords[index];
+                record->mID = UISCREEN_NONE;
+                record->mState = 0;
+                record->mGroup = 0;
+                record->mParam = 0;
+            }
+        }
+    }
 }

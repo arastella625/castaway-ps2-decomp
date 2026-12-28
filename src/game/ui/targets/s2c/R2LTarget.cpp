@@ -1,4 +1,6 @@
 #include "game/ui/targets/s2c/R2LTarget.h"
+#include "common/EASTLVector.h"
+#include "game/simulator/core/HoodManager.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 #include "game/simulator/core/UIDialogInline.h"
@@ -269,4 +271,43 @@ void R2LTarget::SetTabState(bool selected)
         Install2DObject("R2L_TabIcon0", 0x7FC7440D, 0);
     else
         Install2DObject("R2L_TabIcon0", 0xD69F7A5C, 0);
+}
+
+// Fills the list with everyone the player's Sim knows and selects the first.
+void R2LTarget::SetupRelationships()
+{
+    mTotalInventory = 0;
+    cXPerson *player = _globals.mPlayerPerson;
+    if (player) {
+        eastl::vector<Neighbor *, eastl::allocator> people = eastl::allocator();
+        HoodManager::GetRelatedPeople(0, player, &people);
+        Neighbor *self = GetNeighborhood()->FindNeighborByGUID(player->GetGUID());
+        int i;
+        for (i = 0; i < (int)people.size(); i++)
+            mTotalInventory++;
+        int count = 0;
+        if (mRecords)
+            delete[] mRecords;
+        mRecords = new R2LRecord[mTotalInventory];
+        for (i = 0; i < (int)people.size(); i++) {
+            Neighbor *other = people[i];
+            if (!self->GetRelationship(other, mRecords[count].mValue))
+                mRecords[count].mValue = 0;
+            mRecords[count].mTableID = other->GetGUID();
+            mRecords[count].field_0xc = other->GetSelector()->GetUserName();
+            mRecords[count].field_0x10 = other->GetSelector()->GetUserLastName();
+            mRecords[count].mNeighbor = other;
+            mRecords[count].mThumbnail = 0;
+            mRecords[count].mIsMarried = self->IsMarriedTo(other);
+            if (other) {
+                mRecords[count].mIsMaster = other->IsMasterTo(self);
+                mRecords[count].mIsMine = other->IsMineTo(self);
+                mRecords[count].mIsPack = other->IsPackTo(self);
+            }
+            count++;
+        }
+        qsort(mRecords, mTotalInventory, sizeof(R2LRecord), sort_records_by_name);
+        if (mTotalInventory > 0)
+            ChangeSelection(0);
+    }
 }

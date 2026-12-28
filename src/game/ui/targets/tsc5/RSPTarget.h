@@ -9,14 +9,16 @@
 
 // One entry of RSPTarget's list, 0x20 bytes, ending in two strings. Names ours.
 struct RSPEntry {
-    u32 field_0x0;
+    u32 mGUID;           // 0x0
     class Neighbor *mNeighbor; // 0x4
-    u32 field_0x8;
+    class ERShader *mThumbnail; // 0x8  as in R2LRecord; never set
     int field_0xc;       // 0xc  printed as RSP_rel<n>
-    u32 field_0x10;
+    bool mIsMarried;     // 0x10  name ours
     int mDistance;       // 0x14 sort_records_by_distance's key
     BString2 field_0x18; // 0x18
     BString2 field_0x1c; // 0x1c
+
+    RSPEntry() : mGUID(0), mNeighbor(0), mThumbnail(0), field_0xc(0), mIsMarried(false), mDistance(0) {}
 };
 
 // Wii: RSPTarget, the relationship side panel. PS2 vtable 0x4D34A0: the destructor (0x2D5130)
@@ -30,7 +32,7 @@ public:
     int mTextButtonPressed; // 0x94  Wii +0xA7, a byte: SetTextButtonPressed clears it
     int mTextShown; // 0x98  Wii +0xA8, a byte: the text half's state as last sent to the movie
     RSPEntry *mEntries; // 0x9c  an array from new[]; the destructor frees it
-    u32 field_0xa0;     // 0xa0
+    int mTotalEntries;  // 0xa0  mEntries' length; the panel shows mNumEntries of them
     int mNumEntries;    // 0xa4  Wii +0xB4
     int mDirty;         // 0xa8  Wii +0xB8, a byte: RelationshipChangeOccured sets it. Name ours.
     float mRefreshTimer; // 0xac  Wii +0xBC, counts down to the next refresh. Name ours.
@@ -55,5 +57,6 @@ public:
 
 // For qsort over the entries: people here first by distance, then the family by ID, then by name.
 int sort_records_by_distance(const void *a, const void *b); // 0x2D5740
+int sort_records_by_relationship(const void *a, const void *b); // 0x2E6FC8
 
 #endif

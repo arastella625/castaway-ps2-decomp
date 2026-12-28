@@ -208,6 +208,7 @@ public:
     virtual void AddRefSubResources();         // 0x445D00
     virtual int TryIncrementSubResources();    // 0x446090
     virtual void DetachClone();
+    virtual void Update(f32 a, int b, int c, int d); // 0x448070  Wii's name; UI2D::GetShader
 
     // Wii: GetShader and Select, inlined on PS2 (TheSimsMemCardCheckState::Draw).
     EShader *GetShader()

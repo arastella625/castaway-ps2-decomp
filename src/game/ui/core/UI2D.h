@@ -62,6 +62,9 @@ public:
     void AddEntry(const char *name, u32 shaderId, ERShader *shader, const char *bank, int a); // 0x2726D0
     void RemoveEntry(Record *record);           // 0x272818
 
+    // Wii's name. The shader to draw, or the default one until it is ready.
+    ERShader *GetShader(const char *name);      // 0x272958
+
     // FindEntry's body: the other functions inline it.
     Record *Find(const char *name)
     {
