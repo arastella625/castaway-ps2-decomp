@@ -2,6 +2,8 @@
 #define EASTL_TREE_ITERATOR_OUT_OF_LINE
 #include "game/simulator/core2/HitMan.h"
 
+extern int s_activeDuckPri; // 0x4922F0
+
 // Wii: ControlGroup, the group by number, made when it isn't there yet.
 cHitControlGroup *cHitMan::ControlGroup(int id)
 {
@@ -31,4 +33,12 @@ int cHitMan::Shutdown()
     mControlGroups.erase(first, last);
     mTimer.Shutdown();
     return 1;
+}
+
+// No track ducks the others any more.
+void cHitMan::DuckMapRemoveAll()
+{
+    mDuckMap.erase(mDuckMap.begin(), mDuckMap.end());
+    s_activeDuckPri = 0;
+    UpdateActiveTrackVolumes();
 }

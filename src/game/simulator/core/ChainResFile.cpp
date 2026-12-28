@@ -528,3 +528,16 @@ void ChainResFile::AddExclusiveType(const iResFile *file, u32 type)
         }
     }
 }
+
+// Wii's name. The first free place takes the file, with no types of its own.
+void ChainResFile::AddFile(iResFile *file)
+{
+    for (int i = 0; i < 8; i++) {
+        if (mFiles[i].mFile == 0) {
+            mFiles[i].mFile = file;
+            mFiles[i].mTypesExcluded = true;
+            mFiles[i].mTypes.erase(mFiles[i].mTypes.begin(), mFiles[i].mTypes.end());
+            break;
+        }
+    }
+}

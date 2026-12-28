@@ -8,17 +8,13 @@
 #include "common/EVec3.h"
 #include "common/eastl.h"
 #include "game/simulator/core/Commander.h"
+#include "game/simulator/utility/IRect.h"
 
 class CTilePt;
 namespace Weather {
 struct DamageEvent;
 }
 
-// Wii: PenaltyRect, one entry of a room's partition. Only its size is known.
-class PenaltyRect {
-public:
-    u32 pad_0x0[5];
-};
 
 // Wii: Room and RoomManager.
 class Room {

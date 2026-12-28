@@ -494,7 +494,7 @@ InventoryItems *InventoryItems::GetInventoryByNeighborID(s16 id)
     return family->GetInventory();
 }
 
-int InventoryItems::GetTokenItemCount(s16 id) const
+inline int InventoryItems::GetTokenItemCountInline(s16 id) const
 {
     for (InventoryItem *const *i = mItems.begin(); i != mItems.end(); ++i) {
         InventoryItem *item = *i;
@@ -502,6 +502,28 @@ int InventoryItems::GetTokenItemCount(s16 id) const
             return item->GetCount();
     }
     return 0;
+}
+
+int InventoryItems::GetTokenItemCount(s16 id) const
+{
+    return GetTokenItemCountInline(id);
+}
+
+// Nine pieces make the whole, and the finished one stays so.
+int InventoryItems::GetTreasureMapPieceCount()
+{
+    IGoalUnlock *goals = GetNeighborhood()->GetGoalAndUnlockData();
+    if (goals && goals->IsCompleted((IGoalUnlock::UnlockType)4, 0x19))
+        return 9;
+    return GetTokenItemCountInline(0x32);
+}
+
+int InventoryItems::GetHieroglyphPieceCount()
+{
+    IGoalUnlock *goals = GetNeighborhood()->GetGoalAndUnlockData();
+    if (goals && goals->IsCompleted((IGoalUnlock::UnlockType)4, 0x18))
+        return 9;
+    return GetTokenItemCountInline(0x33);
 }
 
 int InventoryItems::AddOwnableItem(int guid)
@@ -552,4 +574,51 @@ void InventoryItems::MergeInventories(InventoryItems *other)
         moved.pop();
     }
     other->PlaceAllItemsOnLot();
+}
+
+// What is no token and no clothing becomes objects around the mailbox (0xCED26913), in its room
+// when there is a place. One that fits nowhere is sold for its price instead.
+void InventoryItems::PlaceAllItemsOnLot()
+{
+    cXObject *mailbox = GetObjectModule()->GetObjectByGUID(0xced26913);
+    s16 index = 0;
+    for (InventoryItem **it = mItems.begin(); it != mItems.end(); ++it, index++) {
+        InventoryItem *item = *it;
+        if (item->GetCategory() == 2 || item->GetCategory() == 3)
+            continue;
+        cXObject *object = item->MakeObject(mFamily, index);
+        FTilePt tile(1, 1);
+        int level = 1;
+        if (mailbox) {
+            tile = mailbox->GetLocationRef();
+            level = mailbox->GetLevelOutOfLine();
+        }
+        FindGoodLocationParams params;
+        params.SetStartLocation(tile, level);
+        params.SetPreferEmptyTiles(true);
+        params.SetEditableTilesOnly(true);
+        params.SetStayInRoom(true);
+        s16 flags = object->GetData(0x2a);
+        object->SetData(0x2a, flags | 3);
+        int found = object->FindGoodLocation(params, &tile);
+        if (!found) {
+            params.SetStayInRoom(false);
+            found = object->FindGoodLocation(params, &tile);
+        }
+        if (found) {
+            if (object->CanPlace(tile, level, 0, 0)) {
+                object->Place(tile, level, 0, 0);
+                object->ForceLocation();
+            } else {
+                found = 0;
+            }
+            object->SetData(0x2a, flags);
+        }
+        if (!found) {
+            int price = object->mDef[0x12];
+            GetSimulator()->SetFunds(GetSimulator()->GetFunds() + price);
+            GetObjectModule()->AddToKillQueue(object->mID, true);
+        }
+    }
+    Clear();
 }

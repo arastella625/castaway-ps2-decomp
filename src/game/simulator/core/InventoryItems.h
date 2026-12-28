@@ -94,6 +94,7 @@ public:
     inline int IsTokenItemInInventory(s16 id) const;
     static InventoryItems *GetInventoryByNeighborID(s16 id); // 0x24DED8
     int GetTokenItemCount(s16 id) const;                     // 0x24E2C0
+    inline int GetTokenItemCountInline(s16 id) const; // its body, in InventoryItems.cpp
     void GetChooseableClothingItems(eastl::vector<ClothingItem *, eastl::allocator> &items,
                                     Character::eBodyPart part, bool male, s16 neighborID);
     int GetTokenItemIndex(s16 id);

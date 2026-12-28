@@ -176,6 +176,12 @@ public:
     int PlayPause(int a, int b, int c, f32 d); // 0x1A3C40  Wii's name
     int Pause();                         // 0x1DB890  Wii's name
     int Unpause();                       // 0x1DB8F0
+    // The bodies of Pause, Unpause and Kill, for cSoundCache, which has them inlined
+    // (SoundCache.cpp).
+    inline int PauseInline();
+    inline int UnpauseInline();
+    inline int KillInline();
+    inline int GetControlGroupInline();
     // Stops the sound and rewinds the track.
     int Kill();                          // 0x1DBA30  Wii's name
     int RegisterVal(int reg);            // 0x1DBAF0  Wii's name

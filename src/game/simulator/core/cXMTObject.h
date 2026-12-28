@@ -1,6 +1,9 @@
 #ifndef GAME_SIMULATOR_CORE_CXMTOBJECT_H
 #define GAME_SIMULATOR_CORE_CXMTOBJECT_H
 
+// The vtable (0x4BBD40) stays external.
+#pragma interface
+
 #include "game/simulator/core/ObjDefinition.h"
 #include "game/simulator/core/cXObject.h"
 
@@ -41,9 +44,6 @@ public:
     int mPartPos[3];        // 0x144  x, y and the third coordinate of this part
     int mPartOffset[3];     // 0x150  AssignOffsets: from the first part, turned by its direction
 
-    // Declared first so that GCC 2.95 emits the vtable (0x4BBD40) with this function, which
-    // src/ does not define yet, and not with ReconType: the destructor refers to the game's
-    // copy. Overrides keep their base slots whatever their order here.
     virtual int CanPlace(const FTilePt &tile, int level, cXObject *object, int slot); // 0x1FFDD8
     cXMTObject(class ObjSelector *selector, cXMTObject *leader, class ObjectModule *module); // 0x2500B0
     virtual ~cXMTObject();                                  // 0x250120

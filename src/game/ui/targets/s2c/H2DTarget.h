@@ -108,6 +108,7 @@ public:
     void AddAction(const Interaction *action, const BString2 &name, u32 icon, ERShader *shader,
                    u32 insertGUID) const;
     void RemoveAllActions() const;                      // 0x2BBD50  Wii's name
+    int IsActionQueueAvailable() const;                 // 0x2BBDF0  Wii's name
     void RemoveAction(const Interaction *action) const; // 0x2BBD28; ActionQueue::SetIconObject
 };
 

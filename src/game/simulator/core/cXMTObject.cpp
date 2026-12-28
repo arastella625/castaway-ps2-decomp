@@ -2,6 +2,8 @@
 #define CXMTOBJECT_CTOR_INLINE
 #include "game/GameData.h"
 #include "common/ReconBuffer.h"
+#include "common/EGlobal.h"
+#include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/cXMTObject.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/ObjectIterator.h"
@@ -340,6 +342,50 @@ ISimInstance *cXMTObject::GetISimInstance()
 void cXMTObject::SetLeader(cXMTObject *leader)
 {
     SetLeaderInline(leader);
+}
+
+// Whether every part fits when this one goes to the tile. The error of the first part that doesn't
+// is kept, but 0x1E and 0x1F give way to a later part's. Outside the author mode, a part of an
+// object with more than one also needs the floor under it, unless its data 0x2A has bit 13:
+// 0x14 when there is none.
+int cXMTObject::CanPlace(const FTilePt &tile, int level, cXObject *object, int slot)
+{
+    if (object) {
+        gPlacementError = 0x10;
+        return 0;
+    }
+    FTilePt partTile;
+    FTilePt base = tile;
+    cXMTObject *part = mFirstPart;
+    if (!part)
+        part = this;
+    base -= FTilePt(mPartOffset[0], mPartOffset[1]);
+    level -= mPartOffset[2];
+    if (GetFixedWorld()->OutOfBounds(CTilePt(base, 0))) {
+        gPlacementError = 1;
+        return 0;
+    }
+    int error = 0;
+    for (; part; part = part->GetNextMultiTileObject()) {
+        partTile = base;
+        partTile += FTilePt(part->mPartOffset[0], part->mPartOffset[1]);
+        PlacementSpec spec(partTile, level + part->mPartOffset[2], object, slot);
+        if (!part->TestPlace(&spec)) {
+            if (error == 0 || gPlacementError == 0x1e || gPlacementError == 0x1f)
+                error = gPlacementError;
+        } else if (!_gd.IsAuthorMode() && !Globs::pEORGlobals->field_0x414) {
+            u8 flags = GetFixedWorld()->GetFlags(CTilePt(spec.mTile, 1));
+            if (IsMultiTile() && (flags & 1) == 0 && !(part->GetData(0x2a) & 0x2000) && error == 0) {
+                error = 0x14;
+                break;
+            }
+        }
+    }
+    if (error) {
+        gPlacementError = error;
+        return 0;
+    }
+    return 1;
 }
 
 // FixedWorld.h's returns an int, and Turn's test needs the xor that inverting a bool leaves.

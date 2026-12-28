@@ -2059,3 +2059,46 @@ void cXPerson::UpdateCurrentAction()
     SetPersonData(0x20, 0);
     SetPersonData(0x1f, 0);
 }
+
+// Wii keeps SendActionToSimSwitcher as a function: AddActionToHUD for the other Sim's list.
+inline void ActionQueue::SendActionToSimSwitcher(int index)
+{
+    GameData *gd = &_gd;
+    if (!gd->mHud)
+        return;
+    Interaction *queued = At(index);
+    if (!IsVisibleAction(*queued))
+        return;
+    ERShader *shader;
+    u32 icon = GetShaderForObject(queued->GetIconObject(), &shader);
+    if (!icon && !shader)
+        return;
+    u32 guid = FindVisualInsertGUID(index);
+    gd->mHud->AddActionSimSwitcher(queued, queued->GetName(), icon, shader, guid);
+    if (shader)
+        shader->DelRef();
+}
+
+void ActionQueue::SendAllActionsToSimSwitcher()
+{
+    for (int i = 0; (u32)i < Count(); i++)
+        SendActionToSimSwitcher(i);
+}
+
+// Name ours; its test is written out here on the Wii too.
+static inline bool HUDAvailable()
+{
+    return _gd.mHud && _gd.mHud->IsActionQueueAvailable();
+}
+// The HUD's list is written again from the start.
+void ActionQueue::EnableHUDAccess()
+{
+    bool available = HUDAvailable();
+    if (available) {
+        mHudOff = 0;
+        if (_gd.mHud)
+            _gd.mHud->RemoveAllActions();
+        for (int i = 0; (u32)i < Count(); i++)
+            AddActionToHUD(i);
+    }
+}

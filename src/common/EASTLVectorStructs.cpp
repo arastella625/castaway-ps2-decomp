@@ -13,6 +13,7 @@
 #include "game/simulator/core/cXObject.h"
 #include "game/simulator/core2/PassiveInfluenceTileVector.h"
 #include "game/simulator/core2/cXPerson.h"
+#include "game/simulator/core2/SpacePartition.h"
 #include "engine/resource/ERDataset.h"
 #include "engine/resource/ERSocialAnimationSet.h"
 
@@ -21,9 +22,6 @@
 namespace InteractorModule {
 // InvStock, PatternSellCount and FenceSellCount are in Interactor.h.
 }
-struct IPoint {
-    int x, y;
-};
 struct TypedMotiveInc {
     int field_0x0, field_0x4, field_0x8, field_0xc;
 };
@@ -47,6 +45,8 @@ public:
     };
 };
 
+VECTOR_INSERT(PenaltyRect, AlignedAllocate, ElementCopy)
+VECTOR_INSERT(ASTNode, AlignedAllocate, ElementCopy)
 VECTOR_INSERT(WeatherManager::WindyPlantInfo, InlineAllocate, ElementCopy)
 VECTOR_RESERVE(ModelPair, AlignedAllocate, ElementCopy)
 VECTOR_RESERVE(ShaderPair, AlignedAllocate, ElementCopy)

@@ -383,3 +383,11 @@ int cBoxX::GetSndobSurroundVols(ERSoundEvent *event, int &a, int &b, int &c, int
     }
     return 1;
 }
+
+bool BoxxGlobalGetSourceParamValue(int source, int param, int *value)
+{
+    if (param >= 0x15)
+        return false;
+    *value = cAudioInfo::GetObjectData(source, param);
+    return true;
+}

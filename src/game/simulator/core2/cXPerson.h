@@ -61,6 +61,7 @@ struct RouteGoal {
 // Wii: XRoute, 0xA8 bytes on PS2. Made in GotoRoutingSlot and kept in the Sim's route list.
 class XRoute {
 public:
+    static eastl::vector<class PenaltyRect, eastl::allocator> s_objPartition; // 0x510580  Wii's name
     static void DeallocateAllPathData(); // 0x1CF158
     eastl::vector<RouteGoal, eastl::allocator> mGoals; // 0x00
     RoutingSlot mSlot;   // 0x10  a copy of the slot it routes to; Wii: GetRoutingSlot
@@ -119,6 +120,7 @@ public:
     // Wii keeps these two as functions; PS2 inlines them in SetIconObject.
     inline void RemoveActionFromHUD(int index);
     inline void AddActionToHUD(int index);
+    inline void SendActionToSimSwitcher(int index);
     bool Remove(u32 index);                          // 0x1A69B0, Wii: Queue::Remove
     void EnableHUDAccess();                          // 0x1A6CC8, Wii's name
     // Wii's name, inlined on PS2.

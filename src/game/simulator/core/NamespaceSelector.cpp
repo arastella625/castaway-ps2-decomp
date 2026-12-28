@@ -17,3 +17,8 @@ void NamespaceSelector::SetTreeSetResource(EREdithTreeSet *treeSet)
     if (treeSet)
         treeSet->AddRef();
 }
+
+ObjectDataBehaviorConstants *NamespaceSelector::GetBehaviorConstants(s16 id)
+{
+    return GetBehaviorConstantsInline(id);
+}

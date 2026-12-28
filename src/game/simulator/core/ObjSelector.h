@@ -58,6 +58,9 @@ public:
     virtual void *GetNthEntry(int n);
     virtual void Slot15();
     virtual void *GetEntry(int index);
+    virtual void Slot17();
+    virtual void Slot18();
+    virtual void *GetNthOrderedEntry(int n); // 19
 };
 
 class ObjectFolder;
