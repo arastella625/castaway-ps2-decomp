@@ -68,10 +68,6 @@ inline void AptNativeHash::UnsetAt(AptHashItem *item)
 }
 
 // Rounds the size up to a power of two.
-// 23 of 24 words: the game's short power-of-two loop has one more nop of padding before its
-// branch than asm_filter gives this build (logic and registers are the same). Only the
-// Wii while shape was tried: padding follows from asm_filter, which stays as it is.
-#ifdef NON_MATCHING
 AptNativeHash::AptNativeHash(int size)
 {
     mTableSize = size;
@@ -86,7 +82,6 @@ AptNativeHash::AptNativeHash(int size)
         mTableSize = power;
     }
 }
-#endif
 
 // BUG: drops the values without releasing them; DestroyGCPointers is what releases them.
 AptNativeHash::~AptNativeHash()
@@ -229,7 +224,7 @@ void AptNativeHash::Expand()
 
 // Same search as HashFindKey; an unused slot (no buffer) ends it and takes the key, and the
 // first emptied slot met is kept for when the key is not found.
-// 283 of 324 words (aligned): the window clamp computes mTableSize - 1 before the compare in
+// 3 of 323 words differ: the window clamp computes mTableSize - 1 before the compare in
 // the game (as in HashFindKey), and the game keeps &s_EmptyInternalData in a saved register
 // for the second loop only. Logic follows the Wii body.
 #ifdef NON_MATCHING

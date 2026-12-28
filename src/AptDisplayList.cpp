@@ -131,9 +131,6 @@ void AptDisplayListState::RegisterReferences(const AptValue *owner) const
         AptValue::sReferenceRegistrationCb(owner, cih, "AptDisplayListState::DisplayListItem");
 }
 
-#ifdef NON_MATCHING
-// All 155 words match when Apt's files are assembled with GNU as. SN's assembler puts a nop after
-// each mtc1 whose value is used next, 21 in all.
 // A byte for each channel, red first, 255 for 1.0.
 void _convertToCXForm(AptCXForm *out, AptnCXForm *in)
 {
@@ -146,7 +143,6 @@ void _convertToCXForm(AptCXForm *out, AptnCXForm *in)
     out->mAdd[2] = ((in->mAdd & 0xFF00) >> 8) * (1.0f / 255.0f);
     out->mAdd[3] = (in->mAdd & 0xFF) * (1.0f / 255.0f);
 }
-#endif
 
 AptCIH *AptDisplayListState::insert(AptCIH *after, AptCIH *cih)
 {
@@ -420,18 +416,11 @@ void AptDisplayList::ReplaceDisplyListItem(AptNativeHash *hash, AptCIH *cih, Apt
     }
 }
 
-#ifdef NON_MATCHING
-// 18 of 19 words: the build pads the loop (jal, its delay slot, lw, bnez) with one nop before
-// the branch, and the game has none. HANDOFF's short-loop entry says the game's 24 loops
-// shorter than six instructions are all in library code (0x350000 to 0x3A0000 and above
-// 0x470000), built with other tools; Apt is in that range. The source has the game's shape;
-// what is missing is a rule in tools/asm_filter.py for that range, which is the owner's call.
 void AptDisplayListState::GetMovieclipInfo(AptMovieclipInformation *info)
 {
     for (AptCIH *cih = mHead; cih; cih = cih->mNext)
         cih->GetMovieclipInfo(info);
 }
-#endif
 
 // The head is undefined, so every type test on it fails, and is a root for the collector.
 AptDisplayListState::AptDisplayListState()

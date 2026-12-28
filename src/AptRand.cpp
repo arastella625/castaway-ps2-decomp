@@ -52,9 +52,6 @@ unsigned int AptRand()
     return y ^ (y >> 18);
 }
 
-#ifdef NON_MATCHING
-// 18 words, the game has 19: a nop that pads the short loop to seven instructions. Matches when
-// Apt's files are assembled with GNU as.
 void AptSeedRand(unsigned int seed)
 {
     unsigned int x = seed | 1;
@@ -63,4 +60,3 @@ void AptSeedRand(unsigned int seed)
     for (s_RandLeft = 0, *s++ = x, j = RAND_N; --j; *s++ = x *= 69069)
         ;
 }
-#endif

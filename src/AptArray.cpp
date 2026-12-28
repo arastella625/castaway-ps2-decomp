@@ -91,11 +91,8 @@ void AptArray::RegisterReferences() const
 }
 
 // Grows the buffer to the next power of two that holds count elements, at least 8.
-// NON_MATCHING: 3 words (dr.ps1). Two are the prologue's `move $s1, $a0`, which the game
-// schedules two `sq`s earlier. The third is the bit-count loop: the game's is seven words
-// (one instruction, four nops, the branch and its delay slot), where asm_filter.py pads short
-// loops to six, so this is evidence for the open loop-padding question rather than a source
-// difference. Tried: one variable or two for the bit count and the capacity, the loop as
+// NON_MATCHING: 2 of 59 words, the prologue's `move $s1, $a0`, which the game schedules two
+// `sq`s earlier. Tried: one variable or two for the bit count and the capacity, the loop as
 // for, while and with a copy of count, the stores in either order.
 #ifdef NON_MATCHING
 void AptArray::_reserve(int count)

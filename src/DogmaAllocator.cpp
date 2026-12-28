@@ -35,10 +35,6 @@ DOGMA_PoolManager::DOGMA_PoolManager(unsigned int firstPoolSize, unsigned int po
     mMinAllocation = maxAllocation;
 }
 
-#ifdef NON_MATCHING
-// Every instruction matches (45 of 46 aligned, one nop too many in each loop): both loops are
-// five instructions with a call inside, which the game's assembler left alone and
-// tools/asm_filter.py pads to six.
 DOGMA_PoolManager::~DOGMA_PoolManager()
 {
     gAptFuncs.mMemFreeSize(mFreeBlocks, mMaxAllocation + 4);
@@ -55,7 +51,6 @@ DOGMA_PoolManager::~DOGMA_PoolManager()
         outside = next;
     }
 }
-#endif
 
 void *DOGMA_PoolManager::GetFirstOutsideAllocation()
 {

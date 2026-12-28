@@ -10724,3 +10724,6 @@
 0x00109D20 handleIdleAnimation__10SAnimator2
 0x004A78B0 _17BlendingTweakTool$kTurnToIdleBlendTime
 0x004A7918 _13MiscTweakTool$kImpatientWaitTime
+# area Apt build setting (round 15): libgcc's double helpers, named by the compiler's own calls in Equals
+0x00357E58 dpcmp
+0x003583B8 fptodp

@@ -459,7 +459,7 @@ inline void EAStringC::UTF8_SetCharacter(char *text, int c)
 }
 
 #ifdef NON_MATCHING
-// Both 101 of 119 words. The game hoists all four lead-byte constants of the inlined
+// Both 97 of 121 words differ. The game hoists all four lead-byte constants of the inlined
 // UTF8_SetCharacter out of the loop (as chars: -0x40, -0x20, -0x10, -0x80); this build hoists
 // two and uses ori for 0xE0 and 0xF0, and every register after that moves. Tried: the
 // 0xFFFF test as <= and reversed, char casts on each byte.

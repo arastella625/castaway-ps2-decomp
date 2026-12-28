@@ -27,10 +27,6 @@ int AptCharacterAnimation::IsImport(int character)
 // A character's index, in the pointer to it.
 #define UNMAP(character) ((AptCharacter *)UnmapCharacter(character))
 
-#ifdef NON_MATCHING
-// 462 of 493 words aligned (ours has 489): the game keeps -1, 4 and 8 in saved registers across
-// the character loop. Matches when the compiler gets -mvu0-use-vf0-vf31, which lets it move
-// more constants out of loops.
 void AptCharacterAnimation::Unresolve(void *data)
 {
     int i;
@@ -139,7 +135,6 @@ void AptCharacterAnimation::Unresolve(void *data)
     UNFIX(Export *, mExports);
     field_0x30 = 0;
 }
-#endif
 
 AptCharacterAnimationInst::AptCharacterAnimationInst(AptSharedPtr<AptFile> file)
 {
@@ -325,9 +320,6 @@ void AptAnimationPoolData::tickIntervalTimers(int milliseconds)
     }
 }
 
-#ifdef NON_MATCHING
-// 88 of 96 words aligned: the game keeps the -1 that mCurrentFrame is compared with in $fp for
-// the whole loop, ours keeps the button's type, 0xE. Matches with -mvu0-use-vf0-vf31, as Unresolve does.
 void AptAnimationPoolData::_tickNewInsts()
 {
     for (int i = 0; i < mPlacedCount; i++) {
@@ -342,11 +334,7 @@ void AptAnimationPoolData::_tickNewInsts()
     }
     mPlacedCount = 0;
 }
-#endif
 
-#ifdef NON_MATCHING
-// 212 of 216 words aligned: the entry's type is in $v1 and the 2 in $v0, the game's are in $v0
-// and $a0. Matches with -mvu0-use-vf0-vf31, as Unresolve does.
 void AptAnimationPoolData::runActions()
 {
     AptActionQueueC *queue = GetActionPool();
@@ -386,7 +374,6 @@ void AptAnimationPoolData::runActions()
     _tickNewInsts();
     queue->ClearActions();
 }
-#endif
 
 // An input like the last one is dropped.
 void AptAnimationPoolData::addInput(unsigned int input)
@@ -412,9 +399,6 @@ void AptAnimationPoolData::addInput(AptInputType type, AptInputState state, AptI
     addInput((type << 17) | packed | ((controller & 0xff) << 2));
 }
 
-#ifdef NON_MATCHING
-// 103 of 116 words aligned, the rest mostly $s6 and $s7 swapped.
-// Matches with -mvu0-use-vf0-vf31, as Unresolve does.
 // Stops the timers whose functions belong to a clip, or to none that still has an instance.
 void AptAnimationPoolData::removeTimerFunctions(AptCIH *cih)
 {
@@ -437,7 +421,6 @@ void AptAnimationPoolData::removeTimerFunctions(AptCIH *cih)
         }
     }
 }
-#endif
 
 void AptAnimationPoolData::clearBIL()
 {
@@ -465,9 +448,6 @@ void AptAnimationPoolData::removeFromBIL(AptCIH *cih)
     }
 }
 
-#ifdef NON_MATCHING
-// Not compared: the loop is five instructions and the game's assembler left it unpadded, and
-// tools/asm_filter.py refuses it, because its branch out ends outside .set noreorder.
 int AptAnimationPoolData::isInputMasked(AptCIH *cih)
 {
     if (!mInputMask)
@@ -478,7 +458,6 @@ int AptAnimationPoolData::isInputMasked(AptCIH *cih)
     }
     return 1;
 }
-#endif
 
 int AptCharacterAnimation::GetIDFromImportFile(int import)
 {
@@ -532,10 +511,6 @@ void AptCharacterAnimation::ExecuteInitAction(AptCIH *cih, int character)
     }
 }
 
-#ifdef NON_MATCHING
-// 81 of 106 words aligned (ours has 103): the game loads the high half of the interpreter's
-// address twice before the loops, for PrepareForExecution and for the later calls, and keeps
-// one in $s7. Matches with -mvu0-use-vf0-vf31, as Unresolve does.
 // The classes the movie exports ("__Packages." and the name) are sprites whose init actions
 // define them. A negated export has run.
 void AptCharacterAnimation::ExportClassDefinitionAssets(AptCIH *cih)
@@ -560,7 +535,6 @@ void AptCharacterAnimation::ExportClassDefinitionAssets(AptCIH *cih)
         }
     }
 }
-#endif
 
 #ifdef NON_MATCHING
 // 185 of 191 words aligned: $s0 and $s2, the counter and the offset of the button loop, are

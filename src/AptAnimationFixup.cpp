@@ -10,10 +10,6 @@
     if (pointer)                                     \
     (pointer) = (type)((int)data + (int)(pointer))
 
-#ifdef NON_MATCHING
-// 346 of 350 words aligned (ours has 349): the game loads the high halves of two globals' addresses
-// before the import loop. Matches when the compiler gets -mvu0-use-vf0-vf31, which lets it move more constants
-// out of loops.
 void AptCharacterAnimation::Fixup(void *data, AptConstFile *constants, void *handle)
 {
     int i;
@@ -88,7 +84,6 @@ void AptCharacterAnimation::Fixup(void *data, AptConstFile *constants, void *han
         mImports[i].mFile = gpLoader->Load(EAStringC(mImports[i].mMovie));
     }
 }
-#endif
 
 void AptCharacterAnimation::Resolve(void *data, AptConstFile *constants, void *handle)
 {

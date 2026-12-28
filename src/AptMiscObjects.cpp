@@ -66,8 +66,6 @@ AptValue *AptMathObj::sMethod_atan2(AptValue *self, int count)
     return AptFloat::Create(atan2f(x->toFloat(), y->toFloat()));
 }
 
-#ifdef NON_MATCHING
-// All 75 instructions match; ours has three nops more, after mtc1 and c.lt.s.
 AptValue *AptMathObj::sMethod_round(AptValue *self, int count)
 {
     if (count < 1)
@@ -75,7 +73,6 @@ AptValue *AptMathObj::sMethod_round(AptValue *self, int count)
     float value = gAptActionInterpreter.stackAt(0)->toFloat();
     return AptInteger::Create((int)(value > 0.0f ? value + 0.5f : value - 0.5f));
 }
-#endif
 
 AptValue *AptMathObj::sMethod_min(AptValue *self, int count)
 {
@@ -163,14 +160,11 @@ AptValue *AptMathObj::sMethod_pow(AptValue *self, int count)
     return AptFloat::Create(powf(x->toFloat(), y->toFloat()));
 }
 
-#ifdef NON_MATCHING
-// All 64 instructions match; ours has a nop more after each of the two mtc1.
 // 0 to 1.
 AptValue *AptMathObj::sMethod_random(AptValue *self, int count)
 {
     return AptFloat::Create(AptRand() / 4294967296.0f);
 }
-#endif
 
 AptValue *AptMathObj::sMethod_sqrt(AptValue *self, int count)
 {
@@ -394,9 +388,6 @@ AptValue *AptKey::sMethod_getAnalogStickInfo(AptValue *self, int count)
     return info;
 }
 
-#ifdef NON_MATCHING
-// Each is one word longer than the game's: our assembler puts a nop between mtc1 and cvt.s.w,
-// the game's did not.
 AptValue *AptLoadVars::sMethod_getBytesTotal(AptValue *self, int count)
 {
     return AptFloat::Create(gAptFuncs.mGetBytesTotal(0, 3));
@@ -406,7 +397,6 @@ AptValue *AptLoadVars::sMethod_getBytesLoaded(AptValue *self, int count)
 {
     return AptFloat::Create(gAptFuncs.mGetBytesLoaded(0, 3));
 }
-#endif
 
 AptValue *AptLoadVars::sMethod_toString(AptValue *self, int count)
 {

@@ -471,25 +471,6 @@ const char *AptActionInterpreter::urlDecode(const char *text, EAStringC &name, E
     return end;
 }
 
-// Wii: tellTarget by name: an empty name goes back to no target.
-void AptActionInterpreter::_FunctionAptActionSetTarget2(AptActionInterpreter *interp, LocalContextT *context)
-{
-    AptValue *nameValue = interp->stackAt(0);
-    EAStringC name;
-    nameValue->toString(name);
-    if (name.Size() == 0) {
-        if (context->mContext)
-            context->mContext->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x10e3);
-        context->mContext = 0;
-    } else {
-        AptValue *target = getObject(context->mScope, context->mContext, &name);
-        context->mWithEnd = 0;
-        context->mContext = target;
-        target->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x10ed);
-    }
-    interp->stackPop();
-}
-
 // Wii: a new array of the count values under the count, the top one first.
 void AptActionInterpreter::_FunctionAptActionInitArray(AptActionInterpreter *interp, LocalContextT *context)
 {
@@ -569,13 +550,6 @@ void AptActionInterpreter::_FunctionAptActionSubtract(AptActionInterpreter *inte
 extern "C" float fmodf(float x, float y); // 0x35DC08
 
 // Wii: second % top, always a float; a zero divisor gives undefined.
-// NON_MATCHING: 1 word. The logic is complete; our build has a nop between mtc1 $zero, $f0
-// and the c.eq.s that reads $f0, and the game has none. SN's assembler adds that nop after
-// every mtc1, and the game has it everywhere below 0x35C000, but in the Apt library and libc
-// (0x360000 to 0x3AFFFF, 0x47xxxx) 120 mtc1s are followed at once by an FPU op that reads the
-// register. Apt looks assembled without that rule; a question for asm_filter.py's owner.
-// The compare spelled ==, !=, ! and 0 == all keep the nop.
-#ifdef NON_MATCHING
 void AptActionInterpreter::_FunctionAptActionModulo(AptActionInterpreter *interp, LocalContextT *context)
 {
     AptValue *top = interp->stackAt(0);
@@ -593,7 +567,6 @@ void AptActionInterpreter::_FunctionAptActionModulo(AptActionInterpreter *interp
     interp->stackPop(2);
     interp->stackPush(result);
 }
-#endif
 
 // Wii: follows a target path ("/a.b.c:name" or "a..b") from scope; puts the object holding
 // the last part in *object and the part after it in name. Returns whether the path started at

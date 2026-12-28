@@ -512,8 +512,6 @@ AptValue *AptCharacterInst::sMethod_prevFrame(AptValue *self, int count)
     return gpUndefinedValue;
 }
 
-#ifdef NON_MATCHING
-// One word: our assembler puts a nop between mtc1 and cvt.s.w, the game's didn't.
 AptValue *AptCharacterInst::sMethod_getBytesTotal(AptValue *self, int count)
 {
     EAStringC file;
@@ -526,10 +524,7 @@ AptValue *AptCharacterInst::sMethod_getBytesTotal(AptValue *self, int count)
         size = gAptFuncs.mGetBytesTotal(file.c_str(), 0);
     return AptFloat::Create(size);
 }
-#endif
 
-#ifdef NON_MATCHING
-// One word: our assembler puts a nop between mtc1 and cvt.s.w, the game's didn't.
 AptValue *AptCharacterInst::sMethod_getBytesLoaded(AptValue *self, int count)
 {
     EAStringC file;
@@ -540,7 +535,6 @@ AptValue *AptCharacterInst::sMethod_getBytesLoaded(AptValue *self, int count)
         size = gAptFuncs.mGetBytesLoaded(file.c_str(), 0);
     return AptFloat::Create(size);
 }
-#endif
 
 inline int AptValue::isTextFormat() const
 {
@@ -550,9 +544,6 @@ inline int AptValue::isTextFormat() const
     return result;
 }
 
-#ifdef NON_MATCHING
-// 193 of 194 words line up. Ours has three nops the game lacks, each after an mtc1 of a float
-// constant (-1.0f twice, 1.0f once), and lacks the game's one nop after the mfc1.
 AptValue *AptCharacterInst::sMethod_setTextFormat(AptValue *self, int count)
 {
     if (count > 3)
@@ -589,7 +580,6 @@ AptValue *AptCharacterInst::sMethod_setTextFormat(AptValue *self, int count)
     }
     return gpUndefinedValue;
 }
-#endif
 
 // The format new text gets.
 AptValue *AptCharacterInst::sMethod_getNewTextFormat(AptValue *self, int count)
@@ -615,8 +605,6 @@ AptValue *AptCharacterInst::sMethod_getNewTextFormat(AptValue *self, int count)
     return format;
 }
 
-#ifdef NON_MATCHING
-// All 395 words line up; ours has one more nop, after an mtc1 of the constant -1.0f.
 AptValue *AptCharacterInst::sMethod_getTextFormat(AptValue *self, int count)
 {
     if (count > 2)
@@ -647,7 +635,6 @@ AptValue *AptCharacterInst::sMethod_getTextFormat(AptValue *self, int count)
     format->mSize = self->c_cih(false)->getTextInst()->mFontSize;
     return format;
 }
-#endif
 
 // A point in this clip's coordinates in the movie's.
 // BUG: the matrix's scale and rotation are never set, so what multMatrix makes of them is

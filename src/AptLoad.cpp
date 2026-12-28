@@ -152,11 +152,6 @@ int AptLoader::AllImportsAvailable(AptSharedPtr<AptFile> file)
     return available;
 }
 
-#ifdef NON_MATCHING
-// 85 of 116 words aligned (ours has 113): the game loads the constants 1 to 4 before the inner
-// loop in the order they are used, and the high half of gAptFuncs before the outer one; ours
-// has 2, 4, 1, 3 and the address in between. Matches with -mvu0-use-vf0-vf31, as
-// AptCharacterAnimation::Unresolve does.
 void AptLoader::Update()
 {
     bool again;
@@ -186,7 +181,6 @@ void AptLoader::Update()
         }
     } while (again);
 }
-#endif
 
 void AptLoader::CompleteLoad(AptSharedPtr<AptFile> file, void *data, void *header, void *handle)
 {

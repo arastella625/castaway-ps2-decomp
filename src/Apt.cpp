@@ -60,10 +60,7 @@ void AptAllocatorInitialize(unsigned int a, unsigned int b, unsigned int c, unsi
     gpGCPoolManager = new AptValueGC_PoolManager(0, 0);
 }
 
-#ifdef NON_MATCHING
 // The walk over the values still allocated does nothing in the release build.
-// All 44 instructions match but for two nops: the walk is a loop of four instructions around a
-// call, which the game's assembler left alone and tools/asm_filter.py pads to six.
 void AptAllocatorShutdown()
 {
     if (gpGCPoolManager->mAllocations || gpGCPoolManager->GetFirstOutsideAllocation()) {
@@ -74,7 +71,6 @@ void AptAllocatorShutdown()
     delete gpNonGCPoolManager;
     delete gpGCPoolManager;
 }
-#endif
 
 void AptInitializeGC()
 {
@@ -188,10 +184,6 @@ int _tick(unsigned int milliseconds)
     return ticked;
 }
 
-#ifdef NON_MATCHING
-// 142 of 143 words aligned: the loop that clears files is six instructions and its delay slot in
-// the game, and tools/asm_filter.py pads such a loop to six in all. The game's assembler may have
-// counted from a label inside the loop.
 void _AptInternalUpdate(unsigned int milliseconds)
 {
     // Holds every file, so none is deleted while the frame runs.
@@ -215,7 +207,6 @@ void _AptInternalUpdate(unsigned int milliseconds)
         gbGarbageCollectThisFrame = false;
     }
 }
-#endif
 
 void _AptInternalRender()
 {
