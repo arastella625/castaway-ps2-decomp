@@ -83,6 +83,7 @@ public:
     // Wii names. EResourceManager::GetArchiveFile opens from the HDD cache only when both hold.
     bool HDDInitialized();    // 0x3DA158
     bool HDDTmpInitialized(); // 0x3DA170
+    int GetHDDState();        // 0x3DA168, mHDDState. Name ours.
 
     CreateFunction FindCreator(EFile::DeviceType device, EFile::IOMode mode, EFile::AccessMode access,
                                const char *extension) const;

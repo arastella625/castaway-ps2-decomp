@@ -49,7 +49,11 @@ public:
     int mNumItems;               // 0x1b8  Wii 0x1C0
     int mSelection;              // 0x1bc  Wii 0x1C4, the list item the X button picks
     int mNextState;              // 0x1c0  Wii 0x1C8, where the screen goes after a failure
+    // PS2 only; the constructor sets them from UIDB's "MEM_source".
+    bool field_0x1c4;            // 0x1c4  the source is 2
+    bool field_0x1c8;            // 0x1c8  the source is 8 or 10
 
+    M2MTarget();                                                   // 0x2A6230
     virtual ~M2MTarget();                                          // 0x2A6EE8
     virtual void SetVariable(const char *name, const char *value); // 0x2A7538
     virtual int GetVariable(const char *name);                     // 0x2A7188, a char *
@@ -66,6 +70,7 @@ public:
     inline bool IsItemEnabledDeviceSelect(int item);
     inline bool IsItemEnabledSaveGameSelect(int item) const;
     inline void ReflowButtonSelection();
+    inline void HideDialogInline();
     void UpdateSelection(int step);  // 0x2A91F0, -1 for up and 1 for down
     void GetItemTextDeviceSelect(int item, u16 *text);   // 0x2A84F8
     void GetItemTextSaveGameSelect(int item, u16 *text); // 0x2A8628
@@ -89,6 +94,9 @@ public:
     void SpawnContinueNoMemCardDialog();        // 0x2A8088
     void SpawnNoSpaceDialog(NoSpaceType type);  // 0x2A7DB0
     void SpawnConfirmStartNewGameDialog();      // 0x2A7FA0
+    void SpawnSaveBeforeQuitCASDialog();        // 0x2A8210
+    void SpawnSaveBeforeQuitGameDialog();       // 0x2A8310
+    void SpawnNoSaveBeforeQuitDialog();         // 0x2A8410
     void PrepareLoadGame();          // 0x2A97D0
     void PrepareNewGame();           // 0x2BDC40
     bool DoesMemoryDeviceExist() const; // 0x2BD7F0

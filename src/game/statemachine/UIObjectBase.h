@@ -39,10 +39,23 @@ public:
     CBFunctor1wRet<const char *, u16 *> mGetLocalizableFunctor;   // 0x48  Wii +0x54
     CBFunctor0 mUpdateFunctor;                 // 0x58  Wii +0x68
     CBFunctor1<ERC *> mDrawFunctor;            // 0x68  Wii +0x7C
-    int field_0x78;                            // 0x78  Wii +0x90, zeroed by the constructor
+    UIUserDrawCBTable::Functor *mUserDrawFunctor; // 0x78  Wii +0x90, the user-draw table owns it. Name ours.
     const char *mBankName;                     // 0x7c  Wii +0x94, passed to the singletons
     int mCursorRef;                            // 0x80  Wii +0xA0, a CURTarget visibility reference
     // vptr                                       0x84
+
+    // Wii: the constructor, which only clears the fields. PS2 inlines it into every target's
+    // (HUDTarget's), as it does UIObjectBaseInit.
+    UIObjectBase()
+        : mEnabled(0), mGetVariableTable(0), mSetVariableTable(0), mGetLocalizableTable(0),
+          mUpdateTable(0), mDrawTable(0), mUserDrawTable(0),
+          mGetVariableFunctor((CBFunctorBase::DummyInit *)0),
+          mSetVariableFunctor((CBFunctorBase::DummyInit *)0),
+          mGetLocalizableFunctor((CBFunctorBase::DummyInit *)0),
+          mUpdateFunctor((CBFunctorBase::DummyInit *)0), mDrawFunctor((CBFunctorBase::DummyInit *)0),
+          mUserDrawFunctor(0), mCursorRef(0)
+    {
+    }
 
     // Inline: Wrapper's destructor (0x2717F0) ends with this vtable store. The out-of-line
     // copy is 0x2721A8.
@@ -117,6 +130,54 @@ public:
         return 0;
     }
 
+    // Wii's name.
+    void UIObjectBaseInit()
+    {
+        mGetVariableTable = GetVariableCommandTable::Instance();
+        mSetVariableTable = SetVariableCommandTable::Instance();
+        mGetLocalizableTable = GetLocalizableCommandTable::Instance();
+        mUpdateTable = UIUpdateTable::Instance();
+        mDrawTable = UIDrawTable::Instance();
+        mUserDrawTable = UIUserDrawCBTable::Instance();
+        m2D = UI2D::Instance();
+        m3D = UI3D::Instance();
+        mAudio = UIAUDIO::Instance();
+        mEnabled = 1;
+    }
+    // Wii's names.
+    int InstallUpdate(UIUpdateTable::UpdateTablePriority priority)
+    {
+        if (mEnabled && mUpdateFunctor)
+            return mUpdateTable->InstallEntry(priority, mUpdateFunctor, mBankName);
+        return 0;
+    }
+    int InstallDraw(UIDrawTable::DrawTablePriority priority)
+    {
+        if (mEnabled && mDrawFunctor)
+            return mDrawTable->InstallEntry(priority, mDrawFunctor, mBankName);
+        return 0;
+    }
+
+    // Wii's names. The movie's variable goes to this target's functions.
+    int InstallGetVariableCommand(const char *name)
+    {
+        if (mEnabled)
+            return mGetVariableTable->InstallCommand(name, mGetVariableFunctor);
+        return 0;
+    }
+    int InstallSetVariableCommand(const char *name)
+    {
+        if (mEnabled)
+            return mSetVariableTable->InstallCommand(name, mSetVariableFunctor);
+        return 0;
+    }
+    int InstallGetLocalizableCommand(const char *name)
+    {
+        if (mEnabled)
+            return mGetLocalizableTable->InstallCommand(name, mGetLocalizableFunctor);
+        return 0;
+    }
+
     // Wii: UIObjectBaseClean (ui/core), which every target's destructor calls first thing after
     // unloading its screen. PS2 inlines it (PPCTarget::~PPCTarget).
     void UIObjectBaseClean()
@@ -144,5 +205,20 @@ public:
     // (FCMTarget::SetVariable).
     static bool varcmp(const char *a, const char *b) { return strcmp(a, b) == 0; }
 };
+
+// The start of every target's constructor: the five functors, bound to its own functions. A macro
+// because the code differs when a function template does it (HUDTarget). Name ours. The casts give
+// the two getters their Wii return types.
+#define UI_OBJECT_FUNCTORS(Target)                                                                 \
+    typedef char *(Target::*GetVariableFunc)(const char *);                                        \
+    typedef u16 *(Target::*GetLocalizableFunc)(const char *);                                      \
+    mGetVariableFunctor = makeFunctor((CBFunctor1wRet<const char *, char *> *)0, *this,            \
+                                      (GetVariableFunc)&Target::GetVariable);                      \
+    mSetVariableFunctor = makeFunctor((CBFunctor2<const char *, const char *> *)0, *this,          \
+                                      &Target::SetVariable);                                       \
+    mGetLocalizableFunctor = makeFunctor((CBFunctor1wRet<const char *, u16 *> *)0, *this,          \
+                                         (GetLocalizableFunc)&Target::GetLocalizable);             \
+    mUpdateFunctor = makeFunctor((CBFunctor0 *)0, *this, &Target::Update);                         \
+    mDrawFunctor = makeFunctor((CBFunctor1<ERC *> *)0, *this, &Target::Draw)
 
 #endif

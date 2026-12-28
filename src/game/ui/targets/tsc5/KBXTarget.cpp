@@ -1,4 +1,5 @@
 #include "game/ui/targets/tsc5/KBXTarget.h"
+#include "game/ui/targets/s2c/K2YTarget.h"
 #include "common/StringFunctions.h"
 #include "common/eastl.h"
 #include "game/AptViewer.h"
@@ -97,4 +98,17 @@ void KBXTarget::Update()
 void KBXTarget::SetNeighborToBeNamed(Neighbor *neighbor)
 {
     m_spNeighbor = neighbor;
+}
+
+KBXTarget::KBXTarget() : mFilter(0), field_0x124(0), mChild(0)
+{
+    UI_OBJECT_FUNCTORS(KBXTarget);
+    mBankName = "KBXTarget";
+    UIObjectBaseInit();
+    InstallSetVariableCommand("K2Y_done");
+    mFilter = pushAptButtonFilterALL("KBXTarget");
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "KBXTarget::KBXTarget");
+    mChild = new K2YTarget;
+    LaunchKeyboard();
 }

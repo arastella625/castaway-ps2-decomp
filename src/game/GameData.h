@@ -49,9 +49,12 @@ public:
     class MotiveCurveTable *mCurveTable; // 0x8c  Wii +0xA8, ApplyMotiveCurveArray makes it. Name ours.
     u16 mHUDMode;             // 0x90  Wii +0xAC, RequestHUD's first argument. Name ours.
     u16 mHUDSubMode;          // 0x92  Wii +0xAE, its second while the mode is not 0. Name ours.
-    u32 pad_0x94;
+    f32 field_0x94;           // 0x94  Wii +0xB0
     ModelessDialog *mModeless; // 0x98
-    u32 pad_0x9c[4];
+    u32 field_0x9c;           // 0x9c
+    u32 field_0xa0;           // 0xa0
+    u32 field_0xa4;           // 0xa4
+    int field_0xa8;           // 0xa8  Wii +0xC4, a byte
     int mHUDEnabled;          // 0xac  Wii +0xC5, a byte: ShowHUD acts only while set. Name ours.
     int mHUDHidden;           // 0xb0  Wii +0xC8: ShowHUD calls the movie only while 0. Name ours.
     int mPlayerHUDState;      // 0xb4  Wii +0xCC: 2 shown, 1 hiding, 0 hidden. Name ours.
@@ -60,6 +63,8 @@ public:
     int mHudTransitionTarget; // 0xc0
     int mHUDParam;            // 0xc4  Wii +0xDC, RequestHUD's third argument. Name ours.
     H2DTarget *mHud;          // 0xc8  Wii +0xE0; CloseMenu reaches the action menu through it
+
+    static class ERFont *m_pFont; // 0x499998, Wii's name: the game's font
 
     int GetHudTransitionTarget() const { return mHudTransitionTarget; }
     u16 GetHUDMode() const { return mHUDMode; } // Wii's name, inlined on PS2
@@ -123,7 +128,7 @@ public:
     u32 mFilter;  // 0x8c  the button filter the destructor pops. Names ours, all four.
     int mLoaded;  // 0x90  set when the movie asks for EAL_exists
     int mDone; // 0x94  name ours
-    u8 pad_0x98[4];
+    int field_0x98; // 0x98
 
     EALTarget(); // 0x2DCC30
     virtual ~EALTarget(); // 0x2DD1C0
@@ -132,6 +137,8 @@ public:
     virtual int GetLocalizable(const char *name); // 0x2EAC48
     virtual void Update();                        // 0x2EAC70, empty
     int IsDone(); // 0x2EAC78
+    // Wii's name.
+    void InstallCurrentLanguageLogoShader(); // 0x2DD410
 };
 
 // Wii: GameData and its instance _gd. Only what the decompiled code uses is declared.

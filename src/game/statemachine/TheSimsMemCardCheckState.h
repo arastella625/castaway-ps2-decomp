@@ -16,7 +16,8 @@ public:
     int mState; // 0x11c  name ours
     bool mCardInSlot[2]; // 0x120  names ours, both
     bool mHardDiskReady; // 0x128
-    u32 pad_0x12c[2];
+    f32 field_0x12c;     // 0x12c  Update counts it down in seconds
+    int field_0x130;     // 0x130
 
     MemCardSaveLoad(); // 0x2C3250
     virtual ~MemCardSaveLoad();                    // 0x2C3AD8
@@ -30,6 +31,11 @@ public:
     bool CheckStorageAgain(); // 0x2E0E08
     // True in state 0xA (+0x11C) once screen 0x36 is gone. Name ours.
     bool IsDone();     // 0x2E0958
+    void SpawnNoSpaceDialog();     // 0x2E0998
+    void SpawnUnformattedDialog(); // 0x2E0A70
+    void SpawnNoFoldersDialog();   // 0x2E0B48
+    void SpawnNoFilesDialog();     // 0x2E0C20
+    void SpawnCheckingDialog();    // 0x2E0CF8
 };
 
 // Wii: TheSimsMemCardCheckState. PS2 vtable 0x4BF490; the slots it overrides are the virtuals declared here.

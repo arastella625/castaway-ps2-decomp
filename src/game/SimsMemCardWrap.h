@@ -9,12 +9,13 @@
 enum MemoryDevice_t { MEMORY_DEVICE_0 };
 enum MemorySaveNum_t { MEMORY_SAVE_NUM_0 };
 
-// Wii: MemoryDevicePort_t. The constructor is a function on Wii and two stores on PS2.
+// Wii: MemoryDevicePort_t.
 struct MemoryDevicePort_t {
     MemoryDevice_t mDevice;   // 0x00
     MemorySaveNum_t mSaveNum; // 0x04
 
-    MemoryDevicePort_t() {}
+    // Reset comes after it, so this calls the copy at 0x2B8D88.
+    MemoryDevicePort_t() { Reset(); }
     MemoryDevicePort_t(MemoryDevice_t device, MemorySaveNum_t saveNum)
     {
         mDevice = device;

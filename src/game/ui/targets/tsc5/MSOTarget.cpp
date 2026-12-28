@@ -376,3 +376,74 @@ void MSOTarget::UpdateSelectedItemInfo()
         item->SetRecentlyUnlockedStatus(false);
     }
 }
+
+MSOTarget::MSOTarget()
+    : mItemNames("CAT_item%s", 0x19, 2), mMotiveNames("CAT_MotiveIcon%s", 4, 1), mFilter(0), field_0x140(0),
+      mCurrentItem(0), field_0x148(false), mPurchased(false), mShow3D(false), mClosing(false),
+      field_0x158(true), field_0x15c(false), field_0x160(1), mBought(0), field_0x190(0)
+{
+    m_ReturnGUID = 0;
+    m_ReturnTokenID = 0;
+    m_ReturnPoints = 0;
+    UI_OBJECT_FUNCTORS(MSOTarget);
+    mBankName = "MSOTarget";
+    UIObjectBaseInit();
+    InstallGetVariableCommand("CAT_exists");
+    InstallGetVariableCommand("CAT_InitVisible");
+    InstallGetVariableCommand("CAT_GetTabCount");
+    InstallGetVariableCommand("CAT_ShowObjDisp2D");
+    InstallGetVariableCommand("CAT_ShowObjDisp3D");
+    InstallGetVariableCommand("CAT_SelectedTab");
+    InstallGetVariableCommand("CAT_GetInitialTab");
+    InstallGetVariableCommand("CAT_SelectedCell");
+    InstallGetVariableCommand("CAT_MotiveBoxCount");
+    InstallGetVariableCommand("CAT_UseFirstInfoLine");
+    InstallGetVariableCommand("CAT_UseSecondInfoLine");
+    InstallGetVariableCommand("CAT_HiliteMoney");
+    InstallGetVariableCommand("CAT_HilitePoints");
+    InstallGetVariableCommand("CAT_UseMotiveText0");
+    InstallGetVariableCommand("CAT_UseMotiveText1");
+    InstallGetVariableCommand("CAT_UseMotiveText2");
+    InstallGetVariableCommand("CAT_UseMotiveText3");
+    InstallGetVariableCommand("CAT_UseGridBuyAni");
+    InstallGetVariableCommand("CAT_ItemCount");
+    InstallGetVariableCommand("CAT_ShowGrab");
+    InstallGetVariableCommand("CAT_TotInv");
+    InstallGetVariableCommand("CAT_NewInv");
+    InstallGetVariableCommand("CAT_UnavInv");
+    InstallSetVariableCommand("CAT_TabsReady");
+    InstallSetVariableCommand("CAT_CurrTab");
+    InstallSetVariableCommand("CAT_Accept");
+    InstallSetVariableCommand("CAT_Cancel");
+    InstallSetVariableCommand("CAT_ShowCallback");
+    InstallSetVariableCommand("CAT_HideCallback");
+    InstallSetVariableCommand("CAT_ShowHelp");
+    InstallSetVariableCommand("CAT_Pause");
+    InstallSetVariableCommand("CAT_Hi");
+    InstallSetVariableCommand("CAT_ScrollCB");
+    InstallSetVariableCommand("CAT_ShadMax");
+    InstallSetVariableCommand("CAT_ShadToItem");
+    InstallGetLocalizableCommand("CAT_TabName");
+    InstallGetLocalizableCommand("CAT_ScreenTitle");
+    InstallGetLocalizableCommand("CAT_ObjName");
+    InstallGetLocalizableCommand("CAT_ObjPrice");
+    InstallGetLocalizableCommand("CAT_ObjDescription");
+    InstallGetLocalizableCommand("CAT_ObjInfo1");
+    InstallGetLocalizableCommand("CAT_ObjInfo2");
+    InstallGetLocalizableCommand("CAT_MotiveValue0");
+    InstallGetLocalizableCommand("CAT_MotiveValue1");
+    InstallGetLocalizableCommand("CAT_MotiveValue2");
+    InstallGetLocalizableCommand("CAT_MotiveValue3");
+    InstallGetLocalizableCommand("CAT_Money");
+    InstallGetLocalizableCommand("CAT_Points");
+    Install2DObject("CAT_ObjDisp2D", 0xD2205195, 0);
+    InstallAudio("CAT_SND_TAB_CHNG", 0x93914889);
+    InstallAudio("CAT_SND_BROWSE", 0x64AC15);
+    InstallAudio("CAT_SND_ERR", 0x6E2778B7);
+    InstallAudio("CAT_SND_SEL", 0x374BDCEA);
+    InstallAudio("CAT_SND_CANCEL", 0x2AAFF358);
+    mFilter = pushAptButtonFilterALL("MSOTarget");
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x47);
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "MSOTarget::MSOTarget");
+}

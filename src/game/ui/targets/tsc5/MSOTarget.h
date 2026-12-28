@@ -27,6 +27,7 @@ public:
     MSOItemPtr *mItems; // 0x0
     u32 mCount;         // 0x4
 
+    MSOItemManager() : mItems(0), mCount(0) {}
     ~MSOItemManager()
     {
         delete[] mItems;
@@ -58,7 +59,7 @@ public:
     UIStringGenerator mMotiveNames; // 0x094  the motive boxes' pictures
     u32 mFilter;                    // 0x09c  the button filter the destructor pops
     HelpDialog mHelp;            // 0x0a0 Wii +0xbc, the inventory-full message. Name ours.
-    u32 pad_0x140;
+    int field_0x140;             // 0x140
     int mCurrentItem;            // 0x144
     bool field_0x148;            // 0x148 set by CAT_exists
     bool mPurchased;             // 0x14c Wii +0x16d. Name ours.
@@ -73,6 +74,7 @@ public:
     int mMotiveValues[4];        // 0x17c Wii +0x190
     UISimulatorSupport::UICatalogItemBase *mBought; // 0x18c Wii +0x1a0, what end_dialog returns
                                                     //       to the tree. Name ours.
+    int field_0x190;             // 0x190 Wii +0x1a4
 
     // Wii: m_ShopLevel, the plaza's shop level; the catalog filter takes it.
     static int m_ShopLevel; // 0x499AB0

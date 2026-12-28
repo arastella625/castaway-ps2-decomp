@@ -26,17 +26,22 @@ public:
     bool field_0x9c;    // 0x9c  Wii 0xAC: 45 frames have passed
     UIDialog *mPendingDialog; // 0xa0  Wii 0xB0: shown when this one is gone; ServiceG2DShutdown is
                               //       busy while there is one
-    u32 pad_0xa4;
+    int field_0xa4;     // 0xa4
     int mNumButtons;    // 0xa8  Wii 0xB8: CheckPlayerInput is whether it is non-zero
     int mFirstSelection; // 0xac  Wii 0xBC, the dialog's field_0x4
-    u32 pad_0xb0;
+    int field_0xb0;     // 0xb0
     int mSelection;     // 0xb4  Wii 0xC4: the highlighted button, 0 to 2
-    u32 pad_0xb8;
+    int field_0xb8;     // 0xb8
     bool field_0xbc;    // 0xbc  Wii 0xC9: the time limit counts without the debug option too
     bool mTimedOut;     // 0xc0  Wii 0xCA
-    u32 pad_0xc4;
+    int field_0xc4;     // 0xc4
     bool field_0xc8;    // 0xc8  Wii 0xCC: when clear, HideDialog drops the closed callback too
-    u8 pad_0xcc[0x14];
+    int field_0xcc;     // 0xcc
+    int field_0xd0;     // 0xd0
+    int field_0xd4;     // 0xd4
+    int field_0xd8;     // 0xd8
+    u16 field_0xdc;     // 0xdc
+    u16 field_0xde;     // 0xde
     int mBoxHeight1;    // 0xe0  Wii 0xE0, G2D_swf_boxHeight1 less 0x28
     int mBoxHeight3;    // 0xe4  Wii 0xE4, G2D_swf_boxHeight3
     u8 pad_0xe8[0x8];
@@ -68,6 +73,7 @@ public:
     // Wii: m_bInitComplete, a byte there; the destructor clears it.
     static bool m_bInitComplete; // 0x4997D8
 
+    G2DTarget();                                                   // 0x29B6B0
     virtual ~G2DTarget();                                          // 0x29BE88
     virtual void SetVariable(const char *name, const char *value); // 0x29C358
     virtual int GetVariable(const char *name);                     // 0x29C048, a char *

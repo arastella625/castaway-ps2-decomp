@@ -1,4 +1,6 @@
 #include "game/ui/targets/tsc5/PAZTarget.h"
+#include "game/ui/targets/tsc6/PLNTarget.h"
+#include "engine/graphics/ERShader.h"
 #include "base/core/ewcs.h"
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
@@ -273,4 +275,56 @@ int PAZTarget::GetLocalizable(const char *name)
 bool PAZTarget::FlashScreenReady()
 {
     return _globals.mScreenManager->IsScreenManaged((UIScreenID)0x33) == 0;
+}
+
+PAZTarget::PAZTarget(bool fromLiveMode) : mMovieExists(false), mFilter(0), field_0x98(fromLiveMode)
+{
+    UI_OBJECT_FUNCTORS(PAZTarget);
+    mBankName = "PAZTarget";
+    UIObjectBaseInit();
+    UISimulatorSupport::ClearActionMenu();
+    PLNTarget::m_object = 0;
+    mItems = sRootItems;
+    mSelectedItem = sInitialSelectedItem_Root;
+    InstallAudio("PAZ_SndOpen", 0x649E20F6);
+    InstallAudio("PAZ_SndClose", 0xA9FA57FC);
+    InstallAudio("PAZ_SndBrowse", 0x64AC15);
+    InstallAudio("PAZ_SndError", 0x6E2778B7);
+    InstallAudio("PAZ_SndSelect", 0x374BDCEA);
+    InstallAudio("PAZ_SndCancel", 0x76D81C2A);
+    InstallGetVariableCommand("PAZ_exists");
+    InstallGetVariableCommand("PAZ_GetTabCount");
+    InstallGetVariableCommand("PAZ_GetTabIndex");
+    InstallGetVariableCommand("PAZ_GetBuildBuyStatus");
+    InstallGetVariableCommand("PAZ_GetProgressStatus");
+    InstallGetVariableCommand("PAZ_iconState");
+    InstallGetVariableCommand("PAZ_GetGameStatus");
+    InstallGetVariableCommand("PAZ_BuildOnLotMode");
+    InstallGetVariableCommand("PAZ_On_Plaza");
+    InstallGetVariableCommand("PAZ_LaunchFromLiveMode");
+    InstallGetVariableCommand("PAZ_HideOnCancel");
+    InstallSetVariableCommand("PAZ_TabsReady");
+    InstallSetVariableCommand("PAZ_SetCurrTab");
+    InstallSetVariableCommand("PAZ_TabSelected");
+    InstallSetVariableCommand("PAZ_Cancel");
+    InstallGetLocalizableCommand("PAZ_TabName");
+    InstallGetLocalizableCommand("PAZ_sim_name");
+    InstallGetLocalizableCommand("PAZ_money");
+    InstallGetLocalizableCommand("PAZ_pet_points");
+    for (int i = 0; i < 9; i++)
+        Install2DObject(sRootItems[i].mShaderName, sRootItems[i].mShader, 0);
+    ERShader *shader = 0;
+    if (_globals.mPlayerPerson && _globals.mPlayerPerson->GetSelector()) {
+        _globals.mPlayerPerson->GetSelector()->GetThumbnail(&shader);
+        Install2DObject("PAZ_sim", shader, 0);
+        shader->DelRef();
+    } else {
+        Install2DObject("PAZ_sim", 0x9F93FF74, 0);
+    }
+    Install2DObject("PAZ_icon", 0x656D5C79, 0);
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x33);
+    mFilter = pushAptButtonFilterALL("PauseMenu");
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "PAZTarget::PAZTarget");
+    AptViewer_CallFunction("showBlackPoly", 0, 0, 0, 0);
+    _gd.field_0xbc = 0;
 }

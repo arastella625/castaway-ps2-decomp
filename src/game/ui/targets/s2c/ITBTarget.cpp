@@ -1,4 +1,5 @@
 #include "game/ui/targets/s2c/ITBTarget.h"
+#include "base/core/engine/dependencies/EAHeap.h"
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
@@ -84,4 +85,32 @@ void ITBTarget::UpdateIntroThoughtBalloon()
 f32 ITBTarget::GetUserReadTime()
 {
     return mReadTime;
+}
+
+static const u16 sText[] = { 't', 'e', 'x', 't', 0 };
+
+// Wii: BString2's operator new, inlined here.
+inline void *BString2::operator new(unsigned int size) { return MainHeap()->MallocWrapper(size, 0); }
+
+ITBTarget::ITBTarget() : mLoaded(false), mShown(false), mTyping(false), mHideRequested(false), mReadTime(15.0f)
+{
+    UI_OBJECT_FUNCTORS(ITBTarget);
+    mBankName = "ITBTarget";
+    UIObjectBaseInit();
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    InstallGetVariableCommand("ITB_exists");
+    InstallSetVariableCommand("ITB_hide_callback");
+    InstallSetVariableCommand("ITB_show_bubble_callback");
+    InstallSetVariableCommand("ITB_show_big_bubble_callback");
+    InstallSetVariableCommand("ITB_show_text_callback");
+    InstallSetVariableCommand("ITB_finish_text_callback");
+    InstallGetLocalizableCommand("ITB_text");
+    Install2DObject("ITB_text_shdr", 0x63985181, 0);
+    Install2DObject("ITB_bubble_shdr", 0x16E15214, 0);
+    Install2DObject("ITB_bubble_shdr2", 0x16E15214, 0);
+    Install2DObject("ITB_message_shdr", 0x16E15214, 0);
+    mText = new BString2;
+    mText->assign(sText);
+    mState = 0;
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x40);
 }

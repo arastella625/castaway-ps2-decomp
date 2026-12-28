@@ -188,6 +188,9 @@ struct PlateManager {
                                  const IngredientToken *c, const IngredientToken *d); // 0x2A0EE8
 };
 
+// Wii's name; EALTarget plays its cancel sound under it too.
+extern const char *ING_SndCancel; // 0x4CAF88
+
 // Wii: INGTarget, the ingredient (cooking) screen in s2c. PS2 vtable 0x4CE230: Draw is
 // UIObjectBase's. A HelpDialogCallback is its second base, whose vptr the destructor stores at
 // 0x88 (0x4CE218). The fields are Wii's less 0x24 (Wii keeps the second vptr at 0xA4), with

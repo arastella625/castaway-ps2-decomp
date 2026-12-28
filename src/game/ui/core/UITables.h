@@ -130,6 +130,15 @@ public:
 // PS2 vtable 0x4C5698.
 class GetVariableCommandTable : public UIRecordList<GetVariableCommandTableRecord> {
 public:
+    static GetVariableCommandTable *s_pInstance; // 0x492930, Wii's name
+    // Wii keeps it as a function; PS2 inlines it.
+    static GetVariableCommandTable *Instance()
+    {
+        if (s_pInstance == 0)
+            s_pInstance = new GetVariableCommandTable;
+        return s_pInstance;
+    }
+
     typedef GetVariableCommandTableRecord Record;
     typedef CBFunctor1wRet<const char *, char *> Functor;
     // vptr 0x0c
@@ -185,6 +194,15 @@ public:
 // PS2 vtable 0x4C5680.
 class SetVariableCommandTable : public UIRecordList<SetVariableCommandTableRecord> {
 public:
+    static SetVariableCommandTable *s_pInstance; // 0x492934, Wii's name
+    // Wii keeps it as a function; PS2 inlines it.
+    static SetVariableCommandTable *Instance()
+    {
+        if (s_pInstance == 0)
+            s_pInstance = new SetVariableCommandTable;
+        return s_pInstance;
+    }
+
     typedef SetVariableCommandTableRecord Record;
     typedef CBFunctor2<const char *, const char *> Functor;
     // vptr 0x0c
@@ -240,6 +258,15 @@ public:
 // PS2 vtable 0x4C5668.
 class GetLocalizableCommandTable : public UIRecordList<GetLocalizableCommandTableRecord> {
 public:
+    static GetLocalizableCommandTable *s_pInstance; // 0x492938, Wii's name
+    // Wii keeps it as a function; PS2 inlines it.
+    static GetLocalizableCommandTable *Instance()
+    {
+        if (s_pInstance == 0)
+            s_pInstance = new GetLocalizableCommandTable;
+        return s_pInstance;
+    }
+
     typedef GetLocalizableCommandTableRecord Record;
     typedef CBFunctor1wRet<const char *, u16 *> Functor;
     // vptr 0x0c
@@ -365,6 +392,15 @@ public:
 // Wii: UIDrawTable, the functors run to draw, the highest priority first. PS2 vtable 0x4C5638.
 class UIDrawTable : public UIRecordList<DrawTableRecord> {
 public:
+    static UIDrawTable *s_pInstance; // 0x492940, Wii's name
+    // Wii keeps it as a function; PS2 inlines it.
+    static UIDrawTable *Instance()
+    {
+        if (s_pInstance == 0)
+            s_pInstance = new UIDrawTable;
+        return s_pInstance;
+    }
+
     typedef DrawTableRecord Record;
     enum DrawTablePriority { };
     // vptr 0x0c
@@ -437,6 +473,15 @@ public:
 // vtable 0x4C5620.
 class UIUserDrawCBTable : public UIRecordList<UserDrawCBTableRecord> {
 public:
+    static UIUserDrawCBTable *s_pInstance; // 0x492F44, Wii's name
+    // Wii keeps it as a function; PS2 inlines it.
+    static UIUserDrawCBTable *Instance()
+    {
+        if (s_pInstance == 0)
+            s_pInstance = new UIUserDrawCBTable;
+        return s_pInstance;
+    }
+
     typedef UserDrawCBTableRecord Record;
     typedef UserDrawCBTableRecord::Functor Functor;
     // vptr 0x0c
@@ -502,6 +547,15 @@ public:
 // Wii: UI3D, the 3D models in the UI, by name. PS2 vtable 0x4C55D8.
 class UI3D : public UIRecordList<UI3DRecord> {
 public:
+    static UI3D *s_pInstance; // 0x49291C, Wii's name
+    // Wii keeps it as a function; PS2 inlines it.
+    static UI3D *Instance()
+    {
+        if (s_pInstance == 0)
+            s_pInstance = new UI3D;
+        return s_pInstance;
+    }
+
     typedef UI3DRecord Record;
     CBFunctor0 mUpdateFunctor; // 0x0c  Wii +0x10: Update3D, in the update table
     // vptr                       0x1c

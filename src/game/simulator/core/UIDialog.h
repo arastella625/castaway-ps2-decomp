@@ -43,7 +43,7 @@ public:
     CBFunctor1<int> mSelectionFunctor; // 0x5c  Wii 0x60
     CBFunctor0 mZeroInputFunctor;      // 0x6c  Wii 0x74
     CBFunctor0 mClosedFunctor;         // 0x7c  Wii 0x88
-    u32 pad_0x8c;                      // 0x8c
+    const char *field_0x8c;            // 0x8c  MemCardSaveLoad sets its bank name
 
     // Inlined wherever a dialog is made (HelpDialog's constructor, 0x272230).
     // The empty 16-bit string is a literal: under #pragma interface a static const array here is

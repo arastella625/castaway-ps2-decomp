@@ -30,6 +30,10 @@ public:
     // Wii: GetNghName, inlined on PS2 (GameData::LoadDefaultNeighborhood).
     const char *GetNghName() const { return m_nameOfNgh; }
 
+    // 0x15c is what other code reads through g_pGameStateMan (0x511A34).
+    u32 pad_0x15c[3];
+    int field_0x168; // 0x168  MMUTarget's constructor sets it
+
     static int m_startLot;         // 0x49A6F8  name ours
     static char m_nameOfNgh[0x10]; // 0x5B7EC0
 };

@@ -33,6 +33,7 @@ public:
     static const Item sRootItems[9]; // 0x4D4200, Wii's name; Wii keeps it outside the class
 
     bool FlashScreenReady(); // 0x2E6C60
+    PAZTarget(bool fromLiveMode);                                  // 0x2D34F8
     virtual ~PAZTarget();                                          // 0x2D3DF0
     virtual void SetVariable(const char *name, const char *value); // 0x2D3F70
     virtual int GetVariable(const char *name);                     // 0x2D4448, a char *

@@ -72,6 +72,7 @@ public:
     int mSpeedIcon;           // 0x254  the speed the HUD shows: 1 fast, 2 very fast, 3 paused
     int mGameOver;           // 0x258
 
+    H2DTarget();                                                   // 0x29E740
     virtual ~H2DTarget();                                          // 0x29EE60
     virtual void SetVariable(const char *name, const char *value); // 0x29F198
     virtual int GetVariable(const char *name);                     // 0x2BB8F8, a char *

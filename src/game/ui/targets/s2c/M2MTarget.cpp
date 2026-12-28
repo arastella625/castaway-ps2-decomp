@@ -499,6 +499,16 @@ void M2MTarget::FillWidget()
     mReflow.SubmitReflowBlock();
 }
 
+// Wii: UIDialog::HideDialog, inlined on PS2.
+inline void M2MTarget::HideDialogInline()
+{
+    field_0x2c.erase(0, (u32)-1);
+    field_0x34.erase(0, (u32)-1);
+    field_0x38.erase(0, (u32)-1);
+    field_0x3c.erase(0, (u32)-1);
+    _globals.mG2D->HideDialogInline();
+}
+
 void M2MTarget::Update()
 {
     if (!mLoaded || field_0x1a0 == 5)
@@ -553,12 +563,7 @@ void M2MTarget::Update()
     if (field_0x128 == 0xb)
         StartLoadedGame();
     if (field_0x128 == 6 && field_0x1a0 != 1 && DoesMemoryDeviceExist()) {
-        // Wii: UIDialog::HideDialog, inlined on PS2.
-        field_0x2c.erase(0, (u32)-1);
-        field_0x34.erase(0, (u32)-1);
-        field_0x38.erase(0, (u32)-1);
-        field_0x3c.erase(0, (u32)-1);
-        _globals.mG2D->HideDialogInline();
+        HideDialogInline();
         _globals.field_0x470 = 0;
         field_0x128 = 10;
         field_0x1a0 = 1;
@@ -724,4 +729,201 @@ void M2MTarget::GetItemTextSaveGameSelect(int item, u16 *text)
         break;
     }
     ewcscpy(text, field_0x150[item].c_str());
+}
+
+M2MTarget::M2MTarget()
+    : field_0x124(0), field_0x128(0), mLoaded(false), field_0x198(-1), field_0x19c(0), field_0x1a0(0),
+      field_0x1a4(0)
+{
+    mCardInSlot[0] = false;
+    mCardInSlot[1] = false;
+    field_0x1b4 = false;
+    mNumItems = 0;
+    mSelection = 0;
+    mNextState = 0;
+    UI_OBJECT_FUNCTORS(M2MTarget);
+    mBankName = "M2MTarget";
+    UIObjectBaseInit();
+    mSelectionFunctor = makeFunctor((CBFunctor1<int> *)0, *this, &M2MTarget::SelectionCallback);
+    mZeroInputFunctor = makeFunctor((CBFunctor0 *)0, *this, &M2MTarget::ZeroInputCallback);
+    mClosedFunctor = makeFunctor((CBFunctor0 *)0, *this, &M2MTarget::DialogClosedCallback);
+    field_0x8c = "M2MTarget";
+    UIDialog::field_0x8 = 3;
+    field_0x14 = 0;
+    field_0x10 = 0;
+    InstallGetVariableCommand("M2M_exists");
+    InstallGetVariableCommand("M2M_swf_Type");
+    InstallGetVariableCommand("M2M_swf_boxWidth");
+    InstallGetVariableCommand("M2M_swf_boxHeight1");
+    InstallGetVariableCommand("M2M_swf_boxHeight2");
+    InstallGetVariableCommand("M2M_swf_boxHeight3");
+    InstallGetVariableCommand("M2M_body_text");
+    InstallSetVariableCommand("M2M_loaded");
+    InstallSetVariableCommand("M2M_DPAD_UP");
+    InstallSetVariableCommand("M2M_DPAD_DOWN");
+    InstallSetVariableCommand("M2M_X_BUTTON");
+    InstallSetVariableCommand("M2M_SELECT_BUTTON");
+    InstallSetVariableCommand("M2M_CANCEL_BUTTON");
+    InstallGetLocalizableCommand("M2M_body_text");
+    InstallGetLocalizableCommand("M2M_item_text0");
+    InstallGetLocalizableCommand("M2M_item_text1");
+    InstallGetLocalizableCommand("M2M_item_text2");
+    InstallGetLocalizableCommand("M2M_item_text3");
+    InstallGetLocalizableCommand("M2M_item_text4");
+    InstallGetLocalizableCommand("M2M_item_text5");
+    InstallGetLocalizableCommand("M2M_item_text6");
+    InstallGetLocalizableCommand("M2M_item_text7");
+    Install2DObject("M2M_icon", 0x9F93FF74, 0);
+    for (int i = 0; i < 8; i++)
+        mItemSelected[i] = false;
+    InstallAudio("M2M_NAVIGATE_SOUND", 0x64AC15);
+    InstallAudio("M2M_SELECT_SOUND", 0x374BDCEA);
+    InstallAudio("M2M_BADSELECT_SOUND", 0x48AE94F);
+    mPort.Reset();
+    int source = UIDB::UIDBGetInt("MEM_source");
+    field_0x1c4 = false;
+    field_0x1c8 = false;
+    if (source == 2)
+        field_0x1c4 = true;
+    if (source == 8 || source == 10)
+        field_0x1c8 = true;
+    PushButtonFilters();
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "M2MTarget::M2MTarget");
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    UIScreenManager *screens = _globals.mScreenManager;
+    if (!screens->IsScreenManaged((UIScreenID)0x37))
+        screens->LoadUIScreen((UIScreenID)0x37);
+    switch (source) {
+    case 0:
+        field_0x128 = 0;
+        field_0x1b4 = true;
+        break;
+    case 4:
+    case 8:
+    case 9:
+    case 10:
+        field_0x128 = 0x10;
+        field_0x1a0 = 1;
+        break;
+    case 2:
+        field_0x128 = 0xc;
+        SpawnSaveBeforeQuitCASDialog();
+        break;
+    case 7: {
+        bool busy = false;
+        if (_globals.IsPlayerInSocialMode(0) || _globals.IsPlayerInSocialMode(1) ||
+            (GetSimulator() && GetSimulator()->GetGlobal(0x18)))
+            busy = true;
+        if (_globals.IsSaveGameEnabled() && !busy) {
+            field_0x128 = 0xc;
+            SpawnSaveBeforeQuitGameDialog();
+        } else {
+            field_0x128 = 0xd;
+            SpawnNoSaveBeforeQuitDialog();
+        }
+        break;
+    }
+    }
+    field_0x12c = field_0x128;
+    UIDB::UIDBSetInt("MEM_result", 0);
+    field_0x14c.assign((const u16 *)"\0");
+    for (int j = 0; j < 8; j++)
+        field_0x150[j] = field_0x14c;
+}
+
+void M2MTarget::SpawnConfirmStartNewGameDialog()
+{
+    field_0x2c = _globals.GetMemCardString("ps2_yesno_loadgame_confirm_newgame_body");
+    field_0x34 = _globals.GetMemCardString("yes");
+    field_0x38 = _globals.GetMemCardString("no");
+    field_0x3c = (const u16 *)"\0";
+    mNumButtons = 2;
+    field_0x1c = 1;
+    field_0x20 = 1;
+    UIDialog::field_0x4 = 1;
+    field_0xc = 0;
+    _globals.mG2D->SpawnDialog(this);
+}
+
+void M2MTarget::SpawnContinueNoMemCardDialog()
+{
+    HideDialogInline();
+    HideWidget();
+    field_0x2c = _globals.GetMemCardString("ps2_yesno_loadgame_continue_nomem_body");
+    field_0x34 = _globals.GetMemCardString("yes");
+    field_0x38 = _globals.GetMemCardString("no");
+    field_0x3c = (const u16 *)"\0";
+    mNumButtons = 2;
+    field_0x1c = 1;
+    field_0x20 = 1;
+    UIDialog::field_0x4 = 0;
+    field_0xc = 0;
+    _globals.mG2D->SpawnDialog(this);
+}
+
+void M2MTarget::SpawnSaveBeforeQuitCASDialog()
+{
+    field_0x2c = _globals.GetMemCardString("ps2_yesno_savebeforecasexit_body");
+    field_0x34 = _globals.GetMemCardString("yes");
+    field_0x38 = _globals.GetMemCardString("no");
+    field_0x3c = _globals.GetMemCardString("cancel");
+    field_0x1c = 1;
+    mNumButtons = 3;
+    field_0x20 = 0;
+    UIDialog::field_0x4 = 0;
+    field_0xc = 0;
+    _globals.mG2D->SpawnDialog(this);
+}
+
+void M2MTarget::SpawnSaveBeforeQuitGameDialog()
+{
+    field_0x2c = _globals.GetMemCardString("ps2_yesno_savebeforequit_body");
+    field_0x34 = _globals.GetMemCardString("yes");
+    field_0x38 = _globals.GetMemCardString("no");
+    field_0x3c = _globals.GetMemCardString("cancel");
+    field_0x1c = 1;
+    mNumButtons = 3;
+    field_0x20 = 0;
+    UIDialog::field_0x4 = 0;
+    field_0xc = 0;
+    _globals.mG2D->SpawnDialog(this);
+}
+
+void M2MTarget::SpawnNoSaveBeforeQuitDialog()
+{
+    field_0x2c = _globals.GetMemCardString("ps2_yesno_nosavebeforequit_body");
+    field_0x34 = _globals.GetMemCardString("yes");
+    field_0x38 = _globals.GetMemCardString("no");
+    field_0x3c = (const u16 *)"\0";
+    mNumButtons = 2;
+    field_0x1c = 1;
+    field_0x20 = 0;
+    UIDialog::field_0x4 = 1;
+    field_0xc = 0;
+    _globals.mG2D->SpawnDialog(this);
+}
+
+void M2MTarget::SpawnNoSpaceDialog(NoSpaceType type)
+{
+    HideDialogInline();
+    switch (type) {
+    case 0:
+        field_0x2c = _globals.GetMemCardString("ps2_ok_nospace_hdd_body");
+        break;
+    case 1:
+        field_0x2c = _globals.GetMemCardString("ps2_boot_nofolders_hdd_body");
+        break;
+    case 2:
+        field_0x2c = _globals.GetMemCardString("ps2_boot_nofiles_hdd_body");
+        break;
+    }
+    field_0x34 = _globals.GetMemCardString("ps2_continue");
+    field_0x38 = _globals.GetMemCardString(0);
+    field_0x3c = (const u16 *)"\0";
+    mNumButtons = 2;
+    field_0x1c = 1;
+    field_0x20 = 1;
+    UIDialog::field_0x4 = 0;
+    field_0xc = 0;
+    _globals.mG2D->SpawnDialog(this);
 }

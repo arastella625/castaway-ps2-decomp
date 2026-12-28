@@ -1,4 +1,5 @@
 #include "game/GameData.h"
+#include "game/ui/targets/s2c/INGTarget.h"
 #include "common/EGlobal.h"
 #include "game/ui/core/UIScreenManager.h"
 #include "common/StringFunctions.h"
@@ -34,7 +35,7 @@ void EALTarget::SetVariable(const char *name, const char *value)
     } else if (strcmp("EAL_circle", name) == 0) {
     } else if (strcmp("EAL_cancel", name) == 0) {
     } else if (strcmp("EAL_square", name) == 0) {
-        *(int *)pad_0x98 = 0;
+        field_0x98 = 0;
     }
 }
 
@@ -60,4 +61,23 @@ int EALTarget::GetLocalizable(const char *name)
 
 void EALTarget::Update()
 {
+}
+
+EALTarget::EALTarget() : mFilter(0), mLoaded(0), mDone(0), field_0x98(0)
+{
+    UI_OBJECT_FUNCTORS(EALTarget);
+    mBankName = "EALTarget";
+    UIObjectBaseInit();
+    InstallGetVariableCommand("EAL_exists");
+    InstallSetVariableCommand("EAL_start");
+    InstallSetVariableCommand("EAL_end");
+    InstallSetVariableCommand("EAL_select");
+    InstallSetVariableCommand("EAL_cancel");
+    InstallSetVariableCommand("EAL_square");
+    InstallSetVariableCommand("EAL_circle");
+    InstallAudio(ING_SndCancel, 0xAA830A86);
+    mFilter = pushAptButtonFilterALL("EALTarget");
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    InstallCurrentLanguageLogoShader();
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x1A);
 }

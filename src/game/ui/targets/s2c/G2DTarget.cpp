@@ -391,3 +391,60 @@ f32 G2DTarget::CalculateMaxOptionWidth()
         widest = 320.0f;
     return widest;
 }
+
+static const u16 sDefaultText[] = { 'D', 'e', 'f', 'a', 'u', 'l', 't', ' ', 'T', 'e', 'x', 't', 0 };
+static const u16 sNoText[] = { 0 };
+
+G2DTarget::G2DTarget()
+    : mActive(false), field_0x90(false), field_0x94(false), mFrames(0), field_0x9c(false), mSelection(0),
+      field_0xd0(0), field_0xd4(0), field_0xd8(0), field_0xdc(0), field_0xde(0), mPlayerNumber(-1), mState(0)
+{
+    UI_OBJECT_FUNCTORS(G2DTarget);
+    mBankName = "G2DTarget";
+    UIObjectBaseInit();
+    InstallGetVariableCommand("G2D_exists");
+    InstallGetVariableCommand("G2D_swf_boxWidth");
+    InstallGetVariableCommand("G2D_swf_Type");
+    InstallGetVariableCommand("G2D_swf_boxHeight1");
+    InstallGetVariableCommand("G2D_swf_boxHeight2");
+    InstallGetVariableCommand("G2D_swf_boxHeight3");
+    InstallSetVariableCommand("G2D_ready");
+    InstallSetVariableCommand("G2D_show_callback");
+    InstallSetVariableCommand("G2D_hide_callback");
+    InstallSetVariableCommand("G2D_DPAD_UP");
+    InstallSetVariableCommand("G2D_DPAD_DOWN");
+    InstallSetVariableCommand("G2D_X_BUTTON");
+    InstallSetVariableCommand("G2D_SELECT_BUTTON");
+    InstallSetVariableCommand("G2D_CANCEL_BUTTON");
+    InstallSetVariableCommand("G2D_loaded");
+    InstallGetLocalizableCommand("G2D_title_text");
+    InstallGetLocalizableCommand("G2D_body_text");
+    InstallGetLocalizableCommand("G2D_body2_text");
+    InstallGetLocalizableCommand("G2D_sel0");
+    InstallGetLocalizableCommand("G2D_sel1");
+    InstallGetLocalizableCommand("G2D_sel2");
+    Install2DObject("G2D_icon", 0x9F93FF74, 0);
+    Install2DObject("G2D_icon_background", 0x9F93FF74, 0);
+    field_0xa4 = 0;
+    field_0xb0 = 0;
+    mNumButtons = 1;
+    field_0xb8 = 0;
+    field_0xbc = true;
+    field_0xc4 = 1;
+    field_0xc8 = false;
+    mTimedOut = false;
+    field_0xcc = 0;
+    mPendingDialog = 0;
+    mBoxHeight1 = 0;
+    mSpawned = false;
+    mState = 0;
+    field_0x11c.assign(sDefaultText);
+    field_0x194.assign(sNoText);
+    field_0x120 = field_0x11c;
+    field_0x124 = field_0x11c;
+    field_0x128 = field_0x11c;
+    field_0x12c = field_0x11c;
+    mTimeLeft = 0.0f;
+    mFilter = (u32)-1;
+    m_bInitComplete = true;
+}

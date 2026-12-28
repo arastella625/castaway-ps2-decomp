@@ -57,6 +57,14 @@ public:
     typedef RT (*Thunk)(const CBFunctorBase &functor, P1 a);
     Thunk mThunk; // 0x0c
 
+    CBFunctor1wRet() {}
+    CBFunctor1wRet(CBFunctorBase::DummyInit *init) : CBFunctorBase(init) {}
+    CBFunctor1wRet(Thunk thunk, const void *callee, CBFunctorBase::PlainFunc func,
+                   const void *memberFunc, u32 size)
+        : CBFunctorBase(callee, func, memberFunc, size), mThunk(thunk)
+    {
+    }
+
     RT operator()(P1 a) const { return mThunk(*this, a); }
 };
 
@@ -65,6 +73,14 @@ class CBFunctor2 : public CBFunctorBase {
 public:
     typedef void (*Thunk)(const CBFunctorBase &functor, P1 a, P2 b);
     Thunk mThunk; // 0x0c
+
+    CBFunctor2() {}
+    CBFunctor2(CBFunctorBase::DummyInit *init) : CBFunctorBase(init) {}
+    CBFunctor2(Thunk thunk, const void *callee, CBFunctorBase::PlainFunc func, const void *memberFunc,
+               u32 size)
+        : CBFunctorBase(callee, func, memberFunc, size), mThunk(thunk)
+    {
+    }
 
     void operator()(P1 a, P2 b) const { mThunk(*this, a, b); }
 };
@@ -102,7 +118,7 @@ public:
     void operator()() const { mThunk(*this); }
 };
 
-// Wii: CBMemberTranslator0 and 1 and makeFunctor, which bind a member function to an object. The
+// Wii: CBMemberTranslator0, 1, 1wRet and 2 and makeFunctor, which bind a member function to an object. The
 // thunk calls the member function through the functor's copy of the pointer.
 template <class Callee, class MemFunc>
 class CBMemberTranslator0 : public CBFunctor0 {
@@ -134,6 +150,36 @@ public:
     }
 };
 
+template <class P1, class RT, class Callee, class MemFunc>
+class CBMemberTranslator1wRet : public CBFunctor1wRet<P1, RT> {
+public:
+    CBMemberTranslator1wRet(Callee &callee, const MemFunc &func)
+        : CBFunctor1wRet<P1, RT>(thunk, &callee, 0, &func, sizeof(MemFunc))
+    {
+    }
+    static RT thunk(const CBFunctorBase &functor, P1 a)
+    {
+        Callee *callee = (Callee *)functor.getCallee();
+        MemFunc &func = *(MemFunc *)functor.getMemFunc();
+        return (callee->*func)(a);
+    }
+};
+
+template <class P1, class P2, class Callee, class MemFunc>
+class CBMemberTranslator2 : public CBFunctor2<P1, P2> {
+public:
+    CBMemberTranslator2(Callee &callee, const MemFunc &func)
+        : CBFunctor2<P1, P2>(thunk, &callee, 0, &func, sizeof(MemFunc))
+    {
+    }
+    static void thunk(const CBFunctorBase &functor, P1 a, P2 b)
+    {
+        Callee *callee = (Callee *)functor.getCallee();
+        MemFunc &func = *(MemFunc *)functor.getMemFunc();
+        (callee->*func)(a, b);
+    }
+};
+
 template <class Callee, class RT, class CallType>
 inline CBMemberTranslator0<Callee, RT (CallType::*)()>
 makeFunctor(CBFunctor0 *, Callee &callee, RT (CallType::*const &func)())
@@ -148,6 +194,22 @@ makeFunctor(CBFunctor1<P1> *, Callee &callee, RT (CallType::*const &func)(CallP1
 {
     typedef RT (CallType::*MemFunc)(CallP1);
     return CBMemberTranslator1<P1, Callee, MemFunc>(callee, func);
+}
+
+template <class P1, class TRT, class Callee, class RT, class CallType, class CallP1>
+inline CBMemberTranslator1wRet<P1, TRT, Callee, RT (CallType::*)(CallP1)>
+makeFunctor(CBFunctor1wRet<P1, TRT> *, Callee &callee, RT (CallType::*const &func)(CallP1))
+{
+    typedef RT (CallType::*MemFunc)(CallP1);
+    return CBMemberTranslator1wRet<P1, TRT, Callee, MemFunc>(callee, func);
+}
+
+template <class P1, class P2, class Callee, class RT, class CallType, class CallP1, class CallP2>
+inline CBMemberTranslator2<P1, P2, Callee, RT (CallType::*)(CallP1, CallP2)>
+makeFunctor(CBFunctor2<P1, P2> *, Callee &callee, RT (CallType::*const &func)(CallP1, CallP2))
+{
+    typedef RT (CallType::*MemFunc)(CallP1, CallP2);
+    return CBMemberTranslator2<P1, P2, Callee, MemFunc>(callee, func);
 }
 
 #endif
