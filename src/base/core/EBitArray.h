@@ -52,6 +52,26 @@ public:
         }
         return 0;
     }
+    // Thirty-two bits that are a float already. Name ours.
+    f32 GetFloat(int start) const
+    {
+        union {
+            u32 bits;
+            f32 value;
+        } raw;
+        raw.bits = GetBits(start, 32);
+        return raw.value;
+    }
+    // The top one of `count` bits is the sign. Name ours.
+    int GetSignedBits(int start, int count) const
+    {
+        if (!count)
+            return 0;
+        int last = count - 1;
+        if (GetBit(start + last))
+            return (-1 << last) | GetBits(start, last);
+        return GetBits(start, last);
+    }
     void SetGrowBy(int bits);
     // Resizes to `size` bits with room for `capacity`, or for `size` when that is 0. New bits are 0.
     void SetSize(int size, int capacity);
