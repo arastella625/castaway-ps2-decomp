@@ -80,7 +80,9 @@ struct AptUserFunctions {
     void (*mSetExternMember)(const char *name, const char *value); // 0x3C
     // The value of a member of an extern object, by name (_FunctionAptActionGetMember).
     AptValue *(*mGetExternMember)(const char *name);             // 0x40
-    void *mUnknown44;                                            // 0x44
+    // Sends a LoadVars object's members to a URL; load: whether it waits for an answer.
+    void (*mSendVariables)(const char *url, const char *target, const char *method, const char *variables,
+                           int load);                            // 0x44
     // The game lays out a text field's text and draws it: what it makes for one, and frees.
     void *(*mLoadString)(AptStringParms *parms);                 // 0x48
     void (*mUnloadString)(void *string, unsigned int flags);     // 0x4C

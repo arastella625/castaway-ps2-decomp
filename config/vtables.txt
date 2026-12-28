@@ -521,3 +521,4 @@
 0x004F1120 AptGlobalExtensionObject   AptGlobal.h
 0x004E95B0 AptStage                   AptMiscObjects.h
 0x004F3990 AptGlobal                  AptGlobal.h
+0x004EFE70 AptTextFormat              AptTextFormat.h

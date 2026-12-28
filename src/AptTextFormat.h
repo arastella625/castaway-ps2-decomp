@@ -117,6 +117,8 @@ public:
     {
         copyTextFormatObj(other);
     }
+    virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const;       // 0x3A7988
+    virtual int objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value); // 0x3A7FC8
     virtual ~AptTextFormat();
 };
 

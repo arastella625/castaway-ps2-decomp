@@ -11189,3 +11189,6 @@
 0x003A14B0 _$_10AptMathObj
 0x003ACF70 GetCString__C9EAStringC
 0x003ACF88 ToCString__C9EAStringC
+0x003A7988 objectMemberLookup__C13AptTextFormatP8AptValuePC9EAStringC
+0x003A7FC8 objectMemberSet__13AptTextFormatP8AptValuePC9EAStringCT1
+0x003A8438 _$_13AptTextFormat
