@@ -24,6 +24,7 @@ public:
 
     enum eSidePanelIcon { };
 
+    MODTarget();                           // 0x2F53F0
     virtual ~MODTarget();                  // 0x2F5A18
     virtual void SetVariable(const char *a, const char *b);
     virtual int GetVariable(const char *name); // 0x2F5B68, a char *

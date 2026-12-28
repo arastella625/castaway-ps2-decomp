@@ -14,8 +14,9 @@ class AptStringItem;
 // as the UI targets inline them to measure a text; names without a Wii one are ours.
 class AptParagraph {
 public:
-    // Wii's name; 0 is what the measuring functions pass.
-    enum AptStringAlignment { kAlignment0 = 0 };
+    // Wii's name; 0 is what the measuring functions pass, 2 what the two texts drawn in the
+    // middle of the screen do.
+    enum AptStringAlignment { kAlignment0 = 0, kAlignment2 = 2 };
 
     AptStringItem *mItems; // 0x00  a list, which Clear deletes
     EVec2 field_0x4;       // 0x04  0.5, 0.5
@@ -47,6 +48,8 @@ public:
     void Clear(); // 0x3448A8, name ours
     void Build(EVec2 &origin, EVec2 &bounds, f32 size, EVec4 &colour, AptStringAlignment alignment,
                u16 *text); // 0x3045D8
+    // Wii's name. The colours multiply the font's and are added to it.
+    void Draw(class ERC *rc, struct EMat4 *matrix, const EVec4 *multiply, const EVec4 *add); // 0x3447F0
 };
 
 // The size a text takes when laid out. The same body is a member of three targets.

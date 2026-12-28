@@ -89,7 +89,7 @@ public:
     int mCloseRequested;       // 0x168  Wii +0x17E, a byte: CloseMenu sets it when the menu is
                                //        not up yet. Name ours.
     int field_0x16c;           // 0x16c  Wii +0x17F, a byte; CloseMenu also acts while set
-    u32 pad_0x170;
+    u32 field_0x170;           // 0x170
     void *mAptStrings[12];     // 0x174  Wii +0x184, freed with SimsAptFreeFunc. Name ours.
     cXObject *GetSelectedObject(); // 0x2DFAF8
     // Wii's names; HUDTarget's two functions of the same names inline them. An open submenu
@@ -129,13 +129,14 @@ public:
     bool field_0x1b4;          // 0x1b4  IsActionMenuFlashReady returns it
     int mArrowRight;           // 0x1b8  Wii +0x1BC, a byte: the right arrow shows while set
     int mArrowLeft;            // 0x1bc  Wii +0x1BD, a byte: the left arrow shows while set
-    u32 pad_0x1c0;
+    u32 field_0x1c0;           // 0x1c0
     int field_0x1c4;           // 0x1c4  Wii +0x1C2, a byte; TerminateMenu sets it in direct control
     BString2 field_0x1c8;      // 0x1c8  Wii +0x1C4
     int mHarvestCount;         // 0x1cc  the movie's IMU_count, shown by imuShowCount
     int mShownCount;           // 0x1d0  Wii +0x1CC: the count on screen. Name ours.
     f32 mCountTimer;           // 0x1d4  Wii +0x1D0: seconds the count stays up. Name ours.
 
+    ActionMenu();                                                  // 0x2C1370
     virtual ~ActionMenu();                                         // 0x2C1B50
     virtual void SetVariable(const char *name, const char *value); // 0x2C2B00
     virtual int GetVariable(const char *name);                     // 0x2C29C8, a char *

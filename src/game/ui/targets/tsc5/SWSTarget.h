@@ -75,6 +75,7 @@ public:
     f32 mTimer;            // 0x1b0  Update waits for it to run out
     BString2 mNames[6]; // 0x1b4  Wii +0x1C8; the destructor frees them in a loop. Name ours.
 
+    SWSTarget();                                                   // 0x2D83A8
     virtual ~SWSTarget();                                          // 0x2D8DC8
     virtual void SetVariable(const char *name, const char *value); // 0x2D8F70
     virtual int GetVariable(const char *name);                     // 0x2D9280, a char *

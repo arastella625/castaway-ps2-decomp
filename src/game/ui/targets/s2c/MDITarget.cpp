@@ -1,4 +1,5 @@
 #include "game/ui/targets/s2c/MDITarget.h"
+#include "game/AptParagraph.h"
 #include "game/ui/targets/s2c/G2DTarget.h"
 #include "game/simulator/core/UIDialog.h"
 #include "game/ui/core/UIScreenManager.h"
@@ -249,4 +250,120 @@ void MDITarget::AddToList(ModelessDialog *dialog, bool first)
         last->mNext = dialog;
         dialog->mNext = 0;
     }
+}
+
+MDITarget::MDITarget()
+    : mText(0), mCount(0), mLoaded(false), mShown(false), mTweening(false), mWantShown(false)
+{
+    UI_OBJECT_FUNCTORS(MDITarget);
+    mBankName = "MDITarget";
+    UIObjectBaseInit();
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    InstallGetVariableCommand("MDI_exists");
+    InstallGetVariableCommand("MDI_swf_Type");
+    InstallGetVariableCommand("MDI_swf_boxWidth");
+    InstallGetVariableCommand("MDI_swf_boxHeight1");
+    InstallGetVariableCommand("MDI_swf_boxHeight2");
+    InstallGetVariableCommand("MDI_swf_boxHeight3");
+    InstallSetVariableCommand("MDI_show_callback");
+    InstallSetVariableCommand("MDI_hide_callback");
+    InstallGetLocalizableCommand("MDI_title");
+    InstallGetLocalizableCommand("MDI_body");
+    Install2DObject("MDI_icon_shdr", 0x9F93FF74, 0);
+    Install2DObject("MDI_icon_bg_shdr", 0x9F93FF74, 0);
+    mBoxHeight = 0x80;
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x41);
+}
+
+// Wii's name. Lays the panel out for the first dialog in the queue: the icon and its background,
+// the title if there is one, and the text, whose laid out area sets how long the dialog stays.
+void MDITarget::SetupModelessDialog()
+{
+    EVec2 backSize(48.0f, 48.0f);
+    EVec2 iconSize(32.0f, 32.0f);
+    if (mText->mShader)
+        Install2DObject("MDI_icon_shdr", mText->mShader, 0);
+    else if (mText->mShaderID)
+        Install2DObject("MDI_icon_shdr", mText->mShaderID, 0);
+    else
+        Install2DObject("MDI_icon_shdr", 0xD2205195, 0);
+    if (mText->mShader2) {
+        Install2DObject("MDI_icon_bg_shdr", mText->mShader2, 0);
+    } else if (mText->mShader2ID) {
+        Install2DObject("MDI_icon_bg_shdr", mText->mShader2ID, 0);
+    } else {
+        iconSize = EVec2(48.0f, 48.0f);
+        Install2DObject("MDI_icon_bg_shdr", 0x9F93FF74, 0);
+    }
+    UIReflow reflow;
+    reflow.OpenReflowBlock();
+    reflow.Reflow_Id("MDI");
+    reflow.Reflow_X(0x61);
+    reflow.Reflow_Id("MDI_title");
+    reflow.Reflow_FontSizeOverride(12);
+    reflow.Reflow_Id("MDI_body");
+    reflow.Reflow_FontSizeOverride(12);
+    EVec2 iconPos(24.0f - backSize.x * 0.5f + 8.0f, 67.0f);
+    EVec2 bodyBounds(428.0f, 94.0f);
+    EVec2 bodyPos(24.0f, 24.0f);
+    EVec2 titleBounds(0.0f, 0.0f);
+    EVec2 titlePos(bodyPos);
+    if (mText->mTitle.length()) {
+        titleBounds.x = bodyBounds.x;
+        titleBounds.y = 22.0f;
+        bodyPos.y += 22.0f;
+        bodyBounds.y -= 22.0f;
+    }
+    titlePos.x += 16.0f;
+    titleBounds.x -= 16.0f;
+    bodyPos.x += 16.0f;
+    bodyBounds.x -= 16.0f;
+    AptParagraph paragraph;
+    EVec4 colour(1.0f, 1.0f, 1.0f, 1.0f);
+    EVec2 origin(0.0f, 0.0f);
+    paragraph.Build(origin, bodyBounds, 12.0f, colour, AptParagraph::kAlignment0,
+                    (u16 *)mText->mBody.c_str());
+    f32 height = paragraph.GetParagraphHeight();
+    f32 area = paragraph.GetPrintWidth() * height;
+    if (area < 3600.0f)
+        area = 3600.0f;
+    area *= mText->field_0x1c;
+    if (mText->mTime > 2)
+        mText->mTime = 2;
+    mText->mTime *= (int)area;
+    if (_globals.mSequenceLots)
+        mText->mTime = 500;
+    if (mText->mTime > 14400)
+        mText->mTime = 14400;
+    height += titleBounds.y;
+    if (height < backSize.y)
+        height = backSize.y;
+    EVec2 boxSize(468.0f, height + 24.0f + 16.0f - 64.0f);
+    iconPos.y = backSize.y * 0.5f + 22.0f - 8.0f;
+    u32 boxHeight = (u32)boxSize.y;
+    boxHeight += boxHeight % 2;
+    reflow.Reflow_Id("MDI_icon_shdr");
+    reflow.Reflow_X((u32)iconPos.x);
+    reflow.Reflow_Y((u32)iconPos.y);
+    reflow.Reflow_W((u32)iconSize.x);
+    reflow.Reflow_H((u32)iconSize.y);
+    reflow.Reflow_Id("MDI_icon_bg_shdr");
+    reflow.Reflow_X((u32)iconPos.x);
+    reflow.Reflow_Y((u32)iconPos.y);
+    reflow.Reflow_W((u32)backSize.x);
+    reflow.Reflow_H((u32)backSize.y);
+    reflow.Reflow_Id("MDI_title");
+    reflow.Reflow_X((u32)titlePos.x);
+    reflow.Reflow_Y((u32)titlePos.y);
+    reflow.Reflow_W((u32)titleBounds.x);
+    reflow.Reflow_Id("MDI_body");
+    reflow.Reflow_X((u32)bodyPos.x);
+    reflow.Reflow_Y((u32)bodyPos.y);
+    reflow.Reflow_W((u32)bodyBounds.x);
+    mBoxHeight = (u32)((f32)(boxHeight + 0x40) + 2.0f);
+    reflow.Reflow_Id("MDI");
+    reflow.Reflow_Visibility(true);
+    reflow.Reflow_Id("MDI_swf");
+    reflow.Reflow_SwfAnimation("a0");
+    reflow.SubmitReflowBlock();
 }

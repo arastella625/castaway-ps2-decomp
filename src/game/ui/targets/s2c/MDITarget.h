@@ -39,6 +39,7 @@ public:
     bool mTweening;   // 0x9c  Wii 0xB2, cleared by either callback
     bool mWantShown;  // 0xa0  Wii 0xB3
 
+    MDITarget();                                                   // 0x2A9920
     virtual ~MDITarget();                                          // 0x2A9F28
     virtual void SetVariable(const char *name, const char *value); // 0x2BDF10
     virtual int GetVariable(const char *name);                     // 0x2AA078, a char *

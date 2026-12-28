@@ -15,9 +15,9 @@ class ACTTarget : public UIObjectBase {
 public:
     // Wii: ACTTarget::ACTRecord, a place in the queue. Names ours.
     struct ACTRecord {
-        u32 pad_0x0;
+        int field_0x0;    // 0x00  the cancel cursor moves on to a record whose number is below 9
         int mUsed;        // 0x04  RemoveAllActions passes over a record without it
-        u32 pad_0x8;
+        int field_0x8;    // 0x08  Wii 0x5, a byte
         int mRemoved;     // 0x0c  Wii 0x6, a byte
         int mPlace;       // 0x10  Wii 0x8, an index into mPlaces
         int mX;           // 0x14  Wii 0xC
@@ -81,6 +81,8 @@ public:
     void DebugListValidation() const;             // 0x2B9058, empty
     const Interaction *GetInteractionFromID(int id) const; // 0x2B9060
     void ExitCancelMode();                        // 0x2B90F8
+    void CancelCurrentObject();                   // 0x296668
+    inline const Interaction *GetInteractionFromIDInline(int id) const;
     // Wii: a function, inlined on PS2.
     void RemoveAllActions()
     {

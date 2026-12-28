@@ -382,9 +382,9 @@ MMUTarget::MMUTarget()
 }
 
 #ifdef NON_MATCHING
-// All 162 words match (2026-12-28). It is parked because it takes a pointer to
-// UIDialog::ZeroInputCallback, which is in another file, and the rebuild links such a
-// pointer only for the functions listed in rebuild/exceptions.txt.
+// All 162 words match (2026-12-28). It is parked because it takes a member pointer to
+// OnNewGameDialogClose, which is not virtual, and the rebuild links such a pointer only for
+// the functions listed in rebuild/exceptions.txt.
 void MMUTarget::CreateNewGameDialog()
 {
     if (ShouldShowNewGameDialog()) {

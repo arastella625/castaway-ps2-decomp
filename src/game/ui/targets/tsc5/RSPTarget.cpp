@@ -207,3 +207,37 @@ int sort_records_by_distance(const void *a, const void *b)
     }
     return order;
 }
+
+// The eight portraits in the movie. Name ours.
+extern const char *sRSPShaderNames[8]; // 0x4D4358
+
+RSPTarget::RSPTarget()
+    : mExists(0), mActive(0), mShown(0), mTextButtonPressed(0), mTextShown(0), mEntries(0),
+      field_0xa0(0), mNumEntries(0), mDirty(0), mRefreshTimer(20.0f), mRefreshStep(0.0f), mHilite(8)
+{
+    UI_OBJECT_FUNCTORS(RSPTarget);
+    mBankName = "RSPTarget";
+    UIObjectBaseInit();
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    InstallGetVariableCommand("RSP_exists");
+    InstallGetVariableCommand("RSP_hilite");
+    InstallGetLocalizableCommand("RSP_rel0");
+    InstallGetLocalizableCommand("RSP_rel1");
+    InstallGetLocalizableCommand("RSP_rel2");
+    InstallGetLocalizableCommand("RSP_rel3");
+    InstallGetLocalizableCommand("RSP_rel4");
+    InstallGetLocalizableCommand("RSP_rel5");
+    InstallGetLocalizableCommand("RSP_rel6");
+    InstallGetLocalizableCommand("RSP_rel7");
+    InstallGetLocalizableCommand("RSP_pu0");
+    InstallGetLocalizableCommand("RSP_pu1");
+    InstallGetLocalizableCommand("RSP_pu2");
+    InstallGetLocalizableCommand("RSP_pu3");
+    InstallGetLocalizableCommand("RSP_pu4");
+    InstallGetLocalizableCommand("RSP_pu5");
+    InstallGetLocalizableCommand("RSP_pu6");
+    InstallGetLocalizableCommand("RSP_pu7");
+    for (int i = 0; i < 8; i++)
+        Install2DObject(sRSPShaderNames[i], 0x9F93FF74, 0);
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x3E);
+}

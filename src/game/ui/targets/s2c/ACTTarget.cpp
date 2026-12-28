@@ -1,4 +1,5 @@
 #include "game/ui/targets/s2c/ACTTarget.h"
+#include "game/ui/core/UIAUDIO.h"
 #include "game/ui/core/UI2D.h"
 #include "game/ui/core/UIReflow.h"
 #include "common/EGlobal.h"
@@ -141,4 +142,47 @@ void ACTTarget::ExitCancelMode()
     UIReflow reflow;
     reflow.ResetVisibility("AQU_SelectorIcon", false);
     _gd.mHud->ACTCancelModeExited();
+}
+
+inline const Interaction *ACTTarget::GetInteractionFromIDInline(int id) const
+{
+    cXPerson *person = _globals.mPlayerPerson;
+    int count = person->CountActions(true);
+    for (int i = 0; i < count; i++) {
+        Interaction *action = person->GetIndAction(i, true);
+        if (action->GetID() == id)
+            return action;
+    }
+    return 0;
+}
+
+// Cancels the action the cursor is on and moves the cursor to a neighbour, the next one first.
+void ACTTarget::CancelCurrentObject()
+{
+    if (mCancelRecord && !mCancelRecord->field_0x8 && !mCancelRecord->mRemoved) {
+        mCancelRecord->mAction = GetInteractionFromIDInline(mCancelRecord->mID);
+        if (mCancelRecord->mAction) {
+            cXPerson *person = (cXPerson *)mCancelRecord->mAction->GetPerson();
+            if (!mCancelRecord->mAction->GetCancelled()) {
+                ACTRecord *record = mCancelRecord;
+                person->RemoveAction(record->mID);
+                UIAUDIO::Instance()->PlaySound(0x374BDCEA);
+                if (mCancelMode) {
+                    if (record && record->mNext && record->mNext->field_0x0 < 9) {
+                        mLastCancelRecord = 0;
+                        mCancelRecord = record->mNext;
+                        UpdateCancelModeWidgets();
+                    } else if (record && record->mPrev) {
+                        mLastCancelRecord = 0;
+                        mCancelRecord = record->mPrev;
+                        UpdateCancelModeWidgets();
+                    } else {
+                        ExitCancelMode();
+                    }
+                }
+            } else {
+                UIAUDIO::Instance()->PlaySound(0x2AAFF358);
+            }
+        }
+    }
 }

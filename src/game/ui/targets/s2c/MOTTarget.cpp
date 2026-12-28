@@ -93,7 +93,7 @@ int MOTTarget::GetVariable(const char *name)
         Sprintf(result, "%d", 0);
     } else if (strcmp("MOT_icon_alarm", name) == 0) {
         strcpy(result, sZero);
-        if (mPerson != 0 && mAlarmLevel < 2)
+        if (mPerson != 0 && mBarLevels[7] < 2)
             strcpy(result, sOne);
     }
     strlen(result);
@@ -285,4 +285,47 @@ void MOTTarget::ShowMotives()
         }
         mReflow.SubmitReflowBlock();
     }
+}
+
+MOTTarget::MOTTarget()
+    : mExists(false), mShown(false), mLoaded(false), mTweening(false), mWantShown(false),
+      field_0x18c(true)
+{
+    UI_OBJECT_FUNCTORS(MOTTarget);
+    mBankName = "MOTTarget";
+    UIObjectBaseInit();
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    InstallGetVariableCommand("MOT_exists");
+    InstallGetVariableCommand("MOT_bkg_sidePanelHeight");
+    InstallGetVariableCommand("MOT_bkg_sidePanelWidth");
+    InstallGetVariableCommand("MOT_icon_alarm");
+    InstallSetVariableCommand("MOT_show_callback");
+    InstallSetVariableCommand("MOT_hide_callback");
+    InstallSetVariableCommand("MOT_text_show_callback");
+    InstallSetVariableCommand("MOT_text_hide_callback");
+    InstallSetVariableCommand("MOT_loaded");
+    InstallGetLocalizableCommand("MOT_icon_text7");
+    Install2DObject("MOT_textBG0", 0x94FCBA6B, 0);
+    Install2DObject("MOT_textBG1", 0x94FCBA6B, 0);
+    Install2DObject("MOT_textBG2", 0x94FCBA6B, 0);
+    Install2DObject("MOT_textBG3", 0x94FCBA6B, 0);
+    Install2DObject("MOT_textBG4", 0x94FCBA6B, 0);
+    Install2DObject("MOT_textBG5", 0x94FCBA6B, 0);
+    Install2DObject("MOT_textBG6", 0x94FCBA6B, 0);
+    Install2DObject("MOT_textBG7", 0x94FCBA6B, 0);
+    mTextShown = false;
+    mWantTextShown = false;
+    mTextTweening = false;
+    mPersonChanged = true;
+    mPerson = 0;
+    for (int i = 0; i < 8; i++) {
+        mBarLevels[i] = mTargetLevels[i] = ReadMotiveBar(i);
+        field_0x100[i] = 0;
+        mBarColours[i] = 0x16;
+        mBarTrends[i] = 0;
+        mBarValues[i] = 0;
+    }
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x3B);
+    mNumUnlocked = CountUnlockedMotives();
+    UpdateMotiveBars(true);
 }

@@ -762,3 +762,42 @@ void ActionMenu::SortSelectedSimToBottom(MenuItem *item, MenuItem *parent)
         current->mNext = 0;
     }
 }
+
+ActionMenu::ActionMenu()
+    : field_0x88(0), field_0x8c(0), mMenuDepth(0), mIconShown(0), mFirstShown(0),
+      mControllerFilter(0), mShown(0), field_0x164(0), mCloseRequested(0), field_0x16c(0),
+      field_0x170(0), field_0x1a4(0), mDrawOne(0), mDirectControl(0), field_0x1b0(0),
+      field_0x1b4(false), mArrowRight(0), mArrowLeft(0), field_0x1c0(0), field_0x1c4(0),
+      mHarvestCount(0), mShownCount(0), mCountTimer(0.0f)
+{
+    UI_OBJECT_FUNCTORS(ActionMenu);
+    mBankName = "ActionMenu";
+    UIObjectBaseInit();
+    InitMenuStack();
+    InstallGetVariableCommand("IMU_exists");
+    InstallGetVariableCommand("IMU_DirectControl");
+    InstallGetVariableCommand("IMU_draw_one");
+    InstallGetVariableCommand("IMU_show_arrow_right");
+    InstallGetVariableCommand("IMU_show_arrow_left");
+    InstallSetVariableCommand("IMU_Choice");
+    InstallSetVariableCommand("IMU_Highlight");
+    InstallSetVariableCommand("IMU_ShowCallback");
+    InstallSetVariableCommand("IMU_RefreshCallback");
+    InstallSetVariableCommand("IMU_HideCallback");
+    InstallGetLocalizableCommand("IMU_title");
+    InstallGetLocalizableCommand("IMU_MoreText");
+    InstallGetLocalizableCommand("IMU_count");
+    for (int i = 0; i < 12; i++)
+        mAptStrings[i] = SimsAptMalloc(8);
+    InstallGetLocalizationItems();
+    Install2DObject("IMU_icon", 0x9F93FF74, 0);
+    InstallAudio("IMU_SndOpen", 0xCD34ABDC);
+    InstallAudio("IMU_SndClose", 0x76D81C2A);
+    InstallAudio("IMU_SndSelect", 0x374BDCEA);
+    InstallAudio("IMU_SndNavigate", 0x64AC15);
+    InstallAudio("IMU_SndBounds", 0x3804219F);
+    InstallAudio("IMU_SndCancel", 0x2AAFF358);
+    InstallAudio("IMU_SndRefresh", 0x374BDCEA);
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x43);
+}

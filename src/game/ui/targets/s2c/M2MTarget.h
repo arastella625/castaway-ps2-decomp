@@ -71,6 +71,8 @@ public:
     inline bool IsItemEnabledSaveGameSelect(int item) const;
     inline void ReflowButtonSelection();
     inline void HideDialogInline();
+    inline void HideWidgetInline();
+    inline void ReturnFailureDestinationInline();
     void UpdateSelection(int step);  // 0x2A91F0, -1 for up and 1 for down
     void GetItemTextDeviceSelect(int item, u16 *text);   // 0x2A84F8
     void GetItemTextSaveGameSelect(int item, u16 *text); // 0x2A8628
@@ -91,6 +93,7 @@ public:
     // Wii's names.
     enum NoSpaceType { };
     void UpdateWidgetState();        // 0x2A8900
+    void OnWidgetStateChanged(int state); // 0x2A9400
     void SpawnContinueNoMemCardDialog();        // 0x2A8088
     void SpawnNoSpaceDialog(NoSpaceType type);  // 0x2A7DB0
     void SpawnConfirmStartNewGameDialog();      // 0x2A7FA0

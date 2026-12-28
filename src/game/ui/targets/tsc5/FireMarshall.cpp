@@ -86,7 +86,7 @@ void FireMarshall::SpawnFirecodeDialog(char *text)
 void FireMarshall::EnforceFireCode()
 {
     if (mOver95Again && _gd.mHud && GetCompositeFireValue(true) > 0.95f)
-        _gd.mHud->pad_0x94 = 1;
+        _gd.mHud->field_0x94 = 1;
 }
 
 void FireMarshall::LaunchWarnings()

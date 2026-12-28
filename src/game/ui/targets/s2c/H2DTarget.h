@@ -39,10 +39,10 @@ public:
     static int s_PauseCount;          // 0x4997EC, name ours
     // The UI objects the HUD owns; the destructor deletes each through its vtable. PS2 offsets
     // here are Wii's less 0x1C. Names ours where Wii gives none.
-    u32 pad_0x88;
+    class ERFont *mFont;      // 0x88  Wii +0xA4
     MODTarget *mMood;         // 0x8c  Wii +0xA8, the mood panel
     ActionMenu *mActionMenu;  // 0x90  Wii +0xAC
-    u32 pad_0x94;
+    u32 field_0x94;           // 0x94
     MOTTarget *mMotives;      // 0x98  Wii +0xB4, the motives panel
     RSPTarget *mRelationships; // 0x9c  Wii +0xB8, the relationship side panel
     class ACTTarget *mAction; // 0xa0  Wii +0xBC, the action queue. Name ours.
@@ -51,24 +51,34 @@ public:
     UIObjectBase *field_0xac; // 0xac
     class SWSTarget *mSimSwitcher; // 0xb0  Wii +0xCC. Name ours.
     UIObjectBase *field_0xb4; // 0xb4  Wii +0xD0
-    u32 pad_0xb8[4];
+    u32 field_0xb8;
+    int field_0xbc;           // 0xbc  RMDTarget's two arguments. Names ours.
+    int field_0xc0;           // 0xc0
+    bool mRewardMoment;       // 0xc4  Update opens a reward moment while set. Name ours.
     bool mRewardMomentClosed; // 0xc8  Wii +0xE1, a byte: RewardMomentDialogClosed sets it
-    u32 pad_0xcc;
+    bool mTextButtonPressed;  // 0xcc  as last told to the open side panel. Name ours.
     u32 mFilter;              // 0xd0  Wii +0xEC, the Apt viewer's button filter id
-    u32 pad_0xd4[2];
+    bool mCancelPressed;      // 0xd4  the cancel button was down. Name ours.
+    u32 field_0xd8;           // 0xd8
     // 0xdc  Wii +0xF0, a byte: the action queue has the d-pad. ACTCancelModeExited clears it and
     // pops the filter that was pushed for it.
     bool mActionCancelMode;
     u32 mActionCancelFilter;  // 0xe0  Wii +0xF4
     int mSidePanel;           // 0xe4  Wii +0xF8, the side panel that is open: 2 relationships
-    u32 pad_0xe8;
+    int mLoadStep;            // 0xe8  Update makes one panel a frame until 100. Name ours.
     f32 field_0xec;           // 0xec  Wii +0x100: IsActionMenuFlashReady wants it over 3
     UISimulatorSupport::TutorialGUIManager mTutorial; // 0xf0  Wii +0x104
     bool mSpeedControlsEnabled; // 0x214
-    u32 pad_0x218[7];
+    u32 mLastSpeedButtons;    // 0x218  the speed buttons, this frame and the last. Names ours.
+    u32 mSpeedButtons;        // 0x21c
+    int mLastSpeed;           // 0x220  and the simulator's speed. Names ours.
+    int mSpeed;               // 0x224
+    bool mShowGameOver;       // 0x228  Wii +0x264, a byte: Draw shows "gameover". Name ours.
+    int mGameOverStep;        // 0x22c  Update's step once mGameOver is set. Name ours.
+    bool mTutorialDone;       // 0x230  set by KFTNotifyComplete. Name ours.
     UIReflow mReflow;         // 0x234  Wii +0x270
     u32 field_0x24c;
-    int mSpeedIconDelay;      // 0x250  ShowSpeedIcon sets 6, Update counts it down and calls again
+    int mSpeedIconDelay;      // 0x250  DisplayFastForwardState sets 6, Update counts it down and calls again
     int mSpeedIcon;           // 0x254  the speed the HUD shows: 1 fast, 2 very fast, 3 paused
     int mGameOver;           // 0x258
 
@@ -93,7 +103,8 @@ public:
     void SpawnIntroThoughtBalloon(UIDialog *dialog); // 0x2BBB68
     bool IsActionMenuFlashReady();               // 0x2BBE00
     bool ShouldH2DBeVisible() const;             // 0x2A0318, Wii's name
-    void ShowSpeedIcon(int speed);               // 0x2A0408, name ours
+    void DisplayFastForwardState(int state);     // 0x2A0408, Wii's name
+    void UpdateSpeedControls();                  // 0x2A0578, Wii's name
     void TryCreateTutorialDialog(UISimulatorSupport::TutorialGUIManager::TutorialUnlockIndex index,
                                  char *title, char *body, bool a, bool b, void (*callback)(int)); // 0x2BBBF0
     int EnableSpeedControls(bool enable);        // 0x2BBF30

@@ -70,6 +70,9 @@ struct EMat4 {
     EMat4 &PostTranslate(const EVec3 &offset); // 0x3DBDE0
     EMat4 &Rotate(const EVec3 &axis, f32 angle); // 0x3C7C98
     EMat4 &PostScale(const EVec3 &scale);     // 0x3C7DA8
+    // Wii's three-float forms, inlined on PS2 (H2DTarget::Draw).
+    EMat4 &PostScale(f32 x, f32 y, f32 z) { return PostScale(EVec3(x, y, z)); }
+    EMat4 &PostTranslate(f32 x, f32 y, f32 z) { return PostTranslate(EVec3(x, y, z)); }
     EMat4 &BlendQuat(f32 amount, const EMat4 &from, const EMat4 &to); // 0x3C8320
     f32 ExtractAxisRotation(const EVec3 &axis) const; // 0x3DBF58
     void Mult4x4(const EMat4 &a, const EMat4 &b); // 0x3DB2C8

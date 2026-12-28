@@ -456,3 +456,57 @@ void SWSTarget::InitSimSwitcher()
              mRecords[mHighlightStart][0]->mPerson);
 }
 #endif
+
+SWSTarget::SWSTarget()
+    : mMovieExists(false), mActive(false), mWantActive(false), mButtonFilter(0), mSelectedPerson(0),
+      mBusy(false), mLoadRow(0), mLoadColumn(0), mRow(0), mColumn(0), mNumSims(0),
+      mHighlightStart(0), mLoaded(false)
+{
+    mTimer = 1.0f;
+    UI_OBJECT_FUNCTORS(SWSTarget);
+    mBankName = "SWSTarget";
+    UIObjectBaseInit();
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    InstallGetVariableCommand("SWS_exists");
+    InstallGetVariableCommand("SSH_exists");
+    InstallGetVariableCommand("SWS_sim_count");
+    InstallGetVariableCommand("SWS_highlight_start");
+    InstallGetVariableCommand("SWS_act_count_0");
+    InstallGetVariableCommand("SWS_act_count_1");
+    InstallGetVariableCommand("SWS_act_count_2");
+    InstallGetVariableCommand("SWS_act_count_3");
+    InstallGetVariableCommand("SWS_act_count_4");
+    InstallGetVariableCommand("SWS_act_count_5");
+    InstallGetVariableCommand("SWS_test_delete");
+    InstallSetVariableCommand("SWS_highlight");
+    InstallSetVariableCommand("SWS_delete_action");
+    InstallSetVariableCommand("SWS_show_callback");
+    InstallSetVariableCommand("SWS_hide_callback");
+    InstallSetVariableCommand("SWS_loaded");
+    InstallGetLocalizableCommand("SWS_title");
+    InstallGetLocalizableCommand("SWS_action");
+    InstallGetLocalizableCommand("SWS_aqn_0");
+    InstallGetLocalizableCommand("SWS_aqn_1");
+    InstallGetLocalizableCommand("SWS_aqn_2");
+    InstallGetLocalizableCommand("SWS_aqn_3");
+    InstallGetLocalizableCommand("SWS_aqn_4");
+    InstallGetLocalizableCommand("SWS_aqn_5");
+    InstallGetLocalizableCommand("SWS_aqn_6");
+    InstallGetLocalizableCommand("SWS_aqn_7");
+    Install2DObject("SWS_dpad_shdr", 0x173B68F8, 0);
+    Install2DObject("SWS_sn", 0xDD35680E, 0);
+    Install2DObject("SWS_sh", 0x3E8D4B55, 0);
+    Install2DObject("SWS_sd", 0x3ABEFC5A, 0);
+    InstallAudio("SWS_NAVIGATE", 0x4332346A);
+    InstallAudio("SWS_DELETE", 0x48AE94F);
+    InstallAudio("SWS_NODELETE", 0x2AAFF358);
+    InstallAudio("SWS_SIMSELECTED", 0x374BDCEA);
+    InstallAudio("SWS_OPEN", 0x649E20F6);
+    InstallAudio("SWS_CLOSE", 0xA9FA57FC);
+    for (int i = 0; i < 6; i++) {
+        mCounts[i] = 0;
+        for (int j = 0; j < 9; j++)
+            mRecords[i][j] = 0;
+    }
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x4C);
+}

@@ -171,6 +171,13 @@ public:
             return mSetVariableTable->InstallCommand(name, mSetVariableFunctor);
         return 0;
     }
+    // Wii's name; H2DTarget::Update.
+    int UnInstallSetVariableCommand(const char *name)
+    {
+        if (mEnabled)
+            return mSetVariableTable->UnInstallCommand(name);
+        return 0;
+    }
     int InstallGetLocalizableCommand(const char *name)
     {
         if (mEnabled)

@@ -30,7 +30,7 @@ public:
     int mTextButtonPressed; // 0x94  Wii +0xA7, a byte: SetTextButtonPressed clears it
     int mTextShown; // 0x98  Wii +0xA8, a byte: the text half's state as last sent to the movie
     RSPEntry *mEntries; // 0x9c  an array from new[]; the destructor frees it
-    u32 pad_0xa0;
+    u32 field_0xa0;     // 0xa0
     int mNumEntries;    // 0xa4  Wii +0xB4
     int mDirty;         // 0xa8  Wii +0xB8, a byte: RelationshipChangeOccured sets it. Name ours.
     float mRefreshTimer; // 0xac  Wii +0xBC, counts down to the next refresh. Name ours.
@@ -38,6 +38,7 @@ public:
     class cXPerson *mPlayer; // 0xb4  Wii +0xC4, _globals.mPlayerPerson when last refreshed
     int mHilite;  // 0xb8  Wii +0xC8, the highlighted entry. Name ours.
 
+    RSPTarget();          // 0x2D4A50
     virtual ~RSPTarget(); // 0x2D5130
     virtual int GetVariable(const char *name);    // 0x2E6EE0, a char *
     virtual int GetLocalizable(const char *name); // 0x2D52F0, a u16 *

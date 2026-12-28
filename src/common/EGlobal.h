@@ -83,7 +83,7 @@ public:
     class ERFont *mFont;       // 0x1b8
     u8 field_0x1bc[0x4];       // 0x1bc
     class ESpriteRenderMan *mSpriteRenderMan; // 0x1c0  ObjectModule::KillAllObjects, Wii +0x1C0 too
-    u8 field_0x1c4[0x4];       // 0x1c4
+    class EPictureInPicture *mPictureInPicture; // 0x1c4  Wii +0x1C4 too. Name ours
     // Wii +0x1C8 too: TheSimsEnterMainMenuState::Reset stops its rumble when it is set.
     class EVibrate *mVibrate;  // 0x1c8
     class ECheats *mCheats;    // 0x1cc  LoadPreGlobalRequirements makes it. Name ours

@@ -1,4 +1,9 @@
 #include "game/ui/targets/s2c/M2MTarget.h"
+#include "game/ui/targets/tsc5/SaveGameTarget.h"
+#include "game/ui/targets/tsc5/LoadGameTarget.h"
+#include "game/statemachine/StateMachineFlow.h"
+#include "game/simulator/core/NghResFile.h"
+#include "game/simulator/core/Neighborhood.h"
 #include "base/core/EFileSystem.h"
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
@@ -102,7 +107,7 @@ int M2MTarget::GetDevice() const
 
 // Wii's, less its MMUTarget test in the second branch (Wii goes to 0x25 when the main menu's
 // choice is 2). MEM_source says which screen started the save or load.
-void M2MTarget::ReturnFailureDestination()
+inline void M2MTarget::ReturnFailureDestinationInline()
 {
     if (field_0x128 == 0x10) {
         UIDB::UIDBSetInt("MEM_result", 0);
@@ -128,7 +133,12 @@ void M2MTarget::ReturnFailureDestination()
     field_0x1a0 = 3;
 }
 
-void M2MTarget::HideWidget()
+void M2MTarget::ReturnFailureDestination()
+{
+    ReturnFailureDestinationInline();
+}
+
+inline void M2MTarget::HideWidgetInline()
 {
     field_0x1a0 = 0;
     mReflow.OpenReflowBlock();
@@ -139,6 +149,11 @@ void M2MTarget::HideWidget()
     mReflow.Reflow_Id("M2M_body");
     mReflow.Reflow_Visibility(false);
     mReflow.SubmitReflowBlock();
+}
+
+void M2MTarget::HideWidget()
+{
+    HideWidgetInline();
 }
 
 // PS2 does nothing in state 2, where Wii opens a SaveGameTarget.
@@ -926,4 +941,144 @@ void M2MTarget::SpawnNoSpaceDialog(NoSpaceType type)
     UIDialog::field_0x4 = 0;
     field_0xc = 0;
     _globals.mG2D->SpawnDialog(this);
+}
+
+// Out of the main menu's "load game": the device list when there is a card or a hard disk, and
+// the message that there is none when not. The words the widget shows are filled in later.
+void M2MTarget::PrepareLoadGame()
+{
+    field_0x1b4 = true;
+    Globs::pNghResFile->FlushAllData();
+    _globals.field_0x470 = 0;
+    bool card1 = false;
+    SimsMemCardWrap::IsCardInSlot((MemoryDevice_t)0, card1);
+    bool card2 = false;
+    SimsMemCardWrap::IsCardInSlot((MemoryDevice_t)1, card2);
+    bool disk = false;
+    if (_eorFileSys.HDDInitialized() && _eorFileSys.HDDReady())
+        disk = true;
+    bool device = false;
+    if (card1 || card2 || disk)
+        device = true;
+    if (device) {
+        field_0x128 = 10;
+        field_0x1a0 = 1;
+    } else {
+        field_0x128 = 9;
+        HideWidgetInline();
+    }
+}
+
+// Shows the list and tells the movie which of its eight items exist and which is picked.
+void M2MTarget::UpdateWidgetState()
+{
+    switch (field_0x1a0) {
+    case 1:
+        FillWidget();
+        break;
+    case 2:
+        HideDialogInline();
+        mReflow.OpenReflowBlock();
+        mReflow.Reflow_Id("M2M");
+        mReflow.Reflow_Visibility(true);
+        mReflow.Reflow_Alpha(0);
+        mReflow.Reflow_Id("M2M_items");
+        mReflow.Reflow_Visibility(true);
+        mReflow.Reflow_Id("M2M_body");
+        mReflow.Reflow_Visibility(true);
+        mReflow.SubmitReflowBlock();
+        mReflow.OpenTweenBlock("M2M", 250, 0, "show_callback_M2M");
+        mReflow.Tween_Alpha(255);
+        mReflow.SubmitTweenBlock();
+        {
+            for (int i = 0; i < mNumItems; i++) {
+                mReflow.OpenReflowBlock();
+                mReflow.Reflow_Id(M2M_itemN_Table[i]);
+                mReflow.Reflow_Visibility(true);
+                mReflow.SubmitReflowBlock();
+            }
+        }
+        {
+            for (int i = mNumItems; i < 8; i++) {
+                mReflow.OpenReflowBlock();
+                mReflow.Reflow_Id(M2M_itemN_Table[i]);
+                mReflow.Reflow_Visibility(false);
+                mReflow.SubmitReflowBlock();
+            }
+        }
+        ReflowButtonSelection();
+        break;
+    case 0:
+    case 3:
+    case 4:
+    case 5:
+        break;
+    }
+    field_0x1a4 = field_0x1a0;
+    OnWidgetStateChanged(field_0x1a4);
+}
+
+// What each widget state starts: a load or a save once a device and a slot are picked, and on
+// the way out the next game state. Name ours.
+void M2MTarget::OnWidgetStateChanged(int state)
+{
+    switch (state) {
+    case 0:
+        switch (field_0x128) {
+        case 10:
+            if (mPort.mDevice == 0xff || mPort.mSaveNum == 0xff)
+                field_0x1a0 = 1;
+            else if (!field_0x124)
+                field_0x124 = new LoadGameTarget(this, mPort, 7);
+            break;
+        case 0x10:
+            if (mPort.mDevice == 0xff || mPort.mSaveNum == 0xff) {
+                field_0x1a0 = 1;
+            } else if (!field_0x124) {
+                if (field_0x1c4 || field_0x1c8)
+                    field_0x124 = new SaveGameTarget(this, mPort, 1);
+                else
+                    field_0x124 = new SaveGameTarget(this, mPort, 0);
+            }
+            break;
+        case 1:
+            ReturnFailureDestinationInline();
+            break;
+        case 0:
+        case 2:
+        case 4:
+            break;
+        }
+        break;
+    case 1:
+        field_0x1a0 = 2;
+        break;
+    case 2:
+        HideDialogInline();
+        break;
+    case 3:
+        HideWidgetInline();
+        HideDialogInline();
+        switch (mNextState) {
+        case 0:
+            break;
+        case 1:
+        case 4:
+        case 0x23:
+            Globs::pNghResFile->FlushAllData();
+        case 7:
+        case 10:
+        case 0x1a:
+        case 0x1d:
+        case 0x22:
+        case 0x31:
+        case 0x33:
+            StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)mNextState);
+            break;
+        }
+        field_0x1a0 = 4;
+        break;
+    case 4:
+        break;
+    }
 }

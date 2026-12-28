@@ -9,7 +9,15 @@
 class CUnlockDisplay;
 class ERC;
 class ERShader;
-struct structDrawCBparams;
+
+// Wii: structDrawCBparams, what a draw callback gets: the box, and the two colours of
+// AptParagraph::Draw (KPKTarget::DrawUserText). Names ours.
+struct structDrawCBparams {
+    struct EVec2 *mMin;      // 0x0
+    struct EVec2 *mMax;      // 0x4
+    struct EVec4 *mMultiply; // 0x8
+    struct EVec4 *mAdd;      // 0xc
+};
 
 // The UI's tables. Each is two doubly linked lists of records, the ones in use and the free
 // ones, and its constructor makes every record it will ever hold. The Wii has the same code

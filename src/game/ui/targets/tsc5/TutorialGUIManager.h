@@ -24,6 +24,7 @@ public:
                                  void (*callback)(int)); // 0x2DC8B0
     void DialogClosedCallback();                 // 0x2E9E00
 
+    TutorialGUIManager();                      // 0x2DC370
     virtual ~TutorialGUIManager();             // 0x2E9B18
     virtual int GetVariable(const char *name); // 0x2E9C60, a char *
 };
