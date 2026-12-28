@@ -11350,3 +11350,6 @@
 0x004B2050 _vt$7Emitter$13EBaseInstance
 0x004B2098 _vt$7Emitter
 0x004B31D8 _vt$12TreeInstance
+0x00334610 processAnimEvents__16ISimsObjectModelPC6ERAnimiib
+0x003347E8 animEventHandler__16ISimsObjectModelPC6ERAnimRC9EAnimNoteii
+0x00351028 GetEVec3__t5FVec31ZUs

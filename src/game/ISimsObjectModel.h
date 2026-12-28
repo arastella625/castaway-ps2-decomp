@@ -7,6 +7,7 @@
 #include "base/core/EContainerStream.h"
 #include "base/core/TArray.h"
 #include "base/core/engine/dependencies/EAHeap.h"
+#include "common/eastl.h"
 #include "game/ISimInstance.h"
 #include "game/animation/SAnimator2.h"
 
@@ -56,7 +57,8 @@ public:
     class EHouse *mHouse;            // 0x4f0  Wii +0x4C4: Create. Name ours
     // Wii: bits of one word too (+0x4C8), counted from the other end there.
     u32 field_0x4f4_0 : 1;           // 0x4f4  bit 0: UpdateTracks, while the animation runs without drawing
-    u32 field_0x4f4_1 : 2;
+    u32 mParticlesOff : 1;           //        bit 1: animEventHandler, set when an effect is taken away. Name ours
+    u32 field_0x4f4_2 : 1;
     u32 mNoHeightOffset : 1;         //        bit 3: GetHeightOffset gives 0. Name ours
     u32 field_0x4f4_4 : 28;
     u8 pad_0x4f8[0x14];
@@ -75,9 +77,10 @@ public:
                                      //        SetWallForPortal. Name ours
     class EILight *mBulb;            // 0x580  Wii +0x554: InitBulb. Name ours
     TArray<class EILight *, TArrayDefaultAllocator> mPointLights; // 0x584  Wii +0x558: AnimateLights, the model file's lights. Name ours
-    u8 pad_0x590[0x30];
+    u8 pad_0x590[0x2c];
+    int field_0x5bc;                 // 0x5bc  Wii +0x58A, a byte: set, the clip's sounds don't play
     int field_0x5c0;                 // 0x5c0  Wii +0x58B, a byte
-    u8 pad_0x5c4[0x10];
+    eastl::vector<int, eastl::allocator> mEvents;      // 0x5c4  Wii +0x58C: the numbers of the clip's notes of type 6. Name ours
     u32 mPreloadAnim;                // 0x5d4  Wii +0x59C: PreloadAnimation's pending clip. Name ours
     u8 pad_0x5d8[0x18];
 
@@ -153,6 +156,9 @@ public:
     }
     inline void UpdateBulb(const ObjAnimDef *def);
     void SetupCharacter();             // 0x331628
+    // Wii's names, the clip's notes.
+    int processAnimEvents(const class ERAnim *anim, int time, int elapsed, bool backwards); // 0x334610
+    bool animEventHandler(const class ERAnim *anim, const struct EAnimNote &note, int index, int early); // 0x3347E8
     void InitBulb();                   // 0x331848
     void DeleteNonContinualParticleEffects();  // 0x331570
     void UpdateParticle(const ObjAnimDef *def); // 0x331488

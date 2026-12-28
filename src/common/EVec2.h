@@ -12,6 +12,12 @@ struct EVec2 {
     EVec2(f32 x_, f32 y_) : x(x_), y(y_) {}
     // Proven by InteractorInfo's copy, float by float, in vector<InteractorInfo>::reserve.
     EVec2(const EVec2 &v) : x(v.x), y(v.y) {}
+    // Wii: Set__5EVec2Fff.
+    void Set(f32 x_, f32 y_)
+    {
+        x = x_;
+        y = y_;
+    }
     EVec2 operator*(f32 s) const { return EVec2(x * s, y * s); }
     // Wii: __ami__5EVec2FRC5EVec2.
     EVec2 &operator-=(const EVec2 &v)

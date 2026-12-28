@@ -9,6 +9,7 @@
 // the Wii too: x and y are the least and greatest x, z and w those of y.
 class EIObjTileBoundRect : public EVec4 {
 public:
+    EIObjTileBoundRect() : EVec4(0.0f) {}
     EIObjTileBoundRect(const CTilePt &tile) { Set(tile); }
 
     void AddTilePt(const CTilePt &tile);      // 0x338180
