@@ -2,8 +2,10 @@
 #define ENGINE_UTILITY_TGAWRITER_H
 
 #include "common/types.h"
+#include "common/EString.h"
 
 class EFile;
+class ETexture;
 
 // Wii: TGA_INFO, a TGA file header in memory (0x14 bytes; the 18-byte file form is written by
 // SerializeTGAHeader). Offsets from the Wii OpenTGA's field-by-field copy.
@@ -22,6 +24,17 @@ struct TGA_INFO {
     u8 mDescriptor;     // 0x13
 };
 
+// Wii: TDF_INFO, what goes into a texture's definition file in place of the defaults: a size of 0
+// or an empty text leaves the default. Field names are ours, from the lines WriteTDF puts them in.
+struct TDF_INFO {
+    int mWidth;             // 0x00
+    int mHeight;            // 0x04
+    const char *mFilter;    // 0x08
+    const char *mFormat;    // 0x0C
+    const char *mTile;      // 0x10
+    const char *mSourceFile; // 0x14
+};
+
 // Writes the 18-byte TGA header from info into buffer. Our name: the Wii inlines it into
 // OpenTGA; PS2 calls it at 0x45FB10, outside TGAWriter's code.
 void SerializeTGAHeader(const TGA_INFO &info, void *buffer); // 0x45FB10
@@ -30,12 +43,18 @@ void SerializeTGAHeader(const TGA_INFO &info, void *buffer); // 0x45FB10
 // constructor and destructor are inline and store none).
 class TGAWriter {
 public:
-    u32 field_0x0;     // 0x00
+    EString mName;     // 0x00  the path without an extension
     TGA_INFO mInfo;    // 0x04
-    u32 field_0x18;    // 0x18
+    u32 *mPalette;     // 0x18  for a texture with one
     void *mRow;        // 0x1C  one row of pixels; OpenTGA allocates it
     EFile *mFile;      // 0x20
 
+    // The texture as a TGA file and, if asked, its definition file and its shader's.
+    bool Write(const char *name, ETexture *texture, bool writeTDF, bool writeSDF, TDF_INFO *info, bool flag); // 0x4600D0
+    bool WriteTGARows(void *pixels, u32 width, u32 height); // 0x4602D8
+    bool CloseTGA();                                        // 0x460568
+    bool WriteTDF(TDF_INFO *info, bool composite);          // 0x4606A8
+    bool WriteSDF(bool flag);                               // 0x461000
     bool OpenTGA(const char *name, TGA_INFO &info);         // 0x464478
     bool WriteFile(const char *name, void *data, u32 size); // 0x464590
 };

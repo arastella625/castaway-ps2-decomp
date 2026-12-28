@@ -52,6 +52,7 @@ public:
     virtual void Write(EStream &a);
     virtual void Load(EFile &a);
 
+    EStorable *CreateCopy() const;                  // 0x3D0B18  written to a stream and read back
     bool IsExactType(const ETypeInfo *type) const;  // 0x3DE010
     EStorable *DynamicCast(const ETypeInfo *type);  // 0x3DE060
 };

@@ -3,6 +3,28 @@
 
 #include "common/types.h"
 
+// The game's own memcpy (0x463750), inlined.
+inline void *CopyWordsOrBytes(void *to, const void *from, u32 count)
+{
+    if (count) {
+        if ((((u32)to | (u32)from | count) & 3) == 0) {
+            u32 *t = (u32 *)to;
+            const u32 *f = (const u32 *)from;
+            count >>= 2;
+            do {
+                *t++ = *f++;
+            } while (--count);
+        } else {
+            u8 *t = (u8 *)to;
+            const u8 *f = (const u8 *)from;
+            do {
+                *t++ = *f++;
+            } while (--count);
+        }
+    }
+    return to;
+}
+
 class ETexture;
 
 // Wii: TextureUtils (engine/utility), helpers that copy and recolour textures on the CPU.

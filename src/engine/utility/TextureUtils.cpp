@@ -6,28 +6,6 @@
 
 extern EGraphics *_pGfx;
 
-// The game's own memcpy (0x463750), inlined.
-inline void *CopyWordsOrBytes(void *to, const void *from, u32 count)
-{
-    if (count) {
-        if ((((u32)to | (u32)from | count) & 3) == 0) {
-            count >>= 2;
-            u32 *t = (u32 *)to;
-            const u32 *f = (const u32 *)from;
-            do {
-                *t++ = *f++;
-            } while (--count);
-        } else {
-            u8 *t = (u8 *)to;
-            const u8 *f = (const u8 *)from;
-            do {
-                *t++ = *f++;
-            } while (--count);
-        }
-    }
-    return to;
-}
-
 inline u8 Grey(u8 red, u8 green, u8 blue)
 {
     return (int)(red * 0.299f + green * 0.587f + blue * 0.114f);

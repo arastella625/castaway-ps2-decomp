@@ -1,5 +1,8 @@
 #include "base/core/EFile.h"
 #include "engine/resource/EResourceLoaderImpl.h"
+#include "base/core/EFileSystem.h"
+#include "engine/core/EApp.h"
+#include "game/level/EResource.h"
 
 extern "C" int stricmp(const char *a, const char *b);
 
@@ -292,13 +295,18 @@ EResourceManager *EResourceLoaderImpl::FindResourceManager(const char *name)
     return FindResourceManagerInternal(name);
 }
 
-inline EResourceManager *EResourceLoaderImpl::FindResourceManagerInternal(const char *name)
+inline EResourceManager *EResourceLoaderImpl::FindManager(const char *name)
 {
     for (EResourceManager *manager = mManagers.Head(); manager; manager = NextManager(manager)) {
         if (stricmp(manager->mName, name) == 0)
             return manager;
     }
     return 0;
+}
+
+EResourceManager *EResourceLoaderImpl::FindResourceManagerInternal(const char *name)
+{
+    return FindManager(name);
 }
 
 void EResourceLoaderImpl::OpenFiles()
@@ -357,7 +365,7 @@ bool EResourceLoaderImpl::FreeUnreferencedResources()
 bool EResourceLoaderImpl::FreeUnreferencedResources(const char *name)
 {
     EMutexLock lock(&mManagerMutex);
-    EResourceManager *manager = FindResourceManagerInternal(name);
+    EResourceManager *manager = FindManager(name);
     if (manager)
         return manager->FreeUnreferencedResources();
     return false;
@@ -375,7 +383,7 @@ int EResourceLoaderImpl::GetUnreferencedResourceCount(const char *name)
 {
     EMutexLock lock(&mManagerMutex);
     int count = 0;
-    EResourceManager *manager = FindResourceManagerInternal(name);
+    EResourceManager *manager = FindManager(name);
     if (manager)
         count = manager->GetUnreferencedResourceCount();
     return count;
@@ -444,4 +452,228 @@ void EResGlobalIndex::Set(void *data)
 int EResGlobalIndex::GetOffset(int i) const
 {
     return mWords[i + 1];
+}
+
+#ifdef NON_MATCHING
+// 120 of 123 words the same: the game reads the queue's count through $v1 where this uses $v0, a
+// scratch register the reload pass picks. A reference, an inline getter, a combined condition, an
+// assignment inside the condition and mQueue without the pointer don't change it.
+// With more than 243 commands waiting (and room for this one) the caller has to wait for its load.
+EResource *EResourceLoaderImpl::Load(EResourceManager *manager, u32 id, EFile *file, u32 a, u32 b, bool c)
+{
+    EResource *resource = 0;
+    if (IsCallingThread()) {
+        resource = DoLoadResource(manager, id, file, a, b);
+    } else {
+        EResLoaderMsgPriQueue *queue = &mQueue;
+        int count = queue->mCount;
+        if (count < 1500) {
+            if (count >= 244)
+                c = true;
+        }
+        EResLoadCmd *command = new EResLoadCmd;
+        command->mType = EResLoadCmd::kLoad;
+        command->mFile = file;
+        command->mOffset = a;
+        command->mSize = b;
+        command->mResult = 0;
+        command->mId = id;
+        command->mManager = manager;
+        command->mWait = c;
+        EFile *archive = (EFile *)manager->GetArchiveFile();
+        EFile *sorted = 0;
+        if (!c)
+            sorted = archive;
+        if (id != 1)
+            sorted = archive;
+        if (sorted && !c) {
+            u32 sector = sorted->GetLSN();
+            if (sector) {
+                u32 offset = 0;
+                u32 size = 0;
+                manager->LookupId(id, offset, size);
+                command->mSector = sector + (offset >> 11);
+            }
+        }
+        queue->Send((u32)command, true);
+        if (c) {
+            FlushCommandQueue();
+            resource = manager->GetRef(id);
+            if (_pApp)
+                _pApp->IsCallingThread();
+        }
+    }
+    return resource;
+}
+#endif
+
+// Loads the global indexes, DATA/INDEX.IND and DATA/INDEX1.IND. Each starts with the size of its
+// table, and the table ends with the size of the file.
+void EResourceLoaderImpl::allocateGlobalIndex()
+{
+    for (int i = 0; i < 2; i++) {
+        if (mIndexData[i]) {
+            MainHeap()->Free(mIndexData[i]);
+            mIndexData[i] = 0;
+        }
+    }
+    for (EResourceManager *manager = mManagers.Head(); manager; manager = NextManager(manager))
+        manager->field_0x48 = 0;
+    for (int i = 0; i < 2; i++) {
+        EString name("DATA/INDEX");
+        if (i > 0) {
+            char number[16];
+            Sprintf(number, "%d", i);
+            name += number;
+        }
+        name += ".IND";
+        EFile *file;
+        int tries = 10;
+        do {
+            _eorFileSys.Create(file, name.data, "rb", EFile::DeviceType_Any, EFile::AccessMode_Any, 0);
+            if (!file)
+                tries--;
+        } while (!file && tries > 0);
+        if (file) {
+            char header[256];
+            EResGlobalIndex index;
+            char *to = header;
+            index.Set(to);
+            file->Read(to, 4);
+            to += 4;
+            u32 size = (index.GetCount() + 1) * 4 + 4;
+            file->Read(to, size - 4);
+            u32 total = index.mWords[index.GetCount() + 1];
+            mIndexData[i] = MainHeap()->MallocWrapper(total, 0);
+            memcpy(mIndexData[i], header, size);
+            file->Read((char *)mIndexData[i] + size, total - size);
+            _eorFileSys.Destroy(file);
+        }
+        name.Empty();
+    }
+    for (EResourceManager *manager = mManagers.Head(); manager; manager = NextManager(manager))
+        manager->field_0x48 = (EResourceManager::ResourceIndex *)getIndexPointer(EString(manager->mName));
+}
+
+// False ends the thread.
+bool EResourceLoaderImpl::ProcessMessage(u32 message)
+{
+    EResLoadCmd *command = (EResLoadCmd *)message;
+    if (command) {
+        switch (command->mType) {
+        case EResLoadCmd::kNone:
+            delete command;
+            break;
+        case EResLoadCmd::kTerminate:
+            delete command;
+            return false;
+        case EResLoadCmd::kSignal: {
+            ESemaphore *semaphore = (ESemaphore *)command->mBuffer;
+            if (semaphore->GetCount() < semaphore->GetMaxCount())
+                semaphore->ESemaphore::Release();
+            delete command;
+            ResourceHeap()->Compact();
+            break;
+        }
+        case EResLoadCmd::kLoad: {
+            ResourceHeap()->Compact();
+            ValidateStack();
+            EResource *resource;
+            if (command->mManager && !command->mManager->TryIncrementResource(command->mId, &resource))
+                resource = DoLoadResource(command->mManager, command->mId, command->mFile, command->mOffset, command->mSize);
+            if (command->mResult) {
+                command->mResult->field_0x4 = command->mId;
+                command->mResult->mSize = command->mSize;
+                command->mResult->mDone = true;
+            }
+            delete command;
+            ValidateStack();
+            break;
+        }
+        case EResLoadCmd::kUnload:
+            ValidateStack();
+            command->mManager->DelRef(command->mId, 1);
+            delete command;
+            ValidateStack();
+            break;
+        case EResLoadCmd::kRead:
+            if (command->mManager)
+                command->mFile = (EFile *)command->mManager->GetArchiveFile();
+            if (command->mFile) {
+                command->mFile->Seek(command->mOffset, EFile::SeekType_Unnamed);
+                command->mSize = command->mFile->Read(command->mBuffer, command->mSize);
+                if (command->mResult) {
+                    command->mResult->field_0x4 = 0;
+                    command->mResult->mSize = command->mSize;
+                    command->mResult->mDone = true;
+                }
+            }
+            if (!command->mWait)
+                delete command;
+            break;
+        case EResLoadCmd::kWrite:
+            if (command->mFile) {
+                command->mFile->Seek(command->mOffset, EFile::SeekType_Unnamed);
+                command->mSize = command->mFile->Write(command->mBuffer, command->mSize);
+                if (command->mResult) {
+                    command->mResult->field_0x4 = 0;
+                    command->mResult->mSize = command->mSize;
+                    command->mResult->mDone = true;
+                }
+            }
+            if (!command->mWait)
+                delete command;
+            break;
+        case EResLoadCmd::kCloseArchive:
+            command->mManager->CloseArchiveFile();
+            delete command;
+            break;
+        case 8:
+            delete command;
+            break;
+        }
+    }
+    return true;
+}
+
+// PS2 only: waits until the sound streams are done with the disc. Names ours.
+struct EDiscStreams {
+    void WaitForReads(); // 0x439C28
+};
+extern EDiscStreams _discStreams; // 0x596E90
+
+// From the given file, or from the manager's archive when there is none.
+EResource *EResourceLoaderImpl::DoLoadResource(EResourceManager *manager, u32 id, EFile *file, u32 a, u32 b)
+{
+    EFile *owned = 0;
+    int end = 0;
+    if (file) {
+        if (manager->mKind == 0x18)
+            file->Seek(a, EFile::SeekType_Unnamed);
+        else
+            end = file->Tell() + b;
+    } else {
+        _discStreams.WaitForReads();
+        if (!manager->LookupId(id, a, b))
+            return 0;
+        file = (EFile *)manager->GetArchiveFile();
+        if (!file)
+            return 0;
+        file->Seek(a, EFile::SeekType_Unnamed);
+    }
+    ValidateStack();
+    EResource *resource = manager->AllocateAndLoadResource(file, b, id);
+    if (owned)
+        _eorFileSys.Destroy(owned);
+    ValidateStack();
+    if (resource) {
+        if (!resource->field_0x10_a)
+            resource->field_0x10_a = b;
+        manager->AddResource(resource, id, true);
+        if (!end)
+            manager->LogResourceLoad(resource);
+    }
+    if (end && file->Tell() != end)
+        file->Seek(end, EFile::SeekType_Unnamed);
+    return resource;
 }
