@@ -3,6 +3,7 @@
 #include "game/animation/SAnimator2.h"
 
 #include "common/EGlobal.h"
+#include "common/ReconBuffer.h"
 #include "engine/manager/EAnimManager.h"
 #include "engine/manager/EModelManager.h"
 #include "game/EHouse.h"
@@ -12,6 +13,7 @@
 #include "game/animation/SAnimator2Inlines.h"
 #include "game/animation/SmoothRoute.h"
 #include "game/animation/TweakTools.h"
+#include "game/cas/CasSimDescription.h"
 #include "game/simulator/core2/cXPerson.h"
 
 int SAnimator2::Initialize(cXPerson *person)
@@ -32,10 +34,10 @@ int SAnimator2::Initialize(cXPerson *person)
     field_0x1c8 = 0;
     SetIdleInitialized(false);
     field_0x210 = 0;
-    pad_0x224[0] = 0;
-    pad_0x654[0] = 0;
-    pad_0x654[1] = 0;
-    pad_0x654[2] = 0;
+    mMoodClip = 0;
+    mMainClip = 0;
+    mResumeClip = 0;
+    mResume = 0;
     mLowMotive = 0;
     mIdleMotive = 0;
     mSnapToGrid = 0;
@@ -210,4 +212,73 @@ void SAnimator2::StartDefaultIdle()
     SetIdleAnimPlaybackParameters(track);
     SetSkillName(ref);
     selectIdleOverlay();
+}
+
+// The animator's part of a saved game. While reading, a prop whose model isn't in the game any
+// more is dropped, and a clip that ran is kept aside to be resumed. From version 0x61 on it has
+// the Sim's own look, if the Sim wears a costume.
+void SAnimator2::ReconStream(ReconBuffer *buffer, int version)
+{
+    if (buffer->IsReading()) {
+        s16 count;
+        buffer->Recon16(&count, 1);
+        for (int i = 0; i < count; i++) {
+            EPropItem *prop = new EPropItem;
+            buffer->ReconBool((bool *)&prop->field_0x4);
+            buffer->Recon32((int *)&prop->mId, 1);
+            if (_modelman.GetSize(prop->mId)) {
+                mProps.push_back(prop);
+                prop->mModel = (ERModel *)_modelman.AddRefAsync(prop->mId);
+            } else {
+                delete prop;
+            }
+        }
+        bool animating = false;
+        f32 time;
+        int frame;
+        int event;
+        buffer->ReconBool(&animating);
+        buffer->ReconFloat(&time, 1);
+        buffer->ReconInt(&frame, 1);
+        buffer->Recon32((int *)&mResumeClip, 1);
+        buffer->ReconInt(&event, 1);
+        if (animating) {
+            field_0x17c = time;
+            mEventFrame = frame;
+            mResume = 1;
+            field_0x19c = event;
+        } else {
+            mResumeClip = 0;
+        }
+        if (version >= 0x61) {
+            bool costumed = mNonCostumedSimDescription != 0;
+            buffer->ReconBool(&costumed);
+            if (costumed) {
+                if (mNonCostumedSimDescription) {
+                    delete mNonCostumedSimDescription;
+                    mNonCostumedSimDescription = 0;
+                }
+                mNonCostumedSimDescription = new CasSimDescription(false);
+                mNonCostumedSimDescription->DoStream(buffer, 7, true);
+            }
+        }
+        mCheckDrawCurtain = 1;
+    } else {
+        s16 count = mProps.size();
+        buffer->Recon16(&count, 1);
+        for (int i = 0; i < count; i++) {
+            EPropItem *prop = mProps[i];
+            buffer->ReconBool((bool *)&prop->field_0x4);
+            buffer->Recon32((int *)&prop->mId, 1);
+        }
+        buffer->ReconBool((bool *)&field_0x198);
+        buffer->ReconFloat(&field_0x17c, 1);
+        buffer->ReconInt(&mEventFrame, 1);
+        buffer->Recon32((int *)&mMainClip, 1);
+        buffer->ReconInt(&field_0x19c, 1);
+        bool costumed = mNonCostumedSimDescription != 0;
+        buffer->ReconBool(&costumed);
+        if (costumed)
+            mNonCostumedSimDescription->DoStream(buffer, 7, true);
+    }
 }

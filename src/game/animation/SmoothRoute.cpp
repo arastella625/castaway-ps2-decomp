@@ -95,3 +95,48 @@ void SmoothRouteTester::FixAngle(f32 &angle)
     while (angle <= -3.141592741f)
         angle += 6.283185482f;
 }
+
+static inline FTilePt *CopyTiles(FTilePt *first, FTilePt *last, FTilePt *result)
+{
+    for (; first != last; ++first, ++result)
+        *result = *first;
+    return result;
+}
+
+// eastl::vector's, with the copy a loop, because a tile point has members of its own.
+inline FTilePt *TileList::erase(FTilePt *position)
+{
+    FTilePt *const next = position + 1;
+    if (next < mpEnd)
+        CopyTiles(next, mpEnd, position);
+    --mpEnd;
+    return position;
+}
+
+// Drops the points that lie on a near enough straight and clear line between their neighbours.
+void SmoothRouteInterpolator::TrimNearLinearSegments(int start, TileList *route)
+{
+    int count = route->size();
+    FTilePt *tiles = route->begin();
+    int middle = start + 1;
+    int next = start + 2;
+    int removed[28];
+    int numRemoved = 0;
+    while (next < count - 1) {
+        EVec2 from = ConvertFTilePtToEVec2(tiles[start]);
+        EVec2 point = ConvertFTilePtToEVec2(tiles[middle]);
+        EVec2 to = ConvertFTilePtToEVec2(tiles[next]);
+        if (ShouldRemoveMiddle(from, point, to)) {
+            removed[numRemoved++] = middle;
+            middle++;
+            next++;
+        } else {
+            tiles[middle] = SmoothRouteTester::GetFTilePt(point);
+            start = middle;
+            middle = next;
+            next++;
+        }
+    }
+    for (int i = numRemoved - 1; i >= 0; i--)
+        route->erase(&tiles[removed[i]]);
+}

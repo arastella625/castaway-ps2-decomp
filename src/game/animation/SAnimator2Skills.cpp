@@ -2,6 +2,7 @@
 
 #include "common/EGlobal.h"
 #include "engine/manager/EAnimManager.h"
+#include "game/animation/AwarenessManager.h"
 #include "game/animation/SAnimator2Inlines.h"
 #include "game/simulator/core/ObjectModule.h"
 #include "game/simulator/core2/StackElem.h"
@@ -129,6 +130,88 @@ long SAnimator2::resolveSkillForPrimitive(StackElem *elem, const AnimateNewParam
         break;
     }
     return 1;
+}
+
+// The clip for a Sim that stands about: a low motive's, or the plain one. After enough plain ones
+// it asks for one of three long idles, and gives that once the clip has loaded.
+StdAnimIdx SAnimator2::selectRandomIdle()
+{
+    u8 index = GetLocomotionAnimIndex((StdAnimIdx)0x46);
+    int motive = shouldUseLowMotiveIdle();
+    if (motive) {
+        if (mLongIdle)
+            UnloadPendingLongIdleAnim();
+        if (mIdleMotive && mIdleMotive != motive)
+            UnloadOptionalIdleAnim();
+        mIdleMotive = motive;
+        switch (mIdleMotive) {
+        case 5:
+            index = 0x3c;
+            break;
+        case 9:
+            index = 0x3a;
+            break;
+        case 7:
+            index = 0x3e;
+            break;
+        case 8:
+            index = 0x3f;
+            break;
+        case 14:
+            index = 0x40;
+            break;
+        case 15:
+            index = 0x3d;
+            break;
+        default:
+            index = 3;
+            break;
+        }
+    } else {
+        UnloadOptionalIdleAnim();
+        mAnimFlags &= ~0x4000000;
+        if (!(mESim->mAnimController.ExecutingFlags() & 0x21)) {
+            UnloadPendingLongIdleAnim();
+        } else {
+            const AnimRef *ref;
+            bool mirrored;
+            if (mLongIdle) {
+                GetStdAnimRef(mPerson, (StdAnimIdx)mLongIdle, ref, mirrored);
+                if (_animman.GetRef(ref->mId)) {
+                    if (mAnimFlags & 0x80000)
+                        _animman.DelRef(ref->mId, 1);
+                    index = mLongIdle;
+                    mLongIdle = 0;
+                    field_0x1c8 = 0;
+                    mAnimFlags |= 0x4000000;
+                    mAnimFlags &= ~0x80000;
+                    return (StdAnimIdx)index;
+                }
+                if (!(mAnimFlags & 0x80000)) {
+                    _animman.AddRefAsync(ref->mId);
+                    mAnimFlags |= 0x80000;
+                }
+            } else if (field_0x1c8 >= MiscTweakTool::kReselectIdleCount - 1) {
+                mLongIdle = (u8)rand() % 3u;
+                if (mLongIdle == 1 ||
+                    (mLongIdle == 0 && mPerson->IsMale() &&
+                     (mPerson->IsCarrying() || (mAnimFlags & 0x800) || mAwareness->IsAutoCarryActive())))
+                    mLongIdle = GetLocomotionAnimIndex((StdAnimIdx)0x44);
+                else if (mLongIdle == 0)
+                    mLongIdle = GetLocomotionAnimIndex((StdAnimIdx)0x43);
+                else
+                    mLongIdle = GetLocomotionAnimIndex((StdAnimIdx)0x45);
+                const AnimRef *ref;
+                GetStdAnimRef(mPerson, (StdAnimIdx)mLongIdle, ref, mirrored);
+                if (!_animman.GetRef(ref->mId)) {
+                    _animman.AddRefAsync(ref->mId);
+                    mAnimFlags |= 0x80000;
+                }
+            }
+            field_0x1c8++;
+        }
+    }
+    return (StdAnimIdx)index;
 }
 
 // Picks an idle for the state the person is in: 0 when there is none, 1 when its clip is
@@ -284,4 +367,271 @@ void SAnimator2::CheckCollision(EVec2 &from, EVec2 &to)
     }
     to.x = 16.0f * end.y;
     to.y = 16.0f * end.x;
+}
+
+// An idle in place of the main clip: started when that has ended, dropped when `anim` is 0. 2
+// while its clip loads.
+long SAnimator2::BackgroundBehavior(const AnimateNewParam *param, s16 anim, const AnimRef *&ref)
+{
+    bool mirrored = false;
+    if (anim == 0) {
+        if (mESim->mAnimController.IsTrackValid((eTrackFlags)1))
+            SetIdleInitialized(false);
+        UpdateAnimationValidityInline();
+        return 1;
+    }
+    if (mESim->mAnimController.IsTrackAnimComplete((eTrackFlags)0x20000)) {
+        GetStdAnimRef(mPerson, selectRandomIdle(), ref, mirrored);
+        if (!mIdleMotive) {
+            long result = loadSkillAnim(ref);
+            if (result != 1) {
+                UpdateAnimationValidityInline();
+                return result;
+            }
+        } else {
+            ref = LoadOptionalIdleAnim(mirrored);
+            if (mAnimFlags & 0x100000) {
+                UpdateAnimationValidityInline();
+                return 2;
+            }
+        }
+        SetSkillName(ref);
+        EACTrack *track = mESim->mAnimController.SetTrackAnim((eTrackFlags)1, ref->mId, -1, -1.0f, 0);
+        UpdateTrackScale(track, mirrored);
+        SetIdleAnimPlaybackParameters(track);
+    }
+    UpdateAnimationValidityInline();
+    return 1;
+}
+
+// A clip over the main one, on a track of its own; the events left of the one before it are run
+// first. 2 while the clip loads.
+long SAnimator2::FXAnimationBehavior(const AnimateNewParam *param, s16 anim, const AnimRef *&ref, StackElem *elem)
+{
+    bool mirrored = false;
+    if (anim == 0) {
+        if (mESim->mAnimController.IsTrackValid((eTrackFlags)0x8000)) {
+            mESim->mAnimController.SetTrackIntensity((eTrackFlags)0x8000, 0.0f);
+            mAnimFlags |= 0x20000;
+        }
+        if (mFXAnim)
+            MakeSureAllAnimEventsAreDoneInline(mFXAnim, *(int *)&mAnimTime);
+        mFXAnim = 0;
+        UpdateAnimationValidityInline();
+        return 1;
+    }
+    long result = resolveSkillForPrimitive(elem, param, ref, mirrored);
+    if (result == 1)
+        result = loadSkillAnim(ref);
+    if (result != 1) {
+        UpdateAnimationValidityInline();
+        return result;
+    }
+    if (mFXAnim) {
+        mAnimFlags |= 0x20000;
+        MakeSureAllAnimEventsAreDoneInline(mFXAnim, *(int *)&mAnimTime);
+    }
+    f32 full = 1.0f;
+    EACTrack *track = mESim->mAnimController.SetTrackAnim((eTrackFlags)0x8000, ref->mId, 0, -1.0f, 0);
+    UpdateTrackScale(track, mirrored);
+    mESim->mAnimController.SetTrackIntensity(track, full, true);
+    SetFXNodeArrayBlendFactor(track);
+    if (param->GetBackwards() == 1) {
+        mAnimFlags |= 0x200;
+        mESim->mAnimController.SetTrackSpeed(track, -mPlayRate);
+        mESim->mAnimController.SetTrackPos(track, full, true);
+        mESim->mAnimController.GetMainTrack()->mFlags |= 0x8000000;
+    } else {
+        mAnimFlags &= ~0x200;
+        mESim->mAnimController.SetTrackSpeed(track, mPlayRate);
+    }
+    mFXAnim = ref;
+    *(int *)&mAnimTime = 0;
+    UpdateAnimationValidityInline();
+    return 1;
+}
+
+inline bool SAnimator2::ShouldEndSkillTrack()
+{
+    bool end = false;
+    if (mESim->mAnimController.IsTrackAnimComplete((eTrackFlags)0x30)) {
+        end = true;
+    } else if ((mAnimFlags & 1) && (mESim->mAnimController.ExecutingFlags() & 0x20)) {
+        if (mPerson->CountActions(false) > 0)
+            end = true;
+    }
+    return end;
+}
+
+inline bool SAnimator2::isAnimationDone()
+{
+    bool done = mCurAnim != 0;
+    if (done) {
+        if (ShouldEndSkillTrack())
+            mMainClip = 0;
+        else
+            done = false;
+    }
+    return done;
+}
+
+inline void SAnimator2::clearSuspendedCarry()
+{
+    if (mAnimFlags & 0x400) {
+        mAnimFlags &= ~0x400;
+        mESim->mAnimController.StopTrack((eTrackFlags)0x800);
+        mESim->mAnimController.SetTrackBlendSmooth((eTrackFlags)0x800, 1.0f,
+                                                   BlendingTweakTool::kDefaultBlendTime, 0.01f);
+    }
+}
+
+// The primitive while no event waits: 2 as long as the clip runs, 1 at its end.
+long SAnimator2::ProcessNoDequeueEvent(const AnimateNewParam *param, int, StackElem *elem)
+{
+    if (isAnimationDone()) {
+        if (field_0x19c < 0) {
+            int event;
+            if (param->GetBackwards())
+                event = -(field_0x19c + 1);
+            else
+                event = field_0x19c;
+            if ((param->mFlags >> 5) & 1) {
+                int local = param->mEventLocal;
+                TREE_CHECK(mPerson, local < elem->mNumLocals, 8, return -1);
+                elem->GetLocals()[local] = event;
+            } else {
+                TREE_CHECK(mPerson, elem->mNumParams > 0, 8, return -1);
+                elem->GetParams()[0] = event;
+            }
+            field_0x19c++;
+            UpdateAnimationValidityInline();
+            return 0;
+        }
+        field_0x198 = 0;
+        clearSuspendedCarry();
+        mPerson->SetPersonData(3, 0);
+        UpdateAnimationValidityInline();
+        return 1;
+    }
+    UpdateAnimationValidityInline();
+    return 2;
+}
+
+// The primitive's first call: finds and starts the clip. True when `result` is the primitive's.
+int SAnimator2::ProcessAnimatePrimitiveNotEntered(long &result, const AnimateNewParam *param, const AnimRef *&ref,
+                                                  StackElem *elem, bool overrideCarry, bool flipped)
+{
+    bool mirrored = false;
+    if (!field_0x198) {
+        int behavior = param->GetBehavior();
+        long ready;
+        if (behavior == 6) {
+            ready = SelectAlgorithmicIdle(ref, mirrored);
+        } else {
+            ready = resolveSkillForPrimitive(elem, param, ref, mirrored);
+            if (ready == 1)
+                ready = loadSkillAnim(ref);
+        }
+        if (ready != 1) {
+            result = ready;
+            UpdateAnimationValidityInline();
+            return 1;
+        }
+        f32 time = 0.0f;
+        if (param->mSyncCombo) {
+            ready = mPerson->SyncObjectIsReady((s8)param->mSyncCombo, &time);
+            if (ready != 1) {
+                result = ready;
+                UpdateAnimationValidityInline();
+                return 1;
+            }
+        }
+        bool restart = true;
+        if (mResume == 1 && mResumeClip == ref->mId)
+            restart = false;
+        stopCurAnim(restart);
+        if (behavior == 6) {
+            mAnimFlags &= ~0x200000;
+            if (!startSkill(ref, param->GetBackwards(), 0x20, mirrored, time, flipped)) {
+                result = 2;
+                return 1;
+            }
+            selectIdleOverlay();
+        } else {
+            if (!startSkill(ref, param->GetBackwards(), 0x10, mirrored, time, flipped)) {
+                result = 2;
+                return 1;
+            }
+        }
+        ProcessOverrideCarry(overrideCarry);
+        field_0x198 = 1;
+        if (restart)
+            field_0x19c = 0;
+    }
+    return 0;
+}
+
+// Primitive 0x40, Idle: starts an idle clip, or lets the one that runs go on. 2 while a clip loads.
+long SAnimator2::TryIdleAnimate(StackElem *elem, IdleAnimateParam *param)
+{
+    int anim = param->mAnim;
+    if (mPendingAnimID) {
+        if (!_animman.GetRef(mPendingAnimID))
+            return 2;
+        _animman.DelRef(mPendingAnimID, 1);
+        mPendingAnimID = 0;
+        mNumPendingAnims--;
+    }
+    const AnimRef *ref;
+    bool mirrored = false;
+    long result;
+    if (anim == 0 && !param->GetUsesStackVarForAnimID() && !param->GetUseAlgorithmicSelection()) {
+        EACTrack *track = mESim->mAnimController.GetMainTrack();
+        if (track)
+            track->mFlags = (track->mFlags & 0xfffdff00) | 0x20020;
+        mAnimFlags |= 0x200000;
+        result = 1;
+    } else {
+        mAnimFlags &= ~0x200000;
+        if (param->GetUseAlgorithmicSelection()) {
+            if (!mESim->mAnimController.IsTrackAnimComplete((eTrackFlags)0x20000))
+                return 1;
+            result = SelectAlgorithmicIdle(ref, mirrored);
+        } else {
+            result = resolveSkillForPrimitive(elem, param, ref, mirrored);
+            if (result == 1) {
+                if (ref->mId == mESim->mAnimController.GetTrackAnimId((eTrackFlags)0x20000))
+                    return 1;
+                result = loadSkillAnim(ref);
+            }
+        }
+        f32 time = 0.0f;
+        if (param->GetSyncObject() > 0)
+            result = mPerson->SyncObjectIsReady(param->GetSyncObject(), &time);
+        if (result == 1) {
+            bool restart = true;
+            if (mResume == 1 && mResumeClip == ref->mId)
+                restart = false;
+            stopCurAnim(true);
+            if (!startSkill(ref, param->GetBackwards(), 0x20, mirrored, time, false))
+                return 2;
+            if (param->GetBehavior() == 2 || param->GetBehavior() == 0) {
+                EACTrack *track = mESim->mAnimController.GetMainTrack();
+                if (track)
+                    track->field_0x11 = 0;
+            }
+            if (restart)
+                field_0x19c = 0;
+        }
+    }
+    if (result == 1) {
+        if (param->GetUseIdleOverlays() && IsIdlingInline(mPerson)) {
+            mAnimFlags &= ~0x2000;
+            selectIdleOverlay();
+        } else {
+            stopIdleOverlay();
+            mAnimFlags |= 0x2000;
+        }
+    }
+    return result;
 }

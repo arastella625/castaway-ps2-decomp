@@ -24,10 +24,14 @@ public:
     virtual void SetFXNodeArrayBlendFactor(EACTrack *track);
     virtual void GetAllIKBoneIndices(SAnimator2::eIKBones bones, u32 &a, u32 &b, u32 &c);
 
+    inline void LoadCarryAsync();
+    inline bool CheckPendingCarryAnimation(const AnimRef *&ref, bool &mirrored);
+
     // Wii's names: a weight for each bone, for SetTrackBlendFactors.
     static f32 s_RightArmCarryIndexArray[]; // 0x5B77A0
     static f32 s_LeftArmCarryIndexArray[]; // 0x5B7888
     static f32 s_DualArmCarryIndexArray[]; // 0x5B7970
+    static f32 s_HeadIndexArray[];         // 0x5B7A58
     static f32 s_FXNodeIndexArray[];       // 0x5B7B40
     static f32 s_UpperBodyIndexArray[];    // 0x5B7C28
 };

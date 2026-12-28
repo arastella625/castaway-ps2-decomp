@@ -225,4 +225,54 @@ inline void SAnimator2::setPersonDirectionInline(f32 direction)
     mPerson->mVars.WriteVar(1, eighth);
 }
 
+// What the game does with the node count before it hands a track a table of 58 weights is lost:
+// only the load of the pointer that GetNodeCount tests is left. A clamp to the table's size gives
+// that load; the count alone, or a comparison with it, gives none. Name ours.
+inline void SAnimator2::CountBlendNodes()
+{
+    int count = mESim->mAnimController.GetNodeCount();
+    if (count > 58)
+        count = 58;
+}
+
+// Wii: GetMotiveMag, a motive from -100 to 100 as 0 to 1.
+inline f32 SAnimator2::GetMotiveMag(f32 motive)
+{
+    f32 mag = (motive + 100.0f) * 0.005f;
+    return mag >= 0.0f ? mag <? 1.0f : 0.0f;
+}
+
+// A clip's last frame, the word at 0x14 of its resource.
+inline int GetLastFrame(const AnimRef *ref)
+{
+    ERAnim *anim = (ERAnim *)_animman.GetRef(ref->mId);
+    return anim ? (int)anim->field_0x14 : 0;
+}
+
+// True once the clip's events have all been processed and handed over.
+inline bool SAnimator2::MakeSureAllAnimEventsAreDoneInline(const AnimRef *ref, int &frame)
+{
+    int last = GetLastFrame(ref);
+    if (last >= mEventFrame) {
+        processEvents(ref, frame, -1, ((int)mAnimFlags >> 8) & 1, false);
+        frame = last + 1;
+    }
+    return mAnimEvents.size() == 0;
+}
+
+// Wii: cXPerson's GetIdleState and IsIdling. Only a getter that returns GetPersonData's s16 as an
+// s16 again leaves the game's second sign extension; cXPerson.h's GetIdleState reads the array.
+inline s16 GetIdleStateInline(const cXPerson *person)
+{
+    return person->GetPersonData(0);
+}
+
+inline bool IsIdlingInline(const cXPerson *person)
+{
+    bool idle = false;
+    if (GetIdleStateInline(person) == 0 || GetIdleStateInline(person) == 3)
+        idle = true;
+    return idle;
+}
+
 #endif

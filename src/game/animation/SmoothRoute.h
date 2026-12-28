@@ -50,6 +50,7 @@ public:
     void SmoothRouteList(TileList *route);                             // 0x1232E0
     EVec2 ConvertFTilePtToEVec2(FTilePt &tile);                        // 0x1233C8
     bool SmoothThisSegment(int index);                                 // 0x1233F8
+    bool ShouldRemoveMiddle(EVec2 &from, EVec2 &middle, EVec2 &to);    // 0x1151F0
     void TrimNearPoints(int start, TileList *route);                   // 0x114A68
     void TrimNearLinearSegments(int start, TileList *route);           // 0x114D48
     void TrimTileList(int start, TileList *route)

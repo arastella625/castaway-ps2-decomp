@@ -106,20 +106,19 @@ void ChimpAnimator::GetAllIKBoneIndices(SAnimator2::eIKBones bones, u32 &a, u32 
     }
 }
 
-#ifdef NON_MATCHING
-// Both: the game still loads the node info pointer GetNodeCount tests, though nothing
-// uses the count (2 words missing, the rest lines up). Tried: the count in a local, an empty
-// test on it, the test written out, a short or byte return, a for loop.
-void ChimpAnimator::lockCarryArmNodes(f32 *weights, EACTrack *track)
-{
-    GetAnimController()->GetNodeCount();
-    GetAnimController()->SetTrackBlendFactors(track, weights);
-}
-
 void ChimpAnimator::lockCarryArmNodes(f32 *weights, int a)
 {
-    GetAnimController()->GetNodeCount();
+    CountBlendNodes();
     GetAnimController()->SetTrackBlendFactors((eTrackFlags)a, weights);
+}
+
+#ifdef NON_MATCHING
+// Every word matches, but it needs EAnimController's SetTrackBlendFactors(EACTrack *, f32 *),
+// 0x403E60, which the class doesn't declare yet.
+void ChimpAnimator::lockCarryArmNodes(f32 *weights, EACTrack *track)
+{
+    CountBlendNodes();
+    GetAnimController()->SetTrackBlendFactors(track, weights);
 }
 #endif
 

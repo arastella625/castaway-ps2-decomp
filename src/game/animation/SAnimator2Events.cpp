@@ -23,18 +23,12 @@
 #include "game/simulator/objectdata/XObjLang.h"
 #include "game/ui/core/OptionsRecon.h"
 #include "common/StringFunctions.h"
+#include "game/animation/SAnimator2Inlines.h"
 #include "engine/manager/EffectsEmitterManager.h"
 
 // A clip's events, and what they attach to the Sim: particles, props, rumble and outfits.
 
 extern EffectsEmitterManager g_effectsEmitterMan; // 0x582DB8
-
-// A clip's last frame, the word at 0x14 of its resource.
-inline int GetLastFrame(const AnimRef *ref)
-{
-    ERAnim *anim = (ERAnim *)_animman.GetRef(ref->mId);
-    return anim ? (int)anim->field_0x14 : 0;
-}
 
 // BUG: an attachment without nodes returns without DelRef, so its reference is never dropped.
 void SAnimator2::SpawnWaterParticleEffect()
@@ -345,15 +339,9 @@ int SAnimator2::DequeueAnimEvent(int *event)
     return result;
 }
 
-// True once the clip's events have all been processed and handed over.
 bool SAnimator2::MakeSureAllAnimEventsAreDone(const AnimRef *ref, int &frame)
 {
-    int last = GetLastFrame(ref);
-    if (last >= mEventFrame) {
-        processEvents(ref, frame, -1, ((int)mAnimFlags >> 8) & 1, false);
-        frame = last + 1;
-    }
-    return mAnimEvents.size() == 0;
+    return MakeSureAllAnimEventsAreDoneInline(ref, frame);
 }
 
 void SAnimator2::stopCurAnim(bool restart)

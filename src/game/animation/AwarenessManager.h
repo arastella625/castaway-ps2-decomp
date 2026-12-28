@@ -103,6 +103,7 @@ public:
     inline bool ShouldAwarenessBeActive(u32 state);
     inline bool IsMemoryAwarenessAnimDoneInline();
     int GetAwarenessAction() const { return field_0x20; }
+    bool IsAutoCarryActive() const { return ((int)mFlags >> 9) & 1; } // Wii's name
     bool IsMemoryAwarenessAnimPending() const { return ((int)mFlags >> 4) & 1; }
     // Up to kAwarenessLookupDelay seconds, at random.
     void SetRandomLookupDelay();

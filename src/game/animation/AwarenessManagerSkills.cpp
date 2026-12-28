@@ -58,16 +58,6 @@ void AwarenessManager::StartMemoryAwarenessSprite()
     }
 }
 
-// Wii: cXPerson::IsIdling, with the state read as the short it is.
-inline int IsSimIdle(cXPerson *person)
-{
-    int idle = 0;
-    s16 state = person->mPersonData[0];
-    if (state == 0 || state == 3)
-        idle = 1;
-    return idle;
-}
-
 inline void AwarenessManager::GetActiveMemoryCategory(cXObject *object, int &memory, int &category)
 {
     category = -1;
@@ -82,10 +72,6 @@ inline void AwarenessManager::GetActiveMemoryCategory(cXObject *object, int &mem
     }
 }
 
-#ifdef NON_MATCHING
-// 10 of 175 words, all in the idle test: the game sign-extends the state again for its second
-// comparison, and jumps over the store of 3. Tried: the state read by five accessors and as a short
-// local, a switch, a helper on the value, and the three nestings of the if.
 // 1 a balloon, 2 a clip over what the Sim does, 3 turning to the other Sim first, 0 nothing.
 void AwarenessManager::SetMemoryAwarenessActionToTry(cXObject *object)
 {
@@ -112,14 +98,13 @@ void AwarenessManager::SetMemoryAwarenessActionToTry(cXObject *object)
     case 7:
         if (mAnimator->shouldUseLowMotiveIdle() || mAnimator->shouldUseLowMotiveWalkInline())
             field_0x20 = 1;
-        else if (mAnimator->IsRouting() || IsSimIdle(mPerson))
+        else if (mAnimator->IsRouting() || IsIdlingInline(mPerson))
             field_0x20 = 3;
         else
             field_0x20 = 2;
         break;
     }
 }
-#endif
 
 void AwarenessManager::getPassiveInfluenceSkillID(s8 kind, const AnimRef *&ref)
 {

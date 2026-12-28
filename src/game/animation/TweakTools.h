@@ -44,6 +44,14 @@ public:
 
 class MiscTweakTool {
 public:
+    static int kReselectIdleCount;       // 0x4A78F8  Wii's name, by selectRandomIdle
+    // Wii's names, by selectIdleOverlay: percentages.
+    static int kIdleOverlayChance;       // 0x4A78FC
+    static int kIdleOverlayOneChance;    // 0x4A7900
+    static int kIdleOverlayTwoChance;    // 0x4A7904
+    static int kIdleOverlayThreeChance;  // 0x4A7908
+    static int kIdleOverlayFourChance;   // 0x4A790C
+    static int kIdleOverlayFiveChance;   // 0x4A7910
     static f32 kLowMotiveValue;          // 0x4A7914  -85
     static f32 kImpatientWaitTime;       // 0x4A7918  Wii's name, by handleIdleAnimation
     static f32 kTrackScale;              // 0x4A791C  0.485
