@@ -132,7 +132,7 @@ void ObjectFolder::UnloadData(ObjSelector *selector)
 {
     if (selector->mTreeTab) {
         selector->mTreeTab->Release();
-        selector->mTreeTab = 0;
+        selector->mTreeTab.mObject = 0;
     }
     if (selector->mCachedCatalogResource) {
         delete selector->mCachedCatalogResource;
@@ -140,7 +140,7 @@ void ObjectFolder::UnloadData(ObjSelector *selector)
     }
     if (selector->mFnTable) {
         selector->mFnTable->Release();
-        selector->mFnTable = 0;
+        selector->mFnTable.mObject = 0;
     }
     QuickResFile *file = *(QuickResFile **)selector;
     if (file && mFiles)

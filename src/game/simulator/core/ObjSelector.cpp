@@ -23,7 +23,7 @@ inline int TypeAttrID(const s16 *definition)
 
 int ObjSelector::CountTypeAttributes()
 {
-    ObjectTypeAttrBlock *block = mFolder->GetTypeAttrBlock(TypeAttrID(mDefinition));
+    ObjectTypeAttrBlock *block = mFolder->GetTypeAttrBlock(TypeAttrID(GetDefinition()));
     if (block == 0)
         return 0;
     return block->mNumAttr;
@@ -31,7 +31,7 @@ int ObjSelector::CountTypeAttributes()
 
 s16 *ObjSelector::GetTypeAttributes()
 {
-    ObjectTypeAttrBlock *block = mFolder->GetTypeAttrBlock(TypeAttrID(mDefinition));
+    ObjectTypeAttrBlock *block = mFolder->GetTypeAttrBlock(TypeAttrID(GetDefinition()));
     if (block == 0)
         return 0;
     return block->mAttrs;
@@ -50,18 +50,11 @@ TreeTab *ObjSelector::GetTreeTab()
 ObjectFunctionTable *ObjSelector::GetFnTable()
 {
     if (mFnTable == 0) {
-        ObjFnTable *table = ObjFnTable::CreateInstance();
-        if (table != mFnTable) {
-            if (table)
-                table->AddRef();
-            if (mFnTable)
-                mFnTable->Release();
-            mFnTable = table;
-        }
+        mFnTable = ObjFnTable::CreateInstance();
         if (mFnTable->Load(mNamespaceID, GetDefID()) == -98)
-            mFnTable->BuildFromOldEntries((const ObjDefinition *)mDefinition);
+            mFnTable->BuildFromOldEntries((const ObjDefinition *)GetDefinition());
     }
-    return (ObjectFunctionTable *)mFnTable;
+    return (ObjectFunctionTable *)(ObjFnTable *)mFnTable;
 }
 
 // Wii: GetMasterSelector, asked of the folder once and kept.
@@ -75,7 +68,7 @@ ObjSelector *ObjSelector::GetMasterSelector()
 // Wii: the definition's word at 0x1C.
 int ObjSelector::GetGUID() const
 {
-    return ((const int *)mDefinition)[0x1c / 4];
+    return ((const int *)GetDefinition())[0x1c / 4];
 }
 
 ELocString ObjSelector::GetSelectorCatalogName()
@@ -91,14 +84,14 @@ ELocString ObjSelector::GetSelectorCatalogDescription()
 // Wii: GetIsPerson, the definition's word 9 (the object type) being 2.
 bool ObjSelector::GetIsPerson()
 {
-    return mDefinition[9] == 2;
+    return GetDefinition()[9] == 2;
 }
 
 // Wii: GetIsMultiTileSubObject: not single-tile (definition word 10) and not the master
 // object (word 11 is -1 for it).
 int ObjSelector::GetIsMultiTileSubObject()
 {
-    return mDefinition[10] != 0 && mDefinition[11] != -1;
+    return GetDefinition()[10] != 0 && GetDefinition()[11] != -1;
 }
 
 // Wii: GetInitTreeVersion and GetMainTreeVersion, the cumulative version of the tree at entry

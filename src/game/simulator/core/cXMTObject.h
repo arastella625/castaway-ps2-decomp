@@ -1,19 +1,8 @@
 #ifndef GAME_SIMULATOR_CORE_CXMTOBJECT_H
 #define GAME_SIMULATOR_CORE_CXMTOBJECT_H
 
+#include "game/simulator/core/ObjDefinition.h"
 #include "game/simulator/core/cXObject.h"
-
-// Wii: ObjDefinition, what cXObject's mDef points to. cXObject.h still reads mDef as s16 words;
-// only the call cXMTObject::Initialize makes is declared.
-class ObjDefinition {
-public:
-    u8 pad_0x0[0xbc];
-    s16 mResourceID; // 0xbc  ObjectDataObjDefinition takes it as its resource ID
-    u8 pad_0xbe[0x2];
-    u32 pad_0xc0;   // 0xc0  0xC4 bytes, from what SaveToIFFFile allocates
-
-    void GetMultiTileOffsets(int *x, int *y) const; // 0x253278
-};
 
 // Wii: CardinalRotateCoords<T>. Turns (x, y) by a direction in eighths: 0 leaves it, 2 gives
 // (-y, x), 4 (-x, -y) and 6 (y, -x). Odd directions give (0, 0).

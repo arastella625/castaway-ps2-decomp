@@ -7,13 +7,6 @@
 #include "game/simulator/core/CatalogResourceImpl.h"
 #include "game/simulator/objectdata/ObjectDataObjDefinition.h"
 
-// The 0x20 bytes at 0x1c are an ObjectDataObjDefinition, which ObjSelector.h can't include; its
-// definition is the field the header calls mDefinition.
-static inline ObjectDataObjDefinition &DefinitionOf(ObjSelector *selector)
-{
-    return *(ObjectDataObjDefinition *)selector->pad_0x1c;
-}
-
 static inline s16 WordOf(ObjectDataObjDefinition &definition, int index)
 {
     return ((const s16 *)definition.mDefinition)[index];
@@ -36,13 +29,13 @@ CatalogResource *ObjSelector::GetSelectorCatalogResource()
 {
     if (mCachedCatalogResource == 0) {
         s16 id = 0;
-        if (WordOf(DefinitionOf(this), 9) == 1 && CountTypeAttributes() && GetTypeAttributes()[0] >= 2000
+        if (WordOf(mObjDefinition, 9) == 1 && CountTypeAttributes() && GetTypeAttributes()[0] >= 2000
             && GetTypeAttributes()[0] <= 2063)
             id = GetTypeAttributes()[0];
         if (id == 0)
-            id = WordOf(DefinitionOf(this), 0x29);
+            id = WordOf(mObjDefinition, 0x29);
         CatalogResource *resource = CatalogResource::CreateInstance();
-        resource->Load(this, id, WordOf(DefinitionOf(this), 9) == 2);
+        resource->Load(this, id, WordOf(mObjDefinition, 9) == 2);
         mCachedCatalogResource = resource;
     }
     return mCachedCatalogResource;
@@ -57,7 +50,7 @@ void ObjSelector::SetThumbnail(ETexture *texture)
     if (!mThumbnail)
         mThumbnail = new ERShader;
     ((ERShader *)mThumbnail)->CreateEShaderForTexture(texture);
-    ObjectDataObjDefinition &definition = DefinitionOf(this);
+    ObjectDataObjDefinition &definition = mObjDefinition;
     mThumbnail->field_0x10_a = 0x74;
     mThumbnail->field_0x8 = GuidOf(definition);
     ((ERShader *)mThumbnail)->mTextures[0]->field_0x8 = GuidOf(definition);

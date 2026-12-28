@@ -123,7 +123,7 @@ int InventoryItems::AddObjectItem(int guid)
 // Wii: object->GetSelector()->GetDefinition(), whose word at +0x1C is the GUID.
 static inline int GetObjectGUID(cXObject *object)
 {
-    return *(int *)&object->mSelector->mDefinition[0xe];
+    return *(int *)&object->mSelector->GetDefinition()[0xe];
 }
 
 // An object made from an object in the world. As by GUID, a token's GUID adds the token. The
