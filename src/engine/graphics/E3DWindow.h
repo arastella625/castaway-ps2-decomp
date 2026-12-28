@@ -45,7 +45,12 @@ public:
     {
         return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0);
     }
+    // The game's destructor is the compiler's own: a class that holds an E3DWindow calls
+    // EWindow's (0x40B620) straight away (~EPictureInPicture). Only E3DWindow.cpp declares it, to
+    // write out the copy the vtable points at.
+#ifdef E3DWINDOW_DEFINES_DESTRUCTOR
     virtual ~E3DWindow();                    // 0x402A38
+#endif
     virtual void Select(ERC *rc);            // 0x402F90
     virtual void InputCoordinatesChanged();  // 0x403058
     virtual void OutputCoordinatesChanged(); // 0x403078

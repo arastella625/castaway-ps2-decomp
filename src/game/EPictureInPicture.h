@@ -1,6 +1,8 @@
 #ifndef GAME_EPICTUREINPICTURE_H
 #define GAME_EPICTUREINPICTURE_H
 
+#pragma interface
+
 #include "common/types.h"
 #include "common/TRect.h"
 #include "engine/graphics/E3DWindow.h"

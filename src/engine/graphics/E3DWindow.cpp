@@ -1,3 +1,4 @@
+#define E3DWINDOW_DEFINES_DESTRUCTOR
 #include "engine/graphics/E3DWindow.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "engine/graphics/ERC.h"

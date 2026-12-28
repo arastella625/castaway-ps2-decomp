@@ -10727,3 +10727,5 @@
 # area Apt build setting (round 15): libgcc's double helpers, named by the compiler's own calls in Equals
 0x00357E58 dpcmp
 0x003583B8 fptodp
+# area engine (round 15)
+0x004DBDA8 _vt$17EPictureInPicture
