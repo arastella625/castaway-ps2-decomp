@@ -17,7 +17,7 @@ public:
     ERShader *mShader; // 0xa8  ChangeShader; the Wii's offsets too. Name ours
     const EMat4 *mModelMatrix; // 0xac  ModelMatrix. Name ours
     int field_0xb0;    // 0xb0
-    int field_0xb4;    // 0xb4
+    class EAnimController *mAnimController; // 0xb4  AnimController: whose matrices were sent. Name ours
     ELights *mLights;  // 0xb8  Lights. Name ours
 
     // Wii's names; inlined on PS2.
@@ -43,18 +43,18 @@ public:
     void DirtyModelMatrix()
     {
         mModelMatrix = 0;
-        field_0xb4 = 0;
+        mAnimController = 0;
     }
     void ForceModelMatrix(const EMat4 *matrix)
     {
         mModelMatrix = matrix;
-        field_0xb4 = 0;
+        mAnimController = 0;
         mRC->ModelMatrices(matrix, 1);
     }
     void ModelMatrix(const EMat4 *matrix)
     {
         if (mModelMatrix != matrix) {
-            field_0xb4 = 0;
+            mAnimController = 0;
             mModelMatrix = matrix;
             mRC->ModelMatrices(matrix, 1);
         }

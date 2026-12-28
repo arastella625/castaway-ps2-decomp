@@ -5,11 +5,43 @@
 
 #include "common/types.h"
 #include "base/core/EContainerStream.h"
+#include "base/core/TArray.h"
 #include "game/ISimInstance.h"
 #include "game/animation/SAnimator2.h"
 
 class EIWallPart;
 class cXObject;
+
+// Wii: ObjAnimDef, one graphic of an object's definition: 0x20 bytes. The Wii has names for
+// GetGraphic and GetAnimationID; the others are ours.
+struct ObjAnimDef {
+    u32 mModelID;     // 0x00  UpdateModel
+    u32 field_0x4;    // 0x04
+    u32 mAnimationID; // 0x08
+    u32 mOldShaderID; // 0x0c  UpdateShader swaps this one for the next
+    u32 mNewShaderID; // 0x10
+    int mBulbOn;      // 0x14  UpdateBulb
+    int mGraphic;     // 0x18  the object's variable 0; -1 when the list is in order
+    u32 field_0x1c;   // 0x1c
+};
+
+// Wii: SimsObjAnimDef, what the model shows now, with the same accessors.
+struct SimsObjAnimDef {
+    u32 mModelID;     // 0x00
+    u32 field_0x4[2]; // 0x04
+    u32 mOldShaderID; // 0x0c
+    u32 mNewShaderID; // 0x10
+    int mBulbOn;      // 0x14  1 for on
+
+    // Wii's names. The Wii calls these.
+    u32 GetModelID() const { return mModelID; }
+    void SetModelID(u32 id) { mModelID = id; }
+    u32 GetShaderID() const { return mNewShaderID; }
+    void SetShaderID(u32 id) { mNewShaderID = id; }
+    void SetSearchShaderID(u32 id) { mOldShaderID = id; }
+    int GetLight() const { return mBulbOn; }
+    void SetLight(int on) { mBulbOn = on; }
+};
 
 // Wii: ISimsObjectModel (game/unity), the model of a simulator object on the lot. PS2 vtables
 // 0x4DAE50, 0x4DADD0 and 0x4DAE18 (the constructor at 0x330070 stores all three). PS2 offsets are
@@ -17,11 +49,29 @@ class cXObject;
 class ISimsObjectModel : public ISimInstance {
 public:
     class EHouse *mHouse;            // 0x4f0  Wii +0x4C4: Create. Name ours
-    u8 pad_0x4f4[0x78];
+    // Wii: bits of one word too (+0x4C8), counted from the other end there.
+    u32 field_0x4f4_0 : 1;           // 0x4f4  bit 0: UpdateTracks, while the animation runs without drawing
+    u32 field_0x4f4_1 : 2;
+    u32 mNoHeightOffset : 1;         //        bit 3: GetHeightOffset gives 0. Name ours
+    u32 field_0x4f4_4 : 28;
+    u8 pad_0x4f8[0x14];
+    int mAnimState;                  // 0x50c  Wii +0x4E0: the object's graphic, its variable 0. Name ours
+    int mAnimMode;                   // 0x510  Wii +0x4E4: 0 not animated, 1 playing, 2 blending. Name ours
+    f32 field_0x514;                 // 0x514  Wii +0x4E8: below 0.24 UpdateTracks enables the animation
+    f32 mRotation;                   // 0x518  SetObjOrient: the direction in radians. Name ours
+    u8 pad_0x51c[0x24];
+    SimsObjAnimDef mAnimDef;         // 0x540  Wii +0x514. Name ours
+    u8 pad_0x558[0x14];
     ISimInstance *mShadow;           // 0x56c  Wii +0x540: GetShadow
     TNodeList<ISimInstance *> mSubModels; // 0x570  Wii +0x544: InsertSubModelsInHouse. Name ours
     EIWallPart *mWall;               // 0x57c  Wii +0x550: a portal's wall, found by
                                      //        SetWallForPortal. Name ours
+    class EILight *mBulb;            // 0x580  Wii +0x554: InitBulb. Name ours
+    TArray<class EILight *, TArrayDefaultAllocator> mPointLights; // 0x584  Wii +0x558: AnimateLights, the model file's lights. Name ours
+    u8 pad_0x590[0x30];
+    int field_0x5c0;                 // 0x5c0  Wii +0x58B, a byte
+    u8 pad_0x5c4[0x10];
+    u32 mPreloadAnim;                // 0x5d4  Wii +0x59C: PreloadAnimation's pending clip. Name ours
 
     static ETypeInfo m_typeInfo; // 0x5B8CA8
 
@@ -54,6 +104,57 @@ public:
     s16 GetAdjacentRoom(bool refresh); // 0x34C740
     void UpdateAnimController();       // 0x34C8C8
     void SetWallForPortal();           // 0x332560
+    void SetInitalObjectState();       // 0x334A48
+    const ObjAnimDef *GetAnimDef(int graphic, bool warn); // 0x334530
+    u32 GetAnimRefByIndex(s16 index, bool warn);          // 0x334348
+    bool PreloadAnimation(s16 graphic); // 0x332B30
+    f32 GetHeightOffset();             // 0x330470
+    void UpdateTracks();               // 0x331E20
+    bool ShouldPlaceOnTerrain();       // 0x333520
+    bool ShouldPlaceOnWaterSurface();
+    bool IsVisible();
+    void CalcOrient();                 // 0x34C820
+    void SetObjOrient();               // 0x34CA68  IBaseSimInstance's slot
+    void AnimateLights();              // 0x334188
+    void SetSOMModel(u32 id);          // 0x331CD8
+    void ChageShader(u32 oldShader, u32 newShader); // 0x34C598, the Wii's spelling
+    // Inlined on PS2.
+    void UpdateModel(const ObjAnimDef *def)
+    {
+        if (mAnimDef.GetModelID() != def->mModelID) {
+            mAnimDef.SetModelID(def->mModelID);
+            if (mAnimDef.GetModelID())
+                SetSOMModel(mAnimDef.GetModelID());
+        }
+    }
+    void UpdateShader(const ObjAnimDef *def)
+    {
+        if (mAnimDef.GetShaderID() != def->mNewShaderID && def->mNewShaderID) {
+            mAnimDef.SetShaderID(def->mNewShaderID);
+            mAnimDef.SetSearchShaderID(def->mOldShaderID);
+            ChageShader(def->mOldShaderID, def->mNewShaderID);
+        }
+    }
+    inline void UpdateBulb(const ObjAnimDef *def);
+    void SetupCharacter();             // 0x331628
+    void InitBulb();                   // 0x331848
+    void UpdateParticle(const ObjAnimDef *def); // 0x331488
+    void UpdateAnimTrack(const ObjAnimDef *def, bool a); // 0x331F90
+    void ApplyMatrix(f32 rotation, const EVec3 &pos, const EVec3 &scale); // 0x3361C0
+};
+
+// Wii: a window, door or wall hanging. Only what decompiled code calls.
+class ISimsWallObjectModel : public ISimsObjectModel {
+public:
+    virtual void Create(cXObject *object, class EHouse *house); // 0x34CC48
+    void SetObjOrient();                                        // 0x334CD0  IBaseSimInstance's slot
+};
+
+// Wii: an object of several tiles, whose lead tile has the model.
+class ISimsMultiTileObjectModel : public ISimsObjectModel {
+public:
+    virtual void Create(cXObject *object, class EHouse *house); // 0x34CD70
+    void SetObjOrient();                                        // 0x335368  IBaseSimInstance's slot
 };
 
 #endif

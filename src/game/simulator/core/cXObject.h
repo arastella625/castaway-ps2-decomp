@@ -706,6 +706,7 @@ public:
     void SetData(int index, s16 value) { mVars.WriteVar(index, value); }
     // Wii: GetData, a variable by index through the out-of-line operator[].
     s16 GetData(int index) const { return mVars[index]; }
+    s16 GetDataOutOfLine(int index); // 0x245680, the same as a call (ISimsObjectModel). Name ours
     // The game has this inlined and as a function (0x254090, which UserCanPickup calls).
     bool IsPersonInline() const { return GetType() == 2; }
     bool IsPerson() const;

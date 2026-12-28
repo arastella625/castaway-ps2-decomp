@@ -61,6 +61,9 @@ public:
 
     static ETypeInfo m_typeInfo; // 0x5B7F18
 
+    // Wii: a function, inlined on PS2 (ISimsObjectModel::VisibilityTest).
+    bool IsHidden() { return mHiddenFn ? mHiddenFn(mHiddenData) : false; }
+
     EInstance(); // 0x17C920  EHouse's constructor calls it
 
     virtual void SafeDelete();                       // 0x191478

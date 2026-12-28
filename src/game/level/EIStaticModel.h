@@ -28,7 +28,7 @@ public:
                              //        by the constructor. Name ours
     u8 pad_0x84[0xc];
     EMat4 mMatrix;           // 0x090  Wii +0x80: the orientation, scaled by the model's scale
-    u8 pad_0xd0[0x40];
+    EMat4 mAnimMatrix;       // 0xd0  Wii +0xC0: where ISimsObjectModel::DoAnimation animates from. Name ours
     EMat4 mOrient;           // 0x110  Wii +0x100: GetOrient
     // Wii: an InstanceData from here to 0x374; GetInstanceData returns its address.
     EBoundSphere mBoundSphere; // 0x150  GetBoundSphere
