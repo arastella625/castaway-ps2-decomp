@@ -14,6 +14,8 @@
 #include "game/interactor/InteractorInputManager.h"
 
 class ESimsCam;
+class ERC;
+class ERShader;
 class EHouse;
 class EIObjectMan;
 class ENodeList;
@@ -34,16 +36,40 @@ class InteractorVisualizer;
 // Wii: the same; the strings name the commands.
 const char *Debug_GetNameFromCommand(InteractorInputManager::InteractorCommand command); // 0x1775A0
 
-// Wii: BluePrintGrid, the grid drawn in blueprint mode. Only its destructor is declared.
+// Wii: GridSegment, up to 64 by 64 tiles of the blueprint grid with a texture of their own. Field
+// names ours: the first and last tile each way, counted from 1.
+struct GridSegment {
+    int mFirstY;             // 0x00
+    int mLastY;              // 0x04
+    int mFirstX;             // 0x08
+    int mLastX;              // 0x0c
+    ERShader *mShader;       // 0x10
+
+    inline GridSegment(); // both in BluePrintGrid.cpp
+    inline ~GridSegment();
+    ERShader *GetERShader() { return mShader; } // Wii's name
+};
+
+// Wii: BluePrintGrid, the grid drawn in blueprint mode: a texture with one texel a tile that
+// shows where the object in hand can go. Field names ours.
 class BluePrintGrid {
 public:
-    u8 pad_0x0[0x18];
+    int mYSize;             // 0x00  in tiles, without the outer edge
+    int mXSize;             // 0x04
+    int mColumns;           // 0x08  segments along y
+    int mRows;              // 0x0c  and along x
+    int mSegmentCount;      // 0x10
+    GridSegment *mSegments; // 0x14
 
     BluePrintGrid();  // 0x16D810
     ~BluePrintGrid(); // 0x17B980
 
-    void Draw(class ERC *rc); // 0x16DEF8
+    void Draw(ERC *rc); // 0x16DEF8
+    void InitializeShader(ERShader *shader, char *name); // 0x16DA18
+    void BuildTextures();     // 0x16DC08
 
+    static const u8 m_Colors[8][4]; // 0x4B09F0  Wii's names, all four
+    static u32 m_Palette[7];        // 0x5B7ED0
     static int m_bGridModeHasChanged; // 0x4920B0  Wii's names, both
     static cXObject *m_pObjectInHand; // 0x4920B4
     static void SetObjectInHand(cXObject *object)

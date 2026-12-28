@@ -8,6 +8,7 @@ class ETexture;
 // Wii: TextureUtils (engine/utility), helpers that copy and recolour textures on the CPU.
 class TextureUtils {
 public:
+    static const u8 s_fullAlphaValue; // 0x505F4A  0x80, the PS2's opaque
     // Both inlined on PS2 (SkinCompositor), where the first byte is red and not alpha.
     static void ColorToArray32(u32 color, u8 *array)
     {
