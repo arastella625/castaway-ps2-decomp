@@ -1,0 +1,183 @@
+#ifndef GAME_LEVEL_ERLEVEL_H
+#define GAME_LEVEL_ERLEVEL_H
+
+#include "common/EVec3.h"
+#include "common/eastl.h"
+#include "base/core/EHashTable.h"
+#include "base/core/ENodeList.h"
+#include "base/core/ERedBlackTree.h"
+#include "game/level/EResource.h"
+
+class EBaseInstance;
+class EILight;
+class EInstance;
+class ELevelDrawData;
+class ELightGrid;
+class ELights;
+class EMidLotInstance;
+class ERC;
+class cXObject;
+struct EBound3;
+struct EOrderTableData;
+template <class T> class TNodeList;
+namespace Level {
+struct LightingEntry;
+struct LightingSequence;
+}
+
+// Wii: WallPostCollection, the posts at the ends of the lot's walls. Only what the level calls;
+// its fields are inside ERLevel's bytes from 0x2b14c on.
+class WallPostCollection {
+public:
+    void UpdateWallPosts(cXObject *object); // 0x18DA58
+    void Update();                          // 0x1974C8
+};
+
+// Wii: ERLevel, the level's scene: every instance that is drawn, by room, by update order and by
+// ID. The offsets come from the functions in ERLevel.cpp; except where a
+// comment says otherwise the fields' names are ours.
+class ERLevel : public EResource {
+public:
+    enum { MAX_INSTANCES = 2048, MAX_MID_LOT_INSTANCES = 2048 };
+
+    f32 mGroundHeight;           // 0x00014  the shadows of the outer lots are drawn 0.3 above it
+    u8 mLightGrid[0x2ac00];      // 0x00018  an ELightGrid: GetLightGrid
+    u8 mSkyLights[0xf8];         // 0x2ac18  an ELights: GetSkyLights
+    u8 pad_0x2ad10[0x43c];       // 0x2ad10
+    u8 mWallPosts[0x48];         // 0x2b14c  a WallPostCollection
+    bool mMidLotInitDone;        // 0x2b194  Wii's getter: MidLotInitDone
+    u8 pad_0x2b198[0x18];        // 0x2b198
+    u8 mShadowMatrix[0x40];      // 0x2b1b0  an EMat4, DrawWithShadow's second argument
+    u8 mShadowWindow[0x350];     // 0x2b1f0  an E3DWindow, its third
+    ENodeList mLights;           // 0x2b540  a TNodeList<EILight *>
+    EOrderTableData *mOrderTable; // 0x2b54c  this frame's entries
+    int mNumOrderTableEntries;   // 0x2b550
+    u8 pad_0x2b554[8];           // 0x2b554
+    f32 field_0x2b55c;           // 0x2b55c  Init: 0
+    f32 field_0x2b560;           // 0x2b560  Init: 100
+    u8 pad_0x2b564[0xc];         // 0x2b564
+    u8 mDrawData[0x80];          // 0x2b570  an ELevelDrawData, DrawWithShadow's first argument
+    EVec3 mCameraPos;            // 0x2b5f0
+    u8 pad_0x2b5fc[0xc];         // 0x2b5fc
+    ERC *mRC;                    // 0x2b608  what Draw records into
+    u8 pad_0x2b60c[0x24];        // 0x2b60c
+    EHashTable mInstancesByID;   // 0x2b630  Wii: AddInstanceToIdMap
+    ERedBlackTree mUpdateTree;   // 0x2b640  by GetUpdatePriority
+    EInstance **mFloors;         // 0x2b64c  by room
+    EOrderTableData **mFloorEntries; // 0x2b650  by room
+    ENodeList mWalls;            // 0x2b654
+    ENodeList mShadowCasters;    // 0x2b660  Wii: AddShadowCaster
+    ENodeList mShadowReceivers;  // 0x2b66c  Wii: AddShadowReceiver, of EBaseInstance
+    int mNumRooms;               // 0x2b678  the last entry of the two arrays is for "no room"
+    EInstance *mInstances[MAX_INSTANCES]; // 0x2b67c
+    int mNumInstances;           // 0x2d67c  Wii: GetNumInstances
+    int mFirstWall;              // 0x2d680  the walls' place in mInstances, -1 for none
+    int mLastWall;               // 0x2d684
+    int mNumOuterLotInstances;   // 0x2d688  Wii: GetNumOuterLotInstances
+    int mMostInstances;          // 0x2d68c
+    u8 pad_0x2d690[0x2004];      // 0x2d690
+    EOrderTableData *mHouseObjects; // 0x2f694
+    int mWallFadeState;          // 0x2f698  Wii: WallFadeState
+    void (*mDrawWallShadows)(const TNodeList<EInstance *> &instances, const EVec3 &pos,
+                             ELevelDrawData &data); // 0x2f69c
+    u8 pad_0x2f6a0[4];           // 0x2f6a0
+    EOrderTableData *mDOFForeground; // 0x2f6a4  sorted by field_0x4
+    u8 pad_0x2f6a8[0x228];       // 0x2f6a8
+    const Level::LightingSequence *mDayNightLightTable; // 0x2f8d0
+    u8 pad_0x2f8d4[8];           // 0x2f8d4
+    f32 mSunYawOffset;           // 0x2f8dc
+    u8 pad_0x2f8e0[8];           // 0x2f8e0
+    EMidLotInstance *mMidLotInstances[MAX_MID_LOT_INSTANCES]; // 0x2f8e8
+    int mNumMidLotInstances;     // 0x318e8
+    int field_0x318ec;           // 0x318ec
+    int mOwnsMidLotInstances;    // 0x318f0
+
+    // The ten of EResource's that the class has too (Wii); declared so that no file that
+    // includes this one writes a destructor or a vtable of its own.
+    ERLevel();
+    virtual void SafeDelete();
+    virtual const ETypeInfo *GetTypeInfo() const;
+    virtual const char *GetTypeName() const;
+    virtual u32 GetTypeKey() const;
+    virtual u16 GetTypeVersion() const;
+    virtual ~ERLevel();
+    virtual void Read(EStream &stream);
+    virtual void Write(EStream &stream);
+    virtual void Load(EFile &file);
+    virtual void Init();                   // 0x186A60
+    virtual void Refresh(EFile *file);
+
+    void AddInstancesFromBoundTree(EStorable *node);  // 0x195EA0
+    void DestroyInstancesOriginallyReadByLevel();     // 0x195FE8
+    void Deallocate();                                // 0x196080
+    void DeallocateSub();                             // 0x186108
+    void DeallocateMidlotInstances();                 // 0x196148
+    void InsertInstance(EInstance *instance, EInstance *parent); // 0x1961F8
+    void InsertWall(EInstance *wall, bool listed);    // 0x196240
+    void RemoveWall(EInstance *wall);                 // 0x1962B0
+    void InsertLight(EILight *light);                 // 0x196308
+    void RemoveLight(EILight *light);                 // 0x196380
+    void AddInstanceToLevel(EInstance *instance);     // 0x1863E0
+    void AddInstanceToLevelHead(EInstance *instance); // 0x1864E0
+    void AddWallInstanceToLevel(EInstance *instance); // 0x186608
+    void PrepareInstance(EInstance *instance);        // 0x1963F0
+    void AddShadowCaster(EInstance *instance);        // 0x196440
+    void AddInstanceToRoom(EInstance *instance);      // 0x196470
+    void RemoveInstanceFromRoom(EInstance *instance); // 0x186828
+    int GetRoomIndex(EInstance *instance) const;      // 0x196548
+    void NotifyInstanceMoved(EInstance *instance);    // 0x1965D0
+    void AddInstanceToIdMap(EInstance *instance);     // 0x196690
+    EMidLotInstance *FindMidLotInstance(int type);    // 0x1966E8  Wii: an eMidLotObjectType
+    void GetAllMidLotInstances(int type, eastl::vector<EMidLotInstance *, eastl::allocator> &instances); // 0x186930
+    void UnregisterFloorOTDs(EInstance *instance);    // 0x196740
+    void RemoveInstance(EInstance *instance);         // 0x186B70
+    void RemoveInstanceFromIdMap(EInstance *instance); // inlined on PS2, in ERLevel.cpp
+    void SetBounds(EInstance *instance, const EBound3 &bounds); // 0x186D88
+    EBound3 CalcBounds();                             // 0x186F18
+    void Update();                                    // 0x1870E0
+    void Draw(ERC *erc);                              // 0x1872E8
+    void DrawOuterLotInstancesWithShadow(int first, bool all); // 0x1968A0
+    void UpdateWallPosts(cXObject *object);           // 0x196A80
+    void RegisterFloor(EOrderTableData &data);        // 0x189EE8
+    void InsertInOrderTable(EOrderTableData &data);   // 0x196AA8
+    void InsertInDOFForegroundObjectList(EOrderTableData &data); // 0x196C18
+    void DrawOrderTableEntry(EOrderTableData *entry, ERC *rc);   // 0x18A098
+    void DrawOrderTableSlot(EOrderTableData *entry);  // 0x196D80
+    void SetRoomCount(int count);                     // 0x18A4E8
+    void UpdateLightsIntensityScale(int room, EVec3 scale); // 0x196EA8
+    void InitializeLightingGrid();                    // 0x196F38
+    void ResetLightLocations();                       // 0x196F58
+    void InterpolateLevelLighting(f32 time, Level::LightingEntry &entry);  // 0x18AF88
+    void OutsideLightsInit(f32 time, Level::LightingEntry &entry);         // 0x196FF0
+    void UpdateFloorLighting();                       // 0x197010
+    void InsertHouseObject(EOrderTableData *data);    // 0x1970A0
+    bool MidLotInitDone();                            // 0x1970C0
+    // The ground below a point outside the lot.
+    static bool FindOuterLotIntersectionDown(const EVec3 &pos, f32 distance, f32 &height,
+                                             class RaycastLastHit *last); // 0x18C4E8
+
+    // Wii: functions; inlined on PS2.
+    ELightGrid *GetLightGrid() { return (ELightGrid *)mLightGrid; }
+    // Wii: a member of the level's ELightGrid. The second set is the one the sky is lit by.
+    ELights *GetOuterLotLights() { return (ELights *)(mLightGrid + 0x2ab00); }
+    ELights *GetSkyLights() { return (ELights *)mSkyLights; }
+    void IncrementNumInstances()
+    {
+        ++mNumInstances;
+        if (mNumInstances > mMostInstances)
+            mMostInstances = mNumInstances;
+    }
+    void RefreshRoomAssignment(EInstance *instance)
+    {
+        RemoveInstanceFromRoom(instance);
+        AddInstanceToRoom(instance);
+    }
+    void SetWallFadeState(int mode) { mWallFadeState = mode; }
+    typedef void (*WallShadowsFunc)(const TNodeList<EInstance *> &instances, const EVec3 &pos,
+                                    ELevelDrawData &data);
+    void SetDrawWallShadowsFunc(WallShadowsFunc func) { mDrawWallShadows = func; }
+    void SetDayNightLightTable(const Level::LightingSequence *table) { mDayNightLightTable = table; }
+    void SetSunYawOffset(f32 offset) { mSunYawOffset = offset; }
+};
+
+#endif

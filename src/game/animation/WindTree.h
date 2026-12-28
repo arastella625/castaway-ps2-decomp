@@ -167,6 +167,7 @@ public:
     void SetLastPosition(const EVec3 &position, u32 style, u32 orientation);   // 0x124488
     void SetLevel(ERLevel *level);                                             // 0x1244E8
     void DoAnimation();                                                        // 0x124590
+    void Update();                                                             // 0x118DE8  Wii's name
     void RemoveEdithObjectInstance(ISimInstance *instance);                    // 0x124630
     void RemoveMidLotObjectInstance(TreeInstance *instance);                   // 0x1246D0
     void AssignRandomBranches(TreeInstance *instance);                         // 0x1196C8
@@ -204,6 +205,7 @@ public:
     static TreeManager *GetManager();                             // 0x1247B8
     LinearSpring2D *GetTreeTrunkSpring(WindTree::eTreeType type); // 0x124808
     void Reset();                                                 // 0x124830
+    void Update();                                                // 0x11A5A8  Wii's name
 };
 
 #endif

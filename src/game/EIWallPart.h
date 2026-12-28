@@ -62,6 +62,7 @@ public:
     void GetPoints(EVec2 &start, EVec2 &end);  // 0x3480B8
     void GetNormal(EVec2 &normal);             // 0x348140
     void ChangeWallpaper(u32 shader);          // 0x348218
+    EResource *GetWallpaperShader();           // 0x3482A8  Wii's name
     void GetShadowModel();                     // 0x347F40
     // Wii: an out-of-line const getter; inlined on PS2 (ISimsObjectModel::GetAdjacentRoom).
     s16 GetAdjacentRoom() const { return mRooms[1]; }

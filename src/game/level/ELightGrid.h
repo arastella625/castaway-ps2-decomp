@@ -76,9 +76,11 @@ public:
 
     static s16 m_lightVertexDummy[4]; // 0x50C0B0
 
-    // Wii: a function; inlined on PS2.
+    // Wii: functions; inlined on PS2.
     RoomData &GetRoomData(int room) { return mRooms[room]; }
+    void SetOutdated(bool outdated) { mOutdated = outdated; }
 
+    void Flush();                                                           // 0x180FD8
     f32 ConnectPortalLights(RoomData *room);                                // 0x181480
     void AddLightsToVertices();                                             // 0x1816A8
     void EvaluatePortalLight(LightData *light, LightData **sources);        // 0x181950

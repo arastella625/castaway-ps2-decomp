@@ -10,61 +10,15 @@
 #include "game/simulator/core/FixedWorld.h"
 #include "game/simulator/core/Lot.h"
 #include "game/level/EOrderTableData.h"
+#include "game/level/ERLevel.h"
 
 class ERC;
 class ISimInstance;
 class ELevelDrawData;
-class ENodeList;
-template <class T> class TNodeList;
 namespace Level {
 struct LightingEntry;
 struct LightingSequence;
 }
-
-// Wii: ERLevel, the level's scene. Only what EHouse calls.
-class ELights;
-class ERLevel : public EResource {
-public:
-    void ResetLightLocations();            // 0x196F58
-    // Wii's name: the ground below a point outside the lot.
-    static bool FindOuterLotIntersectionDown(const EVec3 &pos, f32 distance, f32 &height,
-                                             class RaycastLastHit *last); // 0x18C4E8
-    void Draw(ERC *erc);                   // 0x1872E8
-    void InitializeLightingGrid();         // 0x196F38
-    void SetRoomCount(int count);          // 0x18A4E8
-    void RemoveLight(EILight *light);      // 0x196380
-    void InsertHouseObject(EOrderTableData *data); // 0x1970A0
-    void RemoveInstance(EInstance *instance); // 0x186B70
-    void RemoveInstanceFromRoom(EInstance *instance); // 0x186828  Wii's name
-    void AddInstanceToRoom(EInstance *instance);      // 0x196470  Wii's name
-    void InsertInstance(EInstance *instance, EInstance *parent); // 0x1961F8  Wii's name
-    void RemoveWall(EInstance *wall);                 // 0x1962B0  Wii's name
-    void RegisterFloor(EOrderTableData &data);        // 0x189EE8  Wii's name
-    void InsertInOrderTable(EOrderTableData &data);   // 0x196AA8  Wii's name
-    // Wii: a member of the level's ELightGrid (+0x18). The second set is the one the sky is lit by.
-    ELights *GetOuterLotLights() { return (ELights *)((u8 *)this + 0x2ab18); }
-    ELights *GetSkyLights() { return (ELights *)((u8 *)this + 0x2ac18); }
-    void RefreshRoomAssignment(EInstance *instance)   // Wii: a function; inlined on PS2
-    {
-        RemoveInstanceFromRoom(instance);
-        AddInstanceToRoom(instance);
-    }
-    void SetBounds(EInstance *instance, const EBound3 &bounds); // 0x186D88  Wii's name
-    void UpdateWallPosts(class cXObject *object); // 0x196A80  Wii's name (ObjectModule::KillObject)
-    // Wii: a function; inlined on PS2 (EHouse::SetNextWallMode).
-    void SetWallFadeState(int mode) { *(int *)((u8 *)this + 0x2f698) = mode; }
-
-    // Wii's names, all inlined on PS2 as stores (EHouse's constructor). The level is too large
-    // to declare up to these offsets yet.
-    typedef void (*WallShadowsFunc)(const TNodeList<class EInstance *> &instances, const EVec3 &pos,
-                                    ELevelDrawData &data);
-    void SetDrawWallShadowsFunc(WallShadowsFunc func) { *(WallShadowsFunc *)((u8 *)this + 0x2f69c) = func; }
-    void SetDayNightLightTable(const Level::LightingSequence *table)
-    {
-        *(const Level::LightingSequence **)((u8 *)this + 0x2f8d0) = table;
-    }
-    void SetSunYawOffset(f32 offset) { *(f32 *)((u8 *)this + 0x2f8dc) = offset; }
-};
 
 // Wii: EHouse, the lot's drawable house; _globals.mHouse is the current one.
 class EHouse {

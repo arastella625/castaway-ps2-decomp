@@ -5,6 +5,7 @@
 #include "engine/graphics/E3DWindow.h"
 #include "engine/manager/EModelManager.h"
 #include "engine/manager/EShaderManager.h"
+#include "engine/resource/ERModel.h"
 #include "game/EHouse.h"
 #include "game/level/EResource.h"
 
@@ -44,6 +45,17 @@ void EIWallPart::ChangeWallpaper(u32 shader)
     ChangeShader(0xC26D593A, shader);
     RESOURCE_DELREF(mWallpaper);
     mWallpaper = res;
+}
+
+// The wallpaper, or else the first shader of the wall's own model.
+EResource *EIWallPart::GetWallpaperShader()
+{
+    if (mWallpaper)
+        return mWallpaper;
+    ERModel *model = mModel;
+    if (!model || !model->mSubModels.GetCount() || !model->mSubModels.mData[0].mShaders.GetCount())
+        return 0;
+    return (EResource *)model->mSubModels.mData[0].mShaders.mData[0].mShader;
 }
 
 // Only a wall at the top location gets a shadow model: its own model when outside is on both

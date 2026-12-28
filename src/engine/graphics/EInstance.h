@@ -137,6 +137,18 @@ public:
         else
             id = sub = -1;
     }
+    // Asks both sides again, and drops the answers.
+    void ResetLocation()
+    {
+        s16 id;
+        s16 sub;
+        if (mThisSideFn)
+            mThisSideFn(mThisSideData, 1, id, sub);
+        else
+            id = sub = 0;
+        if (mOtherSideFn)
+            mOtherSideFn(mOtherSideData, 1, id, sub);
+    }
     void RegisterThisSideFn(u32 data, LocationFunc fn)
     {
         mThisSideData = data;
