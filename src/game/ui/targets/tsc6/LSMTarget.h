@@ -39,10 +39,12 @@ public:
     UIStringGenerator field_0x110; // 0x110  Wii 0x12C, the lots' names in the movie
     UIStringGenerator field_0x118; // 0x118  Wii 0x134, and their icons'
     int mLot;       // 0x120 Wii +0x13C, the lot under the cursor. Name ours.
-    u32 pad_0x124[2];
+    u32 pad_0x124;
+    int mFromLot;   // 0x128 Wii +0x144, where the trip starts (MakeTravelTimeMsg). Name ours.
     int mMapX;      // 0x12c Wii +0x148, the map's offset on screen, taken off the cursor
     int mMapY;      // 0x130 Wii +0x14C
-    u32 pad_0x134[3];
+    int mSim;       // 0x134 Wii +0x150, whose energy the trip takes. Name ours.
+    u32 pad_0x138[2];
     int mIsland;    // 0x140 Wii +0x15C, the island on screen. Name ours.
     u32 pad_0x144[4];
     int mShownLot;  // 0x154 Wii +0x168: SetupIslandText copies mLot here. Name ours.

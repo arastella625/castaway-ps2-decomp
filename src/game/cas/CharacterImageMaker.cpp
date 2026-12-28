@@ -1,7 +1,10 @@
 #include "game/cas/SimImageMaker.h"
 
 #include "engine/manager/ETextureManager.h"
+#include "engine/graphics/EGraphics.h"
+#include "engine/graphics/ETexture.h"
 #include "engine/resource/ERTexture.h"
+#include "engine/utility/TextureUtils.h"
 #include "game/cas/ReleaseMacros.h"
 #include "game/cas/SimRenderer.h"
 
@@ -52,4 +55,30 @@ CharacterImageMaker::CharacterImageMaker()
     mAnimID = SimImageMaker::kDefaultAnimID[0];
     mBackground = 0;
     mModel = 0;
+}
+
+// Draws the picture at 64 by 64 and halves it.
+ETexture *CharacterImageMaker::CreateImage32x32(bool a)
+{
+    u32 depth = mDepth;
+    OverrideImageSizeInline(0x40, 0x40, 0x20);
+    ETexture *image = CreateImage(a);
+    if (!image)
+        return 0;
+    ETextureDef def(image->mDef);
+    def.mHeight = 0x20;
+    def.mWidth = 0x20;
+    ETexture *half = _pGfx->CreateTexture(def);
+    if (!half) {
+        DESTROY_GFX(image);
+        return 0;
+    }
+    u32 clear;
+    TextureUtils::ArrayToColor32(kClearPinkArray, &clear);
+    TextureUtils::CopyTexture32To32Half(image, half, 0x20, clear);
+    DESTROY_GFX(image);
+    OverrideImageSizeInline(0x20, 0x20, depth);
+    ETexture *result = CopyToFinalImage(half, a);
+    DESTROY_GFX(half);
+    return result;
 }

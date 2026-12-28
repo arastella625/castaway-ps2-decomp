@@ -782,3 +782,40 @@ int KFTInteractorManager::PlaceModeCallback(const InteractorModule::Interactor::
     }
     return 0;
 }
+
+// The highlighted plan's picture, and the icons of what it takes, what it needs and what it
+// fills. Anything it lacks gets the blank picture.
+void KFTTarget::UpdatedSelectedItemInfo()
+{
+    KFTRecord *record = GetCurrentItem();
+    if (record) {
+        if (record->mLargeShader)
+            Install2DObject("KFT_ObjDisp2D", record->mLargeShader, 0);
+        else if (record->mSmallShader)
+            Install2DObject("KFT_ObjDisp2D", record->mSmallShader, 0);
+        else
+            Install2DObject("KFT_ObjDisp2D", get_blank_shader_id(), 0);
+        int i;
+        for (i = 0; i < 5; i++) {
+            u32 shader = get_blank_shader_id();
+            if (record->mResources[i])
+                shader = record->mResources[i]->mShader;
+            Install2DObject(mResourceIconNames.GetString(i), shader, 0);
+        }
+        for (i = 0; i < 3; i++) {
+            u32 shader = get_blank_shader_id();
+            if (record->mRequirements[i])
+                shader = record->mRequirements[i]->mShader;
+            Install2DObject(mPTSIconNames.GetString(i), shader, 0);
+        }
+        for (i = 0; i < 3; i++) {
+            u32 shader = get_blank_shader_id();
+            if (record->mMotives[i] >= 0)
+                shader = UISimulatorSupport::MotiveShaderIDs[record->mMotives[i] % 18];
+            Install2DObject(mMotiveIconNames.GetString(i), shader, 0);
+        }
+    } else {
+        BlankAllGridItemShaders();
+        Install2DObject("KFT_ObjDisp2D", 0x9F93FF74, 0);
+    }
+}

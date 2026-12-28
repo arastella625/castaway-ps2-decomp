@@ -4,6 +4,7 @@
 #include "common/EGlobal.h"
 #include "game/AptViewer.h"
 #include "game/simulator/core/Interaction.h"
+#include "game/simulator/core/Lot.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIAUDIO.h"
@@ -12,6 +13,13 @@
 
 // The game's copy is CELTarget's and TIRTarget's (0x4D4990); see TIRTarget.cpp.
 static const char sLoaded[] = "loaded";
+
+static inline bool IsValidLotInline(int lot)
+{
+    if (lot >= 0 && lot < 27)
+        return true;
+    return false;
+}
 
 // LSM_exists tells the movie the target is loaded, with a sound.
 int LSMTarget::GetVariable(const char *name)
@@ -243,4 +251,30 @@ void LSMTarget::SetupIslandText()
         mReflow.Reflow_Action("HideArrowWithButton,Right");
     mReflow.SubmitReflowBlock();
     mShownLot = mLot;
+}
+
+// "<hours>.<minutes> hours away" to the lot under the cursor, or that the Sim is too tired.
+void LSMTarget::MakeTravelTimeMsg(BString2 &text)
+{
+    s16 steps = 0;
+    f32 hours = 0.0f;
+    bool tooTired = true;
+    if (IsValidLotInline(mLot)) {
+        tooTired = !LotManager::InstanceOutOfLine()->CanSimGetToLotOutOfLine(
+            mSim, mFromLot + 1, mLot + 1, steps, hours, 0);
+    }
+    if (!tooTired) {
+        char number[256];
+        s16 minutes = (s16)(hours * 60.0f) % 60;
+        Sprintf(number, "%d", (s16)hours);
+        text.assignDebug(number);
+        text.append(_globals.GetPDAString("hours_dot"));
+        Sprintf(number, "%d ", minutes);
+        BString2 string;
+        string.assignDebug(number);
+        text.append(string, 0, 0xffffffff);
+        text.append(_globals.GetPDAString("hours_away"));
+    } else {
+        text.assign(_globals.GetPDAString("not_enough_energy"));
+    }
 }

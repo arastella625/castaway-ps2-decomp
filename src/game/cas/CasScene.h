@@ -56,7 +56,7 @@ public:
     // Its own
     virtual void Update(f32 dt);                                                // 0x128B50
     virtual void Draw(ERC *erc);                                                // 0x1438B8
-    virtual void ApplyLighting(class EIStaticModel *model, const EVec3 &position, bool boost); // 0x128C50
+    virtual void ApplyLighting(ERC *erc, const EVec3 &position, bool boost); // 0x128C50
     virtual void Reload() = 0;
     virtual bool GetObjectPosition(u32 index, EVec3 &position, f32 &rotation);  // 0x143A80
     virtual u32 MapSimIndexToCrewPosition(u32 index);                           // 0x142B48
@@ -81,6 +81,7 @@ public:
     virtual void SetMediator(CasMediator *mediator);                            // 0x1438B0
     virtual void HandleEventChangeFocus(const CasEventChangeFocus &event);      // 0x129B30
 
+    void RepositionCamera(u32 angle, f32 time, f32 delay);    // 0x1292E0  Wii's name
     void SetUpWindow(ERC *erc);                               // 0x129A40
     void Init();                                              // 0x143808
     void SetProjectionParams(f32 fieldOfView, f32 nearPlane, f32 farPlane); // 0x143950

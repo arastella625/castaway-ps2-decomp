@@ -12,6 +12,7 @@ class cXObject;
 
 // The library's test of two strings (Wii: inside MenuItem::IsNamed).
 bool operator==(const BString2 &a, const BString2 &b); // 0x25F9A0
+bool operator!=(const BString2 &a, const BString2 &b); // 0x25FA98
 
 // Wii: ActionMenu, the interaction menu (the Flash movie tsc5_interaction_menu). See
 // docs/formats/ui.md. PS2 vtable 0x4D3DD8, which its destructor stores; H2DTarget's
@@ -155,6 +156,7 @@ public:
     // Wii's body of CloseMenu, which HUDTarget::CloseMenu inlines. In ActionMenuInline.h,
     // since it needs DirectInteractor.h, which clashes with cXObjectPrims.cpp's own view.
     inline void CloseMenuInline(bool a);
+    void Set2LineMoreEnable(bool on) { mDrawOne = on; } // Wii's name
     void SetBackdrop(bool on);         // 0x2E04C8
     void PopControllerButtonFilter();  // 0x2E0478
     void InitMenuStack();              // 0x2DFD30

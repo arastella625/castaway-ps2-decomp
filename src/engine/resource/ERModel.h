@@ -65,6 +65,7 @@ public:
     // Wii's names, from SimModelPart's functions that call them.
     void WeldSharedVerts(ERModel *other, f32 distance); // 0x443AB0
     bool IsWeldable() const { return mMdf.field_0xc; }  // inlined on PS2; Wii: IsWeldable reads +0x20
+    void AllocateMorphTargetArray(u32 browseCount, u32 regionCount); // 0x444940
     void LoadModel(EFile *file); // 0x4435F8  Wii: LoadFromFile when the file is not null
     int GetShaderCount();        // 0x453B50
     EMat4 *GetScaleMatrix();     // 0x453B88

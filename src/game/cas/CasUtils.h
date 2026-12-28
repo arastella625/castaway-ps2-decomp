@@ -172,6 +172,8 @@ public:
     }
     // Wii's name: how many textures a tattoo location has for one sex.
     static u8 GetNumTattooTextures(bool male, Sim::eTattooLocation location); // 0x12A1E8
+    static EString GetTattooIconTextureName(bool male, Sim::eTattooLocation location,
+                                            u8 index); // 0x12A2A8
     // One clothing set of one body part, or null. 0x129D30.
     static Sim::BodyPartGeometryTSC6 *GetClothingSetData(int male, Character::eBodyPart part,
                                                          u8 setIndex);

@@ -49,3 +49,8 @@ int CasSceneInGame::GetMirrorCorners(EVec3 *corners) const
     memcpy(to, from, sizeof(kMirrorClothingCorners));
     return 1;
 }
+
+void CasSceneInGame::DrawRoom(ERC *erc, const EMat4 &orient)
+{
+    CAS_SCENE_DRAW_ROOM(erc, orient)
+}

@@ -27,6 +27,7 @@ public:
     int mClosing;   // 0x94  how the picker closed; 1 accepts. Name ours.
 
     static int m_object; // 0x49A6E4, Wii's name: the station AutolaunchCrafting was asked about
+    static int PLNLastIndex; // 0x49A6E0, Wii's name
     static PLNIconData PLNIconDataTable[]; // 0x4D5CC8
 
     bool FlashScreenReady(); // 0x2FB8E0

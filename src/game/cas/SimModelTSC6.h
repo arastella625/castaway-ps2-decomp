@@ -134,6 +134,12 @@ public:
                                           Sim::eMorphTargetRegion region); // 0x1464C0
     void CopyWeightsFromUserSelectedToCurrentBrowse(Character::eBodyPart part,
                                                     Sim::eMorphTargetRegion region); // 0x1465C0
+    // The four as SimModelPartHead has them inlined; SimModelPartHeadMorph.cpp has the bodies.
+    inline void UnregisterUserSelectedInline(Character::eBodyPart part, Sim::eMorphTargetRegion region);
+    inline void PromoteCurrentBrowseInline(Character::eBodyPart part, Sim::eMorphTargetRegion region);
+    inline void CopyWeightsInline(Character::eBodyPart part, Sim::eMorphTargetRegion region);
+    // Wii: a function, inlined on PS2.
+    inline void UnregisterCurrentBrowseMorphTargets(Character::eBodyPart part);
     // Wii: functions, inlined on PS2 (SimModelPart::GetQuadrantTexture).
     ERTexture *GetChangingQuadrantTexture(Sim::eSimPartsMapLocation location) const
     {

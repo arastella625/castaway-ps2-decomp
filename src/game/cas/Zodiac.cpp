@@ -71,3 +71,14 @@ const u16 *GetZodiacName(s16 sign)
         sign = 12;
     return sLocalized[sign - 1];
 }
+
+s16 ComputeZodiacSignFromSimDesc(const u8 *personality)
+{
+    f32 values[PERSONALITY_COUNT];
+    values[0] = personality[0];
+    values[1] = personality[1];
+    values[2] = personality[2];
+    values[3] = personality[3];
+    values[4] = personality[4];
+    return ComputeZodiacSignAux(values);
+}

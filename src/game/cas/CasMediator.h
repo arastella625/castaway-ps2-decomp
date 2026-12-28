@@ -14,6 +14,7 @@ class CasScene;
 class CasSimDescription;
 class CasSimRenderer;
 class CasSimState;
+class ERC;
 
 // Wii: CasMediator, which passes Create-a-Sim events between the listeners. The PS2 offsets are
 // the Wii's less 4, the vptr being last here. PS2 vtable 0x4ACBD8: the destructor only.
@@ -42,14 +43,18 @@ public:
     void SetCasMode(int mode);                       // 0x142F10
 
     int GetCasMode() const { return mCasMode; }
+    CasScene *GetScene() { return mScene; }
+    u32 GetControllerFilterId(u32 index) const { return mControllerFilterIds[index]; }
     CAFTarget *GetCAFTarget() { return mCAFTarget; }
     void SetCAFTarget(CAFTarget *target) { mCAFTarget = target; }
+    CASTargetTSC6 *GetNavTarget() { return mNavTarget; }
     void SetNavTarget(CASTargetTSC6 *target) { mNavTarget = target; }
     inline CasSimDescription *GetEditSimDescriptionInline(); // in CasMediatorInline.h
     CasSimDescription *GetEditSimDescription(); // 0x142EE8, 0 when no Sim is being edited
     CasSimState *GetSimState() { return mEditSimState; } // Wii's name
     // Wii: SetSimState and SetSimRenderer, inlined on PS2 (CAFTarget::UpdateSelectorMode).
     void SetSimState(CasSimState *state) { mEditSimState = state; }
+    inline void DrawSim(ERC *erc); // Wii's name; in CasMediatorInline.h
     void SetSimRenderer(CasSimRenderer *renderer) { mSimRenderer = renderer; }
 };
 

@@ -41,10 +41,13 @@ public:
     void SwitchToPreviousObject(); // 0x349358
     void SwitchToExpandedMenu();   // 0x3493B8
     void CleanupGoHereObject();    // 0x349500
+    inline void CleanupGoHereObjectInline(); // its body, in Die
+    void CreateGoHereObjectForMenu();        // 0x325CC0
     int ChooseAction(cXObject *object, class Interaction *action, bool close); // 0x325F18
     void BackedOutOfMenu();        // 0x349578
     void Die();                    // 0x325B60
     void AddObjectInteractionsToMenu(cXObject *object, bool a, bool b); // 0x324D78
+    void CreateInteractionMenu(cXObject *object, class InteractionList &list); // 0x3250B0
     bool CreateMenuForGoHere(bool a); // 0x324B90
 };
 

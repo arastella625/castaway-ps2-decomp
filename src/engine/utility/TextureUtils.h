@@ -26,6 +26,8 @@ public:
     static bool CopyTexture32To8(ETexture *from, ETexture *to);              // 0x45E5C8
     static bool CopyTexture8To32(ETexture *from, ETexture *to, f32 *scale);  // 0x45EA18
     static bool CopyTexture32To32(ETexture *from, ETexture *to, f32 *scale); // 0x45ECF8
+    // Half the size each way; pixels of the clear colour stay clear.
+    static bool CopyTexture32To32Half(ETexture *from, ETexture *to, u8 alpha, u32 clear); // 0x45F2F8
     static bool CopyTexture8To8(ETexture *from, ETexture *to);               // 0x45F040
     static void ConvertColorArrayToSepia(const u8 *from, u8 *to);            // 0x464238
     static bool PrepareTextureForUpdateBegin(ETexture *texture);             // 0x4642F8

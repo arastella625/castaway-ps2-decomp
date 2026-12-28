@@ -7,6 +7,7 @@
 #include "game/AptViewer.h"
 #include "game/GameData.h"
 #include "game/cas/CasEvents.h"
+#include "game/cas/SimModelTSC6.h"
 
 inline CasEventInitCharacter::~CasEventInitCharacter()
 {
@@ -361,6 +362,22 @@ void CAFTarget::SetVariable(const char *name, const char *value)
                 SetCAFMode((eCAFMode)1);
         } else if (strcmp("CAF_RefreshCallout", name) == 0) {
         } else if (strcmp("CAF_ShowCallout", name) == 0) {
+        }
+    }
+}
+
+// One slot's Sim, or every one with a negative index.
+void CAFTarget::DeallocateMorphResources(int index)
+{
+    if (index >= 0) {
+        if (index < (int)NghResFile::GetNumSimsPerFamily()) {
+            if (mRenderers[index] && mRenderers[index]->GetSimModel())
+                mRenderers[index]->GetSimModel()->DeallocateMorphResources();
+        }
+    } else {
+        for (int i = 0; i < (int)NghResFile::GetNumSimsPerFamily(); i++) {
+            if (mRenderers[i] && mRenderers[i]->GetSimModel())
+                mRenderers[i]->GetSimModel()->DeallocateMorphResources();
         }
     }
 }

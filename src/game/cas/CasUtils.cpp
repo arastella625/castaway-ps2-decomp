@@ -105,3 +105,19 @@ bool CasUtils::UseArchetype()
 {
     return UseArchetypeInline();
 }
+
+// The picker icon's texture for one tattoo, or an empty string past the end of the list.
+EString CasUtils::GetTattooIconTextureName(bool male, Sim::eTattooLocation location, u8 index)
+{
+    EString name;
+    const CasSimTextureInfo *body = GetBodyData(male);
+    if (index >= (u8)body->tattooTextures[(u8)location].size())
+        return name;
+    const CasSimTypeInfo *types = GetBodyPartTypeInfoTableInline();
+    if (types == 0)
+        return name;
+    name.Format("%s_tt_%s_%s_1%s", male ? types->typeCodes[0] : types->typeCodes[1],
+                body->tattooTextures[(u8)location][index].name,
+                types->bodyPartTypes[15].modelCodes[0].styles[(u8)location].code, "_ICON");
+    return name;
+}

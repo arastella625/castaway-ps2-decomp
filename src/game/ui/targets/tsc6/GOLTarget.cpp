@@ -3,7 +3,9 @@
 #include "game/ui/core/UIScreenManager.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
 #include "common/StringFunctions.h"
+#include "base/core/ewcs.h"
 #include "game/AptViewer.h"
+#include "game/ui/core/UIQDTarget.h"
 #include "game/statemachine/StateMachineFlow.h"
 
 // Wii also gives back its cursor reference after unloading; PS2 does not.
@@ -105,4 +107,48 @@ void GOLTarget::SetVariable(const char *name, const char *value)
         }
         UpdateGoalShaders();
     }
+}
+
+static const char sTabKey[] = "goal_tab_";
+
+// The screen's text, from the "goal_tab_..." entries of the PDA strings.
+int GOLTarget::GetLocalizable(const char *name)
+{
+    u16 *buffer = (u16 *)SimsAptMalloc(0x2000);
+    buffer[0] = 0;
+    if (varcmp("GOL_title", name)) {
+        ewcscpy(buffer, _globals.GetPDAString("goals"));
+    } else if (varcmp("GOL_tabTitle", name)) {
+        char key[256];
+        char number[16];
+        strcpy(key, sTabKey);
+        Sprintf(number, "%d", mTab);
+        strcat(key, number);
+        ewcscpy(buffer, _globals.GetPDAString(key));
+    } else if (varcmp("GOL_desc", name)) {
+        char key[256];
+        Sprintf(key, "goal_tab_%d_page_%d_desc", mTab, mTabs[mTab]->mCurrentPage);
+        ewcscpy(buffer, _globals.GetPDAString(key));
+    } else if (varcmp("GOL_pageNum", name)) {
+        char key[256];
+        Sprintf(key, "goal_tab_%d_page_%d", mTab, mTabs[mTab]->mCurrentPage);
+        ewcscpy(buffer, _globals.GetPDAString(key));
+    } else if (strncmp("GOL_goalText", name, 12) == 0) {
+        const char *number = name + 12;
+        BookTab *tab = mTabs[mTab];
+        int goal = AtoI(number);
+        if (tab->mPages[tab->mCurrentPage].mGoalState[goal] != -1) {
+            char key[256];
+            Sprintf(key, "goal_tab_%d_page_%d_goal_", mTab, tab->mCurrentPage);
+            strcat(key, number);
+            ewcscpy(buffer, _globals.GetPDAString(key));
+        }
+    }
+    ewcslen(buffer);
+    UIQDTarget::UIQDSubstitutionStrings(buffer);
+    ewcslen(buffer);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(buffer) + 1) * 2);
+    ewcscpy(result, buffer);
+    SimsAptFreeFunc(buffer);
+    return (int)result;
 }
