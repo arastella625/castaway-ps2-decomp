@@ -13,28 +13,6 @@ extern f32 c_intensityRegular[2]; // 0x4920E8
 extern f32 c_intensitySmall[2];   // 0x4920F0
 extern f32 _portalOffset;         // 0x4920F8
 
-// Wii: members of EInstance, inlined on PS2.
-static inline void RegisterThisSideFn(EInstance *instance, u32 data, EInstance::LocationFunc fn)
-{
-    instance->mThisSideData = data;
-    instance->mThisSideFn = fn;
-}
-
-static inline void RegisterOtherSideFn(EInstance *instance, u32 data, EInstance::LocationFunc fn)
-{
-    instance->mOtherSideData = data;
-    instance->mOtherSideFn = fn;
-}
-
-static inline void GetOtherSide(EInstance *instance, s16 &id, s16 &room)
-{
-    if (instance->mOtherSideFn) {
-        instance->mOtherSideFn(instance->mOtherSideData, 0, id, room);
-    } else {
-        id = room = -1;
-    }
-}
-
 EStorable *EIPortalPointLight::New()
 {
     return new EIPortalPointLight;
@@ -123,7 +101,7 @@ bool EIPortalPointLight::IsEnabled()
 {
     s16 id, room, otherId, otherRoom;
     GetLocationId(id, room);
-    GetOtherSide(this, otherId, otherRoom);
+    GetOtherSide(otherId, otherRoom);
     return otherRoom != room && mEnabled;
 }
 
@@ -134,7 +112,7 @@ void EIPortalPointLight::LightingParameters(EVec3 &dir, f32 &falloff, EVec3 &pos
     dir = EVec3(0.0f);
     s16 id, room, otherId, otherRoom;
     GetLocationId(id, room);
-    GetOtherSide(this, otherId, otherRoom);
+    GetOtherSide(otherId, otherRoom);
     if (room != otherRoom)
         color = mColor * mIntensity;
     else
@@ -149,11 +127,11 @@ void EIPortalPointLight::LightingParameters(EVec3 &dir, f32 &falloff, EVec3 &pos
 void EIPortalPointLight::Update()
 {
     if (mOtherSide) {
-        RegisterThisSideFn(this, mPortal->mOtherSideData, mPortal->mOtherSideFn);
-        RegisterOtherSideFn(this, mPortal->mThisSideData, mPortal->mThisSideFn);
+        RegisterThisSideFn(mPortal->mOtherSideData, mPortal->mOtherSideFn);
+        RegisterOtherSideFn(mPortal->mThisSideData, mPortal->mThisSideFn);
     } else {
-        RegisterThisSideFn(this, mPortal->mThisSideData, mPortal->mThisSideFn);
-        RegisterOtherSideFn(this, mPortal->mOtherSideData, mPortal->mOtherSideFn);
+        RegisterThisSideFn(mPortal->mThisSideData, mPortal->mThisSideFn);
+        RegisterOtherSideFn(mPortal->mOtherSideData, mPortal->mOtherSideFn);
     }
     EMat4 mat;
     mPortal->GetOrient(mat);

@@ -36,6 +36,12 @@ public:
     virtual f32 GetFalloffEnd();                     // 0x191CC0
 
     void SetPosition(const EVec3 &pos); // 0x193800
+    // Wii's name; inlined on PS2 (ELightGrid::ConnectPortalLights).
+    f32 GetLumina() const
+    {
+        f32 falloff = mFalloffEnd * 0.25f;
+        return mIntensity * falloff * falloff;
+    }
 
     static EStorable *New();                     // 0x191B80
     static void Construct(EIPointLight *object); // 0x191BA8

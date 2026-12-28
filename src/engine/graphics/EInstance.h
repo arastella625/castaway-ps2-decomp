@@ -130,6 +130,23 @@ public:
         else
             id = sub = 0;
     }
+    void GetOtherSide(s16 &id, s16 &sub)
+    {
+        if (mOtherSideFn)
+            mOtherSideFn(mOtherSideData, 0, id, sub);
+        else
+            id = sub = -1;
+    }
+    void RegisterThisSideFn(u32 data, LocationFunc fn)
+    {
+        mThisSideData = data;
+        mThisSideFn = fn;
+    }
+    void RegisterOtherSideFn(u32 data, LocationFunc fn)
+    {
+        mOtherSideData = data;
+        mOtherSideFn = fn;
+    }
 };
 STATIC_ASSERT(EInstance_size, sizeof(EInstance) == 0x80);
 
