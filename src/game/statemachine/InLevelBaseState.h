@@ -30,6 +30,8 @@ public:
     int field_0x14c;        // 0x14c  Wii +0x158, a byte; Reset clears it
     int field_0x150;        // 0x150  Wii +0x159, a byte; Reset clears it
 
+    InLevelBaseState(int id); // 0x266868, not written yet
+
     virtual ~InLevelBaseState();
     virtual void Shutdown();
     virtual void Reset();

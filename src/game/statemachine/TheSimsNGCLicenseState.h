@@ -16,6 +16,14 @@ public:
     u16 mText[0x16]; // 0x20  Wii's Startup writes the text here, a character at a time
     f32 mAlpha;      // 0x4c  names ours, all three
 
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    TheSimsNGCLicenseState() : StateMachineState(0, -1)
+    {
+        mFont = 0;
+        mAlpha = 0.0f;
+        mText[0] = 0;
+    }
+
     virtual ~TheSimsNGCLicenseState();
     virtual void Startup();
     virtual void Shutdown();

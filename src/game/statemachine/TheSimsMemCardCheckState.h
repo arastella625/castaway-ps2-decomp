@@ -26,6 +26,9 @@ class TheSimsMemCardCheckState : public StateMachineState {
 public:
     MemCardSaveLoad *mUI;          // 0x1c  Update makes it, Shutdown deletes it
 
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    TheSimsMemCardCheckState() : StateMachineState(3, -1) { mUI = 0; }
+
     virtual ~TheSimsMemCardCheckState();
     virtual void Startup();
     virtual void Shutdown();

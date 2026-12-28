@@ -71,6 +71,9 @@ extern StartScreenVars *s_pVars; // 0x511318
 // Wii: TheSimsStartScreenStateMachine. PS2 vtable 0x4BEC30.
 class TheSimsStartScreenStateMachine : public StateMachine {
 public:
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    TheSimsStartScreenStateMachine(int id, int machineId) : StateMachine(id, machineId) {}
+
     virtual ~TheSimsStartScreenStateMachine();
     virtual void Startup();
     virtual void Shutdown();

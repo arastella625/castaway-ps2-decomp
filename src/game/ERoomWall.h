@@ -17,6 +17,8 @@ class EIFenceWall : public EIWallPart {
 public:
     EIFenceWall(int &segment, CTilePt &tile, int style); // 0x31A520
 
+    virtual int VisibilityTest(E3DWindow &window);       // 0x347CD0
+
     void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 0x10, 0, 0); }
 };
 

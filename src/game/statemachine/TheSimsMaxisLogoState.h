@@ -18,6 +18,9 @@ public:
     WrapperPaneBase * mPane;     // 0x20  the logo's text pane
     Fader mFader;                // 0x24
 
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    TheSimsMaxisLogoState() : StateMachineState(5, -1), mWrapper(0), mPane(0) {}
+
     virtual ~TheSimsMaxisLogoState();
     virtual void Startup();
     virtual void Shutdown();

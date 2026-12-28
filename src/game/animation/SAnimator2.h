@@ -439,7 +439,8 @@ public:
     int mDrawCurtain;         // 0x778  Wii +0x73a, a byte
     u32 pad_0x77c[3];         // 0x77c
     int mQueuedOperation;     // 0x788  Wii +0x73E, a byte: UpdateQueuedOperation clears it. Name ours
-    u32 pad_0x78c[4];         // 0x78c
+    int field_0x78c;          // 0x78c  Wii +0x73F, a byte: ServiceNpcOrderTableCallback draws the model when set
+    u32 pad_0x790[3];         // 0x790
     int mModelLoaded;         // 0x79c
     int mUpdateModel;         // 0x7a0  Wii: a byte at 0x744, set by UpdateSimModel
 
@@ -458,6 +459,9 @@ public:
     void InitModel();                // 0x320230
     void ChangeClothing();           // 0x348EE8
     void DrawSim(bool draw);
+    // Wii's names.
+    static void ServiceNpcOrderTableCallback(class ELevelDrawData &data, struct EOrderTableData *entry); // 0x348A98
+    void DrawSimAndNpcCommonItems(ERC *erc); // 0x3210D0
     void UpdateSimModel() { mUpdateModel = 1; } // Wii: a function, inlined on PS2
     void InitServiceNPC(const Sim::NPC *npc);
 };

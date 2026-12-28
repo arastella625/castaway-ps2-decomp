@@ -17,6 +17,15 @@ public:
     int field_0x80;  // 0x80  Wii +0x77
     int field_0x84;  // 0x84  Wii +0x78
 
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    CreateASimBaseState(int id) : StateMachineFlow(id, 0x46434153)
+    {
+        field_0x78 = 0;
+        field_0x7c = 0;
+        field_0x80 = 0;
+        field_0x84 = 0;
+    }
+
     virtual void Startup();
     virtual void Shutdown();
     virtual void Reset();

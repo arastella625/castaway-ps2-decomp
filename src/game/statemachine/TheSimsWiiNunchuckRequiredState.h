@@ -20,6 +20,9 @@ public:
     u32 mShaderOn;               // 0x34  the pane's background shaders, which Update alternates
     u32 mShaderOff;              // 0x38
 
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    TheSimsWiiNunchuckRequiredState() : StateMachineState(1, -1), mWrapper(0), mPane(0), mShaderOn(0), mShaderOff(0) {}
+
     virtual ~TheSimsWiiNunchuckRequiredState();
     virtual void Startup();
     virtual void Shutdown();

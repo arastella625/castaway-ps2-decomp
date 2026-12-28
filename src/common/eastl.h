@@ -540,6 +540,12 @@ class stack {
 public:
     Container c; // 0x00
 
+    stack() {}
+    // The container made with a temporary allocator, whose room shows in the caller's frame
+    // (StateMachine's constructor).
+    template <class Allocator>
+    explicit stack(const Allocator &allocator) : c(allocator) {}
+
     void push(const T &value) { c.push_back(value); }
     void pop() { c.pop_back(); }
     T &top() { return c.mpEnd[-1]; }

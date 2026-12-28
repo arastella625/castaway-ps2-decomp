@@ -509,3 +509,6 @@
 0x004DB830 SimsCameraParameters       game/interactor/CameraManager.h
 0x004DA2B8 CUnlockDisplayObject       game/ui/core/CUnlockDisplay.h
 0x004DA288 CUnlockDisplayObjectSim    game/ui/core/CUnlockDisplay.h
+0x004DB160 ScrollingTextBox           game/ScrollingTextBox.h
+0x004BEBA0 UrbzModeNewGameState       game/statemachine/UrbzModeNewGameState.h
+0x004BF0F0 InLevelStoryState          game/statemachine/InLevelStoryState.h

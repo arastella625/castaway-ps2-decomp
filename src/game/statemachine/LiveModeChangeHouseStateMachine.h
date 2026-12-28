@@ -9,6 +9,9 @@
 // moves. PS2 vtable 0x4BF060.
 class LiveModeChangeHouseStateMachine : public StateMachine {
 public:
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    LiveModeChangeHouseStateMachine(int id, int machineId) : StateMachine(id, machineId) {}
+
     virtual ~LiveModeChangeHouseStateMachine();
     virtual void Startup();
     virtual void Shutdown();

@@ -14,6 +14,9 @@ public:
     int field_0x20;              // 0x20  Startup clears it (Wii: a byte at 0x20)
     int mUIDisabled;             // 0x24  Shutdown turns UI update and draw back on when set (Wii: byte 0x21)
 
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    TheSimsSimsIntroMovieState() : StateMachineState(6, -1) { mUIDisabled = 0; }
+
     virtual ~TheSimsSimsIntroMovieState();
     virtual void Startup();
     virtual void Shutdown();
