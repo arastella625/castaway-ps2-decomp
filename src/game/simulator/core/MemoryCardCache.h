@@ -12,14 +12,17 @@ struct MemoryDevicePort_t;
 enum EMC_OpStatus { kEMC_Failed = 0, kEMC_Ok = 1 };
 
 // Wii: NghResFileSectionHeader, what starts each cached subsection. GetSize is the Wii's: the
-// words at 0xC and 4 added. Field names ours.
+// words at 0xC and 4 added. Field names ours, from DecompressSection.
 struct NghResFileSectionHeader {
-    u32 field_0x0;  // 0x00
-    u32 field_0x4;  // 0x04
-    u32 field_0x8;  // 0x08
-    u32 field_0xc;  // 0x0c
+    u32 mCompression;    // 0x00  2 thumbnails (ThumbnailCompresser), anything else LZSS
+    u32 mHeaderSize;     // 0x04
+    u32 mSize;           // 0x08  of the data once decompressed
+    u32 mCompressedSize; // 0x0c
+    u32 mChecksum;       // 0x10  of header and data, taken while this is 0
+    u32 mVersion;        // 0x14  the layout's; 10 and 11 are read
+    u32 mCount;          // 0x18  the resources in the section, or the thumbnail's GUID
 
-    u32 GetSize() const { return field_0xc + field_0x4; }
+    u32 GetSize() const { return mCompressedSize + mHeaderSize; }
 };
 
 // Wii: MemoryCardCache, a copy of the save data kept in memory (NghResFile owns one at +0x144
@@ -55,6 +58,7 @@ public:
     ~MemoryCardCache() { Destroy(); }
     void DestroySubsectionCache(); // 0x252400, Wii's name
     void Destroy();
+    inline void DestroyInline(); // NghResFileInline.h: SetLayout and FlushAllData inline it
     // Wii: Init, inlined on PS2 (GetMemoryCardCache). Returns 0 when there is no memory.
     inline int Init(NghLayout *layout);
     // Copies a part of the save into the block of the subsection that has this offset. A block

@@ -51,6 +51,11 @@ public:
     u32 mSubSectionCount;  // 0x0c
     u32 mTotalSize;        // 0x10  Wii: GetTotalSize
     u32 mSectionMaxSize;   // 0x14  Wii: GetSectionMaxSize
+    // Init copies these four into NghResFile's statics. Wii has a getter for each.
+    u32 mNumHouses;              // 0x18
+    u32 mNumThumbnails;          // 0x1c
+    u32 mNumModifiableFamilies;  // 0x20
+    u32 mNumSimsPerFamily;       // 0x24
 
     u32 GetTotalSize() const { return mTotalSize; }
     u32 GetSubSectionCnt() const { return mSubSectionCount; }
@@ -62,6 +67,7 @@ public:
     int GetSubSectionNumberForOffset(u32 offset) const; // 0x253200
 };
 
+class EFile;
 extern NghLayout s_nghLayout11; // 0x510860
 
 // Wii: NghResFile, the neighbourhood's resources. Its vtable is 0x4BC170.
@@ -118,10 +124,13 @@ public:
     void Init();                                                    // 0x208208
     // Houses count from 1 here, and mHouse from 0.
     void SetCurrentHouse(u32 house);                                // 0x252978
+    void SetCurrentHouseInline(u32 house) { mHouse = house - 1; }  // ReadHostSection inlines it
     void FlushHouseData(u32 house) const;                           // 0x252988
     // Without `all`, only the User resources go: the thumbnails stay.
     void FlushCharacterData(bool all);                              // 0x252A98
     void FlushNeighborData();                                       // 0x252BF8
+    inline void FlushCharacterDataInline(bool all); // FlushAllData inlines both
+    inline void FlushNeighborDataInline();
     // The thumbnail's resource ID, from 1, or 0 when there is none with that GUID.
     u16 GetResIDFromThumbGUID(u32 guid) const;                      // 0x252D00
     // Wii's names, inlined on PS2 (ObjectFolder::SaveUserData).
@@ -138,6 +147,29 @@ public:
     int ReadHostSection(void *buffer, bool a);                      // 0x209438
     int ReadBothSection(void *buffer, bool a);                      // 0x2098B8
     int ReadThumbSection(void *buffer, bool a);                     // 0x209B08
+    // One thumbnail of the section, already read; `a` as in the others.
+    int ReadThumbSubSection(void *section, int index, bool a);      // 0x209C58
+    // Wii's name. A new block with the header and the data unpacked, or null when the checksum
+    // or the version is wrong.
+    NghResFileSectionHeader *DecompressSection(NghResFileSectionHeader *section, bool a); // 0x209048
+    inline bool IsSectionLoaded(u32 section) const; // Wii's name; NghResFileRead.cpp
+    // Wii's names. A section's data starts with four tables of `count` entries.
+    u32 *GetTableResArray(void *data) { return (u32 *)data; }
+    u32 *GetStartOffsetArray(void *data, u32 count) { return GetTableResArray(data) + count; }
+    u32 *GetChunkLengthArray(void *data, u32 count) { return GetStartOffsetArray(data, count) + count; }
+    u16 *GetResIndexArray(void *data, u32 count) { return (u16 *)(GetChunkLengthArray(data, count) + count); }
+    // Wii's names. 0 when it worked, else a negative error.
+    int LoadFromFile(const char *name);                             // 0x20C890
+    int SaveToFileInMemoryBlocks(const char *name);                 // 0x20C390
+    // Wii's name. 1 on success; `a` as in the others.
+    int LoadHouseContents(u32 house, void *buffer, bool a);         // 0x20B040
+    // Wii's name. Replaces this file's house with one of another file's, or of its own.
+    int CopyHouse(int house, NghResFile &from, int fromHouse);      // 0x20E430
+    void SetLayout(NghLayout *layout);                              // 0x20C0B8  Wii's name
+    // Wii's names. The header's version, from the start of the file's first section.
+    inline int ReadNghVersion(EFile *file) const;
+    int CopyDefaultNghToCache_Version11(EFile *file);               // 0x20D038
+    int ConvertDefaultNghToVersion11(EFile *file);                  // 0x20D700
     int LoadFromMemoryCardCache();                                  // 0x20E2D8
     // Wii's names. Each section is written to the memory card cache; 1 is success.
     // Reads `size` bytes at `offset` of the save into a new block (MainHeap, aligned to 0x40),
