@@ -147,6 +147,11 @@ public:
             mObject->Release();
         mObject = object;
     }
+    void operator=(const ConsoleAutoRefCount &other)
+    {
+        if (&other != this)
+            *this = other.mObject;
+    }
 };
 
 // Wii: ISmartDataFactory. Slots 3 and 4 are Wii's two CreateObject overloads (the names here

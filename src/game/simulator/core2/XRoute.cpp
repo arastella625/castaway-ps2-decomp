@@ -207,3 +207,8 @@ int XRoute::ShouldIgnore(cXObject *object)
     }
     return 0;
 }
+
+XRoute::XRoute() : mGoals(eastl::allocator())
+{
+    Construct(0, 0, 0);
+}

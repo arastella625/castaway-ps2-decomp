@@ -6,11 +6,14 @@
 #include "game/simulator/core/Behavior.h"
 #include "game/simulator/core/CTGMicroTimer.h"
 #include "game/simulator/core/CatalogResourceImpl.h"
+#include "game/simulator/core/Commander.h"
 #include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core2/ITreeTableEntry.h"
 #include "game/simulator/core2/ObjFnTable.h"
 #include "game/simulator/core2/QuickResFile.h"
 #include "game/simulator/core2/ReconObject.h"
 #include "game/simulator/core2/ResFileData.h"
+#include "game/simulator/utility/BString2.h"
 
 // Wii: GetPlaceholder, the selector with GUID 0x7FD96B54 (cXObject::PostLoad swaps it in for
 // an object whose own selector needs a reset). Wii calls GetSelectorByGUID; PS2 inlines the
@@ -299,4 +302,255 @@ int ObjectFolder::Save(iResFile *file)
 int ObjectFolder::Load(iResFile *file)
 {
     return ReconLoadObject(this, file, 0x54415454, 1, 0);
+}
+
+int ObjectFolder::CountSelectors()
+{
+    return mSelectors.size();
+}
+
+// 0x21B880. The first selector for null.
+ObjSelector *ObjectFolder::GetNextSelector(ObjSelector *selector)
+{
+    if (selector) {
+        SelectorHashIterator it = mSelectors.find(selector->GetGUID());
+        ++it;
+        selector = *it;
+    } else {
+        SelectorHashIterator it = mSelectors.begin();
+        selector = *it;
+    }
+    return selector;
+}
+
+// 0x21E058. Tells every commander about the GUID that goes, then destroys the selector.
+int ObjectFolder::RemoveSelector(ObjSelector *selector)
+{
+    int guid = selector->GetGUID();
+    if (mSelectors.findItem(guid)) {
+        GlobalDispatchInline(0x95, guid);
+        GlobalDispatchInline(0x89, 0);
+        mSelectors.removeNode(selector);
+        DestroySelector(selector);
+    }
+    return 0;
+}
+
+// 0x21C338
+void ObjectFolder::DestroySelector(ObjSelector *selector)
+{
+    if (selector->mDataRequested == 1)
+        Globs::pEORGlobals->UnloadSelectorData(selector);
+    if (selector->mTreeTab) {
+        selector->mTreeTab->Release();
+        selector->mTreeTab.mObject = 0;
+    }
+    ObjectDataObjDefinition &definition = selector->mObjDefinition;
+    for (int i = 0; i < 8; i++) {
+        if (selector->mAnimTables[i]) {
+            AnimTable::DestroyInstance(selector->mAnimTables[i]);
+            selector->mAnimTables[i] = 0;
+        }
+    }
+    QuickResFile *file = *(QuickResFile **)selector;
+    if (file) {
+        if (mFiles)
+            mFiles->Release(file);
+        selector->field_0x0 = 0;
+    }
+    if (selector->mBehavior) {
+        delete selector->mBehavior;
+        selector->mBehavior = 0;
+    }
+    if (selector->mLanguage) {
+        delete selector->mLanguage;
+        selector->mLanguage = 0;
+    }
+    if (selector->mSimDescription) {
+        delete selector->mSimDescription;
+        selector->mSimDescription = 0;
+    }
+    if (selector->mServiceNPC)
+        selector->mServiceNPC = 0;
+    if (definition.mDefinition)
+        definition.Reset();
+    if (selector->mName)
+        selector->mName = 0;
+    if (selector->mFilename)
+        selector->mFilename = 0;
+    if (selector->mCachedCatalogResource) {
+        delete selector->mCachedCatalogResource;
+        selector->mCachedCatalogResource = 0;
+    }
+    if (selector->mFnTable) {
+        selector->mFnTable->Release();
+        selector->mFnTable.mObject = 0;
+    }
+    if (selector->mUserName) {
+        delete selector->mUserName;
+        selector->mUserName = 0;
+    }
+    if (selector->mUserLastName) {
+        delete selector->mUserLastName;
+        selector->mUserLastName = 0;
+    }
+    selector->DestroyThumbnail();
+    delete selector;
+}
+
+// 0x21F700. The tree table of the object's own file, else of its semi-global file.
+void ObjectFolder::GetTreeTable(ObjSelector *selector)
+{
+    s16 id = selector->GetEffectiveTreeTableID();
+    if (id == 0)
+        return;
+    ObjectDataID dataID(selector->GetNamespaceID(), id);
+    ConsoleAutoRefCount<TreeTab> table;
+    GetSmartDataFactory()->GetDataByResFile(0x6bf32230, selector->GetNamespaceID(), table.AsPPTypeParam());
+    if (!table)
+        return;
+    if (table->LoadFromDataID(dataID)) {
+        if (!selector->mTreeTab)
+            selector->mTreeTab = table;
+        return;
+    }
+    dataID.SetNamespaceID(selector->GetSemiNamespaceID());
+    if (table->LoadFromDataID(dataID)) {
+        if (!selector->mTreeTab) {
+            selector->mTreeTab = table;
+            // Reads every advert and does nothing with it.
+            int count = table->CountEntries();
+            TreeTab *entries = table;
+            for (int i = 0; i < count; i++) {
+                const ITreeTableEntry *entry = (const ITreeTableEntry *)entries->GetNthEntry(i);
+                if (entry) {
+                    int ads = entry->CountAds();
+                    for (int j = 0; j < ads; j++)
+                        entry->GetAd(j);
+                }
+            }
+        }
+        return;
+    }
+}
+
+// 0x21F9B8
+void ObjectFolder::ClearAllCaches()
+{
+    mNamespaces.clear();
+    SelectorHashIterator it;
+    it = mSelectors.begin();
+    for (; it != mSelectors.end(); ++it) {
+        ObjSelector *selector = *it;
+        selector->ResetAnimTables();
+        if (selector->mTreeTab) {
+            selector->mTreeTab->Release();
+            selector->mTreeTab.mObject = 0;
+        }
+        if (selector->mFnTable) {
+            selector->mFnTable->Release();
+            selector->mFnTable.mObject = 0;
+        }
+    }
+}
+
+// Wii: ERQuickdata::FindRow<ResFile>, a file's place in its table.
+static inline bool FindRow(ERQuickdata *database, const void *row, u32 *result)
+{
+    u32 index;
+    if (database->findRow(row, &index)) {
+        *result = index;
+        return true;
+    }
+    *result = 0xffffffff;
+    return false;
+}
+
+// 0x21CA30
+bool ObjectFolder::AddSelector(ObjDefinition *definition, const char *name, const char *filename,
+                               ResFileData *data, s16 id, ServiceNPCData *npc)
+{
+    bool leftOut = definition->field_0x20 && field_0x670;
+    if (leftOut)
+        return false;
+    ObjSelector *selector = new ObjSelector;
+    // Declared before the hash list is counted: the two addresses take their stack slots in this order.
+    Behavior **behavior = &selector->mBehavior;
+    selector->mObjDefinition.SetOwnDefinition(definition);
+    selector->field_0xa0 = mSelectors.size();
+    selector->mFolder = this;
+    selector->mResFileData = data;
+    selector->mServiceNPC = npc;
+    if (npc)
+        selector->SetUserName(BString2(npc->mName ? *npc->mName : 0));
+    u32 index;
+    if (FindRow(mDatabase, data, &index))
+        selector->mNamespaceID = index;
+    else
+        selector->mNamespaceID = 0xffffffff;
+    if (data->mSemiGlobal) {
+        if (FindRow(mDatabase, data->mSemiGlobal, &index))
+            selector->mSemiNamespaceID = index;
+        else
+            selector->mSemiNamespaceID = 0xffffffff;
+    }
+    selector->mName = name;
+    selector->mFilename = filename;
+    selector->SetDefID(id);
+    selector->SetLocation(0);
+    selector->mLanguage = new XObjLang(selector);
+    if (GetSmartDataFactory()->GetData(0x9f2bc11c, ObjectDataID(selector->mNamespaceID, 0), behavior))
+        selector->mBehavior->Init(selector->mLanguage, selector);
+    int numAttr = definition->mNumTypeAttributes;
+    if (numAttr) {
+        ObjectTypeAttrBlock *block = new ObjectTypeAttrBlock(definition->mGUID, numAttr);
+        mTypeAttrBlocks.push_back(block);
+    }
+    if (selector->mSimDescription == 0)
+        selector->mObjDefinition.Detach();
+    mSelectors.addNode(selector);
+    return true;
+}
+
+// 0x21C5A0. The selector of a character. Null for no GUID or one that is taken.
+ObjSelector *ObjectFolder::AddUserSelector(int guid, s16 number, bool pet)
+{
+    if (guid == 0 || GetSelectorByGUIDInline(guid))
+        return 0;
+    ObjDefinition *definition = new ObjDefinition;
+    if (pet)
+        *definition = *mPetDefinition;
+    else
+        *definition = *mUserDefinition;
+    definition->mGUID = guid;
+    definition->mResourceID = number;
+    ObjSelector *selector = new ObjSelector;
+    selector->mObjDefinition.SetOwnDefinition(definition);
+    selector->field_0xa0 = mSelectors.size();
+    selector->mFolder = this;
+    iResFile *file = pet ? GetFileByID(mPetNamespaceID) : GetFileByID(mUserNamespaceID);
+    selector->mResFileData = file ? file->GetResFileData() : 0;
+    if (pet) {
+        selector->mNamespaceID = mPetNamespaceID;
+        selector->mSemiNamespaceID = GetSemiGlobalID(mPetNamespaceID);
+    } else {
+        selector->mNamespaceID = mUserNamespaceID;
+        selector->mSemiNamespaceID = GetSemiGlobalID(mUserNamespaceID);
+    }
+    selector->mName = "UserDefined";
+    if (pet)
+        selector->mFilename = "template_pet";
+    else
+        selector->mFilename = "template_person";
+    selector->SetDefID(0x80);
+    selector->SetLocation(1);
+    selector->mLanguage = new XObjLang(selector);
+    if (GetSmartDataFactory()->GetData(0x9f2bc11c, ObjectDataID(selector->mNamespaceID, 0), &selector->mBehavior))
+        selector->mBehavior->Init(selector->mLanguage, selector);
+    if (definition->mNumTypeAttributes) {
+        ObjectTypeAttrBlock *block = new ObjectTypeAttrBlock(definition->mGUID, definition->mNumTypeAttributes);
+        mTypeAttrBlocks.push_back(block);
+    }
+    mSelectors.addNode(selector);
+    return selector;
 }

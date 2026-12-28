@@ -95,3 +95,9 @@ int cHitMan::RemoveFromUpdateList(const cTrack *track)
     mActiveTracks.erase(i);
     return 1;
 }
+
+int cHitMan::RegisterSourceDataRequestHandler(bool (*handler)(int, int, int *))
+{
+    mDataHandler = handler;
+    return 1;
+}

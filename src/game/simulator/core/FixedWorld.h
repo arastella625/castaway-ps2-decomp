@@ -76,6 +76,7 @@ public:
     enum DiagonalSideSelector { kDiagonalNone = 0 };
     // Wii's names. The table is bss: filled in at run time, five sides per rotation.
     static int sRotateDiagonalLookup[][5];                // 0x5B8548
+    static int sRotateSegmentLookup[][0x40];              // 0x5B8148
     static int RotateDiagonal(DiagonalSideSelector side, int rotation); // 0x1E3100
     int Next(int segment) const;                          // 0x1E3030
     // Wii: Get/SetFloorValue(DiagonalSideSelector): sides 1 and 2 use the first style word,
@@ -126,6 +127,8 @@ public:
     int AddWall(int segment);                             // 0x1E2EF0
     int SetStyle(int style, int segment);                 // 0x1E2EB8
     int SetPattern(int pattern, int segment, int side);  // 0x1E2D60
+    // Wii's name: moves the tile one step over a segment, but not over a diagonal.
+    static void GetAdjacentTile(int segment, CTilePt *tile); // 0x1E2830
     static int GetWallSegsBetweenTiles(CTilePt *a, CTilePt *b, int &segmentA, int &segmentB); // 0x1C1F98
 };
 
@@ -233,6 +236,7 @@ public:
     inline void CommitWallChangesInline();               // UndoWallChanges has it inlined
     int GetXSize() const; // 0x1E4378, +0x10
     int GetYSize() const; // 0x1E4380, +0x14
+    int ComputeArchValue(bool *other); // 0x1E4238  Wii's name: always 0 and false
     // Wii: GetRoom, the room a tile is in.
     u16 GetRoom(const CTilePt &tile); // 0x1E4540
     // Wii: IsGrassAt and IsOutside.

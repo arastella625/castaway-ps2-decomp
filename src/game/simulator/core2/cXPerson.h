@@ -86,6 +86,7 @@ public:
     int field_0xa0;      // 0xa0  0x30 when made
     int field_0xa4;      // 0xa4
 
+    XRoute(); // 0x1CB1C8
     XRoute(cXObject *start, cXObject *dest, const RoutingSlot *slot);
     XRoute(const XRoute &other);
     void Construct(cXObject *start, cXObject *dest, const RoutingSlot *slot);

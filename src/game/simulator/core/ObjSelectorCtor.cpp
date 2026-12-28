@@ -4,7 +4,7 @@
 #include "game/simulator/objectdata/XObjLang.h"
 
 ObjSelector::ObjSelector()
-    : mNamespaceID(0xffffffff), mSemiNamespaceID(0xffffffff), mBehavior(0), field_0x10(0),
+    : mNamespaceID(0xffffffff), mSemiNamespaceID(0xffffffff), mBehavior(0), mLanguage(0),
       mTreeTab(0), mFolder(0), mResFileData(0), mMasterSelector(0), mFnTable(0), mInstanceCount(0),
       field_0x9c(0), field_0xa0(-1), mInitTreeVersion(-1), mMainTreeVersion(-1), mFlags(0),
       mCachedCatalogResource(0), mUserName(0), mUserLastName(0), mSimDescription(0), mServiceNPC(0),

@@ -219,3 +219,9 @@ void cSoundPlayer::Initialize()
         }
     }
 }
+
+void cSoundPlayer::EnableSound(bool enable)
+{
+    if (mInitialized && mEnabled)
+        g_pBoxX->Event(0x22, enable, 0, 0, 0.0f, false);
+}

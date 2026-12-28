@@ -9,6 +9,8 @@
 struct ServiceNPCData {
     int mGender; // 0x0  0 male
     int mType;   // 0x4  1 child, 5 boar
+    u32 pad_0x8[2];
+    const u16 **mName; // 0x10  Wii: an ELocString. Name ours
 };
 
 // Wii: the table read through ObjSelector::GetFnTable. Only the slot InterpValue calls is
@@ -19,7 +21,7 @@ public:
     virtual void Slot1();
     virtual void Slot2();
     virtual void Slot3();
-    virtual void Slot4();
+    virtual int LoadFromDataID(const class ObjectDataID &id);
     virtual void Slot5();
     virtual void Slot6();
     virtual void Slot7();
@@ -39,10 +41,10 @@ public:
 class TreeTab {
 public:
     virtual void Slot0();
-    virtual void Slot1();
+    virtual int AddRef();
     virtual int Release();
     virtual void Slot3();
-    virtual void Slot4();
+    virtual int LoadFromDataID(const class ObjectDataID &id);
     virtual void Slot5();
     virtual void Slot6();
     virtual void Slot7();
@@ -77,13 +79,14 @@ public:
     u32 mNamespaceID;      // 0x04
     u32 mSemiNamespaceID;  // 0x08
     class Behavior *mBehavior; // 0x0c
-    int field_0x10;        // 0x10
+    class Language *mLanguage; // 0x10  an XObjLang. Name ours
     const char *mName;     // 0x14  Wii: GetName
     const char *mFilename; // 0x18  the object file's path (GetShortFilename)
     ObjectDataObjDefinition mObjDefinition; // 0x1c  its definition is at 0x38. Name ours
     ConsoleAutoRefCount<TreeTab> mTreeTab;  // 0x3c  Wii: a ConsoleAutoRefCount<ITreeTable>
     class AnimTable *mAnimTables[8]; // 0x40  ObjectFolder::DeleteSelectorAnimLists
-    void *field_0x60[8];   // 0x60  one for each of mAnimTables; the constructor clears both
+    // One for each of mAnimTables: the constructor clears both, and ResetAnimTables frees both.
+    class AnimTable *field_0x60[8]; // 0x60
     ObjectFolder *mFolder; // 0x80
 
     u32 GetNamespaceID() const { return mNamespaceID; }
@@ -129,6 +132,8 @@ public:
     void GetShortFilename(class StringBuffer *name);       // 0x1DA358
     // Wii: GetSimDescription, out of line on PS2 too (0x2455B8).
     void *GetSimDescription() const;
+    void ResetAnimTables();        // 0x1DA510  Wii's name
+    s16 GetEffectiveTreeTableID(); // 0x1D9DF0  Wii's name
     void DestroyThumbnail(); // 0x1DA1E0  Wii's name
     void SetThumbnail(class ETexture *texture); // 0x19E910  Wii's name
     void SetThumbnail(class ERShader *shader);  // 0x19EA60  Wii's name
@@ -148,6 +153,8 @@ public:
     int GetNeedsReset() const { return (mFlags >> 1) & 1; }
     // Wii: GetDefID, the definition's resource ID: the word's high half, which PS2 reads with lh.
     s16 GetDefID() const { return mFlags >> 16; }
+    // Wii's name; what the two bits say is open: 1 for a character (AddUserSelector), else 0.
+    void SetLocation(int location) { mFlags = (mFlags & ~0xc) | (location << 2); }
     void SetDefID(s16 id) { mFlags = (mFlags & 0xffff) | (id << 16); } // Wii's name
     ObjSelector *GetMasterSelector();
     inline ObjSelector *GetMasterSelectorInline(); // XObjLang.h; most callers inline it

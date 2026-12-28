@@ -230,10 +230,11 @@ public:
     virtual s16 GetStackObjectValue(int id, s16 data, const s16 **ref);
 
 
-    s16 GetHouseNumber(); // 0x251EB0  mCurrentHouse
+    int GetHouseNumber(); // 0x251EB0  mCurrentHouse
     // Wii's names; inlined on PS2 (ObjectModule::Save).
     void ResetFlagsForLot(int lot) { mLotHelper.ResetFlagsForLot(lot); }
     void FlagDatasetForLot(u32 guid, int lot, bool used) { mLotHelper.FlagDatasetForLot(guid, lot, used); }
+    void DoStream(class ReconBuffer *buffer, int version); // 0x204408  Wii's name
     void Unload();                                 // 0x203868  Wii's names
     int Load(class NghResFile *file);              // 0x203970
     int Save(class NghResFile *file, int version); // 0x204220

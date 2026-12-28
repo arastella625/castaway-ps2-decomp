@@ -203,3 +203,24 @@ cTrack *cSoundCache::GetTrackObject(ERSoundEvent *event, bool create)
     }
     return 0;
 }
+
+bool cSoundCache::IsInMemory(const ERSoundEvent *event) const
+{
+    for (int i = 0; i < 0x40; i++) {
+        if (mTracks[i] && mTracks[i]->mEvent == event)
+            return true;
+    }
+    return false;
+}
+
+bool cSoundCache::IsInMemory(const cTrack *track) const
+{
+    return IsInMemory(track->mEvent);
+}
+
+// The printing is gone; its loop is left.
+void cSoundCache::printTrackList()
+{
+    for (int i = 0; i < 0x40; i++) {
+    }
+}

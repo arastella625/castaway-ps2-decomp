@@ -48,6 +48,11 @@ public:
     int Load(class iResFile *file);                       // 0x2205C8
     int Save(class iResFile *file);                       // 0x220408, Wii's name
     int KillObjectsOutsideBounds(int x, int y, int x2, int y2); // 0x2226E8
+    // 0x223AA0. Wii's name: what the objects are worth, those an eviction deletes and the build
+    // mode ones, and whether there is a phone (data 0x3B is 1), a baby's object (9) and
+    // something from the catalogue indoors.
+    void ComputeStats(int *objects, int *arch, bool *hasPhone, bool *hasBaby, bool *hasIndoors);
+    void DoStream(class ReconBuffer *buffer, int version); // 0x2208F0  Wii's name
     void UpdateRooms(int room);                           // 0x222388
     cXObject *GetObjectFromID(int id);
     // The object ID on a tile, 0 off the 64 by 64 grid. The game also inlines it (the copy in

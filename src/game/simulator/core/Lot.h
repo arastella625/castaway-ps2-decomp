@@ -259,6 +259,7 @@ class EController;
 class cSimulator : public Commander {
 public:
     void NotifySimOfCancel(); // 0x1E1200
+    void DoStream(class ReconBuffer *buffer, int version); // 0x1BEBE8  Wii's name
     // Wii: cSimulator::ListenPacket, an object listening for a controller command for a Sim.
     // 0x14 bytes: the Wii's two flag bytes are 4-byte bools here.
     struct ListenPacket {
@@ -365,6 +366,8 @@ public:
     int GetLotValue() { return mLotValue; }
     int GetArchValue() { return mArchValue; }
     int GetObjectsValue() { return mObjectsValue; }
+    void SetObjectsValue(int value) { mObjectsValue = value; } // Wii's names, both inlined on PS2
+    void SetArchValue(int value) { mArchValue = value; }
     // Wii: RemoveAllForListener, the pending events an object was listening for.
     void RemoveAllForListener(u16 listenerID); // 0x1BF890
     // Wii: AddListener and RemoveListener, an object listening for a controller command on

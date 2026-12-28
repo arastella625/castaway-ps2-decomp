@@ -64,6 +64,9 @@ void Swizzle2(void *p); // 0x264030
 class ReconBuilder {
 public:
     static void Swizzle(void *data, int size); // 0x1DF460
+    // Wii's names. Streams an object into a resource, or from one; 0 is success.
+    int Compact(class ReconObject *object, int version, class iResFile *file, s16 id);       // 0x1DF118
+    int Reconstitute(class ReconObject *object, class iResFile *file, s16 id, int *version); // 0x1DF280
 };
 
 // Wii: scheme8, scheme16 and scheme32, file statics of ReconBuffer's source. Declared extern

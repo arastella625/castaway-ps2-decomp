@@ -10,7 +10,13 @@ class ObjDefinition {
 public:
     u8 pad_0x0[0x14];
     s16 mMasterID;       // 0x14  word 10: shared by the parts of a multi-tile object, 0 for one tile. Name ours
-    u8 pad_0x16[0xa6];
+    s16 mSubIndex;       // 0x16  word 11: the part's x and y in it, a byte each; -1 for the master. Name ours
+    u8 pad_0x18[0x4];
+    int mGUID;           // 0x1c  name ours
+    s16 field_0x20;      // 0x20  ObjectFolder::AddSelector can leave out the types that have it
+    u8 pad_0x22[0x92];
+    s16 mNumTypeAttributes; // 0xb4  the size of the type's ObjectTypeAttrBlock. Name ours
+    u8 pad_0xb6[0x6];
     s16 mResourceID;     // 0xbc  ObjectDataObjDefinition takes it as its resource ID
     u8 pad_0xbe[0x2];
     // 0xc0  0 for the whole of a multi-tile object, whose parts have the data (IsPreloaded and

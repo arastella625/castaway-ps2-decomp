@@ -186,3 +186,12 @@ int TileWalls::SetPattern(int pattern, int segment, int side)
     }
     return segment;
 }
+
+TileWalls::~TileWalls()
+{
+}
+
+int TileWalls::RotateSegment(int segment, int quarterTurns)
+{
+    return sRotateSegmentLookup[quarterTurns][segment];
+}

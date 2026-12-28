@@ -1,3 +1,4 @@
+#include "game/simulator/core/AnimTable.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core2/ObjFnTable.h"
 
@@ -150,4 +151,39 @@ void ObjSelector::SetSimDescription(CasSimDescription *description)
         mSimDescription = 0;
     }
     mSimDescription = description;
+}
+
+void *ObjSelector::GetSimDescription() const
+{
+    return mSimDescription;
+}
+
+bool ObjSelector::TestFromSameFile(const ObjSelector *other) const
+{
+    return mNamespaceID == other->mNamespaceID;
+}
+
+void ObjSelector::ResetAnimTables()
+{
+    for (int i = 0; i < 8; i++) {
+        if (mAnimTables[i]) {
+            AnimTable::DestroyInstanceOutOfLine(mAnimTables[i]);
+            mAnimTables[i] = 0;
+        }
+        if (field_0x60[i]) {
+            AnimTable::DestroyInstanceOutOfLine(field_0x60[i]);
+            field_0x60[i] = 0;
+        }
+    }
+}
+
+// The definition's word 7, or for -1 the master's; 0 when that has none either.
+s16 ObjSelector::GetEffectiveTreeTableID()
+{
+    s16 id = GetDefinition()[7];
+    if (id >= 0)
+        return id;
+    if (id == -1)
+        return GetMasterSelector()->GetDefinition()[7];
+    return 0;
 }

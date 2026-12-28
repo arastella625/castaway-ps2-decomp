@@ -211,6 +211,7 @@ public:
     void KillAll();        // 0x1A5EE8  Wii's name
     void printTrackList(); // 0x1DC468  Wii's name
     bool IsInMemory(const cTrack *track) const;              // 0x1DC408
+    bool IsInMemory(const ERSoundEvent *event) const;        // 0x1DC428
 };
 
 // Wii: cHitMan, which runs the tracks (0x1088 bytes, from cBoxX::Init).

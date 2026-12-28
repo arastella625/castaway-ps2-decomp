@@ -807,3 +807,13 @@ void Neighborhood::SetEventFlag(int index, bool value)
     else if (index < 2)
         mEventFlags.setFlag(index - 1, value);
 }
+
+SimCache *Neighborhood::GetSimCache()
+{
+    return (SimCache *)mSimCache;
+}
+
+int Neighborhood::GetHouseNumber()
+{
+    return mCurrentHouse;
+}
