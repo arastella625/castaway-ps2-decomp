@@ -14,6 +14,11 @@ public:
     int mCXFormDepth;            // 0x3B8
     int mMatrixDepth;            // 0x3BC
 
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
+    static void operator delete(void *block, unsigned int size)
+    {
+        gpNonGCPoolManager->Deallocate(block, size);
+    }
     AptRenderingContext();                         // 0x3A3970
     void pushColourTransform();                    // 0x3A39C0
     void popColourTransform();                     // 0x3A3A18
@@ -31,5 +36,6 @@ public:
 extern AptRenderingContext *gpRenderingContext; // 0x52ABFC
 
 extern AptMatrix gIdentityMatrix; // 0x52AB90
+extern AptCXForm gIdentityCXForm; // 0x52ABA8
 
 #endif

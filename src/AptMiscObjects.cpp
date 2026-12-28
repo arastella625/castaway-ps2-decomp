@@ -521,3 +521,25 @@ void AptError::CleanNativeFunctions()
 {
     APT_RELEASE_NATIVE_METHOD(toString, APTMISCOBJECTS_CPP, 0x52d)
 }
+
+AptValue *AptStage::objectMemberLookup(AptValue *context, const AptNativeString *name) const
+{
+    const AptMemberName *member = context ? StageMembersIndex::in_word_set(name->c_str(), name->Size()) : 0;
+    if (member) {
+        switch (member->mCode) {
+        case 1:
+            return gpUndefinedValue;
+        case 2: // width
+            return AptFloat::Create(gAptFuncs.mGetStageWidth());
+        case 3: // height
+            return AptFloat::Create(gAptFuncs.mGetStageHeight());
+        case 4:
+            return gpUndefinedValue;
+        case 100:
+            return 0;
+        case 101:
+            break;
+        }
+    }
+    return 0;
+}

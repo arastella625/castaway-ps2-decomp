@@ -96,7 +96,14 @@ void AptActionInterpreter::valueToObject(AptValue *scope, AptValue *context, Apt
     }
 }
 
-// Wii: these two are in _Apt.h.
+// Wii: these three are in _Apt.h.
+AptStringObject::~AptStringObject()
+{
+    if (mString)
+        mString->Release(__PRETTY_FUNCTION__, APT_SOURCE_DIR "_Apt.h", 0x149);
+    mString = 0;
+}
+
 void AptStringObject::setString(AptString *string)
 {
     string->AddRef(__PRETTY_FUNCTION__, APT_SOURCE_DIR "_Apt.h", 0x14f);

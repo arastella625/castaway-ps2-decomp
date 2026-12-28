@@ -9,7 +9,8 @@
 // argument is how many arguments are on the stack; with too few they return undefined.
 class AptMathObj : public AptObject {
 public:
-    AptMathObj(); // not found yet
+    // Out of line on Wii; inlined on PS2 (AptValueInitialize).
+    AptMathObj() : AptObject((AptVirtualFunctionTable_Indices)0x17, 8) { setGCRoot(1); }
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x39B778
 
@@ -59,7 +60,8 @@ public:
 // interpreter is handling, not the keyboard's state now.
 class AptKey : public AptObject {
 public:
-    AptKey(); // not found yet
+    // Out of line on Wii; inlined on PS2 (AptValueInitialize).
+    AptKey() : AptObject((AptVirtualFunctionTable_Indices)0x18, 8) { setGCRoot(1); }
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x39DB78
 
@@ -83,6 +85,15 @@ public:
     static AptValue *psMethod_removeListener; // 0x49EAF8
     static AptValue *psMethod_getAnalogStickInfo; // 0x49EAFC
     static AptValue *psMethod_getAscii; // 0x49EAEC
+};
+
+// Wii: AptStage (AptMiscObjects.cpp), Flash's Stage object: the size of the screen.
+class AptStage : public AptObject {
+public:
+    // Out of line on Wii; inlined on PS2 (AptValueInitialize).
+    AptStage() : AptObject((AptVirtualFunctionTable_Indices)0x27, 8) { setGCRoot(1); }
+
+    virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x3A12D8
 };
 
 // Wii: AptLoadVars (AptMiscObjects.cpp), variables loaded from a file.

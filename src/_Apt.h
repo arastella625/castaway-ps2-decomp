@@ -84,11 +84,8 @@ inline int AptValue::isUndefined() const
 // Types 0xC to 0x13 are the character instances.
 inline int AptValue::isCIH(bool evenIfUndefined) const
 {
-    int result = 0;
     unsigned int type = getVtblIndex();
-    if (type >= 0xc && type <= 0x13 && (evenIfUndefined || !isUndefined()))
-        result = 1;
-    return result;
+    return type >= 0xc && type <= 0x13 && (evenIfUndefined || !isUndefined());
 }
 
 inline AptCIH *AptValue::c_cih(bool evenIfUndefined) const
@@ -99,101 +96,68 @@ inline AptCIH *AptValue::c_cih(bool evenIfUndefined) const
 // A string (1) or a String object (0x2A).
 inline int AptValue::isString() const
 {
-    int result = 0;
     unsigned int type = getVtblIndex();
-    if ((type == 1 || type == 0x2a) && !isUndefined())
-        result = 1;
-    return result;
+    return (type == 1 || type == 0x2a) && !isUndefined();
 }
 
 // A defined integer (7).
 inline int AptValue::isInteger() const
 {
-    int result = 0;
-    if (getVtblIndex() == 7 && !isUndefined())
-        result = 1;
-    return result;
+    return getVtblIndex() == 7 && !isUndefined();
 }
 
 // A defined float (6).
 inline int AptValue::isFloat() const
 {
-    int result = 0;
-    if (getVtblIndex() == 6 && !isUndefined())
-        result = 1;
-    return result;
+    return getVtblIndex() == 6 && !isUndefined();
 }
 
 // A defined script function (0x2B to 0x2D).
 inline int AptValue::isScriptFunction() const
 {
-    int result = 0;
     unsigned int type = getVtblIndex();
-    if (type >= 0x2b && type <= 0x2d && !isUndefined())
-        result = 1;
-    return result;
+    return type >= 0x2b && type <= 0x2d && !isUndefined();
 }
 
 // A defined native function (9).
 inline int AptValue::isNativeFunction() const
 {
-    int result = 0;
-    if (getVtblIndex() == 9 && !isUndefined())
-        result = 1;
-    return result;
+    return getVtblIndex() == 9 && !isUndefined();
 }
 
 // A defined extern object (0xB), whose members the game answers.
 inline int AptValue::isExtern() const
 {
-    int result = 0;
-    if (getVtblIndex() == 0xb && !isUndefined())
-        result = 1;
-    return result;
+    return getVtblIndex() == 0xb && !isUndefined();
 }
 
 // A defined Object (0x1B).
 inline int AptValue::isObject() const
 {
-    int result = 0;
-    if (getVtblIndex() == 0x1b && !isUndefined())
-        result = 1;
-    return result;
+    return getVtblIndex() == 0x1b && !isUndefined();
 }
 
 // A defined boolean (5).
 inline int AptValue::isPrototype() const
 {
-    int result = 0;
-    if (getVtblIndex() == 0x1c && !isUndefined())
-        result = 1;
-    return result;
+    return getVtblIndex() == 0x1c && !isUndefined();
 }
 
 inline int AptValue::isBoolean() const
 {
-    int result = 0;
-    if (getVtblIndex() == 5 && !isUndefined())
-        result = 1;
-    return result;
+    return getVtblIndex() == 5 && !isUndefined();
 }
 
 // A defined register operand (4), which a push action replaces with the register's value.
 inline int AptValue::isRegister() const
 {
-    int result = 0;
-    if (getVtblIndex() == 4 && !isUndefined())
-        result = 1;
-    return result;
+    return getVtblIndex() == 4 && !isUndefined();
 }
 
 // A defined dictionary operand (8), which a push action replaces with the constant.
 inline int AptValue::isLookup() const
 {
-    int result = 0;
-    if (getVtblIndex() == 8 && !isUndefined())
-        result = 1;
-    return result;
+    return getVtblIndex() == 8 && !isUndefined();
 }
 
 // null (3).
@@ -202,10 +166,7 @@ inline int AptValue::isNone() const { return getVtblIndex() == 3; }
 // A defined array (0x16).
 inline int AptValue::isArray() const
 {
-    int result = 0;
-    if (getVtblIndex() == 0x16 && !isUndefined())
-        result = 1;
-    return result;
+    return getVtblIndex() == 0x16 && !isUndefined();
 }
 
 // AptNativeHash.h's, here because they call AptValue's virtuals.

@@ -91,6 +91,10 @@ public:
     unsigned int Size() const { return mData->mSize; }
     const char *GetBuffer() const { return mData->mText; }
     const char *c_str() const { return mData->mText; }
+    // c_str and the Wii's operator const char *, where the game calls them out of line
+    // (AptExtern::objectMemberSet). Names ours, so that c_str can stay inline elsewhere.
+    const char *GetCString() const; // 0x3ACF70
+    const char *ToCString() const;  // 0x3ACF88
     char operator[](int index) const { return mData->mText[index]; }
     int operator==(const char *text) const;
     int operator!=(const char *text) const;

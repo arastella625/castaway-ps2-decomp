@@ -154,7 +154,8 @@ public:
     AptScriptFunctionBase *mFunction; // 0x30: the script function running, 0 outside one
     AptConstantPool mConstants; // 0x34: the dictionary the PushString actions index
     AptInputEvent mInput;   // 0x3C: the key press being handled, what the Key methods report
-    u8 pad_0x40[0x14];
+    u8 field_0x40[0x10];    // 0x40: cleared at the start
+    u8 pad_0x50[0x4];
     AptValue *mThrownValue; // 0x54: what a throw action left, released after the run
     int mStackFloor;        // 0x58: pop leaves the values below this alone
     int mShuttingDown;      // 0x5C: name ours; AptShutdown sets it
@@ -213,6 +214,7 @@ public:
     // ASSetPropFlags does nothing in this build.
     static AptValue *cbCallMethod_setInterval(AptValue *object, int argCount);   // 0x365B98
     static AptValue *cbCallMethod_clearInterval(AptValue *object, int argCount); // 0x365FD8
+    static AptValue *cbCallMethod_boolean(AptValue *object, int argCount);       // 0x366988
     static AptValue *cbCallMethod_isNaN(AptValue *object, int argCount);         // 0x366148
     static AptValue *cbCallMethod_ASSetPropFlags(AptValue *object, int argCount); // 0x367178
     // The global escape() and unescape(): a string argument escaped or unescaped; anything

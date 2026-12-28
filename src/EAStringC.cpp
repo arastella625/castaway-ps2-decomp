@@ -58,3 +58,13 @@ int EAStringC::operator!=(const char *text) const
 {
     return strcmp(GetBuffer(), text) != 0;
 }
+
+const char *EAStringC::GetCString() const
+{
+    return mData->mText;
+}
+
+const char *EAStringC::ToCString() const
+{
+    return mData->mText;
+}

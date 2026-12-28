@@ -91,8 +91,7 @@ public:
 };
 
 // Wii: AptStringObject (type 0x2A), a String object wrapping a string value. PS2 vtable
-// 0x4DF6A0, stored by the destructor (0x37B2C0). Its functions are in _Apt.h on Wii; the
-// destructor inlines ~AptObject, so like AptScriptFunctionBase's it is not written here.
+// 0x4DF6A0, stored by the destructor (0x37B2C0). Its functions are in _Apt.h on Wii.
 class AptStringObject : public AptObject {
 public:
     AptString *mString; // 0x24

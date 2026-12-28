@@ -1296,6 +1296,31 @@ AptValue *AptActionInterpreter::cbCallMethod_isNaN(AptValue *object, int argCoun
     return AptBoolean::Create(_isNaN(gAptActionInterpreter.stackAt(0)));
 }
 
+// A script's Boolean(value): objects are true, and other values as they convert to a number.
+AptValue *AptActionInterpreter::cbCallMethod_boolean(AptValue *object, int argCount)
+{
+    if (argCount == 0)
+        return gpUndefinedValue;
+    AptValue *value = gAptActionInterpreter.stackAt(0);
+    if (value->isCIH(false) || value->isObject())
+        return AptBoolean::Create(true);
+    if (value == gpUndefinedValue)
+        return AptBoolean::Create(false);
+    if (!value->isFloat() && !value->isInteger()) {
+        if (!_isNaN(value) && value->toFloat() != 0.0f)
+            return AptBoolean::Create(true);
+        return AptBoolean::Create(false);
+    }
+    if (value->isBoolean())
+        return AptBoolean::Create(((AptBoolean *)value)->mValue);
+    if (value->isFloat() || value->isInteger()) {
+        if (value->toFloat() != 0.0f)
+            return AptBoolean::Create(true);
+        return AptBoolean::Create(false);
+    }
+    return AptBoolean::Create(false);
+}
+
 // Runs a stream of actions: up to an end action when length is -1, else length bytes. A
 // thrown value stops it. A stream with a length is a function's body, so it leaves a value
 // on the stack, the undefined value when nothing was returned.
@@ -1397,8 +1422,8 @@ void AptActionInterpreter::_FunctionAptActionAdd2(AptActionInterpreter *interp, 
 }
 
 #ifdef NON_MATCHING
-// Parked: 55 of 1226 words differ. What is left is which of $s6, $s7 and $fp holds which address, and $a2 and $a3
-// swapped in the string tests. Tried: the text comparison in its own local, both forms of the
+// Parked: 37 of 1226 words differ, all of them which of $s6, $s7 and $fp holds which address.
+// Tried: the text comparison in its own local, both forms of the
 // inlined operator==, the results in locals before the push, bool flags, a nested last test.
 // "==", with Flash's conversions: a number and a string compare as numbers when the string is
 // one, as text otherwise.
