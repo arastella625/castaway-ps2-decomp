@@ -55,4 +55,15 @@ public:
     virtual void RestoreState();                     // 0x436050
 };
 
+// The PS2 context that records mode 1 lists, the ones a model keeps (vtable 0x503BB0, destructor
+// 0x437130). Only what a caller needs is declared. All its names are ours.
+class EPS2ModelRC : public EPS2RC {
+public:
+    virtual void VirtualSlot93(); // 0x4379C8; pure in EPS2RC
+    // TriStrip for a strip whose packets the model file already holds.
+    virtual void TriStripPacked(void *packets, int count, const s16 *positions, const s16 *uvs,
+                                const u8 *colors, const s8 *normals, const u8 *matrixIds, s16 **morphs,
+                                bool twoUvs); // 0x429808
+};
+
 #endif

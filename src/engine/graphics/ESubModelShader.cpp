@@ -1,5 +1,6 @@
 #include "engine/graphics/ESubModel.h"
 #include "engine/graphics/EGraphics.h"
+#include "engine/graphics/EPS2RC.h"
 #include "base/core/EFile.h"
 
 inline ESMSStrip::ESMSStrip()
@@ -1041,6 +1042,321 @@ void ESubModelShader::GetMinMaxX(f32 *min, f32 *max)
                 *max = x;
         }
     }
+}
+
+// Wii: _RayTriIntersection, a static of the same file there. 0x3FD680 is not matched yet.
+bool _RayTriIntersection(const EVec3 &from, const EVec3 &ray, const EVec3 &a, const EVec3 &b, const EVec3 &c,
+                         f32 &distance, EVec3 &hit, bool twoSided);
+
+// Set, strips are recorded vertex by vertex even when the model file has their packets. Our name.
+extern int g_DontUsePackets; // 0x49FE34
+
+// What Wii's CreateRCPrimitive does: records one strip.
+static inline void DrawStrip(ERC *rc, ESMSStrip *strip, u32 flags)
+{
+    bool twoUvs = (flags & 0x40) != 0;
+    if (strip->field_0x44 >= 3) {
+        if (flags & 0x10) {
+            if (strip->field_0x3c && !g_DontUsePackets)
+                ((EPS2ModelRC *)rc)
+                    ->TriStripPacked(strip->field_0x3c, strip->mVertexCount, strip->mPositions,
+                                     (s16 *)strip->field_0x4, (u8 *)strip->field_0xc, (s8 *)strip->field_0x8,
+                                     (u8 *)strip->field_0x10, strip->mMorphDeltas, twoUvs);
+            else
+                rc->TriStrip(strip->mVertexCount, strip->mPositions, (s16 *)strip->field_0x4,
+                             (u8 *)strip->field_0xc, (s8 *)strip->field_0x8, (u8 *)strip->field_0x10,
+                             strip->mMorphDeltas, twoUvs);
+        } else {
+            rc->TriStrip(strip->mVertexCount, (f32 *)strip->mPositions, (f32 *)strip->field_0x4,
+                         (u8 *)strip->field_0xc, (s8 *)strip->field_0x8, (u8 *)strip->field_0x10,
+                         strip->mMorphDeltas, twoUvs);
+        }
+    }
+}
+
+// The morph strips hold offsets by now: adds the strips' own positions and records a list.
+int ESubModelShader::BuildDisplayListStripsMorph()
+{
+    for (int i = 0; i < mStripsMorph.GetCount(); i++) {
+        for (int j = 0; j < (int)mStripsMorph[i].mVertexCount; j++) {
+            EVec3 rest;
+            EVec3 offset;
+            EVec3 morphed;
+            if (mFlags & 0x10) {
+                s16 *from = &mStrips[i].mPositions[j * 4];
+                s16 *to = &mStripsMorph[i].mPositions[j * 4];
+                rest = GetPosition16(from);
+                offset = GetPosition16(to);
+                morphed = rest + offset;
+                for (int k = 0; k < 3; k++)
+                    to[k] = (s16)((&morphed.x)[k] * 4096.0f);
+                to[3] = from[3];
+            } else {
+                f32 *from = &((f32 *)mStrips[i].mPositions)[j * 4];
+                f32 *to = &((f32 *)mStripsMorph[i].mPositions)[j * 4];
+                rest = GetPosition32(from);
+                offset = GetPosition32(to);
+                morphed = rest + offset;
+                for (int k = 0; k < 3; k++)
+                    to[k] = (&morphed.x)[k];
+                to[3] = from[3];
+            }
+        }
+    }
+    if (mStripsMorph.GetCount() != 0) {
+        if (mDL) {
+            _pGfx->Destroy(mDL);
+            mDL = 0;
+        }
+        ERC *rc = _pGfx->Open((RCMode)1);
+        rc->mName = "ESubModelShader::BuildDisplayListStripsMorph";
+        for (int i = 0; i < mStripsMorph.GetCount(); i++) {
+            if (mStripsMorph[i].field_0x48) {
+                for (u32 j = 0; j < mStripsMorph[i].mNumBones; j++)
+                    rc->ModelMatrixIndex(j, mStripsMorph[i].mBones[j]);
+            }
+            DrawStrip(rc, &mStripsMorph[i], mFlags);
+        }
+        mDL = _pGfx->Close(rc);
+        return 1;
+    }
+    return 0;
+}
+
+// Adds each registered target's offsets, as much as its weight says.
+int ESubModelShader::ApplyMorphTargetsToStripsMorph(f32 *browseWeights, f32 *userWeights)
+{
+    EVec3 offset(0.0f, 0.0f, 0.0f);
+    EVec3 position(0.0f, 0.0f, 0.0f);
+    for (int i = 0; i < mStripsMorph.GetCount(); i++) {
+        for (int j = 0; j < (int)mStripsMorph[i].mVertexCount; j++) {
+            int k;
+            f32 *out;
+            if (mFlags & 0x10) {
+                s16 *to = &mStripsMorph[i].mPositions[j * 4];
+                out = &position.x;
+                for (k = 0; k < 3; k++)
+                    out[k] = to[k] * (1.0f / 4096.0f);
+                for (k = 0; k < mNumBrowseTargets; k++) {
+                    if (browseWeights[k] != 0.0f && mBrowseTargets[k]) {
+                        s16 *from = &mBrowseTargets[k]->mStrips[i].mPositions[j * 4];
+                        offset = GetPosition16(from);
+                        position += offset * browseWeights[k];
+                    }
+                }
+                for (k = 0; k < mNumUserTargets; k++) {
+                    if (userWeights[k] != 0.0f && mUserTargets[k]) {
+                        s16 *from = &mUserTargets[k]->mStrips[i].mPositions[j * 4];
+                        offset = GetPosition16(from);
+                        position += offset * userWeights[k];
+                    }
+                }
+                for (k = 0; k < 3; k++)
+                    to[k] = (s16)(out[k] * 4096.0f);
+            } else {
+                f32 *to = &((f32 *)mStripsMorph[i].mPositions)[j * 4];
+                out = &position.x;
+                for (k = 0; k < 3; k++)
+                    out[k] = to[k];
+                for (k = 0; k < mNumBrowseTargets; k++) {
+                    if (browseWeights[k] != 0.0f && mBrowseTargets[k]) {
+                        f32 *from = &((f32 *)mBrowseTargets[k]->mStrips[i].mPositions)[j * 4];
+                        offset = GetPosition32(from);
+                        position += offset * browseWeights[k];
+                    }
+                }
+                for (k = 0; k < mNumUserTargets; k++) {
+                    if (userWeights[k] != 0.0f && mUserTargets[k]) {
+                        f32 *from = &((f32 *)mUserTargets[k]->mStrips[i].mPositions)[j * 4];
+                        offset = GetPosition32(from);
+                        position += offset * userWeights[k];
+                    }
+                }
+                for (k = 0; k < 3; k++)
+                    to[k] = out[k];
+            }
+        }
+    }
+    return 1;
+}
+
+// One texture coordinate, in its two forms. Our names.
+static inline void TransformUV(s16 *uv, int first, f32 scaleX, f32 scaleY, f32 moveX, f32 moveY, bool move)
+{
+    f32 u;
+    f32 v;
+    if (move) {
+        u = scaleX * (uv[first] * (1.0f / 4096.0f)) + moveX;
+        v = scaleY * (uv[first + 1] * (1.0f / 4096.0f)) + moveY;
+        uv[first] = (s16)(u * 4096.0f);
+        uv[first + 1] = (s16)(v * 4096.0f);
+    } else {
+        u = uv[first] * (1.0f / 4096.0f) * scaleX;
+        v = uv[first + 1] * (1.0f / 4096.0f) * scaleY;
+        uv[first] = (s16)(u * 4096.0f);
+        uv[first + 1] = (s16)(v * 4096.0f);
+    }
+}
+static inline void TransformUV(f32 *uv, int first, f32 scaleX, f32 scaleY, f32 moveX, f32 moveY, bool move)
+{
+    f32 u;
+    f32 v;
+    if (move) {
+        u = scaleX * uv[first] + moveX;
+        v = scaleY * uv[first + 1] + moveY;
+    } else {
+        u = uv[first] * scaleX;
+        v = uv[first + 1] * scaleY;
+    }
+    uv[first] = u;
+    uv[first + 1] = v;
+}
+
+// Scales and moves the texture coordinates: by `a` and `b`, or by `d` and `e` when `c` is this
+// submodel's shader. Without `g` the first set is only scaled. Records the list again after.
+void ESubModelShader::TransformModelUV(const EVec2 &a, const EVec2 &b, u32 c, const EVec2 &d, const EVec2 &e,
+                                       bool f, bool g)
+{
+    f32 scaleX = a.x;
+    f32 scaleY = a.y;
+    f32 moveX = b.x;
+    f32 moveY = b.y;
+    if (mShaderId == c) {
+        scaleX = d.x;
+        scaleY = d.y;
+        moveX = e.x;
+        moveY = e.y;
+    }
+    if (scaleX == 1.0f && scaleY == 1.0f && moveX == 0.0f && moveY == 0.0f)
+        return;
+    bool twoUvs = (mFlags & 0x40) != 0;
+    bool shorts = (mFlags & 0x10) != 0;
+    int step = twoUvs ? 4 : 2;
+    if (shorts) {
+        for (int i = 0; i < mStrips.GetCount(); i++) {
+            s16 *uvs = (s16 *)mStrips[i].field_0x4;
+            if (uvs) {
+                for (u32 j = 0; j < mStrips[i].mVertexCount; j++) {
+                    s16 *uv = &uvs[j * step];
+                    TransformUV(uv, 0, scaleX, scaleY, moveX, moveY, g);
+                    if (twoUvs)
+                        TransformUV(uv, 2, scaleX, scaleY, moveX, moveY, true);
+                }
+            }
+        }
+    } else {
+        for (int i = 0; i < mStrips.GetCount(); i++) {
+            f32 *uvs = (f32 *)mStrips[i].field_0x4;
+            if (uvs) {
+                for (u32 j = 0; j < mStrips[i].mVertexCount; j++) {
+                    f32 *uv = &uvs[j * step];
+                    TransformUV(uv, 0, scaleX, scaleY, moveX, moveY, g);
+                    if (twoUvs)
+                        TransformUV(uv, 2, scaleX, scaleY, moveX, moveY, true);
+                }
+            }
+        }
+    }
+    if (field_0x20 && *(u8 **)((u8 *)field_0x20 + 0x10) && !*(int *)(*(u8 **)((u8 *)field_0x20 + 0x10) + 0x38))
+        BuildDisplayList(f, "", false, 0.0f, 0.0f);
+}
+
+// Tries the triangle that was hit last. Only plain strips with 16-bit positions.
+bool ESubModelShader::RaycastIntersectionStripLast(ESMSStrip *strip, const EVec3 &from, const EVec3 &ray,
+                                                   EVec3 &hit, f32 &distance, RaycastLastHit *last)
+{
+    if (last && last->mValid && last->mVertex) {
+        int vertex = last->mVertex;
+        bool shorts = (mFlags & 0x10) != 0;
+        bool indexed = (mFlags & 0x20) != 0;
+        if (shorts && !indexed) {
+            s16 *position = strip->mPositions;
+            int first = (vertex - 2) * 4;
+            EVec3 corners[3];
+            corners[0].x = position[first] * (1.0f / 4096.0f);
+            corners[0].y = position[first + 1] * (1.0f / 4096.0f);
+            corners[0].z = position[first + 2] * (1.0f / 4096.0f);
+            corners[1].x = position[first + 4] * (1.0f / 4096.0f);
+            corners[1].y = position[first + 5] * (1.0f / 4096.0f);
+            corners[1].z = position[first + 6] * (1.0f / 4096.0f);
+            corners[2].x = position[first + 8] * (1.0f / 4096.0f);
+            corners[2].y = position[first + 9] * (1.0f / 4096.0f);
+            corners[2].z = position[first + 10] * (1.0f / 4096.0f);
+            if (_RayTriIntersection(from, ray, corners[0], corners[1], corners[2], distance, hit, true))
+                return true;
+        }
+    }
+    return false;
+}
+
+// Tries every triangle of a strip; with `any` the first hit ends it.
+// 20 of 160 words differ, all from two registers: the game loads mVertexCount before mPositions, and
+// gives the position pointer s0 and the constant 3 s1. Tried: `i % 3` written out (104), one walking
+// pointer (113, 147 line up), a second walking pointer (52), no `vertex`, `corners` declared first.
+#ifdef NON_MATCHING
+bool ESubModelShader::RaycastIntersectionStrip(ESMSStrip *strip, const EVec3 &from, const EVec3 &ray,
+                                               EVec3 &hit, f32 &distance, bool any, RaycastLastHit *last)
+{
+    bool found = false;
+    bool shorts = (mFlags & 0x10) != 0;
+    bool indexed = (mFlags & 0x20) != 0;
+    if (shorts && !indexed) {
+        u32 count = strip->mVertexCount;
+        s16 *position = strip->mPositions;
+        EVec3 corners[3];
+        corners[0].x = position[0] * (1.0f / 4096.0f);
+        corners[0].y = position[1] * (1.0f / 4096.0f);
+        corners[0].z = position[2] * (1.0f / 4096.0f);
+        corners[1].x = position[4] * (1.0f / 4096.0f);
+        corners[1].y = position[5] * (1.0f / 4096.0f);
+        corners[1].z = position[6] * (1.0f / 4096.0f);
+        for (u32 i = 2; i < count; i++) {
+            s16 *vertex = &position[i * 4];
+            u32 corner = i % 3;
+            corners[corner].x = vertex[0] * (1.0f / 4096.0f);
+            corners[corner].y = vertex[1] * (1.0f / 4096.0f);
+            corners[corner].z = vertex[2] * (1.0f / 4096.0f);
+            int flags = vertex[3];
+            if (!(flags & 0x8000)) {
+                if (_RayTriIntersection(from, ray, corners[(i - 2) % 3], corners[(i - 1) % 3], corners[i % 3],
+                                        distance, hit, true)) {
+                    found = true;
+                    if (last) {
+                        last->mFlags = flags;
+                        last->mVertex = i;
+                    }
+                    if (any)
+                        return true;
+                }
+            }
+        }
+    }
+    return found;
+}
+#endif
+
+bool ESubModelShader::RaycastIntersection(const EVec3 &from, const EVec3 &ray, EVec3 &hit, f32 &distance,
+                                          bool any, bool notLast, RaycastLastHit *last)
+{
+    bool found = false;
+    if (last && last->mStrip != -1 && !notLast) {
+        if (RaycastIntersectionStripLast(&mStrips[last->mStrip], from, ray, hit, distance, last))
+            return true;
+        if (RaycastIntersectionStrip(&mStrips[last->mStrip], from, ray, hit, distance, any, last))
+            return true;
+    }
+    for (int i = 0; i < mStrips.GetCount(); i++) {
+        if (last && last->mStrip == i && !notLast)
+            continue;
+        if (RaycastIntersectionStrip(&mStrips[i], from, ray, hit, distance, any, last)) {
+            found = true;
+            if (last)
+                last->mStrip = i;
+            if (any)
+                return true;
+        }
+    }
+    return found;
 }
 
 bool ESubModelShader::CanColorBeModified()

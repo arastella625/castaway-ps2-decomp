@@ -10,6 +10,7 @@
 
 class EDL;
 class EFile;
+class EResource;
 class ERC;
 struct ESMBuildDisplayListData;
 
@@ -71,6 +72,19 @@ struct ESMLattice {
     ESMLatticeVert *mParameterVerts; // 0x8
 };
 
+// Wii: RaycastLastHit, where the last ray cast hit; the next one tries that place first. The field
+// names are ours.
+class RaycastLastHit {
+public:
+    u8 pad_0x0[0x10];
+    int mStrip;  // 0x10  -1 for none
+    int mVertex; // 0x14  the triangle's last
+    u8 pad_0x18[4];
+    int mFlags;  // 0x1C  that vertex's
+    u8 pad_0x20[0xc];
+    int mValid;  // 0x2C
+};
+
 // Wii: ESubModelShader, the strips of a model that share a shader. The field names are ours.
 class ESubModelShader {
 public:
@@ -80,7 +94,7 @@ public:
     u32 mShaderId;     // 0x0C
     u32 mFlags;        // 0x10
     TArray<ESMSStrip, TArrayERModelAllocator> mStrips;      // 0x14
-    u32 field_0x20;    // 0x20
+    EResource *field_0x20; // 0x20
     f32 mMipMapBias;   // 0x24
     u32 field_0x28;    // 0x28
     TArray<ESMSStrip, TArrayERModelAllocator> mStripsMorph; // 0x2C
@@ -135,7 +149,7 @@ public:
     void UnregisterUserSelectedMorphTarget(int index);                         // 0x40B170
     void PromoteCurrentBrowseMorphTarget(int *indices, int region);            // 0x40B198
     void ResetStripsMorph();            // 0x40B208
-    void BuildDisplayListStripsMorph(); // 0x3FB090
+    int BuildDisplayListStripsMorph();  // 0x3FB090
     int ApplyMorphTargetsToStripsMorph(f32 *browseWeights, f32 *userWeights);  // 0x3FB608
     void ApplyLatticesToStripsMorph();  // 0x3FC3C8
     void CreateLatticeParameterVerts(TArray<BSplineVolume, TArrayERModelAllocator> *lattices); // 0x3FC040
@@ -145,6 +159,12 @@ public:
     bool CanColorBeModified();           // 0x40B360
     void TransformModelUV(const EVec2 &a, const EVec2 &b, u32 c, const EVec2 &d, const EVec2 &e, bool f,
                           bool g);       // 0x3FD328
+    bool RaycastIntersectionStripLast(ESMSStrip *strip, const EVec3 &from, const EVec3 &ray, EVec3 &hit,
+                                      f32 &distance, RaycastLastHit *last); // 0x3FDB78
+    bool RaycastIntersectionStrip(ESMSStrip *strip, const EVec3 &from, const EVec3 &ray, EVec3 &hit,
+                                  f32 &distance, bool any, RaycastLastHit *last); // 0x3FDD20
+    bool RaycastIntersection(const EVec3 &from, const EVec3 &ray, EVec3 &hit, f32 &distance, bool any,
+                             bool notLast, RaycastLastHit *last); // 0x40B370
 };
 STATIC_ASSERT(ESubModelShader_size, sizeof(ESubModelShader) == 0x84);
 
