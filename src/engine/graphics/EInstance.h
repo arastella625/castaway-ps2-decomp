@@ -114,6 +114,7 @@ public:
 
     // Wii's name: takes itself out of the level it is in.
     void RemoveFromLevel(); // 0x193190
+    void InsertInOrderTable(struct EOrderTableData &data); // 0x1931C8  Wii's name
     void SetBounds(const EBound3 &bounds); // 0x193108
 
     // The type-info object's callbacks (Wii names).

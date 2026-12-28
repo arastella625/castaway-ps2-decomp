@@ -59,7 +59,7 @@ public:
     u8 field_0x170[0x4];       // 0x170
     class cXPerson *mPlayerPerson; // 0x174  Wii: the Sim InventoryItems::GetTribeInventory asks
     class EHouse *mHouse;      // 0x178
-    u8 field_0x17c[0x4];       // 0x17c
+    int field_0x17c;           // 0x17c  Wii too: ISimsObjectModel::Draw draws no highlight while set
     class ESimsCam *mCam;      // 0x180  Wii too: SetCam; ChangeHouseUnloadHouse::Reset clears it
     // Wii: GetFloorSet, the floor tiles FloorPainter offers (FloorPainter::OnCreate).
     VECTOR<class FloorTile *> *mFloorSet; // 0x184

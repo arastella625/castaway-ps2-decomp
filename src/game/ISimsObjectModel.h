@@ -136,6 +136,7 @@ public:
     bool IsVisible();
     void CalcOrient();                 // 0x34C820
     void SetObjOrient();               // 0x34CA68  IBaseSimInstance's slot
+    void DrawCursorHighLight(ERC *rc, EVec3 &pos, bool selected); // 0x337028  Wii's name
     void AnimateLights();              // 0x334188
     void SetSOMModel(u32 id);          // 0x331CD8
     void ChageShader(u32 oldShader, u32 newShader); // 0x34C598, the Wii's spelling

@@ -11374,3 +11374,6 @@
 0x00328EC0 __7EGlobal
 0x004DC028 _pEmptyString
 0x0049ADD8 _16ISimsObjectModel$m_pWhiteShader
+0x00333970 Draw__16ISimsObjectModelR14ELevelDrawData
+0x001931C8 InsertInOrderTable__9EInstanceR15EOrderTableData
+0x00337028 DrawCursorHighLight__16ISimsObjectModelP3ERCR5EVec3b
