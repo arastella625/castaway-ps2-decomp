@@ -17,6 +17,8 @@ public:
         array[2] = (color & 0xff0000) >> 16;
         array[3] = (color & 0xff000000) >> 24;
     }
+    // Wii's name; inlined on PS2.
+    static u8 GetAlpha(u32 color) { return (color & 0xff000000) >> 24; }
     static void ArrayToColor32(const u8 *array, u32 *color)
     {
         *color = array[3] << 24 | array[2] << 16 | array[1] << 8 | array[0];

@@ -140,3 +140,31 @@ void SmoothRouteInterpolator::TrimNearLinearSegments(int start, TileList *route)
     for (int i = numRemoved - 1; i >= 0; i--)
         route->erase(&tiles[removed[i]]);
 }
+
+f32 atan2f(f32 y, f32 x);
+
+// Walks the route from `start` with the Sim's own turning speed; the points it can't pass that
+// way go into `skip` and keep their corner.
+bool SmoothRouteTester::MomentumSmooth(TileList *route, eastl::vector<int, eastl::allocator> &skip, int start)
+{
+    int last = (int)route->size() - 1;
+    if (last - start < 2)
+        return false;
+    EVec2 from = ConvertFTilePtToEVec2((*route)[start]);
+    EVec2 to = ConvertFTilePtToEVec2((*route)[start + 1]);
+    EVec2 delta = to - from;
+    f32 direction = atan2f(-delta.y, delta.x);
+    FixAngle(direction);
+    for (int i = start + 1; i < last - 1; i++) {
+        from = ConvertFTilePtToEVec2((*route)[i]);
+        to = ConvertFTilePtToEVec2((*route)[i + 1]);
+        delta = to - from;
+        bool ok = true;
+        direction = SimulateWalk(from, to, direction, 0.1f, ok);
+        if (!ok) {
+            skip.push_back(i - 1);
+            direction = atan2f(-delta.y, delta.x);
+        }
+    }
+    return true;
+}

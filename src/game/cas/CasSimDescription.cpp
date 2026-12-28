@@ -992,23 +992,6 @@ BitFlags<u32> CasSimDescription::ApplyDamage(s16 neighborID, const Weather::Dama
     return result;
 }
 
-// The two branches build the same name; PS2 merges them into one block.
-inline u32 CasUtils::GetGameStateTextureID(const char *name, bool a)
-{
-    if (_globals.useGameStateTextures) {
-        EString full;
-        full.Format("%s%s", name, "_GAME");
-        u32 id = EResourceManager::CalcId(full.c_str(), true);
-        return id;
-    } else if (a) {
-        EString full;
-        full.Format("%s%s", name, "_GAME");
-        u32 id = EResourceManager::CalcId(full.c_str(), true);
-        return id;
-    }
-    return EResourceManager::CalcId(name, true);
-}
-
 u32 CasSimDescription::GetSkinTexturesDatasetID(bool a) const
 {
     if (skinColor < 5) {

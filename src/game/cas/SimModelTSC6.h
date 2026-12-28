@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "common/types.h"
+#include "engine/graphics/ETextureDef.h"
 #include "game/cas/CasSimDescription.h"
 
 class SimModelPart;
@@ -25,7 +26,7 @@ public:
     EString field_0x10;    // 0x10
     u8 mLocation;          // 0x14  Wii +0x18; a Sim::eSimPartsMapLocation
     u8 pad_0x15[3];        // 0x15
-    int mHighRes;          // 0x18  Wii: IsHighRes; Create's second argument
+    bool mHighRes;         // 0x18  Wii: IsHighRes; Create's second argument
     // vtable pointer         0x1c  (0x4AB6E8: the destructor and Init)
 
     virtual ~SimTexturePart();
@@ -33,7 +34,8 @@ public:
 
     void Composite(); // 0x13F458
     static void GetSkinTextureDef(ETextureDef &def, bool highRes); // 0x149950
-    void Create(const char *name, int highRes);  // 0x13F060
+    static inline void GetSkinTextureDefInline(ETextureDef &def, bool highRes);
+    void Create(const char *name, bool highRes); // 0x13F060
     void Deallocate();
     ERTexture *GetTexture() const { return mTexture; }
     ERTexture *SwapChangingData(ERTexture *texture);
@@ -167,5 +169,22 @@ public:
     void ApplyAllMorphTargets(bool a, SimModelPart **parts);      // 0x146240
     void CompositeAllSkin(SimTexturePart *parts);                 // 0x133380
 };
+
+// The skin maps' sizes in units of 128 pixels, in play and in Create-a-Sim.
+extern u16 gSimPartsMapSizeMultiplier_Game;
+extern u16 gSimPartsMapSizeMultiplier_CAS;
+
+// What a skin map is made with: 8 bits a pixel and a palette of 256 32-bit colours.
+inline void SimTexturePart::GetSkinTextureDefInline(ETextureDef &def, bool highRes)
+{
+    def.mWidth = (highRes ? gSimPartsMapSizeMultiplier_CAS : gSimPartsMapSizeMultiplier_Game) << 7;
+    def.mHeight = (highRes ? gSimPartsMapSizeMultiplier_CAS : gSimPartsMapSizeMultiplier_Game) << 7;
+    def.mBitsPerPixel = 8;
+    def.field_0x14 = 0x100;
+    def.field_0x18 = 0;
+    def.mFlags |= 0x800;
+    def.field_0x19 = 2;
+    def.field_0x1b = 0x20;
+}
 
 #endif
