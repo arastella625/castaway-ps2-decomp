@@ -12,6 +12,8 @@
 // A tree constant table. Wii: ObjectDataBehaviorConstants; slots run in Wii vtable order.
 class ObjectDataBehaviorConstants : public IConsoleUnknown {
 public:
+    u16 mCount; // 0x04  the low 15 bits; the top one is a flag
+
     virtual void Slot3();
     virtual void Slot4();
     virtual void Slot5();

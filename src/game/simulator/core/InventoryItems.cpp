@@ -494,16 +494,6 @@ InventoryItems *InventoryItems::GetInventoryByNeighborID(s16 id)
     return family->GetInventory();
 }
 
-inline int InventoryItems::GetTokenItemCountInline(s16 id) const
-{
-    for (InventoryItem *const *i = mItems.begin(); i != mItems.end(); ++i) {
-        InventoryItem *item = *i;
-        if (item->GetCategory() == 2 && item->GetID() == id)
-            return item->GetCount();
-    }
-    return 0;
-}
-
 int InventoryItems::GetTokenItemCount(s16 id) const
 {
     return GetTokenItemCountInline(id);
