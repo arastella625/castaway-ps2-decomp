@@ -59,6 +59,17 @@ public:
         mDepth = depth;
     }
     void OverrideBackground(u32 background);                  // 0x146E98
+    // Wii: these four are functions, inlined on PS2 (SimBodyPart::CreateIcon).
+    void OverrideCamera(const EVec3 &pos, const EVec3 &target, const EVec3 &up, f32 a)
+    {
+        field_0x1c4 = pos;
+        field_0x1d0 = target;
+        field_0x1dc = up;
+        field_0x1e8 = a;
+    }
+    void OverridePose(u32 anim) { mAnimID = anim; }
+    void SetUseShadowMapAsRenderSurface(bool use) { field_0x10 = use; }
+    inline void OverrideBackgroundInline(u32 background);
     ETexture *CreateImage(bool a);                            // 0x134E78
     ETexture *CreateImage32x32(bool a);                       // 0x135D70
     ETexture *CopyToFinalImage(ETexture *image, bool a);      // 0x1353F0

@@ -158,6 +158,7 @@ public:
     void BackoutAndShutdown(bool a);                       // 0x28CA80
     void SpawnYesNoDialog(int options, const u16 *text, const u16 *title, int a,
                           CBFunctor1<int> *callback);      // 0x28CB48
+    void InstallCMUFlashCommands();                        // 0x28AB98
     static void PreloadIdleAnimations();                   // 0x286798
     static void UnloadIdleAnimations();                    // 0x2868C0
     static void PreloadGridIconShaders();                  // 0x293A68
@@ -203,6 +204,7 @@ public:
     bool IsTargetReady() const { return mFlags[15]; } // Wii: isTargetReady
     // Wii: HasCharacterInSlot; six slots here where CAFTarget asks NghResFile.
     bool HasCharacterInSlot(int slot) const { return mFlags[slot % 6]; }
+    void SetHasCharacterInSlot(int slot, bool has) { mFlags.setFlag(slot % 6, has); } // Wii's name
     StringBuffer2 &GetFamilyName() { return *(StringBuffer2 *)mFamilyName; }
     // Wii: isTargetDone, IsShuttingdown and ShouldSaveCharacter (CAFTarget::HandleCAS).
     bool IsTargetDone() const { return mFlags[13]; }

@@ -61,6 +61,13 @@ public:
             return mIndexes[mHighlighted].itemID;
         return 0;
     }
+    // Wii's name (CASTargetTSC6::GetVariable): the set's flag 0 says it can't be deleted.
+    bool GetIsHighlightedOptionDeletable() const
+    {
+        if (mHighlighted >= 0 && mHighlighted < (int)mIndexes.size())
+            return !(mIndexes[mHighlighted].flags & 1);
+        return false;
+    }
     // Each focus's CasEventChangeCharacter change; false when it has none.
     bool ConvertCurUIFocusToChangeEvent(int &change); // 0x2910A0
     Character::eBodyPart GetCurrentUIFocusBodyPart(); // 0x295450

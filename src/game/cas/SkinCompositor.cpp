@@ -104,3 +104,9 @@ void SkinCompositor::Reset(u16 size)
         mBuffer = 0;
     }
 }
+
+// Wii's name: the whole quadrant at Create-a-Sim's size.
+void SkinCompositor::CreateSkinQuadrantHiRes(ERTexture *target, u8 location, CasSimDescription &description)
+{
+    CreateSkin(target, location, description, false);
+}

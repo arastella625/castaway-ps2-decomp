@@ -203,6 +203,10 @@ int SimModelPartUnused::GetType() const
     return 0x28;
 }
 
+SimModelPart::SimModelPart() : mModel(0), mStaticModel(0), mBodyPart(0)
+{
+}
+
 SimModelPart::~SimModelPart()
 {
     Reset();

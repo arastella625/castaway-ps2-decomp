@@ -26,6 +26,7 @@ public:
     void Reset(u16 size);                  // 0x136350  Wii's name
     void InitScratchpadTextures(u16 size); // 0x1473F0
     void CreateSkin(ERTexture *target, u8 location, CasSimDescription &description, bool forGame);
+    void CreateSkinQuadrantHiRes(ERTexture *target, u8 location, CasSimDescription &description); // 0x147350
     void InitSkinTexture();                                          // 0x1474A8
     void LoadAllTextureLayers(const CasSimDescription &description); // 0x136448
     void FinalizeSkinTexture();                                      // 0x1474F0
