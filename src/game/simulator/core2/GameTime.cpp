@@ -81,3 +81,11 @@ GameTime GameTime::Now()
     now.SetToCurrentTime();
     return now;
 }
+
+// 1 January 2000 at 9:00, in seconds from the epoch.
+GameTime GameTime::GetGameStartTime()
+{
+    GameTime start;
+    start.mSeconds = 9 * 3600;
+    return start;
+}

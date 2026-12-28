@@ -244,14 +244,23 @@ inline u32 Rand2()
 }
 
 // 0 to 1: the random bits as a float's mantissa between 1 and 2, less 1. The game masks
-// with sll 9, srl 9 and subtracts 1.0 from the same 0x3F800000 it ORs in.
+// with sll 9, srl 9 and subtracts 1.0 from the same 0x3F800000 it ORs in. Every copy uses $t0
+// and $f4 for that constant whatever is free around it, so this part was assembly.
 inline f32 Rand2f()
 {
-    FloatBits one;
-    one.i = 0x3F800000;
-    FloatBits value;
-    value.i = ((Rand2() << 9) >> 9) | one.i;
-    return value.f - one.f;
+    u32 bits = Rand2();
+    f32 value;
+    asm volatile("sll %1,%1,9\n\t"
+        "srl %1,%1,9\n\t"
+        "lui $8,0x3F80\n\t"
+        "or %1,%1,$8\n\t"
+        "mtc1 %1,%0\n\t"
+        "mtc1 $8,$f4\n\t"
+        "sub.s %0,%0,$f4"
+        : "=f"(value)
+        : "r"(bits)
+        : "$8", "$f4");
+    return value;
 }
 
 } // namespace Effects

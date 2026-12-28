@@ -139,3 +139,10 @@ AwarenessManager::~AwarenessManager()
     if (mFlags & 0x200)
         endAutoCarry();
 }
+
+// Global 2 tells the trees that it rains.
+void AwarenessManager::SetIsRaining(bool raining)
+{
+    if (gSimulator)
+        gSimulator->SetGlobal(2, raining);
+}

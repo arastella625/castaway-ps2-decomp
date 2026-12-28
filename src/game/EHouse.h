@@ -58,6 +58,7 @@ public:
     {
         *(const Level::LightingSequence **)((u8 *)this + 0x2f8d0) = table;
     }
+    void SetRainBlend(f32 blend) { *(f32 *)((u8 *)this + 0x2f6a0) = blend; }
     void SetSunYawOffset(f32 offset) { *(f32 *)((u8 *)this + 0x2f8dc) = offset; }
 };
 

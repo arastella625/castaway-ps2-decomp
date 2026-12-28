@@ -16,14 +16,17 @@ struct LevelData {
     // Bit 9: no wind or rain damage; bit 10: no earthquake damage
     // (WeatherManager::GetDamageEvents).
     BitFlags<u32> mFlags; // 0x04
-    // Seconds: a day on every level but one, which has half. What reads it isn't known; the
-    // name is a guess.
+    // Seconds from one try for an earthquake to the next (WeatherManager::SetWeatherState): a
+    // day on every level but one, which has half. Name ours.
     int mQuakeCheckSeconds; // 0x08
     // Wii's WeatherManager::Update starts a quake when Effects::Rand2f is below it. Name ours.
     f32 mQuakeChance; // 0x0c
     // Scales the weather's damage, one per damage type (GetDamageEvents). Name ours.
     VECTOR<f32> mDamageScale; // 0x10
-    u32 pad_0x14[3];
+    u32 pad_0x14;
+    // Both are added to the weather's fog (WeatherManager::SetFogLevel). Names ours.
+    f32 mFogIntensity;     // 0x18
+    VECTOR<f32> mFogColor; // 0x1c
 };
 STATIC_ASSERT(LevelData, sizeof(LevelData) == 0x20);
 
@@ -35,6 +38,10 @@ struct WorldData {
     VECTOR<f32> mQuakeDamage; // 0x04
     // Wii's TriggerEarthquakeEffect sets the next damage time this far on. Name ours.
     int mQuakeSeconds; // 0x08
+    u32 pad_0xc[2];
+    // The rain's model and skeleton (WeatherManager::SetRainLevel). Names ours.
+    u32 mRainModelID;     // 0x14
+    u32 mRainCharacterID; // 0x18
 };
 }
 

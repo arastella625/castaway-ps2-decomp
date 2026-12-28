@@ -35,6 +35,17 @@ struct MidLotObject {
     u32 mAnimID;       // 0x2c  SetupAnimation plays it on track 1. Name ours
     u32 mMagicCookie;  // 0x30  MagicCookieInit: type, subtype and a number in one word
     u32 field_0x34[2]; // 0x34  SequenceManager's constructor clears them
+
+    // Wii: a function; inlined on PS2 (RainEffect's constructor).
+    MidLotObject()
+    {
+        mCharacterID = 0;
+        mModelID = 0;
+        mAnimID = 0;
+        mMagicCookie = 0;
+        field_0x34[0] = 0;
+        field_0x34[1] = 0;
+    }
 };
 
 // Wii: EMidLotInstance, the instance that draws a mid-distance lot. PS2 vtable 0x4B3318. The

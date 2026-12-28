@@ -9,11 +9,13 @@ struct EBoundSphere {
     EVec3 mCenter; // 0x00
     f32 mRadius;   // 0x0c
 
-    // Wii: __ct__12EBoundSphereFv; inlined in ERModel's constructor.
-    EBoundSphere()
+    // Wii: __ct__12EBoundSphereFv. It leaves the sphere as it is (RainEffect::CreateRainInstance).
+    EBoundSphere() {}
+    // Every member the same (ERModel's constructor).
+    explicit EBoundSphere(f32 v)
     {
-        mCenter = EVec3(0.0f);
-        mRadius = 0.0f;
+        mCenter = EVec3(v);
+        mRadius = v;
     }
 
     // The radius is left for later (EAnimController::CalcVisibilitySphere).
