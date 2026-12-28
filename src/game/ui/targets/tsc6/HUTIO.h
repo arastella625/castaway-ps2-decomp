@@ -5,9 +5,8 @@
 
 #include "base/core/ENodeList.h"
 #include "common/eastl.h"
+#include "game/simulator/core/CTilePt.h"
 
-class CTilePt;
-class cXObject;
 
 // Wii: HutRecipe, what a hut is built from. PS2 keeps the vptr last (Wii +0x0), and the fields
 // are the Wii's 4 bytes earlier. Its constructor and destructor are inlined or not found yet.
@@ -28,14 +27,29 @@ public:
 };
 STATIC_ASSERT(HutRecipe_size, sizeof(HutRecipe) == 0x50);
 
+// Wii: HRObjectRecord, an object of a hut. Field names ours.
+class HRObjectRecord {
+public:
+    CTilePt mTile; // 0x0  from the hut's corner
+    int mRotation; // 0x4
+    int mGUID;     // 0x8
+    // vptr  0xc
+
+    virtual ~HRObjectRecord();
+};
+
 // Wii: HUTIO, which reads a hut's recipe and puts the hut on the lot.
 class HUTIO {
 public:
     class cXMTObject *mPlacementObject; // 0x0  Wii +0x4, a part for each tile. Name ours.
     cXObject *field_0x4;                // 0x4  Wii +0x8: SetColor shades it with the placement
 
+    // Wii's name, a function there; inlined on PS2.
+    int RotatePoint(CTilePt &in, CTilePt &out, int width, int height, u32 direction);
     int PlaceHut(HutRecipe *recipe, const CTilePt &tile, int direction);                     // 0x2EE940
     int AddObject(const CTilePt &tile, int rotation, int guid);                              // 0x2EEBB8
+    int MakeHutPlacementObject(HutRecipe *recipe);                                           // 0x2EED18
+    int IsValidFinalHutLocation(HutRecipe *recipe, const CTilePt &tile, int direction);      // 0x2EEF08
     int IsHutPlacementObjectInBounds(HutRecipe *recipe, const CTilePt &tile, int direction); // 0x2EF458
     int PlaceHutPlacementObject(HutRecipe *recipe, const CTilePt &tile, int direction);      // 0x2EF6A0
     void DeleteHutPlacementObject();                                                         // 0x2F9D80

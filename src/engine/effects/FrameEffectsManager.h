@@ -22,6 +22,8 @@ public:
     u32 pad_0x0[3];
 
     void Init(); // 0x3E86E0
+    FrameEffect *MotionBlurObject();   // 0x3E9E98
+    FrameEffect *BloomObject();        // 0x3E9EA0
     FrameEffect *DepthOfFieldObject(); // 0x3E9EA8
 };
 

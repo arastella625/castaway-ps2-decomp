@@ -417,3 +417,9 @@ void H2DTarget::ShowSpeedIcon(int speed)
     }
     mReflow.SubmitReflowBlock();
 }
+
+void H2DTarget::RemoveAllActions() const
+{
+    if (mAction)
+        mAction->RemoveAllActions();
+}

@@ -3,10 +3,13 @@
 #include "common/EGlobal.h"
 #include "engine/core/EEngine.h"
 #include "engine/effects/EffectsManager.h"
+#include "engine/effects/FrameEffectsManager.h"
 #include "engine/manager/EAnimManager.h"
 #include "engine/manager/ECharacterManager.h"
 #include "engine/manager/EDatasetManager.h"
 #include "engine/manager/EModelManager.h"
+#include "game/CameraDirector.h"
+#include "game/interactor/CameraManager.h"
 #include "game/level/EResourceManager.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/statemachine/LoadingScreenStateMachine.h"
@@ -34,26 +37,6 @@ public:
     virtual ~HouseSelectLevelObject();
 };
 
-// Wii's names for what the depth of field is turned off through.
-class FrameEffect {
-public:
-    u32 pad_0x0[3];
-    int mState; // 0x0c  Wii: GetEffectState. 1 is off already. Name ours.
-
-    int GetEffectState() const { return mState; }
-    void Enable(bool on); // 0x3E9798
-};
-
-class FrameEffectsManager {
-public:
-    FrameEffect *DepthOfFieldObject(); // 0x3E9EA8
-};
-
-class CameraDirector {
-public:
-    FrameEffectsManager *GetFrameEffectsManager(); // 0x3464F0
-};
-
 // The camera director at _globals +0x190, on Wii as well; GetCameraDirector's is at +0x1d0.
 static inline CameraDirector *GetMapCameraDirector(EGlobal &globals)
 {
@@ -63,6 +46,38 @@ static inline CameraDirector *GetMapCameraDirector(EGlobal &globals)
 static inline bool IsNewMainMenuEnabled(const EGlobal &globals)
 {
     return globals.mEnableNewMainMenu;
+}
+
+// Wii's names. WeatherManager.h has no fields there yet.
+static inline void SetLightningSpeedMultiplier(WeatherManager *weather, f32 speed)
+{
+    *(f32 *)((u8 *)weather + 0xb8) = speed;
+}
+
+static inline void SetLightningRateMultiplier(WeatherManager *weather, f32 rate)
+{
+    *(f32 *)((u8 *)weather + 0xbc) = rate;
+}
+
+inline void CHouseSelectMap::operator delete(void *block)
+{
+    MainHeap()->Free(block);
+}
+
+CHouseSelectMap::~CHouseSelectMap()
+{
+    DeallocateNextLot();
+    DeallocateCurrentLot();
+    if (_globals.mCameraDirector)
+        _globals.mCameraDirector->Disable();
+    delete mCamera;
+    mCamera = 0;
+    if (_globals.mEnableNewMainMenu) {
+        WeatherManager *weather = GetWeatherManager();
+        weather->SetForceRain(false);
+        SetLightningSpeedMultiplier(weather, 1.0f);
+        SetLightningRateMultiplier(weather, 1.0f);
+    }
 }
 
 // Not matched: 3 of 87 words, v0 and v1 swapped in the first test of mEnableNewMainMenu. Tried:

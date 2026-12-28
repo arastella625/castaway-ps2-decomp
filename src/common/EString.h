@@ -7,6 +7,9 @@
 // The inline bodies below are the Wii build's, which keeps each one as a small function
 // (__ct__7EStringFv, __ct__7EStringFPCc, __ct__7EStringFRC7EString, __dt__7EStringFv).
 // The PS2 build inlines them, so only the helpers they call have addresses.
+template <class T, class Allocator> class TArray;
+class TArrayDefaultAllocator;
+
 class EString {
 public:
     char *data; // 0x00
@@ -59,6 +62,8 @@ public:
     char *AllocBuffer(int size);       // 0x3DE4D0: from the main heap
     int GetLength() const;             // strlen
     void Empty();                      // 0x3DE730: frees the buffer and points at m_null
+    // The parts between the separators, and how many there are.
+    int Tokenize(const char *separators, TArray<EString, TArrayDefaultAllocator> &parts) const; // 0x3D1CB8
     EString &MakeUpper();
     EString &MakeLower();
 

@@ -46,6 +46,7 @@ public:
     // Wii's names.
     void UnLoad();                                           // 0x344C08
     int NewReadController(int a, bool b, int c, bool d);     // 0x344C78
+    void UpdateAll();                                        // 0x306690  Wii's name
     void OnePlayerReadController(int controller, int pad);   // 0x306DF8
     u32 GetCurrentAptButtonFilter() const;                   // 0x344E98
 

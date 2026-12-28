@@ -90,7 +90,7 @@ public:
         u8 pad_0x0[0x18];
     };
 
-    // Wii keeps a vptr first, so PS2 = Wii - 4 throughout.
+    // Wii keeps the vptr first and PS2 last, so PS2 = Wii - 4 throughout.
     SimsCameraParameters *mParams; // 0x00  Wii +0x04
     u8 pad_0x4[0x1fc];
     u8 mWindow[0x350];             // 0x200  an E3DWindow first: GetWin
@@ -115,7 +115,11 @@ public:
     EVec3 mStaticEye;              // 0x76c  UpdateStaticCamera's two; names ours
     EVec3 mStaticTarget;           // 0x778
 
+    // vptr                           0x784
+
     static CameraParam s_defaultParams[]; // 0x525570  name ours
+
+    virtual ~ESimsCam(); // CHouseSelectMap's destructor calls it through the vptr
 
     // Wii: GetTarget, inlined on PS2 (PlaceManipulator::OnStart).
     const EVec3 *GetTarget() const { return &mTarget; }

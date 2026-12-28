@@ -9,7 +9,8 @@ class HouseSelectLevelObject;
 // Wii: CHouseSelectMap, the island map the house selection screens draw. Only what callers use.
 class CHouseSelectMap {
 public:
-    u8 pad_0x0[0xc];
+    class ESimsCam *mCamera; // 0x00  owned
+    u32 pad_0x4[2];
     void *mLevel;           // 0x0c  the shown lot's level, once loaded. Names ours.
     u32 mLevelID;           // 0x10
     u8 pad_0x14[0x10];
@@ -33,6 +34,7 @@ public:
     void UnpauseSlideshow() { mSlideshowPaused = 0; }
 
     ~CHouseSelectMap(); // 0x2C4618
+    static void operator delete(void *block);
     // Wii's names.
     bool UpdateLoad();       // 0x2E0F48, false while the dataset or the level is loading
     void DeallocateNextLot(); // 0x2E0ED8

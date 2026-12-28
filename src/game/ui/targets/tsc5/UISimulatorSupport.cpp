@@ -223,7 +223,7 @@ int UISimulatorSupport::get_price(ObjSelector *selector)
 }
 #endif
 
-int UISimulatorSupport::GetObjectValue(cXObject *object)
+static inline int GetObjectValueInline(cXObject *object)
 {
     if (object == 0)
         return 0;
@@ -237,6 +237,11 @@ int UISimulatorSupport::GetObjectValue(cXObject *object)
     if (definition && IsPlazaShopObjectInline(definition[0x45], definition[0x28]))
         value = (int)(value * 0.5f);
     return value;
+}
+
+int UISimulatorSupport::GetObjectValue(cXObject *object)
+{
+    return GetObjectValueInline(object);
 }
 
 void UISimulatorSupport::DeleteObjectInHand()
@@ -402,4 +407,28 @@ int UISimulatorSupport::GetObjSelector3dDisplayInfo(ObjSelector *selector, Objec
     info[2] = anim->mAnimationID;
     info[3] = 0;
     return info[1] != 0;
+}
+
+namespace InteractorModule {
+void RecomputeLightingGrid(cXObject *object); // 0x178470, empty
+}
+
+int UISimulatorSupport::SellObjectInHand()
+{
+    InteractorModule::GrabManipulator *hand =
+        (InteractorModule::GrabManipulator *)InteractorModule::InteractorManager::GetSingleton()
+            ->GetPlayerInteractor(0, 3);
+    if (hand) {
+        cXObject *object = hand->GetPlacementObject()->GetObjectInHand();
+        if (object) {
+            play_sound(0x590D3A50);
+            if (!_globals.mEnableFreeItems)
+                SetSimulatorFunds(GetSimulatorFunds() + GetObjectValueInline(object));
+            bool light = object->GetData(0x10) == 1;
+            hand->DestroyObjectInHand((InteractorModule::GrabManipulator::eDestroyObjectContext)2);
+            if (light)
+                InteractorModule::RecomputeLightingGrid(0);
+            FireMarshall::GetCompositeFireValue(true);
+        }
+    }
 }

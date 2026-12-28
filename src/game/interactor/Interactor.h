@@ -243,6 +243,8 @@ public:
     u32 GetHandle(const ISimInstance *instance);       // inlined on PS2
     void FreeSimsObjectInstance(ISimInstance *instance); // 0x34D178
     void PostLoad();                                   // 0x34D230
+    // Wii's name: what the lot's objects cost, in five sums.
+    void CountObjects(f32 &a, f32 &b, f32 &c, f32 &d, f32 &e); // 0x337BA0
     void ReOrientHouse(bool a);                        // 0x34D250
     void GetObjectsWithCursorHighlight(u32 flags, TNodeList<IBaseSimInstance *> &objects); // 0x337308
 };

@@ -16,6 +16,14 @@ public:
     // which island it is.
     void SetNghName(const char *name) const; // 0x343C38
     void SetStartLot(int lot) const;         // 0x343C28
+    // Wii's names. Update is the frame; the four inline ones are functions there.
+    void UpdateShaders(f32 seconds) const; // 0x2FE368
+    void UpdateAudio() const;              // 0x2FE518
+    void UpdateDraw();                     // 0x2FE6E0
+    virtual void Update();                 // 0x2FEAB0
+    void UpdateCheats() const;
+    void UpdateApt() const;
+    void UpdateGame() const;
     // Wii: GetStartLot, inlined on PS2 (NeighborhoodState::Update). The field is a static.
     int GetStartLot() const { return m_startLot; }
 
