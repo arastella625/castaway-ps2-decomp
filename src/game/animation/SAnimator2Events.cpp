@@ -761,14 +761,11 @@ void IKData::SetEnableIK(bool enable)
         field_0x2b4 = 0;
 }
 
-#ifdef NON_MATCHING
-// 31 words differ, two shapes tried: the game builds the result once more on the stack.
 // The Sim's position in the engine's axes.
 EVec3 PersonAnimator::GetEngineFormatPos()
 {
-    EVec3 result;
-    EVec3 pos = ((SAnimator2 *)this)->mPos;
-    result = AnimationToEngine(pos);
+    EVec3 pos;
+    pos = ((SAnimator2 *)this)->mPos;
+    EVec3 result = EVec3(pos.y * 0.0625f, pos.x * 0.0625f, pos.z * 0.0625f);
     return result;
 }
-#endif

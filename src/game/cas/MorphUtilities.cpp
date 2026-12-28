@@ -1,6 +1,8 @@
 #include "game/cas/MorphUtilities.h"
 
+#include "engine/resource/ERModel.h"
 #include "game/cas/CasUtils.h"
+#include "game/level/EIStaticModel.h"
 
 f32 CallFloorf(f32 x) __asm__("floorf"); // 0x35D708
 
@@ -31,57 +33,67 @@ void MorphUtilities::ApplyAllLatticeMorphs(CasSimDescription *description)
     }
 }
 
+// GetLatticeIndex's code, which the game has once as a function and once in each caller. A macro,
+// because calling the inline form from the function gives other jumps.
+#define LATTICE_INDEX_BODY  \
+    switch (lattice) {  \
+    case 0:  \
+        switch (part) {  \
+        case 0x1a:  \
+        case 0x1b:  \
+        case 0x1c:  \
+        case 0x1d:  \
+        case 0x1e:  \
+        case 0x21:  \
+        case 0x22:  \
+            return 0;  \
+        }  \
+        break;  \
+    case 1:  \
+        switch (part) {  \
+        case 0x23:  \
+        case 0x27:  \
+            return 1;  \
+        }  \
+        break;  \
+    case 2:  \
+        switch (part) {  \
+        case 0x23:  \
+        case 0x27:  \
+            return 0;  \
+        }  \
+        break;  \
+    case 3:  \
+        switch (part) {  \
+        case 0x1a:  \
+        case 0x1b:  \
+        case 0x1c:  \
+        case 0x1e:  \
+        case 0x22:  \
+            return 1;  \
+        case 0x1f:  \
+        case 0x24:  \
+            return 0;  \
+        }  \
+        break;  \
+    case 4:  \
+        switch (part) {  \
+        case 0x1f:  \
+            return 1;  \
+        }  \
+        break;  \
+    }  \
+    return 0;
+
 // Which of a part's lattices belongs to a slider: 1 where the part has a second one.
+inline int MorphUtilities::GetLatticeIndexInline(Character::eBodyPart part, LatticeParam::eMorphLattice lattice)
+{
+    LATTICE_INDEX_BODY
+}
+
 int MorphUtilities::GetLatticeIndex(Character::eBodyPart part, LatticeParam::eMorphLattice lattice)
 {
-    switch (lattice) {
-    case 0:
-        switch (part) {
-        case 0x1a:
-        case 0x1b:
-        case 0x1c:
-        case 0x1d:
-        case 0x1e:
-        case 0x21:
-        case 0x22:
-            return 0;
-        }
-        break;
-    case 1:
-        switch (part) {
-        case 0x23:
-        case 0x27:
-            return 1;
-        }
-        break;
-    case 2:
-        switch (part) {
-        case 0x23:
-        case 0x27:
-            return 0;
-        }
-        break;
-    case 3:
-        switch (part) {
-        case 0x1a:
-        case 0x1b:
-        case 0x1c:
-        case 0x1e:
-        case 0x22:
-            return 1;
-        case 0x1f:
-        case 0x24:
-            return 0;
-        }
-        break;
-    case 4:
-        switch (part) {
-        case 0x1f:
-            return 1;
-        }
-        break;
-    }
-    return 0;
+    LATTICE_INDEX_BODY
 }
 
 // A body slider has two keyframes, thin and wide, on the two sides of the normal value.
@@ -127,4 +139,133 @@ void MorphUtilities::GetSimHeadLatticeKeyframeIndicesAndWeights(f32 value, f32 &
         indexB = -1;
     else if (indexB > mInfo->latticeMorphs[0].normalKeyframe[0])
         indexB = indexB - 1;
+}
+
+void MorphUtilities::ApplyLattice(CasEventMorphCharacter::eMorphRegion region, f32 value)
+{
+    switch (region) {
+    case 2:
+        ApplySimHeadLatticeToBodyPart((Character::eBodyPart)0x1d, LatticeParam::MORPH_LATTICE_0, value);
+        ApplySimHeadLatticeToBodyPart((Character::eBodyPart)0x1c, LatticeParam::MORPH_LATTICE_0, value);
+        ApplySimHeadLatticeToBodyPart((Character::eBodyPart)0x1b, LatticeParam::MORPH_LATTICE_0, value);
+        ApplySimHeadLatticeToBodyPart((Character::eBodyPart)0x21, LatticeParam::MORPH_LATTICE_0, value);
+        ApplySimHeadLatticeToBodyPart((Character::eBodyPart)0x1a, LatticeParam::MORPH_LATTICE_0, value);
+        ApplySimHeadLatticeToBodyPart((Character::eBodyPart)0x1e, LatticeParam::MORPH_LATTICE_0, value);
+        ApplySimHeadLatticeToBodyPart((Character::eBodyPart)0x22, LatticeParam::MORPH_LATTICE_0, value);
+        break;
+    case 0:
+        ApplySimBodyLatticeToBodyPart((Character::eBodyPart)0x1a, (Sim::eLatticeMorphRegion)1,
+                                      LatticeParam::MORPH_LATTICE_3, value);
+        ApplySimBodyLatticeToBodyPart((Character::eBodyPart)0x1e, (Sim::eLatticeMorphRegion)1,
+                                      LatticeParam::MORPH_LATTICE_3, value);
+        ApplySimBodyLatticeToBodyPart((Character::eBodyPart)0x22, (Sim::eLatticeMorphRegion)1,
+                                      LatticeParam::MORPH_LATTICE_3, value);
+        ApplySimBodyLatticeToBodyPart((Character::eBodyPart)0x24, (Sim::eLatticeMorphRegion)1,
+                                      LatticeParam::MORPH_LATTICE_3, value);
+        ApplySimBodyLatticeToBodyPart((Character::eBodyPart)0x1f, (Sim::eLatticeMorphRegion)1,
+                                      LatticeParam::MORPH_LATTICE_3, value);
+        ApplySimBodyLatticeToBodyPart((Character::eBodyPart)0x1c, (Sim::eLatticeMorphRegion)1,
+                                      LatticeParam::MORPH_LATTICE_3, value);
+        ApplySimBodyLatticeToBodyPart((Character::eBodyPart)0x1b, (Sim::eLatticeMorphRegion)1,
+                                      LatticeParam::MORPH_LATTICE_3, value);
+        break;
+    case 1:
+        ApplySimBodyLatticeToBodyPart((Character::eBodyPart)0x27, (Sim::eLatticeMorphRegion)2,
+                                      LatticeParam::MORPH_LATTICE_2, value);
+        ApplySimBodyLatticeToBodyPart((Character::eBodyPart)0x23, (Sim::eLatticeMorphRegion)2,
+                                      LatticeParam::MORPH_LATTICE_2, value);
+        ApplySimBodyLatticeToBodyPart((Character::eBodyPart)0x27, (Sim::eLatticeMorphRegion)2,
+                                      LatticeParam::MORPH_LATTICE_1, value);
+        ApplySimBodyLatticeToBodyPart((Character::eBodyPart)0x23, (Sim::eLatticeMorphRegion)2,
+                                      LatticeParam::MORPH_LATTICE_1, value);
+        break;
+    case 3:
+        ApplySimBodyLatticeToBodyPart((Character::eBodyPart)0x1f, (Sim::eLatticeMorphRegion)3,
+                                      LatticeParam::MORPH_LATTICE_4, value);
+        break;
+    }
+}
+
+// Sets the weights of the two keyframes the value lies between and clears the others.
+void MorphUtilities::ApplySimHeadLatticeToBodyPart(Character::eBodyPart part, LatticeParam::eMorphLattice lattice,
+                                                   f32 value)
+{
+    int index = GetLatticeIndexInline(part, lattice);
+    switch (part) {
+    case 0x1a:
+    case 0x1b:
+    case 0x1c:
+    case 0x1d:
+    case 0x1e:
+    case 0x21:
+    case 0x22:
+        break;
+    default:
+        return;
+    }
+    u8 slot = CasUtils::GetBodyPartIndexInline(part);
+    if (!mModels[slot] || !mModels[slot]->mModel)
+        return;
+    ERModel *model = mModels[slot]->mModel;
+    if (model->GetNumLattices() < 1)
+        return;
+    if (model->GetNumLatticeKeyframes(index) < mInfo->latticeMorphs[0].numKeyframes)
+        return;
+    if (value < mInfo->latticeMorphs[0].start)
+        value = mInfo->latticeMorphs[0].start;
+    if (value > mInfo->latticeMorphs[0].end)
+        value = mInfo->latticeMorphs[0].end;
+    f32 weightA;
+    int indexA;
+    f32 weightB;
+    int indexB;
+    indexA = 0;
+    indexB = -1;
+    weightA = 0.0f;
+    weightB = 0.0f;
+    GetSimHeadLatticeKeyframeIndicesAndWeights(value, weightA, indexA, weightB, indexB);
+    if (indexA >= 0 && (u32)index < (u32)model->GetNumLattices() && indexA < model->GetNumLatticeKeyframes(index))
+        model->SetLatticeWeight(index, indexA, weightA);
+    if (indexB >= 0 && (u32)index < (u32)model->GetNumLattices() && indexB < model->GetNumLatticeKeyframes(index))
+        model->SetLatticeWeight(index, indexB, weightB);
+    for (int i = 0; i < model->GetNumLatticeKeyframes(index); i++) {
+        if (i != indexA && i != indexB && (u32)index < (u32)model->GetNumLattices()
+            && i < model->GetNumLatticeKeyframes(index))
+            model->SetLatticeWeight(index, i, 0.0f);
+    }
+}
+
+// The same for the body's sliders. Returns 1 when a weight was set.
+int MorphUtilities::ApplySimBodyLatticeToBodyPart(Character::eBodyPart part, Sim::eLatticeMorphRegion region,
+                                                  LatticeParam::eMorphLattice lattice, f32 value)
+{
+    int index = GetLatticeIndexInline(part, lattice);
+    f32 weightA;
+    int indexA;
+    f32 weightB;
+    int indexB;
+    indexA = 0;
+    indexB = -1;
+    weightA = 0.0f;
+    weightB = 0.0f;
+    int applied = 0;
+    u8 slot = CasUtils::GetBodyPartIndexInline(part);
+    if (!mModels[slot] || !mModels[slot]->mModel)
+        return 0;
+    ERModel *model = mModels[slot]->mModel;
+    GetSimBodyLatticeKeyframeIndicesAndWeights(value, region, weightA, indexA, weightB, indexB);
+    if ((u32)index < (u32)model->GetNumLattices() && indexA < model->GetNumLatticeKeyframes(index)) {
+        model->SetLatticeWeight(index, indexA, weightA);
+        applied = 1;
+    }
+    if (indexB >= 0 && (u32)index < (u32)model->GetNumLattices() && indexB < model->GetNumLatticeKeyframes(index)) {
+        model->SetLatticeWeight(index, indexB, weightB);
+        applied = 1;
+    }
+    for (int i = 0; i < mInfo->latticeMorphs[region].numKeyframes; i++) {
+        if (i != indexA && i != indexB && (u32)index < (u32)model->GetNumLattices()
+            && i < model->GetNumLatticeKeyframes(index))
+            model->SetLatticeWeight(index, i, 0.0f);
+    }
+    return applied;
 }

@@ -34,6 +34,7 @@ public:
 
     void AddListener(CasListener *listener);         // 0x142C80
     void RemoveListener(CasListener *listener);      // 0x142D38
+    void RemoveAllListeners();                       // 0x124D80
     void PostEvent(const CasEvent &event) const;     // 0x142DD8
     inline void PostEventInline(const CasEvent &event) const;
     void SetScene(CasScene *scene);                  // 0x142E60

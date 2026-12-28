@@ -460,6 +460,8 @@ public:
 
     void Reset(); // 0x1E1C00
     void Tick(); // 0x1C0AD8
+    void SetSprite(int id, int frames, bool backward); // 0x1E1A98  Wii's name
+    void ActivateForTicks(int ticks);                  // 0x1E1B80  Wii's name, -1 for ever
 };
 STATIC_ASSERT(SpriteSlot_size, sizeof(SpriteSlot) == 0x6c);
 

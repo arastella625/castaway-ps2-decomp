@@ -255,3 +255,29 @@ void InteractorModule::SnapPositionToTile(const EVec3 &pos, EVec3 &snapped, IMSn
     }
     snapped.z = pos.z;
 }
+
+bool FTilePt::operator==(const FTilePt &other) const
+{
+    return mX == other.mX && mY == other.mY;
+}
+
+// Tiles to sixteenths of one.
+void FTilePt::SetOutOfLine(int x, int y)
+{
+    mX = x << 4;
+    mY = y << 4;
+}
+
+RoomMapConstIterator::RoomMapConstIterator(const void *node) : mpNode(node)
+{
+}
+
+const RoomMapEntry &RoomMapConstIterator::operator*() const
+{
+    return *(const RoomMapEntry *)((const char *)mpNode + 0x10);
+}
+
+EMat4::EMat4(const EMat4 &other)
+{
+    *this = other;
+}

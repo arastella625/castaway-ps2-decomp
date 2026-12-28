@@ -53,7 +53,7 @@ public:
     SimModelPart **mChangingParts;    // 0x1f0
     // The four maps being changed to, or null (Wii: GetChangingQuadrantTexture).
     SimTexturePart *mChangingSkinParts; // 0x1f4
-    int mHighResolution;              // 0x1f8  Wii: a byte at 0x1ec
+    bool mHighResolution;             // 0x1f8  Wii: a byte at 0x1ec
     // vtable pointer                    0x1fc  GCC 2.95 puts it after the data
 
     // Wii: the body parts in drawing order, 14 of them (0x4AA498).

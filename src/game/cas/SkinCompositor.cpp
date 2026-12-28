@@ -84,22 +84,23 @@ void SkinCompositor::InitScratchpadTextures(u16 size)
         mBuffer = new u8[size * size];
 }
 
-#ifdef NON_MATCHING
-// 58 of 58 words differ by position; one shape tried.
 // Frees the scratch texture unless it already has the size, and the byte buffer. BUG: the buffer
 // is kept when size * size is 4, which looks like a pointer's size compared with the buffer's.
 void SkinCompositor::Reset(u16 size)
 {
-    if (mTexture && (!size || size != mTexture->mDef.mWidth || size != mTexture->mDef.mHeight)
-        && mTexture) {
-        if (_pGfx->NeedFlushToDestroy(mTexture))
-            _pGfx->Flush();
-        _pGfx->Destroy(mTexture);
-        mTexture = 0;
+    if (mTexture && (!size || mTexture->mDef.mWidth != size || mTexture->mDef.mHeight != size)) {
+        do {
+            if (mTexture) {
+                bool flush = _pGfx->NeedFlushToDestroy(mTexture);
+                _pGfx->Destroy(mTexture);
+                if (flush)
+                    _pGfx->Flush();
+                mTexture = 0;
+            }
+        } while (0);
     }
     if (mBuffer && (!size || size * size != sizeof(mBuffer))) {
         delete[] mBuffer;
         mBuffer = 0;
     }
 }
-#endif

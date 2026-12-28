@@ -56,16 +56,13 @@ Character::eBodyPart CasUtils::GetS2CEquivalentBodyPart(Character::eBodyPart par
     return (Character::eBodyPart)0x28;
 }
 
-#ifdef NON_MATCHING
-// 19 of 50 words differ; one shape tried.
 const char *CasUtils::GetBodyPartName(Character::eBodyPart part)
 {
     const CasSimTypeInfo *info = GetBodyPartTypeInfoTableInline();
-    if (info)
-        return info->bodyPartTypes[GetBodyPartIndexInline(part)].name;
-    return "";
+    if (!info)
+        return "";
+    return info->bodyPartTypes[GetBodyPartIndexInline(part)].name;
 }
-#endif
 
 Character::eBodyPart CasUtils::GetBodyPartByName(const char *name)
 {
@@ -94,19 +91,14 @@ u8 CasUtils::GetClothingSetIndexByName(bool a, Character::eBodyPart part, const 
     return 0;
 }
 
-#ifdef NON_MATCHING
-// 31 of 60 words differ; one shape tried.
 // The family's things while a ready-made Sim is picked, else those of the Sim being dressed.
 InventoryItems *CasUtils::GetCASInventory()
 {
-    if (UseArchetypeInline())
-        return InventoryItems::GetInitialFamilyInventory();
-    s16 id = GetCASNeighborID();
-    if (id <= 0)
+    s16 id;
+    if (UseArchetypeInline() || (id = GetCASNeighborID()) <= 0)
         return InventoryItems::GetInitialFamilyInventory();
     InventoryItems *items = InventoryItems::GetInventoryByNeighborID(id);
     if (!items)
         items = InventoryItems::GetInitialFamilyInventory();
     return items;
 }
-#endif

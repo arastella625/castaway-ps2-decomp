@@ -89,7 +89,17 @@ public:
         ERCharacter *character, EACNodeState *nodes);  // 0x110C38
     static void AwarenessAnimateTorsoLeadsMotion(u32 frame, EACTrack *track, const EMat4 &mat,
         ERCharacter *character, EACNodeState *nodes);  // 0x110F20
+    // Wii's names.
+    bool IsTimeToCheckMemoryAwareness(u32 state);       // 0x1114A8
+    void StartMemoryAwarenessSprite();                 // 0x1115B8
+    void SetMemoryAwarenessActionToTry(cXObject *object); // 0x111900
+    void ClearPendingMemoryAwarenessAnim();            // 0x1220E0
+    cXObject *GetPlayerObject(int index) const;        // 0x122280
+    void getPassiveInfluenceSkillID(s8 kind, const AnimRef *&ref);      // 0x122290
+    void getAwarenessSkillID(int action, int index, const AnimRef *&ref); // 0x122308
     // Wii: functions, inlined on PS2.
+    inline int SetPendingMemoryAwarenessAnim(int action, int index);
+    inline void GetActiveMemoryCategory(cXObject *object, int &memory, int &category);
     inline bool ShouldAwarenessBeActive(u32 state);
     inline bool IsMemoryAwarenessAnimDoneInline();
     int GetAwarenessAction() const { return field_0x20; }

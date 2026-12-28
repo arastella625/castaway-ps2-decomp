@@ -150,14 +150,7 @@ f32 SAnimator2::getPersonZ()
 // How far to turn, the short way round; 0 within a ten-thousandth.
 f32 SAnimator2::getDeltaDirFromDesiredDir(f32 direction)
 {
-    f32 delta = direction - mRealDir;
-    while (delta > 3.1415927f)
-        delta -= 6.2831855f;
-    while (delta < -3.1415927f)
-        delta += 6.2831855f;
-    if (CallFabsf(delta) < 0.0001f)
-        delta = 0.0f;
-    return delta;
+    return getDeltaDirInline(direction);
 }
 
 // Stores a direction in radians as the object's eighth of a turn, variable 1.

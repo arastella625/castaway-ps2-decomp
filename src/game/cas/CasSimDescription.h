@@ -109,7 +109,8 @@ STATIC_ASSERT(BodyPartSkinTSC6_size, sizeof(BodyPartSkinTSC6) == 0xc);
 
 // Wii: Sim::LatticeMorphTSC6, one body shape slider's numbers (LatticeParam reads them).
 struct LatticeMorphTSC6 {
-    u8 field_0x0[0x8];         // 0x00
+    s32 numKeyframes;          // 0x00  name ours: MorphUtilities clears the weights of this many
+    u8 field_0x4[0x4];         // 0x04
     s32 lastKeyframe;          // 0x08  name ours
     VECTOR<s32> normalKeyframe; // 0x0c  [0] is the one with no change, which has no mesh. Name ours
     f32 start;                 // 0x10

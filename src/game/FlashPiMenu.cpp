@@ -62,18 +62,14 @@ void FlashPiMenu::CleanupGoHereObject()
     }
 }
 
-#ifdef NON_MATCHING
-// 9 of 49 words differ; one shape tried.
 // Puts what the player's Sim can do with every object in the list in the menu. A list of one
 // gets its menu at once; for more, "go here" is asked first.
-bool FlashPiMenu::CreateObjectMenuFromObjList(TNodeList<IBaseSimInstance *> &objects)
+int FlashPiMenu::CreateObjectMenuFromObjList(TNodeList<IBaseSimInstance *> &objects)
 {
     if (!_globals.mPlayerPerson)
         return false;
     bool empty = objects.IsEmpty();
-    bool single = false;
-    if (objects.Head() == objects.Tail() && !objects.IsEmpty())
-        single = true;
+    bool single = objects.Head() == objects.Tail() && !empty;
     for (NLIteratorPtrType *node = objects.Head(); node; node = node->mNext) {
         cXObject *object = ((ISimInstance *)TNodeList<IBaseSimInstance *>::GetValue(node))->mObject;
         if (object)
@@ -81,18 +77,14 @@ bool FlashPiMenu::CreateObjectMenuFromObjList(TNodeList<IBaseSimInstance *> &obj
     }
     if (!single && !CreateMenuForGoHere(empty))
         return false;
-    _gd.mHudTarget->ShowMenu(false);
-    return true;
+    return _gd.mHudTarget->ShowMenu(false);
 }
-#endif
 
-#ifdef NON_MATCHING
-// 38 of 49 words differ by position; one shape tried.
-void FlashPiMenu::DirectControlCreateObjectMenuFromObjList(TNodeList<IBaseSimInstance *> &objects,
+int FlashPiMenu::DirectControlCreateObjectMenuFromObjList(TNodeList<IBaseSimInstance *> &objects,
                                                            bool a, bool b, bool c)
 {
     if (!_globals.mPlayerPerson || objects.IsEmpty())
-        return;
+        return false;
     mDirectControl.field_0xc = 1;
     NLIteratorPtrType *node = objects.Head();
     bool single = objects.Head() == objects.Tail();
@@ -108,9 +100,8 @@ void FlashPiMenu::DirectControlCreateObjectMenuFromObjList(TNodeList<IBaseSimIns
             AddObjectInteractionsToMenu(object, single, a);
         }
     }
-    _gd.mHudTarget->ShowMenu(c);
+    return _gd.mHudTarget->ShowMenu(c);
 }
-#endif
 
 void FlashPiMenu::BackedOutOfMenu()
 {
@@ -120,10 +111,8 @@ void FlashPiMenu::BackedOutOfMenu()
         interactor->ChooseAction(0);
 }
 
-#ifdef NON_MATCHING
-// 1 of 115 words differs, at the choice of sound. Two shapes tried.
 // Hands the picked action to the player's interactor, if its Sim and its object still exist.
-bool FlashPiMenu::ChooseAction(cXObject *object, Interaction *action, bool close)
+int FlashPiMenu::ChooseAction(cXObject *object, Interaction *action, bool close)
 {
     mDirectControl.Init();
     if (!object) {
@@ -152,7 +141,7 @@ bool FlashPiMenu::ChooseAction(cXObject *object, Interaction *action, bool close
         if (foundPerson && foundTarget)
             break;
     }
-    bool chosen;
+    int chosen;
     if (foundPerson && foundTarget) {
         Interactor *interactor = InteractorManager::GetSingleton()->GetPlayerInteractor(0, -1);
         if (!interactor)
@@ -171,4 +160,3 @@ bool FlashPiMenu::ChooseAction(cXObject *object, Interaction *action, bool close
     }
     return chosen;
 }
-#endif

@@ -6,6 +6,7 @@
 #include "engine/resource/ERAnim.h"
 #include "game/animation/AwarenessManager.h"
 #include "game/animation/SAnimator2.h"
+#include "game/simulator/core2/cXPerson.h"
 #include "game/animation/TweakTools.h"
 
 // Wii: DetachMonitoredTrack, which PS2 also has as a function.
@@ -36,6 +37,54 @@ inline int SAnimator2::getIndexOfPropID(u32 id)
         }
     }
     return index;
+}
+
+// Starts turning toward something the Sim is aware of, `angle` away from where it faces.
+inline void SAnimator2::setAwarenessFollowStart(f32 angle)
+{
+    mFollowStage = 6;
+    mAnimFlags &= ~0x7e;
+    mESim->mAnimController.BlendAllOutgoingTracks(0.0f, 0.1f, true);
+    mMonitoredTrack = 0;
+    field_0x160 = angle + mRealDir;
+    while (field_0x160 < -3.1415927f)
+        field_0x160 += 6.2831855f;
+    while (field_0x160 > 3.1415927f)
+        field_0x160 -= 6.2831855f;
+}
+
+// Motive 5 or 9, whichever is lower, when it is under kLowMotiveValue (-85); 0 otherwise, and
+// for a Sim that wades, carries with direct control, or is an animal.
+inline int SAnimator2::shouldUseLowMotiveWalkInline()
+{
+    if (mPerson->IsCarryingDCObject())
+        return 0;
+    if (mLocomotionState == 1)
+        return 0;
+    if (mPerson->IsChimp() || mPerson->IsBoar())
+        return 0;
+    f32 low = MiscTweakTool::kLowMotiveValue;
+    int motive = 5;
+    f32 value = mPerson->GetMotive(5);
+    if (mPerson->GetMotive(9) <= value) {
+        value = mPerson->GetMotive(9);
+        motive = 9;
+    }
+    if (value >= low)
+        motive = 0;
+    return motive;
+}
+
+inline f32 SAnimator2::getDeltaDirInline(f32 direction)
+{
+    f32 delta = direction - mRealDir;
+    while (delta > 3.1415927f)
+        delta -= 6.2831855f;
+    while (delta < -3.1415927f)
+        delta += 6.2831855f;
+    if (CallFabsf(delta) < 0.0001f)
+        delta = 0.0f;
+    return delta;
 }
 
 // Wii: checkParticleCleanup. Bits 16 and 17: the clip or the overlay clip was swapped.

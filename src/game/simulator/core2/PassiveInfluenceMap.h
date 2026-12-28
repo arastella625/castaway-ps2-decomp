@@ -5,6 +5,7 @@
 #include "common/types.h"
 
 class PassiveInfluenceItem;
+class cXPerson;
 class PassiveInfluenceObject;
 class PassiveInfluenceTarget;
 
@@ -24,6 +25,7 @@ public:
     void RemoveItemFromMap(PassiveInfluenceItem *item);     // 0x1A01E0
     void CalculateAffectedArea(PassiveInfluenceItem *item); // 0x1A2CA8
     void FilledArc_Line(int x0, int x1, int y, PassiveInfluenceItem *item); // 0x1A26F0
+    class PassiveInfluencePerson *NotifySimulator(cXPerson *person, int x, int y); // 0x1DB370
     void EmptyMap();                                        // 0x1A0380
     ~PassiveInfluenceMap()
     {

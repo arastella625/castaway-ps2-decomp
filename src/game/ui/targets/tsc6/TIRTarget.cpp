@@ -65,3 +65,8 @@ void TIRTarget::TransitionOut()
         mTransitioning = 1;
     }
 }
+
+int TIRTarget::IsLoaded()
+{
+    return mLoaded;
+}

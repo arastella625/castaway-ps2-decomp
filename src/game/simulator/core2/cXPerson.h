@@ -410,6 +410,9 @@ public:
     u32 ReconType();
 
     s16 *GetPersonDataArray() { return mPersonData; }
+    // Wii's names: the strongest memory of a Sim of the kind asked for, -1 for none, and its value.
+    int GetDominantMemory(cXPerson *person, int kind); // 0x1E06F8
+    int GetSimMemory(cXPerson *person, int memory);    // 0x1E0680
     void SetAwareOfObject(cXObject *object);
     void SetAwareOfObjectKilled(cXObject *object);
     void ClearAwareOfObject(cXObject *object);

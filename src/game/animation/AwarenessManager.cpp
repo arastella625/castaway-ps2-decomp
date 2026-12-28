@@ -5,7 +5,10 @@
 #include "game/animation/AdultSimAnimator.h"
 #include "game/animation/SAnimator2Inlines.h"
 #include "game/animation/TweakTools.h"
+#include "game/simulator/core/Family.h"
+#include "game/simulator/core/InventoryItems.h"
 #include "game/simulator/core/Lot.h"
+#include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core2/cXPerson.h"
 
 // Starts looking at an object, if the Sim isn't aware of one already.
@@ -331,6 +334,21 @@ bool AwarenessManager::IsMemoryAwarenessAnimDone()
     return IsMemoryAwarenessAnimDoneInline();
 }
 
+bool AwarenessManager::IsTimeToCheckMemoryAwareness(u32 state)
+{
+    bool check = false;
+    f32 step = _dt * mTimeMultiplier * mPauseMultiplier;
+    if (0.0f != step && !mObject) {
+        mLookupDelay += step;
+        if (mLookupDelay > AwarenessTweakTool::kAwarenessLookupDelay) {
+            mLookupDelay = 0.0f;
+            if (ShouldAwarenessBeActive(state) == true)
+                check = true;
+        }
+    }
+    return check;
+}
+
 void AwarenessManager::UpdateAwarenessAngle(u32 time)
 {
     if (mObject) {
@@ -397,4 +415,84 @@ EQuat AwarenessManager::GetSecondNodeRotation(const EVec3 &limit) const
     }
     rotation.Set(rest.x, rest.y, rest.z);
     return rotation;
+}
+
+void AwarenessManager::ClearPendingMemoryAwarenessAnim()
+{
+    if (mFlags & 0x10) {
+        if (field_0x50)
+            _animman.DelRefAsync(field_0x50, 1);
+        field_0x50 = 0;
+        mFlags &= ~0x10;
+    }
+}
+
+cXObject *AwarenessManager::GetPlayerObject(int) const
+{
+    return (cXObject *)_globals.mPlayerPerson;
+}
+
+// The torch or the umbrella in the Sim's left hand: the one it holds, else one the tribe has.
+void AwarenessManager::startAutoCarry()
+{
+    u32 prop = 0;
+    int clip = 0;
+    int index = -1;
+    EACTrack *track = 0;
+    const AnimRef *ref = 0;
+    if (mFlags & 0x1000) {
+        if (!_animman.GetRef(mPendingCarryAnim))
+            return;
+        track = mController->SetTrackAnim((eTrackFlags)0x1000, mPendingCarryAnim, -1, -1.0f, 0);
+        if (field_0x54 != -1)
+            mAnimator->AddProp(field_0x54, true);
+        ClearPendingCarryAnimInline();
+    } else {
+        index = mAnimator->getIndexOfPropID(0x8919F4C7);
+        if (index != -1) {
+            clip = 0xf;
+            prop = 0x8919F4C7;
+        }
+        if (index == -1) {
+            index = mAnimator->getIndexOfPropID(0x1F5AFFFD);
+            if (index != -1) {
+                clip = 0xb;
+                prop = 0x1F5AFFFD;
+            }
+        }
+        if (index == -1) {
+            InventoryItems *items = mPerson->GetNeighbor()->GetFamily()->GetInventory();
+            if (items->GetTokenItemCount(0x18)) {
+                mAnimator->getIndexOfPropID(0x1F5AFFFD);
+                clip = 0xb;
+                prop = 0x1F5AFFFD;
+                mPerson->field_0x218 = 2;
+            } else if (items->GetTokenItemCount(0x8b)) {
+                mAnimator->getIndexOfPropID(0x8919F4C7);
+                clip = 0xf;
+                prop = 0x8919F4C7;
+                mPerson->field_0x218 = 1;
+            }
+        }
+        if (!clip)
+            return;
+        bool mirrored;
+        GetStdAnimRef(mPerson, (StdAnimIdx)clip, ref, mirrored);
+        if (ref) {
+            _animman.EResourceManager::AddRefAsync(ref->mId);
+            mFlags |= 0x1000;
+            mPendingCarryAnim = ref->mId;
+            field_0x54 = prop;
+            return;
+        }
+    }
+    if (track) {
+        mController->SetTrackIntensity(track, kAwarenessSmallEpsilon, true);
+        mController->SetTrackSpeed(track, mTimeMultiplier);
+        mController->SetTrackBlendSmooth(track, 1.0f, BlendingTweakTool::kCarryBlendTime, 0.01f);
+        mAnimator->lockCarryArmNodes(AdultSimAnimator::s_LeftArmCarryIndexArray, track);
+    }
+    mFlags |= 0x200;
+    if (mAnimator->getIndexOfPropID(0x1F5AFFFD) >= 0)
+        mFlags |= 0x400;
 }

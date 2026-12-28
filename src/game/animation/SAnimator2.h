@@ -750,6 +750,8 @@ public:
     inline void SetPendingLowMotiveAnimInline(const AnimRef *&ref);
     inline bool MakeSureAllAnimEventsAreDoneInline(const AnimRef *ref, int &frame);
     f32 getDeltaDirFromDesiredDir(f32 direction); // 0x11E318
+    inline f32 getDeltaDirInline(f32 direction);
+    inline int shouldUseLowMotiveWalkInline();
     f32 getPersonZ();                    // 0x11DD90
     void setFirstFollowMode(eFollowMode mode); // 0x11DE48
     void advanceAlongNode(f32 &time);    // 0x106A10
@@ -779,6 +781,7 @@ public:
     void playRumble(const RumbleDataElement *rumble); // 0x11FC48
     void HandleIKEvent(const EAnimNote &note);        // 0x121178
     void initShuffleRotation(f32 delta); // 0x11DF60
+    inline void setAwarenessFollowStart(f32 angle); // Wii: a function, inlined on PS2
     void setAwarenessFollowMiddle();     // 0x120800
     void setAwarenessFollowEnd();        // 0x120568
     void exitAwarenessFollow();          // 0x120920

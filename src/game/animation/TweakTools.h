@@ -39,6 +39,7 @@ public:
     static f32 kInfluenceTileDistance;            // 0x4A7880
     static f32 kAwarenessMaxAllowableAngle;       // 0x4A7884
     static f32 kAwarenessMaxAllowableLookupAngle; // 0x4A788C
+    static f32 kTimeBetweenHungerAnims;           // 0x4A7898
 };
 
 class MiscTweakTool {

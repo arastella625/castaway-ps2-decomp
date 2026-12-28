@@ -158,26 +158,9 @@ void SAnimator2::UpdateSimDirection(f32 direction)
     }
 }
 
-// Motive 5 or 9, whichever is lower, when it is under kLowMotiveValue (-85); 0 otherwise, and
-// for a Sim that wades, carries with direct control, or is an animal.
 int SAnimator2::shouldUseLowMotiveWalk()
 {
-    if (mPerson->IsCarryingDCObject())
-        return 0;
-    if (mLocomotionState == 1)
-        return 0;
-    if (mPerson->IsChimp() || mPerson->IsBoar())
-        return 0;
-    f32 low = MiscTweakTool::kLowMotiveValue;
-    int motive = 5;
-    f32 value = mPerson->GetMotive(5);
-    if (mPerson->GetMotive(9) <= value) {
-        value = mPerson->GetMotive(9);
-        motive = 9;
-    }
-    if (value >= low)
-        motive = 0;
-    return motive;
+    return shouldUseLowMotiveWalkInline();
 }
 
 // The low-motive walk's clip for a route (Wii: SM), dropping the one for direct control (DC).

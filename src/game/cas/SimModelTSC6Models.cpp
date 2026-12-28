@@ -183,8 +183,6 @@ void SimModelTSC6::ApplyAllLatticeMorphs(SimModelPart **parts)
     morph.ApplyAllLatticeMorphs(mSimDescription);
 }
 
-#ifdef NON_MATCHING
-// 1 of 65 words differs: the game flips the high-resolution flag with xori. Two shapes tried.
 // Holds the skin dataset while the four maps are put together.
 void SimModelTSC6::CompositeAllSkin(SimTexturePart *parts)
 {
@@ -201,7 +199,6 @@ void SimModelTSC6::CompositeAllSkin(SimTexturePart *parts)
             _datasetman.DelRef(dataset, 0);
     }
 }
-#endif
 
 bool SimModelTSC6::VerifyRequiredModels(SimModelPart **parts)
 {

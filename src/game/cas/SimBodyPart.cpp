@@ -897,3 +897,45 @@ BitFlags<u32> SimBodyPart::Repair()
     changed.setFlag(0, true);
     return changed;
 }
+
+// One step worse: the next patch of the style while it has one, else the style the row names.
+BitFlags<u32> SimBodyPart::Degrade()
+{
+    BitFlags<u32> changed(0);
+    if (!IsValidModelCodeIndex(false, true) || !IsValidStyleIndex(false, true))
+        return changed;
+    if (!(bodyPartTypeInfo->field_0xc & 2))
+        return changed;
+    BodyPartStyleInfo &style =
+        bodyPartTypeInfo->modelCodes[GetDegradationModelCodeIndex()].styles[styleIndex];
+    if (degradationState + 1 < GetNumPossibleDegradationStates()) {
+        degradationState = degradationState + 1;
+        changed.setFlag(1, true);
+        return changed;
+    }
+    if (styleIndex == style.field_0x5)
+        return changed;
+    if (styleIndex + 1 >= bodyPartTypeInfo->modelCodes[GetDegradationModelCodeIndex()].styles.size())
+        return changed;
+    u8 oldStyle = styleIndex;
+    styleIndex = style.field_0x5;
+    if (!IsValidModelCodeIndex(false, true) || !IsValidStyleIndex(false, true)) {
+        styleIndex = oldStyle;
+        return changed;
+    }
+    u8 oldModel = modelIndex;
+    modelIndex = CalculateModelIndexFromModelCodeIndexAndStyleIndex(modelCodeIndex, styleIndex);
+    if (clothingSetData->modelIDs.size() <= modelIndex || clothingSetData->modelIDs[modelIndex] == 0) {
+        styleIndex = oldStyle;
+        modelIndex = oldModel;
+        return changed;
+    }
+    changed.setFlag(0, true);
+    BodyPartStyleInfo &newStyle =
+        bodyPartTypeInfo->modelCodes[GetDegradationModelCodeIndex()].styles[styleIndex];
+    if (degradationState == 0 && newStyle.numDegradationStates > 1) {
+        degradationState = degradationState + 1;
+        changed.setFlag(1, true);
+    }
+    return changed;
+}
