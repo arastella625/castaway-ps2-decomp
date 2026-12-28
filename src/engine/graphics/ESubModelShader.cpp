@@ -1,5 +1,846 @@
 #include "engine/graphics/ESubModel.h"
 #include "engine/graphics/EGraphics.h"
+#include "base/core/EFile.h"
+
+inline ESMSStrip::ESMSStrip()
+    : mPositions(0), field_0x4(0), field_0x8(0), field_0xc(0), field_0x10(0), field_0x14(0), field_0x18(0)
+{
+    mMorphDeltas[0] = 0;
+    mMorphDeltas[1] = 0;
+    mMorphDeltas[2] = 0;
+    mMorphDeltas[3] = 0;
+    mVertexCount = 0;
+    mIndexCount = 0;
+    field_0x3c = 0;
+    mBones[0] = 0xff;
+    mBones[1] = 0xff;
+    mBones[2] = 0xff;
+    mBones[3] = 0xff;
+    field_0x44 = 0;
+    mNumBones = 0;
+    field_0x46 = 0;
+    field_0x48 = 0;
+    field_0x4c = 0;
+}
+
+ESubModelShader::ESubModelShader()
+{
+    EVec3 zero(0.0f);
+    field_0x50 = field_0x5c = zero;
+    mMipMapBias = 1.0f;
+    mDL = 0;
+    mShader = 0;
+    mFlags = 0;
+    mShaderId = 0;
+    field_0x28 = 0;
+    mUserTargets = 0;
+    mNumUserTargets = 0;
+    mBrowseTargets = 0;
+    mNumBrowseTargets = 0;
+    mLattices = 0;
+    mNumLattices = 0;
+    field_0x4 = 0;
+    field_0x68 = 0;
+    field_0x6c = -1;
+    field_0x70 = 0.0f;
+    field_0x74 = 0.0f;
+    field_0x78 = EVec2(0.0f);
+    mIndex = -1;
+}
+
+// `a` keeps what the strip needs to be drawn again: the positions and the indices.
+void ESubModelShader::DeallocateStripData(ESMSStrip *strip, bool a)
+{
+    if (strip->field_0x3c) {
+        MainHeap()->Free(strip->field_0x3c);
+        strip->field_0x3c = 0;
+    }
+    if (strip->field_0x4)
+        _modelman.Free(strip->field_0x4);
+    if (strip->field_0x8)
+        _modelman.Free(strip->field_0x8);
+    if (strip->field_0xc)
+        _modelman.Free(strip->field_0xc);
+    if (strip->field_0x10)
+        _modelman.Free(strip->field_0x10);
+    if (!a) {
+        if (strip->field_0x14)
+            _modelman.Free(strip->field_0x14);
+        strip->field_0x14 = 0;
+        if (strip->field_0x18)
+            _modelman.Free(strip->field_0x18);
+        strip->field_0x18 = 0;
+        if (strip->mPositions)
+            _modelman.Free(strip->mPositions);
+        strip->mPositions = 0;
+    }
+    for (int i = 0; i < 4; i++) {
+        if (strip->mMorphDeltas[i])
+            _modelman.Free(strip->mMorphDeltas[i]);
+        strip->mMorphDeltas[i] = 0;
+    }
+    strip->field_0x4 = 0;
+    strip->field_0x8 = 0;
+    strip->field_0xc = 0;
+    strip->field_0x10 = 0;
+}
+
+// Our name.
+static inline void *AllocStripData(int size)
+{
+    return _modelman.Alloc(size, 16);
+}
+
+// A weighted strip's vertex flags: the low two bits move up by two. Our names.
+static inline void FixPositionFlags16(ESMSStrip *strip, bool weighted)
+{
+    for (u32 i = 0; i < strip->mVertexCount; i++) {
+        ESMSPosition16 *position = (ESMSPosition16 *)(i * sizeof(ESMSPosition16) + (u32)strip->mPositions);
+        u16 value = position->mFlags;
+        if (weighted)
+            value = (value & 0x8000) | ((value & 3) << 2);
+        position->mFlags = value;
+    }
+}
+
+static inline void FixPositionFlags32(ESMSStrip *strip, bool weighted)
+{
+    for (u32 i = 0; i < strip->mVertexCount; i++) {
+        ESMSPosition32 *position = (ESMSPosition32 *)(i * sizeof(ESMSPosition32) + (u32)strip->mPositions);
+        u32 value = position->mFlags;
+        if (weighted)
+            value = (value & 0x8000) | ((value & 3) << 2);
+        position->mFlags = value;
+    }
+}
+
+void ESubModelShader::ReadPositions(EFile *file, ESMSStrip *strip, bool weighted)
+{
+    if (mFlags & 0x10) {
+        strip->mPositions = (s16 *)AllocStripData(strip->mVertexCount * 8);
+        file->Read(strip->mPositions, strip->mVertexCount * 8);
+        FixPositionFlags16(strip, weighted);
+    } else {
+        strip->mPositions = (s16 *)AllocStripData(strip->mVertexCount * 16);
+        file->Read(strip->mPositions, strip->mVertexCount * 16);
+        FixPositionFlags32(strip, weighted);
+    }
+}
+
+int ESubModelShader::ReadPositions(u8 *buffer, ESMSStrip *strip, bool weighted)
+{
+    u8 *start = buffer;
+    if (mFlags & 0x10) {
+        strip->mPositions = (s16 *)AllocStripData(strip->mVertexCount * 8);
+        int size = strip->mVertexCount * 8;
+        memcpy(strip->mPositions, buffer, size);
+        buffer += size;
+        FixPositionFlags16(strip, weighted);
+    } else {
+        strip->mPositions = (s16 *)AllocStripData(strip->mVertexCount * 16);
+        int size = strip->mVertexCount * 16;
+        memcpy(strip->mPositions, buffer, size);
+        buffer += size;
+        FixPositionFlags32(strip, weighted);
+    }
+    return buffer - start;
+}
+
+// Three bytes to a normal in the old files, four in memory.
+void ESubModelShader::ReadNormalsOld(EFile *file, ESMSStrip *strip)
+{
+    if (mFlags & 8) {
+        strip->field_0x8 = AllocStripData(strip->mVertexCount * 4);
+        for (u32 i = 0; i < strip->mVertexCount; i++) {
+            ESMSNormal normal;
+            file->Read(&normal, 3);
+            normal.w = 0x7f;
+            ((ESMSNormal *)strip->field_0x8)[i].x = normal.x;
+            ((ESMSNormal *)strip->field_0x8)[i].y = normal.y;
+            ((ESMSNormal *)strip->field_0x8)[i].z = normal.z;
+            ((ESMSNormal *)strip->field_0x8)[i].w = normal.w;
+        }
+    }
+}
+
+// Lists the bones that have a weight in the strip. Our name.
+static inline void FindBones(ESMSStrip *strip)
+{
+    if (strip->mNumBones == 0) {
+        bool used[4];
+        memset(used, 0, sizeof(used));
+        for (u32 i = 0; i < strip->mVertexCount; i++) {
+            u8 *weights = &((u8 *)strip->field_0x10)[i * 4];
+            used[0] |= weights[0] != 0;
+            used[1] |= weights[1] != 0;
+            used[2] |= weights[2] != 0;
+            used[3] |= weights[3] != 0;
+        }
+        for (int j = 0; j < 4; j++) {
+            if (used[j]) {
+                strip->mBones[strip->mNumBones] = j;
+                strip->mNumBones++;
+            }
+        }
+    }
+}
+
+void ESubModelShader::ReadWeights(EFile *file, ESMSStrip *strip, bool weighted)
+{
+    if (weighted) {
+        strip->field_0x10 = AllocStripData(strip->mVertexCount * 4);
+        file->Read(strip->field_0x10, strip->mVertexCount * 4);
+        FindBones(strip);
+    }
+}
+
+int ESubModelShader::ReadWeights(u8 *buffer, ESMSStrip *strip, bool weighted)
+{
+    u8 *start = buffer;
+    if (weighted) {
+        strip->field_0x10 = AllocStripData(strip->mVertexCount * 4);
+        int size = strip->mVertexCount * 4;
+        memcpy(strip->field_0x10, buffer, size);
+        buffer += size;
+        FindBones(strip);
+    }
+    return buffer - start;
+}
+
+// Our name. The file has each vertex's deltas as a row; the four blocks want them as columns.
+static inline void TransposeDeltas(ESMSStrip *strip, int count)
+{
+    for (int i = 0; i < count; i += 4) {
+        s16 value;
+        value = strip->mMorphDeltas[0][i + 1];
+        strip->mMorphDeltas[0][i + 1] = strip->mMorphDeltas[1][i];
+        strip->mMorphDeltas[1][i] = value;
+        value = strip->mMorphDeltas[0][i + 2];
+        strip->mMorphDeltas[0][i + 2] = strip->mMorphDeltas[2][i];
+        strip->mMorphDeltas[2][i] = value;
+        value = strip->mMorphDeltas[0][i + 3];
+        strip->mMorphDeltas[0][i + 3] = strip->mMorphDeltas[3][i];
+        strip->mMorphDeltas[3][i] = value;
+        value = strip->mMorphDeltas[1][i + 2];
+        strip->mMorphDeltas[1][i + 2] = strip->mMorphDeltas[2][i + 1];
+        strip->mMorphDeltas[2][i + 1] = value;
+        value = strip->mMorphDeltas[1][i + 3];
+        strip->mMorphDeltas[1][i + 3] = strip->mMorphDeltas[3][i + 1];
+        strip->mMorphDeltas[3][i + 1] = value;
+        value = strip->mMorphDeltas[2][i + 3];
+        strip->mMorphDeltas[2][i + 3] = strip->mMorphDeltas[3][i + 2];
+        strip->mMorphDeltas[3][i + 2] = value;
+    }
+}
+
+void ESubModelShader::ReadMorphDeltas(EFile *file, ESMSStrip *strip)
+{
+    int count = strip->mVertexCount * 4;
+    int size = strip->mVertexCount * 8;
+    for (int i = 0; i < 4; i++) {
+        strip->mMorphDeltas[i] = (s16 *)AllocStripData(size);
+        file->Read(strip->mMorphDeltas[i], size);
+    }
+    TransposeDeltas(strip, count);
+}
+
+int ESubModelShader::ReadMorphDeltas(u8 *buffer, ESMSStrip *strip)
+{
+    u8 *start = buffer;
+    int count = strip->mVertexCount * 4;
+    int size = strip->mVertexCount * 8;
+    for (int i = 0; i < 4; i++) {
+        strip->mMorphDeltas[i] = (s16 *)AllocStripData(size);
+        memcpy(strip->mMorphDeltas[i], buffer, size);
+        buffer += size;
+    }
+    int used = buffer - start;
+    TransposeDeltas(strip, count);
+    return used;
+}
+
+int ESubModelShader::ReadIndices(EFile *file, ESMSStrip *strip, int version)
+{
+    int count = strip->mVertexCount;
+    if (mFlags & 0x20) {
+        u8 unused;
+        file->Read(&strip->mIndexCount, 4);
+        file->Read(&unused, 1);
+        count = strip->mIndexCount;
+        strip->field_0x14 = AllocStripData(count * 2);
+        file->Read(strip->field_0x14, strip->mIndexCount * 2);
+        if (version >= 0x3f) {
+            strip->field_0x18 = AllocStripData(strip->mIndexCount * 2);
+            file->Read(strip->field_0x18, strip->mIndexCount * 2);
+        }
+    } else {
+        strip->mIndexCount = 0;
+    }
+    return count;
+}
+
+// A list of steps: 0 reads a strip's vertices and goes on to the next, 1 gives the strip a bone,
+// 2 marks the strip and starts weighted ones, 3 undoes both, 4 and 5 change the weights alone,
+// and 6 ends the list.
+void ESubModelShader::Read(EFile *file, int version)
+{
+    DeallocateDisplayList(true);
+    if (mShader) {
+        mShader->DelRef();
+        mShader = 0;
+    }
+    FreeStripResource(false);
+    FreeMorphStripResource();
+    FreeLatticeResource();
+    file->Read(&mFlags, 4);
+    u32 shaderId;
+    file->Read(&shaderId, 4);
+    mShader = (ERShader *)_shaderman.AddRef(shaderId, 0, 0);
+    mShaderId = shaderId;
+    u32 count;
+    file->Read(&count, 4);
+    mStrips.SetSize(count, 0);
+    memset(mStrips.mData, 0, count * sizeof(ESMSStrip));
+    for (u32 i = 0; i < count; i++) {
+        int unused = 0;
+        file->Read(&unused, 1);
+    }
+    file->Read(&mMipMapBias, 4);
+    if (version >= 0x42) {
+        file->Read(&field_0x50, 12);
+        file->Read(&field_0x5c, 12);
+        file->Read(&field_0x68, 4);
+        file->Read(&field_0x6c, 4);
+        file->Read(&field_0x70, 4);
+        file->Read(&field_0x74, 4);
+    }
+    if (version >= 0x44)
+        file->Read(&field_0x78, 8);
+
+    bool done = false;
+    int numBoneSteps = 0;
+    int numKindSteps = 0;
+    bool weighted = false;
+    int kind = 0;
+    ESMSStrip *strip = 0 < count ? &mStrips[0] : 0;
+    strip->field_0x46 = 0;
+    u32 index = 0;
+    do {
+        u8 step;
+        file->Read(&step, 1);
+        switch (step) {
+        case 0:
+            file->Read(&strip->mVertexCount, 4);
+            ReadPositions(file, strip, weighted);
+            if (mFlags & 2) {
+                int sets = mFlags & 0x40 ? 4 : 2;
+                int bytes = mFlags & 0x10 ? 2 : 4;
+                int size = strip->mVertexCount * sets * bytes;
+                strip->field_0x4 = AllocStripData(size);
+                file->Read(strip->field_0x4, size);
+            }
+            if (mFlags & 4) {
+                strip->field_0xc = AllocStripData(strip->mVertexCount * 4);
+                file->Read(strip->field_0xc, strip->mVertexCount * 4);
+            }
+            if (version < 0x3a) {
+                ReadNormalsOld(file, strip);
+            } else if (mFlags & 8) {
+                strip->field_0x8 = AllocStripData(strip->mVertexCount * 4);
+                for (u32 i = 0; i < strip->mVertexCount; i++)
+                    file->Read(&((ESMSNormal *)strip->field_0x8)[i], 4);
+            }
+            ReadWeights(file, strip, weighted);
+            if (version >= 0x3c && (mFlags & 0x100))
+                ReadMorphDeltas(file, strip);
+            strip->field_0x44 = ReadIndices(file, strip, version);
+            strip->field_0x3c = 0;
+            if (version >= 0x41) {
+                u32 size;
+                file->Read(&size, 4);
+                strip->field_0x3c = MainHeap()->MallocAlignedWrapper(size, 16, 0, 0);
+                file->Read(strip->field_0x3c, size);
+            }
+            index++;
+            strip = index < count ? strip + 1 : 0;
+            if (strip)
+                strip->field_0x46 = kind;
+            break;
+        case 1: {
+            numBoneSteps++;
+            u16 bone;
+            file->Read(&bone, 2);
+            u8 slot;
+            file->Read(&slot, 1);
+            strip->mBones[slot] = bone;
+            strip->field_0x48 = 1;
+            strip->mNumBones++;
+            break;
+        }
+        case 2:
+            numKindSteps++;
+            kind = 1;
+            if (strip)
+                strip->field_0x46 = 1;
+        case 4:
+            weighted = true;
+            break;
+        case 3:
+            numKindSteps++;
+            kind = 0;
+            if (strip)
+                strip->field_0x46 = 0;
+        case 5:
+            weighted = false;
+            break;
+        case 6:
+            done = true;
+            break;
+        }
+    } while (!done);
+    if (count == 1 && numBoneSteps == 0 && numKindSteps == 0)
+        mFlags |= 1;
+    if (mFlags & 0x200)
+        mFlags |= 4;
+}
+
+// 398 of the game's 446 words line up; ours has 455. What is left starts at the normals: the game
+// copies `buffer` into a second register for the loop and moves it back after, so its reader gives
+// back the pointer, but written that way the frame and the saved registers change (366 line up).
+// Also tried: one normals reader for both versions, the loops in the body with a local copy of the
+// pointer (362), and the readers advancing `buffer` through a reference (216).
+#ifdef NON_MATCHING
+// Our names. The same from a block of memory; `buffer` moves on by what was read.
+static inline void CopyBlock(void *to, const void *from, int size)
+{
+    memcpy(to, from, size);
+}
+#define READ_BLOCK(to, size)         \
+    {                                \
+        int used = size;             \
+        CopyBlock(to, buffer, used); \
+        buffer += used;              \
+    }
+static inline void SkipByte(const void *buffer)
+{
+    u8 unused;
+    CopyBlock(&unused, buffer, 1);
+}
+static inline u8 *ReadTexCoordBlock(u32 flags, u8 *buffer, ESMSStrip *strip)
+{
+    if (flags & 2) {
+        int sets = flags & 0x40 ? 4 : 2;
+        int bytes = flags & 0x10 ? 2 : 4;
+        int size = strip->mVertexCount * sets * bytes;
+        strip->field_0x4 = AllocStripData(size);
+        READ_BLOCK(strip->field_0x4, size)
+    }
+    return buffer;
+}
+static inline u8 *ReadColourBlock(u32 flags, u8 *buffer, ESMSStrip *strip)
+{
+    if (flags & 4) {
+        strip->field_0xc = AllocStripData(strip->mVertexCount * 4);
+        int size = strip->mVertexCount * 4;
+        READ_BLOCK(strip->field_0xc, size)
+    }
+    return buffer;
+}
+static inline int ReadOldNormalBlock(u32 flags, u8 *buffer, ESMSStrip *strip)
+{
+    u8 *start = buffer;
+    if (flags & 8) {
+        strip->field_0x8 = AllocStripData(strip->mVertexCount * 4);
+        for (u32 i = 0; i < strip->mVertexCount; i++) {
+            ESMSNormal normal;
+            READ_BLOCK(&normal, 3)
+            normal.w = 0x7f;
+            ((ESMSNormal *)strip->field_0x8)[i].x = normal.x;
+            ((ESMSNormal *)strip->field_0x8)[i].y = normal.y;
+            ((ESMSNormal *)strip->field_0x8)[i].z = normal.z;
+            ((ESMSNormal *)strip->field_0x8)[i].w = normal.w;
+        }
+    }
+    return buffer - start;
+}
+static inline int ReadNormalBlock(u32 flags, u8 *buffer, ESMSStrip *strip)
+{
+    u8 *start = buffer;
+    if (flags & 8) {
+        strip->field_0x8 = AllocStripData(strip->mVertexCount * 4);
+        for (u32 i = 0; i < strip->mVertexCount; i++)
+            READ_BLOCK(&((ESMSNormal *)strip->field_0x8)[i], 4)
+    }
+    return buffer - start;
+}
+static inline int ReadIndexBlock(u32 flags, u8 *buffer, ESMSStrip *strip, int version, int &used)
+{
+    u8 *start = buffer;
+    int count = strip->mVertexCount;
+    if (flags & 0x20) {
+        READ_BLOCK(&strip->mIndexCount, 4)
+        SkipByte(buffer);
+        buffer++;
+        count = strip->mIndexCount;
+        strip->field_0x14 = AllocStripData(count * 2);
+        int size = strip->mIndexCount * 2;
+        memcpy(strip->field_0x14, buffer, size);
+        buffer += size;
+        if (version >= 0x3f) {
+            strip->field_0x18 = AllocStripData(strip->mIndexCount * 2);
+            int size2 = strip->mIndexCount * 2;
+            memcpy(strip->field_0x18, buffer, size2);
+            buffer += size2;
+        }
+    } else {
+        strip->mIndexCount = 0;
+    }
+    used = buffer - start;
+    return count;
+}
+
+int ESubModelShader::Read(u8 *buffer, int version)
+{
+    u8 *start = buffer;
+    DeallocateDisplayList(true);
+    if (mShader) {
+        mShader->DelRef();
+        mShader = 0;
+    }
+    FreeStripResource(false);
+    FreeMorphStripResource();
+    FreeLatticeResource();
+    READ_BLOCK(&mFlags, 4)
+    u32 shaderId;
+    READ_BLOCK(&shaderId, 4)
+    mShader = (ERShader *)_shaderman.AddRef(shaderId, 0, 0);
+    mShaderId = shaderId;
+    u32 count;
+    READ_BLOCK(&count, 4)
+    mStrips.SetSize(count, 0);
+    memset(mStrips.mData, 0, count * sizeof(ESMSStrip));
+    for (u32 i = 0; i < count; i++) {
+        SkipByte(buffer);
+        buffer++;
+    }
+    READ_BLOCK(&mMipMapBias, 4)
+    if (version >= 0x42) {
+        READ_BLOCK(&field_0x50, 12)
+        READ_BLOCK(&field_0x5c, 12)
+        READ_BLOCK(&field_0x68, 4)
+        READ_BLOCK(&field_0x6c, 4)
+        READ_BLOCK(&field_0x70, 4)
+        READ_BLOCK(&field_0x74, 4)
+    }
+    if (version >= 0x44)
+        READ_BLOCK(&field_0x78, 8)
+
+    bool done = false;
+    int numBoneSteps = 0;
+    int numKindSteps = 0;
+    bool weighted = false;
+    int kind = 0;
+    ESMSStrip *strip = 0 < count ? &mStrips[0] : 0;
+    strip->field_0x46 = 0;
+    u32 index = 0;
+    do {
+        u8 step;
+        READ_BLOCK(&step, 1)
+        switch (step) {
+        case 0: {
+            READ_BLOCK(&strip->mVertexCount, 4)
+            buffer += ReadPositions(buffer, strip, weighted);
+            buffer = ReadTexCoordBlock(mFlags, buffer, strip);
+            buffer = ReadColourBlock(mFlags, buffer, strip);
+            if (version < 0x3a)
+                buffer += ReadOldNormalBlock(mFlags, buffer, strip);
+            else
+                buffer += ReadNormalBlock(mFlags, buffer, strip);
+            buffer += ReadWeights(buffer, strip, weighted);
+            if (version >= 0x3c && (mFlags & 0x100))
+                buffer += ReadMorphDeltas(buffer, strip);
+            int used;
+            strip->field_0x44 = ReadIndexBlock(mFlags, buffer, strip, version, used);
+            buffer += used;
+            index++;
+            strip = index < count ? strip + 1 : 0;
+            if (strip)
+                strip->field_0x46 = kind;
+            break;
+        }
+        case 1: {
+            numBoneSteps++;
+            u16 bone;
+            READ_BLOCK(&bone, 2)
+            u8 slot;
+            READ_BLOCK(&slot, 1)
+            strip->mBones[slot] = bone;
+            strip->field_0x48 = 1;
+            strip->mNumBones++;
+            break;
+        }
+        case 2:
+            numKindSteps++;
+            kind = 1;
+            if (strip)
+                strip->field_0x46 = 1;
+        case 4:
+            weighted = true;
+            break;
+        case 3:
+            numKindSteps++;
+            kind = 0;
+            if (strip)
+                strip->field_0x46 = 0;
+        case 5:
+            weighted = false;
+            break;
+        case 6:
+            done = true;
+            break;
+        }
+    } while (!done);
+    if (count == 1 && numBoneSteps == 0 && numKindSteps == 0)
+        mFlags |= 1;
+    if (mFlags & 0x200)
+        mFlags |= 4;
+    return buffer - start;
+}
+#endif
+
+// A morph strip starts as a copy of the strip, with a block of its own for the positions.
+void ESubModelShader::AllocateStripsMorph()
+{
+    int count = mStrips.mCount;
+    if (count) {
+        mStripsMorph.SetSize(count, 0);
+        memcpy(mStripsMorph.mData, mStrips.mData, count * sizeof(ESMSStrip));
+        for (int i = 0; i < count; i++) {
+            int vertices = mStrips[i].mVertexCount;
+            mStripsMorph[i].mPositions = 0;
+            mStripsMorph[i].field_0x3c = 0;
+            if (mFlags & 0x10)
+                mStripsMorph[i].mPositions = (s16 *)AllocStripData(vertices * 8);
+            else
+                mStripsMorph[i].mPositions = (s16 *)AllocStripData(vertices * 16);
+        }
+    }
+}
+
+// Finds the lattices that bend this submodel: those whose bone one of the strips' colours names.
+int ESubModelShader::CreateLatticeList(TArray<BSplineVolume, TArrayERModelAllocator> *lattices)
+{
+    if (lattices->mCount == 0)
+        return 0;
+    int *list = (int *)_modelman.Alloc(lattices->mCount * 4, 16);
+    if (mLattices) {
+        for (int i = 0; i < mNumLattices; i++) {
+            if (mLattices[i].mParameterVerts) {
+                _modelman.Free(mLattices[i].mParameterVerts);
+                mLattices[i].mParameterVerts = 0;
+            }
+        }
+        _modelman.Free(mLattices);
+    }
+    mNumLattices = 0;
+    for (int i = 0; i < lattices->mCount; i++) {
+        bool found = false;
+        for (int j = 0; j < mStrips.GetCount(); j++) {
+            if (mStrips[j].field_0xc) {
+                for (int k = 0; k < (int)mStrips[j].mVertexCount; k++) {
+                    u8 *colour = &((u8 *)mStrips[j].field_0xc)[k * 4];
+                    if (colour[0] != 0 && colour[0] * 2 == (*lattices)[i].mBone) {
+                        found = true;
+                        break;
+                    }
+                }
+                if (found) {
+                    list[mNumLattices] = i;
+                    mNumLattices++;
+                    break;
+                }
+            }
+        }
+    }
+    if (mNumLattices == 0) {
+        _modelman.Free(list);
+        return 0;
+    }
+    mLattices = (ESMLattice *)AllocStripData(mNumLattices * sizeof(ESMLattice));
+    memset(mLattices, 0, mNumLattices * sizeof(ESMLattice));
+    for (int i = 0; i < mNumLattices; i++)
+        mLattices[i].mVolume = &(*lattices)[list[i]];
+    _modelman.Free(list);
+    return 1;
+}
+
+// Counts the vertices each lattice holds, and gives it room for them.
+void ESubModelShader::AllocateLatticeParameterVerts()
+{
+    for (int i = 0; i < mStrips.GetCount(); i++) {
+        if (mStrips[i].field_0xc) {
+            for (int j = 0; j < (int)mStrips[i].mVertexCount; j++) {
+                if (((u8 *)mStrips[i].field_0xc)[j * 4] != 0) {
+                    for (int k = 0; k < mNumLattices; k++) {
+                        if (((u8 *)mStrips[i].field_0xc)[j * 4] * 2 == mLattices[k].mVolume->mBone) {
+                            mLattices[k].mNumVerts++;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for (int i = 0; i < mNumLattices; i++) {
+        if (mLattices[i].mParameterVerts) {
+            _modelman.Free(mLattices[i].mParameterVerts);
+            mLattices[i].mParameterVerts = 0;
+        }
+        if (mLattices[i].mNumVerts) {
+            mLattices[i].mParameterVerts =
+                (ESMLatticeVert *)AllocStripData(mLattices[i].mNumVerts * sizeof(ESMLatticeVert));
+            memset(mLattices[i].mParameterVerts, 0, mLattices[i].mNumVerts * sizeof(ESMLatticeVert));
+            mLattices[i].mNumVerts = 0;
+        }
+    }
+}
+
+inline void ESubModelShader::ResetStripsMorphInline()
+{
+    int count = mStripsMorph.GetCount();
+    if (count) {
+        for (int i = 0; i < count; i++) {
+            u32 vertices = mStripsMorph[i].mVertexCount;
+            if (mFlags & 0x10)
+                memset(mStripsMorph[i].mPositions, 0, vertices * 8);
+            else
+                memset(mStripsMorph[i].mPositions, 0, vertices * 16);
+        }
+    }
+}
+
+// A vertex's place. A 16-bit one is in 4096ths. Our names.
+static inline EVec3 GetPosition16(const s16 *position)
+{
+    return EVec3(position[0] * (1.0f / 4096.0f), position[1] * (1.0f / 4096.0f), position[2] * (1.0f / 4096.0f));
+}
+static inline EVec3 GetPosition32(const f32 *position)
+{
+    return EVec3(position[0], position[1], position[2]);
+}
+
+void ESubModelShader::CreateLatticeParameterVerts(TArray<BSplineVolume, TArrayERModelAllocator> *lattices)
+{
+    if (!CreateLatticeList(lattices))
+        return;
+    AllocateLatticeParameterVerts();
+    for (int i = 0; i < mStrips.GetCount(); i++) {
+        if (mStrips[i].field_0xc) {
+            for (int j = 0; j < (int)mStrips[i].mVertexCount; j++) {
+                if (((u8 *)mStrips[i].field_0xc)[j * 4] != 0) {
+                    for (int k = 0; k < mNumLattices; k++) {
+                        if (((u8 *)mStrips[i].field_0xc)[j * 4] * 2 == mLattices[k].mVolume->mBone) {
+                            EVec3 position;
+                            if (mFlags & 0x10) {
+                                s16 *from = &mStrips[i].mPositions[j * 4];
+                                mLattices[k].mParameterVerts[mLattices[k].mNumVerts].mVertex = (i << 16) | j;
+                                position = GetPosition16(from);
+                            } else {
+                                f32 *from = &((f32 *)mStrips[i].mPositions)[j * 4];
+                                mLattices[k].mParameterVerts[mLattices[k].mNumVerts].mVertex = (i << 16) | j;
+                                position = GetPosition32(from);
+                            }
+                            mLattices[k].mParameterVerts[mLattices[k].mNumVerts].mParameter =
+                                mLattices[k].mVolume->ParameterizeVert(
+                                    position, mLattices[k].mParameterVerts[mLattices[k].mNumVerts].mCell);
+                            mLattices[k].mNumVerts++;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (mStripsMorph.GetCount() == 0) {
+        AllocateStripsMorph();
+        ResetStripsMorphInline();
+    }
+    for (int i = 0; i < mStrips.GetCount(); i++)
+        mStripsMorph[i].field_0xc = 0;
+}
+
+// Moves each vertex by as much as the lattices move it from its rest place.
+void ESubModelShader::ApplyLatticesToStripsMorph()
+{
+    for (int i = 0; i < mNumLattices; i++) {
+        for (int j = 0; j < mLattices[i].mNumVerts; j++) {
+            EVec3 morphed;
+            EVec3 rest;
+            EVec3 bent;
+            bent = mLattices[i].mVolume->GetPosition(&mLattices[i].mParameterVerts[j].mParameter,
+                                                     mLattices[i].mParameterVerts[j].mCell);
+            int where = mLattices[i].mParameterVerts[j].mVertex;
+            int strip = where >> 16;
+            int vertex = where & 0xffff;
+            if (mFlags & 0x10) {
+                s16 *from = &mStrips[strip].mPositions[vertex * 4];
+                s16 *to = &mStripsMorph[strip].mPositions[vertex * 4];
+                rest = GetPosition16(from);
+                morphed = GetPosition16(to);
+                morphed = morphed + (bent - rest);
+                for (int k = 0; k < 3; k++)
+                    to[k] = (s16)((&morphed.x)[k] * 4096.0f);
+            } else {
+                f32 *from = &((f32 *)mStrips[strip].mPositions)[vertex * 4];
+                f32 *to = &((f32 *)mStripsMorph[strip].mPositions)[vertex * 4];
+                rest = GetPosition32(from);
+                morphed = GetPosition32(to);
+                morphed = morphed + (bent - rest);
+                for (int k = 0; k < 3; k++)
+                    to[k] = (&morphed.x)[k];
+            }
+        }
+    }
+}
+
+template <> void TArray<ESMSStrip, TArrayERModelAllocator>::SetSize(int count, int capacity)
+{
+    SetSizeBody(count, capacity);
+}
+
+ESubModelShader &ESubModelShader::operator=(const ESubModelShader &other)
+{
+    mDL = other.mDL;
+    field_0x4 = other.field_0x4;
+    mShader = other.mShader;
+    mShaderId = other.mShaderId;
+    mFlags = other.mFlags;
+    mStrips.AssignBody(other.mStrips);
+    field_0x20 = other.field_0x20;
+    mMipMapBias = other.mMipMapBias;
+    field_0x28 = other.field_0x28;
+    mStripsMorph.AssignBody(other.mStripsMorph);
+    mUserTargets = other.mUserTargets;
+    mNumUserTargets = other.mNumUserTargets;
+    mBrowseTargets = other.mBrowseTargets;
+    mNumBrowseTargets = other.mNumBrowseTargets;
+    mLattices = other.mLattices;
+    mNumLattices = other.mNumLattices;
+    field_0x50 = other.field_0x50;
+    field_0x5c = other.field_0x5c;
+    field_0x68 = other.field_0x68;
+    field_0x6c = other.field_0x6c;
+    field_0x70 = other.field_0x70;
+    field_0x74 = other.field_0x74;
+    field_0x78 = other.field_0x78;
+    mIndex = other.mIndex;
+    return *this;
+}
+
+template <> void TArray<ESubModelShader, TArrayERModelAllocator>::SetSize(int count, int capacity)
+{
+    SetSizeBody(count, capacity);
+}
 
 template <> TArray<ESubModelShader, TArrayERModelAllocator>::TArray()
 {
@@ -92,7 +933,7 @@ void ESubModelShader::FreeMorphStripResource()
         strip->field_0x10 = 0;
         strip->field_0x8 = 0;
         for (int j = 0; j < 4; j++)
-            strip->field_0x1c[j] = 0;
+            strip->mMorphDeltas[j] = 0;
         DeallocateStripData(strip, false);
     }
     mStripsMorph.FreeAll();
@@ -185,16 +1026,7 @@ void ESubModelShader::PromoteCurrentBrowseMorphTarget(int *indices, int region)
 
 void ESubModelShader::ResetStripsMorph()
 {
-    int count = mStripsMorph.mCount;
-    if (count) {
-        for (int i = 0; i < count; i++) {
-            u32 vertices = mStripsMorph[i].mVertexCount;
-            if (mFlags & 0x10)
-                memset(mStripsMorph[i].mPositions, 0, vertices * 8);
-            else
-                memset(mStripsMorph[i].mPositions, 0, vertices * 16);
-        }
-    }
+    ResetStripsMorphInline();
 }
 
 void ESubModelShader::GetMinMaxX(f32 *min, f32 *max)

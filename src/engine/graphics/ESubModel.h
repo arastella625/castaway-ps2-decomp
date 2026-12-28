@@ -2,39 +2,73 @@
 #define ENGINE_GRAPHICS_ESUBMODEL_H
 
 #include "base/core/ERedBlackTree.h"
+#include "common/EVec2.h"
+#include "common/EVec3.h"
 #include "engine/graphics/BSplineVolume.h"
 #include "engine/graphics/ERShader.h"
 #include "engine/resource/ResourceTArray.h"
 
 class EDL;
+class EFile;
 class ERC;
-struct EVec2;
 struct ESMBuildDisplayListData;
 
 // Wii: ESMSStrip, one triangle strip. The field names are ours.
 struct ESMSStrip {
-    s16 *mPositions;     // 0x00  four to a vertex
-    void *field_0x4;     // 0x04
-    void *field_0x8;     // 0x08
-    void *field_0xc;     // 0x0C
-    void *field_0x10;    // 0x10
-    void *field_0x14;    // 0x14
-    u32 field_0x18;      // 0x18
-    void *field_0x1c[4]; // 0x1C
+    s16 *mPositions;     // 0x00  four to a vertex, or four floats without flag 0x10
+    void *field_0x4;     // 0x04  the texture coordinates
+    void *field_0x8;     // 0x08  the normals, four bytes each
+    void *field_0xc;     // 0x0C  the colours
+    void *field_0x10;    // 0x10  the bone weights, four bytes to a vertex
+    void *field_0x14;    // 0x14  indices
+    void *field_0x18;    // 0x18  more of them, from version 0x3F
+    s16 *mMorphDeltas[4]; // 0x1C  the morph deltas, eight bytes to a vertex
     u32 mVertexCount;    // 0x2C
-    u8 pad_0x30[0x20];
+    u32 mIndexCount;     // 0x30
+    u8 pad_0x34[8];
+    void *field_0x3c;    // 0x3C  a block of the main heap's, from version 0x41
+    u8 mBones[4];        // 0x40
+    u16 field_0x44;      // 0x44  mIndexCount, or mVertexCount without indices
+    u8 field_0x46;       // 0x46
+    u8 mNumBones;        // 0x47
+    int field_0x48;      // 0x48
+    u8 field_0x4c;       // 0x4C
+
+    ESMSStrip();
+};
+STATIC_ASSERT(ESMSStrip_size, sizeof(ESMSStrip) == 0x50);
+
+// The first of mPositions' two forms, and the second. Our names.
+struct ESMSPosition16 {
+    s16 x, y, z;
+    u16 mFlags;
+};
+struct ESMSPosition32 {
+    f32 x, y, z;
+    u32 mFlags;
+};
+struct ESMSNormal {
+    u8 x, y, z, w;
 };
 
 // ESubModelShader.cpp has these; declared here so the first use does not instantiate them.
 template <> TArray<ESMSStrip, TArrayERModelAllocator>::TArray();
 template <> TArray<ESMSStrip, TArrayERModelAllocator>::~TArray();
 template <> void TArray<ESMSStrip, TArrayERModelAllocator>::FreeAll();
+template <> void TArray<ESMSStrip, TArrayERModelAllocator>::SetSize(int count, int capacity); // 0x401568
+
+// A vertex inside a lattice. Our names.
+struct ESMLatticeVert {
+    EVec3 mParameter; // 0x00
+    u32 mVertex;      // 0x0C  the strip in the high half, the vertex in the low
+    int mCell;        // 0x10
+};
 
 // How one lattice bends a submodel: our name.
 struct ESMLattice {
-    u32 field_0x0;
-    u32 field_0x4;
-    void *mParameterVerts; // 0x8
+    BSplineVolume *mVolume;          // 0x0
+    int mNumVerts;                   // 0x4
+    ESMLatticeVert *mParameterVerts; // 0x8
 };
 
 // Wii: ESubModelShader, the strips of a model that share a shader. The field names are ours.
@@ -56,12 +90,33 @@ public:
     u8 mNumBrowseTargets;             // 0x44
     ESMLattice *mLattices;            // 0x48
     int mNumLattices;                 // 0x4C
-    u8 pad_0x50[0x1c];
+    EVec3 field_0x50;                 // 0x50
+    EVec3 field_0x5c;                 // 0x5C
+    int field_0x68;                   // 0x68
     int field_0x6c;                   // 0x6C  CreateQuadTrees does nothing when the first one's is negative
-    u8 pad_0x70[0x10];
+    f32 field_0x70;                   // 0x70
+    f32 field_0x74;                   // 0x74
+    EVec2 field_0x78;                 // 0x78
     int mIndex;                       // 0x80
 
+    ESubModelShader();                                        // 0x3F94D8
     ~ESubModelShader() { Deallocate(); }
+    ESubModelShader &operator=(const ESubModelShader &other); // 0x4018D0
+
+    // Each reader comes twice: from a file, and from a block of memory, returning how much it used.
+    void ReadPositions(EFile *file, ESMSStrip *strip, bool weighted);   // 0x3F9708
+    int ReadPositions(u8 *buffer, ESMSStrip *strip, bool weighted);   // 0x3F9870
+    void ReadNormalsOld(EFile *file, ESMSStrip *strip);                 // 0x3F99D8
+    void ReadWeights(EFile *file, ESMSStrip *strip, bool weighted);     // 0x3F9AC8
+    int ReadWeights(u8 *buffer, ESMSStrip *strip, bool weighted);     // 0x3F9C18
+    void ReadMorphDeltas(EFile *file, ESMSStrip *strip);                // 0x3F9D78
+    int ReadMorphDeltas(u8 *buffer, ESMSStrip *strip);                // 0x3F9F30
+    int ReadIndices(EFile *file, ESMSStrip *strip, int version);        // 0x3FA0F0
+    void Read(EFile *file, int version);                                // 0x3FA220
+    int Read(u8 *buffer, int version);                                // 0x3FA888
+    int CreateLatticeList(TArray<BSplineVolume, TArrayERModelAllocator> *lattices); // 0x3FBBD8
+    void AllocateLatticeParameterVerts();                                           // 0x3FBE50
+    inline void ResetStripsMorphInline();
 
     void DelRefSubResources();      // 0x40AB60
     void AddRefSubResources();      // 0x40AB98
