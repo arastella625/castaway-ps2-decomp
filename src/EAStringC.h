@@ -120,7 +120,6 @@ public:
             result = 1;
         return result;
     }
-    int NotEqualsInline(const EAStringC &other) const { return !EqualsInline(other); }
     // operator=='s own body inlined, where the game inlines it (SetMember): unlike
     // EqualInline, the result is the comparison's value.
     int EqualsInline(const EAStringC &other) const

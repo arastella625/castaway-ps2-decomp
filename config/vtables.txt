@@ -512,3 +512,8 @@
 0x004DB118 AptWord                    game/AptWord.h
 0x004DB0E8 AptShaderWord              game/AptShaderWord.h
 0x004E2700 AptCharacterTextInst       AptCharacterInst.h
+0x004E5108 AptCharacterSpriteInst AptCharacterInst.h
+0x004E5130 AptCharacterMorphInst AptCharacterInst.h
+0x004E5158 AptCharacterStaticTextInst AptCharacterInst.h
+0x004E5180 AptCharacterShapeInst AptCharacterInst.h
+0x004FC430 AptCharacterButtonInst AptCharacterInst.h

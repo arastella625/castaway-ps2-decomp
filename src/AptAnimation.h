@@ -247,6 +247,10 @@ public:
     {
         GetActionPool()->AddActionBack(block, cih, input);
     }
+    void addActionFront(AptActionBlock *block, AptCIH *cih, unsigned int input)
+    {
+        GetActionPool()->AddActionFront(block, cih, input);
+    }
     void addFunctionBack(AptCIH *context, AptValue *function, int count, unsigned int input)
     {
         GetActionPool()->AddFunctionBack(context, function, count, input);

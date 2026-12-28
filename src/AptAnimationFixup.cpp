@@ -67,7 +67,7 @@ void AptCharacterAnimation::Fixup(void *data, AptConstFile *constants, void *han
             case 10:
                 FIXUP(AptStaticTextRecord *, mCharacters[i]->mStaticText.mRecords);
                 for (int j = 0; j < mCharacters[i]->mStaticText.mRecordCount; j++)
-                    FIXUP(void *, mCharacters[i]->mStaticText.mRecords[j].field_0x34);
+                    FIXUP(AptStaticTextGlyph *, mCharacters[i]->mStaticText.mRecords[j].mGlyphs);
                 break;
             case 8:
             case 11:

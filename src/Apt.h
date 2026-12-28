@@ -6,6 +6,7 @@
 #include "AptAnimation.h"
 #include "AptXml.h"
 #include "AptValueSet.h"
+#include "AptMath.h"
 #include "AptCIH.h"
 #include "AptMiscObjects.h"
 #include "AptScriptColour.h"
@@ -83,7 +84,8 @@ struct AptUserFunctions {
     // The game lays out a text field's text and draws it: what it makes for one, and frees.
     void *(*mLoadString)(AptStringParms *parms);                 // 0x48
     void (*mUnloadString)(void *string, unsigned int flags);     // 0x4C
-    void *mUnknown50;                                            // 0x50
+    // Draws what mLoadString made.
+    void (*mDrawString)(void *string, AptMaskRenderOperation operation); // 0x50
     // The game's side of a movie's characters: made as the file is resolved, by the file's
     // handle and the character's index. A sound also gets the name it is exported under.
     void *(*mLoadSound)(void *handle, int character, const char *name); // 0x54
@@ -100,7 +102,11 @@ struct AptUserFunctions {
     void (*mSetVertexMatrix)(const AptMatrix *matrix);           // 0x78
     void (*mSetColourTransform)(const AptCXForm *cxform);        // 0x7C
     void (*mDrawShape)(void *shape, AptMaskRenderOperation operation); // 0x80
-    void *mUnknown84[2];                                         // 0x84
+    // Draws a clip that names a control of the game's: the control's name, its variables, the
+    // shape it stands on and its other settings; then whether it wants those settings.
+    void (*mCustomRender)(const char *control, const char *variables, void *shape,
+                          const char *settings);                 // 0x84
+    int (*mCustomRenderWantsSettings)(void *shape);              // 0x88
     // Whether a point is on a clip's shape, not just in its box (hitTest).
     int (*mHitTestShape)(AptValue *clip, float x, float y);      // 0x8C
     void *mUnknown90;                                            // 0x90
@@ -166,82 +172,6 @@ public:
     int mSize; // 0x10
 
     int GetSize() const { return mSize; }
-};
-
-// Wii: AptMath, the clip rectangle stack. ClipStackPop is inlined on PS2; the pointer it returns
-// is never used there, so only the count is touched.
-class AptMath {
-public:
-    // One entry: a whole matrix and colour transform.
-    struct ClipEntry {
-        struct Colour {
-            float mChannels[4];
-        };
-        float mMatrix[16]; // 0x00
-        Colour mMul;       // 0x40
-        Colour mAdd;       // 0x50
-    };
-
-    static void ClipStackMakeUnit();             // 0x39AC58
-    static void ClipStackInit(unsigned int size); // 0x39AD70
-    static void ClipStackShutdown();             // 0x39AE28
-    static void ClipStackPushUnit(); // 0x39AD48
-    static unsigned short m_nStackCount; // 0x49E81A
-    static ClipEntry *m_pStackBase;       // 0x49E810
-    static u8 *m_pAllocatedBase;          // 0x49E814
-    static unsigned short m_nStackCapacity; // 0x49E818
-    static ClipEntry *ClipStackGetTop() { return &m_pStackBase[m_nStackCount]; }
-    static ClipEntry *ClipStackPush()
-    {
-        m_nStackCount++;
-        return &m_pStackBase[m_nStackCount];
-    }
-    // Wii: a clip's matrix as four rows of four.
-    static void MatConvert(ClipEntry *entry, const AptMatrix *matrix)
-    {
-        entry->mMatrix[0] = matrix->a;
-        entry->mMatrix[1] = matrix->b;
-        entry->mMatrix[2] = 0.0f;
-        entry->mMatrix[3] = 0.0f;
-        entry->mMatrix[4] = matrix->c;
-        entry->mMatrix[5] = matrix->d;
-        entry->mMatrix[6] = 0.0f;
-        entry->mMatrix[7] = 0.0f;
-        entry->mMatrix[8] = 0.0f;
-        entry->mMatrix[9] = 0.0f;
-        entry->mMatrix[10] = 1.0f;
-        entry->mMatrix[11] = 0.0f;
-        entry->mMatrix[12] = matrix->tx;
-        entry->mMatrix[13] = matrix->ty;
-        entry->mMatrix[14] = 0.0f;
-        entry->mMatrix[15] = 1.0f;
-    }
-    // The parent's entry goes to vf4 to vf7, vf19 and vf20, and the child's becomes the product.
-    // Names ours.
-    static void ClipLoad(ClipEntry *entry)
-    {
-        __asm__ __volatile__("lqc2 $vf4,0(%0)\n\tlqc2 $vf5,16(%0)\n\tlqc2 $vf6,32(%0)\n\t"
-                             "lqc2 $vf7,48(%0)\n\tlqc2 $vf19,64(%0)\n\tlqc2 $vf20,80(%0)"
-                             : : "r"(entry));
-    }
-    static void ClipConcat(ClipEntry *entry)
-    {
-        __asm__ __volatile__(
-            "lqc2 $vf8,0(%1)\n\tvmul.xyzw $vf19,$vf19,$vf8\n\tlqc2 $vf8,0(%0)\n\t"
-            "vadd.xyzw $vf20,$vf20,$vf8\n\tlqc2 $vf8,0(%2)\n\tlqc2 $vf9,16(%2)\n\t"
-            "lqc2 $vf11,48(%2)\n\tvmulax.xyzw ACC,$vf4,$vf8x\n\tvmaddy.xyzw $vf8,$vf5,$vf8y\n\t"
-            "vmulax.xyzw ACC,$vf4,$vf9x\n\tsqc2 $vf19,64(%2)\n\tvmaddy.xyzw $vf9,$vf5,$vf9y\n\t"
-            "vmulax.xyzw ACC,$vf4,$vf11x\n\tsqc2 $vf20,80(%2)\n\t"
-            "vmadday.xyzw ACC,$vf5,$vf11y\n\tvmaddw.xyzw $vf11,$vf7,$vf11w\n\t"
-            "vmove.xyzw $vf4,$vf8\n\tvmove.xyzw $vf5,$vf9\n\tvmove.xy $vf7,$vf11\n\t"
-            "sqc2 $vf4,0(%2)\n\tsqc2 $vf5,16(%2)\n\tsqc2 $vf6,32(%2)\n\tsqc2 $vf7,48(%2)"
-            : : "r"(&entry->mAdd), "r"(&entry->mMul), "r"(entry) : "memory");
-    }
-    static void *ClipStackPop()
-    {
-        m_nStackCount--;
-        return &m_pStackBase[m_nStackCount];
-    }
 };
 
 // Wii: gAptOptFlags, Apt's option bits, a doubleword on PS2; bit 0 puts the stacks in the

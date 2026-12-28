@@ -53,7 +53,7 @@ struct AptCXForm {
 class AptCharacterInst {
 public:
     int field_0x0;               // 0x00: -1 at construction, else the depth after a mask's (setMask)
-    int field_0x4;               // 0x04
+    int field_0x4;               // 0x04: the parent's frame when it was placed, -1 if it has none
     AptCharacter *mCharacter;    // 0x08: what it is an instance of (AptCIH::gotoState)
     AptNativeHash *mNativeHash;  // 0x0C: Wii GetNativeHash (Wii +0x10)
     bool field_0x10;             // 0x10: a byte on Wii, a word here
@@ -228,7 +228,7 @@ struct AptPseudoDataT {
     AptEventActionSet *mActions;   // 0x0C
     float mRatio;                  // 0x10
     int mFlags;                    // 0x14
-    short mFrame;                  // 0x18: goes to the instance's AptCIH::mFlags17
+    short mFrame;                  // 0x18: goes to the instance's AptCIH::mFrame
     short mClipDepth;              // 0x1A
 
     AptPseudoDataT(AptControl *control, int frame, AptCharacter *character); // 0x3924D8
@@ -286,6 +286,22 @@ public:
     void ClearList();                                            // 0x392600
     // *found gets the item at depth (0 if none) and *before the one it follows.
     void FindInst(int depth, AptPseudoCIHT **before, AptPseudoCIHT **found); // 0x392688
+    AptPseudoCIHT *GetFirstItem() { return mHead->mNext; }
+    // Wii: the type of instance a character of that type makes.
+    static int CharTypeToAptVFT(int type)
+    {
+        switch (type) {
+        case 5:
+            return 0xd;
+        case 4:
+            return 0xe;
+        case 2:
+            return 0xf;
+        case 1:
+            return 0xc;
+        }
+        return 3;
+    }
     void Insert(AptPseudoCIHT *item);                        // 0x3926D8: in place of one at its depth
     void Insert(AptPseudoCIHT *before, AptPseudoCIHT *item); // 0x392770
     void Remove(AptPseudoCIHT *item);                        // 0x392790
@@ -334,6 +350,12 @@ public:
     void removeClonedObject(AptCIH *cih); // 0x394538
     void render(AptRenderingContext *context, AptMaskRenderOperation operation); // 0x3948F0
     void tick();                          // 0x394C48
+    // Finds or makes the instance at depth: *out gets it, and *isNew whether it was made. A
+    // replaced one goes if replace is set.
+    void instantiateCharacter(int depth, AptCharacter *character, const AptNativeString *name,
+                              AptCIH *parent, int replace, int clipDepth, AptCIH **out, int *isNew); // 0x392D38
+    // Lists a new button, or a sprite whose handlers want input or every frame, in the pool's sets.
+    void _addToSetCaches(AptCIH *cih, int isNew); // 0x393940
     // Makes the list what the skipped frames would have left.
     void mergeState(AptPseudoDisplayList *list, AptNativeHash *hash, bool forward); // 0x3950E0
     // The default shows in the game's __PRETTY_FUNCTION__, "clear(bool = false)".
@@ -366,7 +388,7 @@ public:
     int mClipActions : 24;       // 0x1C
     int mFlag24 : 1;             // bit 24
     int mPlaying : 1;            // bit 25: the play action sets it, stop and next/prevFrame clear it
-    int mFlags26 : 2;            // bits 26-27
+    unsigned int mCustomRender : 2; // bits 26-27: 0 not looked up yet, 1 the game draws it, 2 not
     int mFlags28 : 4;            // bits 28-31, which the constructor leaves alone
     AptEventActionSet *mActions; // 0x20: the handlers its placement gave it (_doCloneSprite)
     AptDisplayList mDisplayList; // 0x24
@@ -379,6 +401,8 @@ public:
 
     // Wii: AptCharacterSpriteInstBase::HasClipAction, out of line there.
     int HasClipAction(int events) const { return mClipActions & events; }
+    void SetClipAction(int events) { mClipActions |= events; }
+    void RemoveClipAction(int events) { mClipActions &= ~events; }
 };
 
 // Wii: AptCharacterAnimationInst, a whole movie's.
@@ -387,7 +411,10 @@ public:
     unsigned int mLeftoverTime;  // 0x30: milliseconds short of a frame (_tick)
     AptSharedPtr<AptFile> mFile; // 0x34
 
-    static void operator delete(void *block, unsigned int size) { gpNonGCPoolManager->Deallocate(block, size); }
+    static void operator delete(void *block, unsigned int size)
+    {
+        gpNonGCPoolManager->Deallocate(block, size);
+    }
 
     AptCharacterAnimationInst(AptSharedPtr<AptFile> file); // 0x37C320
     virtual void PreDestroy();                             // 0x37C468
@@ -501,15 +528,29 @@ struct AptMorphDefinition {
     AptCharacter *mEnd;   // 0x4
 };
 
+// A glyph of a fixed text: its index in the font, and how far on the next one is, in
+// twentieths.
+struct AptStaticTextGlyph {
+    short mGlyph;   // 0x0
+    short mAdvance; // 0x2
+};
+
+// A run of a fixed text in one font, colour and size.
 struct AptStaticTextRecord {
-    u8 pad_0x0[0x34];
-    void *field_0x34; // 0x34
+    int mFont;                   // 0x00: the index of its font in the movie's characters
+    AptCXForm mCXForm;           // 0x04
+    float mX;                    // 0x24
+    float mY;                    // 0x28
+    float mScale;                // 0x2C
+    int mGlyphCount;             // 0x30
+    AptStaticTextGlyph *mGlyphs; // 0x34
 };
 
 struct AptStaticTextDefinition {
-    u8 pad_0x0[0x28];
-    int mRecordCount;              // 0x28
-    AptStaticTextRecord *mRecords; // 0x2C
+    AptRect mBounds;               // 0x08 in the character
+    AptMatrix mMatrix;             // 0x18
+    int mRecordCount;              // 0x30
+    AptStaticTextRecord *mRecords; // 0x34
 };
 
 struct AptShapeDefinition {
@@ -557,7 +598,8 @@ public:
     static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
 
     // The game draws the shapes; matrix, if any, applies to this one only.
-    void render(AptRenderingContext *context, AptMaskRenderOperation operation, AptMatrix *matrix); // 0x381968
+    void render(AptRenderingContext *context, AptMaskRenderOperation operation,
+                AptMatrix *matrix); // 0x381968
     void _getBoundingRect(AptRenderingContext *context, AptRect *rect, AptMatrix *matrix); // 0x3819F8
 };
 
@@ -566,12 +608,58 @@ class AptCharacterButtonInst : public AptCharacterInst {
 public:
     int mState;                  // 0x18
     AptDisplayList mDisplayList; // 0x1C
+
+    AptCharacterButtonInst() { SetNativeHash(new AptNativeHash(4)); }
+    virtual void PreDestroy();         // 0x3BAEC0
+    virtual ~AptCharacterButtonInst(); // 0x3BAEE8
+
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
+    static void operator delete(void *block, unsigned int size)
+    {
+        gpNonGCPoolManager->Deallocate(block, size);
+    }
 };
 
 // Wii: AptCharacterMorphInst, a morph's instance.
 class AptCharacterMorphInst : public AptCharacterInst {
 public:
     float mRatio; // 0x18: how far it has changed
+
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
+    static void operator delete(void *block, unsigned int size)
+    {
+        gpNonGCPoolManager->Deallocate(block, size);
+    }
+};
+
+// Wii: AptCharacterShapeInst, a shape's instance.
+class AptCharacterShapeInst : public AptCharacterInst {
+public:
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
+    static void operator delete(void *block, unsigned int size)
+    {
+        gpNonGCPoolManager->Deallocate(block, size);
+    }
+};
+
+// Wii: AptCharacterStaticTextInst, a fixed text's instance.
+class AptCharacterStaticTextInst : public AptCharacterInst {
+public:
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
+    static void operator delete(void *block, unsigned int size)
+    {
+        gpNonGCPoolManager->Deallocate(block, size);
+    }
+};
+
+// Wii: AptCharacterSpriteInst, a movie clip's instance.
+class AptCharacterSpriteInst : public AptCharacterSpriteInstBase {
+public:
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
+    static void operator delete(void *block, unsigned int size)
+    {
+        gpNonGCPoolManager->Deallocate(block, size);
+    }
 };
 
 // Wii: AptCharacterTextInst, a text field's instance; only what createTextField sets.
@@ -610,7 +698,10 @@ public:
     virtual ~AptCharacterTextInst(); // 0x3823F0
 
     static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
-    static void operator delete(void *block, unsigned int size) { gpNonGCPoolManager->Deallocate(block, size); }
+    static void operator delete(void *block, unsigned int size)
+    {
+        gpNonGCPoolManager->Deallocate(block, size);
+    }
 
     // Wii: the text is the variable's, which is made with the definition's text if there is none.
     void SetText(AptCIH *cih);    // 0x381CB8

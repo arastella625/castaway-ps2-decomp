@@ -60,7 +60,7 @@ AptCharacterSpriteInstBase::AptCharacterSpriteInstBase()
     mFlag24 = 0;
     mPlaying = 1;
     field_0x28 = 0;
-    mFlags26 = 0;
+    mCustomRender = 0;
     mClipActions = 0;
     SetNativeHash(new AptNativeHash(8));
     mCurrentFrame = -1;
