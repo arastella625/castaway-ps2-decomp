@@ -144,7 +144,7 @@ void EAHeap::Free(void *block)
 void EAHeap::Compact()
 {
     PPMMutexAutoLock lock(mMutex);
-    if (mFastBinsEnabled)
+    if (mFastBinFlags & 1)
         ClearFastBins();
 }
 

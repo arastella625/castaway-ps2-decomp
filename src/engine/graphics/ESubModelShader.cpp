@@ -1359,6 +1359,27 @@ bool ESubModelShader::RaycastIntersection(const EVec3 &from, const EVec3 &ray, E
     return found;
 }
 
+int RaycastLastHit::CoincidenceTest(RaycastLastHit a, RaycastLastHit b, EVec3 *shared, ERLevel *level)
+{
+    int count = 0;
+    if (a.mValid && b.mValid) {
+        EVec3 aCorners[3];
+        EVec3 bCorners[3];
+        ExtractVertexData(a, b, aCorners, bCorners, level);
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                if (aCorners[i] == bCorners[j]) {
+                    shared[count].x = aCorners[i].x;
+                    shared[count].y = aCorners[i].y;
+                    shared[count].z = aCorners[i].z;
+                    count++;
+                }
+            }
+        }
+    }
+    return count;
+}
+
 bool ESubModelShader::CanColorBeModified()
 {
     return false;

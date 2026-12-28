@@ -40,16 +40,28 @@ struct PSystem {
     LLList *mEmitters; // 0x00
 };
 
+// What an emitter's particles are like.
+struct PEmitterType {
+    u8 pad_0x0[0x108];
+    u32 mFlags; // 0x108  which ParticleProcess function draws them
+};
+
 struct PEmitter {
     u8 pad_0x0[0x50];
     int mFlags;        // 0x50  PEmitterReset sets bits 1 and 2
     LLList *mParticles; // 0x54
     f32 field_0x58;    // 0x58
-    u8 pad_0x5c[0x28];
+    u8 pad_0x5c[0x20];
+    int mUpdatesLeft;  // 0x7C  PEmitterSubmitParticles counts it down
+    u8 pad_0x80[4];
     f32 field_0x84;    // 0x84
-    u8 pad_0x88[4];
+    PEmitterType *mType; // 0x88
     LLNode *mNode;     // 0x8C  its place in the system's list
-    u8 pad_0x90[0x14];
+    u8 pad_0x90[4];
+    void (*mBeforeSubmit)(void *context); // 0x94
+    void (*mAfterSubmit)(void *context);  // 0x98
+    u8 pad_0x9c[4];
+    void *mSubmitContext; // 0xA0
     void (*mOnRemove)(void *context); // 0xA4  PSystemClean calls it
     void *mContext;    // 0xA8
     u8 pad_0xac[0xc];
@@ -65,12 +77,19 @@ void *MemPoolAlloc(MemPool *pool);             // 0x40BB08  name ours
 int MemPoolFree(MemPool *pool, void *block);   // 0x40BB58  name ours; -1 with nothing in use
 // Name ours: the name list has this one as LLRemoveNode, which on Wii is only the unlinking.
 void LLDeleteNode(LLList *list, LLNode *node); // 0x40BA08
+void PEmitterSubmitParticles(PEmitter *emitter, f32 dt); // 0x3FFA90
 void PEmitterReset(PEmitter *emitter);         // 0x3FFBE0
 void PEmitterDestroy(PEmitter **emitter);      // 0x3FFD20
 void PEmitterUnReg(PSystem *system, PEmitter *emitter); // 0x40BCB8
 void PSystemIsEmpty(PSystem *system); // 0x40BC78
 void PSystemClean(PSystem *system);   // 0x40BBD8
 }
+
+// Wii's names: they move an emitter's particles and draw them, one for each kind.
+void ParticleProcess(PEmitter *emitter, f32 dt);      // 0x3FE770
+void ParticleProcessType0(PEmitter *emitter, f32 dt); // 0x3FEC80
+void ParticleProcessType1(PEmitter *emitter, f32 dt); // 0x3FF4C0
+void ParticleProcessType2(PEmitter *emitter, f32 dt); // 0x3FF8F0
 
 // Wii's names for the three.
 extern PSystem *g_pParticleSystem;        // 0x582058

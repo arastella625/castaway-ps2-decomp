@@ -13,6 +13,7 @@ class EDL;
 class EFile;
 class EResource;
 class ERC;
+class ERLevel;
 class ERModel;
 
 // Wii: ESMBuildDisplayListData, what ERModel::FinishLoad hands down. The field names are ours.
@@ -86,13 +87,23 @@ struct ESMLattice {
 // names are ours.
 class RaycastLastHit {
 public:
-    u8 pad_0x0[0x10];
+    int field_0x0;
+    int field_0x4;
+    int field_0x8;
+    int field_0xc;
     int mStrip;  // 0x10  -1 for none
     int mVertex; // 0x14  the triangle's last
-    u8 pad_0x18[4];
+    int field_0x18;
     int mFlags;  // 0x1C  that vertex's
-    u8 pad_0x20[0xc];
+    EVec3 field_0x20;
     int mValid;  // 0x2C
+
+    // Wii's names. The corners of the two triangles hit, and the corners they share: how many,
+    // copied to `shared`.
+    static void ExtractVertexData(RaycastLastHit a, RaycastLastHit b, EVec3 *aCorners,
+                                  EVec3 *bCorners, ERLevel *level); // 0x3F8F38
+    static int CoincidenceTest(RaycastLastHit a, RaycastLastHit b, EVec3 *shared,
+                               ERLevel *level); // 0x3F9260
 };
 
 // Wii: ESubModelShader, the strips of a model that share a shader. The field names are ours.
@@ -189,6 +200,11 @@ public:
 // Wii: EQuadTree, the boxes a ray cast tests before a submodel's triangles.
 class EQuadTree {
 public:
+    u8 pad_0x0[0x54];
+
+    EQuadTree(const EVec3 &min, const EVec3 &max); // 0x4002B8
+    // Wii's name: the shaders whose boxes the ray crosses.
+    void GetSMSListForRayIntersection(EVec3 from, TArray<ESubModelShader *, TArrayDefaultAllocator> &list); // 0x400C58
     void SetQuadTreeSMS(ESubModelShader *shader); // 0x400720
     void UpdateActualBoundingBox();               // 0x40BF28
 };
@@ -232,6 +248,9 @@ public:
     bool HasModifiableColor();     // 0x40A838
     void TransformModelUV(const EVec2 &a, const EVec2 &b, u32 c, const EVec2 &d, const EVec2 &e, bool f,
                           bool g); // 0x40A8B0
+    // Tries the last shader hit first, unless notLast. Without any it looks for the nearest hit.
+    bool RaycastIntersection(const EVec3 &from, const EVec3 &ray, const EVec3 &dir, EVec3 &hit, f32 &distance,
+                             bool any, bool notLast, RaycastLastHit *last); // 0x40A980
 };
 STATIC_ASSERT(ESubModel_size, sizeof(ESubModel) == 0x20);
 

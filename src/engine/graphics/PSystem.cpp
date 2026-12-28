@@ -130,6 +130,36 @@ void PSystemClean(PSystem *system)
     }
 }
 
+// A paused emitter's particles are drawn without moving, except the second type's. One that
+// stops when it is empty goes away after its last update.
+void PEmitterSubmitParticles(PEmitter *emitter, f32 dt)
+{
+    f32 step = emitter->mFlags & 1 ? 0.0f : dt;
+    PSystem *system = emitter->mSystem;
+    if (emitter->mBeforeSubmit)
+        emitter->mBeforeSubmit(emitter->mSubmitContext);
+    if (emitter->mType->mFlags & 0x80000)
+        ParticleProcessType1(emitter, step);
+    else if (emitter->mType->mFlags & 0x100000)
+        ParticleProcessType2(emitter, dt);
+    else if (emitter->mType->mFlags & 0x200000)
+        ParticleProcess(emitter, step);
+    else if (emitter->mType->mFlags & 0x2000000)
+        ParticleProcess(emitter, step);
+    else
+        ParticleProcessType0(emitter, step);
+    if (emitter->mAfterSubmit)
+        emitter->mAfterSubmit(emitter->mSubmitContext);
+    if ((emitter->mFlags & 0x4000) && emitter->mParticles->mCount == 0) {
+        if (--emitter->mUpdatesLeft <= 0) {
+            if (emitter->mOnRemove)
+                emitter->mOnRemove(emitter->mContext);
+            PEmitterUnReg(system, emitter);
+            PEmitterDestroy(&emitter);
+        }
+    }
+}
+
 void PEmitterReset(PEmitter *emitter)
 {
     LLNode *node;

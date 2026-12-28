@@ -50,17 +50,59 @@ public:
         CoreBlock *mNext;           // 0x28
     };
 
+    typedef void (*DebugFunction)(const char *text, void *context);
+
+    // The constructor's fields, in its order. An "m" name without "Wii" is ours, from how the
+    // allocator is laid out in general; field_ ones are not known.
     u32 field_0x0;
-    unsigned int mFastBinsEnabled : 1; // 0x4, bit 0: Wii Compact tests it before ClearFastBins
-    unsigned int mFlags : 31;
-    u8 pad_0x8[0x444];
+    u32 mFastBinFlags;        // 0x004  bit 0: Wii Compact tests it before ClearFastBins
+    bool field_0x8;           // 0x008  true
+    void *mFastBins[10];      // 0x00C
+    void *mBins[256];         // 0x034
+    u32 mBinBitmap[4];        // 0x434
+    void *mTopChunk;          // 0x444
+    void *mLastRemainder;     // 0x448
     CoreBlock mHeadCoreBlock; // 0x44C: the ring's own block, with no memory
-    u8 pad_0x478[0x80];
-    char mName[0x40]; // 0x4F8
-    u8 mHeapID;       // 0x538  EAHeap's constructor sets it from s_nNextHeapID
-    u8 pad_0x539[0x3];
-    void *mMutex;     // 0x53C  0 for a heap one thread uses
-    u8 pad_0x540[0x28];
+    u32 field_0x478;
+    u32 field_0x47c;
+    bool field_0x480;         // 0x480  true
+    bool field_0x484;
+    u8 field_0x488;           // 0x488  9
+    u8 field_0x489;           // 0x489  10
+    u32 field_0x48c;
+    u32 field_0x490;
+    u32 field_0x494;
+    u32 field_0x498;
+    u32 field_0x49c;
+    u32 field_0x4a0;
+    u32 field_0x4a4;
+    u32 field_0x4a8;
+    u32 field_0x4ac;
+    u8 field_0x4b0[0x10];
+    void *field_0x4c0;
+    void *field_0x4c4;
+    u32 field_0x4c8;          // 0x4C8  0x100
+    DebugFunction mAssertionFailureFunction; // 0x4CC  Wii: SetAssertionFailureFunction
+    void *mAssertionFailureContext;          // 0x4D0
+    DebugFunction mTraceFunction;            // 0x4D4
+    void *mTraceContext;                     // 0x4D8
+    u32 field_0x4dc;
+    u32 field_0x4e0;
+    u32 field_0x4e4;
+    u32 field_0x4e8;          // 0x4E8  0x1000, the page size
+    u32 field_0x4ec;          // 0x4EC  0x400000
+    u32 field_0x4f0;          // 0x4F0  0x100000
+    u32 field_0x4f4;
+    char mName[0x40];         // 0x4F8
+    u8 mHeapID;               // 0x538  EAHeap's constructor sets it from s_nNextHeapID
+    void *mMutex;             // 0x53C  0 for a heap one thread uses
+    u8 mMutexData[0x20];      // 0x540
+    u8 mFillFree;             // 0x560  0xDD: debug fill bytes
+    u8 mFillDelayedFree;      // 0x561  0xDE
+    u8 mFillNew;              // 0x562  0xCD
+    u8 mFillGuard;            // 0x563  0xAB
+    u8 mFillUnusedCore;       // 0x564  0xFE
+    u8 field_0x565;
 
     GeneralAllocator(void *core, u32 size, bool shouldFreeCore, bool shouldTrimCore,
                      CoreFreeFunction coreFree, void *context); // 0x3C0A60
@@ -81,6 +123,10 @@ public:
     CoreBlock *FindCoreBlockForAddress(const void *address) const; // 0x3D8A70
     bool FreeCore(CoreBlock *block, bool trim);                  // 0x3D8AC0
     void SetAllocatorName(const char *name);
+    // Wii's names. The trace is empty in this build, and the assertion only calls it.
+    static void AssertionFailureFunctionDefault(const char *text, void *context); // 0x3D86B0
+    static void TraceFunctionDefault(const char *text, void *context);            // 0x3D86E8
+    void SetAssertionFailureFunction(DebugFunction function, void *context);      // 0x3D86D0
 };
 
 } // namespace Allocator

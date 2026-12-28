@@ -6,6 +6,80 @@
 namespace EA {
 namespace Allocator {
 
+GeneralAllocator::GeneralAllocator(void *core, u32 size, bool shouldFreeCore, bool shouldTrimCore,
+                                   CoreFreeFunction coreFree, void *context)
+{
+    field_0x0 = 0;
+    mFastBinFlags = 0;
+    field_0x8 = true;
+    memset(mFastBins, 0, sizeof(mFastBins));
+    memset(mBins, 0, sizeof(mBins));
+    memset(mBinBitmap, 0, sizeof(mBinBitmap));
+    mTopChunk = 0;
+    mLastRemainder = 0;
+    memset(&mHeadCoreBlock, 0, sizeof(mHeadCoreBlock));
+    field_0x478 = 0;
+    field_0x47c = 0;
+    field_0x480 = true;
+    field_0x484 = false;
+    field_0x488 = 9;
+    field_0x489 = 10;
+    field_0x48c = 0;
+    field_0x490 = 0;
+    field_0x494 = 0;
+    field_0x498 = 0;
+    field_0x49c = 0;
+    field_0x4a0 = 0;
+    field_0x4a4 = 0;
+    field_0x4a8 = 0;
+    field_0x4ac = 0;
+    memset(field_0x4b0, 0, sizeof(field_0x4b0));
+    field_0x4c0 = 0;
+    field_0x4c4 = 0;
+    field_0x4c8 = 0x100;
+    mAssertionFailureFunction = 0;
+    mAssertionFailureContext = 0;
+    mTraceFunction = 0;
+    mTraceContext = 0;
+    field_0x4dc = 0;
+    field_0x4e0 = 0;
+    field_0x4e4 = 0;
+    field_0x4e8 = 0x1000;
+    field_0x4ec = 0x400000;
+    field_0x4f0 = 0x100000;
+    field_0x4f4 = 0;
+    mName[0] = 0;
+    mHeapID = 0;
+    mMutex = 0;
+    memset(mMutexData, 0, sizeof(mMutexData));
+    mFillFree = 0xDD;
+    mFillDelayedFree = 0xDE;
+    mFillNew = 0xCD;
+    mFillGuard = 0xAB;
+    mFillUnusedCore = 0xFE;
+    field_0x565 = 0;
+    mAssertionFailureFunction = AssertionFailureFunctionDefault;
+    mAssertionFailureContext = this;
+    mTraceFunction = TraceFunctionDefault;
+    mTraceContext = this;
+    Init(core, size, shouldFreeCore, shouldTrimCore, coreFree, context);
+}
+
+void GeneralAllocator::AssertionFailureFunctionDefault(const char *text, void *context)
+{
+    TraceFunctionDefault(text, context);
+}
+
+void GeneralAllocator::SetAssertionFailureFunction(DebugFunction function, void *context)
+{
+    mAssertionFailureFunction = function;
+    mAssertionFailureContext = context;
+}
+
+void GeneralAllocator::TraceFunctionDefault(const char *text, void *context)
+{
+}
+
 void *GeneralAllocator::Malloc(u32 size, int flags)
 {
     PPMMutexAutoLock lock(mMutex);
