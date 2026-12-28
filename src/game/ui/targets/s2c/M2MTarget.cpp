@@ -360,7 +360,7 @@ void M2MTarget::PushButtonFilters()
 void M2MTarget::PollLoadSaveTarget()
 {
     if (field_0x124) {
-        switch (field_0x124->Poll()) {
+        switch (field_0x124->GetResult()) {
         case 4:
             if (field_0x128 == 0x10 || field_0x128 == 2)
                 OnSaveLoadSucceed();

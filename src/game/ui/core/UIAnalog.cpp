@@ -31,3 +31,8 @@ int UIAnalog::GetVariable(const char *name)
     strlen(value);
     return (int)value;
 }
+
+UIAnalog::~UIAnalog()
+{
+    UIObjectBaseClean();
+}

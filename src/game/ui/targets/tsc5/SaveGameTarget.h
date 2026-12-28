@@ -11,17 +11,28 @@
 
 // Wii: SaveGameTarget, the save's state machine: it asks, formats, saves on the background
 // thread and reports. M2MTarget owns it through its third base, which is at +0x11C (vtable
-// 0x4D3408, the base's own being 0x4D39A8) and whose Poll gives M2MTarget the outcome. PS2
+// 0x4D3408, the base's own being 0x4D39A8) and whose GetResult gives M2MTarget the outcome. PS2
 // vtables 0x4D3458 at +0x84 and 0x4D3428 at 0x88 + 0x90.
 class SaveGameTarget : public UIObjectBase, public UIDialog, public M2MOwnedObject {
 public:
     M2MTarget *mM2M;          // 0x128  the screen that owns this. Name ours.
     MemoryDevicePort_t mPort; // 0x12c  where the game is saved. Name ours.
-    u32 pad_0x134[4];
+    int mState;               // 0x134  the state machine's step. Names ours, to mTimer.
+    bool field_0x138;         // 0x138  both callbacks set it
+    u32 pad_0x13c;
+    u32 mFlags;               // 0x140  bit 4: a "no" ends with result 6, not in state 0x15
     int mResult;              // 0x144  what SimsMemCardWrap::SaveGame returned. Name ours.
+    u32 pad_0x148[3];
+    int field_0x154;          // 0x154
+    u32 pad_0x158[6];
+    f32 mTimer;               // 0x170
 
     virtual ~SaveGameTarget(); // 0x2D64F8
     virtual void Update();     // 0x2D6868
+    virtual void Hide();       // 0x2E73C0
+    virtual void SelectionCallback(int selection); // 0x2D6660
+    virtual void ZeroInputCallback();              // 0x2E7350
+    virtual int GetResult();   // 0x2E73E0
 
     // Wii's names. Each shows one message; devices 0 and 1 are the memory card slots and
     // device 2 the hard disk, which only some messages name.

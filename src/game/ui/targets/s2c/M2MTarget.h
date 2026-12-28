@@ -17,8 +17,8 @@ public:
     u32 field_0x0;
     u32 field_0x4;
     // vptr 0x08
-    virtual ~M2MOwnedObject();
-    virtual int Poll(); // Name ours: PollLoadSaveTarget acts on what it returns
+    virtual ~M2MOwnedObject() {}
+    virtual int GetResult() = 0; // Wii's name (SaveGameTarget's); PollLoadSaveTarget acts on it
 };
 
 // Wii: M2MTarget, the memory card save and load screen in s2c ("M2M"). PS2 vtable 0x4CE3F8:

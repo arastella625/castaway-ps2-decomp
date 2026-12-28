@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "common/types.h"
+#include "game/simulator/core/UIDialog.h"
 #include "game/statemachine/UIObjectBase.h"
 
 class CRDTarget;
@@ -20,7 +21,8 @@ public:
     int mChoice;            // 0x9c  Wii +0xB8, the highlighted button (GetCurrentMainScreenChoice)
     int mPreviousChoice;    // 0xa0  Wii +0xBC
     CRDTarget *mCredits;    // 0xa4  Wii +0xC0, the credits screen button 1 opens. Name ours.
-    u32 pad_0xa8[0x27];
+    UIDialog mDialog;       // 0xa8  Wii +0xC4
+    u32 pad_0x13c[2];
     UIObjectBase *mKeyboard; // 0x144 Wii +0x16C, deleted by RemoveKeyboard. Name ours.
     u32 pad_0x148[3];
     MMSTarget *mSlideshow;  // 0x154  Wii +0x174, the island map behind the menu. Name ours.

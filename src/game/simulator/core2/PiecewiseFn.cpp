@@ -2,6 +2,11 @@
 
 #include "common/StringFunctions.h"
 
+PiecewiseFn::~PiecewiseFn()
+{
+    SetMaxPoints(0);
+}
+
 void PiecewiseFn::SetMaxPoints(int maxPoints)
 {
     if (mPoints)

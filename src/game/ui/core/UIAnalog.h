@@ -8,6 +8,7 @@
 // Wii: UIAnalog, which lets a movie read the two sticks.
 class UIAnalog : public UIObjectBase {
 public:
+    virtual ~UIAnalog();                       // 0x27FA78
     virtual int GetVariable(const char *name); // 0x2783D8, a char *
 };
 

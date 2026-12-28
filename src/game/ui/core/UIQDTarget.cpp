@@ -54,3 +54,8 @@ int UIQDTarget::GetVariable(const char *name)
     strlen(result);
     return (int)result;
 }
+
+UIQDTarget::~UIQDTarget()
+{
+    UIObjectBaseClean();
+}

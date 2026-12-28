@@ -1,7 +1,16 @@
 #include "game/GameData.h"
+#include "common/EGlobal.h"
+#include "game/ui/core/UIScreenManager.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 #include "game/ui/core/UIAUDIO.h"
+
+EALTarget::~EALTarget()
+{
+    UIObjectBaseClean();
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x1A);
+    popAptButtonFilter(mFilter);
+}
 
 int EALTarget::IsDone()
 {
@@ -34,7 +43,7 @@ int EALTarget::GetVariable(const char *name)
     char *result = (char *)SimsAptMalloc(0x80);
     memset(result, 0, 0x80);
     if (strcmp("EAL_exists", name) == 0) {
-        *(int *)&pad_0x88[8] = 1; // 0x90, set once the movie has loaded
+        mLoaded = 1;
         strcpy(result, sLoaded);
     }
     strlen(result);

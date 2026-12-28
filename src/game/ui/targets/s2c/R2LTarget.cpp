@@ -261,3 +261,12 @@ int sort_records_by_name(const void *a, const void *b)
     }
     return order;
 }
+
+// The tab's icon, lit while the tab is the open one.
+void R2LTarget::SetTabState(bool selected)
+{
+    if (selected)
+        Install2DObject("R2L_TabIcon0", 0x7FC7440D, 0);
+    else
+        Install2DObject("R2L_TabIcon0", 0xD69F7A5C, 0);
+}

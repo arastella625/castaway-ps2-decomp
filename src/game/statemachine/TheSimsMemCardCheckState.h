@@ -6,18 +6,28 @@
 #include "game/statemachine/StateMachineState.h"
 #include "game/statemachine/StateMachine.h"
 
+#include "game/simulator/core/UIDialog.h"
 #include "game/statemachine/UIObjectBase.h"
 
 // Wii: MemCardSaveLoad; its destructor (0x2C3AD8) is the one that names it. Only what the
 // check state calls is declared, and the fields are not laid out.
-class MemCardSaveLoad : public UIObjectBase {
+class MemCardSaveLoad : public UIObjectBase, public UIDialog {
 public:
-    u8 pad_0x88[0x11c - 0x88];
     int mState; // 0x11c  name ours
-    u8 pad_0x120[0x134 - 0x120];
+    bool mCardInSlot[2]; // 0x120  names ours, both
+    bool mHardDiskReady; // 0x128
+    u32 pad_0x12c[2];
 
     MemCardSaveLoad(); // 0x2C3250
-    virtual ~MemCardSaveLoad();
+    virtual ~MemCardSaveLoad();                    // 0x2C3AD8
+    virtual void SelectionCallback(int selection); // 0x2E0808
+    virtual void ZeroInputCallback();              // 0x2E08D8
+    virtual void DialogClosedCallback();           // 0x2E0938
+    virtual void Update();                         // 0x2C3C38
+    // Names ours. True when there is a card in a slot or a hard disk but no saved game yet
+    // is the only case for 0; the second sets the state by it.
+    bool CheckStorage();    // 0x2C40B8
+    bool CheckStorageAgain(); // 0x2E0E08
     // True in state 0xA (+0x11C) once screen 0x36 is gone. Name ours.
     bool IsDone();     // 0x2E0958
 };

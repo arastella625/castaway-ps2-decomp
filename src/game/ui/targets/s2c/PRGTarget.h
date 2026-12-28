@@ -30,6 +30,7 @@ public:
     static const StatusFetcher m_StatusFetchers[4]; // 0x499880
 
     void OnCancelKeyPressed(const char *name, const char *value); // 0x2C07F0
+    void SetTabState(bool selected);                              // 0x2C0800, Wii's name
     void Shutdown();                                              // 0x2C0888
 };
 

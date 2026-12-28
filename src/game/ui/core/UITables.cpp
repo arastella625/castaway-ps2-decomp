@@ -9,6 +9,12 @@ UIUpdateTable::UIUpdateTable()
     MakeRecords(64);
 }
 
+UI3D::~UI3D()
+{
+    DeleteRecords();
+    UIUpdateTable::Instance()->UnInstallEntry(mUpdateFunctor);
+}
+
 UIUpdateTable::~UIUpdateTable()
 {
     DeleteRecords();

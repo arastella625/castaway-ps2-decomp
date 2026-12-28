@@ -311,3 +311,146 @@ void SaveGameTarget::SpawnNoSpaceDialog(NoSpaceType type)
     field_0xc = 0;
     SpawnDialog();
 }
+
+SaveGameTarget::~SaveGameTarget()
+{
+    UIObjectBaseClean();
+}
+
+void SaveGameTarget::Hide()
+{
+    HideDialog();
+}
+
+int SaveGameTarget::GetResult()
+{
+    return M2MOwnedObject::field_0x4;
+}
+
+// The answers: 0 is yes, and 1 or a closed dialog no.
+void SaveGameTarget::SelectionCallback(int selection)
+{
+    field_0x138 = true;
+    switch (mState) {
+    case 10:
+        switch (selection) {
+        case 0:
+            mState = 11;
+            break;
+        case 1:
+        case 3:
+            if (mFlags & 0x10) {
+                field_0x138 = false;
+                M2MOwnedObject::field_0x4 = 6;
+            } else {
+                mState = 0x15;
+            }
+            break;
+        }
+        break;
+    case 11:
+        switch (selection) {
+        case 0:
+            mState = 14;
+            break;
+        case 1:
+        case 3:
+            mState = 12;
+            break;
+        }
+        break;
+    case 12:
+        switch (selection) {
+        case 0:
+            if (mFlags & 0x10) {
+                field_0x138 = false;
+                M2MOwnedObject::field_0x4 = 6;
+            } else {
+                mState = 0x15;
+            }
+            break;
+        case 1:
+        case 3:
+            mState = 10;
+            break;
+        }
+        break;
+    case 16:
+        mState = 0;
+        break;
+    case 8:
+        switch (selection) {
+        case 0:
+            mState = 17;
+            break;
+        case 1:
+        case 3:
+            if (mFlags & 0x10) {
+                field_0x138 = false;
+                M2MOwnedObject::field_0x4 = 6;
+            } else {
+                mState = 0x15;
+            }
+            break;
+        }
+        break;
+    case 2:
+        switch (selection) {
+        case 0:
+            mState = 17;
+            break;
+        case 1:
+        case 3:
+            if (mFlags & 0x10) {
+                field_0x138 = false;
+                M2MOwnedObject::field_0x4 = 6;
+            } else {
+                mState = 0x15;
+            }
+            break;
+        }
+        break;
+    case 20:
+        M2MOwnedObject::field_0x4 = 1;
+        break;
+    case 9:
+        switch (selection) {
+        case 0:
+            M2MOwnedObject::field_0x4 = 4;
+            break;
+        case 1:
+            mState = 0x16;
+            break;
+        case 3:
+            if (mFlags & 0x10) {
+                field_0x138 = false;
+                M2MOwnedObject::field_0x4 = 6;
+            } else {
+                mState = 0x16;
+            }
+            break;
+        }
+        break;
+    default:
+        mState = 0x15;
+        break;
+    }
+}
+
+void SaveGameTarget::ZeroInputCallback()
+{
+    switch (mState) {
+    case 0:
+        mTimer = 1.0f;
+        break;
+    case 14:
+        mState = 15;
+        field_0x154 = 0;
+        field_0x138 = true;
+        break;
+    case 17:
+        mState = 18;
+        field_0x138 = true;
+        break;
+    }
+}

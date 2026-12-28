@@ -8,6 +8,11 @@
 // "loaded" through strcpy is a call only when the compiler cannot see the string.
 static const char sLoaded[] = "loaded";
 
+MSSTarget::~MSSTarget()
+{
+    UIObjectBaseClean();
+}
+
 // Wii: gMSSMusicIDs, each genre's songs, 16 to a genre.
 extern u32 gMSSMusicIDs[6][16]; // 0x499AB8
 

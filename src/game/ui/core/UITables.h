@@ -284,6 +284,15 @@ public:
 // first. PS2 vtable 0x4C5650.
 class UIUpdateTable : public UIRecordList<UpdateTableRecord> {
 public:
+    static UIUpdateTable *s_pInstance; // 0x492F40, Wii's name
+    // Wii keeps it as a function; PS2 inlines it (UI3D's constructor and destructor).
+    static UIUpdateTable *Instance()
+    {
+        if (s_pInstance == 0)
+            s_pInstance = new UIUpdateTable;
+        return s_pInstance;
+    }
+
     typedef UpdateTableRecord Record;
     enum UpdateTablePriority { };
     // vptr 0x0c

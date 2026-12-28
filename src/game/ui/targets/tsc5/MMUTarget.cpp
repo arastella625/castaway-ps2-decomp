@@ -1,4 +1,5 @@
 #include "game/ui/targets/tsc5/MMUTarget.h"
+#include "game/ui/core/UIScreenManager.h"
 #include "game/UIDB.h"
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
@@ -271,4 +272,20 @@ void MMUTarget::Update()
     UIAMBIENT::Instance()->UpdateAmbientSounds();
     if (_globals.field_0x4b8 == 1 && !StateMachineFlow::IsFlowRequestPending())
         StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x32);
+}
+
+MMUTarget::~MMUTarget()
+{
+    if (mCredits) {
+        mCredits->HideCredits();
+        delete mCredits;
+        mCredits = 0;
+    }
+    delete mSlideshow;
+    mSlideshow = 0;
+    delete mKeyboard;
+    mKeyboard = 0;
+    if (!_globals.field_0x4b8)
+        _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x29);
+    UIObjectBaseClean();
 }

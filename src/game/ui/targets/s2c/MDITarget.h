@@ -23,10 +23,11 @@ public:
         u32 mShaderID;       // 0x0c
         ERShader *mShader2;  // 0x10
         u32 mShader2ID;      // 0x14
-        u32 field_0x18;      // 0x18
+        int mTime;           // 0x18  milliseconds left on screen
         f32 field_0x1c;      // 0x1c
         ModelessDialog *mNext; // 0x20
 
+        ModelessDialog() {}
         inline ~ModelessDialog();
     };
 
@@ -45,6 +46,9 @@ public:
     virtual void Update();                                         // 0x2AA1E0
 
     void SpawnModelessDialog(UIDialog *dialog); // 0x2AA430
+    void SetupModelessDialog();                 // 0x2AA5F8, Wii's name
+    bool IsDuplicate(const UIDialog *dialog);   // Wii's name, inlined on PS2
+    void AddToList(ModelessDialog *dialog, bool first); // 0x2BE0B8, Wii's name
     void ShowModelessDialog();                  // 0x2BE0A0
     void HideModelessDialog();                  // 0x2BE0B0
     int CountModelessDialogs();                 // 0x2BE150

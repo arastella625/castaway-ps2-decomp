@@ -8,6 +8,7 @@
 #include "game/simulator/core/NeighborhoodCustomChar.h"
 #include "game/statemachine/ELiveMode.h"
 #include "game/statemachine/UIObjectBase.h"
+#include "game/ui/core/HelpDialogCallback.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
 #include "game/ui/targets/tsc5/ActionMenu.h"
 
@@ -45,7 +46,7 @@ public:
     };
 
     int mClockTimer;          // 0x88  Wii +0xA4: Update refreshes the clock every 30 frames. Name ours.
-    u32 pad_0x8c;
+    class MotiveCurveTable *mCurveTable; // 0x8c  Wii +0xA8, ApplyMotiveCurveArray makes it. Name ours.
     u16 mHUDMode;             // 0x90  Wii +0xAC, RequestHUD's first argument. Name ours.
     u16 mHUDSubMode;          // 0x92  Wii +0xAE, its second while the mode is not 0. Name ours.
     u32 pad_0x94;
@@ -116,15 +117,16 @@ public:
 };
 
 // Wii: EALTarget, the EA logo movie. A UI object: the EA movie state deletes it virtually.
-class EALTarget : public UIObjectBase {
+class EALTarget : public UIObjectBase, public HelpDialogCallback {
 public:
-    // 0x9C bytes: TheSimsEAMovieState::Startup allocates that much. The Wii adds a
-    // HelpDialogCallback base and five fields; none is modelled yet.
-    u8 pad_0x88[0xc];
+    // 0x9C bytes: TheSimsEAMovieState::Startup allocates that much.
+    u32 mFilter;  // 0x8c  the button filter the destructor pops. Names ours, all four.
+    int mLoaded;  // 0x90  set when the movie asks for EAL_exists
     int mDone; // 0x94  name ours
     u8 pad_0x98[4];
 
     EALTarget(); // 0x2DCC30
+    virtual ~EALTarget(); // 0x2DD1C0
     virtual void SetVariable(const char *name, const char *value); // 0x2DD320
     virtual int GetVariable(const char *name);    // 0x2EABC0, a char *
     virtual int GetLocalizable(const char *name); // 0x2EAC48

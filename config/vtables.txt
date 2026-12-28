@@ -499,3 +499,11 @@
 0x004DB848 EMemoryMeterWin           game/EMemoryMeterWin.h
 0x004DC1A8 Panelstateman             game/EMemoryMeterWin.h
 0x004CE5F8 ACTTarget::iqRecord       game/ui/targets/s2c/ACTTarget.h
+0x004D3348 EALTarget                  game/GameData.h
+0x004D35A0 PERTarget                  game/ui/targets/tsc5/PERTarget.h
+0x004D3620 MSSTarget                  game/ui/targets/tsc5/MSSTarget.h
+0x004C5370 UIAnalog                   game/ui/core/UIAnalog.h
+0x004C5528 UIQDTarget                 game/ui/core/UIQDTarget.h
+0x004C54A8 UIDBTarget                 game/ui/core/UIDBTarget.h
+0x004D3A10 MemCardSaveLoad            game/statemachine/TheSimsMemCardCheckState.h
+0x004D3458 SaveGameTarget             game/ui/targets/tsc5/SaveGameTarget.h

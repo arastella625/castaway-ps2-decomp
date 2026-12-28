@@ -184,3 +184,12 @@ void PRGTarget::Shutdown()
 {
     StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x1a);
 }
+
+// The tab's icon, lit while the tab is the open one.
+void PRGTarget::SetTabState(bool selected)
+{
+    if (selected)
+        Install2DObject("PRG_TabIcon0", 0xBAA6B16E, 0);
+    else
+        Install2DObject("PRG_TabIcon0", 0xA852CC9E, 0);
+}

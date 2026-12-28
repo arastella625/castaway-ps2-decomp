@@ -1,4 +1,5 @@
 #include "game/GameData.h"
+#include "game/simulator/core/Motives.h"
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
 #include "common/StringFunctions.h"
@@ -500,3 +501,30 @@ bool HUDTarget::IsMenuAvailable() const
         && ShouldHUDBeVisibleInline();
 }
 #endif
+
+HUDTarget::~HUDTarget()
+{
+    ReleaseControllers();
+    if (mCurveTable) {
+        delete mCurveTable;
+        mCurveTable = 0;
+    }
+    delete mHud;
+    mHud = 0;
+    _gd.mHud = 0;
+    UIObjectBaseClean();
+}
+
+// The curves of the mode's motives, read from the object's resources. 0 without a HUD mode.
+int HUDTarget::ApplyMotiveCurveArray(u32 namespaceID, s16 curves)
+{
+    if (mHUDSubMode == 0)
+        return 0;
+    if (mCurveTable) {
+        delete mCurveTable;
+        mCurveTable = 0;
+    }
+    mCurveTable = new MotiveCurveTable(mHUDSubMode + 2, 8);
+    mCurveTable->LoadFromFile(namespaceID, curves);
+    return 1;
+}

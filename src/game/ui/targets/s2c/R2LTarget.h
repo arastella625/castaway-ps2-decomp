@@ -51,6 +51,7 @@ public:
     virtual int GetLocalizable(const char *name);                  // 0x2B6F40
     virtual void Update();                                         // 0x2C0B98, empty
 
+    void SetTabState(bool selected);     // 0x2C0BB0, Wii's name
     void ChangeSelection(int selection); // 0x2B77F0
     void SpawnSummaryDialog();           // 0x2C0BA0, empty
 
