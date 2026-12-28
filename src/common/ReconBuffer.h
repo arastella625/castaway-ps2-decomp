@@ -39,7 +39,7 @@ public:
     void ReconInt(int *values, int count); // 0x1DF0D0
     void ReconFloat(f32 *values, int count);
     void Recon8(s8 *values, int count);
-    inline void Recon8Inline(s8 *values, int count); // ReconBuffer.cpp
+    inline void Recon8Inline(s8 *values, int count); // ReconBufferInline.h
     void ReconBool(bool *value);
     void ReconString(class BString &string); // 0x1B77C8
     void ReconString(class StringBuffer &string); // 0x1B7BC8

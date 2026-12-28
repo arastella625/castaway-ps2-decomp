@@ -206,7 +206,6 @@ public:
     int mCurrentHouse;         // 0xc0
     // A GoalUnlock: its inline destructor stores GoalUnlock's vptr (0x4BC0B0) in ~Neighborhood.
     GoalUnlock mGoals;         // 0xc4
-    u32 pad_0x148;             // 0x148
     // Wii: GetEventFlag(0) reads the first and GetEventFlag(1) the second. Names ours.
     BitFlags<u32> mEventFlags;     // 0x14c
     BitFlags<u32> mMoreEventFlags; // 0x150

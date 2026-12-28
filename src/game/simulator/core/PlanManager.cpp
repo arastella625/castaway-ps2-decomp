@@ -582,7 +582,7 @@ void PlanManager::Update()
     if (mBalloons.size()) {
         eastl::list<int, eastl::allocator>::iterator i = mBalloons.begin();
         int plan = *i;
-        (*(EdithDialogPrimitive **)_globals.field_0x1f4)->DoPlanThoughtBalloon(plan, 0x7D0);
+        _globals.mEdithDialog->DoPlanThoughtBalloon(plan, 0x7D0);
         mBalloonTime = 0x7D0;
         mBalloon = plan;
         mBalloons.pop_front();

@@ -236,7 +236,7 @@ public:
     virtual int IsFollowing(); // Wii SAnimator2 slot 15: GotoRoutingSlot drops the result
     virtual int IsInterruptable(); // Wii SAnimator2 slot 16
     virtual void Slot17();
-    virtual void Slot18();
+    virtual void ReconStream(ReconBuffer *buffer, int version); // slot 18, cXPerson::ReconStream
     virtual void Slot19();
     virtual void Slot20();
     virtual void Slot21();
@@ -432,6 +432,7 @@ public:
     u32 GetPendingAction() const { return field_0x538 ? 1 : 0; }
 
 
+    void ReconStream(ReconBuffer *buffer, int version, bool full); // 0x1ADAD8  Wii's name
     u32 ReconType();
 
     s16 *GetPersonDataArray() { return mPersonData; }

@@ -19,6 +19,8 @@ public:
     // What ApplyInfluence did to it: the object, and how long (its temp 0, 30 when that is 0).
     eastl::list<eastl::pair<cXObject *, int>, eastl::allocator> mApplied; // 0x1c  name ours
 
+    PassiveInfluenceTarget() : mApplied(eastl::allocator()) {}
+
     cXObject *GetObject();
     int GetType();
     PassiveInfluenceTileVector *GetTileVector();

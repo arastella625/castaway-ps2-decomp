@@ -92,7 +92,7 @@ public:
     // PS2 reads the same two flags (+0x8C, +0x88) through the same offset.
     class G2DTarget *mG2D;     // 0x1ec
     class UIScreenManager *mScreenManager; // 0x1f0  INGTarget::Update
-    u8 field_0x1f4[0x4];       // 0x1f4
+    class EdithDialogPrimitive *mEdithDialog; // 0x1f4  cXObject::TryDialog. Name ours
     class OptionsRecon *mOptionsRecon; // 0x1f8  GenericSimCall 0x32
     u8 field_0x1fc[4];         // 0x1fc
     int mTransitionType;       // 0x200

@@ -1,11 +1,6 @@
 #include "common/ReconBuffer.h"
+#include "game/simulator/core2/BehaviorFinder.h"
 #include "game/simulator/core2/TreeStack.h"
-
-// Wii: BehaviorFinder, ObjectFolder's base there; only its first function is known here.
-class BehaviorFinder {
-public:
-    virtual void ReconBehavior(Behavior **behavior, ReconBuffer *buffer, int version); // 0
-};
 
 // Before version 25 a frame was its header and four parameters, pushed one by one; nothing was saved
 // before 11. Since then the block's size comes first, and each frame streams itself where it goes.

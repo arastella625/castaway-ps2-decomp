@@ -31,10 +31,13 @@ public:
     // 0x1A23E0. It really returns 1, or 0 when the object has no influence that can hold it, but
     // cXObject::TrySetMotiveDelta only matches with void (PassiveInfluenceDeltas.cpp).
     void SetInfluenceMotiveDelta(cXObject *object, u8 motive, f32 delta, s16 limit, s8 type);
-    void RemoveObjectFromMap(cXObject *object); // 0x1A0F08
+    int RemoveObjectFromMap(cXObject *object); // 0x1A0F08; always 1
+    void MoveObjectInWorld(cXObject *object);  // 0x1A1260  Wii's name
     // Wii: AddObjectToMap(cXObject *, sc, sc, sc, sc, s, s).
-    void AddObjectToMap(cXObject *object, s8 a, s8 b, s8 count, s8 flags, s16 trigger,
-                        s16 lockout); // 0x1A09E0
+    // 0 when the object is there already or can't be. A portal takes the object whose ID `applied`
+    // is as one it has already influenced. The parameters' names are ours.
+    int AddObjectToMap(cXObject *object, s8 kind, s8 shape, s8 distance, s8 flags, s16 textDistance,
+                       s16 applied); // 0x1A09E0
 };
 
 #endif

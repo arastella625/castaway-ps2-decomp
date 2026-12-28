@@ -603,9 +603,11 @@ struct DialogParam {
     u8 mMessage; // 0x2
     u8 mButton2; // 0x3
     u8 mButton3; // 0x4
-    u8 field_0x5; // 0x5
+    u8 field_0x5; // 0x5  the low four bits are the kind: 0, 3 and 4 wait for the answer (TryDialog)
     u8 mTitle;   // 0x6
     u8 field_0x7; // 0x7
+
+    int GetResultTemp() const { return (field_0x7 & 0x70) >> 4; } // Wii too: the temp the answer goes to
 };
 
 class cXObject : public TreeSim {
