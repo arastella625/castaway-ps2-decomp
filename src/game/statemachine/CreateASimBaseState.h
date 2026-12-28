@@ -24,6 +24,11 @@ public:
     virtual void Draw(ERC *erc);
 
     void OnBackOut(); // 0x264E88  Wii's name
+    inline void GetDatasetName(char *name) const; // Wii's name, inlined on PS2
+
+    // Wii's names, inlined on PS2 (InLevelCreateASimState::Update).
+    bool CASAccepted() const { return !field_0x7c && field_0x80; }
+    bool CASCanceled() const { return !field_0x7c && field_0x84; }
 
     // Reset's body. InLevelCreateASimState::Reset and PreGameCreateAFamilyState::Reset call
     // Reset on Wii and inline it on PS2, so the out-of-line Reset calls this twin.

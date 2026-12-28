@@ -188,11 +188,12 @@ public:
     Player mPlayer;           // 0xc8  Wii +0x98
     // Wii +0xA4: CopyrightFadeIn, inlined on PS2 (StartScreenStartState::Startup), clears
     // bits 1 to 3 and sets bit 0. Name ours.
-    u32 mCopyrightFlags;      // 0xd4
+    int mCopyrightFlags;      // 0xd4
     // Wii +0xA8: CopyrightDraw draws the copyright line with it as the alpha, and only while
     // it is above 0. Name ours.
     f32 mCopyrightAlpha;      // 0xd8
-    u32 pad_0xdc[2];
+    f32 mCopyrightStart;      // 0xdc  _sysclock's seconds when the line had faded in. Name ours
+    u32 pad_0xe0;
     // PS2 only: bits SetFlag and ClearFlag set and clear; the save and load screens set and
     // clear bit 1. What reads it isn't known. Names ours.
     int mFlags;               // 0xe4
@@ -208,7 +209,15 @@ public:
     void SetAuthorMode(bool on) { mAuthorMode = on; }
     int GetInitialSimSelection() const { return mInitialSimSelection; }
     void SetInitialSimSelection(int id) { mInitialSimSelection = id; }
-    void CopyrightFadeIn() { mCopyrightFlags = (mCopyrightFlags & ~0xE) | 1; }
+    void CopyrightFadeIn() { mCopyrightFlags = (mCopyrightFlags & ~0xEu) | 1; }
+    // Wii's names, inlined on PS2 (StartScreenStartState::Update).
+    bool CopyrightIsFadeOut() const { return (mCopyrightFlags >> 1) & 1; }
+    bool CopyrightIsFadedIn() const { return (mCopyrightFlags >> 2) & 1; }
+    bool CopyrightIsFadedOut() const { return (mCopyrightFlags >> 3) & 1; }
+    inline bool CopyrightUpLongEnough() const;
+    void CopyrightFadeOut() { mCopyrightFlags = (mCopyrightFlags & ~0xDu) | 2; }
+    // Wii writes these calls out in each state that shows the copyright line. Name ours.
+    inline void CopyrightUpdate();
     void CopyrightDraw(class ERC *erc); // 0x349B98
     // Wii's name: the shader id of the Sims 2 logo for the current language.
     u32 GetLocalizedSims2Logo() const; // 0x349CB8

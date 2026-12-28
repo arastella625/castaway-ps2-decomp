@@ -207,7 +207,8 @@ public:
     int field_0x48c;           // 0x48c  every type but 2 and 3
     int mTransitionLot;        // 0x490  the lot for type 5, 1 otherwise
     int field_0x494;           // 0x494  Wii +0x3DC, a byte: LiveModeInitState::Update pauses for it
-    u8 field_0x498[0xc];       // 0x498
+    u8 field_0x498[8];         // 0x498
+    int field_0x4a0;           // 0x4a0  Wii +0x3E4, a byte; CreateASimBaseState::Update clears it
     // Wii: SetListenFlag(bool), a byte at +0x3E5 there; TheSimsStartScreenStateMachine::Reset sets it.
     int mListenFlag;           // 0x4a4
     u8 field_0x4a8[0x10];      // 0x4a8
