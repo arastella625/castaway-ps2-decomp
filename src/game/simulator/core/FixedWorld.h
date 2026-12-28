@@ -38,7 +38,7 @@ inline int CTilePt::GetLevel() const { return mLevel; }
 class TileWalls {
 public:
     u32 mSegments;        // 0x00  one bit per segment that has a wall or fence; 0x30 the diagonals
-    u32 pad_0x4;          // 0x04
+    int mPlacements;      // 0x04  two bits per straight segment (Wii: GetPlacement)
     u16 mStyles[6];       // 0x08  by segment index (Wii: GetStyle)
     u16 mPatterns[8];     // 0x14  by segment index and side (Wii: SetPattern)
     // Names ours, from CanAdd.
@@ -68,6 +68,27 @@ public:
     }
     // Wii's name: fills the tables Rotate and RotateDiagonal read.
     static void GenerateRotationLookups();                // 0x1C1928
+    static int SegmentToIndexOutOfLine(int segment, int side); // 0x1E29F8  the game's copy, by a second name
+    // Wii: GetPlacement and SetPlacement (TileWalls::SheerPlacement, TileWallsSegment), inlined on
+    // PS2 (Rotate). The two calls whose results go unused are what is left of their asserts.
+    int GetPlacement(int segment) const
+    {
+        HasWall(segment);
+        IsSingleWall(segment);
+        int index = SegmentToIndexOutOfLine(segment, 0);
+        if (index >= 4)
+            return 3;
+        index *= 2;
+        return (mPlacements & (3 << index)) >> index;
+    }
+    void SetPlacement(int placement, int segment)
+    {
+        HasWall(segment);
+        IsSingleWall(segment);
+        int index = SegmentToIndexOutOfLine(segment, 0);
+        if (index < 4)
+            mPlacements = (mPlacements & ~(3 << index * 2)) | (placement << index * 2);
+    }
     int CanAdd(int segment) const;                        // 0x1C1E78
     void RemoveWall(int segment);                         // 0x1E2F80
     void RemoveAllWalls();                                // 0x1E2FC0

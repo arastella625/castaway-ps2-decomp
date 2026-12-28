@@ -316,6 +316,23 @@ int ActionQueue::SetIconObject(cXObject *object, u32 index)
     return 1;
 }
 
+// Wii's name. Takes an action out. When the one that then comes first carries on from a visible one,
+// it is shown in its place.
+bool ActionQueue::Remove(u32 index)
+{
+    if (index >= Count())
+        return false;
+    RemoveActionFromHUD(index);
+    int visible = IsVisibleInline(*At(index));
+    if (!QueueRemove(index, 1))
+        return false;
+    if (index == 0 && Count() && At(0)->GetContinuation() && visible) {
+        At(0)->SetHidden(false);
+        AddActionToHUD(0);
+    }
+    return true;
+}
+
 extern Interaction *sImmediateAction;
 extern cXPerson *sImmediatePerson;
 

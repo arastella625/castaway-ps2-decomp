@@ -175,6 +175,25 @@ public:
         }
         return false;
     }
+    // Wii: Queue<Interaction, 12>::Remove. The later actions move up; from the front, the head moves on.
+    bool QueueRemove(u32 index, u32 count)
+    {
+        if (index == 0) {
+            mHead += count;
+            return true;
+        }
+        u32 first = mHead + index;
+        if (first + count <= mTail) {
+            u32 to = first;
+            for (u32 left = Count() - index - count; left; left--) {
+                mActions[to % 12] = mActions[(to + count) % 12];
+                to++;
+            }
+            mTail -= count;
+            return true;
+        }
+        return false;
+    }
     int Insert(const Interaction &action, u32 index);
     u32 FindVisualInsertGUID(u32 index) const;
     bool Peek(u32 index, Interaction &action) const

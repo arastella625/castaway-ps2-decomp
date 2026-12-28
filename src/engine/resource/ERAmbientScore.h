@@ -12,9 +12,11 @@
 class ERAmbientSound {
 public:
     EVec3 mPosition;        // 0x00
-    u32 field_0xc;          // 0x0C
-    u32 field_0x10;         // 0x10
-    u32 field_0x14;         // 0x14
+    // mPosition is one corner of the sound's box, with the least x and the greatest y and z. These
+    // are the other one, floats too (AmbientSoundPlayer::UpdateLoopingSoundPosition).
+    union { u32 field_0xc; f32 mMaxX; };  // 0x0C
+    union { u32 field_0x10; f32 mMinY; }; // 0x10
+    union { u32 field_0x14; f32 mMinZ; }; // 0x14
     u8 mVolume;             // 0x18  percent
     u8 mFlags;              // 0x19  1 looping, 2 only in a room
     u8 mPlacement;          // 0x1A  SetInitialSoundPosition switches on it
