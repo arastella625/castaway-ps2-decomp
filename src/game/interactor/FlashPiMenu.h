@@ -27,7 +27,7 @@ public:
     };
 
     cXObject *mGoHereObject;          // 0x00  Wii +0x04: CleanupGoHereObject kills it. Name ours
-    u32 pad_0x4;
+    int field_0x4;                    // 0x04  ChooseAction sets it before it closes the menu
     DirectControlData mDirectControl; // 0x08  field_0x0 is the object direct control points at
                                       //       (the Switch functions pass it on)
 
@@ -41,6 +41,11 @@ public:
     void SwitchToPreviousObject(); // 0x349358
     void SwitchToExpandedMenu();   // 0x3493B8
     void CleanupGoHereObject();    // 0x349500
+    bool ChooseAction(cXObject *object, class Interaction *action, bool close); // 0x325F18
+    void BackedOutOfMenu();        // 0x349578
+    void Die();                    // 0x325B60
+    void AddObjectInteractionsToMenu(cXObject *object, bool a, bool b); // 0x324D78
+    bool CreateMenuForGoHere(bool a); // 0x324B90
 };
 
 #endif

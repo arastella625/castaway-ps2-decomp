@@ -71,3 +71,8 @@ void CasMediator::SetScene(CasScene *scene)
     if (scene)
         scene->AddRef();
 }
+
+CasSimDescription *CasMediator::GetEditSimDescription()
+{
+    return mEditSimState ? mEditSimState->GetSimDescription() : 0;
+}

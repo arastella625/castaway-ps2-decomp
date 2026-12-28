@@ -55,6 +55,8 @@ STATIC_ASSERT(BodyPartGeometryTSC6_size, sizeof(BodyPartGeometryTSC6) == 0x18);
 struct BodyPartStyleInfo {
     const char *code;        // 0x00  returned by SimBodyPart::GetStyleCode
     u8 numDegradationStates; // 0x04
+    u8 field_0x5;            // 0x05
+    u8 field_0x6;            // 0x06  the style SimBodyPart::Repair goes back to
 };
 STATIC_ASSERT(BodyPartStyleInfo_size, sizeof(BodyPartStyleInfo) == 0x8);
 

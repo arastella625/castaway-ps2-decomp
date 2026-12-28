@@ -98,3 +98,8 @@ void CasSimState::HandleEventMorphCharacter(const CasEventMorphCharacter &event)
         }
     }
 }
+
+CasSimDescription *CasSimState::GetSimDescription()
+{
+    return mSimDescription;
+}

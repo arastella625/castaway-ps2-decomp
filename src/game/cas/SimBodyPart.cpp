@@ -869,3 +869,31 @@ void SimBodyPart::Init(bool male)
     characterFlags.setFlag(0, male);
     SetClothingSetIndex(clothingSetIndex);
 }
+
+// A patch covers the damage while there is one; else the style goes back to the one the row
+// gives. Bit 0: the model changed, bit 1: the texture.
+BitFlags<u32> SimBodyPart::Repair()
+{
+    BitFlags<u32> changed(0);
+    if (!IsValidModelCodeIndex(false, true) || !IsValidStyleIndex(false, true)
+        || !(bodyPartTypeInfo->field_0xc & 2))
+        return changed;
+    BodyPartStyleInfo &style =
+        bodyPartTypeInfo->modelCodes[GetDegradationModelCodeIndex()].styles[styleIndex];
+    if (degradationState) {
+        degradationState = 0;
+        changed.setFlag(1, true);
+        return changed;
+    }
+    u8 oldStyle = styleIndex;
+    if (oldStyle == style.field_0x6 || oldStyle - 1 < 0)
+        return changed;
+    styleIndex = style.field_0x6;
+    if (!IsValidModelCodeIndex(false, true) || !IsValidStyleIndex(false, true)) {
+        styleIndex = oldStyle;
+        return changed;
+    }
+    modelIndex = CalculateModelIndexFromModelCodeIndexAndStyleIndex(modelCodeIndex, styleIndex);
+    changed.setFlag(0, true);
+    return changed;
+}

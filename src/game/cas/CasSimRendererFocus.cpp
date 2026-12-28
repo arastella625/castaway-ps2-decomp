@@ -1,4 +1,5 @@
 #include "game/cas/CasSimRenderer.h"
+#include "game/cas/SimModelTSC6.h"
 
 #include "game/cas/CasEvents.h"
 
@@ -74,6 +75,53 @@ void CasSimRenderer::HandleEventChangeFocus(const CasEventChangeFocus &event)
         break;
     default:
         mFlags.setFlag(6, true);
+        break;
+    }
+}
+
+// The data thread's part of a clothing change.
+void CasSimRenderer::ChangeClothingOnOtherThread()
+{
+    mModel->ChangeClothing(false, false);
+}
+
+// The clip a personality trait has: the table's entries from 0x17.
+void CasSimRenderer::PlayPersonalityAnim(s16 trait)
+{
+    mFlags.setFlag(10, true);
+    switch ((u32)trait) {
+    case 0:
+        field_0x110 = mAnimations[0x17];
+        break;
+    case 1:
+        field_0x110 = mAnimations[0x18];
+        break;
+    case 2:
+        field_0x110 = mAnimations[0x19];
+        break;
+    case 3:
+        field_0x110 = mAnimations[0x1a];
+        break;
+    case 4:
+        field_0x110 = mAnimations[0x1b];
+        break;
+    case 5:
+        field_0x110 = mAnimations[0x1c];
+        break;
+    case 6:
+        field_0x110 = mAnimations[0x1d];
+        break;
+    case 7:
+        field_0x110 = mAnimations[0x1e];
+        break;
+    case 8:
+        field_0x110 = mAnimations[0x1f];
+        break;
+    case 9:
+        field_0x110 = mAnimations[0x20];
+        break;
+    default:
+        mFlags.setFlag(10, false);
         break;
     }
 }

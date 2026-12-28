@@ -754,3 +754,21 @@ void SAnimator2::eventHandler(const EAnimNote &note, int a, int b)
     }
 }
 #endif
+
+void IKData::SetEnableIK(bool enable)
+{
+    if (!(mEnabled = enable))
+        field_0x2b4 = 0;
+}
+
+#ifdef NON_MATCHING
+// 31 words differ, two shapes tried: the game builds the result once more on the stack.
+// The Sim's position in the engine's axes.
+EVec3 PersonAnimator::GetEngineFormatPos()
+{
+    EVec3 result;
+    EVec3 pos = ((SAnimator2 *)this)->mPos;
+    result = AnimationToEngine(pos);
+    return result;
+}
+#endif

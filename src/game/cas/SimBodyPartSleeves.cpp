@@ -131,3 +131,26 @@ void SimBodyPartSleeves::CalculateModelOffset()
         field_0x24 = 2;
 }
 
+#ifdef NON_MATCHING
+// 69 of 86 words differ by position; one shape tried.
+// The sleeves follow the torso: its clothes, or none when it has bit 6.
+void SimBodyPartSleeves::SwitchToMatchTorsoSettings()
+{
+    if (description) {
+        SimBodyPart *torso = description->GetBodyPart((Character::eBodyPart)0x1e);
+        if (torso->flags[6]) {
+            SetClothingSetIndex(GetNudeClothingSetIndex(GetCharacterFlag(0)));
+            styleIndex = 0;
+        } else {
+            SetClothingSetIndex(torso->GetClothingSetIndex());
+            styleIndex = torso->StyleIndex();
+        }
+        modelCodeIndex = torso->ModelCodeIndex();
+        modelIndex = CalculateModelIndexFromModelCodeIndexAndStyleIndex(modelCodeIndex, styleIndex);
+        textureIndex = torso->TextureIndex();
+        degradationState = torso->DegradationState();
+        flags = torso->flags;
+        UpdateRelatedData();
+    }
+}
+#endif

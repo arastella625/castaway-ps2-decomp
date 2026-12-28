@@ -119,6 +119,7 @@ public:
     inline SimModelPart *GetChangingSimModelPart(Character::eBodyPart part);
     inline EIStaticModel *GetChangingModelPart(Character::eBodyPart part);
     void DeallocateAllSkinTextures();
+    void WeldChangedBodyParts(SimModelPart **parts); // 0x132B90, Wii's name
     bool PrepareChangingModels();   // 0x132680
     void UseChangingModels();       // 0x1324B0
     bool AllMorphDataDeallocated(); // 0x132F28
