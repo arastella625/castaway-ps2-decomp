@@ -66,6 +66,8 @@ public:
             mRC->Lights(lights);
         }
     }
+    // Sends a skeleton's matrices. The Wii's second argument is an int.
+    void AnimController(class EAnimController *anim, int list);
     bool IsSortEnabled() const { return !mSortDisabled; }
     void DirtyViewMatrix() { field_0xb0 = 0; }
     void DirtyLights() { mLights = 0; }

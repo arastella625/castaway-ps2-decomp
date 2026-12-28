@@ -185,6 +185,7 @@ public:
 class ISimsCounterTopObject : public ISimsObjectModel {
 public:
     static bool IsSinkId(cXObject *object); // 0x34CED0
+    void SetObjOrient();                    // 0x3357C0  IBaseSimInstance's slot
 };
 
 #endif

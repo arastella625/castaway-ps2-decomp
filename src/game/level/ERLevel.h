@@ -29,6 +29,10 @@ struct LightingSequence;
 // its fields are inside ERLevel's bytes from 0x2b14c on.
 class WallPostCollection {
 public:
+    u8 pad_0x0[4];
+    u16 mNumPosts;                  // 0x04  Wii +0x8. Names ours
+    class WallPostInstance **mPosts; // 0x08  Wii +0xC, with gaps
+
     void UpdateWallPosts(cXObject *object); // 0x18DA58
     void Update();                          // 0x1974C8
     static void FindRoofBounds(cXObject *object, EBound3 &bounds); // 0x18D5A0
@@ -61,7 +65,14 @@ public:
                                  //          the lighting tuning allows the grid
     u8 pad_0x2ad14[0xc];         // 0x2ad14
     int mNumRoofs;               // 0x2ad20  ERoom::CalRoofOpaque: what may cover a room
-    EInstance *mRoofs[0x10a];    // 0x2ad24
+    EInstance *mRoofs[50];       // 0x2ad24
+    // Three more lists of instances that DeallocateSub deletes. What is in them is open.
+    int mNumInstances2adec;      // 0x2adec
+    EInstance *mInstances2adf0[100]; // 0x2adf0
+    int mNumInstances2af80;      // 0x2af80
+    EInstance *mInstances2af84[10]; // 0x2af84
+    int mNumInstances2afac;      // 0x2afac
+    EInstance *mInstances2afb0[103]; // 0x2afb0
     u8 mWallPosts[0x48];         // 0x2b14c  a WallPostCollection
     bool mMidLotInitDone;        // 0x2b194  Wii's getter: MidLotInitDone
     u8 pad_0x2b198[0x18];        // 0x2b198
@@ -115,6 +126,8 @@ public:
 
     // The ten of EResource's that the class has too (Wii); declared so that no file that
     // includes this one writes a destructor or a vtable of its own.
+    static bool m_drawingOrderTable; // 0x49211C  Wii's name
+
     ERLevel();
     virtual void SafeDelete();
     virtual const ETypeInfo *GetTypeInfo() const;

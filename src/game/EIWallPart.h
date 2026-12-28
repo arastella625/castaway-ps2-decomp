@@ -96,6 +96,7 @@ public:
     s16 GetAdjacentRoom() const { return mRooms[1]; }
 
     // Wii's name. EHouse's constructor gives it to the level to draw the walls' shadows outside.
+    int GetVisible(int context) const; // 0x348318
     static void DrawOutsideShadows(const TNodeList<EInstance *> &instances, const EVec3 &pos,
                                    ELevelDrawData &data); // 0x31B020
 };

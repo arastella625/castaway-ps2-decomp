@@ -218,3 +218,93 @@ void ISimsObjectModel::OrentSubObject()
     SetOrient(orient);
     Init();
 }
+
+#ifdef NON_MATCHING
+#include "common/EGlobal.h"
+#include "common/ERQuickdata.h"
+#include "game/simulator/core/ObjectIterator.h"
+
+// Wii's name: a row of the quickdata table that finds a counter's model with a sink in it. The
+// fields' names are ours.
+struct ECntrMdlLkupNode {
+    u32 mCounterModel;  // 0x00  the object's first graphic
+    u32 mSinkModel;     // 0x04  the model of the sink on it
+    u32 mCutoutModel;   // 0x08  what the counter's own model becomes
+    u32 field_0xc;
+};
+
+// ISimsObjectModel::SetObjOrient, inlined on PS2 where the counter top calls it.
+static inline void SetBaseObjOrient(ISimsObjectModel *model)
+{
+    cXObject *object = model->mObject;
+    f32 x = model->mHouse->mPos.x;
+    f32 y = model->mHouse->mPos.y;
+    CTilePt tile = object->GetCTilePt();
+    f32 rotation = object->GetData(1) * 0.78539819f;
+    model->mRotation = rotation;
+    model->ApplyMatrix(rotation, EVec3(tile.GetXOutOfLine() + x, tile.GetYOutOfLine() + y, 0.0f), EVec3(1.0f));
+}
+
+static inline const ObjAnimDef &GetObjAnimDef(cXObject *object, int graphic)
+{
+    return (**(VECTOR<ObjAnimDef> **)&object->GetDef()[0x60])[graphic];
+}
+
+// 9 of 314 words differ: ours keeps the iterator's address in a register across the loop, the game
+// builds it again for ++. Tried: while, do, for (;;), the iterator inside and outside the for, goto
+// for break, `other` declared outside, and the test on mObject.
+// Turns the object to its direction, and puts a sink standing on the same tile into the counter:
+// the counter takes a model with a hole, and the sink's model becomes a sub-model.
+void ISimsCounterTopObject::SetObjOrient()
+{
+    if (mLevel)
+        RemoveSubModelsFromHouse(mLevel);
+    mSubModels.SafeDeleteAll();
+
+    cXObject *object = mObject;
+    int graphic = object->GetData(0);
+    if (graphic >= (*(VECTOR<ObjAnimDef> **)&object->GetDef()[0x60])->size())
+        graphic = 0;
+    u32 model = GetObjAnimDef(object, graphic).mModelID;
+    const VECTOR<ECntrMdlLkupNode> table =
+        *(const VECTOR<ECntrMdlLkupNode> *)_globals.mSpriteQuickdata->GetTable("ECntrMdlLkupTabl")->rows;
+    const ECntrMdlLkupNode *node = 0;
+    u32 counterModel = GetObjAnimDef(object, 0).mModelID;
+    for (int i = 0; i < table.size(); i++) {
+        if (table[i].mCounterModel == counterModel) {
+            node = &table[i];
+            break;
+        }
+    }
+
+    CTilePt tile = object->GetCTilePt();
+    if (tile.GetXOutOfLine() < 0 || tile.GetXOutOfLine() > gFixedWorld->GetXSize() || tile.GetYOutOfLine() < 0
+        || tile.GetYOutOfLine() > gFixedWorld->GetYSize()) {
+        SetBaseObjOrient(this);
+        return;
+    }
+    {
+        for (ObjectIterator it(tile, ObjectIterator::kAll); !it.finished(); ++it) {
+            cXObject *other = *it;
+            if (IsSinkId(other)) {
+                ISimsObjectModel *sink = new ISimsObjectModel;
+                sink->mHouse = mHouse;
+                sink->mObject = other;
+                sink->mThisSideData = (u32)other;
+                sink->mThisSideFn = ThisSide;
+                sink->SetSOMModel(node->mSinkModel);
+                sink->OrentSubObject();
+                mSubModels.AddTail(sink);
+                sink->mNoHeightOffset = 1;
+                if (mLevel)
+                    InsertSubModelsInHouse(mLevel);
+                model = node->mCutoutModel;
+                break;
+            }
+        }
+    }
+    SetSOMModel(model);
+    SetBaseObjOrient(this);
+    Init();
+}
+#endif

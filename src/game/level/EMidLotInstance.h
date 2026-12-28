@@ -11,6 +11,7 @@
 #include "engine/resource/ERModel.h"
 #include "game/animation/EParticleObj.h"
 #include "game/animation/SAnimator2.h"
+#include "game/animation/WindTree.h"
 #include "game/level/EBaseInstance.h"
 #include "game/level/DigestGeomShaderPtr.h"
 #include "game/level/InstanceData.h"
@@ -81,6 +82,10 @@ public:
 
     void operator delete(void *block) { MainHeap()->Free(block); }
 
+    // Wii: eMidLotObjectType, what MidLotInstanceFactory picks a class by.
+    enum eMidLotObjectType { kMidLotObject0 };
+
+    EMidLotInstance(MidLotObject *object, eMidLotObjectType type);        // 0x182060
     virtual void DrawShadow(ELevelDrawData &data);                       // 0x182CB8
     virtual void DrawWithShadow(ELevelDrawData &data, EMat4 &mat, f32 c); // 0x182E08
     virtual int VisibilityTest(E3DWindow &window);                       // 0x195B88
@@ -139,6 +144,7 @@ class BranchInstance : public EMidLotInstance {
 public:
     int mBranchStyle; // 0x3c0  Wii +0x3B4, WindTree::eBranchStyle
 
+    BranchInstance(MidLotObject *object); // Wii
     virtual int VisibilityTest(E3DWindow &window); // 0x17C590
     virtual ~BranchInstance();                     // 0x1924F0
     virtual void Init();                           // 0x192480
@@ -160,6 +166,7 @@ class TreeInstance : public EMidLotInstance {
 public:
     int mBranchStyle; // 0x3c0  Wii +0x3B4: the constructor stores the WindTree type
 
+    TreeInstance(WindTree::eTreeType type, MidLotObject *object); // 0x197270
     virtual ~TreeInstance();       // 0x18CC78
     virtual void Init();           // 0x1972C0
     virtual void SetupCharacter(); // 0x1972E0
@@ -174,6 +181,8 @@ public:
 // Wii: WallPostInstance, a fence or wall post. PS2 vtable 0x4B28D0.
 class WallPostInstance : public EMidLotInstance {
 public:
+    // Wii: PostHeight, PostStyle and the level.
+    WallPostInstance(int height, int style, ERLevel *level);
     virtual int VisibilityTest(E3DWindow &window); // 0x197540
     virtual ~WallPostInstance();                   // 0x1921E8
 };

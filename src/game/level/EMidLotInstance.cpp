@@ -36,18 +36,6 @@ void EMidLotInstance::FreezeAnimation()
     mAnimationFrozen = 1;
 }
 
-// The wind callbacks the two kinds of tree part give their animation controllers.
-class TreeManager {
-public:
-    static void AnimateTree(u32 id, EACTrack *track, const EMat4 &mat, ERCharacter *character,
-        struct EACNodeState *nodes); // 0x11A8C8
-};
-class TreeBranchManager {
-public:
-    static void AnimateBranch(u32 id, EACTrack *track, const EMat4 &mat, ERCharacter *character,
-        struct EACNodeState *nodes); // 0x119E28
-};
-
 // The model's own scale, 1 without a model. Wii reads it at +0x70.
 static inline f32 GetModelScale(const ERModel *model)
 {

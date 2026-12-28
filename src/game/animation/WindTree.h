@@ -173,6 +173,9 @@ public:
     void AssignRandomBranches(TreeInstance *instance);                         // 0x1196C8
     void AssignRandomBranches(ISimInstance *instance);                         // 0x119970
     void Reset();                                                              // 0x124770
+    // Wii's name: the node callback that a branch gives its animation controller.
+    static void AnimateBranch(u32 id, class EACTrack *track, const struct EMat4 &mat,
+        class ERCharacter *character, struct EACNodeState *nodes);             // 0x119E28
 
     // Wii: a function, inlined on PS2. Only style 2 uses the second controller.
     int GetBranchControllerForStyle(WindTree::eBranchStyle style)
@@ -202,7 +205,10 @@ public:
 
     TreeManager() { Init(); }
     void Init();                                                  // 0x11A6B8
-    // Wii's name: the node callback of an object with a tree's sway.
+    // Wii's names: the node callbacks of a tree of the lot's surroundings and of an object with
+    // a tree's sway.
+    static void AnimateTree(u32 id, class EACTrack *track, const struct EMat4 &mat,
+        class ERCharacter *character, struct EACNodeState *nodes); // 0x11A8C8
     static void AnimateEdithTree(u32 data, class EACTrack *track, const struct EMat4 &mat,
         class ERCharacter *character, struct EACNodeState *states); // 0x11AA38
     static TreeManager *GetManager();                             // 0x1247B8
