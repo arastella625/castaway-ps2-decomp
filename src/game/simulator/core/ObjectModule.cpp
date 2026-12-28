@@ -280,6 +280,30 @@ int ObjectModule::DoCommand(s16 command, int arg)
     return 1;
 }
 
+// Wii: UpdateRooms. Finds the room of every object on a level, or of all for 0, and then runs
+// their entry 7 trees.
+void ObjectModule::UpdateRooms(int level)
+{
+    cXObject *object;
+    for (object = mFirst; object != 0; object = object->GetNext()) {
+        if (object->mLevel == 0)
+            object->mLevel = 1;
+        if (level == 0 || object->mLevel == level) {
+            int own = object->mLevel;
+            object->SetData(0x1d, GetFixedWorld()->ResolveRoomID(object->GetLocationRef(), own));
+            if (object->mDef[9] == 2) {
+                cXPerson *person = object->GetPerson();
+                if (person)
+                    person->UpdateCurrentRoom();
+            }
+        }
+    }
+    for (object = mFirst; object != 0; object = object->GetNext()) {
+        if (level == 0 || object->mLevel == level)
+            object->RunTreeInline((ObjEntryPoint)7, 0, 0);
+    }
+}
+
 // Wii: KillAllObjects. Every object's entry 0x11 tree runs first, while all of them still exist.
 int ObjectModule::KillAllObjects()
 {

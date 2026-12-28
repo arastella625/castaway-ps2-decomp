@@ -481,6 +481,7 @@ public:
     LotToLotTransition *mTransition; // 0x124  the lot graph CanSimGetToLot searches
 
     LotManager();
+    inline void DoStream(class ReconBuffer *buffer, int version); // NeighborhoodStream.cpp
 
     static LotManager *s_LotManager;
 

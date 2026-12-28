@@ -3,6 +3,7 @@
 
 #include "common/types.h"
 #include "game/simulator/core/Behavior.h"
+#include "game/simulator/core/PersistentData.h"
 #include "game/simulator/objectdata/ObjectDataObjDefinition.h"
 
 // What a Sim without a CAS description is, from cXPerson's IsMale, IsChild and IsBoar on Wii.
@@ -136,6 +137,13 @@ public:
     // Wii: GetSimDescription, out of line on PS2 too (0x2455B8).
     void *GetSimDescription() const;
     class CasSimDescription *GetNonCostumedSimDescription() const; // 0x1DA4D8  Wii's name
+    // Wii's names, by tNewAnimTableIndex: a table of the selector's own file, or of its
+    // semi-global one, loaded on first use. ObjSelectorInline.h.
+    inline class AnimTable *GetAnimTable(int index);
+    inline class AnimTable *GetSemiAnimTable(int index);
+    // Wii's names: the table for a kind of Sim (Neighbor::GetSimType).
+    class AnimTable *GetAnimTableForSimType(PersistentData::tSimType type);     // 0x19EFD8
+    class AnimTable *GetSemiAnimTableForSimType(PersistentData::tSimType type); // 0x19F0A8
     void ResetAnimTables();        // 0x1DA510  Wii's name
     s16 GetEffectiveTreeTableID(); // 0x1D9DF0  Wii's name
     void DestroyThumbnail(); // 0x1DA1E0  Wii's name

@@ -280,7 +280,7 @@ void cBoxX::Update(u32 time)
 {
     if (!g_bBoxXIsInitted)
         return;
-    mTimer->Update();
+    mTimer->UpdateInline();
     g_pHitMan->TimerCallback();
     if ((GetSoundPlayer()->GetGameMode() == 1 || GetSoundPlayer()->GetGameMode() == 4) && mAmbientScore) {
         ELiveMode *live = _gd.mLoadInfo;

@@ -309,6 +309,47 @@ public:
         mMaxX = maxX;
         mMaxY = maxY;
     }
+    FTileRect &operator+=(const FTilePt &offset)
+    {
+        mMinX += offset.mX;
+        mMinY += offset.mY;
+        mMaxX += offset.mX;
+        mMaxY += offset.mY;
+        return *this;
+    }
+    // Wii: Rotate, by a direction: 2, 4 and 6 are the quarter turns, others do nothing.
+    void Rotate(int direction)
+    {
+        switch (direction) {
+        case 0:
+            break;
+        case 2: {
+            int old = mMinX;
+            mMinX = -mMaxY;
+            mMaxY = mMaxX;
+            mMaxX = -mMinY;
+            mMinY = old;
+            break;
+        }
+        case 4: {
+            int old = mMinX;
+            mMinX = -mMaxX;
+            mMaxX = -old;
+            int oldY = mMaxY;
+            mMaxY = -mMinY;
+            mMinY = -oldY;
+            break;
+        }
+        case 6: {
+            int old = mMinX;
+            mMinX = mMinY;
+            mMinY = -mMaxX;
+            mMaxX = mMaxY;
+            mMaxY = -old;
+            break;
+        }
+        }
+    }
 
     // Wii: Sect, whether two footprints overlap; touching edges do not count.
     int Sect(const FTileRect &other) const
@@ -707,6 +748,12 @@ public:
     inline bool RequiresWallAdjacency() const; // defined in cXObject.cpp
     s16 GetStyle() { return GetDefOutOfLine()[0x15]; }
     void SetData(int index, s16 value) { mVars.WriteVar(index, value); }
+    // The two free will settings, which also go to the simulator's globals 0x1E and 0x2F.
+    // Names ours; the name list calls the first DayPassed.
+    static bool sFreeWill;        // 0x492818
+    static bool sFreeWillClassic; // 0x49281C
+    static void SetFreeWill(bool on);        // 0x253460
+    static void SetFreeWillClassic(bool on); // 0x253488
     // Wii: GetData, a variable by index through the out-of-line operator[].
     s16 GetData(int index) const { return mVars[index]; }
     // The game has this inlined and as a function (0x254090, which UserCanPickup calls).

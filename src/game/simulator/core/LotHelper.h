@@ -14,6 +14,9 @@ public:
     s16 mQueuedCount; // 0x2004
     // 0x2008 bytes in all.
 
+    // Wii's names; Neighborhood::DoStream inlines both.
+    inline void ResetResFiles();
+    inline void DoStream(class ReconBuffer *buffer, int version);
     // The data set's index. One that isn't there is queued, with no lots.
     int findResFileObjectIndex(u32 guid);                // 0x1FC728
     void FinalizeQueuedResFileAdds();                    // 0x1FC618

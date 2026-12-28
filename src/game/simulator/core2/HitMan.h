@@ -30,10 +30,16 @@ public:
         mRunning = 0;
         return 1;
     }
-    int Start();    // 0x1E5D60
+    int Start() // inlined on PS2 (cBoxX::Init)
+    {
+        mRunning = 1;
+        return Update();
+    }
     int GetElapsedTime() const { return mCount; } // Wii's name
-    // Wii: Update, inlined on PS2 (cBoxX::Update): counts frames while running.
-    void Update()
+    // Wii's name: counts frames while running. The name list has it as Start, which cBoxX::Init
+    // has inlined with a call to this one. cBoxX::Update has it inlined.
+    int Update(); // 0x1E5D60
+    void UpdateInline()
     {
         if (mRunning)
             mCount++;

@@ -69,7 +69,7 @@ void cHitMan::UpdateActiveTrackVolumes()
 void cHitMan::TimerCallback()
 {
     if (mReady) {
-        mTimer.Update();
+        mTimer.UpdateInline();
         for (mUpdatePos = mActiveTracks.begin(); mUpdatePos != mActiveTracks.end();) {
             TrackList::iterator current = mUpdatePos;
             cTrack *track = *current;

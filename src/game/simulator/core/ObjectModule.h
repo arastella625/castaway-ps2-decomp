@@ -53,7 +53,7 @@ public:
     // something from the catalogue indoors.
     void ComputeStats(int *objects, int *arch, bool *hasPhone, bool *hasBaby, bool *hasIndoors);
     void DoStream(class ReconBuffer *buffer, int version); // 0x2208F0  Wii's name
-    void UpdateRooms(int room);                           // 0x222388
+    void UpdateRooms(int level);                          // 0x222388
     cXObject *GetObjectFromID(int id);
     // The object ID on a tile, 0 off the 64 by 64 grid. The game also inlines it (the copy in
     // cXObjectPrims.cpp); Turn calls this one.
