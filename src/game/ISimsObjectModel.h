@@ -84,6 +84,8 @@ public:
     u32 mPreloadAnim;                // 0x5d4  Wii +0x59C: PreloadAnimation's pending clip. Name ours
     u8 pad_0x5d8[0x18];
 
+    static class ERShader *m_pWhiteShader; // 0x49ADD8  Wii's name
+
     ISimsObjectModel(); // 0x330070
     void *operator new(unsigned int size)
     {

@@ -99,9 +99,9 @@ static inline void Reset(RaycastLastHit *last)
 {
     last->mModelID = 0xffffffff;
     last->mInstance = -1;
-    last->field_0x8[0] = -1;
-    last->field_0x8[1] = -1;
-    last->field_0x8[2] = -1;
+    last->field_0x8 = -1;
+    last->field_0xc = -1;
+    last->field_0x10 = -1;
     last->field_0x14 = 0;
     last->mTimesDelayed = 0;
     last->mPosition.Set(0.0f, 0.0f, kNoHit);

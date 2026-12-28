@@ -229,6 +229,7 @@ public:
     void SetTransitionID(int way) { mTransitionID = way; }
     // Wii: ClearPlayerCheats, SetUIUpdateEnable and SetUIDrawEnable, inlined on PS2. The two
     // flags are globals, words on PS2 (bytes on Wii).
+    EGlobal(); // 0x328EC0
     void InitPlayerCheats(); // 0x32BB60
     void ClearPlayerCheats() { mPlayerCheats = 0; }
     void SetListenFlag(bool on) { mListenFlag = on; }

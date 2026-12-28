@@ -44,7 +44,9 @@ class RaycastLastHit {
 public:
     u32 mModelID;     // 0x00  FindOuterLotInteresection resets the hit when the model isn't this one
     int mInstance;    // 0x04  which outer lot instance, -1 for none. Names ours from here on
-    int field_0x8[3]; // 0x08  -1 for none
+    int field_0x8;    // 0x08  -1 for none, and the next two
+    int field_0xc;    // 0x0c
+    int field_0x10;   // 0x10
     int field_0x14;   // 0x14
     int mTimesDelayed; // 0x18  FindOuterLotIntersectionDown: the asks since the last ray
     u32 mSurface; // 0x1c  low four bits: the ground's kind, as in SAnimator2; 0x10: routable.

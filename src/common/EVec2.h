@@ -44,6 +44,11 @@ public:
                                   EVec2 &hit); // 0x316410
     static void HandleDiagonalCollision(EVec2 &location, f32 radius); // 0x3158E8  Wii's name
     static bool IsMeshUnroutable(const struct EVec3 &pos); // 0x346990  Wii's name
+    // Wii's names. The edge of the routable ground between two hits.
+    static bool TestForRoutingBoundary(const RaycastLastHit &good, const RaycastLastHit &bad,
+                                       f32 &radius, EVec2 &edge); // 0x315AA8
+    static void FindRoutingBoundary(int steps, const RaycastLastHit &good, RaycastLastHit &bad,
+                                    f32 radius, const struct EVec3 &direction, EVec2 &edge); // 0x315E88
     static RaycastLastHit m_lastHit;                       // 0x513C00  Wii's name
 };
 
