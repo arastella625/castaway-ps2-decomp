@@ -39,6 +39,7 @@ public:
     EResource *mWallpaper;   // 0x400  ChangeWallpaper's shader reference. Name ours
     u8 pad_0x404[0x8];
     EResource *mShadowModel; // 0x40c  GetShadowModel. Name ours
+    int mForceFadeOff;       // 0x410  the wall tool's previews set it
 
     static ETypeInfo m_typeInfo; // 0x5B8FF8
 
@@ -65,6 +66,10 @@ public:
     void GetPoints(CTilePt &start, CTilePt &end, bool a); // 0x31B508  Wii's name
     // Wii: an out-of-line const getter; inlined on PS2 (DrawBPWallCaps).
     bool IsDiagonal() const { return (mSegment & 0x30) != 0; }
+    // Wii: isDiagonal, static.
+    static int isDiagonal(int segment) { return segment & 0x30; }
+    // Wii's name.
+    void SetForceFadeOff(bool on) { mForceFadeOff = on; }
     void ChangeWallpaper(u32 shader);          // 0x348218
     void GetShadowModel();                     // 0x347F40
     // Wii: an out-of-line const getter; inlined on PS2 (ISimsObjectModel::GetAdjacentRoom).

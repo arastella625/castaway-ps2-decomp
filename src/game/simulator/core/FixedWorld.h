@@ -85,6 +85,8 @@ public:
     static int DirToWallSeg(int dir);                     // 0x1E2948
     static int GetWallBetween(int dir);                   // 0x1E2998
     static int GetOppositeSegment(int segment);           // 0x1E28E8
+    // Wii's name: moves the tile to the one across the segment.
+    static void GetAdjacentTile(int segment, CTilePt *tile); // 0x1E2830
     ~TileWalls();                                         // 0x1E2B20
     int HasWall(int segment) const;                       // 0x1E2B78
     int HasWall() const;                                  // 0x1E2B90  any segment
@@ -139,6 +141,11 @@ public:
     // The walls' render instance, which EHouse owns.
     ~ERoom();                    // 0x31D178
     int GetNumWalls(u16 room);   // 0x348458  Wii's name
+    // Wii's names. The first returns 0 when the walls can be built, 1 past the room limit.
+    int PreviewWallBuild(int fence); // 0x31ECC8
+    void DeleteERoomWallContainingSegment(int segment, CTilePt &first, CTilePt &last); // 0x31F6A8
+    // Wii: const, by a tile it does not change; 0 when no wall is there.
+    class EIWallPart *GetWallFromTileAndSegment(int segment, CTilePt &tile) const; // 0x31F580
     TNodeList<class ERoomWall *> *GetWallListByDirection(int direction); // 0x348588  Wii's name
     // Wii's name: the room's walls with the shader selected, on the side `from` sees.
     void DrawWallpaperPreview(class ERC *rc, u16 room, const struct EVec2 &from); // 0x3484D0

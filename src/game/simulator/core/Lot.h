@@ -104,6 +104,7 @@ struct RoomMapConstIterator {
     RoomMapConstIterator(const void *node);  // 0x17BF68
     const RoomMapEntry &operator*() const;   // 0x17BEC0
     RoomMapConstIterator &operator++();      // 0x1E5650
+    RoomMapConstIterator operator++(int);    // 0x17BF78
     bool operator!=(const RoomMapConstIterator &other) const { return mpNode != other.mpNode; }
 };
 struct RoomMap {
@@ -142,6 +143,8 @@ public:
     static RoomManager *GetRoomManager() { return sRoomMgr; }
 
     Room *GetRoom(u16 id);     // 0x1DFEA0
+    // Wii's name, inlined on PS2 (WallManipulator::PreviewNRooms).
+    const RoomMap &GetRoomCollection() const { return mRooms; }
     // Wii: the last two are Room::Sides. Declared for InteractorModule::GetRoomIdFromPoint.
     int ResolveDiagonal(const class CTilePt &tile, Room **a, Room **b, int *sideA, int *sideB); // 0x1B9498
     void ResetRoomManager();             // 0x1B97A0

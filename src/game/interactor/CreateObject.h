@@ -38,6 +38,18 @@ inline cXObject *GetLeadObjectImpl(cXObject *object)
     return 0;
 }
 
+// Wii's name. Centres the tile and gives back the object's level.
+inline int CoreIsLegalToPlace(cXObject *object, FTilePt &tile, int &level)
+{
+    if (object) {
+        tile.CenterOnTile();
+        level = object->GetLevelOutOfLine();
+        if (object->CanPlace(tile, level, 0, 0) && object->UserCanPlace(tile, level, 0, 0))
+            return 1;
+    }
+    return 0;
+}
+
 // The function's body; GrabExistingObjectInstanceFromId contains it too.
 inline void UpdateAllObjectsInWorldInline(cXObject *object)
 {

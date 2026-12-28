@@ -789,15 +789,8 @@ void cXObject::ReconSlots(ReconBuffer *buffer, int version)
     }
 }
 
-#ifdef NON_MATCHING
 // 0x2104C8. Wii: TestPlace, the checks behind CanPlace and UserCanPlace. Each failure sets
 // gPlacementError; the order of the checks is the order of the codes below.
-// Parked 2 of 891 words off: the entry test of the third loop (the one that sets found)
-// loads the iterator into v1 where the game uses v0; the bottom test and everything else
-// match. Tried: for, while, a guarded do-while, *it != 0, copy-initialisation, found as
-// bool, int or a pointer, declared after the iterator or at the top, the test split or
-// written as continue, object declared outside, and the condition inverted. The roof and
-// part loops, built through a copy, get v0 with the same for.
 int cXObject::TestPlace(PlacementSpec *spec)
 {
     cFixedWorld *world = GetFixedWorld();
@@ -984,7 +977,6 @@ int cXObject::TestPlace(PlacementSpec *spec)
     }
     return 1;
 }
-#endif
 
 // 0x211C50. Wii: TestIntersection. A ghost fits anywhere. Otherwise each object on the tile
 // and the eight around it is checked: a Sim ignores what Sims can walk through and the object

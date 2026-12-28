@@ -17,7 +17,10 @@ public:
     cXObject *mObject; // 0x04  the current object, 0 at the end
     int mType;         // 0x08
 
-    ObjectIterator(const CTilePt &tile, IterateType type); // 0x254C50
+    // Wii: init, a function of its own that the tile constructor calls. PS2 inlines the constructor,
+    // so its callers call init: it returns nothing, where a constructor would return `this`.
+    void init(const CTilePt &tile, IterateType type);      // 0x254C50
+    ObjectIterator(const CTilePt &tile, IterateType type) { init(tile, type); }
     ObjectIterator(cXObject *object, IterateType type);    // 0x254CA8
     ObjectIterator &operator++();                          // 0x220208
     cXObject *operator*() const { return mObject; }

@@ -1,9 +1,10 @@
 // The game calls CTilePt's copies here (DrawWallpaperRoomPreview).
 #define CTILEPT_DECLARE_ONLY
 #include "game/interactor/InteractorVisualizer.h"
+#include "game/interactor/InteractorVisualizerInline.h"
+#include "game/interactor/WallToolInline.h"
 #include "game/interactor/FloorPainter.h"
 #include "common/EGlobal.h"
-#include "engine/graphics/EGEVert.h"
 #include "engine/graphics/ERC.h"
 #include "engine/graphics/ERShader.h"
 #include "engine/manager/EShaderManager.h"
@@ -436,7 +437,7 @@ void InteractorModule::InteractorVisualizer::DrawWallpaperRoomPreview(WallPainte
 
 // The paper on the walls along the line, on the side the camera sees; false when there are
 // none. The rectangle above them shows which.
-bool InteractorModule::InteractorVisualizer::DrawWallpaperPreviewOnAffectedWalls(WallPainter &p)
+int InteractorModule::InteractorVisualizer::DrawWallpaperPreviewOnAffectedWalls(WallPainter &p)
 {
     InteractorResourceSet *set = GetInteractorResourceSet(&p);
     if (!set)
@@ -455,7 +456,7 @@ bool InteractorModule::InteractorVisualizer::DrawWallpaperPreviewOnAffectedWalls
     GetVisibleSideOfWall(CameraManager::GetSingleton()->GetCamera(), from, to, &side);
     from += side;
     to += side;
-    bool drawn = DrawWallpaperRectPreview(shader, (const EVec2 &)from, (const EVec2 &)to, p.GetWallHeight());
+    int drawn = DrawWallpaperRectPreview(shader, (const EVec2 &)from, (const EVec2 &)to, p.GetWallHeight());
     if (drawn)
         shader = set->GetShader(0x3B494D6C);
     else
@@ -507,10 +508,6 @@ void InteractorModule::InteractorVisualizer::Draw(WallManipulator &m)
     }
 }
 
-// Wii: EVec3's operator const EVec2 &. As a cast in the loop below, GCC walks a pointer along
-// the corners; through a function it works each one out, as the game does.
-static inline const EVec2 &ToEVec2(const EVec3 &v) { return (const EVec2 &)v; }
-
 // The four walls of the room being drawn, or the ones that would go in remove mode.
 void InteractorModule::InteractorVisualizer::DrawRoomPreview(WallManipulator &m)
 {
@@ -548,21 +545,6 @@ void InteractorModule::InteractorVisualizer::DrawRoomPreview(WallManipulator &m)
 }
 
 #ifdef NON_MATCHING // 12 of 371 words
-// Wii: EVec4::operator=(const EVec2 &) and EVec4::Set.
-static inline void SetUV(EVec4 &to, const EVec2 &uv)
-{
-    to.x = uv.x;
-    to.y = uv.y;
-}
-
-static inline void SetVec4(EVec4 &to, f32 x, f32 y, f32 z, f32 w)
-{
-    to.x = x;
-    to.y = y;
-    to.z = z;
-    to.w = w;
-}
-
 // A square over every tile of the room the point is in.
 // Only the stack slots of six saved addresses differ: the game gives verts[3]'s before
 // verts[1]'s and the next tile's after both. About 30 spellings of the loop, the copies and the
@@ -625,27 +607,6 @@ void InteractorModule::InteractorVisualizer::DrawFloorRoomPreview(ERC *rc, const
     }
 }
 #endif
-
-// Wii: WallStyle's IsDoorStyle, IsGateStyle, IsDoorlikeStyle and IsWindowStyle.
-static inline int IsDoorStyle(int style)
-{
-    int door = 0;
-    if (style == 3 || style == 5 || style == 6 || style == 0xf || style == 0x17)
-        door = 1;
-    return door;
-}
-
-static inline int IsGateStyle(int style) { return (u32)(style - 0x11) < 5; }
-
-static inline int IsDoorlikeStyle(int style)
-{
-    int doorlike = 0;
-    if (IsDoorStyle(style) || IsGateStyle(style))
-        doorlike = 1;
-    return doorlike;
-}
-
-static inline int IsWindowStyle(int style) { return style == 0x16; }
 
 // Wii: ERoomWall, a straight run of wall parts. Only its list is known here.
 struct RoomWallParts {
@@ -857,6 +818,70 @@ void InteractorModule::InteractorVisualizer::DrawBPGrid(ERC *rc, Interactor &i)
         Interactor::s_pBPG->Draw(rc);
 }
 
+#ifdef NON_MATCHING // 4 of 566 words
+// The paper in hand on each wall along the line; how many walls it drew.
+// $t3 and $t4 are swapped: they hold the addresses of verts[1].field_0x40 and verts[2].mNormal
+// while the vertices are copied. DrawFloorRoomPreview and DrawPreviewOnAffectedWalls differ in the
+// same way, so the three share one unknown, probably in EGEVert or its setters. About twenty
+// shapes tried: EGEVert's operator= written out five ways, setters that return the vector, the
+// normal first, *verts, and the loop and the count in other forms.
+int InteractorModule::InteractorVisualizer::DrawWallpaperRectPreview(ERShader *shader, const EVec2 &from,
+                                                                     const EVec2 &to, f32 height)
+{
+    CTilePt startTile;
+    CTilePt endTile;
+    ConvertVertsToTiles(ToEVec3(from), ToEVec3(to), startTile, endTile);
+    int direction = CTilePt::GetTileDirection(startTile, endTile);
+    if (direction == 8)
+        return 0;
+    int segment = TileWalls::DirToWallSeg(direction);
+    cFixedWorld *world = GetFixedWorld();
+    TileWalls walls;
+    EVec3 pos(ToEVec3(from));
+    EVec3 next(pos);
+    GetAdjacentTileCoordinates(direction, 1, next);
+    CTilePt tile(startTile);
+    CTilePt nextTile(tile + CTilePt::sDirections[direction]);
+    SetDefaultLights();
+    int drawn = 0;
+    while (!world->OutOfBounds(tile) && tile != endTile) {
+        walls = world->GetWall(tile);
+        if (walls.HasWallNotFence(segment)) {
+            EGEVert *verts = (EGEVert *)s_pERC->Alloc(4 * sizeof(EGEVert), 0x10);
+            verts[0].mColor[0] = 0x80;
+            verts[0].mColor[1] = 0x80;
+            verts[0].mColor[2] = 0x80;
+            verts[0].mColor[3] = 0x80;
+            verts[0].mNormal[0] = 0;
+            verts[0].mNormal[1] = 0x7f;
+            verts[0].mNormal[2] = 0;
+            verts[0].mNormal[3] = 0x80;
+            SetUV(verts[0].mUV, EVec2(1.0f, 1.0f));
+            SetVec4(verts[0].mPosition, pos.x, pos.y, height, 1.0f);
+            verts[1] = verts[0];
+            SetUV(verts[1].mUV, EVec2(1.0f, 0.0f));
+            SetVec4(verts[1].mPosition, next.x, next.y, height, 1.0f);
+            verts[2] = verts[0];
+            SetUV(verts[2].mUV, EVec2(0.0f, 1.0f));
+            SetVec4(verts[2].mPosition, pos.x, pos.y, 0.05f, 1.0f);
+            verts[3] = verts[0];
+            SetUV(verts[3].mUV, EVec2(0.0f, 0.0f));
+            SetVec4(verts[3].mPosition, next.x, next.y, 0.05f, 1.0f);
+            s_pERC->ZTest(true, 2, 0, 0);
+            s_pERC->ModelMatrixId();
+            s_pERC->TriStrip(verts, 4);
+            drawn++;
+        }
+        tile = nextTile;
+        nextTile += CTilePt::sDirections[direction];
+        nextTile.mLevel = 1;
+        pos = next;
+        GetAdjacentTileCoordinates(direction, 1, next);
+    }
+    return drawn;
+}
+#endif
+
 // Wii: make_pair, which takes both by value there; eastl.h's takes references.
 template <class T1, class T2>
 static inline eastl::pair<T1, T2> MakePairByValue(T1 a, T2 b)
@@ -891,3 +916,81 @@ void InteractorModule::InteractorVisualizer::InteractorOrderTableCallback(ELevel
         data.DirtyLights();
     }
 }
+
+#ifdef NON_MATCHING // 9 of 647 words; it has a jump table, so a match needs a file of its own
+// The walls or fences along the line that the wall tool would take down; how many there are.
+// Only the order of four stack slots differs: the game saves verts[2].mUV's address in the first,
+// this in the last. See DrawWallpaperRectPreview.
+int InteractorModule::InteractorVisualizer::DrawPreviewOnAffectedWalls(WallManipulator &m, EVec3 from, EVec3 to)
+{
+    CTilePt startTile;
+    CTilePt endTile;
+    EVec3 side;
+    InteractorResourceSet *set = GetInteractorResourceSet(&m);
+    if (!set)
+        return 0;
+    ERShader *shader = set->GetShader(0x84853612);
+    if (!shader)
+        return 0;
+    SetDefaultLights();
+    GetVisibleSideOfWall(CameraManager::GetSingleton()->GetCamera(), from, to, &side);
+    from += side;
+    to += side;
+    ConvertVertsToTiles(from, to, startTile, endTile);
+    int direction = CTilePt::GetTileDirection(startTile, endTile);
+    if (direction == 8)
+        return 0;
+    int segment = TileWalls::DirToWallSeg(direction);
+    cFixedWorld *world = GetFixedWorld();
+    TileWalls walls;
+    EVec3 pos(from);
+    EVec3 next(pos);
+    GetAdjacentTileCoordinates(direction, 1, next);
+    CTilePt tile(startTile);
+    CTilePt nextTile(tile + CTilePt::sDirections[direction]);
+    int drawn = 0;
+    shader->Select(s_pERC, 0);
+    while (!world->OutOfBounds(tile) && tile != endTile) {
+        walls = world->GetWall(tile);
+        int affected;
+        if (m.IsDestructMode())
+            affected = walls.HasWall(segment);
+        else if (m.IsFenceMode())
+            affected = walls.HasFenceNotWall(segment);
+        else
+            affected = walls.HasWallNotFence(segment);
+        if (affected) {
+            EGEVert *verts = (EGEVert *)s_pERC->Alloc(4 * sizeof(EGEVert), 0x10);
+            verts[0].mColor[0] = 0x80;
+            verts[0].mColor[1] = 0x80;
+            verts[0].mColor[2] = 0x80;
+            verts[0].mColor[3] = 0x80;
+            verts[0].mNormal[0] = 0;
+            verts[0].mNormal[1] = 0x7f;
+            verts[0].mNormal[2] = 0;
+            verts[0].mNormal[3] = 0;
+            SetUV(verts[0].mUV, EVec2(1.0f, 1.0f));
+            SetVec4(verts[0].mPosition, pos.x, pos.y, m.GetAffectedWallHeight(), 1.0f);
+            verts[1] = verts[0];
+            SetUV(verts[1].mUV, EVec2(1.0f, 0.0f));
+            SetVec4(verts[1].mPosition, next.x, next.y, m.GetAffectedWallHeight(), 1.0f);
+            verts[2] = verts[0];
+            SetUV(verts[2].mUV, EVec2(0.0f, 1.0f));
+            SetVec4(verts[2].mPosition, pos.x, pos.y, 0.05f, 1.0f);
+            verts[3] = verts[0];
+            SetUV(verts[3].mUV, EVec2(0.0f, 0.0f));
+            SetVec4(verts[3].mPosition, next.x, next.y, 0.05f, 1.0f);
+            s_pERC->ZTest(true, 2, 0, 0);
+            s_pERC->ModelMatrixId();
+            s_pERC->TriStrip(verts, 4);
+            drawn++;
+        }
+        tile = nextTile;
+        nextTile += CTilePt::sDirections[direction];
+        nextTile.mLevel = 1;
+        pos = next;
+        GetAdjacentTileCoordinates(direction, 1, next);
+    }
+    return drawn;
+}
+#endif

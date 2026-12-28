@@ -102,6 +102,7 @@ public:
     virtual void OnCommandRepeated(InteractorInputManager::InteractorCommand command, float value);
     virtual void ResetInputState();
     virtual void ResetIdleTime();
+    void AddIdleTime(float seconds) { mIdleTime += seconds; } // Wii's name
     virtual float GetSelectionRadius();
     virtual void UpdateOverlapIntersection(OverlapData *data);
     virtual void ExecuteObjectActionMenu(cXObject *a);

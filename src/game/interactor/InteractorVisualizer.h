@@ -124,8 +124,8 @@ public:
 
     // Wii's names.
     void DrawWallpaperRoomPreview(WallPainter &p);            // 0x155E58
-    bool DrawWallpaperPreviewOnAffectedWalls(WallPainter &p); // 0x156030
-    bool DrawWallpaperRectPreview(ERShader *shader, const struct EVec2 &from, const struct EVec2 &to,
+    int DrawWallpaperPreviewOnAffectedWalls(WallPainter &p); // 0x156030
+    int DrawWallpaperRectPreview(ERShader *shader, const struct EVec2 &from, const struct EVec2 &to,
                                   f32 height); // 0x1564B8
     void DrawFloorRoomPreview(ERC *rc, const EVec3 &pos);     // 0x1553E0
     void DrawWallCapQuad(ERShader *shader, struct EVec2 &from, struct EVec2 &to, struct EVec2 &offset,

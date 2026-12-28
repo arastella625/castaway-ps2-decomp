@@ -9,6 +9,9 @@
 
 struct FenceData;
 class EIWallPart;
+class CWallArray;
+class TileWalls;
+namespace UISimulatorSupport { class FireMarshall; }
 
 namespace InteractorModule {
 
@@ -31,7 +34,7 @@ public:
         FenceData *mData;   // 0x1c
         int mStyle;         // 0x20
         int mAvailable;     // 0x24  how many the family can pay for
-        void *mFireMarshall; // 0x28  UISimulatorSupport::FireMarshall
+        UISimulatorSupport::FireMarshall *mFireMarshall; // 0x28
 
         WallManipulatorParams(); // 0x17AF38
         // mData and mStyle are the Wii's WallData at +0x18 (PS2 +0x1c).
@@ -62,7 +65,7 @@ public:
     eastl::vector<PatternSellCount, eastl::allocator> mSoldPaper; // 0x1b4
     eastl::vector<InvStock, eastl::allocator> mSoldFloors;        // 0x1c4
     eastl::vector<EIWallPart *, eastl::allocator> mFadedWalls; // 0x1d4  ClearWallFadeOffList
-    u8 pad_0x1e4[0xc];
+    EVec3 field_0x1e4;       // 0x1e4  SubmitLine adds it to both ends
     // Wii +0x208. Bit 0x80 picks texgen mode 2; OnStart sets 0x100 for a fence and 0x208 in
     // remove mode, where bit 3 is the sell cursor (Wii IsSellMode).
     u32 mFlags;              // 0x1f0
@@ -74,22 +77,42 @@ public:
     // +0x14 of the params is the Wii byte +0x238; OnStop removes the wall shader when it's set.
     WallManipulatorParams mParams; // 0x20c
     int mDrawingEnabled;     // 0x238  Wii's GetIsDrawingEnabled returns it
-    u32 pad_0x23c;
+    CWallArray *mUndoWalls;  // 0x23c  FinalizeRoom's own undo buffer. Name ours
     UndoRedoCommand mUndo;   // 0x240
     HelpDialog mHelpDialog;  // 0x258  the destructor's last member (Wii +0x26c)
 
     // Wii's names.
     static int CalculateAvailableItemCount(int price); // 0x17AF70
+    static inline int CalculateAvailableItemCountInline(int price); // OnCommandPressed has it inlined
     void ClearWallFadeOffList();    // 0x166CD8
-    bool DoesNotConflictWithExistingArchitecture(const CTilePt &tile, int segment); // 0x167FA0
+    int DoesNotConflictWithExistingArchitecture(const CTilePt &tile, int segment); // 0x167FA0
     bool LegalWallTile(const CTilePt &tile, int segment); // 0x1690E8
-    bool CanChangeTileAdd(const CTilePt &tile, int segment); // 0x17B270
+    int CanChangeTileAdd(const CTilePt &tile, int segment); // 0x17B270
+    inline int CanChangeTileAddInline(const CTilePt &tile, int segment); // AddWallAtTile has it inlined
+    int CanChangeTileDelete(const CTilePt &tile, int segment); // 0x168370
+    bool AddWallAtTile(const CTilePt &tile, TileWalls &walls, int segment); // 0x169300
+    // Both return how many sections changed; -1 when none did.
+    int HandleAddLine(const CTilePt &start, const CTilePt &end, const int &direction, int side); // 0x168E98
+    int HandleDeleteLine(const CTilePt &start, const CTilePt &end, const int &direction, int side); // 0x168818
+    bool SubmitLine(const EVec3 &start, const EVec3 &end, int &count, bool apply, bool remove); // 0x167DF0
+    int GetWallLineCost(const EVec3 &start, const EVec3 &end, bool &any, bool remove); // 0x167BB8
+    int CheckForAffectedWalls(const EVec3 &start, const EVec3 &end); // 0x1695A8
+    bool PreviewNRooms();           // 0x1694E0
+    bool FinalizePlacement();       // 0x165F40
+    bool FinalizeWallDel(const EVec3 &start, const EVec3 &end, int &count); // 0x166130
+    bool FinalizeRoom();            // 0x166408
+    void HandleFinalizeRequest();   // 0x166778
+    void CommitTransaction(int state); // 0x165B38
     void IncrementSellCountForStyle(int style); // 0x17B320
+    // CheckForAffectedWalls has it inlined.
+    inline void IncrementSellCountForStyleInline(int style);
     void SendBuildItemCountChangeEvent(int count); // 0x169D18
     bool OnUndoButton();            // 0x169E20
 
     // Wii's names, inlined in PCTTarget::get_interactor_state.
     bool IsAnchored() const { return mFlags & 1; }
+    // Its own expression, not !IsAnchored(): OnCommandPressed flips the bit before it tests it.
+    bool IsFree() const { return !(mFlags & 1); }
     bool IsRoomPreview() const { return ((int)mFlags >> 4) & 1; }
     // Wii's name, inlined in OnStart.
     bool IsSellMode() const { return ((int)mFlags >> 3) & 1; }
@@ -110,6 +133,10 @@ public:
 
     int GetTexGenMode();
     f32 GetWallHeight() const; // three tiles
+    f32 GetAffectedWallHeight() const; // 0x17B418  Wii's name: 3
+    // Wii's names, inlined in DrawPreviewOnAffectedWalls.
+    bool IsDestructMode() const { return ((int)mFlags >> 9) & 1; }
+    bool IsFenceMode() const { return ((int)mFlags >> 8) & 1; }
     EVec3 *GetAnchorDrawPos();  // 0x17B400; out of line, so PreDraw calls it
     int GetIsDrawingEnabled() const; // 0x17B3F0  Wii's name
     EVec3 &GetAnchorPos();           // 0x17B3F8  Wii's name

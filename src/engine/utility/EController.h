@@ -202,6 +202,18 @@ public:
         u32 pressed = GetBtnPressedMask(handle);
         return GetCmdResult(cmd, pressed, GetBtnDownMask(handle), false);
     }
+    // Wii's names; InteractorInputManager::InstanceData::Update has both inline.
+    int GetCmdReleased(u32 cmd, u32 handle)
+    {
+        u32 released = GetBtnReleasedMask(handle);
+        return GetCmdResult(cmd, released, GetBtnUpMask(handle), false);
+    }
+    int GetCmdRepeat(u32 cmd, u32 handle)
+    {
+        u32 repeated = GetBtnRepeatMask(handle);
+        return GetCmdResult(cmd, repeated, GetBtnDownMask(handle), false);
+    }
+    bool StickMoved(int stick, f32 distance, u32 handle); // 0x4593E8  Wii's name
 };
 
 #endif

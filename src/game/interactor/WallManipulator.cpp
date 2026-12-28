@@ -1,3 +1,5 @@
+// The game calls CTilePt's copies here.
+#define CTILEPT_DECLARE_ONLY
 #include "game/interactor/WallManipulator.h"
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/interactor/InteractorManager.h"
@@ -9,15 +11,16 @@
 #include "game/ui/targets/s2c/PCTTarget.h"
 #include "game/interactor/InteractorInputManager.h"
 #include "game/GameData.h"
-
-// Wii: EIWallPart, one drawn piece of a wall.
-class EIWallPart {
-public:
-    u8 pad_0x0[0x410];
-    int mForceFadeOff;       // 0x410
-
-    void SetForceFadeOff(bool on) { mForceFadeOff = on; }
-};
+#include "game/interactor/InteractorVisualizerInline.h"
+#include "game/interactor/WallToolInline.h"
+#include "game/simulator/core/ObjectIterator.h"
+#include "game/simulator/core/ObjectModule.h"
+#include "game/simulator/core/cXMTObject.h"
+#include "game/simulator/core2/cXPerson.h"
+#include "game/simulator/core/Lot.h"
+#include "game/simulator/core/Commander.h"
+#include "game/EHouse.h"
+#include "game/EIWallPart.h"
 
 // Wii: GetSingleton()->GetVisualizer()->CreateResources(*this), then the extents.
 // The wall undo buffer goes with the tool; the members follow, last first.
@@ -265,7 +268,25 @@ void InteractorModule::WallManipulator::ClearWallFadeOffList()
     mFadedWalls.clear();
 }
 
-bool InteractorModule::WallManipulator::CanChangeTileAdd(const CTilePt &tile, int segment)
+inline int InteractorModule::WallManipulator::CalculateAvailableItemCountInline(int price)
+{
+    if (!_globals.mEnableFreeItems) {
+        int funds = GetSimulatorFunds();
+        if (price)
+            return funds / price;
+    }
+    return -1;
+}
+
+inline int InteractorModule::WallManipulator::CanChangeTileAddInline(const CTilePt &tile, int segment)
+{
+    TileWalls walls = GetFixedWorld()->GetWall(tile);
+    if (!walls.HasWall(segment) && LegalWallTile(tile, segment))
+        return DoesNotConflictWithExistingArchitecture(tile, segment);
+    return false;
+}
+
+int InteractorModule::WallManipulator::CanChangeTileAdd(const CTilePt &tile, int segment)
 {
     TileWalls walls = GetFixedWorld()->GetWall(tile);
     if (walls.HasWall(segment) || !LegalWallTile(tile, segment))
@@ -308,6 +329,156 @@ void InteractorModule::WallManipulator::SendBuildItemCountChangeEvent(int count)
 }
 #endif
 
+#ifdef NON_MATCHING
+// 63 of 453 words differ, nearly all of them stack offsets: our frame is 16 bytes larger. The
+// sold lists' allocator temporaries of cases 0x17 and 0x18 are where it comes from: with both
+// cases after 0x1b the frame is the game's but the blocks are not in its order. The rest is the
+// order in which case 0x1b's end stores mPicked and the flags. Tried: a CallbackData without the
+// temporaries, one built by assignment or bound to a reference, cases 0x17 and 0x18 through an
+// inline function, and the flag cleared before, inside and after the callback's setup.
+// Command 0x1b picks up the fence of the section under the cursor. 9 to 0xc move the cursor in
+// blueprint mode.
+void InteractorModule::WallManipulator::OnCommandPressed(InteractorInputManager::InteractorCommand command, float value)
+{
+    switch (command) {
+    case 0:
+        if (!(mFlags & 1) && !(mFlags & 0x10)) {
+            bool allowed;
+            if (mFlags & 0x200)
+                allowed = true;
+            else
+                allowed = mParams.mFireMarshall && mParams.mFireMarshall->AllowPlacement();
+            if (allowed) {
+                mFlags |= 3;
+                UISimulatorSupport::play_sound(0x374BDCEA);
+            } else {
+                UISimulatorSupport::play_sound(0x6E2778B7);
+            }
+        } else {
+            mFlags |= 0x20;
+        }
+        break;
+    case 1:
+        if (mFlags & 0x200)
+            mFlags = (mFlags & ~1) | 0x1000;
+        break;
+    case 2:
+        BlueprintInteractor::m_blueprintMode ^= 1;
+        UISimulatorSupport::play_sound(0x427A1515);
+        break;
+    case 9:
+        if (AllowCursorNavigate())
+            mAxis[0].y = 20.0f;
+        break;
+    case 0xa:
+        if (AllowCursorNavigate())
+            mAxis[0].y = -20.0f;
+        break;
+    case 0xb:
+        if (AllowCursorNavigate())
+            mAxis[0].x = -20.0f;
+        break;
+    case 0xc:
+        if (AllowCursorNavigate())
+            mAxis[0].x = 20.0f;
+        break;
+    case 3:
+        if (IsFree())
+            mFlags |= 0x10;
+        break;
+    case 4:
+        mFlags |= 0x40;
+        break;
+    case 0x17:
+        if ((mFlags & 1) || (mFlags & 0x10) || (mFlags & 8)) {
+            UISimulatorSupport::play_sound(0x6E2778B7);
+        } else {
+            CallbackData data;
+            NotifyClient(7, data, mParams);
+        }
+        break;
+    case 0x18:
+        if ((mFlags & 1) || (mFlags & 0x10)) {
+            UISimulatorSupport::play_sound(0x6E2778B7);
+        } else {
+            CallbackData data;
+            NotifyClient(8, data, mParams);
+        }
+        break;
+    case 0x19:
+        OnUndoButton();
+        break;
+    case 0x1b:
+        if (!(mFlags & 1) && !(mFlags & 0x10)) {
+            EVec3 hit;
+            ESimsCam *camera = CameraManager::GetSingleton()->GetCamera();
+            mCamera = camera;
+            EInstance *wall = FindClosestWall(hit, true);
+            mCamera = 0;
+            if (wall) {
+                const EBound3 *bounds = wall->GetBounds();
+                EVec3 start(bounds->mMin);
+                SnapPositionToTile(start, start, kSnapCorner);
+                EVec3 end(bounds->mMax);
+                SnapPositionToTile(end, end, kSnapCorner);
+                int side = GetVisibleSideOfWall(camera, start, end, 0);
+                CTilePt from;
+                CTilePt to;
+                ConvertVertsToTiles(start, end, from, to);
+                ForcePointDir(from, to);
+                int direction = CTilePt::GetTileDirection(from, to);
+                if (direction == 8)
+                    break;
+                int segment = TileWalls::DirToWallSeg(direction);
+                CTilePt tile(from);
+                CTilePt last(to);
+                int diagonal = 0;
+                EorGetAdjacentTile(segment, side == 0, diagonal, tile, last);
+                TileWalls walls = GetFixedWorld()->GetWall(tile);
+                int style = walls.GetStyle(segment);
+                int fence = walls.HasFenceNotWall(segment);
+                InteractorResourceSet *set = InteractorManager::GetVisualizer()->GetInteractorResourceSet(this);
+                if (!set)
+                    break;
+                if (mParams.mFence)
+                    set->RemoveShader(0x9B0C648D);
+                mParams.mFence = fence;
+                mParams.mRemove = 0;
+                if (mParams.mFence)
+                    mParams.mStyle = style;
+                else
+                    mParams.mStyle = 1;
+                mParams.mData = UISimulatorSupport::GetFenceDataFromWallStyle(mParams.mStyle);
+                if (!mParams.mData)
+                    break;
+                mParams.mAvailable = CalculateAvailableItemCountInline(mParams.mData->mPrice);
+                mFenceId = mParams.mData->mID;
+                if (mParams.mFence) {
+                    set->AddShader(0x9B0C648D);
+                    mFlags |= 0x100;
+                } else {
+                    mFlags &= ~0x100;
+                }
+                mWallData = mParams.GetWallData();
+                mFlags &= ~0x200;
+                CallbackData data;
+                data.mPicked = &mParams.mData;
+                NotifyClient(9, data, mParams);
+            }
+        }
+        break;
+    case 5:
+        if (IsCmdDown(0x19))
+            OnUndoButton();
+        break;
+    case 6:
+        if (IsCmdDown(0x18))
+            OnUndoButton();
+        break;
+    }
+}
+#endif
+
 // Undoes the last wall change, or redoes it, and moves the money.
 bool InteractorModule::WallManipulator::OnUndoButton()
 {
@@ -339,6 +510,11 @@ bool InteractorModule::WallManipulator::OnUndoButton()
     return true;
 }
 
+f32 InteractorModule::WallManipulator::GetAffectedWallHeight() const
+{
+    return 3.0f;
+}
+
 int InteractorModule::WallManipulator::GetIsDrawingEnabled() const
 {
     return mDrawingEnabled;
@@ -361,4 +537,627 @@ int InteractorModule::WallManipulator::FillRoomEndpointsArray(EVec3 *points)
     points[2] = EVec3(maxX, maxY, 0.0f);
     points[3] = EVec3(minX, maxY, 0.0f);
     return 1;
+}
+
+// Builds one section with the tool's fence and no paper on either side. True when it is there.
+bool InteractorModule::WallManipulator::AddWallAtTile(const CTilePt &tile, TileWalls &walls, int segment)
+{
+    if (!CanChangeTileAddInline(tile, segment))
+        return false;
+    cFixedWorld *world = GetFixedWorld();
+    if (!walls.HasWall(segment) || mFenceId != walls.GetStyle(segment)) {
+        walls.AddWall(segment);
+        walls.SetStyle(mFenceId, segment);
+        walls.SetPattern(0, segment, 0);
+        world->SetWall(tile, walls);
+        CTilePt adjacent(tile);
+        TileWalls::GetAdjacentTile(segment, &adjacent);
+        int opposite = TileWalls::GetOppositeSegment(segment);
+        TileWalls adjacentWalls = world->GetWall(adjacent);
+        adjacentWalls.SetPattern(0, opposite, 0);
+        world->SetWall(adjacent, adjacentWalls);
+    }
+    return true;
+}
+
+// Both tiles a section touches must be the player's to edit, and nothing that is held, moving or
+// a Sim may stand on them; a Sim's route is dropped.
+bool InteractorModule::WallManipulator::LegalWallTile(const CTilePt &tile, int segment)
+{
+    cFixedWorld *world = GetFixedWorld();
+    if (segment == 0) {
+        if (!world->OutOfBuildingBounds(tile, false) && world->MayEditTile(tile))
+            return true;
+        return false;
+    }
+    CTilePt adjacent(tile);
+    TileWalls::GetAdjacentTile(segment, &adjacent);
+    if (world->OutOfBuildingBounds(tile, false) || world->OutOfBuildingBounds(adjacent, false))
+        return false;
+    if (!world->MayEditTile(tile) || !world->MayEditTile(adjacent))
+        return false;
+    for (int i = 0; i < 2; i++) {
+        for (ObjectIterator it(i == 0 ? tile : adjacent, ObjectIterator::kAll); !it.finished(); ++it) {
+            cXObject *object = *it;
+            if (object->GetData(0x22) == 0) {
+                if (object->GetType() == 2) {
+                    XRoute *route = object->GetPerson()->GetCurrentRoute();
+                    if (route)
+                        route->mValid = false;
+                    return false;
+                }
+                if (object->GetData(0x3e) > 0)
+                    return false;
+                cXMTObject *part = object->GetMTObject();
+                if (part) {
+                    for (part = part->GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject()) {
+                        if (part->GetData(0x3e) > 0)
+                            return false;
+                    }
+                }
+            }
+        }
+        if (adjacent == tile)
+            break;
+    }
+    return true;
+}
+
+// Works the rooms out again; true while there are fewer than twenty inside ones.
+bool InteractorModule::WallManipulator::PreviewNRooms()
+{
+    GetFixedWorld()->ComputeRooms(0);
+    int count = 0;
+    RoomManager *manager = GetRoomManager();
+    const RoomMap &rooms = manager->GetRoomCollection();
+    for (RoomMapConstIterator it = rooms.begin(); it != rooms.end(); it++) {
+        Room *room = manager->GetRoom(it);
+        if (room->mUsed && !room->IsOutside())
+            count++;
+    }
+    return count < 20;
+}
+
+bool InteractorModule::WallManipulator::SubmitLine(const EVec3 &start, const EVec3 &end, int &count,
+                                                   bool apply, bool remove)
+{
+    CTilePt first;
+    CTilePt last;
+    EVec3 from(start + field_0x1e4);
+    EVec3 to(end + field_0x1e4);
+    ConvertVertsToTiles(from, to, first, last);
+    int direction = CTilePt::GetTileDirection(first, last);
+    count = -1;
+    if (remove == true) {
+        int side = GetVisibleSideOfWall(CameraManager::GetSingleton()->GetCamera(), from, to, 0);
+        count = HandleDeleteLine(first, last, direction, -side);
+    } else {
+        count = HandleAddLine(first, last, direction, 0);
+    }
+    return count != -1;
+}
+
+// Builds along the line; when a section can't go in, the ones before it come out again.
+int InteractorModule::WallManipulator::HandleAddLine(const CTilePt &start, const CTilePt &end,
+                                                     const int &direction, int side)
+{
+    if (direction == 8)
+        return -1;
+    cFixedWorld *world = GetFixedWorld();
+    CTilePt tile(start);
+    int segment = TileWalls::DirToWallSeg(direction);
+    TileWalls walls;
+    int count = 0;
+    bool failed = false;
+    while (!(tile == end) && !world->OutOfBuildingBounds(tile, false)) {
+        walls = world->GetWall(tile);
+        if (walls.CanAdd(segment)) {
+            if (!world->OutOfBuildingBounds(tile, (segment & 0x30) != 0))
+                AddWallAtTile(tile, walls, segment);
+            else
+                failed = true;
+        } else {
+            failed = true;
+        }
+        tile += CTilePt::sDirections[direction];
+        tile.mLevel = 1;
+        count++;
+    }
+    if (failed) {
+        while (tile != start) {
+            tile -= CTilePt::sDirections[direction];
+            tile.mLevel = 1;
+            walls = world->GetWall(tile);
+            if (CanChangeTileDelete(tile, segment))
+                ERoom::DeleteWallAtTile(tile, walls, segment);
+        }
+        count = 0;
+    }
+    if (count == 0)
+        return -1;
+    return count;
+}
+
+// Each object on the tile that asks for a wall keeps it: bits 0x100 to 0x800 of its wall flags are
+// the sides (data 1 is its direction) that can't have one.
+int InteractorModule::WallManipulator::DoesNotConflictWithExistingArchitecture(const CTilePt &tile, int segment)
+{
+    int error = 0; // the Wii sets it too, and neither build reads it
+    cFixedWorld *world = GetFixedWorld();
+    TileWalls walls = world->GetWall(tile);
+    if (!world->MayEditTile(tile))
+        return false;
+    int allowed = walls.CanAdd(segment);
+    if (allowed) {
+        ObjectIterator it(tile, ObjectIterator::kAll);
+        switch (segment) {
+        case 0x10:
+        case 0x20:
+            for (; !it.finished(); ++it) {
+                if ((*it)->GetType() != 9) {
+                    allowed = false;
+                    if (!error)
+                        error = 0xb;
+                    break;
+                }
+            }
+        case 1:
+        case 2:
+            for (; !it.finished(); ++it) {
+                cXObject *object = *it;
+                if (object->GetType() != 2) {
+                    s16 flags = object->GetData(0xd);
+                    int side = TileWalls::RotateSegment(segment, ((8 - object->GetData(1)) & 7) >> 1);
+                    if ((side == 1 && (flags & 0x800)) || (side == 8 && (flags & 0x400)) ||
+                        (side == 2 && (flags & 0x100)) || (side == 4 && (flags & 0x200))) {
+                        allowed = false;
+                        if (!error)
+                            error = 0xb;
+                        break;
+                    }
+                }
+            }
+            if (allowed) {
+                CTilePt adjacent(tile);
+                if (segment == 1)
+                    adjacent += CTilePt((eCTilePtDir)2, 0);
+                else
+                    adjacent += CTilePt((eCTilePtDir)0, 0);
+                if (!world->MayEditTile(adjacent))
+                    return false;
+                CTilePt where(adjacent);
+                int opposite = TileWalls::RotateSegment(segment, 2);
+                it = ObjectIterator(where, ObjectIterator::kAll);
+                for (; !it.finished(); ++it) {
+                    cXObject *object = *it;
+                    if (object->GetType() != 2) {
+                        s16 flags = object->GetData(0xd);
+                        int side = TileWalls::RotateSegment(opposite, ((8 - object->GetData(1)) & 7) >> 1);
+                        if ((side == 1 && (flags & 0x800)) || (side == 8 && (flags & 0x400)) ||
+                            (side == 2 && (flags & 0x100)) || (side == 4 && (flags & 0x200))) {
+                            allowed = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            break;
+        }
+    }
+    return allowed;
+}
+
+// Whether the section may come down: it must be what the tool is set to remove, on tiles the
+// player may edit, and no object may need it (bits 1 to 8 of the wall flags). A door or a window
+// answers for its own kind of section.
+int InteractorModule::WallManipulator::CanChangeTileDelete(const CTilePt &tile, int segment)
+{
+    cFixedWorld *world = GetFixedWorld();
+    TileWalls walls = world->GetWall(tile);
+    bool wall = walls.HasWallNotFence(segment);
+    int any = walls.HasWall(segment);
+    bool fence = false;
+    if (any && IsFenceStyle(walls.GetStyle(segment)))
+        fence = true;
+    if (!any)
+        return false;
+    if ((mFlags & 0x100) && !fence)
+        return false;
+    if (!(mFlags & 0x100) && !(mFlags & 0x200) && !wall)
+        return false;
+    int allowed = true;
+    if (!world->MayEditTile(tile))
+        return false;
+    switch (segment) {
+    case 1:
+    case 2: {
+        for (ObjectIterator it(tile, ObjectIterator::kAll); !it.finished(); ++it) {
+            cXObject *object = *it;
+            if (object->GetType() == 8) {
+                int style = walls.GetStyle(segment);
+                if (IsDoorlikeStyle(style) || IsWindowStyle(style)) {
+                    s16 flags = object->GetData(0xd);
+                    int side = TileWalls::RotateSegment(segment, ((8 - object->GetData(1)) & 7) >> 1);
+                    if ((side == 1 && (flags & 8)) || (side == 8 && (flags & 4)) ||
+                        (side == 2 && (flags & 1)) || (side == 4 && (flags & 2)))
+                        allowed = false;
+                }
+                break;
+            }
+            if (object->GetType() != 8 && object->GetType() != 2) {
+                s16 flags = object->GetData(0xd);
+                int side = TileWalls::RotateSegment(segment, ((8 - object->GetData(1)) & 7) >> 1);
+                if ((side == 1 && (flags & 8)) || (side == 8 && (flags & 4)) ||
+                    (side == 2 && (flags & 1)) || (side == 4 && (flags & 2))) {
+                    allowed = false;
+                    break;
+                }
+            }
+        }
+        if (allowed) {
+            CTilePt adjacent(tile);
+            if (segment == 1)
+                adjacent += CTilePt::sDirections[2];
+            else
+                adjacent += CTilePt::sDirections[0];
+            if (!world->MayEditTile(adjacent))
+                return false;
+            int opposite = TileWalls::RotateSegment(segment, 2);
+            for (ObjectIterator it(adjacent, ObjectIterator::kAll); !it.finished(); ++it) {
+                cXObject *object = *it;
+                if (object->GetType() != 8 && object->GetType() != 2) {
+                    s16 flags = object->GetData(0xd);
+                    int side = TileWalls::RotateSegment(opposite, ((8 - object->GetData(1)) & 7) >> 1);
+                    if ((side == 1 && (flags & 8)) || (side == 8 && (flags & 4)) ||
+                        (side == 2 && (flags & 1)) || (side == 4 && (flags & 2))) {
+                        allowed = false;
+                        break;
+                    }
+                }
+            }
+        }
+        break;
+    }
+    case 0x10:
+    case 0x20:
+        break;
+    }
+    return allowed;
+}
+
+// Takes the sections along the line down and counts them, with what the fences and the paper on
+// both sides give back. -1 when nothing changed, 0 when only another style of fence did.
+int InteractorModule::WallManipulator::HandleDeleteLine(const CTilePt &start, const CTilePt &end,
+                                                        const int &direction, int side)
+{
+    if (direction == 8)
+        return 0;
+    cFixedWorld *world = GetFixedWorld();
+    CTilePt tile(start);
+    int count = -1;
+    int segment = TileWalls::DirToWallSeg(direction);
+    TileWalls walls;
+    while (!(tile == end) && !world->OutOfBuildingBounds(tile, false)) {
+        walls = world->GetWall(tile);
+        int present;
+        if (mFlags & 0x200)
+            present = walls.HasWall(segment);
+        else if (mFlags & 0x100)
+            present = walls.HasFenceNotWall(segment);
+        else
+            present = walls.HasWallNotFence(segment);
+        if (present && CanChangeTileDelete(tile, segment)) {
+            if (mFlags & 0x100) {
+                int style = walls.GetStyle(segment);
+                if (style != mFenceId) {
+                    IncrementSellCountForStyle(style);
+                    if (count == -1)
+                        count = 0;
+                } else {
+                    if (count == -1)
+                        count = 1;
+                    else
+                        count++;
+                }
+            } else if (!(mFlags & 0x200)) {
+                CTilePt adjacent;
+                TileWalls adjacentWalls;
+                int pattern = walls.GetPattern(segment, 0);
+                if (pattern)
+                    IncrementSellCountForPattern(pattern, mSoldPaper);
+                adjacent = tile;
+                TileWalls::GetAdjacentTile(segment, &adjacent);
+                adjacentWalls = world->GetWall(adjacent);
+                pattern = adjacentWalls.GetPattern(TileWalls::GetOppositeSegment(segment), 0);
+                if (pattern)
+                    IncrementSellCountForPattern(pattern, mSoldPaper);
+                if (count == -1)
+                    count = 1;
+                else
+                    count++;
+            } else if (walls.HasFenceNotWall(segment)) {
+                IncrementSellCountForStyle(walls.GetStyle(segment));
+                if (count == -1)
+                    count = 0;
+            } else if (walls.HasWallNotFence(segment)) {
+                IncrementSellCountForStyle(1);
+                CTilePt adjacent;
+                TileWalls adjacentWalls;
+                int pattern = walls.GetPattern(segment, 0);
+                if (pattern)
+                    IncrementSellCountForPattern(pattern, mSoldPaper);
+                adjacent = tile;
+                TileWalls::GetAdjacentTile(segment, &adjacent);
+                int opposite = TileWalls::GetOppositeSegment(segment);
+                adjacentWalls = world->GetWall(adjacent);
+                pattern = adjacentWalls.GetPattern(opposite, 0);
+                if (pattern)
+                    IncrementSellCountForPattern(pattern, mSoldPaper);
+                if (count == -1)
+                    count = 1;
+                else
+                    count++;
+            }
+            ERoom::DeleteWallAtTile(tile, walls, segment);
+        }
+        tile += CTilePt::sDirections[direction];
+        tile.mLevel = 1;
+    }
+    return count;
+}
+
+// The sections the line would build, or with `remove` the ones it would take down, as a negative
+// number. `any` says whether one of them can change.
+int InteractorModule::WallManipulator::GetWallLineCost(const EVec3 &start, const EVec3 &end, bool &any,
+                                                       bool remove)
+{
+    any = false;
+    CTilePt first;
+    CTilePt last;
+    EVec3 from(start);
+    EVec3 to(end);
+    ConvertVertsToTiles(from, to, first, last);
+    int direction = CTilePt::GetTileDirection(first, last);
+    if (direction == 8)
+        return 0;
+    cFixedWorld *world = GetFixedWorld();
+    int segment = TileWalls::DirToWallSeg(direction);
+    CTilePt tile(first);
+    bool done = false;
+    int cost = 0;
+    s8 level = 1;
+    while (!done) {
+        if (remove) {
+            if (CanChangeTileDelete(tile, segment)) {
+                any = true;
+                if (mFlags & 0x100)
+                    cost--;
+                else
+                    cost--;
+            }
+        } else {
+            if (CanChangeTileAdd(tile, segment)) {
+                any = true;
+                cost++;
+            }
+        }
+        tile = tile + CTilePt::sDirections[direction];
+        tile.mLevel = level;
+        done = false;
+        if (world->OutOfBuildingBounds(tile, false) || tile == last)
+            done = true;
+    }
+    return cost;
+}
+
+// Builds the wall from the anchor to the cursor if the household has enough sections, and keeps
+// what it cost for undoing.
+bool InteractorModule::WallManipulator::FinalizePlacement()
+{
+    mUndo.EraseInline();
+    EVec3 from(mAnchor);
+    EVec3 to(mSnapPos);
+    bool any = false;
+    int cost = GetWallLineCost(from, to, any, false);
+    if (!any)
+        return false;
+    bool unlimited = false;
+    if (_globals.mEnableFreeItems || mAvailable == -1)
+        unlimited = true;
+    if (!unlimited && cost > mAvailable)
+        return false;
+    GetFixedWorld()->PrepareWallUndoBuffer(0);
+    int count = 0;
+    if (!SubmitLine(from, to, count, true, false)) {
+        GetFixedWorld()->UndoWallChanges();
+        return false;
+    }
+    int result = _globals.mHouse->mWalls->PreviewWallBuild(IsFenceMode());
+    if (result == 0) {
+        if (!unlimited)
+            mAvailable -= cost;
+        int price = mParams.mData ? mParams.mData->mPrice : 0;
+        mUndo.mType = 0x12d;
+        mUndo.mFunds = cost * price;
+        GetFixedWorld()->CommitWallChanges();
+        return true;
+    }
+    if (result == 1) {
+        mHelpDialog.mConfig = true;
+        mFlags &= ~0x10;
+        mHelpDialog.SpawnHelpDialog("warning", "bb_room_limit", 0, true, "ok");
+    }
+    GetFixedWorld()->UndoWallChanges();
+    return false;
+}
+
+// Takes the walls along the line down. When that leaves more rooms than there may be, the whole
+// wall the line is part of goes instead.
+bool InteractorModule::WallManipulator::FinalizeWallDel(const EVec3 &start, const EVec3 &end, int &count)
+{
+    count = 0;
+    GetFixedWorld()->PrepareWallUndoBuffer(0);
+    int removed = 0;
+    if (!SubmitLine(start, end, removed, true, true)) {
+        GetFixedWorld()->UndoWallChanges();
+        return false;
+    }
+    int fence = (int)mFlags >> 8;
+    fence &= 1;
+    PreviewNRooms();
+    if (_globals.mHouse->mWalls->PreviewWallBuild(fence)) {
+        GetFixedWorld()->UndoWallChanges();
+        GetFixedWorld()->PrepareWallUndoBuffer(0);
+        CTilePt first;
+        CTilePt last;
+        ConvertVertsToTiles(start, end, first, last);
+        int segment = TileWalls::DirToWallSeg(CTilePt::GetTileDirection(first, last));
+        _globals.mHouse->mWalls->DeleteERoomWallContainingSegment(segment, first, last);
+        if (_globals.mHouse->mWalls->PreviewWallBuild(fence)) {
+            GetFixedWorld()->UndoWallChanges();
+            return false;
+        }
+    }
+    if (mAvailable != -1 && removed != -1)
+        mAvailable += removed;
+    if (removed == -1)
+        count = 0;
+    else
+        count = removed;
+    GetFixedWorld()->CommitWallChanges();
+    return true;
+}
+
+// The same two jobs for the four walls of a room.
+bool InteractorModule::WallManipulator::FinalizeRoom()
+{
+    mUndo.EraseInline();
+    EVec3 points[4];
+    FillRoomEndpointsArray(points);
+    if (IsSellMode()) {
+        int total = 0;
+        int count = 0;
+        mUndoWalls = GetFixedWorld()->CreateWallUndoBuffer();
+        for (int i = 0; i < 4; i++) {
+            FinalizeWallDel(points[i], points[(i + 1) % 4], count);
+            total += count;
+        }
+        GetFixedWorld()->PrepareWallUndoBuffer(mUndoWalls);
+        GetFixedWorld()->DestroyWallUndoBuffer(mUndoWalls);
+        mUndoWalls = 0;
+        int price = mParams.mData ? mParams.mData->mPrice : 0;
+        mUndo.mType = 0x12c;
+        mUndo.mFunds = total * price;
+        return true;
+    }
+    bool any[4];
+    int total = 0;
+    for (int i = 0; i < 4; i++) {
+        int cost = GetWallLineCost(points[i], points[(i + 1) % 4], any[i], false);
+        if (any[i])
+            total += cost;
+    }
+    bool unlimited = false;
+    if (_globals.mEnableFreeItems || mAvailable == -1)
+        unlimited = true;
+    if (!unlimited && total > mAvailable)
+        return false;
+    GetFixedWorld()->PrepareWallUndoBuffer(0);
+    int count = 0;
+    for (int i = 0; i < 4; i++) {
+        if (any[i])
+            SubmitLine(points[i], points[(i + 1) % 4], count, true, false);
+    }
+    int result = _globals.mHouse->mWalls->PreviewWallBuild(IsFenceMode());
+    if (result == 0) {
+        if (!unlimited)
+            mAvailable -= total;
+        int price = mParams.mData ? mParams.mData->mPrice : 0;
+        mUndo.mType = 0x12d;
+        mUndo.mFunds = total * price;
+        GetFixedWorld()->CommitWallChanges();
+        return true;
+    }
+    if (result == 1) {
+        mHelpDialog.mConfig = true;
+        mFlags &= ~0x10;
+        mHelpDialog.SpawnHelpDialog("warning", "bb_room_limit", 0, true, "ok");
+    }
+    GetFixedWorld()->UndoWallChanges();
+    return false;
+}
+
+void InteractorModule::WallManipulator::HandleFinalizeRequest()
+{
+    mSold.clear();
+    bool done = false;
+    if (mFlags & 0x80) {
+        if (mFlags & 0x10) {
+            done = FinalizeRoom();
+        } else if (IsDestructMode()) {
+            mUndo.EraseInline();
+            ClearWallFadeOffList();
+            int count = 0;
+            done = FinalizeWallDel(mAnchor, mSnapPos, count);
+            int price = mParams.mData ? mParams.mData->mPrice : 0;
+            mUndo.mType = 0x12c;
+            mUndo.mFunds = count * price;
+        } else {
+            done = FinalizePlacement();
+        }
+    }
+    if (mParams.mFireMarshall)
+        mParams.mFireMarshall->UpdateFireCode();
+    mFlags &= ~0x20;
+    if (done == true) {
+        GetObjectModule()->InvalidateAllRoutes();
+        mAnchor = mPos;
+        mFlags &= ~0x15;
+        if (!(mFlags & 0x200))
+            mFlags &= ~8;
+        CommitTransaction(0);
+    } else {
+        UISimulatorSupport::play_sound(0x6E2778B7);
+    }
+}
+
+// Tells the panel what was built and what came down, and starts counting again.
+void InteractorModule::WallManipulator::CommitTransaction(int state)
+{
+    CallbackData data;
+    data.mPicked = &mParams.mData;
+    if (mAvailable == -1)
+        data.mCount = 0;
+    else
+        data.mCount = mAvailable - mParams.mAvailable;
+    data.mSold.reserve(mSold.size());
+    for (int i = 0; i < (int)mSold.size(); i++) {
+        FenceSellCount sold;
+        sold.mStyle = mSold[i].mStyle;
+        sold.mCount = mSold[i].mCount;
+        data.mSold.push_back(sold);
+    }
+    mSold.clear();
+    data.mSoldPaper.reserve(mSoldPaper.size());
+    for (int i = 0; i < (int)mSoldPaper.size(); i++) {
+        PatternSellCount sold;
+        sold.mPattern = mSoldPaper[i].mPattern;
+        sold.mCount = mSoldPaper[i].mCount;
+        data.mSoldPaper.push_back(sold);
+    }
+    mSoldPaper.clear();
+    data.mSoldFloors.reserve(mSoldFloors.size());
+    for (int i = 0; i < (int)mSoldFloors.size(); i++) {
+        InvStock sold;
+        sold.mIndex = mSoldFloors[i].mIndex;
+        sold.mCount = mSoldFloors[i].mCount;
+        data.mSoldFloors.push_back(sold);
+    }
+    mSoldFloors.clear();
+    NotifyClient(state, data, mParams);
+    mItemCount = 0;
+    mParams.mAvailable = mAvailable;
+    GlobalDispatch(0x86, 0);
+    GlobalDispatch(0x94, 0);
+    GlobalDispatch(0x8b, 1);
 }

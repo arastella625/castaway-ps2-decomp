@@ -218,6 +218,7 @@ int DestroyObject(cXObject *object);                      // 0x152FA0
 int CanObjectBeDestroyed(cXObject *object);               // 0x153070
 int SetDirection(int direction, cXObject *object);        // 0x1538E8
 int FinalUserPlaceObject(cXObject *object, struct PlacementData *data); // 0x153680
+void ShadeModelToShowValidState(cXObject *object, bool valid); // 0x153B50
 int IsLegalToPlaceMultiTileAtLocation(cXObject *object, class FTilePt &tile); // 0x153160, name ours
 int IsLegalToPlaceSingleTileAtLocation(cXObject *object, class FTilePt &tile, struct PlacementData &data); // 0x153260
 

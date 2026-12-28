@@ -294,11 +294,6 @@ void InteractorModule::FloorPainter::OnStart(const InteractorParams *params)
     }
 }
 
-#ifdef NON_MATCHING
-// 2 of 57 words differ: the loop's first test loads into v1 and the game's into v0. Tried:
-// finished() and `*it` loops, the value as int, s16 and unsigned, and int and bool returns;
-// round 12: `if (!floor) return 1;` first, a while loop, a cXObject local (25 words) and a
-// result variable, with CTilePt's copies out of line as the game has them.
 // A tile takes a floor when its flags have bit 0 and not bit 5 and every object on it has bit 0
 // of data 0x2A. Taking the floor up is always allowed.
 bool InteractorModule::FloorPainter::IsValidFloorPlacement(const CTilePt &tile, FloorPattern floor)
@@ -316,7 +311,6 @@ bool InteractorModule::FloorPainter::IsValidFloorPlacement(const CTilePt &tile, 
     }
     return 1;
 }
-#endif
 
 // Lays the pattern over the rectangle and counts the tiles that changed. If the floors can't be
 // built the change is undone, a sound plays and nothing counts; otherwise the redo (0xc9) keeps
