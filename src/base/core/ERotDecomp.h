@@ -31,6 +31,7 @@ public:
 
     ERotDecomp() { field_0x40 = 0; }
     void Init(EBitArray *bits, int start); // 0x3CC548
+    EQuat GetFrame(f32 frame);             // 0x3CC938
 
     void *operator new(unsigned int size); // 0x3DDC98  from a pool of its own
     void operator delete(void *block);     // 0x3DDD40
@@ -47,6 +48,7 @@ public:
 
     ERotDecomp1Dof() { mBits = 0; }
     void Init(EBitArray *bits, int start); // 0x3CE7E0
+    EQuat GetFrame(f32 frame);             // 0x3CEE68
     void *operator new(unsigned int size); // 0x3DDEF8
     void operator delete(void *block);     // 0x3DDF30
 };

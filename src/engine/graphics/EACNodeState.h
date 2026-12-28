@@ -14,12 +14,20 @@ struct EVec3Packed {
         y = 0;
         z = 0;
     }
-    void Set(f32 v) { x = y = z = v * 65535.0f; }
+    // A function: 1.0 leaves 0xFFFF for the high byte, where the plain expression leaves -1.
+    static u16 Pack(f32 v) { return v * 65535.0f; }
+    void Set(f32 v) { x = y = z = Pack(v); }
+    void Set(f32 x_, f32 y_, f32 z_)
+    {
+        x = x_ * 65535.0f;
+        y = y_ * 65535.0f;
+        z = z_ * 65535.0f;
+    }
     void Set(const EVec3 &v)
     {
-        x = v.x * 65535.0f;
-        y = v.y * 65535.0f;
-        z = v.z * 65535.0f;
+        x = Pack(v.x);
+        y = Pack(v.y);
+        z = Pack(v.z);
     }
 } __attribute__((packed));
 

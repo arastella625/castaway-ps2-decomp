@@ -16,6 +16,16 @@ struct EBoundSphere {
         mRadius = 0.0f;
     }
 
+    // The radius is left for later (EAnimController::CalcVisibilitySphere).
+    EBoundSphere(const EVec3 &center) { mCenter = center; }
+    EBoundSphere(const EBoundSphere &other)
+    {
+        mCenter = other.mCenter;
+        mRadius = other.mRadius;
+    }
+
+    void Combine(const EBoundSphere &a, const EBoundSphere &b); // 0x3C5B70  Wii's name
+
     // Wii: __as__12EBoundSphereFRC12EBoundSphere, a call there; member by member, so the radius
     // goes through a float register.
     EBoundSphere &operator=(const EBoundSphere &other)

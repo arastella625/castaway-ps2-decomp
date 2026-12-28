@@ -37,6 +37,21 @@ struct EBound3 {
         return *this;
     }
 
+    // Wii: __apl__7EBound3FRC5EVec3, the box stretched to hold a point.
+    EBound3 &operator+=(const EVec3 &point)
+    {
+        for (int i = 0; i < 3; i++) {
+            f32 value = (&point.x)[i];
+            f32 *high = &(&mMax.x)[i];
+            f32 *low = &(&mMin.x)[i];
+            if (value < *low)
+                *low = value;
+            else if (value > *high)
+                *high = value;
+        }
+        return *this;
+    }
+
     // base/core
     void CalcBoundSphere(EBoundSphere &sphere) const; // 0x3C5AA0  Wii's name
     void GetCorners(EVec3 *corners) const;         // 0x3D9360

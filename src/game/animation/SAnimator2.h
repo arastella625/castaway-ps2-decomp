@@ -196,7 +196,7 @@ public:
     u32 mSetFrame;      // 0x48  _framecount when the position was last set by hand
     f32 field_0x4c;     // 0x4c
     f32 mFrame;         // 0x50  the position, in frames
-    u32 pad_0x54;       // 0x54
+    f32 mLastFrame;     // 0x54  where the last UpdateTrack left mFrame, or -1
     f32 field_0x58;     // 0x58
     f32 mSpeed;         // 0x5c
     f32 mIntensity;     // 0x60  0 to 1 (SetTrackIntensity)
@@ -402,6 +402,7 @@ public:
     void SetTrackBlend(EACTrack *track, f32 to);        // 0x403B38
     void SetTrackBlendHermite(EACTrack *track, f32 to, f32 time, f32 a, f32 b); // 0x403C98
     void SetTrackPhaseLock(EACTrack *track, EACTrack *to, f32 offset); // 0x403DB8
+    void CalcVisibilitySphere(const EMat4 &mat, EBoundSphere &sphere); // 0x3F3FF8  Wii's name
     int VisibilityTestNoCompute(const EBoundSphere &sphere, class E3DWindow *window); // 0x404028
     void Draw(ERC *erc, class ERModel *model, const EMat4 &mat); // 0x404058
     void SetVertexMorphWeights(ERC *erc) const;         // 0x4040D0
@@ -412,6 +413,17 @@ public:
     void UnsetAllTrackCleanup(u32 mask);                // 0x404488
     void SetTrackCleanup(EACTrack *track, void (*cleanup)(u32, u32), u32 a, u32 b); // 0x4044D0
     void Animate(EACTrack *track, EACAttributeStates &states); // 0x3EFA58
+    void UpdateTrack(EACTrack *track, EVec3 &trans, EVec3 &rotation,
+        TNodeList<EACEventRange *> &ranges);            // 0x3EE2E0
+    void BlendTrackIntensity(EACTrack *track);          // 0x3F2A00
+    f32 GetSlavePos(EACTrack *slave, EACTrack *master); // 0x403520
+    void CalcTightBoundBox(const EMat4 &mat, struct EBound3 &box, bool *nodes); // 0x3EEFB8
+    void AnimateSpecial(class ERAnim *anim, f32 frame, struct EACTrackNodeStreams *streams,
+        struct EACNodeState *last, class EAnimNodeDataPos *data, struct EACNodeState &state); // 0x3EF130
+    static void Blend(f32 amount, struct EACNodeState &to, const struct EACNodeState &from); // 0x3EFFC0
+    static void Layer(f32 amount, struct EACNodeState &to, const struct EACNodeState &from); // 0x3F0148
+    EVec3 CalcNodePos(int node);                        // 0x3F43F8
+    void UpdateEnableBoneTranslationFlag();             // 0x3F4B78
     void MirrorBones(struct EACNodeState *nodes);       // 0x3F49E0
     void BlendTrackAttributes(EACTrack *track, const EACAttributeStates &from,
         EACAttributeStates &to);                        // 0x3EF548

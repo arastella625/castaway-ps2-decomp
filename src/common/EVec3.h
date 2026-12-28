@@ -20,6 +20,14 @@ struct EVec3 {
         z += other.z;
         return *this;
     }
+    // Wii: __amu__5EVec3Ff.
+    EVec3 &operator*=(f32 s)
+    {
+        x *= s;
+        y *= s;
+        z *= s;
+        return *this;
+    }
     // Wii: Set__5EVec3Ffff.
     void Set(f32 x_, f32 y_, f32 z_)
     {
@@ -43,6 +51,9 @@ inline bool operator==(const EVec3 &a, const EVec3 &b) { return a.x == b.x && a.
 inline EVec3 operator*(f32 s, const EVec3 &v) { return EVec3(s * v.x, s * v.y, s * v.z); }
 // Wii: __ml__5EVec3CFf.
 inline EVec3 operator*(const EVec3 &v, f32 s) { return EVec3(v.x * s, v.y * s, v.z * s); }
+
+// Wii: __ml__5EVec3CFRC5EVec3, component by component.
+inline EVec3 operator*(const EVec3 &a, const EVec3 &b) { return EVec3(a.x * b.x, a.y * b.y, a.z * b.z); }
 
 STATIC_ASSERT(EVec3_size, sizeof(EVec3) == 0xc);
 
