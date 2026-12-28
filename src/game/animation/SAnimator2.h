@@ -425,7 +425,13 @@ public:
     f32 field_0x484;          // 0x484  below -1.75 puts the Sim in the water, above -1.55 out of it
     u32 pad_0x488[0xa7];      // 0x488
     cXPerson *mPerson;        // 0x724  Wii GetPerson
-    u32 pad_0x728[0x10];      // 0x728
+    u32 pad_0x728[3];         // 0x728
+    int mPlumbBobState;       // 0x734  Wii +0x6FC: GetPlumbBobState
+    u32 pad_0x738;            // 0x738
+    f32 mPlumbBobTime;        // 0x73c  Wii +0x704: SetPlumbBobState clears it. Name ours
+    u32 pad_0x740[6];         // 0x740
+    class ESpriteRender *mSkillMeterRenderer; // 0x758  Wii: SetSkillMeterRenderer
+    u32 pad_0x75c[3];         // 0x75c
     int mPendingAnim;         // 0x768  Wii +0x730: CreateSkinAsync starts only at -1
     int field_0x76c;          // 0x76c  Wii +0x734: UpdateQueuedOperation waits for it to reach 0
     int mChangingSuit;        // 0x770  Wii +0x738, a byte: TryChangeSuit sets it while it waits

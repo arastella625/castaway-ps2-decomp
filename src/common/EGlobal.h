@@ -104,7 +104,7 @@ public:
                                //        it for a frame in which the left stick moved
     // H2DTarget::ToggleHutObjectTransparency steps it 0, 1, 2, 0. Name ours.
     int mHutTransparency;      // 0x210
-    u8 field_0x214[0x4];       // 0x214
+    f32 mCameraAngle;          // 0x214  CameraManager::Update: ESimsCam's GetRotAng. Name ours
     // Globs::pEORCheats points here (LoadPreGlobalRequirements; Wii +0x220). Also cheats
     // BOOT2, VER, VMODE, TEXT_TEST_STRING. Name ours.
     u8 mEORCheats[0x13c];      // 0x218

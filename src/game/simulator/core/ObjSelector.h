@@ -134,6 +134,7 @@ public:
     int GetNeedsReset() const { return (mFlags >> 1) & 1; }
     // Wii: GetDefID, the definition's resource ID: the word's high half, which PS2 reads with lh.
     s16 GetDefID() const { return mFlags >> 16; }
+    void GetThumbnail(class ERShader **shader); // 0x19E6C0
     ObjSelector *GetMasterSelector();
     inline ObjSelector *GetMasterSelectorInline(); // XObjLang.h; most callers inline it
     class CatalogResource *GetSelectorCatalogResource(); // 0x19EDB0

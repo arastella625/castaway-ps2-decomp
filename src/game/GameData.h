@@ -20,11 +20,13 @@ class Neighbor;
 // copyright flags follow it 0xC bytes later on both builds.
 class Player {
 public:
-    u32 pad_0x0;
+    Neighbor *mPrimaryNeighbor; // 0x00  GetPrimaryNeighbor stores its answer. Name ours
     class FlashPiMenu *mPiMenu; // 0x04  Wii GetPiMenu
     class ESimsCam *mCamera; // 0x08  Wii GetCamera
 
+    Player();                        // 0x34E090
     Neighbor *GetPrimaryNeighbor();
+    Neighbor *GetSelectedNeighbor(); // 0x34E240
     void Reset(int player); // 0x34E0A0
     ESimsCam *GetCamera() { return mCamera; }
     const struct EVec3 &GetInteractorColor() const; // 0x34E178

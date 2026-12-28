@@ -39,6 +39,13 @@ void BGCall_SetCurHouse()
     _pBackground->ExecuteRoutine(BGExec_SetCurHouse);
 }
 
+void BGCall_CASTargetInit(bool skipUI)
+{
+    BG::Start();
+    s_casTargetSkipUI = skipUI;
+    _pBackground->ExecuteRoutine(BGExec_CASTargetInit);
+}
+
 // Runs at once, on the caller's thread.
 void BGCall_SetGameModeAndResumeSounds()
 {

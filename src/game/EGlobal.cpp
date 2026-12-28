@@ -3,6 +3,7 @@
 #include "common/EGlobal.h"
 #include "base/core/ENodeList.h"
 #include "common/ERQuickdata.h"
+#include "game/ESpriteRender.h"
 #include "game/QuickdataTable.h"
 #include "game/level/LevelData.h"
 #include "common/StringFunctions.h"
@@ -326,12 +327,6 @@ ELocString EGlobal::GetMemCardString(const char *name)
     return row->mText;
 }
 
-// Wii: SpriteIdToResIdNode, a row of the sprite table, sorted by sprite id. 12 bytes.
-struct SpriteIdToResIdNode {
-    u32 mSpriteId;    // 0x00
-    u32 field_0x4;    // 0x04
-    u32 field_0x8;    // 0x08
-};
 
 // The sprite table's copy of FindRes (core2/ResFileData.h has the template), written as a
 // specialization because only this file uses it. The Wii's recursion is a loop on PS2.
@@ -474,39 +469,6 @@ void EGlobal::SetStartStallTimer()
 void EGlobal::TraceStallTimer(char *label)
 {
 }
-
-// Wii: ESpriteRender, one sprite's renderer; 0x130 bytes. Only what is read here.
-class ESpriteRender {
-public:
-    int mMarked;       // 0x00  Wii: Mark sets it. Name ours
-    u32 pad_0x4[5];
-    cXObject *mObject; // 0x18  Wii too
-    u8 pad_0x1c[0x114];
-
-    void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0); }
-    ESpriteRender(); // 0x322540
-    void Mark() { mMarked = 1; }
-};
-
-// Wii: ESpriteRenderMan, the list of them.
-class ESpriteRenderMan : public ENodeList {
-public:
-    ESpriteRender *AddSprite(cXObject *object)
-    {
-        ESpriteRender *sprite = new ESpriteRender;
-        sprite->mObject = object;
-        AddTail((u32)sprite);
-        return sprite;
-    }
-    void MarkSprite(cXObject *object)
-    {
-        for (ENodeListNode *node = mList.mHead; node; node = node->mNext) {
-            ESpriteRender *sprite = (ESpriteRender *)node->mData;
-            if (sprite->mObject == object)
-                sprite->Mark();
-        }
-    }
-};
 
 ESpriteRender *EGlobal::AllocSpriteRenderer(cXObject *object)
 {

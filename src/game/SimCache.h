@@ -37,6 +37,7 @@ public:
     eastl::vector<CachedSimData, eastl::allocator> mSims; // 0x00
     EMutex mMutex;                                        // 0x10
 
+    SimCache();                            // 0x34FFD8
     ~SimCache();                           // 0x350010
     void ClearSimCache();                  // 0x33F260
     void ClearOneSimFromCache(u32 guid);   // 0x33F358

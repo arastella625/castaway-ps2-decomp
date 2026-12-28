@@ -390,6 +390,10 @@ public:
 template <class RandomAccessIterator, class Compare>
 void sort(RandomAccessIterator first, RandomAccessIterator last, Compare compare);
 
+// ESimsDataManager's instantiation for u32 * is 0x3402F8.
+template <class RandomAccessIterator, class Compare>
+void quick_sort(RandomAccessIterator first, RandomAccessIterator last, Compare compare);
+
 template <class T>
 inline void swap(T &a, T &b)
 {

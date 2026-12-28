@@ -114,6 +114,10 @@ public:
     u8 pad_0x738[0x34];
     EVec3 mStaticEye;              // 0x76c  UpdateStaticCamera's two; names ours
     EVec3 mStaticTarget;           // 0x778
+    // vptr                           0x784
+
+    virtual ~ESimsCam();           // the Wii's two slots
+    virtual void Update();
 
     static CameraParam s_defaultParams[]; // 0x525570  name ours
 
@@ -191,6 +195,8 @@ public:
     static CameraManager *s_pSingleton; // 0x49A7A0  name ours
     static CameraManager *GetSingleton(); // 0x346710
     ESimsCam *GetCamera() const;          // 0x346758
+    void Update() const;                  // 0x346690
+    void SetCamera(ESimsCam *camera);     // 0x346750
 };
 
 // Wii: BlendFloat(t, a, b); inlined on PS2.

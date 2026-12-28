@@ -6,9 +6,23 @@
 
 class EGlobal;
 
-// Wii: ECheatLookup, one cheat's entry in the lookup's hash chains. Only the link is known.
+enum CheatType { };
+
+// Wii: ECheatLookup, one cheat's entry in the lookup's hash chains. Field names ours; the
+// constructor's arguments are the Wii's.
 struct ECheatLookup {
-    ECheatLookup *mNext; // 0x00
+    ECheatLookup *mNext;      // 0x00
+    int mID;                  // 0x04
+    char mName[0x40];         // 0x08
+    const char *mDescription; // 0x48  empty when it is too long
+    CheatType mType;          // 0x4c
+    void *mValue;             // 0x50
+    bool field_0x54;          // 0x54  the constructor's last argument
+    bool field_0x58;          // 0x58
+    int field_0x5c;           // 0x5c
+
+    ECheatLookup(int id, const char *name, CheatType type, void *value, const char *description,
+                 bool a, bool b); // 0x346800
     // Wii: destroy, inlined on PS2 (ECheats::EmptyLookupList); a plain delete there.
     void destroy() { delete this; }
 };

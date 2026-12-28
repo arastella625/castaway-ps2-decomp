@@ -14,6 +14,10 @@ inline void SimCache::CacheSim(u32 guid, SimModelTSC6 *model)
     mSims.push_back(sim);
 }
 
+SimCache::SimCache() : mSims(eastl::allocator())
+{
+}
+
 SimCache::~SimCache()
 {
     ClearSimCache();

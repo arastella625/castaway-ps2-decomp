@@ -36,6 +36,8 @@ public:
     // The same against the objects. Wii's name.
     static bool DoesCollideObject(const EVec2 &from, const EVec2 &to, f32 radius, bool a,
                                   EVec2 &hit); // 0x316410
+    static bool IsMeshUnroutable(const struct EVec3 &pos); // 0x346990  Wii's name
+    static RaycastLastHit m_lastHit;                       // 0x513C00  Wii's name
 };
 
 #endif

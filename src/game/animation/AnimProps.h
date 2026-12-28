@@ -43,9 +43,14 @@ class EBoneParticle {
 public:
     u32 pad_0x0[0x12];   // 0x00
     int mForeground;     // 0x48  set for the selected Sim
-    u32 pad_0x4c[7];     // 0x4c
+    u32 pad_0x4c;        // 0x4c
+    cXPerson *mPerson;   // 0x50  names ours from here to mEmitter
+    int mBone;           // 0x54  GetBonePosAndDirForParticle's
+    u32 pad_0x58[2];     // 0x58
+    u32 mEffect;         // 0x60  the emitter's resource id
+    int mLoadState;      // 0x64  1 when the effect is to be made
     Effect *mPlaying;    // 0x68
-    u32 pad_0x6c;        // 0x6c
+    class REffectsEmitter *mEmitter; // 0x6c
     int mStopImmediate;  // 0x70  Wii: SetStopImmediate
     int field_0x74;      // 0x74  0 keeps cleanupParticles from deleting it
     u32 pad_0x78[2];     // 0x78
@@ -54,6 +59,9 @@ public:
     EBoneParticle(cXPerson *person, const AnimParticleData *data, bool a); // 0x3079C8
     ~EBoneParticle();                                                      // 0x3453A0
     void Update();                                                         // 0x307AE0
+    bool UpdateParticleLoad();                                             // 0x345250
+    void RestartEffect();                                                  // 0x3452E0
+    void Refresh();                                                        // 0x345340
     void SetStopImmediate(bool stop) { mStopImmediate = stop; }
     void SetForeground(bool foreground)
     {

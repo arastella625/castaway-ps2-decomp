@@ -157,4 +157,17 @@ public:
     void SetObjOrient();                                        // 0x335368  IBaseSimInstance's slot
 };
 
+// Wii: a tree or a bush. Only what decompiled code calls.
+class IShrubObject : public ISimsObjectModel {
+public:
+    virtual void Create(cXObject *object, class EHouse *house); // 0x34CFD0
+    void SetObjOrient();                                        // 0x335CA8  IBaseSimInstance's slot
+};
+
+// Wii: a sink or a stove in a counter. Only what decompiled code calls.
+class ISimsCounterTopObject : public ISimsObjectModel {
+public:
+    static bool IsSinkId(cXObject *object); // 0x34CED0
+};
+
 #endif

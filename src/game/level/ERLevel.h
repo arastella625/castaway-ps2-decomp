@@ -33,6 +33,16 @@ public:
     void Update();                          // 0x1974C8
 };
 
+// Wii: RaycastLastHit, what a ray against the level's meshes met last. 0x30 bytes on PS2, the
+// room CollisionMap::m_lastHit has.
+class RaycastLastHit {
+public:
+    u8 pad_0x0[0x1c];
+    u32 mSurface; // 0x1c  low four bits: the ground's kind, as in SAnimator2; 0x10: routable.
+                  //       Name ours
+    u8 pad_0x20[0x10];
+};
+
 // Wii: ERLevel, the level's scene: every instance that is drawn, by room, by update order and by
 // ID. The offsets come from the functions in ERLevel.cpp; except where a
 // comment says otherwise the fields' names are ours.

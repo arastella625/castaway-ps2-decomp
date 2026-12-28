@@ -25,6 +25,9 @@ public:
     virtual int VisibilityTest(E3DWindow &window);
     virtual void Draw(ELevelDrawData &data);
     virtual const char *GetInstName(InstType &type); // 0x1971F0
+
+    static void PEmitterSubmitParticlesCB(class ELevelDrawData &data,
+                                          struct EOrderTableData *entry); // 0x197198
 };
 
 #endif
