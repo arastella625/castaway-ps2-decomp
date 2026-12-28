@@ -63,6 +63,24 @@ struct EBound3 {
         }
         return *this;
     }
+    // Wii's, inlined on PS2 (ERoom::CalRoofOpaque): the box of one point, and growing it to take
+    // in another.
+    EBound3 &operator=(const EVec3 &point)
+    {
+        mMin = mMax = point;
+        return *this;
+    }
+    EBound3 &operator+=(const EVec3 &point)
+    {
+        for (int i = 0; i < 3; ++i) {
+            f32 value = At(point, i);
+            if (value < At(mMin, i))
+                At(mMin, i) = value;
+            else if (value > At(mMax, i))
+                At(mMax, i) = value;
+        }
+        return *this;
+    }
     // base/core
     void CalcBoundSphere(EBoundSphere &sphere) const; // 0x3C5AA0  Wii's name
     void GetCorners(EVec3 *corners) const;         // 0x3D9360

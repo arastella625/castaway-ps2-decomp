@@ -478,6 +478,8 @@
 0x004DB5C8 ISimInstance               game/ISimInstance.h
 0x004DAE50 ISimsObjectModel           game/ISimsObjectModel.h
 0x004B2EA0 EILight                    game/level/EILight.h
+0x004DBA00 ERoomWall                  game/ERoomWall.h
+0x004DB9C8 EFenceWall                 game/ERoomWall.h
 0x004B2D18 EIPointLight               game/level/EIPointLight.h
 0x004B26B0 EIPortalPointLight         game/level/EIPointLight.h
 0x004B2528 EIPointAmbLight            game/level/EIPointLight.h

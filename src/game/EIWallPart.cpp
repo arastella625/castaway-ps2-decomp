@@ -1,7 +1,10 @@
 #define CTILEPT_DECLARE_ONLY
+#define EIWALLPART_OUT_OF_LINE
 #include "game/EIWallPart.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "common/eastl.h"
+#include "base/core/EContainerStream.h"
+#include "engine/utility/Fade.h"
 #include "engine/graphics/E3DWindow.h"
 #include "engine/manager/EModelManager.h"
 #include "engine/manager/EShaderManager.h"
@@ -140,4 +143,73 @@ void EIWallPart::SetVisible(bool visible)
     else
         flags &= ~1;
     mInstanceFlags = flags;
+}
+
+// 0x31BB58. Without force, a wall that has finished fading keeps its type.
+void EIWallPart::SetWallState(int mode, bool force)
+{
+    if (!force) {
+        if (mWallType[0] == 0x1b && mode == 0 && mAlpha[0] == 1.0f)
+            return;
+        if (mWallType[0] == 0x15 && mode == 2 && mAlpha[0] == 0.0f)
+            return;
+    }
+    if (mode == 0) {
+        mWallType[0] = 0x1b;
+        mAlpha[0] = 1.0f;
+    } else if (mode == 1) {
+        mWallType[0] = 0x1f;
+    } else {
+        mAlpha[0] = 0.0f;
+        mWallType[0] = 0x15;
+    }
+}
+
+// 0x31B3A0. The tile, or for a diagonal the one its side faces.
+void EIWallPart::GetPoint(CTilePt &tile, bool acrossDiagonal)
+{
+    tile = mTile;
+    if ((mSegment & 0x30) && acrossDiagonal) {
+        switch (mSide) {
+        case 1:
+            tile = CTilePt(mTile.GetXOutOfLine() + 1, mTile.GetYOutOfLine() - 1, 1);
+            break;
+        case 3:
+            tile = CTilePt(mTile.GetXOutOfLine() - 1, mTile.GetYOutOfLine() + 1, 1);
+            break;
+        case 2:
+            tile = CTilePt(mTile.GetXOutOfLine() - 1, mTile.GetYOutOfLine() - 1, 1);
+            break;
+        case 4:
+            tile = CTilePt(mTile.GetXOutOfLine() + 1, mTile.GetYOutOfLine() + 1, 1);
+            break;
+        }
+    }
+}
+
+// 0x31DDB8. The first two arguments are not used; the Wii's body has the same global fades.
+bool EIWallPart::DoFadeCollisonWallList(PyramidFade &fade, EVec3 &pos, TNodeList<EIWallPart *> &parts)
+{
+    bool faded = false;
+    f32 alpha = 1.0f;
+    NLIteratorPtrType *node = parts.Head();
+    while (node) {
+        EIWallPart *part = TNodeList<EIWallPart *>::GetValue(node);
+        if (part->mNoFade) {
+            alpha = 1.0f;
+        } else {
+            EBound3 bounds(*part->GetBounds());
+            f32 boxAlpha = g_interestFade.CalcAlpha(bounds);
+            alpha = g_heightFade.GetWallAlpha(boxAlpha);
+        }
+        part->mAlpha[0] = alpha;
+        if (alpha == 1.0f) {
+            part->SetWallState(0, false);
+        } else {
+            faded = true;
+            part->SetWallState(alpha > 0.0f ? 1 : 2, false);
+        }
+        node = node->mNext;
+    }
+    return faded;
 }

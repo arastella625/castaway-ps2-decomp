@@ -43,7 +43,9 @@ public:
     f32 mGroundHeight;           // 0x00014  the shadows of the outer lots are drawn 0.3 above it
     u8 mLightGrid[0x2ac00];      // 0x00018  an ELightGrid: GetLightGrid
     u8 mSkyLights[0xf8];         // 0x2ac18  an ELights: GetSkyLights
-    u8 pad_0x2ad10[0x43c];       // 0x2ad10
+    u8 pad_0x2ad10[0x10];        // 0x2ad10
+    int mNumRoofs;               // 0x2ad20  ERoom::CalRoofOpaque: what may cover a room
+    EInstance *mRoofs[0x10a];    // 0x2ad24
     u8 mWallPosts[0x48];         // 0x2b14c  a WallPostCollection
     bool mMidLotInitDone;        // 0x2b194  Wii's getter: MidLotInitDone
     u8 pad_0x2b198[0x18];        // 0x2b198

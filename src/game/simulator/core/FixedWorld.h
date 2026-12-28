@@ -129,16 +129,7 @@ public:
     static int GetWallSegsBetweenTiles(CTilePt *a, CTilePt *b, int &segmentA, int &segmentB); // 0x1C1F98
 };
 
-class ERoom {
-public:
-    u8 pad_0x0[0xb4]; // EHouse's constructor allocates 0xB4 bytes for one
-    ERoom();                     // 0x31D028
-    static void DeleteWallAtTile(const CTilePt &tile, TileWalls &walls, int segment); // 0x31F8C8
-    // The walls' render instance, which EHouse owns.
-    ~ERoom();                    // 0x31D178
-    void SetWallState(int mode); // 0x348658  an EWallUpDownStateType
-    void UpdateWallFade(int a);  // 0x31DF00
-};
+#include "game/ERoom.h"
 
 // The tile flag grid: row pointers by x, a byte for each y.
 struct TileFlagGrid {

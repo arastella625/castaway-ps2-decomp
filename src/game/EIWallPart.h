@@ -12,6 +12,8 @@
 class EInstance;
 class ELevelDrawData;
 class EResource;
+class PyramidFade;
+class TileWalls;
 template <class T> class TNodeList;
 
 // Wii's name: the shadow model for a wall model that needs one.
@@ -23,7 +25,8 @@ u32 RemapWallShadowId(u32 modelId); // 0x324AD8
 // are the Wii's plus 0x18 from 0x38C on. Only what decompiled code reaches is laid out.
 class EIWallPart : public EIStaticModel {
 public:
-    u8 pad_0x380[8];
+    int mSegment;            // 0x380  GetPoint
+    int mSide;               // 0x384  for a diagonal
     CTilePt mTile;           // 0x388  the destructor destroys it. Name ours
     int mWallType[1];        // 0x38c  Wii +0x374, indexed by EInstance::GetContext (0 on
                              //        both). IsOpaque: 0x15 and 0x1F are see-through
@@ -36,14 +39,29 @@ public:
     EVec3 mStart;            // 0x3e8  Wii +0x3D0: GetPoints. Name ours
     EVec3 mEnd;              // 0x3f4  Wii +0x3DC: GetPoints. Name ours
     EResource *mWallpaper;   // 0x400  ChangeWallpaper's shader reference. Name ours
-    u8 pad_0x404[0x8];
+    f32 mAlpha[1];           // 0x404  Wii +0x3EC, by GetContext like mWallType
+    u32 pad_0x408;
     EResource *mShadowModel; // 0x40c  GetShadowModel. Name ours
+    int mNoFade;             // 0x410  Wii +0x3F8, a byte: always opaque. Name ours
+    u8 pad_0x414[0xc];
 
     static ETypeInfo m_typeInfo; // 0x5B8FF8
 
     // Every wall part comes from a zeroed block of the main heap.
+#ifdef EIWALLPART_OUT_OF_LINE
     void *operator new(unsigned int size); // 0x347DC0
+#else
+    void *operator new(unsigned int size)
+    {
+        void *block = MainHeap()->MallocAlignedWrapper(size, 0x10, 0, 0);
+        memset(block, 0, size);
+        return block;
+    }
+#endif
     void operator delete(void *block) { MainHeap()->Free(block); }
+
+    EIWallPart(); // 0x31A828
+    EIWallPart(TileWalls &walls, int segment, int side, const CTilePt &tile); // 0x31A9C8
 
     virtual void SafeDelete();                       // 0x343040
     virtual const ETypeInfo *GetTypeInfo() const;    // 0x343078
@@ -58,6 +76,12 @@ public:
     virtual void RealizeShaderTuning();              // 0x3430E8
     virtual bool IsOpaque();                         // 0x347B90
 
+    // Wii's names. The mode is an EWallUpDownStateType: up, cut away or down.
+    void SetWallState(int mode, bool force);           // 0x31BB58
+    void GetPoint(CTilePt &tile, bool acrossDiagonal); // 0x31B3A0
+    // Returns whether any part faded.
+    static bool DoFadeCollisonWallList(PyramidFade &fade, EVec3 &pos,
+                                       TNodeList<EIWallPart *> &parts); // 0x31DDB8
     void SetVisible(bool visible);             // 0x3482F0  Wii's name: bit 0 of the flags
     void GetPoints(EVec2 &start, EVec2 &end);  // 0x3480B8
     void GetNormal(EVec2 &normal);             // 0x348140

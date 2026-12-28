@@ -101,10 +101,14 @@ struct RoomMapIterator {
 struct RoomMapConstIterator {
     const void *mpNode;
 
+    RoomMapConstIterator();                  // 0x1E5620
     RoomMapConstIterator(const void *node);  // 0x17BF68
+    RoomMapConstIterator(const RoomMapIterator &other); // 0x1E5640
     const RoomMapEntry &operator*() const;   // 0x17BEC0
     RoomMapConstIterator &operator++();      // 0x1E5650
+    RoomMapConstIterator operator++(int);    // 0x17BF78
     bool operator!=(const RoomMapConstIterator &other) const { return mpNode != other.mpNode; }
+    bool operator!=(const RoomMapIterator &other) const { return mpNode != other.mpNode; }
 };
 struct RoomMap {
     u32 pad_0x0;
@@ -162,6 +166,32 @@ public:
     // Wii's name, inlined on PS2.
     static Room *GetRoom(RoomMapConstIterator it) { return (*it).second; }
     inline Room *GetRoomInline(u16 id);  // GetRoom's body, in RoomTiles.cpp
+    // Wii: GetMaxRoomId, inlined on PS2 (ERoom and ERoomWall). The rooms in use that are not
+    // outside; so does GetNumRooms, whose name is ours.
+    u16 GetMaxRoomId()
+    {
+        u16 max = 0;
+        RoomMapConstIterator it;
+        for (it = mRooms.begin(); it != mRooms.end(); ++it) {
+            Room *room = (*it).second;
+            if (room && room->mUsed && !room->IsOutside()) {
+                u16 id = (*it).first;
+                if (max < id)
+                    max = id;
+            }
+        }
+        return max;
+    }
+    int GetNumRooms() const
+    {
+        int count = 0;
+        for (RoomMapConstIterator it = mRooms.begin(); it != mRooms.end(); it++) {
+            Room *room = GetRoom(it);
+            if (room->mUsed && !room->IsOutside())
+                count++;
+        }
+        return count;
+    }
     void ChangeLightingGroup(u16 id, u16 group); // 0x1B9AD8
     void AllRoomsLightingChanged();      // 0x1DFD78
     void AllRoomsScoreChanged();         // 0x1DFE08

@@ -19,8 +19,11 @@ public:
     void SetInterestFade(int type) { mInterestFade = type; }
     void SetEnabled(bool enabled);
     void DeriveDepthData();
+    f32 CalcAlpha(const class EBound3 &box); // 0x45B5D8  Wii: TrapezoidFade's
 };
 
+// Wii: _interestFade, a TrapezoidFade.
+extern PyramidFade g_interestFade; // 0x5A8790
 extern PyramidFade g_pyramidFade; // 0x5A8898, from the store to 0x5A8958
 
 // The setter is a one-store inline on the Wii but a call on PS2
@@ -33,6 +36,7 @@ public:
 
     void Setup(const EVec3& pos); // 0x464170
     void SetCeilingForceInvisible(bool on); // 0x4641E0
+    f32 GetWallAlpha(f32 alpha);            // 0x4641E8  Wii's name
 };
 
 extern HeightFade g_heightFade; // 0x5A89A0
