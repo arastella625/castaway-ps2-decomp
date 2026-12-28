@@ -21,6 +21,7 @@ public:
     EParticleObj();                                                           // 0x123768
     ~EParticleObj();                                                          // 0x115A88
     bool CreateEffects(const EMat4 &mat, f32 a, u32 id);                      // 0x115BC8
+    bool CreateEffects(const EMat4 &mat, f32 a, const struct ObjAnimDef *def); // 0x123788
     void UpdateEffectPosAndAlphaFade(EAnimController &anim, f32 a, const EMat4 &mat, EVec3 *pos,
                                      f32 fade);                               // 0x115E60
 };

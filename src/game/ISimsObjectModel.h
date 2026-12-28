@@ -11,13 +11,14 @@
 #include "game/animation/SAnimator2.h"
 
 class EIWallPart;
+namespace Effects { class EParticleObj; }
 class cXObject;
 
 // Wii: ObjAnimDef, one graphic of an object's definition: 0x20 bytes. The Wii has names for
 // GetGraphic and GetAnimationID; the others are ours.
 struct ObjAnimDef {
     u32 mModelID;     // 0x00  UpdateModel
-    u32 field_0x4;    // 0x04
+    u32 mEffectID;    // 0x04  Wii: GetEffectAttachmentId
     u32 mAnimationID; // 0x08
     u32 mOldShaderID; // 0x0c  UpdateShader swaps this one for the next
     u32 mNewShaderID; // 0x10
@@ -29,12 +30,15 @@ struct ObjAnimDef {
 // Wii: SimsObjAnimDef, what the model shows now, with the same accessors.
 struct SimsObjAnimDef {
     u32 mModelID;     // 0x00
-    u32 field_0x4[2]; // 0x04
+    u32 mEffectID;    // 0x04
+    u32 field_0x8;    // 0x08
     u32 mOldShaderID; // 0x0c
     u32 mNewShaderID; // 0x10
     int mBulbOn;      // 0x14  1 for on
 
     // Wii's names. The Wii calls these.
+    u32 GetEffectAttachmentId() const { return mEffectID; }
+    void SetEffectAttachmentId(u32 id) { mEffectID = id; }
     u32 GetModelID() const { return mModelID; }
     void SetModelID(u32 id) { mModelID = id; }
     u32 GetShaderID() const { return mNewShaderID; }
@@ -60,9 +64,11 @@ public:
     int mAnimMode;                   // 0x510  Wii +0x4E4: 0 not animated, 1 playing, 2 blending. Name ours
     f32 field_0x514;                 // 0x514  Wii +0x4E8: below 0.24 UpdateTracks enables the animation
     f32 mRotation;                   // 0x518  SetObjOrient: the direction in radians. Name ours
-    u8 pad_0x51c[0x24];
+    u8 pad_0x51c[0x20];
+    class EResource *mShader;        // 0x53c  Wii +0x510: ChageShader holds the shader. Name ours
     SimsObjAnimDef mAnimDef;         // 0x540  Wii +0x514. Name ours
-    u8 pad_0x558[0x14];
+    u8 pad_0x558[0x8];
+    TNodeList<Effects::EParticleObj *> mParticles; // 0x560  Wii +0x534. Name ours
     ISimInstance *mShadow;           // 0x56c  Wii +0x540: GetShadow
     TNodeList<ISimInstance *> mSubModels; // 0x570  Wii +0x544: InsertSubModelsInHouse. Name ours
     EIWallPart *mWall;               // 0x57c  Wii +0x550: a portal's wall, found by
@@ -148,6 +154,7 @@ public:
     inline void UpdateBulb(const ObjAnimDef *def);
     void SetupCharacter();             // 0x331628
     void InitBulb();                   // 0x331848
+    void DeleteNonContinualParticleEffects();  // 0x331570
     void UpdateParticle(const ObjAnimDef *def); // 0x331488
     void UpdateAnimTrack(const ObjAnimDef *def, bool a); // 0x331F90
     void ApplyMatrix(f32 rotation, const EVec3 &pos, const EVec3 &scale); // 0x3361C0

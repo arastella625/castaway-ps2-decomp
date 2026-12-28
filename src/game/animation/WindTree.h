@@ -202,6 +202,9 @@ public:
 
     TreeManager() { Init(); }
     void Init();                                                  // 0x11A6B8
+    // Wii's name: the node callback of an object with a tree's sway.
+    static void AnimateEdithTree(u32 data, class EACTrack *track, const struct EMat4 &mat,
+        class ERCharacter *character, struct EACNodeState *states); // 0x11AA38
     static TreeManager *GetManager();                             // 0x1247B8
     LinearSpring2D *GetTreeTrunkSpring(WindTree::eTreeType type); // 0x124808
     void Reset();                                                 // 0x124830
