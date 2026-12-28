@@ -197,6 +197,22 @@ public:
     void DeleteAll(); // 0x203430
 };
 
+class Neighborhood;
+
+// Wii: pNeighborhood__5Globs, read through GetNeighborhood__Fv, which the PS2 build inlines.
+class Globs {
+public:
+    enum TransitionType { };
+    static Neighborhood *pNeighborhood;
+    static class House *pHouse;
+    static class EGlobal *pEORGlobals; // 0x50A6A8  Wii: GetEORGlobals
+    static class EORCheats *pEORCheats; // 0x50A6E8  Wii: GetEORCheats
+    static class cSoundPlayer *pSound; // 0x50A694  Wii: GetSoundPlayer
+    static class WeatherManager *pWeatherManager; // 0x50A6A4  Wii: GetWeatherManager
+    static int s_handlingPlacementObject; // 0x4924BC  Wii's name: a build tool moves the object
+    static class NghResFile *pNghResFile; // 0x4924B8  Wii: GetNghResFile
+};
+
 // Wii: Neighborhood. Its vptr comes after the fields, at 0x21ec.
 class Neighborhood {
 public:
@@ -237,6 +253,8 @@ public:
     void Unload();                                 // 0x203868  Wii's names
     int Load(class NghResFile *file);              // 0x203970
     int Save(class NghResFile *file, int version); // 0x204220
+    // Wii's name. The return type is a guess: BGExec_LoadHouse drops it.
+    void LoadHouse(class NghResFile *file, int lot, Globs::TransitionType type); // 0x205D20
     // Wii's name. Its callers reach the goals through the interface's slots.
     IGoalUnlock *GetGoalAndUnlockData() { return &mGoals; }
     Neighbor *FindNeighborByID(int id);
@@ -340,20 +358,6 @@ public:
         }
         return result;
     }
-};
-
-// Wii: pNeighborhood__5Globs, read through GetNeighborhood__Fv, which the PS2 build inlines.
-class Globs {
-public:
-    enum TransitionType { };
-    static Neighborhood *pNeighborhood;
-    static class House *pHouse;
-    static class EGlobal *pEORGlobals; // 0x50A6A8  Wii: GetEORGlobals
-    static class EORCheats *pEORCheats; // 0x50A6E8  Wii: GetEORCheats
-    static class cSoundPlayer *pSound; // 0x50A694  Wii: GetSoundPlayer
-    static class WeatherManager *pWeatherManager; // 0x50A6A4  Wii: GetWeatherManager
-    static int s_handlingPlacementObject; // 0x4924BC  Wii's name: a build tool moves the object
-    static class NghResFile *pNghResFile; // 0x4924B8  Wii: GetNghResFile
 };
 
 // Wii: House, the lot being played. A Commander (vtable 0x4BB900), so its first 0x10 bytes

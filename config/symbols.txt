@@ -10727,3 +10727,5 @@
 # area Apt build setting (round 15): libgcc's double helpers, named by the compiler's own calls in Equals
 0x00357E58 dpcmp
 0x003583B8 fptodp
+# area game (round 15)
+0x00205D20 LoadHouse__12NeighborhoodP10NghResFileiQ25Globs14TransitionType
