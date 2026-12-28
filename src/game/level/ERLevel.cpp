@@ -274,14 +274,14 @@ void ERLevel::AddWallInstanceToLevel(EInstance *instance)
                     break;
             }
             if (i < mLastWall) {
-                u32 model = wall->mModelID;
+                u32 model = wall->mData.mModelID;
                 int j;
                 for (j = i; j <= mLastWall; ++j) {
                     // BUG: the first test looks at the same wall each time (Wii too).
                     if (((EIWallPart *)mInstances[i])->GetWallpaperShader() &&
                         ((EIWallPart *)mInstances[j])->GetWallpaperShader()->GetResId() != shader)
                         break;
-                    if (((EIWallPart *)mInstances[j])->mModelID == model)
+                    if (((EIWallPart *)mInstances[j])->mData.mModelID == model)
                         break;
                 }
                 i = j;

@@ -7,7 +7,7 @@ void IShrubObject::Create(cXObject *object, EHouse *house)
     mHouse = house;
     SetObjOrient();
     SetInitalObjectState();
-    if (mModel)
+    if (mData.mModel)
         Init();
 }
 

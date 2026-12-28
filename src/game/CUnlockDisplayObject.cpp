@@ -44,7 +44,7 @@ void CUnlockDisplayObject::Draw(ERC *erc)
         mController->Compute(*mMatrix, _framecount);
         int count = mController->GetNodeCount();
         EMat4 *matrices = mController->GetNodeMatrices();
-        if (mInstance->mModel->field_0x9c)
+        if (mInstance->mData.mModel->field_0x9c)
             erc->ModelMatrixList(matrices, count);
         else
             erc->ModelMatrices(matrices, count);

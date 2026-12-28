@@ -15,15 +15,15 @@ const char *EInstance::GetInstName(InstType &type)
 const char *EIStaticModel::GetInstName(EInstance::InstType &type)
 {
     type = EInstance::INST_TYPE_STATIC_MODEL;
-    if (mModel)
-        return mModel->GetResName();
+    if (mData.mModel)
+        return mData.mModel->GetResName();
     return "Unnamed Model";
 }
 
 const char *EIStaticSubModel::GetInstName(EInstance::InstType &type)
 {
     // Read before the store, as the Wii's GetModel call does; the reference could alias it.
-    EResource *model = mModel;
+    EResource *model = mData.mModel;
     type = EInstance::INST_TYPE_SUB_MODEL;
     if (model)
         return model->GetResName();

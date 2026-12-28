@@ -29,8 +29,8 @@ bool SimModelPart::Update(bool a, bool b, bool c)
 // Welding moves vertices, so the model is built again once it has been welded.
 void SimModelPart::RebuildModified()
 {
-    if (mStaticModel && mStaticModel->mModel && GetModelFlag(1) && !GetModelFlag(2))
-        ((ERModel *)mStaticModel->mModel)->RebuildAfterWelding();
+    if (mStaticModel && mStaticModel->mData.mModel && GetModelFlag(1) && !GetModelFlag(2))
+        ((ERModel *)mStaticModel->mData.mModel)->RebuildAfterWelding();
     SetModelFlag(1, false);
 }
 
@@ -38,13 +38,13 @@ void SimModelPart::RebuildModified()
 void SimModelPart::WeldSharedVertices(Character::eBodyPart part, bool a)
 {
     SimModelPart *other = GetSimModelPart(part);
-    if (mStaticModel && mStaticModel->mModel && !GetModelFlag(2) && other && other->GetModel() &&
-        other->GetModel()->mModel && !other->GetModelFlag(2)) {
-        ((ERModel *)mStaticModel->mModel)
-            ->WeldSharedVerts((ERModel *)other->GetModel()->mModel, 0.0001f);
+    if (mStaticModel && mStaticModel->mData.mModel && !GetModelFlag(2) && other && other->GetModel() &&
+        other->GetModel()->mData.mModel && !other->GetModelFlag(2)) {
+        ((ERModel *)mStaticModel->mData.mModel)
+            ->WeldSharedVerts((ERModel *)other->GetModel()->mData.mModel, 0.0001f);
         if (a) {
-            ((ERModel *)mStaticModel->mModel)->RebuildAfterWelding();
-            ((ERModel *)other->GetModel()->mModel)->RebuildAfterWelding();
+            ((ERModel *)mStaticModel->mData.mModel)->RebuildAfterWelding();
+            ((ERModel *)other->GetModel()->mData.mModel)->RebuildAfterWelding();
         } else {
             SetModelFlag(1, true);
             other->SetModelFlag(1, true);
@@ -141,8 +141,8 @@ void SimModelPartHead::GetMorphTargetResID(Sim::eMorphTargetRegion region, u32 *
 void SimModelPart::DeallocateModel()
 {
     if (mStaticModel) {
-        if (mStaticModel->mModel && GetModelFlag(8) && !GetModelFlag(2))
-            ((ERModel *)mStaticModel->mModel)->CleanMorphTargets(false);
+        if (mStaticModel->mData.mModel && GetModelFlag(8) && !GetModelFlag(2))
+            ((ERModel *)mStaticModel->mData.mModel)->CleanMorphTargets(false);
         delete (EStorable *)mStaticModel;
         mStaticModel = 0;
     }
@@ -155,24 +155,24 @@ void SimModelPart::DeallocateModel()
 // Moves the model's texture coordinates to the part's corner of the skin map.
 void SimModelPart::TransformModelUV()
 {
-    if (!mStaticModel || !mStaticModel->mModel)
+    if (!mStaticModel || !mStaticModel->mData.mModel)
         return;
     EVec2 a, b, d, e;
     u32 c = 0;
     GetModelUVTransformParameters(a, b, c, d, e);
-    ((ERModel *)mStaticModel->mModel)->TransformModelUV(a, b, c, d, e, true);
+    ((ERModel *)mStaticModel->mData.mModel)->TransformModelUV(a, b, c, d, e, true);
 }
 
 // Flag 2 records that the morph data is gone, so nothing tries to weld or morph the part again.
 void SimModelPart::DeallocateMorphResources()
 {
-    if (mStaticModel && mStaticModel->mModel &&
-        (((ERModel *)mStaticModel->mModel)->GetNumLattices() ||
-         ((ERModel *)mStaticModel->mModel)->IsWeldable())) {
+    if (mStaticModel && mStaticModel->mData.mModel &&
+        (((ERModel *)mStaticModel->mData.mModel)->GetNumLattices() ||
+         ((ERModel *)mStaticModel->mData.mModel)->IsWeldable())) {
         SetModelFlag(2, true);
-        ((ERModel *)mStaticModel->mModel)->FreeAllMorphTargetAndLatticeResource(true);
-        ((ERModel *)mStaticModel->mModel)->FreeStripResource();
-        ((ERModel *)mStaticModel->mModel)->FreeMorphStripResource();
+        ((ERModel *)mStaticModel->mData.mModel)->FreeAllMorphTargetAndLatticeResource(true);
+        ((ERModel *)mStaticModel->mData.mModel)->FreeStripResource();
+        ((ERModel *)mStaticModel->mData.mModel)->FreeMorphStripResource();
     }
 }
 
@@ -186,11 +186,11 @@ bool SimModelPartHead::ClothingSetHasMorphTargets() const
 
 void SimModelPartHead::LoadCurrentBrowseMorphTargets(Sim::eMorphTargetRegion region)
 {
-    if (!mStaticModel || !mStaticModel->mModel)
+    if (!mStaticModel || !mStaticModel->mData.mModel)
         return;
     if (region == 9)
         return;
-    ERModel *model = (ERModel *)mStaticModel->mModel;
+    ERModel *model = (ERModel *)mStaticModel->mData.mModel;
     u32 count = GetNumMorphTargetsInRegion(region);
     u32 ids[4];
     GetMorphTargetResID(region, ids, count);

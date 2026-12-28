@@ -24,7 +24,8 @@ public:
     ELights mLights;               // 0x34
     ELights field_0x12c;           // 0x12c
 
-    InstanceData() : mModelID(0), mModifiableColor(0), mDigests(0), mNumDigests(0), mModel(0), field_0x30(0) {}
+    // Only the lights clear themselves; each owner sets the rest in its own order.
+    InstanceData() {}
 };
 STATIC_ASSERT(InstanceData_size, sizeof(InstanceData) == 0x224);
 

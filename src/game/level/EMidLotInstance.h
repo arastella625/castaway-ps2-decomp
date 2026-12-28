@@ -60,14 +60,7 @@ public:
     typedef DigestGeomShaderPtr Digest;
 
     int mInstanceFlags;          // 0x18   Wii too: GetInstanceFlags
-    EBoundSphere mBoundSphere;   // 0x1c   Wii too: GetInstanceData points here
-    u8 pad_0x2c[0xc];
-    u32 mModelID;                // 0x38
-    u32 mModifiableColor;        // 0x3c   SetupModel clears it for a model with such a colour
-    Digest *mDigests;            // 0x40
-    int mNumDigests;             // 0x44
-    ERModel *mModel;             // 0x48
-    u8 pad_0x4c[0x1f4];
+    InstanceData mData;          // 0x1c   Wii too: GetInstanceData
     EMat4 mMatrix;               // 0x240
     EMat4 mTranslation;          // 0x280  the position alone
     AnimData mAnim;              // 0x2c0

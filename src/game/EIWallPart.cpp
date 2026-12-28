@@ -55,7 +55,7 @@ EResource *EIWallPart::GetWallpaperShader()
 {
     if (mWallpaper)
         return mWallpaper;
-    ERModel *model = mModel;
+    ERModel *model = mData.mModel;
     if (!model || !model->mSubModels.GetCount() || !model->mSubModels.mData[0].mShaders.GetCount())
         return 0;
     return (EResource *)model->mSubModels.mData[0].mShaders.mData[0].mShader;
@@ -70,9 +70,9 @@ void EIWallPart::GetShadowModel()
     GetLocationId(location, sub);
     if (location == 0) {
         if (mRooms[0] == 0 && mRooms[1] == 0)
-            id = mModelID;
+            id = mData.mModelID;
         else if (mRooms[0] == 0 || mRooms[1] == 0)
-            id = RemapWallShadowId(mModelID);
+            id = RemapWallShadowId(mData.mModelID);
     }
     if (id)
         mShadowModel = _modelman.AddRef(id, 0, 0);

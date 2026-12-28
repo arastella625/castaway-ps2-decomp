@@ -78,7 +78,7 @@ void *EIStaticSubModel::operator new(unsigned int size, void *where)
 
 InstanceData *EIStaticSubModel::GetInstanceData()
 {
-    return (InstanceData *)&mBoundSphere;
+    return &mData;
 }
 
 int EIStaticSubModel::GetSubModelId()
@@ -107,7 +107,7 @@ void EIStaticSubModel::Read(EStream &stream)
     DeallocateModel();
     EInstance::Read(stream);
     if (m_typeInfo.mNoName == 0)
-        stream >> mModelID >> *(u32 *)&mSubModelIndex >> mBoundSphere;
+        stream >> mData.mModelID >> *(u32 *)&mSubModelIndex >> mData.mBoundSphere;
     SetupModel();
 }
 
@@ -116,19 +116,19 @@ void EIStaticSubModel::Load(EFile &file)
     DeallocateModel();
     EInstance::Load(file);
     if (m_typeInfo.mNoName == 0)
-        file >> mModelID >> *(u32 *)&mSubModelIndex >> mBoundSphere;
+        file >> mData.mModelID >> *(u32 *)&mSubModelIndex >> mData.mBoundSphere;
     SetupModel();
 }
 
 void EIStaticSubModel::Write(EStream &stream)
 {
     stream << mInstanceID << mLevel << mBoundNode << mInstanceFlags << mBounds;
-    stream << mModelID << (u32)mSubModelIndex << mBoundSphere;
+    stream << mData.mModelID << (u32)mSubModelIndex << mData.mBoundSphere;
 }
 
 void EIStaticSubModel::GetBoundSphere(EBoundSphere &sphere)
 {
-    sphere = mBoundSphere;
+    sphere = mData.mBoundSphere;
 }
 
 void EIStaticSubModel::DeallocateModel()
@@ -144,7 +144,7 @@ int EIStaticSubModel::VisibilityTest(E3DWindow &window)
 void EIStaticSubModel::DrawWireFrame(ERC *erc)
 {
     erc->ModelMatrixId();
-    mModel->mSubModels[mSubModelIndex].DrawWireFrame(erc);
+    mData.mModel->mSubModels[mSubModelIndex].DrawWireFrame(erc);
 }
 
 bool EIStaticSubModel::HasModifiableColor()
@@ -154,12 +154,12 @@ bool EIStaticSubModel::HasModifiableColor()
 
 void EIStaticSubModel::ModifyColor(u32 color)
 {
-    mModifiableColor = color;
+    mData.mModifiableColor = color;
 }
 
 u32 EIStaticSubModel::GetModifiableColor()
 {
-    return mModifiableColor;
+    return mData.mModifiableColor;
 }
 
 void EIStaticSubModel::RealizeShaderTuning()
@@ -169,12 +169,12 @@ void EIStaticSubModel::RealizeShaderTuning()
 
 void EIStaticSubModel::BuildDigests()
 {
-    ESubModel &sub = mModel->mSubModels[mSubModelIndex];
-    mNumDigests = sub.mShaders.GetCount();
-    mDigests = (EIStaticModel::Digest *)MainHeap()->MallocWrapper(mNumDigests * sizeof(EIStaticModel::Digest), 0);
-    EIStaticModel::Digest *digest = mDigests;
-    mModifiableColor = 0;
-    for (int i = 0; i < mNumDigests; i++, digest++) {
+    ESubModel &sub = mData.mModel->mSubModels[mSubModelIndex];
+    mData.mNumDigests = sub.mShaders.GetCount();
+    mData.mDigests = (EIStaticModel::Digest *)MainHeap()->MallocWrapper(mData.mNumDigests * sizeof(EIStaticModel::Digest), 0);
+    EIStaticModel::Digest *digest = mData.mDigests;
+    mData.mModifiableColor = 0;
+    for (int i = 0; i < mData.mNumDigests; i++, digest++) {
         ESubModelShader &shader = sub.mShaders[i];
         digest->mDL = shader.mDL;
         digest->mSortKey = sub.field_0xc;
@@ -182,11 +182,11 @@ void EIStaticSubModel::BuildDigests()
         digest->mShader = (ERShader *)_shaderman.AddRef(shader.mShaderId, 0, 0);
         digest->UpdateShaderFlags();
     }
-    if (mModel->mMdf.field_0x10)
+    if (mData.mModel->mMdf.field_0x10)
         mFrontPlaneFade = 0;
-    if (mModel->mMdf.field_0x14)
+    if (mData.mModel->mMdf.field_0x14)
         mInterestFade = 0;
-    if (mModel->mMdf.field_0x18)
+    if (mData.mModel->mMdf.field_0x18)
         field_0x10 = 0;
 }
 
@@ -247,7 +247,7 @@ void EIStaticSubModel::FaceOrderTableCallback(ELevelDrawData &data, EOrderTableD
     EIStaticSubModel *owner = (EIStaticSubModel *)entry->mOwner;
     ERC *erc = data.mRC;
     ERShader *shader = (ERShader *)entry->field_0x30[1];
-    EMat4 matrix(*owner->mModel->GetScaleMatrix());
+    EMat4 matrix(*owner->mData.mModel->GetScaleMatrix());
     EVec3 center(*entry->mPos);
     matrix.PostTranslate(EVec3(-center.x, -center.y, -center.z));
     EMat4 face;
@@ -319,18 +319,18 @@ void EIStaticSubModel::DrawNormal(ELevelDrawData &data, EOrderTableData &entry,
 void EIStaticSubModel::Draw(ELevelDrawData &data)
 {
     bool sort = false;
-    if (mFade < 1.0f || field_0xb4)
+    if (mFade < 1.0f || mData.field_0x30)
         sort = true;
     EOrderTableData entry;
     entry.SetDefaults();
     entry.mOwner = this;
     entry.field_0x1c = (int)mLevel->GetOuterLotLights();
-    entry.mPos = &mBoundSphere.mCenter;
-    entry.field_0x18 = (int)mModel->GetScaleMatrix();
+    entry.mPos = &mData.mBoundSphere.mCenter;
+    entry.field_0x18 = (int)mData.mModel->GetScaleMatrix();
     entry.mCallback = OrderTableCallback;
     data.Lights((ELights *)entry.field_0x1c);
-    DigestGeomShaderPtr *digest = mDigests;
-    int count = mNumDigests;
+    DigestGeomShaderPtr *digest = mData.mDigests;
+    int count = mData.mNumDigests;
     bool level = IsLevel();
     if (level)
         GetSubModelShaderIndexList(mShaderIndices, data.mWindow);
@@ -343,7 +343,7 @@ void EIStaticSubModel::Draw(ELevelDrawData &data)
         entry.mPos = &s_vDistantPointToForceSkySortOrder;
         if (level) {
             for (u32 i = 0; i < size; i++)
-                DrawBeforeLevel(data, entry, &mDigests[mShaderIndices[i]], sort);
+                DrawBeforeLevel(data, entry, &mData.mDigests[mShaderIndices[i]], sort);
         } else {
             while (count) {
                 DrawBeforeLevel(data, entry, digest, sort);
@@ -355,7 +355,7 @@ void EIStaticSubModel::Draw(ELevelDrawData &data)
         data.ModelMatrix((const EMat4 *)entry.field_0x18);
         if (level) {
             for (u32 i = 0; i < size; i++) {
-                DigestGeomShaderPtr *seen = &mDigests[mShaderIndices[i]];
+                DigestGeomShaderPtr *seen = &mData.mDigests[mShaderIndices[i]];
                 data.ChangeShader(seen->mShader, GetModifiableColor());
                 data.mRC->DisplayList(seen->mDL);
             }
@@ -370,7 +370,7 @@ void EIStaticSubModel::Draw(ELevelDrawData &data)
     } else {
         if (level) {
             for (u32 i = 0; i < size; i++)
-                DrawNormal(data, entry, &mDigests[mShaderIndices[i]], sort);
+                DrawNormal(data, entry, &mData.mDigests[mShaderIndices[i]], sort);
         } else {
             while (count) {
                 DrawNormal(data, entry, digest, sort);
@@ -383,9 +383,9 @@ void EIStaticSubModel::Draw(ELevelDrawData &data)
 
 void EIStaticSubModel::DrawWithShadow(ELevelDrawData &data, EMat4 &mat, E3DWindow *window, f32 alpha)
 {
-    if (mModel) {
+    if (mData.mModel) {
         data.Lights(mLevel->GetOuterLotLights());
-        data.ModelMatrix(mModel->GetScaleMatrix());
+        data.ModelMatrix(mData.mModel->GetScaleMatrix());
         EShader::SetShadowAlpha(alpha);
         ((EPS2RC *)data.mRC)->SetShadowModes();
         data.mRC->Texture(_pGfx->GetShadowMapTexture(), 0);
@@ -396,12 +396,12 @@ void EIStaticSubModel::DrawWithShadow(ELevelDrawData &data, EMat4 &mat, E3DWindo
             GetSubModelShaderIndexList(list, mShaderIndices, window, points);
             u32 size = list.GetCount();
             for (u32 i = 0; i < size; i++) {
-                DigestGeomShaderPtr *digest = &mDigests[list[i]];
+                DigestGeomShaderPtr *digest = &mData.mDigests[list[i]];
                 data.mRC->DisplayList(digest->mDL);
             }
         } else {
-            DigestGeomShaderPtr *digest = mDigests;
-            int count = mNumDigests;
+            DigestGeomShaderPtr *digest = mData.mDigests;
+            int count = mData.mNumDigests;
             while (count) {
                 data.mRC->DisplayList(digest->mDL);
                 count--;

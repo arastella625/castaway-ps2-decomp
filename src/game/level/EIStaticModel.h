@@ -30,16 +30,7 @@ public:
     EMat4 mMatrix;           // 0x090  Wii +0x80: the orientation, scaled by the model's scale
     EMat4 mAnimMatrix;       // 0xd0  Wii +0xC0: where ISimsObjectModel::DoAnimation animates from. Name ours
     EMat4 mOrient;           // 0x110  Wii +0x100: GetOrient
-    // Wii: an InstanceData from here to 0x374; GetInstanceData returns its address.
-    EBoundSphere mBoundSphere; // 0x150  GetBoundSphere
-    u8 pad_0x160[0xc];
-    u32 mModelID;            // 0x16c  Wii +0x15C: SetModel. Name ours
-    u32 mModifiableColor;    // 0x170  Wii +0x160: ModifyColor, GetModifiableColor
-    Digest *mDigests;        // 0x174  Wii +0x164
-    int mNumDigests;         // 0x178  Wii +0x168
-    ERModel *mModel;         // 0x17c  Wii +0x16C, GetModel
-    int field_0x180;         // 0x180  Wii +0x170, a byte there: SetModel's bool
-    u8 pad_0x184[0x1f0];     // 0x184  the rest of the InstanceData
+    InstanceData mData;      // 0x150  Wii +0x140: GetInstanceData
     int mMatsInDLs;          // 0x374  Wii +0x364: ERModel::AreMatsInDLs. New allocates 0x380 bytes
 
     static ETypeInfo m_typeInfo; // 0x5B80A8
@@ -103,16 +94,7 @@ STATIC_ASSERT(EIStaticModel_size, sizeof(EIStaticModel) == 0x380);
 class EIStaticSubModel : public EInstance {
 public:
     int mSubModelIndex;      // 0x80  Wii +0x78: which of the model's sub-models. Name ours
-    // Wii: an InstanceData from here to 0x2a8, the same 0x224 bytes as EIStaticModel's.
-    EBoundSphere mBoundSphere; // 0x84  Wii +0x7C
-    u8 pad_0x94[0xc];
-    u32 mModelID;            // 0xa0  Wii +0x98: SetupModel's AddRef. Name ours
-    u32 mModifiableColor;    // 0xa4  Wii +0x9C, as EIStaticModel's
-    EIStaticModel::Digest *mDigests; // 0xa8  Wii +0xA0
-    int mNumDigests;         // 0xac  Wii +0xA4
-    ERModel *mModel;         // 0xb0  Wii +0xA8
-    int field_0xb4;          // 0xb4  Wii +0xAC, a byte
-    u8 pad_0xb8[0x1f0];
+    InstanceData mData;      // 0x84  Wii +0x7C: GetInstanceData
     TArray<u32, TArrayDefaultAllocator> mShaderIndices; // 0x2a8  Wii +0x2A0. Name ours
 
     static ETypeInfo m_typeInfo; // 0x5B7F90
@@ -156,16 +138,16 @@ public:
     // The same, inlined (SetupModel).
     void DeallocateModelInline()
     {
-        if (mModel) {
-            mModel->DelRef();
-            mModel = 0;
+        if (mData.mModel) {
+            mData.mModel->DelRef();
+            mData.mModel = 0;
         }
-        for (int i = 0; i < mNumDigests; i++)
-            mDigests[i].mShader->DelRef();
-        mNumDigests = 0;
-        MainHeap()->Free(mDigests);
-        mDigests = 0;
-        mModifiableColor = 0;
+        for (int i = 0; i < mData.mNumDigests; i++)
+            mData.mDigests[i].mShader->DelRef();
+        mData.mNumDigests = 0;
+        MainHeap()->Free(mData.mDigests);
+        mData.mDigests = 0;
+        mData.mModifiableColor = 0;
     }
     void SetupModel();       // 0x1948D0  (the name list calls it DeallocateModel)
     // Wii's names. The two Draw functions send one shader's piece, or put it in the order table.

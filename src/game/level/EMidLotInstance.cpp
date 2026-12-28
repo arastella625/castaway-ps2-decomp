@@ -18,12 +18,12 @@ const EBound3 *EMidLotInstance::GetBounds() const
 
 void EMidLotInstance::GetBoundSphere(EBoundSphere &sphere)
 {
-    sphere = mBoundSphere;
+    sphere = mData.mBoundSphere;
 }
 
 InstanceData *EMidLotInstance::GetInstanceData()
 {
-    return (InstanceData *)&mBoundSphere;
+    return &mData;
 }
 
 int EMidLotInstance::GetInstanceFlags()
@@ -89,7 +89,7 @@ void EMidLotInstance::MagicCookieInit(u32 cookie)
 void EMidLotInstance::Init()
 {
     MagicCookieInit(mObject->mMagicCookie);
-    mModelID = mObject->mModelID;
+    mData.mModelID = mObject->mModelID;
     mFade = 1.0f;
     mObject->mRotation = Scaled(mObject->mRotation, kDegreesToRadians);
     EQuat quat;
@@ -106,24 +106,24 @@ void EMidLotInstance::Init()
 
 void EMidLotInstance::SetupModel()
 {
-    if (mModelID) {
-        mModel = (ERModel *)_modelman.AddRef(mModelID, 0, 0);
-        if (mModel == 0)
+    if (mData.mModelID) {
+        mData.mModel = (ERModel *)_modelman.AddRef(mData.mModelID, 0, 0);
+        if (mData.mModel == 0)
             return;
         BuildDigests();
     }
     SetupBounds();
     if (mObject->mCharacterID == 0)
-        mMatrix.PreScale(GetModelScale(mModel));
-    if (mModel->HasModifiableColor())
-        mModifiableColor = 0;
+        mMatrix.PreScale(GetModelScale(mData.mModel));
+    if (mData.mModel->HasModifiableColor())
+        mData.mModifiableColor = 0;
 }
 
 void EMidLotInstance::SetupCharacter()
 {
     if (mObject->mCharacterID) {
         mAnim.Controller()->Init(mObject->mCharacterID, (eAnimatedObjectType)1, 0);
-        mAnim.SetModelScaler(mModel->mScale);
+        mAnim.SetModelScaler(mData.mModel->mScale);
     }
 }
 
@@ -131,8 +131,8 @@ void EMidLotInstance::SetupAnimation()
 {
     mAnim.Controller()->SetTrackAnim((eTrackFlags)1, mObject->mAnimID, -1, -1.0f, 0);
     mAnim.Controller()->Enable(true, mMatrix);
-    if (mModel)
-        mAnim.SetModelScaler(mModel->mScale);
+    if (mData.mModel)
+        mAnim.SetModelScaler(mData.mModel->mScale);
     mLastNoteTime = 0;
 }
 
@@ -154,29 +154,29 @@ int EMidLotInstance::VisibilityTest(E3DWindow &window)
 
 void EMidLotInstance::SetupBounds()
 {
-    if (mModel) {
-        f32 scale = GetModelScale(mModel);
+    if (mData.mModel) {
+        f32 scale = GetModelScale(mData.mModel);
         EMat4 mat(mMatrix);
         mat.PreScale(scale);
-        mModel->CalcOrientedBoundSphere(mat, mBoundSphere);
+        mData.mModel->CalcOrientedBoundSphere(mat, mData.mBoundSphere);
         EBound3 bounds;
         bounds.mMin = bounds.mMax = EVec3(0.0f);
-        bounds.Transform(mModel->mBound, mat); // Wii: ERModel::CalcOrientedBoundBox
+        bounds.Transform(mData.mModel->mBound, mat); // Wii: ERModel::CalcOrientedBoundBox
         mBounds = bounds;
     }
 }
 
 void EMidLotInstance::Deallocate()
 {
-    if (mModel) {
-        mModel->DelRef();
-        mModel = 0;
+    if (mData.mModel) {
+        mData.mModel->DelRef();
+        mData.mModel = 0;
     }
-    for (int i = 0; i < mNumDigests; i++)
-        mDigests[i].mShader->DelRef();
-    mNumDigests = 0;
-    MainHeap()->Free(mDigests);
-    mDigests = 0;
+    for (int i = 0; i < mData.mNumDigests; i++)
+        mData.mDigests[i].mShader->DelRef();
+    mData.mNumDigests = 0;
+    MainHeap()->Free(mData.mDigests);
+    mData.mDigests = 0;
 }
 
 void EMidLotInstance::SafeDelete()
@@ -226,7 +226,7 @@ void BranchInstance::SetupCharacter()
 {
     if (mObject->mCharacterID) {
         mAnim.Controller()->Init(mObject->mCharacterID, (eAnimatedObjectType)6, 0);
-        mAnim.SetModelScaler(mModel->mScale);
+        mAnim.SetModelScaler(mData.mModel->mScale);
         RegisterBranchInstance();
     }
 }
@@ -251,7 +251,7 @@ void TreeInstance::SetupCharacter()
 {
     if (mObject->mCharacterID) {
         mAnim.Controller()->Init(mObject->mCharacterID, (eAnimatedObjectType)6, 0);
-        mAnim.SetModelScaler(mModel->mScale);
+        mAnim.SetModelScaler(mData.mModel->mScale);
         RegisterTreeInstance();
         int style;
         switch (mObjectSubType) {
@@ -327,15 +327,15 @@ Effects::EParticleObj *EMidLotInstance::FindMidLotParticleEffect(const REffectsA
 
 void EMidLotInstance::BuildDigests()
 {
-    if (!mModel)
+    if (!mData.mModel)
         return;
-    mNumDigests = mModel->GetShaderCount();
-    if (mNumDigests) {
-        mDigests = (Digest *)MainHeap()->MallocWrapper(mNumDigests * sizeof(Digest), 0);
-        Digest *digest = mDigests;
-        mMatsInDLs = mModel->field_0x9c != 0;
-        for (int i = 0; i < mModel->mSubModels.GetCount(); i++) {
-            ESubModel &sub = mModel->mSubModels[i];
+    mData.mNumDigests = mData.mModel->GetShaderCount();
+    if (mData.mNumDigests) {
+        mData.mDigests = (Digest *)MainHeap()->MallocWrapper(mData.mNumDigests * sizeof(Digest), 0);
+        Digest *digest = mData.mDigests;
+        mMatsInDLs = mData.mModel->field_0x9c != 0;
+        for (int i = 0; i < mData.mModel->mSubModels.GetCount(); i++) {
+            ESubModel &sub = mData.mModel->mSubModels[i];
             for (int j = 0; j < sub.mShaders.GetCount(); j++) {
                 ESubModelShader &shader = sub.mShaders[j];
                 shader.field_0x20 = (u32)&sub;
@@ -349,9 +349,9 @@ void EMidLotInstance::BuildDigests()
         }
     }
     // Wii: !DontFrontPlaneFade(), !DontInterestFade() and !DontCull() of the model.
-    mFrontPlaneFade = mModel->mMdf.field_0x10 ^ 1;
-    mInterestFade = mModel->mMdf.field_0x14 ^ 1;
-    field_0x10 = mModel->mMdf.field_0x18 ^ 1;
+    mFrontPlaneFade = mData.mModel->mMdf.field_0x10 ^ 1;
+    mInterestFade = mData.mModel->mMdf.field_0x14 ^ 1;
+    field_0x10 = mData.mModel->mMdf.field_0x18 ^ 1;
 }
 
 // Wii: members of EAnimController, inlined on PS2.
@@ -445,8 +445,8 @@ void EMidLotInstance::DoAnimation()
 {
     if (mAnim.Controller()->GetNodeCount()) {
         mAnim.Controller()->Compute(mMatrix, _framecount);
-        Digest *digest = mDigests;
-        int count = mNumDigests;
+        Digest *digest = mData.mDigests;
+        int count = mData.mNumDigests;
         if (AnyNodesHidden(mAnim.Controller())) {
             EACNodeState *nodes = mAnim.Controller()->mNodeStates;
             while (count) {

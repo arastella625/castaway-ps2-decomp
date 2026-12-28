@@ -138,7 +138,7 @@ void ISimsObjectModel::RemoveSubModelsFromHouse(ERLevel *level)
 void ISimsObjectModel::CreateShadow()
 {
     mShadow = 0;
-    if (mModel && mModel->mMdf.field_0x30) {
+    if (mData.mModel && mData.mModel->mMdf.field_0x30) {
         mShadow = this;
         mInstanceFlags |= 0x20000;
         EIStaticModel::mAnimController = &mAnimController;
@@ -176,7 +176,7 @@ void ISimsObjectModel::Create(cXObject *object, EHouse *house)
     } else {
         DoAnimation();
     }
-    if (mModel)
+    if (mData.mModel)
         Init();
     if (mObject && mObject->GetDef()[0x4e])
         TreeBranchManager::GetManager()->AssignRandomBranches(this);
@@ -188,7 +188,7 @@ void ISimsWallObjectModel::Create(cXObject *object, EHouse *house)
     mHouse = house;
     SetInitalObjectState();
     SetObjOrient();
-    if (mModel)
+    if (mData.mModel)
         Init();
 }
 
@@ -198,7 +198,7 @@ void ISimsMultiTileObjectModel::Create(cXObject *object, EHouse *house)
     mHouse = house;
     SetObjOrient();
     SetInitalObjectState();
-    if (mModel)
+    if (mData.mModel)
         Init();
 }
 
@@ -353,7 +353,7 @@ bool ISimsObjectModel::ShouldPlaceOnTerrain()
 
 inline bool ISimsObjectModel::IsVisible()
 {
-    if (!mModel)
+    if (!mData.mModel)
         return false;
     if (mObject && mObject->GetData(0x22))
         return false;
@@ -380,7 +380,7 @@ int ISimsObjectModel::VisibilityTest(E3DWindow &window)
 
 void ISimsObjectModel::DrawAsShadow(ELevelDrawData &data)
 {
-    if (mModel && !IsHidden()) {
+    if (mData.mModel && !IsHidden()) {
         if (mAnimMode && mAnimController.GetNodeMatrices() && IsEnabled(mAnimController)) {
             // Wii: ELevelDrawData::AnimController(EAnimController *, int).
             EAnimController *anim = &mAnimController;
@@ -397,8 +397,8 @@ void ISimsObjectModel::DrawAsShadow(ELevelDrawData &data)
             }
         } else
             data.ModelMatrix(&mMatrix);
-        int count = mNumDigests;
-        Digest *digest = mDigests;
+        int count = mData.mNumDigests;
+        Digest *digest = mData.mDigests;
         while (count) {
             if (!(digest->mFlags & 0x801) && !(digest->field_0x2 & 8)) {
                 data.ChangeShaderShadow(digest->mShader);
@@ -445,8 +445,8 @@ void ISimsObjectModel::DoAnimation()
         }
         mAnimMatrix = mat;
         mAnimController.Compute(mat, _framecount);
-        Digest *digest = mDigests;
-        int count = mNumDigests;
+        Digest *digest = mData.mDigests;
+        int count = mData.mNumDigests;
         if (AnyNodesHidden(mAnimController)) {
             EACNodeState *nodes = GetNodeStates(mAnimController);
             while (count) {

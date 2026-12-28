@@ -14,7 +14,7 @@
 void BranchInstance::Draw(ERC *rc, const TreeInstance *tree, InstanceData *data)
 {
     if (!data)
-        data = (InstanceData *)&mBoundSphere;
+        data = &mData;
     if (data->mModel) {
         bool sort = mFade < 1.0f;
         EOrderTableData entry;
@@ -35,7 +35,7 @@ void BranchInstance::Draw(ERC *rc, const TreeInstance *tree, InstanceData *data)
 void BranchInstance::Draw(ERC *rc, const ISimInstance *instance, InstanceData *data)
 {
     if (!data)
-        data = (InstanceData *)&mBoundSphere;
+        data = &mData;
     if (data->mModel) {
         bool sort = mFade < 1.0f;
         EOrderTableData entry;
@@ -76,7 +76,7 @@ inline void EMidLotInstance::DrawFinish(ERC *rc)
     if (!mParticles.IsEmpty()) {
         for (NLIteratorPtrType *node = mParticles.Head(); node; node = node->mNext)
             mParticles.GetValue(node)->UpdateEffectPosAndAlphaFade(*mAnim.Controller(), 0.0f, mTranslation,
-                                                                  &mBoundSphere.mCenter, 1.0f);
+                                                                  &mData.mBoundSphere.mCenter, 1.0f);
     }
 }
 
@@ -105,22 +105,22 @@ void EMidLotInstance::DrawDigests(ERC *rc, EOrderTableData &entry, bool sort, In
 
 void EMidLotInstance::DrawDigest(ERC *rc, const DigestGeomShaderPtr *digest)
 {
-    digest->mShader->Select(rc, mModifiableColor);
+    digest->mShader->Select(rc, mData.mModifiableColor);
     rc->DisplayList(digest->mDL);
 }
 
 void EMidLotInstance::Draw(ERC *rc)
 {
-    if (mModel) {
+    if (mData.mModel) {
         bool sort = mFade < 1.0f;
         EOrderTableData entry;
-        entry.mPos = &mBoundSphere.mCenter;
+        entry.mPos = &mData.mBoundSphere.mCenter;
         entry.mOwner = this;
         entry.field_0x30[2] = 4;
         entry.mCallback = MidlotOrderTableCallback;
         if (!sort)
-            DrawSetup(rc, (InstanceData *)&mBoundSphere);
-        DrawDigests(rc, entry, sort, (InstanceData *)&mBoundSphere);
+            DrawSetup(rc, &mData);
+        DrawDigests(rc, entry, sort, &mData);
         if (!sort)
             DrawFinish(rc);
     }
@@ -128,7 +128,7 @@ void EMidLotInstance::Draw(ERC *rc)
 
 void EMidLotInstance::DrawShadow(ELevelDrawData &data)
 {
-    if (mModel) {
+    if (mData.mModel) {
         if (mObject->mCharacterID) {
             EMat4 *matrices = mAnim.mNodeMatrices;
             int count = GetNodeCount(mAnim.mCharacter);
@@ -139,8 +139,8 @@ void EMidLotInstance::DrawShadow(ELevelDrawData &data)
         } else {
             data.mRC->ModelMatrices(&mMatrix, 1);
         }
-        Digest *digest = mDigests;
-        int count = mNumDigests;
+        Digest *digest = mData.mDigests;
+        int count = mData.mNumDigests;
         while (count) {
             if (!(digest->mFlags & 0x801) && !(digest->field_0x2 & 8)) {
                 data.ChangeShaderShadow(digest->mShader);
@@ -154,7 +154,7 @@ void EMidLotInstance::DrawShadow(ELevelDrawData &data)
 
 void EMidLotInstance::DrawWithShadow(ELevelDrawData &data, EMat4 &mat, f32 alpha)
 {
-    if (mModel) {
+    if (mData.mModel) {
         if (mObject->mCharacterID) {
             EMat4 *matrices = mAnim.mNodeMatrices;
             int count = GetNodeCount(mAnim.mCharacter);
@@ -165,13 +165,13 @@ void EMidLotInstance::DrawWithShadow(ELevelDrawData &data, EMat4 &mat, f32 alpha
         } else {
             data.mRC->ModelMatrices(&mMatrix, 1);
         }
-        data.mRC->Lights(&((InstanceData *)&mBoundSphere)->mLights);
+        data.mRC->Lights(&mData.mLights);
         EShader::SetShadowAlpha(alpha);
         ((EPS2RC *)data.mRC)->SetShadowModes();
         data.mRC->Texture(_pGfx->GetShadowMapTexture(), 0);
         data.mRC->TextureMatrix(&mat, (ETCTransformSource)0, 0, 0, 0);
-        Digest *digest = mDigests;
-        int count = mNumDigests;
+        Digest *digest = mData.mDigests;
+        int count = mData.mNumDigests;
         while (count) {
             data.mRC->DisplayList(digest->mDL);
             count--;
@@ -183,7 +183,7 @@ void EMidLotInstance::DrawWithShadow(ELevelDrawData &data, EMat4 &mat, f32 alpha
 void EMidLotInstance::MidlotOrderTableCallback(ELevelDrawData &data, EOrderTableData *entry)
 {
     EMidLotInstance *owner = (EMidLotInstance *)entry->mOwner;
-    Digest *digest = &owner->mDigests[entry->field_0x30[0]];
+    Digest *digest = &owner->mData.mDigests[entry->field_0x30[0]];
     if (digest->mFlags & 0x200) {
         ERLevel *level = _pEngine->GetCurrentLevel();
         if (level) {
@@ -193,7 +193,7 @@ void EMidLotInstance::MidlotOrderTableCallback(ELevelDrawData &data, EOrderTable
             entry->mPos = &s_vDistantPointToForceSkySortOrder;
         }
     }
-    owner->DrawSetup(data.mRC, (InstanceData *)&owner->mBoundSphere);
+    owner->DrawSetup(data.mRC, &owner->mData);
     owner->DrawDigest(data.mRC, digest);
     owner->DrawFinish(data.mRC);
 }

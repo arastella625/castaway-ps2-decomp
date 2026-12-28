@@ -30,10 +30,10 @@ Sim::eMorphTargetRegion SimModelTSC6::GetMorphRegionStart(Character::eBodyPart p
 void SimModelTSC6::UnregisterUserSelectedMorphTargetsInRegion(Character::eBodyPart part,
                                                               Sim::eMorphTargetRegion region)
 {
-    if (!GetModelPart(part) || !GetModelPart(part)->mModel)
+    if (!GetModelPart(part) || !GetModelPart(part)->mData.mModel)
         return;
     if (region != 9) {
-        ERModel *model = (ERModel *)GetModelPart(part)->mModel;
+        ERModel *model = (ERModel *)GetModelPart(part)->mData.mModel;
         int start = GetMorphRegionStartInline(part);
         if (start != 9)
             model->UnregisterUserSelectedMorphTargetInRegion(region - start);
@@ -44,10 +44,10 @@ void SimModelTSC6::UnregisterUserSelectedMorphTargetsInRegion(Character::eBodyPa
 void SimModelTSC6::PromoteCurrentBrowseMorphTargets(Character::eBodyPart part,
                                                     Sim::eMorphTargetRegion region)
 {
-    if (!GetModelPart(part) || !GetModelPart(part)->mModel)
+    if (!GetModelPart(part) || !GetModelPart(part)->mData.mModel)
         return;
     if (region != 9) {
-        ERModel *model = (ERModel *)GetModelPart(part)->mModel;
+        ERModel *model = (ERModel *)GetModelPart(part)->mData.mModel;
         int start = GetMorphRegionStartInline(part);
         if (start != 9)
             model->PromoteCurrentBrowseMorphTarget(region - start);
@@ -58,10 +58,10 @@ void SimModelTSC6::PromoteCurrentBrowseMorphTargets(Character::eBodyPart part,
 void SimModelTSC6::CopyWeightsFromUserSelectedToCurrentBrowse(Character::eBodyPart part,
                                                               Sim::eMorphTargetRegion region)
 {
-    if (!GetModelPart(part) || !GetModelPart(part)->mModel)
+    if (!GetModelPart(part) || !GetModelPart(part)->mData.mModel)
         return;
     if (region != 9) {
-        ERModel *model = (ERModel *)GetModelPart(part)->mModel;
+        ERModel *model = (ERModel *)GetModelPart(part)->mData.mModel;
         int start = GetMorphRegionStartInline(part);
         if (start != 9)
             model->CopyWeightsFromUserSelectedToCurrentBrowse(region - start);
