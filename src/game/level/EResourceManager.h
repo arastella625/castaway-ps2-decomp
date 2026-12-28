@@ -83,6 +83,8 @@ public:
         int field_0x0; // 0x0
         int field_0x4; // 0x4
         int field_0x8; // 0x8
+
+        static bool CheckPos(const ResourceIndexRecord &a, const ResourceIndexRecord &b); // 0x410520
     };
 
     // An archive's index. The ids come first, sorted, then an offset and a size for each. A
@@ -179,6 +181,7 @@ public:
     void DelRefAsync(const char *name, DelRefMode mode); // 0x412980
     void Detach(EResource *resource);                  // 0x4129C8
     void AddDelRefAll(); // 0x40D7D0
+    void AddRefAll();    // 0x40D5F8
     bool FreeOverFlowUnreferencedResources();
     bool FreeUnreferencedResources();
     u32 GetUnreferencedResourceCount();

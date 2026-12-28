@@ -64,6 +64,141 @@ ETexture *TextureUtils::CreateTexture8(char *name, u16 height, u16 width, const 
     return texture;
 }
 
+bool TextureUtils::CopyTexture8To8(ETexture *from, ETexture *to)
+{
+    if (!from || !to || from->mDef.field_0x18 == 0x8F || to->mDef.field_0x18 == 0x8F
+        || from->mDef.mBitsPerPixel != 8 || to->mDef.mBitsPerPixel != 8)
+        return false;
+    bool fromSwizzled = PrepareTextureForUpdateBegin(from);
+    bool toSwizzled = PrepareTextureForUpdateBegin(to);
+    u32 width = from->mDef.mWidth;
+    u32 height = from->mDef.mHeight;
+    u32 toWidth = to->mDef.mWidth;
+    int a, b;
+    from->UpdateBegin(1);
+    u8 *source = (u8 *)from->UpdateMipLevel(0, a, b);
+    to->UpdateBegin(2);
+    u8 *dest = (u8 *)to->UpdateMipLevel(0, a, b);
+    for (u32 y = 0; y < height; y++)
+        CopyWordsOrBytes(dest + y * toWidth, source + y * width, width);
+    void *fromPalette = from->UpdatePalette();
+    void *toPalette = to->UpdatePalette();
+    CopyWordsOrBytes(toPalette, fromPalette, from->mDef.field_0x14 * (from->mDef.field_0x1b >> 3));
+    to->UpdateEnd();
+    PostUpdateEnd(to, toSwizzled);
+    from->UpdateEnd();
+    PostUpdateEnd(from, fromSwizzled);
+    return true;
+}
+
+bool TextureUtils::CopyTexture32To32Half(ETexture *from, ETexture *to, u8 minAlpha, u32 background)
+{
+    if (!from || !to || from->mDef.field_0x18 == 0x8F || to->mDef.field_0x18 == 0x8F
+        || from->mDef.mBitsPerPixel != 32 || to->mDef.mBitsPerPixel != 32
+        || from->mDef.mWidth != to->mDef.mWidth * 2 || from->mDef.mHeight != to->mDef.mHeight * 2)
+        return false;
+    int count = 0;
+    bool fromSwizzled = PrepareTextureForUpdateBegin(from);
+    bool toSwizzled = PrepareTextureForUpdateBegin(to);
+    u32 fromHeight = from->mDef.mHeight; // the game slips here: a row is mWidth long
+    u32 width = to->mDef.mWidth;
+    u32 height = to->mDef.mHeight;
+    int a, b;
+    from->UpdateBegin(1);
+    to->UpdateBegin(2);
+    u32 *source = (u32 *)from->UpdateMipLevel(0, a, b);
+    u32 *dest = (u32 *)to->UpdateMipLevel(0, a, b);
+    for (u32 y = 0; y < height; y++) {
+        u32 *upper = source + y * 2 * fromHeight;
+        u32 *lower = source + (y * 2 + 1) * fromHeight;
+        for (u32 x = 0; x < width; x++) {
+            u32 p0 = upper[x * 2];
+            u32 p1 = upper[x * 2 + 1];
+            u32 p2 = lower[x * 2];
+            u32 p3 = lower[x * 2 + 1];
+            u32 red = ((p0 & 0xFF) + (p1 & 0xFF) + (p2 & 0xFF) + (p3 & 0xFF));
+            u32 green = (((p0 & 0xFF00) >> 8) + ((p1 & 0xFF00) >> 8) + ((p2 & 0xFF00) >> 8) + ((p3 & 0xFF00) >> 8));
+            u32 blue = (((p0 & 0xFF0000) >> 16) + ((p1 & 0xFF0000) >> 16) + ((p2 & 0xFF0000) >> 16) + ((p3 & 0xFF0000) >> 16));
+            u32 alpha = (((p0 & 0xFF000000) >> 24) + ((p1 & 0xFF000000) >> 24) + ((p2 & 0xFF000000) >> 24) + ((p3 & 0xFF000000) >> 24));
+            u32 color = (red >> 2) | (green >> 2) << 8 | (blue >> 2) << 16 | (alpha >> 2) << 24;
+            dest[count] = ((color & 0xFF000000) >> 24) < minAlpha ? background : color;
+            count++;
+        }
+    }
+    to->UpdateEnd();
+    PostUpdateEnd(to, toSwizzled);
+    from->UpdateEnd();
+    PostUpdateEnd(from, fromSwizzled);
+    return true;
+}
+
+void TextureUtils::VerticalFlip(ETexture *texture)
+{
+    if (!texture)
+        return;
+    bool swizzled = PrepareTextureForUpdateBegin(texture);
+    int a, b;
+    texture->UpdateBegin(0);
+    u8 *top = (u8 *)texture->UpdateMipLevel(0, a, b);
+    u32 pitch = texture->mDef.mWidth * texture->mDef.mBitsPerPixel / 8u;
+    u8 *row = (u8 *)MainHeap()->MallocWrapper(pitch, 0);
+    u8 *upper = top;
+    u8 *bottom = (u8 *)((texture->mDef.mHeight - 1) * pitch + (u32)top);
+    int count = texture->mDef.mHeight >> 1;
+    while (count--) {
+        CopyWordsOrBytes(row, upper, pitch);
+        CopyWordsOrBytes(upper, bottom, pitch);
+        CopyWordsOrBytes(bottom, row, pitch);
+        upper += pitch;
+        bottom -= pitch;
+    }
+    MainHeap()->Free(row);
+    texture->UpdateEnd();
+    PostUpdateEnd(texture, swizzled);
+}
+
+void TextureUtils::MakeTextureSepiaTone(ETexture *texture)
+{
+    if (!texture)
+        return;
+    u8 from[4];
+    u8 to[4];
+    u8 color8;
+    u16 color16;
+    int a, b;
+    bool swizzled = PrepareTextureForUpdateBegin(texture);
+    texture->UpdateBegin(0);
+    u8 *pixels = (u8 *)texture->UpdateMipLevel(0, a, b);
+    u32 height = texture->mDef.mHeight;
+    u32 width = texture->mDef.mWidth;
+    int depth = texture->mDef.mBitsPerPixel;
+    for (u32 y = 0; y < height; y++) {
+        for (u32 x = 0; x < width; x++) {
+            u32 index = y * width + x;
+            if (depth == 8) {
+                u8 *pixel = pixels + index;
+                ColorToArray8(*pixel, from);
+                ConvertColorArrayToSepia(from, to);
+                ArrayToColor8(to, &color8);
+                *pixel = color8;
+            } else if (depth == 16) {
+                u16 *pixel = (u16 *)(index * 2 + (u32)pixels);
+                ColorToArray16(*pixel, from);
+                ConvertColorArrayToSepia(from, to);
+                ArrayToColor16(to, &color16);
+                *pixel = color16;
+            } else if (depth == 32) {
+                u32 *pixel = (u32 *)(index * 4 + (u32)pixels);
+                ColorToArray32(*pixel, from);
+                ConvertColorArrayToSepia(from, to);
+                ArrayToColor32(to, pixel);
+            }
+        }
+    }
+    texture->UpdateEnd();
+    PostUpdateEnd(texture, swizzled);
+}
+
 void TextureUtils::ConvertColorArrayToSepia(const u8 *from, u8 *to)
 {
     u8 grey = Grey(from[0], from[1], from[2]);

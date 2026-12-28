@@ -134,6 +134,52 @@ int EResourceManager::GetIdIndex(u32 id)
     return GetIdIndexInline(id);
 }
 
+template <> void eastl::vector<EResourceManager::ResourceIndexRecord, eastl::allocator>::reserve(unsigned int count);
+template <> void eastl::vector<EResourceManager::ResourceIndexRecord, eastl::allocator>::DoInsertValue(
+    EResourceManager::ResourceIndexRecord *position, const EResourceManager::ResourceIndexRecord &value);
+
+// Loads every resource, in the archive's order.
+void EResourceManager::AddRefAll()
+{
+    if (field_0x48) {
+        typedef eastl::vector<ResourceIndexRecord, eastl::allocator> Records;
+        Records records = Records(eastl::allocator());
+        int count = CountIds(field_0x48);
+        records.reserve(count);
+        for (int i = 0; i < count; i++) {
+            ResourceIndexRecord record;
+            record.field_0x0 = GetIds(field_0x48)[i];
+            GetRecord(this, i, (u32 &)record.field_0x4, (u32 &)record.field_0x8);
+            records.push_back(record);
+        }
+        eastl::sort(records.begin(), records.end(), &ResourceIndexRecord::CheckPos);
+        for (int i = 0; i < count; i++)
+            AddRef(records[i].field_0x0, 0, 0);
+    }
+}
+
+// Wii: loads every resource and lets go of it again.
+void EResourceManager::AddDelRefAll()
+{
+    if (field_0x48) {
+        typedef eastl::vector<ResourceIndexRecord, eastl::allocator> Records;
+        Records records = Records(eastl::allocator());
+        int count = CountIds(field_0x48);
+        records.reserve(count);
+        for (int i = 0; i < count; i++) {
+            ResourceIndexRecord record;
+            record.field_0x0 = GetIds(field_0x48)[i];
+            GetRecord(this, i, (u32 &)record.field_0x4, (u32 &)record.field_0x8);
+            records.push_back(record);
+        }
+        eastl::sort(records.begin(), records.end(), &ResourceIndexRecord::CheckPos);
+        for (int i = 0; i < count; i++) {
+            AddRef(records[i].field_0x0, 0, 0);
+            DelRef(records[i].field_0x0, 1);
+        }
+    }
+}
+
 void EResourceManager::DelRefAll()
 {
     if (field_0x48) {
@@ -593,6 +639,47 @@ IdMap::iterator IdMap::base_type::find(const u32 &key)
 EResourceMap::~EResourceMap()
 {
     RemoveAll();
+}
+
+bool EResourceMap::Insert(EResourceManager *manager, u32 id, EResource *resource, const char *name)
+{
+    if (field_0x4 == field_0x8) {
+        int capacity = field_0x4 + field_0x4 / 2;
+        if (field_0x4 < capacity) {
+            Entry *data = (Entry *)MainHeap()->MallocWrapper(capacity * sizeof(Entry), 0);
+            if (data) {
+                memcpy((void *)data, (const void *)mData, field_0x8 * sizeof(Entry));
+                MainHeap()->Free(mData);
+                mData = data;
+                field_0x8 = capacity;
+            }
+        }
+        if (field_0x4 == field_0x8) {
+            if (!manager->mFree.GetUnreferencedResourceCount())
+                return false;
+            if (manager->mFree.GetUnreferencedResourceCount())
+                manager->mFree.MakeSpace(3);
+        }
+    }
+    int index = 0;
+    if (field_0x4) {
+        if (mData[field_0x4 - 1].mID < id) {
+            index = field_0x4;
+        } else {
+            index = FindIndex(id);
+            if (mData[index].mID == id)
+                return false;
+            for (int i = field_0x4 - 1; i >= index; i--)
+                mData[i + 1] = mData[i];
+        }
+    }
+    mData[index].mID = id;
+    mData[index].mResource = resource;
+    if (++field_0x4 > field_0xc)
+        field_0xc = field_0x4;
+    if ((int)(field_0x4 - manager->mFree.GetUnreferencedResourceCount()) > field_0x10)
+        field_0x10 = field_0x4 - manager->mFree.GetUnreferencedResourceCount();
+    return true;
 }
 
 bool EResourceMap::Find(u32 id, EResource **resource)

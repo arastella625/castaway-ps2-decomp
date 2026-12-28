@@ -1,6 +1,7 @@
 #include "base/core/TArray.h"
 #include "base/core/EFileSystem.h"
 #include "base/core/ENDummy.h"
+#include "common/EString.h"
 #include "common/EVec3.h"
 #include "common/types.h"
 #include "engine/graphics/EACTrackStreams.h"
@@ -95,18 +96,21 @@ TARRAY_SET_SIZE(EACTrackMorphWeightChannelStreams)
 TARRAY_SET_SIZE(ESubModelShader *)
 TARRAY_SET_SIZE(EILight *)
 TARRAY_SET_SIZE(EFileSystem::FileCreator)
+TARRAY_SET_SIZE(EString)
 TARRAY_INSERT(u8 *)
 TARRAY_INSERT(int)
 TARRAY_INSERT(u32)
 TARRAY_INSERT(ESubModelShader *)
 TARRAY_INSERT(EILight *)
 TARRAY_INSERT(EFileSystem::FileCreator)
+TARRAY_INSERT(EString)
 TARRAY_ADD(u8 *)
 TARRAY_ADD(int)
 TARRAY_ADD(EFileSystem::FileCreator)
 TARRAY_ADD(u32)
 TARRAY_ADD(ESubModelShader *)
 TARRAY_ADD(EILight *)
+TARRAY_ADD(EString)
 TARRAY_FREE_ALL(u8 *)
 template <> void TArray<EFileSystem::FileCreator, TArrayDefaultAllocator>::Deallocate()
 {
