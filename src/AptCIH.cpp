@@ -1,4 +1,5 @@
 #include "AptCIH.h"
+#include "AptTextFormat.h"
 #include "Apt.h"
 #include "AptNativeHash.h"
 #include "_Apt.h"
@@ -330,4 +331,88 @@ void AptCIH::tick()
     } else if (isButtonInst(false)) {
         getButtonInst()->mDisplayList.tick();
     }
+}
+
+void AptCIH::ensureStringAllocated(AptCIH *cih)
+{
+    AptCharacterTextInst *text = getTextInst();
+    AptCharacter *character = text->mCharacter;
+    text->UpdateText(cih);
+    if (text->mTextFlags & 1)
+        return;
+    if (text->mString && text->mString != &emptyAssetString)
+        gAptFuncs.mUnloadString(text->mString, text->mTextFlags);
+    AptCharacterAnimation *movie = &cih->c_cih(false)->mCharacterInst->mCharacter->mOwner->mAnimation;
+    if (text->mText.IsEmpty()) {
+        text->mString = &emptyAssetString;
+        if (text->mAutoSize != 3) {
+            text->mX2 = text->mX1 + 4.0f;
+            text->mY2 = text->mY1 + 4.0f;
+        }
+        text->field_0x44 = 0.0f;
+        text->field_0x48 = 0.0f;
+    } else {
+        AptStringParms parms;
+        parms.field_0x24 = character->mText.field_0x24;
+        parms.field_0x28 = character->mText.field_0x28;
+        parms.mAlign = text->field_0x3C;
+        parms.mAutoSize = text->mAutoSize;
+        parms.mFontSize = text->mFontSize;
+        if (text->mFormat && text->mFormat->mColour != -1)
+            parms.mColour = text->mFormat->mColour | 0xFF000000;
+        else
+            parms.mColour = text->field_0x24;
+        parms.mScroll = text->mScroll;
+        if (text->mFormat && !text->mFormat->mFont.IsEmpty())
+            parms.mFont = text->mFormat->mFont.c_str();
+        else if (character->mText.mFont >= 0)
+            parms.mFont = movie->mCharacters[text->mFont]->mFont.mName;
+        else
+            parms.mFont = 0;
+        parms.mText = text->mText.c_str();
+        parms.mX1 = text->mX1;
+        parms.mX2 = text->mX2;
+        parms.mY1 = text->mY1;
+        parms.mY2 = text->mY2;
+        parms.mBackgroundColour = text->field_0x30;
+        parms.mBorderColour = text->field_0x34;
+        parms.mBackground = text->mFlag2;
+        parms.mBorder = text->mFlag1;
+        parms.mFlags = text->mTextFlags;
+        parms.mString = text->mString;
+        if (!text->mFormat) {
+            parms.mStyle = 0;
+            parms.field_0x64 = -1;
+            parms.field_0x68 = -1;
+            parms.field_0x6C = -1;
+        } else {
+            if (text->mFormat->mStyle == 2)
+                parms.mStyle = 0;
+            else
+                parms.mStyle = text->mFormat->mStyle;
+            parms.field_0x64 = text->mFormat->field_0x14;
+            parms.field_0x68 = text->mFormat->field_0x18;
+            parms.field_0x6C = text->mFormat->field_0x1C;
+        }
+        text->mString = gAptFuncs.mLoadString(&parms);
+        if (text->mAutoSize != 3) {
+            float oldWidth = text->mX2 - text->mX1;
+            float width = parms.mX2 - parms.mX1;
+            if (text->mAutoSize == 2)
+                setProceduralProperty(AptProceduralProperty_X, mMatrix.tx - (width - oldWidth) * 0.5f, true);
+            else if (text->mAutoSize == 1)
+                setProceduralProperty(AptProceduralProperty_X, mMatrix.tx + oldWidth - width, true);
+        }
+        text->mX1 = parms.mX1;
+        text->mX2 = parms.mX2;
+        text->mY1 = parms.mY1;
+        text->mY2 = parms.mY2;
+        text->mMaxScroll = parms.mMaxScroll;
+        if (text->mScroll > text->mMaxScroll)
+            text->mScroll = text->mMaxScroll;
+        text->field_0x44 = parms.field_0x40;
+        text->field_0x48 = parms.field_0x44;
+        text->field_0x4C = parms.field_0x20;
+    }
+    text->mTextFlags = 1;
 }

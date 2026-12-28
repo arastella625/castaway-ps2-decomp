@@ -577,17 +577,20 @@ public:
 // Wii: AptCharacterTextInst, a text field's instance; only what createTextField sets.
 class AptCharacterTextInst : public AptCharacterInst {
 public:
-    u8 pad_0x18[0xC];
-    int field_0x24;           // 0x24
-    u8 pad_0x28[0x8];
+    EAStringC mText;          // 0x18
+    EAStringC mVariable;      // 0x1C: the script variable it shows, or text after a '$'
+    void *mString;            // 0x20: what the game made to draw it
+    int field_0x24;           // 0x24: its colour
+    int mMaxScroll;           // 0x28
+    int mScroll;              // 0x2C
     unsigned int field_0x30;  // 0x30: a colour, white to begin with
     unsigned int field_0x34;  // 0x34: a colour, black to begin with
-    u8 pad_0x38[0x4];
+    int mAutoSize;            // 0x38: 1 to 3: which edge stays as it grows, 3 for none
     int field_0x3C;           // 0x3C: the definition's field_0x14
-    u8 pad_0x40[0x4];
+    int field_0x40;           // 0x40
     float field_0x44;         // 0x44
     float field_0x48;         // 0x48
-    u8 pad_0x4c[0x4];
+    float field_0x4C;         // 0x4C
     float mX1;                // 0x50: the definition's box
     float mY1;                // 0x54
     float mX2;                // 0x58
@@ -596,11 +599,23 @@ public:
     int mFont;                // 0x64
     TextFormat *mFormat;      // 0x68
     unsigned int mTextFlags;  // 0x6C: what setTextFormat and the like changed
-    u8 pad_0x70[0x4];
-    int mFlag0 : 1;           // 0x74
-    int mFlag1 : 1;
-    int mFlag2 : 1;
-    int mFlags3 : 29;
+    int field_0x70;           // 0x70
+    unsigned int mFlag0 : 1;  // 0x74: it owns mCharacter (createTextField)
+    unsigned int mFlag1 : 1;
+    unsigned int mFlag2 : 1;
+    unsigned int mMouseWheel : 1;
+    unsigned int mFlags4 : 28;
+
+    AptCharacterTextInst();          // 0x382320
+    virtual ~AptCharacterTextInst(); // 0x3823F0
+
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
+    static void operator delete(void *block, unsigned int size) { gpNonGCPoolManager->Deallocate(block, size); }
+
+    // Wii: the text is the variable's, which is made with the definition's text if there is none.
+    void SetText(AptCIH *cih);    // 0x381CB8
+    // Wii: the same for a variable that may have changed since.
+    void UpdateText(AptCIH *cih); // 0x382068
 };
 
 #endif

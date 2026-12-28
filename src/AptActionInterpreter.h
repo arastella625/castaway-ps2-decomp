@@ -201,9 +201,10 @@ public:
     const unsigned char *runStream(const unsigned char *stream, AptCIH *cih, int length = -1,
                                    AptCharacterInst *animation = 0); // 0x36A028
     void callFunction(AptValue *thisValue, AptValue *function, int count); // 0x367E70
-    AptValue *getVariable(AptValue *scope, AptValue *context, const EAStringC *name, int a, int b, int c); // 0x367848
-    int setVariable(AptValue *scope, AptValue *context, const EAStringC *name, AptValue *value, int a, int b,
-                    int c); // 0x365690
+    AptValue *getVariable(AptValue *scope, AptValue *context, const EAStringC *name, int unused, int useScopeChain,
+                          int isMember); // 0x367848
+    int setVariable(AptValue *scope, AptValue *context, const EAStringC *name, AptValue *value,
+                    int useScopeChain, int useParentScopes, int isMember); // 0x365690
     // Wii: new name(args...): the constructor called name with count arguments from the stack.
     AptValue *_createObject(AptValue *scope, AptValue *context, const EAStringC *name, int count,
                             bool isNew); // 0x368698
@@ -369,6 +370,7 @@ public:
     void stackPopAndPush(int count, AptValue *value) { mStack.PopAndPush(count, value); }
 
     // Out of line on Wii (_AptActions.h); inlined on PS2.
+    int doUnwindStack() const { return mThrownValue != 0; }
     int hasThrownValue() const { return mThrownValue != 0; }
     void throwValue(AptValue *value)
     {

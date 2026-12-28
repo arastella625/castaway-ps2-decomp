@@ -113,6 +113,13 @@ public:
             result = 1;
         return result;
     }
+    int isShapeInst() const
+    {
+        int result = 0;
+        if (getVtblIndex() == 0xc && !isUndefined())
+            result = 1;
+        return result;
+    }
     int isAnimationInst(bool evenIfUndefined) const
     {
         int result = 0;
@@ -161,6 +168,7 @@ public:
     AptCharacterInst *getCharacterInst() const { return mCharacterInst; }
     AptCharacterMorphInst *getMorphInst() const { return (AptCharacterMorphInst *)mCharacterInst; }
     AptCharacterButtonInst *getButtonInst() const { return (AptCharacterButtonInst *)mCharacterInst; }
+    bool IsInCtor() const { return mIsInCtor; }
     unsigned int getZombieState() const { return mZombieState; }
     void setZombieState(int state) { mZombieState = state; }
     unsigned int getZombieCount() const { return mZombieCount; }
@@ -184,7 +192,9 @@ public:
     void ClearCIH(bool keepName);                                        // 0x389DB0
     void tick();                                                         // 0x38CE30
     // Wii: a text field makes its string before it is drawn.
+    // Wii: has the game lay out the text field's text if it changed.
     void ensureStringAllocated(AptCIH *parent);                          // 0x38A518
+    static int emptyAssetString; // 0x49E558: stands for the empty text's layout
     // Wii: the second argument is an AptMath::ClipTransform_t; every caller here passes 0.
     void render(AptRenderingContext *context, void *clip, AptMaskRenderOperation operation); // 0x38A860
     void GetMovieclipInfo(AptMovieclipInformation *info);                // 0x38D158

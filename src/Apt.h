@@ -20,6 +20,39 @@ struct AptSavedInputRecord {
     int mType; // 0x4: 3 is a screen grab; otherwise the packed input
 };
 
+// What mLoadString is given: the text and how to lay it out. It writes the box it took back.
+// The names are ours, from the text field's.
+struct AptStringParms {
+    const char *mFont;       // 0x00
+    float mX1;               // 0x04
+    float mY1;               // 0x08
+    float mX2;               // 0x0C
+    float mY2;               // 0x10
+    int mAlign;              // 0x14
+    int mAutoSize;           // 0x18
+    int mMaxScroll;          // 0x1C: written back
+    float field_0x20;        // 0x20: written back
+    int field_0x24;          // 0x24: the definition's field_0x24
+    int field_0x28;          // 0x28: the definition's field_0x28
+    unsigned int mColour;    // 0x2C
+    unsigned int mBackgroundColour; // 0x30
+    unsigned int mBorderColour;     // 0x34
+    int mBackground;         // 0x38
+    int mBorder;             // 0x3C
+    float field_0x40;        // 0x40: written back
+    float field_0x44;        // 0x44: written back
+    float mFontSize;         // 0x48
+    int mScroll;             // 0x4C
+    u8 pad_0x50[0x4];
+    const char *mText;       // 0x54
+    unsigned int mFlags;     // 0x58
+    void *mString;           // 0x5C: the one made before
+    unsigned int mStyle;     // 0x60: TextFormat's
+    int field_0x64;          // 0x64: TextFormat's field_0x14 to field_0x1C
+    int field_0x68;          // 0x68
+    int field_0x6C;          // 0x6C
+};
+
 // Wii: AptUserFunctions (0xAC bytes on the Wii), the callbacks the game hands Apt. Only the
 // slots the PS2 code calls are named; the names are ours, from the Wii caller.
 struct AptUserFunctions {
@@ -46,7 +79,11 @@ struct AptUserFunctions {
     void (*mSetExternMember)(const char *name, const char *value); // 0x3C
     // The value of a member of an extern object, by name (_FunctionAptActionGetMember).
     AptValue *(*mGetExternMember)(const char *name);             // 0x40
-    void *mUnknown44[4];                                         // 0x44
+    void *mUnknown44;                                            // 0x44
+    // The game lays out a text field's text and draws it: what it makes for one, and frees.
+    void *(*mLoadString)(AptStringParms *parms);                 // 0x48
+    void (*mUnloadString)(void *string, unsigned int flags);     // 0x4C
+    void *mUnknown50;                                            // 0x50
     // The game's side of a movie's characters: made as the file is resolved, by the file's
     // handle and the character's index. A sound also gets the name it is exported under.
     void *(*mLoadSound)(void *handle, int character, const char *name); // 0x54
@@ -70,6 +107,8 @@ struct AptUserFunctions {
     // How much of a file has loaded; LoadVars passes no name and 3.
     int (*mGetBytesTotal)(const char *file, int type);                   // 0x94
     int (*mGetBytesLoaded)(const char *file, int type);                  // 0x98
+    // Told the name of a variable that is not found (getVariable).
+    void (*mVariableNotFound)(const char *name);                 // 0x9C
 };
 
 extern AptUserFunctions gAptFuncs;  // 0x529820
@@ -208,6 +247,8 @@ public:
 // Wii: gAptOptFlags, Apt's option bits, a doubleword on PS2; bit 0 puts the stacks in the
 // scratchpad (AptMath::ClipStackInit, AptFastStack).
 extern unsigned long gAptOptFlags; // 0x49DF80  long is 64 bits on the EE
+// Wii: whether a new text field scrolls with the mouse wheel.
+extern bool bDefaultMouseWheel; // 0x49DF88
 
 // Wii: AptFastStack, which moves the program's stack to the scratchpad while Apt runs. Its two
 // functions are written in assembly.

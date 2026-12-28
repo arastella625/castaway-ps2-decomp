@@ -81,6 +81,97 @@ void AptCharacterSpriteInstBase::PreDestroy()
     mDisplayList.PreDestroy();
 }
 
+void AptCharacterTextInst::SetText(AptCIH *cih)
+{
+    if (mVariable.IsEmpty())
+        return;
+    if (mVariable.c_str()[0] == '$') {
+        mText = mVariable;
+        return;
+    }
+    AptCIH *scope = cih;
+    while (scope && !scope->isSpriteInstBase(false)) {
+        if (!scope->mParent)
+            break;
+        scope = scope->mParent;
+    }
+    AptValue *value = gAptActionInterpreter.getVariable(scope, 0, &mVariable, 1, 1, 0);
+    if (value->isUndefined()) {
+        AptString *string = AptString::Create();
+        if (mCharacter->mText.mText)
+            string->mString = EAStringC(mCharacter->mText.mText);
+        else
+            string->mString = EAStringC("");
+        mText = *string->GetInternalString();
+        gAptActionInterpreter.setVariable(scope, 0, &mVariable, string, 1, 1, 0);
+    } else {
+        value->toString(mText);
+    }
+}
+
+void AptCharacterTextInst::UpdateText(AptCIH *cih)
+{
+    if (mVariable.IsEmpty() || mVariable.c_str()[0] == '$')
+        return;
+    EAStringC text;
+    AptCIH *scope = cih;
+    while (scope && !scope->isSpriteInstBase(false)) {
+        if (!scope->mParent)
+            break;
+        scope = scope->mParent;
+    }
+    AptValue *value = gAptActionInterpreter.getVariable(scope, 0, &mVariable, 1, 1, 0);
+    if (value->isUndefined()) {
+        if (mCharacter->mText.mText)
+            text = mCharacter->mText.mText;
+        else
+            text = "";
+    } else {
+        value->toString(text);
+    }
+    int changed = !mText.EqualsInline(text);
+    if (changed) {
+        mText = text;
+        mTextFlags = (mTextFlags & ~1u) | 2;
+    }
+}
+
+AptCharacterTextInst::AptCharacterTextInst()
+{
+    mString = 0;
+    mMaxScroll = 1;
+    mScroll = 1;
+    field_0x30 = 0xFFFFFFFF;
+    field_0x34 = 0xFF000000;
+    mAutoSize = 3;
+    field_0x40 = 0;
+    field_0x44 = 0.0f;
+    field_0x48 = 0.0f;
+    field_0x70 = 0;
+    mFlag0 = 0;
+    mFlag1 = 0;
+    mFlag2 = 0;
+    mMouseWheel = bDefaultMouseWheel;
+    mFormat = 0;
+}
+
+AptCharacterTextInst::~AptCharacterTextInst()
+{
+    field_0x24 = 0;
+    mFont = 0;
+    mFontSize = 0.0f;
+    if (mFormat) {
+        delete mFormat;
+        mFormat = 0;
+    }
+    if (mString && mString != &AptCIH::emptyAssetString) {
+        gAptFuncs.mUnloadString(mString, 2);
+        mString = 0;
+    }
+    if (mFlag0 && mCharacter)
+        gpNonGCPoolManager->Deallocate(mCharacter, sizeof(AptCharacter));
+}
+
 // Wii: goes to a frame named by number, counted from 1, or by label.
 AptValue *AptCharacterInst::_gotoAndX(AptValue *self, int count, int play)
 {

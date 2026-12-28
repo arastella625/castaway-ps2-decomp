@@ -71,6 +71,24 @@ public:
             CreateFrameStack();
         spFrameStack->SetInLocalScope(name, value);
     }
+    AptValue *GetInScopeChain(const EAStringC *name)
+    {
+        if (!spFrameStack) {
+            if (mParentScope)
+                return mParentScope->GetInScopeChain(name);
+            return 0;
+        }
+        return spFrameStack->GetInScopeChain(name);
+    }
+    int SetWhereExistsInScopeChain(const EAStringC *name, AptValue *value)
+    {
+        if (!spFrameStack) {
+            if (!mParentScope)
+                return 0;
+            return mParentScope->SetWhereExistsInScopeChain(name, value);
+        }
+        return spFrameStack->SetWhereExistsInScopeChain(name, value);
+    }
 
     static void InitializeStaticData(const AptInitParmsT &parms); // 0x3AF450
     static void ShutdownStaticData();                             // 0x3AF4E0

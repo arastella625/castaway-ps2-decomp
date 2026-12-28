@@ -3,6 +3,7 @@
 // functions of this file inline them.
 #define EASTRINGC_DEFER_INLINES
 #include "AptActionInterpreter.h"
+#include "AptNativeFunction.h"
 #include "AptScriptFunctionBase.h"
 #include "AptAnimation.h"
 #include "AptCIH.h"
@@ -1007,4 +1008,184 @@ void _getNameString(AptCIH *cih, EAStringC &name, NameStringType type)
             parent->getCharacterInst()->mNativeHash->Set(&instance, cih);
         }
     }
+}
+
+AptValue *AptActionInterpreter::getVariable(AptValue *scope, AptValue *context, const EAStringC *name, int unused,
+                                            int useScopeChain, int isMember)
+{
+    EAStringC part;
+    if (name->c_str()[0] == '$') {
+        AptString *string = AptString::Create();
+        string->cpy(name);
+        return string;
+    }
+    AptValue *object;
+    int absolute = 0;
+    if (!isMember) {
+        absolute = getContext(scope, context, name, &object, part);
+    } else {
+        object = scope;
+        part = *name;
+    }
+    if (part.IsEmpty()) {
+        if (object)
+            return object;
+        return gpUndefinedValue;
+    }
+    if (absolute == 1 && object) {
+        AptValue *value = object->findChild(&part, context);
+        if (value)
+            return value;
+    }
+    if (useScopeChain && mFunction) {
+        AptValue *value = mFunction->GetInScopeChain(&part);
+        if (value)
+            return value;
+    }
+    if (!object || object->isUndefined()) {
+        if (context)
+            return getVariable(scope, 0, name, unused, 1, 0);
+        return gpUndefinedValue;
+    }
+    AptValue *value = object->objectMemberLookup(object, &part);
+    if (value)
+        return value;
+    value = object->findChild(&part, context);
+    if (value)
+        return value;
+    if (context)
+        return getVariable(scope, 0, name, unused, 1, 0);
+    if (!object->isCIH(false) && mFunction && !isMember) {
+        AptNativeHash *hash = mFunction->mParentAnim->GetNativeHashVirtual();
+        if (hash) {
+            value = hash->Lookup(&part);
+            if (value)
+                return value;
+        }
+    }
+    if (gAptFuncs.mVariableNotFound)
+        gAptFuncs.mVariableNotFound(name->c_str());
+    return gpUndefinedValue;
+}
+
+int AptActionInterpreter::setVariable(AptValue *scope, AptValue *context, const EAStringC *name, AptValue *value,
+                                      int useScopeChain, int useParentScopes, int isMember)
+{
+    EAStringC part;
+    AptValue *object;
+    if (!isMember) {
+        getContext(scope, context, name, &object, part);
+    } else {
+        object = scope;
+        part = *name;
+    }
+    if (!object)
+        return 0;
+    if (object->isCIH(false) && object->c_cih(false)->isShapeInst())
+        return 0;
+    if (!object->isUndefined() && object->objectMemberSet(object, &part, value))
+        return 1;
+    if (useScopeChain) {
+        if (useParentScopes && mFunction && mFunction->SetWhereExistsInScopeChain(&part, value))
+            return 1;
+        AptNativeHash *hash = object->GetNativeHashVirtual();
+        if (hash) {
+            hash->Set(&part, value);
+            hash->UpdateObjectMethods(object, &part, (!value || value->isUndefined()) ? 1 : 0);
+            if (object == gpGlobalObjectPrototype && value->isScriptFunction())
+                value->GetNativeHashVirtual()->GetPrototype()->GetNativeHashVirtual()->Set__Proto__(0);
+        } else if (!object->isCIH(false) && mFunction && !isMember) {
+            AptNativeHash *parentHash = mFunction->mParentAnim->GetNativeHashVirtual();
+            if (parentHash)
+                parentHash->Set(&part, value);
+        } else if (object->isCIH(false) && object->c_cih(false)->isButtonInst(false)) {
+            AptNativeHash *parentHash = object->c_cih(false)->mParent->getNativeHash();
+            if (parentHash)
+                parentHash->Set(&part, value);
+        }
+    } else if (mFunction) {
+        mFunction->SetInLocalScope(&part, value);
+    } else {
+        AptNativeHash *hash = object->GetNativeHashVirtual();
+        if (hash) {
+            hash->Set(&part, value);
+            hash->UpdateObjectMethods(object, &part, (!value || value->isUndefined()) ? 1 : 0);
+        }
+    }
+    return 1;
+}
+
+void AptActionInterpreter::callFunction(AptValue *thisValue, AptValue *function, int count)
+{
+    int size = mStack.GetSize() - count;
+    if (function && function->isNativeFunction()) {
+        AptConstantPool constants = mConstants;
+        AptValue *result = ((AptNativeFunction *)function)->mMethod(thisValue, count);
+        stackPopAndPush(count, result);
+        mConstants = constants;
+    } else if (function && function->isScriptFunction()) {
+        AptConstantPool constants = mConstants;
+        AptScriptFunctionBase *caller = mFunction;
+        mFunction = function->c_scriptfunction();
+        mConstants = mFunction->GetConstantPool();
+        if (mFunction->mCIH->isUndefined()
+            || (mFunction->mCIH->isLevelInst() && mFunction->mCIH->getZombieState() == 0)
+            || (mFunction->mCIH->isLevelInst() && mFunction->mCIH->getZombieState() == 2)) {
+            stackPop(count);
+            stackPushNoInc(gpUndefinedValue);
+            mFunction->mCIH = (AptCIH *)gpUndefinedValue;
+        } else {
+            mContexts.push(thisValue);
+            mFunction->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x859);
+            AptScriptFunctionState state;
+            mFunction->SetupBeforeExecution(&state, thisValue);
+            int numArguments = mFunction->GetNumArguments();
+            int given = numArguments < count ? numArguments : count;
+            int i;
+            for (i = 0; i < given; i++)
+                mFunction->SetArgument(stackAt(i), i);
+            for (; i < numArguments; i++)
+                mFunction->SetArgument(gpUndefinedValue, i);
+            stackPop(count);
+            AptCIH *root = mFunction->mParentAnim->getRootAnimation();
+            AptCharacterInst *animation = root ? root->getAnimationInst() : 0;
+            runStream(mFunction->GetByteCodeBase(), mFunction->mCIH, mFunction->GetByteCodeSize(), animation);
+            mFunction->CleanupAfterExecution(&state);
+            mFunction->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x87b);
+            mContexts.pop();
+        }
+        mFunction = caller;
+        mConstants = constants;
+    } else {
+        stackPop(count);
+        stackPushNoInc(gpUndefinedValue);
+    }
+    int newSize = mStack.GetSize();
+    if (doUnwindStack() && newSize > size)
+        stackPop(newSize - size);
+}
+
+// The names of an object's members and of its prototypes', pushed for a for..in loop with the
+// undefined value below them. __proto__ (string 0) and constructor (0x78) are left out.
+void AptActionInterpreter::_doEnumerate(AptValue *scope, AptValue *context)
+{
+    AptValue *object = stackAt(0);
+    if (object->isString())
+        object = getVariable(scope, context, object->c_string()->GetInternalString(), 1, 1, 0);
+    stackPopNoDec();
+    stackPushNoInc(gpUndefinedValue);
+    AptNativeHash *hash = object->GetNativeHashVirtual();
+    while (hash) {
+        for (AptHashItem *item = hash->GetFirstItem(); item; item = hash->GetNextItem(item)) {
+            if (!item->mKey.EqualNoCaseInline(*StringPool::GetString(0)) &&
+                !item->mKey.EqualNoCaseInline(*StringPool::GetString(0x78))) {
+                AptString *string = AptString::Create();
+                string->cpy(&item->mKey);
+                stackPush(string);
+            }
+        }
+        AptValue *proto = hash->Get__Proto__();
+        hash = proto ? proto->GetNativeHashVirtual() : 0;
+    }
+    object->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0xa6b);
 }

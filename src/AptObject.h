@@ -37,6 +37,7 @@ public:
     virtual void RegisterReferences() const;
     virtual ~AptObject();
 
+    int getInMainInst() const { return mInMainInst; }
     void setInMainInst(int inMainInst) { mInMainInst = inMainInst ? 1 : 0; }
     void SetImplementedObjects(AptArray *interfaces, int count);
     AptArray *GetImplementedObjects(int *count) const;

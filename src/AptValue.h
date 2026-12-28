@@ -202,6 +202,8 @@ extern AptValueVector *gpValuesToRelease; // 0x49DF74
 // The script's undefined, an AptNone.
 extern AptValue *gpUndefinedValue;       // 0x52ABEC
 extern AptValue *gpExternValue;          // 0x52AC00
+// Wii: the prototype of objects made by scripts.
+extern AptValue *gpGlobalObjectPrototype;    // 0x52ABF0
 // Wii: the prototype of movie clips.
 extern AptValue *gpGlobalMovieclipPrototype; // 0x52ABF4
 extern AptValue *gpObjectPrototype;      // 0x49F5B4

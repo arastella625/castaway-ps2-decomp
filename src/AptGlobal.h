@@ -24,5 +24,9 @@ public:
 
 extern AptGlobalExtensionObject *gpGlobalExtensionObject; // 0x49F5C8
 extern AptGlobal *gpGlobalGlobalObject;                   // 0x49F5CC
+extern AptValue *gpGlobalMathObject;                      // 0x52ABE4
+extern AptValue *gpGlobalKeyObject;                       // 0x52ABE8
+extern AptValue *gpGlobalStageObject;                     // 0x52ABF8
+extern AptValue *gpGlobalStringObject;                    // 0x52AC0C
 
 #endif

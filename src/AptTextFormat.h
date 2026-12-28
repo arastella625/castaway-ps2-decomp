@@ -22,6 +22,7 @@ public:
     int field_0x1C;        // 0x1C: -1 for none
 
     static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
+    static void operator delete(void *block, unsigned int size) { gpNonGCPoolManager->Deallocate(block, size); }
 
     TextFormat(AptValue *font, float size, unsigned int colour, int bold, int italic, int underline, int url,
                int target, AptValue *align, int a, int b, int c, int d)
