@@ -32,6 +32,16 @@ RoomMapIterator &RoomMapIterator::operator++()
     return *this;
 }
 
+RoomMapConstIterator::RoomMapConstIterator()
+{
+    mpNode = 0;
+}
+
+RoomMapConstIterator::RoomMapConstIterator(const RoomMapIterator &other)
+{
+    mpNode = other.mpNode;
+}
+
 RoomMapConstIterator &RoomMapConstIterator::operator++()
 {
     mpNode = eastl::RBTreeIncrement((const eastl::rbtree_node_base *)mpNode);

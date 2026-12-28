@@ -249,6 +249,7 @@ public:
             return 0;
         return (*mRooms)(tile);
     }
+    int GetRoomIdFromPoint(CTilePt &tile); // 0x1CA1C8  Wii's name
     // Wii: IsGrassAt and IsOutside.
     int IsGrassAt(const CTilePt &tile); // 0x1C9560
     int ResolveRoomID(const FTilePt &tile, int a); // 0x1CA2F8  Wii's name

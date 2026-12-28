@@ -209,7 +209,7 @@ public:
     virtual void ForceLocation(); // Wii SAnimator2 slot 7
     virtual long TryAnimate(StackElem *elem, const AnimateNewParam *param); // Wii SAnimator2 slot 8
     virtual void Slot9();
-    virtual void Slot10();
+    virtual int Slot10();
     virtual void Slot11Offset(f32 x, f32 y, f32 direction);
     virtual void BeginFollow(f32 distance); // Wii SAnimator2 slot 12
     virtual int FollowOneStep(); // Wii SAnimator2 slot 13
@@ -271,12 +271,14 @@ class cXPerson : public cXObject {
 public:
     cXPerson(ObjSelector *selector, ObjectModule *module); // 0x1A7638, by ObjectModule::ConstructObject
 
+    virtual int Simulate(int time); // 0x1AD8E0
+
     u32 pad_0x13c[0x11];      // 0x13c
     f32 mMotives[16];         // 0x180  scope 0xe, read through GetMotive
     u32 pad_0x1c0[0x10];      // 0x1c0
     eastl::vector<MotiveInc, eastl::allocator> mMotiveIncs; // 0x200
     class MotiveCurveSet *mMotiveCurves; // 0x210  LoadMotiveEffects fills it; name ours
-    u32 pad_0x214;            // 0x214
+    int field_0x214;          // 0x214  Wii +0x210: when Simulate last ran the motives
     int field_0x218;          // 0x218  Wii +0x214: Reset clears it
     ActionQueue mActionQueue; // 0x21c
     eastl::vector<ObjectRecord, eastl::allocator> mObjectRecords; // 0x528  Wii +0x524
@@ -284,7 +286,8 @@ public:
     u32 pad_0x53c[3];         // 0x53c
     s16 mPersonData[0x24];    // 0x548  scopes 0x12, 0x13 and 0x30 to 0x33
     Neighbor *mNeighbor;      // 0x590
-    u32 pad_0x594[2];         // 0x594
+    u32 pad_0x594;            // 0x594
+    int field_0x598;          // 0x598  Wii: a byte at +0x592; Simulate clears it when the animator lets it
     eastl::vector<FTilePt, eastl::allocator> mPath; // 0x59c  8-byte tile points
     u32 pad_0x5ac[4];         // 0x5ac
     FTilePt mFollowPoint;     // 0x5bc  where whoever it follows was; FollowIsPathUpdated. Name ours

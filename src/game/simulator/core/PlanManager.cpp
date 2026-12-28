@@ -1,4 +1,5 @@
 #include "game/simulator/core/Plan.h"
+#include "game/simulator/core/EdithDialogPrimitive.h"
 
 #include "common/ERQuickdata.h"
 #include "common/ReconBuffer.h"
@@ -24,12 +25,6 @@ template <> PlanMapIterator PlanMapBase::base_type::lower_bound(const s16 &key);
 template <> PlanMapIterator PlanMapBase::base_type::insert(PlanMapIterator position, const PlanMapBase::value_type &value);
 template <> void PlanMapBase::base_type::DoNukeSubtree(PlanMapBase::node_type *node);
 template <> void *PlanManager::PlanList::Pool::allocate(unsigned int size, unsigned int alignment, unsigned int offset);
-
-// Wii: EdithDialogPrimitive::DoPlanThoughtBalloon. Its class is declared in a header of the UI.
-class PlanBalloonDialog {
-public:
-    void DoPlanThoughtBalloon(int plan, int time); // 0x1EE898
-};
 
 static const u32 kPlanUnlockedSound = 0x8335FCBB;
 
@@ -523,10 +518,10 @@ void PlanManager::LockEverything()
 #endif
 
 // 1 when the plan was locked until now.
-int PlanManager::UnlockPlan(s16 id, bool a, bool quiet)
+bool PlanManager::UnlockPlan(s16 id, bool a, bool quiet)
 {
     if (mIsUnlocked[id] == true)
-        return 0;
+        return false;
     for (PlanList::iterator i = mLocked.begin(); i != mLocked.end(); i++) {
         if ((*i)->mID == id) {
             mUnlocked.push_back(*i);
@@ -534,13 +529,13 @@ int PlanManager::UnlockPlan(s16 id, bool a, bool quiet)
             mIsUnlocked[id] = true;
             if (!quiet)
                 UIAUDIO::Instance()->PlaySound(kPlanUnlockedSound);
-            return 1;
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
-int PlanManager::UnlockGroupPlan(s16 group, bool quiet)
+bool PlanManager::UnlockGroupPlan(s16 group, bool quiet)
 {
     bool unlocked = false;
     for (PlanList::iterator i = mLocked.begin(); i != mLocked.end();) {
@@ -556,10 +551,10 @@ int PlanManager::UnlockGroupPlan(s16 group, bool quiet)
         }
     }
     if (!unlocked)
-        return 0;
+        return false;
     if (!quiet)
         UIAUDIO::Instance()->PlaySound(kPlanUnlockedSound);
-    return 1;
+    return true;
 }
 
 void PlanManager::RelockPlan(s16 id)
@@ -587,7 +582,7 @@ void PlanManager::Update()
     if (mBalloons.size()) {
         eastl::list<int, eastl::allocator>::iterator i = mBalloons.begin();
         int plan = *i;
-        (*(PlanBalloonDialog **)_globals.field_0x1f4)->DoPlanThoughtBalloon(plan, 0x7D0);
+        (*(EdithDialogPrimitive **)_globals.field_0x1f4)->DoPlanThoughtBalloon(plan, 0x7D0);
         mBalloonTime = 0x7D0;
         mBalloon = plan;
         mBalloons.pop_front();

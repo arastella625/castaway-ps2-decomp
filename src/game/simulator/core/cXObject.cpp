@@ -109,6 +109,19 @@ inline int cXObject::CanPlaceSingleTileInline(const FTilePt &tile, int level, cX
     return TestPlace(&spec);
 }
 
+Behavior *cXObject::GetBehaviorOutOfLine()
+{
+    return GetBehavior();
+}
+
+int cXObject::RunTree(Behavior *behavior, s16 a, const char *name, s16 *params)
+{
+    int tree = behavior->GetTreeIDByName(name);
+    if (tree)
+        return RunCheckTree(behavior, a, tree, params);
+    return 0;
+}
+
 // Runs the tree at an entry point to its end, with `a` as the stack object. 0 when the
 // object has no tree there.
 int cXObject::RunTree(ObjEntryPoint entry, s16 a, s16 *param)

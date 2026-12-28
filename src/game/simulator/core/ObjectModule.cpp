@@ -1,6 +1,7 @@
 // The game inlines cXMTObject's constructor in ConstructObject (cXMTObject.h).
 #define CXMTOBJECT_CTOR_INLINE inline
 #include "game/simulator/core/ObjectModule.h"
+#include "game/simulator/core/ObjectIterator.h"
 
 #include "game/simulator/core/cXObject.h"
 #include "game/simulator/core/FixedWorld.h"
@@ -805,3 +806,36 @@ cXObject *ObjectModule::GetObjectByGUID(int guid)
     }
     return 0;
 }
+
+#ifdef NON_MATCHING
+// Wii's name. Puts a new fire (an object of `selector`) in the middle of the object's tile, unless
+// one burns there. 0 when it couldn't. The logic is complete: 114 words like the game's, 3 of them
+// different. The loop's first test uses v1 for v0, and the test of `id` branches to the shared
+// `return 0` instead of over it. Tried: the null checks as one test or two, five loop forms, the
+// iterator inside and outside the loop, `id` as an int, and four orders of the ending.
+int StartFireAtObjectLoc(cXObject *object, ObjSelector *selector)
+{
+    if (!object)
+        return 0;
+    if (!selector)
+        return 0;
+    for (ObjectIterator it(CTilePt(object->mTileX >> 4, object->mTileY >> 4, object->mLevel),
+             ObjectIterator::kAll);
+         *it; ++it) {
+        if ((*it)->GetSelector() == selector)
+            return 0;
+    }
+    s16 id = GetObjectModule()->MakeNewOutOfWorldObject(selector, 0);
+    if (!id)
+        return 0;
+    cXObject *fire = GetObjectModule()->GetObjectFromIDInline(id);
+    FTilePt tile = object->GetLocationRef();
+    tile.CenterOnTile();
+    if (fire->CanPlace(tile, object->mLevel, 0, 0)) {
+        fire->Place(tile, object->mLevel, 0, 0);
+        return 1;
+    }
+    GetObjectModule()->KillObject(id);
+    return 0;
+}
+#endif

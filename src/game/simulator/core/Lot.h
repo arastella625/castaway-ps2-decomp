@@ -97,10 +97,13 @@ struct RoomMapIterator {
 struct RoomMapConstIterator {
     const void *mpNode;
 
+    RoomMapConstIterator();                  // 0x1E5620
     RoomMapConstIterator(const void *node);  // 0x17BF68
+    RoomMapConstIterator(const RoomMapIterator &other); // 0x1E5640
     const RoomMapEntry &operator*() const;   // 0x17BEC0
     RoomMapConstIterator &operator++();      // 0x1E5650
     bool operator!=(const RoomMapConstIterator &other) const { return mpNode != other.mpNode; }
+    bool operator!=(const RoomMapIterator &other) const { return mpNode != other.mpNode; }
 };
 struct RoomMap {
     u32 pad_0x0;
@@ -138,6 +141,20 @@ public:
     static RoomManager *GetRoomManager() { return sRoomMgr; }
 
     Room *GetRoom(u16 id);     // 0x1DFEA0
+    // Wii's name, inlined on PS2 (GoalUnlock::CheckBook6): the highest ID of a room indoors.
+    u16 GetMaxRoomId()
+    {
+        u32 last = 0;
+        RoomMapConstIterator it;
+        for (it = mRooms.begin(); it != mRooms.end(); ++it) {
+            Room *room = (*it).second;
+            if (room && room->mUsed && !room->IsOutside()) {
+                u16 id = (*it).first;
+                last = id > last ? id : last;
+            }
+        }
+        return last;
+    }
     // Wii: the last two are Room::Sides. Declared for InteractorModule::GetRoomIdFromPoint.
     int ResolveDiagonal(const class CTilePt &tile, Room **a, Room **b, int *sideA, int *sideB); // 0x1B9498
     void ResetRoomManager();             // 0x1B97A0

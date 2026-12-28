@@ -223,8 +223,8 @@ public:
     void Reset();                     // 0x1B42E0
     void LockEverything();            // 0x1B4398
     // Every caller passes 0 or 1 for a, and nothing reads it.
-    int UnlockPlan(s16 id, bool a, bool quiet);  // 0x1B4520
-    int UnlockGroupPlan(s16 group, bool quiet);  // 0x1B47A0
+    bool UnlockPlan(s16 id, bool a, bool quiet);  // 0x1B4520
+    bool UnlockGroupPlan(s16 group, bool quiet);  // 0x1B47A0
     void RelockPlan(s16 id);          // 0x1B49C0
     void Update();                    // 0x1B4B58
     int DoesPlanBelongInFilter(int filter, const Plan *plan, int objectKind); // 0x1B4C30

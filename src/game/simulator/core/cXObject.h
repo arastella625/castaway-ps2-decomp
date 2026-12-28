@@ -837,6 +837,11 @@ public:
     // Wii: GetPlacementInfo, PlacementSpec(this)'s fields one by one; the last is a bool on Wii.
     void GetPlacementInfo(FTilePt *tile, int *level, cXObject **object, s16 *slot, int *valid); // 0x253520
     int RunTree(ObjEntryPoint entry, s16 a, s16 *param); // 0x253FD8
+    Behavior *GetBehaviorOutOfLine(); // 0x245720  the game's copy of GetBehavior, by a second name
+    // Runs the tree of that name.
+    int RunTree(Behavior *behavior, s16 a, const char *name, s16 *params); // 0x255DC8
+    // Wii: a function, inlined on PS2 (cXPerson::Simulate).
+    int RunTree(const char *name) { return RunTree(GetBehaviorOutOfLine(), 0, name, 0); }
     // Wii: GetTreeID. The tree at an entry point, or 0. Defined in cXObject.cpp.
     inline int GetTreeID(ObjEntryPoint entry);
     // RunTree's body: ApplyDamage has it inlined while UserPickup, UserPlace and PostLoad call

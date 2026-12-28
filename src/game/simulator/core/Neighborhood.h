@@ -284,6 +284,7 @@ public:
         mVars[12] = points % 10000;
         mVars[13] = points / 10000;
     }
+    int GetNumberOfPeopleOnIslands(); // 0x205AA0  Wii's name: characters in families 1 to 7
     Family *GetFamilyByIndex(int index);
 
     int *GetFamily(s16 id);

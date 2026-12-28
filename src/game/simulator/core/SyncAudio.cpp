@@ -33,11 +33,6 @@ SyncAudio::~SyncAudio()
 }
 
 // 0x1001F8. The first pair of voices that are both free, once the audio has given two.
-// Not matched: 3 of 90 words. The game enters the loop with a branch past the first test of
-// result; here the first pass falls through it. Everything after lines up. Tried: the test in
-// the for's condition (either order), as a break, a goto and a continue, and a loop on result
-// with the count as the break; a condition of both moves the test to the end (69 words).
-#ifdef NON_MATCHING
 int SyncAudio::ReserveSoundChannel()
 {
     EMutexLock lock(&mMutex);
@@ -45,8 +40,6 @@ int SyncAudio::ReserveSoundChannel()
     // BUG: twelve pairs, but there are only twelve voices.
     int i = 0;
     do {
-        if (result != -1)
-            break;
         SyncSoundChannel &first = mChannels[i * 2];
         SyncSoundChannel &second = mChannels[i * 2 + 1];
         if (!first.mVoice && !second.mVoice) {
@@ -62,10 +55,9 @@ int SyncAudio::ReserveSoundChannel()
             }
         }
         i++;
-    } while (i < 12);
+    } while (i < 12 && result == -1);
     return result;
 }
-#endif
 
 // 0x100368. BUG: the second voice's half works on the first, so the second is never freed.
 void SyncAudio::ReleaseSoundChannel(int channel)
@@ -82,33 +74,27 @@ void SyncAudio::ReleaseSoundChannel(int channel)
 }
 
 // 0x1004C0. False when there is no room for the sample.
-// Not matched: 2 of 68 words, the same missing branch into the loop as ReserveSoundChannel's.
-#ifdef NON_MATCHING
 bool SyncAudio::PreloadSyncSample(u32 sample)
 {
     EMutexLock lock(&mMutex);
     bool result = false;
     if (!sample)
         return false;
-    SyncSoundSample *entry = mSamples;
     int i = 0;
     do {
-        if (result)
-            break;
-        if (!entry->mID) {
-            entry->mID = sample;
+        SyncSoundSample &entry = mSamples[i];
+        if (!entry.mID) {
+            entry.mID = sample;
             EResource *resource = _pAudiosampleman->AddRefAsync(sample);
-            entry->mResource = 0;
+            entry.mResource = 0;
             if (resource)
-                entry->mResource = resource;
+                entry.mResource = resource;
             result = true;
         }
         i++;
-        entry++;
-    } while (i < 12);
+    } while (i < 12 && !result);
     return result;
 }
-#endif
 
 // 0x1005D0. Every entry with the sample is given the resource once it is in memory.
 bool SyncAudio::IsLoadedSyncSample(u32 sample)

@@ -1,16 +1,6 @@
 #include "common/EGlobal.h"
 #include "game/EHouse.h"
-#include "game/simulator/core/GoalUnlock.h"
-#include "game/simulator/core/Plan.h"
-#include "game/ui/core/UIAUDIO.h"
-
-// Opens the plans of a goal, page or book. When there are none to open, the sound for one that
-// is completed plays here.
-static inline void CompleteGoal(s16 group)
-{
-    if (!PlanManager::GetInstance()->UnlockGroupPlan(group, false))
-        UIAUDIO::Instance()->PlaySound(0xF72F0A3C);
-}
+#include "game/simulator/core/GoalUnlockInline.h"
 
 s16 GoalUnlock::CheckBook4()
 {

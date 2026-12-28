@@ -147,6 +147,8 @@ public:
     void ResetAnimTables();        // 0x1DA510  Wii's name
     s16 GetEffectiveTreeTableID(); // 0x1D9DF0  Wii's name
     void DestroyThumbnail(); // 0x1DA1E0  Wii's name
+    // Wii's name. The caller gets a reference to the shader.
+    bool GetThumbnail(class ERShader **shader); // 0x19E6C0
     void SetThumbnail(class ETexture *texture); // 0x19E910  Wii's name
     void SetThumbnail(class ERShader *shader);  // 0x19EA60  Wii's name
     int GetCatalogRating(int which);            // 0x19EBA8  Wii's name

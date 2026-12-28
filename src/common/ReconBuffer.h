@@ -46,6 +46,7 @@ public:
     void ReconString(class BString2 &string); // 0x1B7938
     void ReconString(class StringBuffer2 &string); // 0x1B7D28
     void ReconCmprInt(int *value, Scheme *scheme); // 0x1B6CE8
+    void ReconBits(int bits, int *value);          // 0x1B6E98  Wii's name
     void ReadToNextMark();                         // 0x1DF0F0
     void ReconMark();                              // 0x1B76C8
     // Wii: PadBits, inlined on PS2: the bits in hand are dropped.
