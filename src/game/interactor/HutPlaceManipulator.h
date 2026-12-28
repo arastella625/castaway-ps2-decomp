@@ -80,6 +80,7 @@ public:
     void TryPlacingCurrentObject(); // 0x15F0E0
     void CancelSession();           // 0x15F2C8
 
+    HutPlaceManipulator(); // 0x15E728
     virtual ~HutPlaceManipulator();
     virtual void OnCreate();
     virtual void OnStart(const InteractorParams *params);

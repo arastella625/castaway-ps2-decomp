@@ -47,7 +47,8 @@ public:
     };
 
     EVec3 mAnchor;           // 0x18c  where the line starts
-    u8 pad_0x198[0x18];
+    EVec3 mAnchorDrawPos;    // 0x198  Wii's GetAnchorDrawPos returns it
+    u8 pad_0x1a4[0xc];
     f32 mCursorRotation;     // 0x1b0  AdjustCursorPosition turns the cursor to the visible side
     u32 mFlags;              // 0x1b4  bits: 0 anchored, 4 the whole room (Wii's two below)
     const WallTile *mTile;   // 0x1b8  the paper laid
@@ -55,7 +56,7 @@ public:
     int mWallCount;          // 0x1c0  Wii +0x1D8: walls in the room that don't have the paper yet. Name ours
     eastl::vector<PatternSellCount, eastl::allocator> mSold; // 0x1c4  paper taken down
     WallPainterParams mParams; // 0x1d4
-    u32 pad_0x1f8;
+    int mAnchorDrawingOn;    // 0x1f8  Wii's GetIsAnchorDrawingOn returns it
     int mValid;              // 0x1fc  Wii +0x211, a byte: a line can start here (OnCommandPressed). Name ours
     UndoRedoCommand mUndo;   // 0x200
 
@@ -76,6 +77,22 @@ public:
     int calc_paper_price(const eastl::vector<PatternSellCount, eastl::allocator> &sold) const; // 0x17B800
     bool OnUndoButton();            // 0x16D3C0
 
+    // Wii's names, for the visualizer. Out of line on PS2 too.
+    u32 GetShaderID();               // 0x17B708
+    int GetIsAnchorDrawingOn() const; // 0x17B718
+    EVec3 &GetAnchorPos();           // 0x17B720
+    EVec3 &GetAnchorDrawPos();       // 0x17B728
+    f32 GetPaperToolHeight() const;  // 0x17B730
+    f32 GetWallHeight() const;       // 0x17B740
+    // Wii's name. The shift is a statement of its own: in one expression GCC reads the byte.
+    int IsValidWallSegment() const
+    {
+        int flags = (int)mFlags >> 7;
+        return flags & 1;
+    }
+    f32 GetCursorRotationAdjustment() const { return mCursorRotation; }
+
+    WallPainter(); // 0x169F90
     virtual ~WallPainter();  // 0x17B458
     virtual void OnCreate();
     virtual void OnDestroy();

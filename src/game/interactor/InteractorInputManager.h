@@ -45,7 +45,8 @@ public:
     class InstanceData {
     public:
         eastl::vector<CommandMapping, eastl::allocator> mCommands; // 0x00  Wii compact_map
-        int field_0x10;           // 0x10
+        u8 field_0x10;            // 0x10  Wii: the map's empty compare object, which its constructor zeroes
+        u8 pad_0x11[3];
         int mFilter;              // 0x14  the controller filter OpenSession adds; -1 when closed
         Interactor *mInteractor;  // 0x18  Wii OpenSession stores it
         int field_0x1c;           // 0x1c  Wii OpenSession clears it
@@ -93,12 +94,14 @@ public:
         void CloseSessionOutOfLine(); // 0x177678
         void Update(f32 seconds);     // 0x14F9C8
 
+        InstanceData() : field_0x10(0), mFilter(-1), mInteractor(0), field_0x1c(0) {}
         ~InstanceData() { CloseSessionOutOfLine(); }
     };
 
     InstanceData *mInstances; // 0x00  an array, one per player
     int mCount;               // 0x04
 
+    InteractorInputManager(int count) : mInstances(0), mCount(count) { mInstances = new InstanceData[count]; }
     ~InteractorInputManager()
     {
         delete[] mInstances;

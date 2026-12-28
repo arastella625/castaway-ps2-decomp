@@ -23,7 +23,8 @@ u32 RemapWallShadowId(u32 modelId); // 0x324AD8
 // are the Wii's plus 0x18 from 0x38C on. Only what decompiled code reaches is laid out.
 class EIWallPart : public EIStaticModel {
 public:
-    u8 pad_0x380[8];
+    int mSegment;            // 0x380  a TileWallsSegment: 0x30 are the diagonals. Name ours
+    u8 pad_0x384[4];
     CTilePt mTile;           // 0x388  the destructor destroys it. Name ours
     int mWallType[1];        // 0x38c  Wii +0x374, indexed by EInstance::GetContext (0 on
                              //        both). IsOpaque: 0x15 and 0x1F are see-through
@@ -61,6 +62,9 @@ public:
     void SetVisible(bool visible);             // 0x3482F0  Wii's name: bit 0 of the flags
     void GetPoints(EVec2 &start, EVec2 &end);  // 0x3480B8
     void GetNormal(EVec2 &normal);             // 0x348140
+    void GetPoints(CTilePt &start, CTilePt &end, bool a); // 0x31B508  Wii's name
+    // Wii: an out-of-line const getter; inlined on PS2 (DrawBPWallCaps).
+    bool IsDiagonal() const { return (mSegment & 0x30) != 0; }
     void ChangeWallpaper(u32 shader);          // 0x348218
     void GetShadowModel();                     // 0x347F40
     // Wii: an out-of-line const getter; inlined on PS2 (ISimsObjectModel::GetAdjacentRoom).

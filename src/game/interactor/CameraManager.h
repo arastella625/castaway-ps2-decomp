@@ -178,6 +178,7 @@ public:
     void ForcePosition(const EVec3 &eye, const EVec3 &target, const EVec3 &up); // 0x30CF40
     float CalcTiltFromZoom(f32 zoom) const;  // 0x3099D0
     int SetControllerFilterId(u32 id);  // 0x3460D0  stores it at +0x6E4, returns 1
+    void ValidateCursorPosition(EVec3 *pos); // 0x30D118  Wii's name
     int ClearControllerFilterId();      // 0x3460E0  clears the word at +0x6E4, returns 1
 
     static ESimsCamControlParms s_newControlParms;
@@ -191,6 +192,7 @@ public:
     CameraManager() : mCamera(0) {}
     static CameraManager *s_pSingleton; // 0x49A7A0  name ours
     static CameraManager *GetSingleton(); // 0x346710
+    void SetCamera(ESimsCam *camera);     // 0x346750
     ESimsCam *GetCamera() const;          // 0x346758
 };
 

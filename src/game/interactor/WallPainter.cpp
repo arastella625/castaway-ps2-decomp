@@ -17,6 +17,37 @@
 
 namespace InteractorModule {
 
+u32 WallPainter::GetShaderID()
+{
+    return ((const PaperInfo *)mTile)->mShaderId;
+}
+
+int WallPainter::GetIsAnchorDrawingOn() const
+{
+    return mAnchorDrawingOn;
+}
+
+EVec3 &WallPainter::GetAnchorPos()
+{
+    return mAnchor;
+}
+
+EVec3 &WallPainter::GetAnchorDrawPos()
+{
+    return mAnchorDrawPos;
+}
+
+// Half a tile above the walls.
+f32 WallPainter::GetPaperToolHeight() const
+{
+    return 3.5f;
+}
+
+f32 WallPainter::GetWallHeight() const
+{
+    return 3.0f;
+}
+
 // The direction a quarter turn from each of the eight. Wii: _PerpTilePointTab, a static of
 // EorGetAdjacentTile.
 extern const int kPerpTilePoint[]; // 0x4B0030

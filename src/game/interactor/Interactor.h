@@ -42,6 +42,8 @@ public:
     BluePrintGrid();  // 0x16D810
     ~BluePrintGrid(); // 0x17B980
 
+    void Draw(class ERC *rc); // 0x16DEF8
+
     static int m_bGridModeHasChanged; // 0x4920B0  Wii's names, both
     static cXObject *m_pObjectInHand; // 0x4920B4
     static void SetObjectInHand(cXObject *object)
@@ -120,6 +122,7 @@ public:
     EVec3 *GetPosOutOfLine(); // 0x177530
     EVec3 &GetSnappedPos() { return mSnapPos; }
     int GetDrawState() const { return field_0x4c; }
+    void SetDrawState(int state) { field_0x4c = state; } // Wii's name
 
     // Wii: s_pBPG, the blueprint grid while one is shown.
     static BluePrintGrid *s_pBPG; // 0x491FD8
@@ -199,9 +202,10 @@ struct FenceSellCount {
 // Wii: InteractorInfo, what GetInteractorInfo reports: the cursor's x and y, then the extents.
 class InteractorInfo {
 public:
-    f32 x;            // 0x00
-    f32 y;            // 0x04
+    EVec2 pos;        // 0x00
     EVec2 extents;    // 0x08
+
+    InteractorInfo() : pos(0.0f, 0.0f), extents(0.0f, 0.0f) {}
 };
 
 // Wii: Interactor::Update, the body the subclasses call first; inlined on PS2

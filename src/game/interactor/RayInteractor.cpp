@@ -110,8 +110,8 @@ void InteractorModule::RayInteractor::GetInteractorInfo(InteractorInfo &info)
 {
     if (mPos.x < 0.0f || mPos.y < 0.0f)
         return;
-    info.x = mPos.x;
-    info.y = mPos.y;
+    info.pos.x = mPos.x;
+    info.pos.y = mPos.y;
     info.extents = mExtents;
 }
 

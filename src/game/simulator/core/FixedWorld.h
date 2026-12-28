@@ -129,6 +129,8 @@ public:
     static int GetWallSegsBetweenTiles(CTilePt *a, CTilePt *b, int &segmentA, int &segmentB); // 0x1C1F98
 };
 
+template <class T> class TNodeList;
+
 class ERoom {
 public:
     u8 pad_0x0[0xb4]; // EHouse's constructor allocates 0xB4 bytes for one
@@ -137,6 +139,9 @@ public:
     // The walls' render instance, which EHouse owns.
     ~ERoom();                    // 0x31D178
     int GetNumWalls(u16 room);   // 0x348458  Wii's name
+    TNodeList<class ERoomWall *> *GetWallListByDirection(int direction); // 0x348588  Wii's name
+    // Wii's name: the room's walls with the shader selected, on the side `from` sees.
+    void DrawWallpaperPreview(class ERC *rc, u16 room, const struct EVec2 &from); // 0x3484D0
     void SetWallState(int mode); // 0x348658  an EWallUpDownStateType
     void UpdateWallFade(int a);  // 0x31DF00
 };

@@ -19,8 +19,8 @@ void InteractorModule::RayManipulator::UpdateObjectGrabOffset(const EVec3 &a)
 // writes the same offset.
 void InteractorModule::RayManipulator::GetInteractorInfo(InteractorInfo &info)
 {
-    info.x = mPos.x;
-    info.y = mPos.y;
+    info.pos.x = mPos.x;
+    info.pos.y = mPos.y;
     info.extents = mExtents;
     info.extents.y = mPos.z;
 }

@@ -1,6 +1,9 @@
+// The game calls CTilePt's copies here (DrawWallpaperRoomPreview).
+#define CTILEPT_DECLARE_ONLY
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/interactor/FloorPainter.h"
 #include "common/EGlobal.h"
+#include "engine/graphics/EGEVert.h"
 #include "engine/graphics/ERC.h"
 #include "engine/graphics/ERShader.h"
 #include "engine/manager/EShaderManager.h"
@@ -11,6 +14,16 @@
 #include "game/interactor/BlueprintInteractor.h"
 #include "game/interactor/ObjectManipulator.h"
 #include "game/interactor/SimInteractor.h"
+#include "game/interactor/WallManipulator.h"
+#include "game/interactor/WallPainter.h"
+#include "game/interactor/CameraManager.h"
+#include "game/simulator/core/CTilePt.h"
+#include "game/simulator/core/FixedWorld.h"
+#include "game/EHouse.h"
+#include "game/EIWallPart.h"
+#include "game/simulator/core/Lot.h"
+#include "base/core/EContainerStream.h"
+#include "game/level/ELevelDrawData.h"
 #include "game/CameraDirector.h"
 #include "game/GameData.h"
 #include "game/PlumbBob.h"
@@ -27,6 +40,8 @@ bool eastl::vector<eastl::pair<u32, ERShader *>, eastl::allocator>::empty() cons
 {
     return mpBegin == mpEnd;
 }
+
+extern "C" f32 atan2f(f32 y, f32 x); // 0x35DAE0
 
 // Puts the floor cursor's draw entry in the house's list for the painter's player.
 void InteractorModule::InteractorVisualizer::PreDraw(FloorPainter &p)
@@ -167,6 +182,20 @@ void InteractorModule::InteractorVisualizer::Draw(SimInteractor &s)
     DrawResource(s, 0x13187659, color, &mat);
 }
 
+InteractorModule::InteractorResourceSet::InteractorResourceSet()
+    : mModelIDs(static_cast<const eastl::allocator &>(eastl::allocator())),
+      mShaderIDs(static_cast<const eastl::allocator &>(eastl::allocator())),
+      mTextureIDs(static_cast<const eastl::allocator &>(eastl::allocator())),
+      mOrderTable(static_cast<const eastl::allocator &>(eastl::allocator()))
+{
+}
+
+InteractorModule::InteractorVisualizer::InteractorVisualizer()
+{
+    mOrderData[1] = 0;
+    mOrderData[0] = 0;
+}
+
 // The destructor is the members' own: each vector's destroy loop and free, last member first.
 InteractorModule::InteractorResourceSet::~InteractorResourceSet()
 {
@@ -283,4 +312,582 @@ ERModel *InteractorModule::InteractorResourceSet::GetModel(u32 id)
         return 0;
     }
     return it->second;
+}
+
+int InteractorModule::InteractorVisualizer::CreateResources(WallPainter &p)
+{
+    InteractorResourceSet *set = CreateResourceSet(p);
+    if (!set)
+        return 0;
+    set->AddModel(0xD5D17E48);
+    set->AddModel(0xC167C449);
+    set->AddModel(0x6591A8D0);
+    set->AddShader(0x84853612);
+    set->AddShader(0x3B494D6C);
+    set->AddShader(0xEA1905EB);
+    EOrderTableData data;
+    data.SetDefaults();
+    data.field_0x4 = 0x2000;
+    data.mCallback = InteractorOrderTableCallback;
+    data.mPlayer = p.GetPlayerId();
+    data.mPos = p.GetPos();
+    data.field_0x30[0] = 1;
+    set->AddOrderTableData(data);
+    return 1;
+}
+
+int InteractorModule::InteractorVisualizer::CreateResources(ObjectManipulator &m)
+{
+    InteractorResourceSet *set = CreateResourceSet(m);
+    if (set) {
+        set->AddModel(0x8BC514D2);
+        set->AddShader(0xD6D29D8A);
+        set->AddShader(0x0260A272);
+        set->AddShader(0x9B7019A9);
+        set->AddShader(0x728C8C40);
+        set->AddShader(0x3CDD7E46);
+        EOrderTableData data;
+        data.SetDefaults();
+        data.field_0x4 = 0x1000;
+        data.mCallback = InteractorOrderTableCallback;
+        data.mPlayer = m.GetPlayerId();
+        data.mPos = m.GetPos();
+        data.field_0x30[0] = 1;
+        set->AddOrderTableData(data);
+        return 1;
+    }
+    return 0;
+}
+
+// The paint roller where the line starts and at the cursor, and the paper on the walls between.
+void InteractorModule::InteractorVisualizer::Draw(WallPainter &p)
+{
+    InteractorResourceSet *set = GetInteractorResourceSet(&p);
+    if (!set)
+        return;
+    const EVec3 &color = _gd.GetPlayer()->GetInteractorColor();
+    int anchorOn = p.GetIsAnchorDrawingOn();
+    if (BlueprintInteractor::m_blueprintMode)
+        DrawBPVisuals(s_pERC, p);
+    EMat4 mat;
+    if (anchorOn) {
+        mat.Translate(p.GetAnchorDrawPos());
+        DrawResource(p, 0xD5D17E48, color, &mat);
+    }
+    mat.Translate(p.GetSnappedPos());
+    if (p.IsRoomPreview()) {
+        DrawWallpaperRoomPreview(p);
+        EVec3 roomColor(p.IsValidWallSegment() ? green : red);
+        DrawResource(p, 0xC167C449, roomColor, &mat);
+    } else if (p.IsAnchored()) {
+        bool moved = p.GetSnappedPos() != p.GetAnchorPos();
+        if (moved) {
+            EVec3 line = p.GetSnappedPos() - p.GetAnchorDrawPos();
+            mat.PreRotateZ(atan2f(line.y, line.x) + p.GetCursorRotationAdjustment());
+        }
+        if (p.IsValidWallSegment()) {
+            if (moved)
+                DrawWallpaperPreviewOnAffectedWalls(p);
+            DrawResource(p, 0x6591A8D0, green, &mat);
+        } else if (moved) {
+            ERShader *shader = set->GetShader(0xEA1905EB);
+            if (shader)
+                DrawVerticalRect(shader, (const EVec2 &)p.GetAnchorPos(), (const EVec2 &)p.GetSnappedPos(),
+                                 p.GetPaperToolHeight(), 0, 0.0f);
+            DrawResource(p, 0x6591A8D0, red, &mat);
+        }
+    } else if (anchorOn) {
+        DrawResource(p, 0xC167C449, color, &mat);
+    }
+}
+
+// The paper on every wall of the room the line starts in.
+void InteractorModule::InteractorVisualizer::DrawWallpaperRoomPreview(WallPainter &p)
+{
+    InteractorResourceSet *set = GetInteractorResourceSet(&p);
+    if (!set)
+        return;
+    ERoom *walls = _globals.mHouse ? _globals.mHouse->mWalls : 0;
+    CTilePt tile;
+    if (walls) {
+        EVec3 swapped;
+        EVec3 anchor;
+        ERShader *shader = set->GetShader(p.GetShaderID());
+        if (!shader)
+            return;
+        shader->Select(s_pERC, 0);
+        s_pERC->EnableGeometryModes(8);
+        mLights.mNumDirectional = 0;
+        mLights.mNumPoints = 0;
+        mLights.mAmbient = white;
+        s_pERC->Lights(&mLights);
+        anchor = p.GetAnchorPos();
+        swapped.x = anchor.y;
+        swapped.y = anchor.x;
+        swapped.z = anchor.z;
+        tile = CTilePt(swapped);
+        u16 room = GetRoomIdFromPoint(tile);
+        EVec2 from;
+        from.x = p.GetPos()->x;
+        from.y = p.GetPos()->y;
+        walls->DrawWallpaperPreview(s_pERC, room, from);
+    }
+}
+
+// The paper on the walls along the line, on the side the camera sees; false when there are
+// none. The rectangle above them shows which.
+bool InteractorModule::InteractorVisualizer::DrawWallpaperPreviewOnAffectedWalls(WallPainter &p)
+{
+    InteractorResourceSet *set = GetInteractorResourceSet(&p);
+    if (!set)
+        return false;
+    ERShader *shader;
+    if (p.IsSellMode())
+        shader = set->GetShader(0x84853612);
+    else
+        shader = set->GetShader(p.GetShaderID());
+    if (!shader)
+        return false;
+    shader->Select(s_pERC, 0);
+    EVec3 from(p.GetAnchorPos());
+    EVec3 to(p.GetSnappedPos());
+    EVec3 side;
+    GetVisibleSideOfWall(CameraManager::GetSingleton()->GetCamera(), from, to, &side);
+    from += side;
+    to += side;
+    bool drawn = DrawWallpaperRectPreview(shader, (const EVec2 &)from, (const EVec2 &)to, p.GetWallHeight());
+    if (drawn)
+        shader = set->GetShader(0x3B494D6C);
+    else
+        shader = set->GetShader(0xEA1905EB);
+    DrawVerticalRect(shader, (const EVec2 &)p.GetAnchorPos(), (const EVec2 &)p.GetSnappedPos(),
+                     p.GetPaperToolHeight(), 0, 0.0f);
+    return drawn;
+}
+
+// The wall tool where the line starts and at the cursor, and the wall or room between.
+void InteractorModule::InteractorVisualizer::Draw(WallManipulator &m)
+{
+    if (!m.GetIsDrawingEnabled())
+        return;
+    if (BlueprintInteractor::m_blueprintMode)
+        DrawBPVisuals(s_pERC, m);
+    EMat4 mat;
+    mat.Translate(*m.GetAnchorDrawPos());
+    const EVec3 &color = _gd.GetPlayer()->GetInteractorColor();
+    f32 angle = 0.0f;
+    if (m.IsAnchored() || m.IsRoomPreview()) {
+        EVec3 &start = *m.GetAnchorDrawPos();
+        EVec3 line = m.GetSnappedPos() - start;
+        angle = atan2f(line.y, line.x);
+        if (angle != 0.0f)
+            mat.PreRotateZ(angle);
+    }
+    DrawResource(m, 0x05072619, color, &mat);
+    mat.Translate(m.GetSnappedPos());
+    if (m.IsAnchored() || m.IsRoomPreview()) {
+        if (angle != 0.0f)
+            mat.PreRotateZ(angle);
+        if (m.IsValidWallSegment()) {
+            DrawResource(m, 0x153D4C3A, green, &mat);
+            if (m.IsSellMode() && !m.IsRoomPreview())
+                DrawPreviewOnAffectedWalls(m, m.GetAnchorPos(), m.GetSnappedPos());
+        } else {
+            DrawResource(m, 0x153D4C3A, red, &mat);
+        }
+        EVec3 &anchor = m.GetAnchorPos();
+        if (m.GetSnappedPos() != anchor) {
+            if (m.IsRoomPreview())
+                DrawRoomPreview(m);
+            else
+                DrawWallRectPreview(m);
+        }
+    } else {
+        DrawResource(m, 0xC29189E2, _gd.GetPlayer()->GetInteractorColor(), &mat);
+    }
+}
+
+// Wii: EVec3's operator const EVec2 &. As a cast in the loop below, GCC walks a pointer along
+// the corners; through a function it works each one out, as the game does.
+static inline const EVec2 &ToEVec2(const EVec3 &v) { return (const EVec2 &)v; }
+
+// The four walls of the room being drawn, or the ones that would go in remove mode.
+void InteractorModule::InteractorVisualizer::DrawRoomPreview(WallManipulator &m)
+{
+    EVec3 anchor;
+    EVec3 snapped;
+    InteractorResourceSet *set = GetInteractorResourceSet(&m);
+    if (!set)
+        return;
+    EVec3 corners[4];
+    m.FillRoomEndpointsArray(corners);
+    bool sell = false;
+    ERShader *shader;
+    if (m.IsValidWallSegment()) {
+        if (m.IsSellMode()) {
+            sell = true;
+            shader = set->GetShader(0x899BA3EB);
+        } else {
+            shader = set->GetShader(0x899BA3EB);
+        }
+    } else {
+        shader = set->GetShader(0x7604C163);
+    }
+    if (!shader)
+        return;
+    if (sell) {
+        for (int i = 0; i < 4; i++)
+            DrawPreviewOnAffectedWalls(m, corners[i], corners[(i + 1) % 4]);
+    }
+    f32 height = m.GetWallHeight();
+    int mode = m.GetTexGenMode();
+    snapped = m.GetSnappedPos();
+    anchor = m.GetAnchorPos();
+    for (int i = 0; i < 4; i++)
+        DrawVerticalRect(shader, ToEVec2(corners[i]), ToEVec2(corners[(i + 1) % 4]), height, mode, 1.0f);
+}
+
+#ifdef NON_MATCHING // 12 of 371 words
+// Wii: EVec4::operator=(const EVec2 &) and EVec4::Set.
+static inline void SetUV(EVec4 &to, const EVec2 &uv)
+{
+    to.x = uv.x;
+    to.y = uv.y;
+}
+
+static inline void SetVec4(EVec4 &to, f32 x, f32 y, f32 z, f32 w)
+{
+    to.x = x;
+    to.y = y;
+    to.z = z;
+    to.w = w;
+}
+
+// A square over every tile of the room the point is in.
+// Only the stack slots of six saved addresses differ: the game gives verts[3]'s before
+// verts[1]'s and the next tile's after both. About 30 spellings of the loop, the copies and the
+// two setters left them or changed more.
+void InteractorModule::InteractorVisualizer::DrawFloorRoomPreview(ERC *rc, const EVec3 &pos)
+{
+    CTilePt tile((int)pos.y, (int)pos.x, 1);
+    u16 id = GetFixedWorld()->GetRoom(tile);
+    RoomManager *manager = gRoomManager;
+    if (id == 0xfffb) {
+        Room *roomA;
+        Room *roomB;
+        int sideA;
+        int sideB;
+        manager->ResolveDiagonal(tile, &roomA, &roomB, &sideA, &sideB);
+        id = roomA->GetRoomID();
+    }
+    Room *room = manager ? manager->GetRoom(id) : 0;
+    if (room && id) {
+        const eastl::vector<CTilePt, eastl::allocator> &tiles = room->mTiles;
+        const CTilePt *it = tiles.begin();
+        if (tiles.begin() != tiles.end()) {
+            rc->SetMipMap(0.2f, 0);
+            rc->ModelMatrixId();
+            const EVec2 &offset = _globals.mHouse->mPos;
+            for (; it != tiles.end(); ++it) {
+                f32 y = it->GetYOutOfLine();
+                f32 x = it->GetXOutOfLine();
+                f32 y0 = y - 0.5f;
+                f32 y1 = y + 0.5f;
+                f32 x0 = x - 0.5f;
+                f32 x1 = x + 0.5f;
+                y0 += offset.x;
+                y1 += offset.x;
+                x1 += offset.y;
+                x0 += offset.y;
+                EGEVert verts[4];
+                verts[0].mColor[0] = 0x80;
+                verts[0].mColor[1] = 0x80;
+                verts[0].mColor[2] = 0x80;
+                verts[0].mColor[3] = 0x80;
+                verts[0].mNormal[0] = 0;
+                verts[0].mNormal[1] = 0;
+                verts[0].mNormal[2] = 0x7f;
+                verts[0].mNormal[3] = 0x80;
+                SetUV(verts[0].mUV, EVec2(1.0f, 0.0f));
+                SetVec4(verts[0].mPosition, y1, x0, 0.05f, 1.0f);
+                verts[1] = verts[0];
+                SetUV(verts[1].mUV, EVec2(0.0f, 0.0f));
+                SetVec4(verts[1].mPosition, y0, x0, 0.05f, 1.0f);
+                verts[2] = verts[0];
+                SetUV(verts[2].mUV, EVec2(1.0f, 1.0f));
+                SetVec4(verts[2].mPosition, y1, x1, 0.05f, 1.0f);
+                verts[3] = verts[0];
+                SetUV(verts[3].mUV, EVec2(0.0f, 1.0f));
+                SetVec4(verts[3].mPosition, y0, x1, 0.05f, 1.0f);
+                rc->TriStrip(verts, 4);
+            }
+        }
+    }
+}
+#endif
+
+// Wii: WallStyle's IsDoorStyle, IsGateStyle, IsDoorlikeStyle and IsWindowStyle.
+static inline int IsDoorStyle(int style)
+{
+    int door = 0;
+    if (style == 3 || style == 5 || style == 6 || style == 0xf || style == 0x17)
+        door = 1;
+    return door;
+}
+
+static inline int IsGateStyle(int style) { return (u32)(style - 0x11) < 5; }
+
+static inline int IsDoorlikeStyle(int style)
+{
+    int doorlike = 0;
+    if (IsDoorStyle(style) || IsGateStyle(style))
+        doorlike = 1;
+    return doorlike;
+}
+
+static inline int IsWindowStyle(int style) { return style == 0x16; }
+
+// Wii: ERoomWall, a straight run of wall parts. Only its list is known here.
+struct RoomWallParts {
+    u8 pad_0x0[0x14];
+    TNodeList<EIWallPart *> mParts; // 0x14  Wii +0x18
+};
+
+// The top of every wall as the blueprint shows it: a strip along it, and one to each side
+// where there is a door.
+void InteractorModule::InteractorVisualizer::DrawBPWallCaps(ERC *rc, Interactor &i)
+{
+    int directions[4];
+    directions[0] = 0;
+    directions[1] = 1;
+    directions[2] = 5;
+    directions[3] = 6;
+    ERoom *walls = _globals.mHouse ? _globals.mHouse->mWalls : 0;
+    cFixedWorld *world = GetFixedWorld();
+    InteractorResourceSet *set = GetInteractorResourceSet(&i);
+    ERShader *wallShader = set->GetShader(0x0260A272);
+    ERShader *doorShader = set->GetShader(0x9B7019A9);
+    ERShader *windowShader = set->GetShader(0x728C8C40);
+    ERShader *doorSideShader = set->GetShader(0x3CDD7E46);
+    for (int d = 0; d < 4; d++) {
+        NLIteratorPtrType *wallNode = walls->GetWallListByDirection(directions[d])->Head();
+        while (wallNode) {
+            RoomWallParts *wall = (RoomWallParts *)TNodeList<ERoomWall *>::GetValue(wallNode);
+            NLIteratorPtrType *node = wall->mParts.Head();
+            while (node) {
+                EIWallPart *part = TNodeList<EIWallPart *>::GetValue(node);
+                CTilePt tileA;
+                CTilePt tileB;
+                part->GetPoints(tileA, tileB, false);
+                TileWalls tileWalls = world->GetWall(tileA);
+                if (tileWalls.HasWall()) {
+                    int segment = TileWalls::GetWallBetween(CTilePt::GetTileDirection(tileA, tileB));
+                    if (tileWalls.HasWall(segment)) {
+                        int style = tileWalls.GetStyle(segment);
+                        bool door = false;
+                        ERShader *shader;
+                        if (IsDoorlikeStyle(style)) {
+                            shader = doorShader;
+                            door = true;
+                        } else if (IsWindowStyle(style)) {
+                            shader = windowShader;
+                        } else {
+                            shader = wallShader;
+                        }
+                        EVec2 start;
+                        EVec2 end;
+                        EVec2 normal;
+                        part->GetPoints(start, end);
+                        part->GetNormal(normal);
+                        EVec2 from;
+                        EVec2 to;
+                        if (part->IsDiagonal()) {
+                            from = start + (start - end) * 0.035f + normal * 0.015f;
+                            to = end + (end - start) * 0.035f + normal * 0.015f;
+                            normal *= 0.035f;
+                        } else {
+                            from = start;
+                            to = end;
+                            normal *= 0.05f;
+                        }
+                        DrawWallCapQuad(shader, from, to, normal, 3.025f);
+                        if (door) {
+                            part->GetNormal(normal);
+                            normal *= 0.5f;
+                            from = start + normal;
+                            to = end + normal;
+                            DrawWallCapQuad(doorSideShader, from, to, normal, 0.1f);
+                            normal *= -1.0f;
+                            from = start + normal;
+                            to = end + normal;
+                            DrawWallCapQuad(doorSideShader, from, to, normal, 0.1f);
+                        }
+                    }
+                }
+                node = node->mNext;
+            }
+            wallNode = wallNode->mNext;
+        }
+    }
+}
+
+// A flat strip `offset` to each side of the line, facing up.
+void InteractorModule::InteractorVisualizer::DrawWallCapQuad(ERShader *shader, EVec2 &from, EVec2 &to,
+                                                             EVec2 &offset, f32 height)
+{
+    if (!shader)
+        return;
+    shader->Select(s_pERC, 0);
+    s_pERC->ZTest(true, 2, 1, 0);
+    ELights lights;
+    lights.mNumPoints = 0;
+    lights.mNumDirectional = 0;
+    lights.mAmbient = EVec3(1.0f);
+    s_pERC->Lights(&lights);
+    s_pERC->EnableGeometryModes(8);
+    s_pERC->ModelMatrixId();
+    u8 *block = (u8 *)s_pERC->Alloc(0x70, 0x10);
+    if (!block)
+        return;
+    f32 (*positions)[4] = (f32(*)[4])block;
+    u8 (*normals)[4] = (u8(*)[4])(block + 0x60);
+    f32 (*position)[4] = positions;
+    f32 *uvs = (f32 *)(block + 0x40);
+    u8 (*normal)[4] = normals;
+    int n = 3;
+    f32 *corner1 = positions[1];
+    f32 *corner2 = positions[2];
+    f32 *corner3 = positions[3];
+    do {
+        (*normal)[0] = 0;
+        (*normal)[1] = 0x7f;
+        (*normal)[2] = 0;
+        (*normal)[3] = 0x7f;
+        normal++;
+        (*position)[2] = height;
+        (*position)[3] = 0.0f;
+        position++;
+    } while (n--);
+    positions[0][0] = from.x + offset.x;
+    positions[0][1] = from.y + offset.y;
+    uvs[0] = 0.0f;
+    uvs[1] = 1.0f;
+    positions[1][0] = to.x + offset.x;
+    corner1[1] = to.y + offset.y;
+    uvs[2] = 1.0f;
+    uvs[3] = 1.0f;
+    positions[2][0] = from.x - offset.x;
+    corner2[1] = from.y - offset.y;
+    uvs[4] = 0.0f;
+    uvs[5] = 0.0f;
+    positions[3][0] = to.x - offset.x;
+    corner3[1] = to.y - offset.y;
+    uvs[6] = 1.0f;
+    uvs[7] = 0.0f;
+    s_pERC->TriStrip(4, positions[0], uvs, 0, (const s8 *)normals, 0, 0, false);
+}
+
+// The blueprint's lot-wide grid, a strip of squares per row, then the grid around the cursor.
+void InteractorModule::InteractorVisualizer::DrawBPGrid(ERC *rc, Interactor &i)
+{
+    rc->ModelMatrixId();
+    mLights.mNumDirectional = 0;
+    mLights.mNumPoints = 0;
+    mLights.mAmbient = EVec3(1.0f);
+    s_pERC->EnableGeometryModes(8);
+    s_pERC->Lights(&mLights);
+    if (!SelectShader(i, 0xD6D29D8A))
+        return;
+    cFixedWorld *world = GetFixedWorld();
+    int first = 1;
+    int lastY = world->GetYSize() - 1;
+    int lastX = world->GetXSize() - 1;
+    f32 left = lastY < first ? lastY : first;
+    f32 right = first < lastY ? lastY : first;
+    f32 top = lastX < first ? lastX : first;
+    f32 bottom = first < lastX ? lastX : first;
+    f32 height = s_gridDrawOffset[_globals.mHouse->mLot - 1];
+    rc->SetMipMap(0.2f, 0);
+    f32 positions[126][4];
+    f32 uvs[126][2];
+    int normals[126];
+    int columns = (int)(right - left + 0.5f);
+    int rows = (int)(bottom - top + 0.5f);
+    f32 u = -(f32)(columns / 2);
+    f32 (*position)[4] = positions;
+    f32 (*uv)[2] = uvs;
+    int *normal = normals;
+    int count = columns + 1;
+    int vertices = count * 2;
+    int n = count;
+    while (n--) {
+        (*position)[0] = left;
+        (*position)[2] = height;
+        (*position)[3] = 0.0f;
+        position++;
+        (*uv)[0] = u;
+        (*uv)[1] = 0.0f;
+        uv++;
+        *normal++ = 0x807f0000;
+        (*position)[0] = left;
+        (*position)[2] = height;
+        (*position)[3] = 0.0f;
+        position++;
+        (*uv)[0] = u;
+        (*uv)[1] = 1.0f;
+        uv++;
+        *normal++ = 0x807f0000;
+        left += 1.0f;
+        u += 1.0f;
+    }
+    f32 x = top;
+    while (rows--) {
+        f32 (*corner)[4] = positions;
+        n = count;
+        while (n--) {
+            (*corner)[1] = x;
+            corner++;
+            (*corner)[1] = x + 1.0f;
+            corner++;
+        }
+        rc->TriStrip(vertices, positions[0], uvs[0], 0, (const s8 *)normals, 0, 0, false);
+        x += 1.0f;
+    }
+    if (Interactor::s_pBPG)
+        Interactor::s_pBPG->Draw(rc);
+}
+
+// Wii: make_pair, which takes both by value there; eastl.h's takes references.
+template <class T1, class T2>
+static inline eastl::pair<T1, T2> MakePairByValue(T1 a, T2 b)
+{
+    return eastl::pair<T1, T2>(a, b);
+}
+
+// A new, empty set for an interactor; none when it has one already.
+InteractorModule::InteractorResourceSet *
+InteractorModule::InteractorVisualizer::CreateResourceSet(Interactor &i)
+{
+    if (mSets.find(&i) != mSets.end())
+        return 0;
+    InteractorResourceSet set;
+    eastl::pair<InteractorResourceMap::iterator, bool> result;
+    result = mSets.insert(MakePairByValue(&i, set));
+    return &result.first->second;
+}
+
+// The house's draw list calls this for each entry: the player's interactor draws itself.
+void InteractorModule::InteractorVisualizer::InteractorOrderTableCallback(ELevelDrawData &data, EOrderTableData *entry)
+{
+    s_pERC = data.mRC;
+    Interactor *interactor = InteractorManager::GetSingletonInline()->GetPlayerInteractorInline(entry->mPlayer, -1);
+    if (interactor) {
+        InteractorVisualizer *visualizer = InteractorManager::GetVisualizer();
+        interactor->SetDrawState(entry->field_0x30[0]);
+        interactor->Draw(*visualizer);
+        data.DirtyModelMatrix();
+        data.DirtyShader();
+        data.DirtyViewMatrix();
+        data.DirtyLights();
+    }
 }

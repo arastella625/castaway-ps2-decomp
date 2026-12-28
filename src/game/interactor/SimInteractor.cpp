@@ -34,8 +34,8 @@ void InteractorModule::SimInteractor::OnDestroy()
 // The same body as Interactor's.
 void InteractorModule::SimInteractor::GetInteractorInfo(InteractorInfo &info)
 {
-    info.x = mPos.x;
-    info.y = mPos.y;
+    info.pos.x = mPos.x;
+    info.pos.y = mPos.y;
     info.extents = mExtents;
 }
 

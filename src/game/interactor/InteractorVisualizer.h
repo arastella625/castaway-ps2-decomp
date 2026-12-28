@@ -46,6 +46,8 @@ public:
     eastl::vector<u32, eastl::allocator> mTextureIDs;                // 0x5c
     eastl::vector<EOrderTableData, eastl::allocator> mOrderTable; // 0x6c
 
+    InteractorResourceSet();  // 0x150DD8
+    InteractorResourceSet(const InteractorResourceSet &other); // 0x1758F0
     ~InteractorResourceSet(); // 0x150E60
     bool AddModel(u32 id); // 0x1510C8
     ERModel *GetModel(u32 id); // 0x1513B0  Wii's name: the same as GetShader, for models
@@ -54,6 +56,13 @@ public:
     bool RemoveShader(u32 id); // 0x151968  Wii's name, from WallManipulator::OnStop
     void ClearSet(); // 0x151DB8
 
+    // Wii's name, inlined on PS2 (CreateResources): a copy at the end, whose first word is then
+    // its index's.
+    void AddOrderTableData(const EOrderTableData &data)
+    {
+        mOrderTable.push_back(data);
+        mOrderTable.back().field_0x0 = 0;
+    }
     // Wii: GetOrderTableData(index), inlined on PS2 (ObjectManipulator::PreDraw).
     EOrderTableData *GetOrderTableData(u32 index)
     {
@@ -79,6 +88,7 @@ public:
     bool SelectShader(Interactor &i, int id); // 0x178A58
     void SetDefaultLights(); // 0x178AE0
 
+    InteractorVisualizer(); // 0x154628
     ~InteractorVisualizer(); // 0x1786B0
     void Initialize();       // 0x1546B0
     void Shutdown();         // 0x178750
@@ -93,7 +103,7 @@ public:
     int CreateResources(ObjectManipulator &m);      // 0x158380
     void CreateResources(WallManipulator &m);       // 0x156258
     void CreateResources(FloorPainter &p);          // 0x1547A0
-    void CreateResources(WallPainter &p);           // 0x1559B0
+    int CreateResources(WallPainter &p);            // 0x1559B0
     // Wii: CreateResources(SimInteractor &), inlined into SimInteractor::OnCreate.
     int CreateResources(SimInteractor &s);
     int CreateResources(RayInteractor &r);          // the same, into RayInteractor::OnCreate
@@ -111,6 +121,20 @@ public:
     void Draw(WallManipulator &m);                  // 0x156D90
     void Draw(ObjectManipulator &m);                // 0x159158
     void Draw(SimInteractor &s);                    // 0x159270
+
+    // Wii's names.
+    void DrawWallpaperRoomPreview(WallPainter &p);            // 0x155E58
+    bool DrawWallpaperPreviewOnAffectedWalls(WallPainter &p); // 0x156030
+    bool DrawWallpaperRectPreview(ERShader *shader, const struct EVec2 &from, const struct EVec2 &to,
+                                  f32 height); // 0x1564B8
+    void DrawFloorRoomPreview(ERC *rc, const EVec3 &pos);     // 0x1553E0
+    void DrawWallCapQuad(ERShader *shader, struct EVec2 &from, struct EVec2 &to, struct EVec2 &offset,
+                         f32 height); // 0x158AF8
+    void DrawWallRectPreview(WallManipulator &m);             // 0x1570B0
+    void DrawVerticalRect(ERShader *shader, const struct EVec2 &from, const struct EVec2 &to, f32 height,
+                          int texGenMode, f32 alpha); // 0x1572B8
+    void DrawRoomPreview(WallManipulator &m);                 // 0x1576F8
+    int DrawPreviewOnAffectedWalls(WallManipulator &m, EVec3 from, EVec3 to); // 0x157960
 
     void Draw(class PlacementObject &p, EVec3 &pos); // 0x1594F0
     // Wii's name. The colour, then the matrix.

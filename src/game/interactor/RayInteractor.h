@@ -54,6 +54,7 @@ public:
     EVec2 mCursor;           // 0x19c  the tracker's two answers: the cursor on the screen,
     EVec2 mCursorMove;       // 0x1a4  and the stick, which UpdateCameraPosition pans by
 
+    RayInteractor(); // 0x15F498
     virtual ~RayInteractor();
     virtual void OnCreate();
     virtual void OnDestroy();

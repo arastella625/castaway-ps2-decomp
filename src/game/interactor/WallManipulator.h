@@ -73,7 +73,8 @@ public:
     WallData mWallData;      // 0x204  Wii +0x21c; the params' fence, when it is one
     // +0x14 of the params is the Wii byte +0x238; OnStop removes the wall shader when it's set.
     WallManipulatorParams mParams; // 0x20c
-    u32 pad_0x238[2];
+    int mDrawingEnabled;     // 0x238  Wii's GetIsDrawingEnabled returns it
+    u32 pad_0x23c;
     UndoRedoCommand mUndo;   // 0x240
     HelpDialog mHelpDialog;  // 0x258  the destructor's last member (Wii +0x26c)
 
@@ -93,6 +94,7 @@ public:
     // Wii's name, inlined in OnStart.
     bool IsSellMode() const { return ((int)mFlags >> 3) & 1; }
 
+    WallManipulator(); // 0x165260
     virtual ~WallManipulator();  // 0x165348
     virtual void OnCreate();
     virtual void OnDestroy();
@@ -109,6 +111,16 @@ public:
     int GetTexGenMode();
     f32 GetWallHeight() const; // three tiles
     EVec3 *GetAnchorDrawPos();  // 0x17B400; out of line, so PreDraw calls it
+    int GetIsDrawingEnabled() const; // 0x17B3F0  Wii's name
+    EVec3 &GetAnchorPos();           // 0x17B3F8  Wii's name
+    // Wii's name: the four corners of the room being drawn, from the anchor and the cursor.
+    int FillRoomEndpointsArray(EVec3 *points); // 0x166308
+    // Wii's name. The shift is a statement of its own: in one expression GCC reads the byte.
+    int IsValidWallSegment() const
+    {
+        int flags = (int)mFlags >> 7;
+        return flags & 1;
+    }
 };
 
 }

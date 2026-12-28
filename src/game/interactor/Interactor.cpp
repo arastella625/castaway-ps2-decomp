@@ -43,8 +43,8 @@ ESimsCam *InteractorModule::Interactor::GetAttachedCamera()
 
 void InteractorModule::Interactor::GetInteractorInfo(InteractorInfo &info)
 {
-    info.x = mPos.x;
-    info.y = mPos.y;
+    info.pos.x = mPos.x;
+    info.pos.y = mPos.y;
     info.extents = mExtents;
 }
 

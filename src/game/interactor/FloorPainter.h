@@ -159,6 +159,7 @@ public:
     void CheckDiagForRoomContainment(Room *room, const CTilePt &tile, TileWalls &walls, int &west,
                                      int &east); // 0x176D20
 
+    FloorPainter(); // 0x14C7E8
     virtual ~FloorPainter();  // 0x1767C8
     virtual void OnCreate();
     virtual void OnDestroy();

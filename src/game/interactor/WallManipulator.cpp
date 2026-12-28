@@ -338,3 +338,27 @@ bool InteractorModule::WallManipulator::OnUndoButton()
     UISimulatorSupport::play_sound(0x2AAFF358);
     return true;
 }
+
+int InteractorModule::WallManipulator::GetIsDrawingEnabled() const
+{
+    return mDrawingEnabled;
+}
+
+EVec3 &InteractorModule::WallManipulator::GetAnchorPos()
+{
+    return mAnchor;
+}
+
+// The Wii reads each component again on the taken side, as a macro would.
+int InteractorModule::WallManipulator::FillRoomEndpointsArray(EVec3 *points)
+{
+    f32 minX = mSnapPos.x < mAnchor.x ? mSnapPos.x : mAnchor.x;
+    f32 maxX = mAnchor.x < mSnapPos.x ? mSnapPos.x : mAnchor.x;
+    f32 minY = mSnapPos.y < mAnchor.y ? mSnapPos.y : mAnchor.y;
+    f32 maxY = mAnchor.y < mSnapPos.y ? mSnapPos.y : mAnchor.y;
+    points[0] = EVec3(minX, minY, 0.0f);
+    points[1] = EVec3(maxX, minY, 0.0f);
+    points[2] = EVec3(maxX, maxY, 0.0f);
+    points[3] = EVec3(minX, maxY, 0.0f);
+    return 1;
+}

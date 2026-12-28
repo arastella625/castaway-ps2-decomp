@@ -43,6 +43,7 @@ public:
 
     void StartPlacement(const PlaceManipulatorParams *params); // 0x1794E8  Wii's name
 
+    PlaceManipulator(); // 0x15C9C0
     virtual void OnCreate();
     virtual void OnStart(const InteractorParams *params);
     virtual void OnCommandPressed(InteractorInputManager::InteractorCommand command, float value);

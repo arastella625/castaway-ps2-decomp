@@ -439,6 +439,7 @@ public:
     T *end() { return mpEnd; }
     const T *begin() const { return mpBegin; }
     const T *end() const { return mpEnd; }
+    T &back() { return *(mpEnd - 1); }
 
     void reserve(unsigned int count);
     // EASTL 1.03's insert(position, value): at the end with room it constructs in place,

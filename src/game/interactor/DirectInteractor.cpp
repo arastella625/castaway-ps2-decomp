@@ -59,8 +59,8 @@ void InteractorModule::DirectInteractor::GetInteractorInfo(InteractorInfo &info)
 {
     PlumbBob *bob = mPlumbBob;
     if (bob) {
-        info.x = bob->mPos.x;
-        info.y = bob->mPos.y;
+        info.pos.x = bob->mPos.x;
+        info.pos.y = bob->mPos.y;
     }
     info.extents = mExtents;
 }

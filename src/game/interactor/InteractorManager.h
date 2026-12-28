@@ -29,6 +29,7 @@ public:
     struct ActiveInteractor {
         int mType;                 // 0x0
         Interactor *mInteractor;   // 0x4
+        ActiveInteractor() : mType(-1), mInteractor(0) {}
     };
     // Wii: eastl::pair<InteractorType, const InteractorParams *>, made from a pair of T.
     struct PendingInteractor {
@@ -74,7 +75,18 @@ public:
     Interactor *GetPlayerInteractor(int id, int type);
 
     int IsValidPlayerId(int id) const; // 0x178038
+    // Its body, which InitializeInteractorModule contains.
+    int IsValidPlayerIdInline(int id) const
+    {
+        if (!field_0x0)
+            return 0;
+        if (id < 0 || id >= mParams.field_0x0 || id >= 8)
+            return 0;
+        return 1;
+    }
     // Wii's names, all four.
+    void Initialize(InteractorParams &params); // 0x14FDD0
+    void CreatePlayerInteractorSets();     // 0x150310
     void Shutdown();                       // 0x1501F0
     void Update(f32 seconds);              // 0x177DA8
     void DestroyPlayerInteractorSets();    // 0x1507B8
@@ -85,6 +97,8 @@ public:
     // Wii: ChangeActiveInteractor<T>(const T *, bool), inlined on PS2. The interactor of the
     // params' type takes over at the next update; a player has one change waiting at a time.
     template <class Params> bool ChangeActiveInteractor(const Params *params);
+    // The same with IsValidPlayerId inlined (InitializeInteractorModule).
+    template <class Params> bool ChangeActiveInteractorInline(const Params *params);
     // Wii: IsInitialized, a getter of field_0x0. Declared for ActionMenu::CloseMenu.
     int IsInitialized(); // 0x178030
     const InteractorInfo &GetPlayerInteractorInfo(int id) const;
@@ -108,6 +122,22 @@ inline bool InteractorManager::ChangeActiveInteractor(const Params *params)
 {
     int id = params->mPlayer;
     if (!IsValidPlayerId(id))
+        return false;
+    u8 mask = 1 << id;
+    if (field_0x3c & mask)
+        return false;
+    field_0x3c |= mask;
+    Params *copy = new Params;
+    *copy = *params;
+    mPending[id] = eastl::pair<int, Params *>(copy->field_0x0, copy);
+    return true;
+}
+
+template <class Params>
+inline bool InteractorManager::ChangeActiveInteractorInline(const Params *params)
+{
+    int id = params->mPlayer;
+    if (!IsValidPlayerIdInline(id))
         return false;
     u8 mask = 1 << id;
     if (field_0x3c & mask)
@@ -169,6 +199,8 @@ enum IMSnapType {
 // Wii: which side of a wall line the camera sees; the point it can return is optional.
 int GetVisibleSideOfWall(ESimsCam *camera, const EVec3 &from, const EVec3 &to, EVec3 *point); // 0x153DF0
 extern EVec3 white; // 0x50ABD0  Wii's name
+extern EVec3 green; // 0x50ABE0  Wii's name
+extern EVec3 red;   // 0x50ABF0  Wii's name
 extern f32 kCursorBaseAdditionalRotation; // 0x50AC44  Wii's name
 void SnapPositionToTile(const EVec3 &pos, EVec3 &snapped, IMSnapType type); // 0x152390
 void MoveCursorAlongCameraTargetVector(EVec3 &pos, EVec2 &axis, ESimsCam *camera, f32 speed); // 0x152700
