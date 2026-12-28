@@ -25,8 +25,30 @@ struct ECheatLookup {
     ECheatLookup(int id, const char *name, CheatType type, void *value, const char *description,
                  bool a, bool b); // 0x346800
     void WriteCheat(EFile *file, int &count); // 0x314740
+    static u32 Hash(const char *name);     // 0x3468C0  EChecksum's of the name. Name ours
+    bool IsNamed(const char *name) const;  // 0x3468E0  name ours
     // Wii: destroy, inlined on PS2 (ECheats::EmptyLookupList); a plain delete there.
     void destroy() { delete this; }
+};
+
+class ECheats;
+
+// Wii: HashIterator<ECheatLookup, char *, 64>, a place in the lookup. Bucket 64 is the end.
+struct HashIterator {
+    ECheats *mList;      // 0x0
+    int mBucket;         // 0x4
+    ECheatLookup *mNode; // 0x8
+
+    HashIterator()
+    {
+        mBucket = 0;
+        mNode = 0;
+    }
+    bool operator==(const HashIterator &other) const
+    {
+        return mBucket == other.mBucket && mNode == other.mNode && mList == other.mList;
+    }
+    bool operator!=(const HashIterator &other) const { return !(*this == other); }
 };
 
 // Wii: ECheats (game/unity), the debug cheat lookup EGlobal makes at +0x1CC. The first 0x100
@@ -58,7 +80,31 @@ public:
             }
         }
     }
+    // Wii: HashList's, inlined on PS2.
+    HashIterator find(const char *const &name)
+    {
+        int bucket = ECheatLookup::Hash(name) & 63;
+        HashIterator it;
+        it.mBucket = bucket;
+        it.mList = this;
+        ECheatLookup *node = mBuckets[bucket];
+        while (node && !node->IsNamed(name))
+            node = node->mNext;
+        if (node)
+            it.mNode = node;
+        else
+            it.mBucket = 64;
+        return it;
+    }
+    HashIterator end()
+    {
+        HashIterator it;
+        it.mList = this;
+        it.mBucket = 64;
+        return it;
+    }
     void EmptyLookupList();             // 0x346770
+    void ReadCheatsFile();              // 0x313DB8  Wii's name
     void Init(const EGlobal &globals);  // 0x3119A8
 };
 STATIC_ASSERT(ECheats, sizeof(ECheats) == 0x10C);
