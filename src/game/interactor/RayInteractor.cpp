@@ -645,3 +645,9 @@ void InteractorModule::RayInteractor::OnCommandPressed(InteractorInputManager::I
             person->CancelLastAction();
     }
 }
+
+// Wii: ReturnPlumbobToSim, which only turns the cursor off here.
+void InteractorModule::RayInteractor::ReturnPlumbobToSim(PlumbBob *bob, EVec3 &pos)
+{
+    mActive = 0;
+}

@@ -3,6 +3,7 @@
 #include "common/EResourceManager.h"
 #include "common/ReconBuffer.h"
 #include "common/StringFunctions.h"
+#include "engine/effects/EffectsManager.h"
 #include "game/cas/CasUtils.h"
 #include "game/cas/LatticeParam.h"
 #include "game/simulator/core/ClothingItem.h"
@@ -102,6 +103,245 @@ void CasSimDescription::DoStream(ReconBuffer *buffer, int unused, bool a)
     if (buffer->IsReading())
         version = 7;
 }
+
+// Streams older than version 4: only the names are kept, the rest is read past.
+void CasSimDescription::DoStreamTSC5(ReconBuffer *buffer)
+{
+    s8 byte = 0;
+    bool flag = false;
+    f32 value = 0.0f;
+    buffer->Recon16((s16 *)firstName, 32);
+    buffer->Recon16((s16 *)lastName, 32);
+    buffer->ReconBool(&flag);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->ReconBool(&flag);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->ReconBool(&flag);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->ReconBool(&flag);
+    buffer->ReconBool(&flag);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->ReconFloat(&value, 1);
+    buffer->ReconFloat(&value, 1);
+    buffer->ReconFloat(&value, 1);
+    buffer->ReconFloat(&value, 1);
+    buffer->ReconFloat(&value, 1);
+    buffer->ReconFloat(&value, 1);
+    buffer->ReconFloat(&value, 1);
+    buffer->ReconFloat(&value, 1);
+    for (int i = 0; i < 3; i++)
+        buffer->Recon8(&byte, 1);
+    buffer->ReconBool(&flag);
+    for (int i = 0; i < 5; i++)
+        buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    if (version >= 2)
+        buffer->Recon8(&byte, 1);
+    if (buffer->IsReading())
+        version = 7;
+}
+
+// The same for a pet of the earlier game, which carries its version in the stream.
+void CasSimDescription::DoStreamTSC5Pet(ReconBuffer *buffer, int version, bool a)
+{
+    s8 petVersion = 0;
+    s8 byte = 0;
+    s16 word = 0;
+    bool flag = false;
+    f32 value = 0.0f;
+    if (a)
+        buffer->Recon16(&magic, 1);
+    else
+        magic = -275;
+    buffer->ReconBool(&flag);
+    buffer->Recon8(&petVersion, 1);
+    buffer->Recon16((s16 *)firstName, 32);
+    buffer->Recon16((s16 *)lastName, 32);
+    buffer->ReconBool(&flag);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    if (petVersion >= 4) {
+        buffer->Recon16(&word, 1);
+        buffer->Recon16(&word, 1);
+        buffer->Recon16(&word, 1);
+        buffer->Recon16(&word, 1);
+    } else {
+        buffer->Recon8(&byte, 1);
+        buffer->Recon8(&byte, 1);
+        buffer->Recon8(&byte, 1);
+        if (petVersion >= 2)
+            buffer->Recon8(&byte, 1);
+    }
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->ReconFloat(&value, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->ReconFloat(&value, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->Recon8(&byte, 1);
+    buffer->ReconFloat(&value, 1);
+    buffer->ReconFloat(&value, 1);
+    buffer->Recon8(&byte, 1);
+    if (petVersion >= 3) {
+        for (int i = 0; i < 5; i++)
+            buffer->Recon8(&byte, 1);
+        buffer->Recon8(&byte, 1);
+    }
+    if (buffer->IsReading())
+        this->version = 7;
+}
+
+#ifdef NON_MATCHING
+// 1 of 304 words differs. The game starts the first name's loop with `move a0,a1`, a copy of
+// the flag's 0; ours loads the 0 again, as both do in the last name's loop. Tried: the counter
+// set from the flag, one counter for both loops, int and u8 counters, the search as an inline
+// function, a goto and a flag test in the loop's condition.
+// Sprintf with three floats passed as singles, as SPRINTF_FLOAT does for one.
+typedef int (*SprintfRange)(char *buffer, const char *format, f32 value, int index, f32 start, f32 end);
+#define SPRINTF_RANGE ((SprintfRange)(int (*)(char *, const char *, ...))Sprintf)
+
+// Puts back into range whatever a saved Sim has wrong.
+void CasSimDescription::Verify()
+{
+    char text[0x200];
+    u32 i;
+    bool terminated = false;
+    for (u32 i = terminated; i < 32; i++) {
+        if (firstName[i] == 0) {
+            terminated = true;
+            break;
+        }
+    }
+    if (!terminated) {
+        AssertWithInfoOutOfLine("first name is not null-terminated");
+        ewcsncpy(firstName, _globals.GetNewUIString("default_player1_first_name", 0), 32);
+        firstName[31] = 0;
+    }
+    terminated = false;
+    for (u32 i = 0; i < 32; i++) {
+        if (lastName[i] == 0) {
+            terminated = true;
+            break;
+        }
+    }
+    if (!terminated) {
+        AssertWithInfoOutOfLine("last name is not null-terminated");
+        ewcsncpy(lastName, _globals.GetNewUIString("default_player1_last_name", 0), 32);
+        lastName[31] = 0;
+    }
+    if (bodyType != 0 && bodyType != 1) {
+        Sprintf(text, "Invalid Body Type: %d.  Must be %d or %d.  Resetting to %d", bodyType, 0, 1, 0);
+        AssertWithInfoOutOfLine(text);
+        BodyType() = 0;
+    }
+    if (skinColor >= 5) {
+        Sprintf(text, "Bad skin color: %d.  Resetting to %d", skinColor, 0);
+        AssertWithInfoOutOfLine(text);
+        SkinColor() = 0;
+    }
+    for (u8 part = 0x1a; part <= 0x28; part++)
+        bodyParts[(u8)(part - 0x1a)]->Validate();
+    Character::eSpecies species = GetSpecies();
+    LatticeParam *lattice = LatticeParam::Instance();
+    for (int i = 0; i < Sim::LATTICE_MORPH_REGION_COUNT; i++) {
+        Sim::eLatticeMorphRegion region = (Sim::eLatticeMorphRegion)i;
+        if (latticeMorphValues[i] < lattice->GetMorphValStart(species, region)
+            || latticeMorphValues[i] > lattice->GetMorphValEnd(species, region)) {
+            SPRINTF_RANGE(text, "bad lattice morph value %f for index %d.  Must be in range [%f,%f]",
+                          latticeMorphValues[i], i, lattice->GetMorphValStart(species, region),
+                          lattice->GetMorphValEnd(species, region));
+            AssertWithInfoOutOfLine(text);
+            latticeMorphValues[i] = lattice->GetMorphValNormal(species, region);
+        }
+    }
+    MorphTargetParam *morph = MorphTargetParam::Instance();
+    for (int i = 0; i < Sim::MORPH_TARGET_REGION_COUNT; i++) {
+        Sim::eMorphTargetRegion region = (Sim::eMorphTargetRegion)i;
+        if (morphTargetValues[i] < morph->GetMorphValStart(species, region)
+            || morphTargetValues[i] > morph->GetMorphValEnd(species, region)) {
+            SPRINTF_RANGE(text, "bad morph target value %f for index %d.  Must be in range [%f,%f]",
+                          morphTargetValues[i], i, morph->GetMorphValStart(species, region),
+                          morph->GetMorphValEnd(species, region));
+            AssertWithInfoOutOfLine(text);
+            morphTargetValues[i] = morph->GetMorphValNormal(species, region);
+        }
+    }
+    bool valid = true;
+    for (i = 0; i < PERSONALITY_COUNT; i++) {
+        if (personalityValues[i] > 10) {
+            Sprintf(text, "Bad Personality Value %d for index %i.  Must be in range [0,%d]", personalityValues[i],
+                    i, 10);
+            AssertWithInfoOutOfLine(text);
+            valid = false;
+            break;
+        }
+    }
+    if (!valid) {
+        for (i = 0; i < PERSONALITY_COUNT; i++)
+            personalityValues[i] = zodiacPersonalityValues[0][i];
+    }
+    if (archetype > 11) {
+        Sprintf(text, "Bad aspiration value %d.  Must be in range [0,%d]", archetype, 11);
+        AssertWithInfoOutOfLine(text);
+        archetype = 0;
+    }
+}
+#endif
 
 // Most values are read through the other sim's virtual getters and written through this
 // sim's virtual accessors, one call each.
@@ -441,6 +681,113 @@ bool CasSimDescription::GetValidClothingSetIndexes(
 }
 #endif
 
+// Fills the list with the tattoos the Sim may have at a location, "none" first. Returns how many.
+int CasSimDescription::GetValidTattooIndexes(
+    Sim::eTattooLocation location, eastl::vector<Sim::ClothingSetIndexInfo, eastl::allocator> &indexes)
+{
+    int count = 0;
+    bool male = GetFlag(0);
+    u8 total = textureInfo->tattooTextures[location].size();
+    bool useArchetype = CasUtils::UseArchetypeInline();
+    u8 none = gDefaultTattooIndices[location][male == false];
+    if (none < total) {
+        Sim::ClothingSetIndexInfo info;
+        info.clothingSetIndex = none;
+        info.itemID = 0;
+        info.flags = 1;
+        info.iconTextureID = CasUtils::GetNoneIconTextureID();
+        indexes.push_back(info);
+        count = 1;
+    }
+    s16 personData = 0;
+    if (!useArchetype) {
+        int neighborID = UIDB::UIDBGetInt("CAS_neighborID");
+        Neighbor *neighbor = GetNeighborhood()->FindNeighborByID(neighborID);
+        if (neighbor != 0)
+            personData = neighbor->GetNeighborPersonData(0xe);
+    }
+    for (u8 i = 0; i < total; i++) {
+        Sim::BodyPartTextureTSC6 *texture = &textureInfo->tattooTextures[location][i];
+        if (i == none)
+            continue;
+        if (useArchetype && _globals.mEnableClothingCatalog == 0 && (texture->field_0xc & 1) == 0)
+            continue;
+        if (!useArchetype && (int)((texture->field_0xc & 0xf00) >> 8) * 100 > personData)
+            continue;
+        Sim::ClothingSetIndexInfo info;
+        info.clothingSetIndex = i;
+        info.itemID = 0;
+        info.flags = 1;
+        info.iconTextureID = texture->field_0x8;
+        indexes.push_back(info);
+        count++;
+    }
+    return count;
+}
+
+#ifdef NON_MATCHING
+// 218 words, the game has 224; 186 line up. All the differences are in the last loop: the game
+// builds Rand2f's 0x3F800000 inside the loop, ours keeps it in a saved register, which needs one
+// more. Tried: Rand2f with 1.0f, with two unions, with one, and through pointer casts.
+// `keepNames` keeps the Sim's names, `clothes` also picks random clothes.
+void CasSimDescription::Randomize(Character::eSpecies species, bool keepNames, bool clothes)
+{
+    bool male = false;
+    switch ((int)species) {
+    case 0:
+        male = true;
+        break;
+    case 1:
+        break;
+    default:
+        male = rand() % 2 ? 0 : 1;
+        break;
+    }
+    if (keepNames) {
+        u16 first[32];
+        u16 last[32];
+        ewcsncpy(first, firstName, 32);
+        ewcsncpy(last, lastName, 32);
+        ClearSim(male, false, true);
+        ewcsncpy(firstName, first, 32);
+        ewcsncpy(lastName, last, 32);
+    } else {
+        ClearSim(male, false, true);
+    }
+    int colors = 5;
+    SkinColor() = rand() % colors;
+    hair.SetToRandom(100);
+    facialFeature.SetToRandom(50);
+    if (clothes) {
+        torso.SetToRandom(100);
+        sleeves.SwitchToMatchTorsoSettings();
+        lowerBody.SetToRandom(100);
+        shoes.SetToRandom(100);
+        hat.SetToRandom(25);
+        glasses.SetToRandom(25);
+        necklaceEarring.SetToRandom(25);
+        armAccessory.SetToRandom(10);
+        belt.SetToRandom(25);
+        addonUpperBody.SetToRandom(10);
+        addonLowerBody.SetToRandom(10);
+    }
+    BodyType() = 0;
+    if (rand() % 100 < 25)
+        BodyType() = 1;
+    SetBodyTypeMorphValues();
+    for (u32 i = 0; i < 4; i++) {
+        Sim::eMorphTargetRegion region = (Sim::eMorphTargetRegion)i;
+        f32 range = MorphTargetParam::Instance()->GetMorphValRange(GetSpecies(), region);
+        f32 random = Effects::Rand2f();
+        f32 start = MorphTargetParam::Instance()->GetMorphValStart(GetSpecies(), region);
+        f32 value = range * random + start;
+        SetMorphTargetValue(region, value);
+    }
+    ChoosePersonalityTraits();
+    Verify();
+}
+#endif
+
 void CasSimDescription::SwitchToFirstAvailableStyle(Character::eBodyPart part)
 {
     bodyParts[GetBodyPartIndex(part)]->SwitchToFirstAvailableStyle();
@@ -731,6 +1078,26 @@ BitFlags<u32> CasSimDescription::Repair(Character::eBodyPart part)
 void CasSimDescription::AssertWithInfoOutOfLine(const char *info) const
 {
     AssertWithInfo(info);
+}
+
+CasSimDescription::CasSimDescription(bool a)
+    : field_0x80(-1), magic(-275), version(7), textureInfo(0), typeInfo(0)
+{
+    SetFlag(1, false);
+    SetFlag(0, a);
+    ewcsncpy(firstName, _globals.GetNewUIString("default_player1_first_name", 0), 32);
+    firstName[31] = 0;
+    ewcsncpy(lastName, _globals.GetNewUIString("default_player1_last_name", 0), 32);
+    lastName[31] = 0;
+    Init();
+    ClearSim(a, false, false);
+}
+
+CasSimDescription::CasSimDescription(const CasSimDescription &other)
+    : textureInfo(0), typeInfo(0)
+{
+    Init();
+    CopyFrom(other);
 }
 
 // Nothing of its own: the body parts go, last first, each through its inline destructor.

@@ -14,6 +14,19 @@
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 #include "game/ui/targets/s2c/G2DTarget.h"
 #include "game/simulator/core/cXObject.h"
+#include "game/interactor/ObjectManipulatorInline.h"
+
+// Inline for the constructor below; the copy is in ManipulatorSetup.cpp.
+inline InteractorModule::GrabManipulator::GrabManipulatorParams::GrabManipulatorParams()
+    : field_0x1c(0), mHasPos(0), mPos(0.0f)
+{
+    field_0x0 = 3;
+}
+
+InteractorModule::GrabManipulator::GrabManipulator()
+{
+    mInterestFade = 2;
+}
 
 // Wii: a tail call to ObjectManipulator::OnCreate, inlined on PS2.
 void InteractorModule::GrabManipulator::OnCreate()
@@ -189,12 +202,6 @@ void InteractorModule::GrabManipulator::OnCommandRepeated(InteractorInputManager
         }
         break;
     }
-}
-
-InteractorModule::GrabManipulator::GrabManipulatorParams::GrabManipulatorParams()
-    : field_0x1c(0), mHasPos(0), mPos(0.0f)
-{
-    field_0x0 = 3;
 }
 
 void InteractorModule::GrabManipulator::CancelCurrentGrab()

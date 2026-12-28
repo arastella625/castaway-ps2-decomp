@@ -156,3 +156,15 @@ const char *InteractorModule::Debug_GetNameFromCommand(InteractorInputManager::I
     }
     return "InteractorInputManager::unknown cmd";
 }
+
+// Update's copy.
+void InteractorModule::Interactor::UpdateOutOfLine(float seconds)
+{
+    mLastPos = mPos;
+    g_pyramidFade.SetInterestFade(mInterestFade);
+}
+
+EVec3 *InteractorModule::Interactor::GetPosOutOfLine()
+{
+    return &mPos;
+}

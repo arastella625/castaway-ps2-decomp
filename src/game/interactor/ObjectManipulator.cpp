@@ -424,3 +424,8 @@ void InteractorModule::ObjectManipulator::UpdateObjectHighlights(EIObjectMan *ma
         RaySceneObjectsIntersectTest(man);
     }
 }
+
+int InteractorModule::ObjectManipulator::GetIsCursorModelEnabled() const
+{
+    return mTrackOverlap;
+}

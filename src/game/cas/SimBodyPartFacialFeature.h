@@ -9,6 +9,7 @@
 // The ones not defined in the .cpp are not decompiled yet.
 class SimBodyPartFacialFeature : public SimBodyPart {
 public:
+    SimBodyPartFacialFeature() : currentHitPoints(0), isDamaged(0) {} // the Wii keeps it, PS2 inlines it
     virtual ~SimBodyPartFacialFeature();
     s32 currentHitPoints; // 0x24
     s32 isDamaged;        // 0x28

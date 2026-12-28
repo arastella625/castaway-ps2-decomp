@@ -110,7 +110,7 @@ void InteractorModule::HutPlaceManipulator::OnCommandPressed(InteractorInputMana
         break;
     case 23: {
         CallbackData data;
-        NotifyClient(7, data, *(InteractorParams *)mParams);
+        NotifyClient(7, data, mParams);
         break;
     }
     case 24:
@@ -119,7 +119,7 @@ void InteractorModule::HutPlaceManipulator::OnCommandPressed(InteractorInputMana
         } else {
             m_UndoRedoCommand.EraseInline();
             CallbackData data;
-            NotifyClient(8, data, *(InteractorParams *)mParams);
+            NotifyClient(8, data, mParams);
         }
         break;
     }
@@ -138,7 +138,7 @@ static inline bool IsWindow(cXObject *object)
 void InteractorModule::HutPlaceManipulator::CancelSession()
 {
     CallbackData data;
-    NotifyClient(4, data, *(InteractorParams *)mParams);
+    NotifyClient(4, data, mParams);
     cXObject *object = mPlacement.GetObjectInHandInline();
     if (object) {
         bool lights = false;
@@ -151,11 +151,11 @@ void InteractorModule::HutPlaceManipulator::CancelSession()
         CURTarget::Instance()->AddVisibilityRef(field_0x64, "HutPlaceManipulator::CancelSession");
     }
     mPlacement.Destroy();
-    if (mHutIO)
-        mHutIO->DeleteHutPlacementObject();
-    if (mRecipe)
-        delete mRecipe;
-    mRecipe = 0;
+    if (mParams.mHutIO)
+        mParams.mHutIO->DeleteHutPlacementObject();
+    if (mParams.mRecipe)
+        delete mParams.mRecipe;
+    mParams.mRecipe = 0;
     mTrackOverlap = 1;
     if (BlueprintInteractor::m_blueprintMode)
         ExitBlueprintMode();

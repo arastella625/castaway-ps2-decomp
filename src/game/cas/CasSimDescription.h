@@ -197,6 +197,7 @@ public:
     u32 GetSkinTexturesDatasetID(bool a) const; // 0x12CC00
 
     CasSimDescription(bool a); // 0x12A6B8
+    CasSimDescription(const CasSimDescription &other); // 0x12A998
 
     virtual ~CasSimDescription();
     virtual Character::eSpecies GetSpecies() const;
@@ -242,7 +243,7 @@ public:
     virtual EString GetSkinTextureName(Sim::eSimPartsMapLocation location, bool a) const;
     virtual EString GetTattooClothingSetName(Sim::eTattooLocation location) const;
     virtual u32 GetTattooTextureID(Sim::eTattooLocation location, bool a) const;
-    virtual void GetTattooTextureInfo(Sim::eSimPartsMapLocation location, TextureBlendInfo *info, bool a) const;
+    virtual int GetTattooTextureInfo(Sim::eSimPartsMapLocation location, TextureBlendInfo *info, bool a) const; // how many it fills in
     virtual int GetClothingTextureInfo(Sim::eSimPartsMapLocation location, TextureBlendInfo *info, bool a) const;
     virtual EString GetCompositeTextureBaseName() const;
     virtual EString GetCompositeTextureName(const char *base, Sim::eSimPartsMapLocation location) const;

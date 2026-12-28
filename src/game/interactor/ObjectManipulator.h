@@ -112,6 +112,7 @@ public:
     int field_0x1e8;         // 0x1e8  Wii byte +0x1F5
     int mMoved;              // 0x1ec  Wii byte +0x1F6; set when the first axis moves
 
+    inline ObjectManipulator(); // ObjectManipulatorInline.h
     virtual ~ObjectManipulator();
     virtual void OnCreate();
     virtual void OnDestroy();

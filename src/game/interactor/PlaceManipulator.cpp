@@ -6,6 +6,19 @@
 #include "game/ui/core/CURTarget.h"
 #include "game/GameData.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
+#include "game/interactor/ObjectManipulatorInline.h"
+
+// Inline for the constructor below; the copy is in ManipulatorSetup.cpp.
+inline InteractorModule::PlaceManipulator::PlaceManipulatorParams::PlaceManipulatorParams()
+    : mGUID(0), field_0x20(0), field_0x24(0), field_0x28(0), mCanCancel(1)
+{
+    field_0x0 = 7;
+}
+
+InteractorModule::PlaceManipulator::PlaceManipulator()
+{
+    mInterestFade = 2;
+}
 
 // Wii: ObjectManipulator::OnCreate (inlined on PS2), then the input session's name.
 void InteractorModule::PlaceManipulator::OnCreate()
@@ -133,12 +146,6 @@ void InteractorModule::PlaceManipulator::OnCommandPressed(InteractorInputManager
         }
         break;
     }
-}
-
-InteractorModule::PlaceManipulator::PlaceManipulatorParams::PlaceManipulatorParams()
-    : mGUID(0), field_0x20(0), field_0x24(0), field_0x28(0), mCanCancel(1)
-{
-    field_0x0 = 7;
 }
 
 // cXObject::IsWindow, whose inline is in cXObject.cpp.

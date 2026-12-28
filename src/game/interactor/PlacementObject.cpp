@@ -446,3 +446,17 @@ void InteractorModule::PlacementObject::ResetLocation()
     }
     ShadeModelToShowValidState(mObject, true);
 }
+
+int InteractorModule::PlacementObject::GetDrawOverrideFlag()
+{
+    return field_0x14;
+}
+
+cXObject *InteractorModule::PlacementObject::GetObjectInHand()
+{
+    return mObject;
+}
+
+InteractorModule::PlacementObject::~PlacementObject()
+{
+}
