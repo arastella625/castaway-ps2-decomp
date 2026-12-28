@@ -1,18 +1,44 @@
 #ifndef GAME_UI_TARGETS_TSC6_HUTIO_H
 #define GAME_UI_TARGETS_TSC6_HUTIO_H
 
-#include "common/types.h"
+#pragma interface
+
+#include "base/core/ENodeList.h"
+#include "common/eastl.h"
 
 class CTilePt;
 class cXObject;
 
-// Wii: HUTIO, the hut's file reader, as it places one. Only what its functions here use.
+// Wii: HutRecipe, what a hut is built from. PS2 keeps the vptr last (Wii +0x0), and the fields
+// are the Wii's 4 bytes earlier. Its constructor and destructor are inlined or not found yet.
+class HutRecipe {
+public:
+    ENodeList mFloors;       // 0x00  Wii: TNodeList<HRFloorRecord *>
+    ENodeList mWalls;        // 0x0c  Wii: TNodeList<HRWallRecord *>
+    ENodeList mObjects;      // 0x18  Wii: TNodeList<HRObjectRecord *>
+    ENodeList mObjectFloors; // 0x24  Wii: TNodeList<HRObjectFloorRecord *>
+    eastl::vector<CTilePt, eastl::allocator> mTiles; // 0x30  the tiles it covers
+    bool mInitialized;       // 0x40  Wii: IsInitialized
+    int mWidth;              // 0x44  in tiles, x then y
+    int mHeight;             // 0x48
+    // vptr  0x4c
+
+    virtual ~HutRecipe();
+    int IsInitialized() { return mInitialized; } // Wii: a function; inlined on PS2
+};
+STATIC_ASSERT(HutRecipe_size, sizeof(HutRecipe) == 0x50);
+
+// Wii: HUTIO, which reads a hut's recipe and puts the hut on the lot.
 class HUTIO {
 public:
-    cXObject *mPlacementObject; // 0x0  Wii +0x4. Name ours.
+    class cXMTObject *mPlacementObject; // 0x0  Wii +0x4, a part for each tile. Name ours.
+    cXObject *field_0x4;                // 0x4  Wii +0x8: SetColor shades it with the placement
 
-    int AddObject(const CTilePt &tile, int rotation, int guid); // 0x2EEBB8
-    void DeleteHutPlacementObject(); // 0x2F9D80
+    int PlaceHut(HutRecipe *recipe, const CTilePt &tile, int direction);                     // 0x2EE940
+    int AddObject(const CTilePt &tile, int rotation, int guid);                              // 0x2EEBB8
+    int IsHutPlacementObjectInBounds(HutRecipe *recipe, const CTilePt &tile, int direction); // 0x2EF458
+    int PlaceHutPlacementObject(HutRecipe *recipe, const CTilePt &tile, int direction);      // 0x2EF6A0
+    void DeleteHutPlacementObject();                                                         // 0x2F9D80
 };
 
 #endif
