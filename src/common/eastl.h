@@ -554,6 +554,7 @@ inline T *erase_by_copy(vector<T, Allocator> &v, T *position)
     if (next < v.mpEnd)
         eastl::copy(next, v.mpEnd, position);
     --v.mpEnd;
+    v.mpEnd->~T();
     return position;
 }
 

@@ -44,6 +44,8 @@ public:
     Memory::HandleNode *mNode;  // 0x0c  its data, null until it is loaded
     StackString<64> mName;      // 0x10
 
+    IFFResNode() : mOffset(-1), mID(-1), mFlags(-1), mFileFlags(-1), mNode(0) {}
+    inline void DoStream(ReconBuffer *buffer, int version); // IFFResNodeStream.cpp
     void SetLanguage(s8 language) { mFlags = (u8)mFlags | (language << 8); }
 };
 
@@ -54,6 +56,10 @@ public:
     u32 mType;             // 0x10
     ResCallback mCallback; // 0x14  the last one a lookup passed; swaps a loaded resource's bytes
 
+    IFFResList() : mNodes(eastl::allocator(0)), mType(0), mCallback(0) {}
+    IFFResList(u32 type) : mNodes(eastl::allocator(0)), mType(type), mCallback(0) {}
+    IFFResList(const IFFResList &other); // 0x24C3C8
+    inline void DoStream(ReconBuffer *buffer, int version); // IFFResListStream.cpp
     IFFResNode *begin() { return mNodes.begin(); }
     IFFResNode *end() { return mNodes.end(); }
     int size() const { return mNodes.size(); }

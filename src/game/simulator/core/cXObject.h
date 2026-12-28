@@ -478,6 +478,9 @@ public:
     f32 mGradient;     // 0x3c
     int mFacing;       // 0x40
     int mResolution;   // 0x44
+
+    SlotDescriptor(); // 0x1C0DD8
+    void DoStream(ReconBuffer *buffer, int version); // 0x1C0E90
 };
 
 class RoutingSlot : public Slot {
