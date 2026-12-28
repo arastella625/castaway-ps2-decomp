@@ -76,7 +76,7 @@ public:
     };
 
     virtual ~SAnimator();
-    virtual void Initialize(cXPerson *person) = 0;
+    virtual int Initialize(cXPerson *person) = 0;
     virtual void Render(int pass) = 0;
     virtual void Update() = 0;
     virtual void Reset() = 0;
@@ -442,6 +442,7 @@ public:
     RaycastLastHit *GetLastHit() { return (RaycastLastHit *)mLastHit; }
     // Wii's names (game/unity), in src/game/ESim.cpp.
     bool IsPet();                    // 0x348978
+    bool IsAdult();                  // 0x348930
     void DoAnimation();              // 0x348B68
     bool CreateSkinAsync();          // 0x348CA0
     void tProcessCommand(u32 cmd);   // 0x348CE8
@@ -561,10 +562,9 @@ public:
     f32 mSmoothTurnRate; // 0x6c0
     int field_0x6c4;     // 0x6c4  setFollowDone sets it
     IKData *mIKData[4];  // 0x6c8  by eIKBones
-    u32 pad_0x6d8;       // 0x6d8
-    f32 field_0x6dc;     // 0x6dc  ComputeOffset returns the smaller of these two (Wii +0x6c8, +0x6d0)
-    u32 pad_0x6e0;       // 0x6e0
-    f32 field_0x6e4;     // 0x6e4
+    // How high the ground is under the four feet: front, one side, back, the other. ComputeOffset
+    // takes the lower side (Wii +0x6c4; IsFrontBackLower, GetFootOrientation). Name ours.
+    f32 mFootHeights[4]; // 0x6d8
     u32 pad_0x6e8[0x33]; // 0x6e8
     // Wii: eLocomotionState. 1 while the Sim wades: smooth routes are off, and the standard clips
     // are swapped for others (GetLocomotionAnimIndex).
@@ -575,7 +575,7 @@ public:
 
     // SAnimator's slots, in order.
     virtual ~SAnimator2();
-    virtual void Initialize(cXPerson *person);
+    virtual int Initialize(cXPerson *person);
     virtual void Render(int pass);
     virtual void Update();
     virtual void Reset();
@@ -781,6 +781,17 @@ public:
     inline bool GetOffSetForSocialMode(f32 &offset);
     inline bool IsIKEnabled();
     void handleImpatientIdleAnimation(); // 0x10A618
+    void updateCarryAnimation();         // 0x10C1D8
+    void updateIKAnimation();            // 0x10E5A8
+    void updateCensor();                 // 0x10C7D0
+    // Wii: functions, inlined on PS2.
+    EAnimController *GetAnimController() const { return &mESim->mAnimController; }
+    s8 GetPortalMode() { return mPortalState; }
+    inline int getIndexOfPropID(u32 id);
+    inline void checkParticleCleanup();
+    inline void UpdateInline();
+    inline bool IsFrontBackLower();
+    static void operator delete(void *block) { MainHeap()->Free(block); }
 
     static int s_bwallArrayDirty; // 0x491E94
     static void SetWallArrayDirty() { s_bwallArrayDirty = true; } // Wii's name, inlined on PS2

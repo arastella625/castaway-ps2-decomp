@@ -110,8 +110,10 @@ class IKData {
 public:
     u8 pad_0x0[0x2b0];
     int mEnabled; // 0x2b0  what SetEnableIK sets; SAnimator2's IsIKEnabled reads it
+    int field_0x2b4; // 0x2b4  cleared when it is switched off
 
     void SetEnableIK(bool enable); // 0x1248B8
+    static void operator delete(void *block) { MainHeap()->Free(block); }
 };
 
 #endif

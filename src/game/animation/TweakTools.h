@@ -25,12 +25,19 @@ public:
     static f32 kDefaultBlendTime;     // 0x4A78A4  0.2; Wii's name, by handleRunStopAnimation
     static f32 kWalkRunBlendTime;     // 0x4A78AC  0.1
     static f32 kTurnToIdleBlendTime;  // 0x4A78B0  Wii's name, by handleIdleAnimation
+    static f32 kAwarenessBlendTime;   // 0x4A78C8  Wii's name, by StopPassiveInfluenceAnimation
+    static f32 kCarryBlendTime;       // 0x4A78CC  Wii's name, by endAutoCarry
     static f32 kFastRemoveBlendTime;  // 0x4A78D0  0.1
 };
 
 class AwarenessTweakTool {
 public:
+    // Wii's names, by the functions that read them.
+    static f32 kAwarenessAngleTurnRate;           // 0x4A7878
     static f32 kAwarenessLookupDelay; // 0x4A787C  5.0
+    static f32 kInfluenceTileDistance;            // 0x4A7880
+    static f32 kAwarenessMaxAllowableAngle;       // 0x4A7884
+    static f32 kAwarenessMaxAllowableLookupAngle; // 0x4A788C
 };
 
 class MiscTweakTool {

@@ -43,6 +43,10 @@ extern const u8 gDefaultTattooIndices[Sim::TATTOO_LOCATION_COUNT][2];
 // Wii: zodiacPersonalityValues, five values per star sign. A new sim gets the first row.
 extern u8 zodiacPersonalityValues[][PERSONALITY_COUNT];
 
+// Wraps an index at both ends: below 0 gives the last one, past the last gives 0. A macro, because
+// CasSimDescription::GetAdjacentIndex only matches with the expression written in place.
+#define WRAP_INDEX(index, last) ((index) < 0 ? (last) : ((index) > (last) ? 0 : (index)))
+
 // Static helpers. Only the functions the decompiled code uses are declared so far.
 class CasUtils {
 public:

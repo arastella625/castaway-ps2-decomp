@@ -9,8 +9,12 @@
 // are the Wii's; the PS2 table replaces the same slots.
 class ChimpAnimator : public SAnimator2 {
 public:
+    u32 pad_0x884[3];
+    int mSitting;   // 0x890  Wii: a byte at 0x86c, as IsCurrentlySitting last said. Name ours
+    u32 mIdleCount; // 0x894  idles since it last sat down or stood up. Name ours
+
     virtual ~ChimpAnimator();
-    virtual void Initialize(cXPerson *person);
+    virtual int Initialize(cXPerson *person);
     virtual void Update();
     virtual long TryAnimate(StackElem *elem, const AnimateNewParam *param);
     virtual void DrawCensor(ERC *erc);
@@ -32,6 +36,13 @@ public:
     virtual bool IsSmoothRouteEnabled();
     virtual void GetAllIKBoneIndices(SAnimator2::eIKBones bones, u32 &a, u32 &b, u32 &c);
     virtual void AdjustIKTargetHeight(IKData *data, EMat4 &mat);
+
+    // Wii's names.
+    bool IsCurrentlySitting();                   // 0x114650
+    bool IsInSitToStandTransition(bool &done);   // 0x122E10
+    inline bool IsInSitToStandTransitionInline(bool &done);
+    StdAnimIdx SelectRandomIdleStand(bool sat);  // 0x122D10
+    StdAnimIdx SelectRandomIdleSit(bool stood);  // 0x122CC8
 };
 
 #endif

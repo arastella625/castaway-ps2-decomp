@@ -1,7 +1,9 @@
 #include "game/animation/AwarenessManager.h"
 
+#include "common/EGlobal.h"
 #include "engine/manager/EAnimManager.h"
-#include "game/animation/SAnimator2.h"
+#include "game/animation/AdultSimAnimator.h"
+#include "game/animation/SAnimator2Inlines.h"
 #include "game/animation/TweakTools.h"
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core2/cXPerson.h"
@@ -57,7 +59,7 @@ void AwarenessManager::Init(SAnimator2 *animator, EAnimController *controller)
     mObject = 0;
     mTarget = EVec3(0.0f);
     field_0x54 = -1;
-    field_0x5c = 0;
+    mInfluenceAnim = 0;
     field_0x58 = 0.0f;
     mPendingCarryAnim = 0;
     field_0x50 = 0;
@@ -88,7 +90,7 @@ void AwarenessManager::Reset()
     field_0x20 = 0;
     mObject = 0;
     mTarget = EVec3(0.0f);
-    field_0x5c = 0;
+    mInfluenceAnim = 0;
     field_0x58 = 0.0f;
     mFlags &= 1;
 }
@@ -138,4 +140,256 @@ AwarenessManager::~AwarenessManager()
     StopPassiveInfluenceAnimation();
     if (mFlags & 0x200)
         endAutoCarry();
+}
+
+void AwarenessManager::handleAwarenessAnimations(u32 state)
+{
+    handleMemoryAwarenessAnimation(state);
+    handleAwarenessTurningAnimation();
+    handlePassiveInfluenceAnimation(state);
+}
+
+void AwarenessManager::SetPlayerControl(bool control)
+{
+    if (control == true)
+        mFlags |= 1;
+    else
+        mFlags &= ~1;
+}
+
+#ifdef NON_MATCHING
+// Every word lines up, but the Wii's StopTrack is 0x3F12D0 here, and that name still sits on
+// 0x3EDAE0 in symbols.txt. For the round that owns EAnimController.
+// Starts or stops the procedural track that turns the head: bit 1 while there is a target, bit 2
+// to start the track and bit 3 to stop it.
+void AwarenessManager::handleAwarenessTurningAnimation()
+{
+    if (mFlags & 2) {
+        if (mFlags & 4) {
+            if (field_0x20 == 1)
+                mController->SetProceduralTrack((eTrackFlags)0x4000, 0, AwarenessAnimateHeadLeadsMotion, this);
+            else
+                mController->SetProceduralTrack((eTrackFlags)0x4000, 0, AwarenessAnimateTorsoLeadsMotion, this);
+            mFlags &= ~4;
+        }
+    } else if (mFlags & 8) {
+        mController->StopTrack((eTrackFlags)0x4000);
+        mFlags &= ~8;
+    }
+}
+#endif
+
+// 0 when the player's Sim is in the same room, near and in front, otherwise -1.
+int AwarenessManager::CanSeePlayer()
+{
+    int index = -1;
+    cXPerson *player = _globals.mPlayerPerson;
+    if (player && mPerson->mCurrentRoom == player->mCurrentRoom
+        && mPerson->CalcShortDistance(player) < AwarenessTweakTool::kInfluenceTileDistance) {
+        f32 angle = GetDeltaAngleToTargetObject(player);
+        f32 limit = AwarenessTweakTool::kAwarenessMaxAllowableAngle;
+        if (CallFabsf(angle) <= limit)
+            index = 0;
+    }
+    return index;
+}
+
+void AwarenessManager::RelationshipAwarenessCheck(u32 time)
+{
+    MemoryAwarenessCheck(time);
+}
+
+// Holds something over the head in the rain.
+void AwarenessManager::RainAwarenessCheck()
+{
+    if (mPerson->IsChimp() || mPerson->IsBoar())
+        return;
+    if (shouldAutoCarry()) {
+        if (!(mFlags & 0x200))
+            startAutoCarry();
+    } else {
+        ClearPendingCarryAnimInline();
+        if (mFlags & 0x200)
+            endAutoCarry();
+    }
+}
+
+bool AwarenessManager::shouldAutoCarry()
+{
+    bool carry = false;
+    if (mPerson->GetMotive(4) > 0.0f && mAnimator->GetPortalMode() != 1
+        && !(mController->ExecutingFlags() & 0x10) && mESim->IsAdult() == true && !mPerson->IsGhost()
+        && (!mPerson->GetCurrentInteractionStackObject() || mPerson->GetCurrentRoute()))
+        carry = true;
+    return carry;
+}
+
+// Drops the prop held over the head: bit 10 says which of the two it is.
+void AwarenessManager::endAutoCarry()
+{
+    int index = 0;
+    while (index != -1) {
+        if (mFlags & 0x400)
+            index = mAnimator->getIndexOfPropID(0x1f5afffd);
+        else
+            index = mAnimator->getIndexOfPropID(0x8919f4c7);
+        if (index >= 0) {
+            mAnimator->RemoveProp(index);
+            mPerson->field_0x218 = 0;
+            mFlags &= ~0x200;
+        }
+    }
+    mFlags &= ~0x400;
+    if (mController->IsTrackValid((eTrackFlags)0x1000))
+        mController->SetTrackBlendSmooth((eTrackFlags)0x1000, 0.0f, BlendingTweakTool::kCarryBlendTime, 0.01f);
+}
+
+// Flag bit 6 while the clip loads, bit 8 while it plays.
+void AwarenessManager::StopPassiveInfluenceAnimation()
+{
+    if (mFlags & 0x40) {
+        const AnimRef *ref = mInfluenceAnim;
+        mFlags &= ~0x40;
+        if (ref) {
+            if (_animman.GetRef(ref->mId))
+                _animman.DelRef(ref->mId, 1);
+            else
+                _animman.DelRefAsync(ref->mId, 1);
+        }
+    }
+    if (mFlags & 0x100) {
+        if (mController->IsTrackValid((eTrackFlags)0x200))
+            mController->SetTrackBlendSmooth((eTrackFlags)0x200, 0.0f, BlendingTweakTool::kAwarenessBlendTime, 0.01f);
+    }
+    u32 flags = mFlags;
+    mInfluenceAnim = 0;
+    mFlags = flags & ~0x100;
+    if (flags & 0x80) {
+        mObject = 0;
+        mTarget = EVec3(0.0f);
+        mFlags = (mFlags | 8) & ~0x80;
+    }
+}
+
+#ifdef NON_MATCHING
+// Every word matches, but it needs EAnimController's SetTrackBlendFactors(EACTrack *, f32 *),
+// 0x403E60, which the class doesn't declare yet.
+int AwarenessManager::StartPassiveInfluenceAnimation(const AnimRef *ref)
+{
+    int started = 0;
+    if (!(mFlags & 0x100) && !mController->IsTrackValid((eTrackFlags)0x200) && ref) {
+        if (_animman.GetRef(ref->mId)) {
+            EACTrack *track = mController->SetTrackAnim((eTrackFlags)0x200, ref->mId, -1, -1.0f, 0);
+            if (mFlags & 0x40)
+                _animman.DelRef(ref->mId, 1);
+            track->field_0x11 = 0;
+            mController->SetTrackIntensity(track, kAwarenessSmallEpsilon, true);
+            mController->SetTrackBlendSmooth(track, 1.0f, BlendingTweakTool::kAwarenessBlendTime, 0.01f);
+            mController->SetTrackBlendFactors(track, AdultSimAnimator::s_UpperBodyIndexArray);
+            started = 1;
+            field_0x58 = 0.0f;
+            mFlags = (mFlags & ~0x40) | 0x100;
+        } else if (!(mFlags & 0x40)) {
+            _animman.EResourceManager::AddRefAsync(ref->mId);
+            mFlags |= 0x40;
+        }
+    }
+    return started;
+}
+#endif
+
+inline bool AwarenessManager::ShouldAwarenessBeActive(u32 state)
+{
+    bool active = true;
+    if (state == 5) {
+        active = false;
+    } else if (mPerson->GetCurrentInteractionStackObject() && !mAnimator->IsRouting()) {
+        active = false;
+    } else if (mPerson->GetPersonData(0x1d) > 0) {
+        active = false;
+    } else {
+        EACTrack *track = mController->GetMainTrack();
+        if (!track || (track->pad_0x0[2] & 0x200))
+            active = false;
+    }
+    return active;
+}
+
+inline bool AwarenessManager::IsMemoryAwarenessAnimDone()
+{
+    int track = 0x400;
+    bool done = false;
+    if (field_0x20 == 3)
+        track = 0x80;
+    if (field_0x20 > 1 && !(mFlags & 0x10) && mController->IsTrackAnimComplete((eTrackFlags)track))
+        done = true;
+    return done;
+}
+
+void AwarenessManager::UpdateAwarenessAngle(u32 time)
+{
+    if (mObject) {
+        if (!(mFlags & 0x800) && ShouldAwarenessBeActive(time) && !IsMemoryAwarenessAnimDone()
+            && SetAwarenessTargetAngle(mObject)) {
+            if (!(mFlags & 2))
+                mFlags |= 6;
+        } else {
+            MemoryAwarenessClearAction();
+            StopPassiveInfluenceAnimation();
+        }
+    } else {
+        mTarget = EVec3(0.0f);
+    }
+}
+
+#ifdef NON_MATCHING
+// 15 of 86 words: the same instructions, with the turn rate loaded before the rotation's
+// zeros instead of after them. Tried: the rate read in the loop, as a const, at four places
+// before it, and the rotation set by constructor, by hand and through a pointer.
+// Turns mAngle toward mTarget and returns the part of it within the limit, for the first bone.
+EQuat AwarenessManager::GetFirstNodeRotation(f32 time, const EVec3 &limit)
+{
+    EVec3 next;
+    EQuat rotation;
+    EVec3 clamped;
+    rotation.Id();
+    f32 rate = AwarenessTweakTool::kAwarenessAngleTurnRate;
+    for (int i = 0; i <= 2; i++) {
+        if (mAngle[i] != mTarget[i]) {
+            f32 step = time * rate;
+            if (mTarget[i] - mAngle[i] < 0.0f)
+                step = -step;
+            next[i] = mAngle[i] + step;
+            if ((mAngle[i] < mTarget[i] && next[i] >= mTarget[i])
+                || (mAngle[i] > mTarget[i] && next[i] <= mTarget[i]))
+                mAngle[i] = mTarget[i];
+            else
+                mAngle[i] = next[i];
+        }
+        clamped[i] = mAngle[i];
+        if (clamped[i] > limit[i])
+            clamped[i] = limit[i];
+        else if (clamped[i] < -limit[i])
+            clamped[i] = -limit[i];
+    }
+    rotation.Set(clamped.x, clamped.y, clamped.z);
+    return rotation;
+}
+#endif
+
+// The rest of the turn, past the limit, for the second bone.
+EQuat AwarenessManager::GetSecondNodeRotation(const EVec3 &limit) const
+{
+    EQuat rotation;
+    rotation.Id();
+    EVec3 rest;
+    for (int i = 0; i <= 2; i++) {
+        rest[i] = 0.0f;
+        if (mAngle[i] > limit[i])
+            rest[i] = mAngle[i] - limit[i];
+        else if (mAngle[i] < -limit[i])
+            rest[i] = mAngle[i] + limit[i];
+    }
+    rotation.Set(rest.x, rest.y, rest.z);
+    return rotation;
 }

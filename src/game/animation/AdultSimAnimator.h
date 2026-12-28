@@ -11,7 +11,7 @@
 class AdultSimAnimator : public SAnimator2 {
 public:
     virtual ~AdultSimAnimator();
-    virtual void Initialize(cXPerson *person);
+    virtual int Initialize(cXPerson *person);
     virtual void DrawCensor(ERC *erc);
     virtual void handleMoodAnimations();
     virtual void lockHandsUpCarryNodes();
@@ -23,6 +23,11 @@ public:
     virtual long CarryBehavior(const AnimateNewParam *param, s16 anim, const AnimRef *&ref, StackElem *elem);
     virtual void SetFXNodeArrayBlendFactor(EACTrack *track);
     virtual void GetAllIKBoneIndices(SAnimator2::eIKBones bones, u32 &a, u32 &b, u32 &c);
+
+    // Wii's names: a weight for each bone, for SetTrackBlendFactors.
+    static f32 s_DualArmCarryIndexArray[]; // 0x5B7970
+    static f32 s_FXNodeIndexArray[];       // 0x5B7B40
+    static f32 s_UpperBodyIndexArray[];    // 0x5B7C28
 };
 
 // Wii: AdultFemaleSimAnimator (PS2 vtable 0x4A8208): only its destructor is its own.

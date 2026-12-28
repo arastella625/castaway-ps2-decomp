@@ -10,7 +10,7 @@
 class BoarAnimator : public SAnimator2 {
 public:
     virtual ~BoarAnimator();
-    virtual void Initialize(cXPerson *person);
+    virtual int Initialize(cXPerson *person);
     virtual void Update();
     virtual void DrawCensor(ERC *erc);
     virtual f32 GetZRotation();

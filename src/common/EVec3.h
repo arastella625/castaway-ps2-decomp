@@ -13,6 +13,9 @@ struct EVec3 {
     EVec3(const EVec3 &other) : x(other.x), y(other.y), z(other.z) {}
     // Wii: __ct__5EVec3Ff, all three components the same.
     explicit EVec3(f32 v) { x = y = z = v; }
+    // Wii: functions, inlined on PS2 (AwarenessManager::GetFirstNodeRotation).
+    f32 &operator[](int i) { return (&x)[i]; }
+    const f32 &operator[](int i) const { return (&x)[i]; }
     EVec3 &operator+=(const EVec3 &other)
     {
         x += other.x;

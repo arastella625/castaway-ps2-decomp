@@ -1,5 +1,10 @@
 #include "game/animation/ChimpAnimator.h"
 
+#include "engine/resource/ERAnim.h"
+#include "game/animation/SAnimator2Inlines.h"
+#include "game/simulator/core/Interaction.h"
+#include "game/simulator/core2/cXPerson.h"
+
 void ChimpAnimator::DrawCensor(ERC *erc)
 {
 }
@@ -98,5 +103,175 @@ void ChimpAnimator::GetAllIKBoneIndices(SAnimator2::eIKBones bones, u32 &a, u32 
         b = 0x8;
         c = 0x9;
         break;
+    }
+}
+
+#ifdef NON_MATCHING
+// Both: the game still loads the node info pointer GetNodeCount tests, though nothing
+// uses the count (2 words missing, the rest lines up). Tried: the count in a local, an empty
+// test on it, the test written out, a short or byte return, a for loop.
+void ChimpAnimator::lockCarryArmNodes(f32 *weights, EACTrack *track)
+{
+    GetAnimController()->GetNodeCount();
+    GetAnimController()->SetTrackBlendFactors(track, weights);
+}
+
+void ChimpAnimator::lockCarryArmNodes(f32 *weights, int a)
+{
+    GetAnimController()->GetNodeCount();
+    GetAnimController()->SetTrackBlendFactors((eTrackFlags)a, weights);
+}
+#endif
+
+ChimpAnimator::~ChimpAnimator()
+{
+    for (u32 i = 0; i < 4; i++) {
+        if (mIKData[i]) {
+            delete mIKData[i];
+            mIKData[i] = 0;
+        }
+    }
+}
+
+void ChimpAnimator::Update()
+{
+    UpdateInline();
+}
+
+// One of the sitting clips, 0x3d to 0x41, plays on the main track.
+bool ChimpAnimator::IsCurrentlySitting()
+{
+    if (!(GetAnimController()->ExecutingFlags() & 0x21))
+        return false;
+    u32 id = GetAnimController()->GetMainTrack()->mAnim->GetResId();
+    const AnimRef *ref;
+    bool mirrored;
+    for (u32 i = 0x3d; i < 0x41; i++) {
+        GetStdAnimRef(mPerson, (StdAnimIdx)i, ref, mirrored);
+        if (id == ref->mId)
+            return true;
+    }
+    GetStdAnimRef(mPerson, (StdAnimIdx)0x41, ref, mirrored);
+    return id == ref->mId;
+}
+
+// The clip for sitting down, 0x41, or one of four sitting idles.
+StdAnimIdx ChimpAnimator::SelectRandomIdleSit(bool stood)
+{
+    int index;
+    if (stood) {
+        index = 0x41;
+    } else {
+        int pick = rand() % 4;
+        index = pick + 0x3d;
+    }
+    return (StdAnimIdx)index;
+}
+
+// The clip for standing up, 0x42, or one of three standing idles.
+StdAnimIdx ChimpAnimator::SelectRandomIdleStand(bool sat)
+{
+    int index;
+    if (sat)
+        index = 0x42;
+    else
+        index = rand() % 3 + 0x3a;
+    return (StdAnimIdx)index;
+}
+
+// Sits down after 4 idles, unless its action is about a person, and stands up after 5.
+StdAnimIdx ChimpAnimator::selectRandomIdle()
+{
+    StdAnimIdx index;
+    int sitting = IsCurrentlySitting();
+    if (mSitting != sitting)
+        mSitting = sitting;
+    cXObject *icon = mPerson->GetCurrentAction()->GetIconObject();
+    cXPerson *person = 0;
+    if (icon)
+        person = icon->GetPerson();
+    if (mSitting) {
+        if (mIdleCount > 4 || person) {
+            mIdleCount = 0;
+            index = SelectRandomIdleStand(true);
+            mSitting = 0;
+        } else {
+            index = SelectRandomIdleSit(false);
+        }
+    } else if (mIdleCount > 3 && !person) {
+        mIdleCount = 0;
+        index = SelectRandomIdleSit(true);
+        mSitting = 1;
+    } else {
+        index = SelectRandomIdleStand(false);
+    }
+    mIdleCount++;
+    return index;
+}
+
+// Whether the clip for standing up plays, and whether it has finished.
+inline bool ChimpAnimator::IsInSitToStandTransitionInline(bool &done)
+{
+    done = false;
+    EACTrack *track = GetAnimController()->GetMainTrack();
+    if (track) {
+        const AnimRef *ref;
+        bool mirrored;
+        u32 id = track->mAnim->GetResId();
+        GetStdAnimRef(mPerson, (StdAnimIdx)0x42, ref, mirrored);
+        if (ref->mId == id) {
+            done = GetAnimController()->IsTrackAnimComplete((eTrackFlags)0x21);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool ChimpAnimator::IsInSitToStandTransition(bool &done)
+{
+    done = false;
+    EACTrack *track = GetAnimController()->GetMainTrack();
+    const AnimRef *ref;
+    bool mirrored;
+    u32 id;
+    if (!track
+        || (id = track->mAnim->GetResId(),
+            GetStdAnimRef(mPerson, (StdAnimIdx)0x42, ref, mirrored), ref->mId != id))
+        return false;
+    done = GetAnimController()->IsTrackAnimComplete((eTrackFlags)0x21);
+    return true;
+}
+
+// A sitting chimp stands up first; 2 means try again.
+long ChimpAnimator::TryAnimate(StackElem *elem, const AnimateNewParam *param)
+{
+    if (IsCurrentlySitting()) {
+        const AnimRef *ref;
+        bool mirrored;
+        GetStdAnimRef(mPerson, (StdAnimIdx)0x42, ref, mirrored);
+        mESim->mAnimController.SetTrackAnim((eTrackFlags)1, ref->mId, -1, 0.3f, 0);
+        return 2;
+    }
+    bool done;
+    if (IsInSitToStandTransition(done) && !done)
+        return 2;
+    return SAnimator2::TryAnimate(elem, param);
+}
+
+bool ChimpAnimator::IsPlayingSittingAnim()
+{
+    bool done;
+    if (IsInSitToStandTransitionInline(done))
+        return (int)done == 0;
+    return IsCurrentlySitting();
+}
+
+void ChimpAnimator::handleSitToIdleAnimation()
+{
+    if (IsCurrentlySitting()) {
+        const AnimRef *ref;
+        bool mirrored;
+        GetStdAnimRef(mPerson, (StdAnimIdx)0x42, ref, mirrored);
+        mESim->mAnimController.SetTrackAnim((eTrackFlags)1, ref->mId, -1, 0.3f, 0);
     }
 }

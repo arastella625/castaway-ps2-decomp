@@ -9,9 +9,10 @@
 class AdultMaleSimAnimator : public AdultSimAnimator {
 public:
     virtual ~AdultMaleSimAnimator();
-    virtual void Initialize(cXPerson *person);
+    virtual int Initialize(cXPerson *person);
 
     // Called with no object by CreateASimBaseState::Startup, on Wii and PS2.
+    static void UpdateTranslationBones(EAnimController &controller, bool enable); // 0x1213E8
     static void CreateBoneTranslationTable(); // 0x10ECD0
 };
 

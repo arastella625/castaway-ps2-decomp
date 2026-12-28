@@ -1,5 +1,9 @@
 #include "game/animation/BoarAnimator.h"
 
+#include "game/animation/SAnimator2Inlines.h"
+
+extern "C" f32 atan2f(f32 y, f32 x);
+
 // The boar's route speed for each walk/run style, in sixteenths of a tile per second: walk 28.8
 // (1.8 tiles a second), run 64 (4 tiles). Styles 3 and 4 use the speed measured from their clips.
 // This was first matched as AdultSimAnimator's; the adult's reads the tweak values instead
@@ -106,4 +110,55 @@ void BoarAnimator::GetAllIKBoneIndices(SAnimator2::eIKBones bones, u32 &a, u32 &
         c = 0xb;
         break;
     }
+}
+
+BoarAnimator::~BoarAnimator()
+{
+    for (u32 i = 0; i < 4; i++) {
+        if (mIKData[i]) {
+            delete mIKData[i];
+            mIKData[i] = 0;
+        }
+    }
+}
+
+void BoarAnimator::Update()
+{
+    UpdateInline();
+}
+
+// Wii: GetFootOrientation. The slope between the front and the back feet.
+f32 BoarAnimator::GetXRotation()
+{
+    f32 rise = mFootHeights[0] - mFootHeights[2];
+    return atan2f(rise, GetFrontBackMulFactorForRaycast() * 2.0f);
+}
+
+// Whether the lowest of the four heights is a front or a back foot's.
+inline bool SAnimator2::IsFrontBackLower()
+{
+    f32 lowest = 30.0f;
+    int index = 0;
+    for (u32 i = 0; i < 4; i++) {
+        if (mFootHeights[i] < lowest) {
+            lowest = mFootHeights[i];
+            index = i;
+        }
+    }
+    switch (index) {
+    case 0:
+    case 2:
+        return true;
+    case 1:
+    case 3:
+        return false;
+    }
+    return false;
+}
+
+f32 BoarAnimator::ComputeOffset()
+{
+    if (IsFrontBackLower())
+        return (mFootHeights[0] + mFootHeights[2]) * 0.5f;
+    return mFootHeights[3] <? mFootHeights[1]; // g++'s minimum, which gives the game's min.s
 }

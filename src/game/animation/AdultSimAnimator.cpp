@@ -1,4 +1,6 @@
 #include "game/animation/AdultSimAnimator.h"
+
+#include "engine/manager/EAnimManager.h"
 #include "game/animation/TweakTools.h"
 
 // A grown-up Sim's route speed for each walk/run style, in sixteenths of a tile per second, from
@@ -67,4 +69,57 @@ void AdultSimAnimator::GetAllIKBoneIndices(SAnimator2::eIKBones bones, u32 &a, u
         c = 0xa;
         break;
     }
+}
+
+#ifdef NON_MATCHING
+// All three: the game still loads the node info pointer GetNodeCount tests, though nothing
+// uses the count (2 words missing, the rest lines up). Tried: the count in a local, an empty
+// test on it, the test written out, a short or byte return, a for loop.
+void AdultSimAnimator::lockCarryArmNodes(f32 *weights, EACTrack *track)
+{
+    GetAnimController()->GetNodeCount();
+    GetAnimController()->SetTrackBlendFactors(track, weights);
+}
+
+void AdultSimAnimator::lockCarryArmNodes(f32 *weights, int a)
+{
+    GetAnimController()->GetNodeCount();
+    GetAnimController()->SetTrackBlendFactors((eTrackFlags)a, weights);
+}
+
+void AdultSimAnimator::lockHandsUpCarryNodes()
+{
+    GetAnimController()->GetNodeCount();
+    GetAnimController()->SetTrackBlendFactors((eTrackFlags)0x800, s_DualArmCarryIndexArray);
+}
+#endif
+
+#ifdef NON_MATCHING
+// Every word matches, but it needs EAnimController's SetTrackBlendFactors(EACTrack *, f32 *),
+// 0x403E60, which the class doesn't declare yet.
+void AdultSimAnimator::SetFXNodeArrayBlendFactor(EACTrack *track)
+{
+    GetAnimController()->SetTrackBlendFactors(track, s_FXNodeIndexArray);
+}
+#endif
+
+AdultSimAnimator::~AdultSimAnimator()
+{
+    if (mIdleFlags & 2) {
+        const AnimRef *ref;
+        bool mirrored;
+        GetStdAnimRef(mPerson, (StdAnimIdx)0x26, ref, mirrored);
+        _animman.DelRefAsync(ref->mId, 1);
+        mIdleFlags &= ~2;
+    }
+    for (u32 i = 0; i < 4; i++) {
+        if (mIKData[i]) {
+            delete mIKData[i];
+            mIKData[i] = 0;
+        }
+    }
+}
+
+AdultFemaleSimAnimator::~AdultFemaleSimAnimator()
+{
 }
