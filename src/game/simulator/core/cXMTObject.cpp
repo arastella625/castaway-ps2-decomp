@@ -300,7 +300,7 @@ int cXMTObject::UserCanPlace(const FTilePt &tile, int level, cXObject *object, i
 // with extra moves), abs as if/negate (37), the equality as a bool, an int, inline in the if (26)
 // and with the group first (34).
 #ifdef NON_MATCHING
-IBaseSimInstance *cXMTObject::GetISimInstance()
+ISimInstance *cXMTObject::GetISimInstance()
 {
     s16 *def = mDef;
     int group = def[8];
@@ -311,12 +311,12 @@ IBaseSimInstance *cXMTObject::GetISimInstance()
         shared = extra[9] != 0;
     else
         shared = 0;
-    IBaseSimInstance *own = TreeSim::GetISimInstance();
+    ISimInstance *own = TreeSim::GetISimInstance();
     if (own)
         return own;
     if (!IsDynamic() && *(int *)&def[0xe] != 0x437 && *(int *)&def[0xe] != 0x439 && !shared) {
         for (cXMTObject *part = GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject()) {
-            IBaseSimInstance *instance = part->TreeSim::GetISimInstance();
+            ISimInstance *instance = part->TreeSim::GetISimInstance();
             if (instance)
                 return instance;
         }
@@ -327,7 +327,7 @@ IBaseSimInstance *cXMTObject::GetISimInstance()
     if (negative)
         return 0;
     for (cXMTObject *part = GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject()) {
-        IBaseSimInstance *instance = part->TreeSim::GetISimInstance();
+        ISimInstance *instance = part->TreeSim::GetISimInstance();
         int partGroup = part->mDef[8] >= 0 ? part->mDef[8] : -part->mDef[8];
         bool same = partGroup == (group < 0 ? -group : group);
         if (instance && same)

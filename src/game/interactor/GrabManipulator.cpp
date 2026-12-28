@@ -10,6 +10,7 @@
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 #include "game/ui/targets/s2c/G2DTarget.h"
 #include "game/simulator/core/cXObject.h"
+#include "game/ISimInstance.h"
 
 // Wii: a tail call to ObjectManipulator::OnCreate, inlined on PS2.
 void InteractorModule::GrabManipulator::OnCreate()
@@ -279,15 +280,6 @@ void InteractorModule::GrabManipulator::DestroyObjectInHand(eDestroyObjectContex
 }
 #endif
 
-// Wii: ISimInstance, what the cursor highlights. GetXOb gives the simulator's object.
-class ISimInstance {
-public:
-    u8 pad_0x0[0x390];
-    cXObject *mXOb; // 0x390
-
-    cXObject *GetXOb() { return mXOb; }
-};
-
 // Wii: is_object_cloneable: bit 5 of the object's data 0x2B forbids it.
 static inline int is_object_cloneable(cXObject *object)
 {
@@ -299,20 +291,20 @@ static inline int is_object_cloneable(cXObject *object)
 // One object under the cursor is picked up; of several, the player chooses from a menu.
 void InteractorModule::GrabManipulator::TryGrabbingWorldObject()
 {
-    TNodeList<IBaseSimInstance *> objects(true);
+    TNodeList<ISimInstance *> objects(true);
     objects.RemoveAll();
     _globals.mHouse->mObjects->GetObjectsWithCursorHighlight(1, objects);
     if (objects.Head() && objects.Head() == objects.Tail()) {
-        TryGrabbingWorldObjectFromId(((ISimInstance *)objects.Head()->mValue)->GetXOb()->GetID());
+        TryGrabbingWorldObjectFromId(objects.GetValue(objects.Head())->mObject->GetID());
     } else if (objects.Head()) {
         ResetInputState();
         if (mParams.field_0x1c) {
             int count = 0;
             cXObject *found = 0;
             for (NLIteratorPtrType *node = objects.Head(); node; node = node->mNext) {
-                ISimInstance *instance = (ISimInstance *)node->mValue;
-                if (is_object_cloneable(instance ? instance->GetXOb() : 0)) {
-                    found = instance->GetXOb();
+                ISimInstance *instance = objects.GetValue(node);
+                if (is_object_cloneable(instance ? instance->mObject : 0)) {
+                    found = instance->mObject;
                     count++;
                 }
             }

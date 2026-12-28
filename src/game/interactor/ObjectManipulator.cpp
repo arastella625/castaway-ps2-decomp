@@ -2,6 +2,7 @@
 #include "game/interactor/InteractorManager.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/interactor/InteractorVisualizer.h"
+#include "game/ISimInstance.h"
 #include "common/EGlobal.h"
 
 // Leaves blueprint mode if this tool entered it, then clears the camera filter, ends the input
@@ -151,7 +152,7 @@ int InteractorModule::ObjectManipulator::GradualCenterToObject()
     cXObject *object = mPlacement.mObject;
     int centered;
     if (object) {
-        EVec3 center = object->GetISimInstance()->GetCenter();
+        EVec3 center = object->GetISimInstance()->GetObCenter();
         center.z = 0.0f;
         f32 height;
         {

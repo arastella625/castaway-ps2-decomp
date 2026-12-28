@@ -127,9 +127,9 @@ int TreeSim::HandleBreakpoint(StackElem *elem, BehaviorNode *node)
     return DoNodeAction(elem);
 }
 
-IBaseSimInstance *TreeSim::GetISimInstance()
+ISimInstance *TreeSim::GetISimInstance()
 {
-    return mISimInstance ? mISimInstance->GetISimInstance() : 0;
+    return mISimInstance ? mISimInstance->GetSimInstance() : 0;
 }
 
 int TreeSim::Gosub(Behavior *behavior, const s16 *params, s16 treeID)

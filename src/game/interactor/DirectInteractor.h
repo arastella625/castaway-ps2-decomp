@@ -7,7 +7,7 @@
 #include "game/interactor/Interactor.h"
 
 class PlumbBob;
-class IBaseSimInstance;
+class ISimInstance;
 class cXObject;
 class cXPerson;
 
@@ -37,10 +37,10 @@ public:
     int field_0xa4;           // 0xa4  Wii byte +0x94; set when the left stick moves
     bool mMoved;              // 0xa8  Wii byte +0x95: the Sim moved since the last frame. Name ours
     int mNumHighlighted;      // 0xac  Wii +0x98: UpdateObjectHighlights counts them. Name ours
-    TNodeList<IBaseSimInstance *> mMenuObjects; // 0xb0  name ours
-    IBaseSimInstance *mAdvanceRightISim; // 0xbc  Wii's names for the three, by their setters
-    IBaseSimInstance *mAdvanceLeftISim;  // 0xc0
-    IBaseSimInstance *mExpandedMenuISim; // 0xc4
+    TNodeList<ISimInstance *> mMenuObjects; // 0xb0  name ours
+    ISimInstance *mAdvanceRightISim; // 0xbc  Wii's names for the three, by their setters
+    ISimInstance *mAdvanceLeftISim;  // 0xc0
+    ISimInstance *mExpandedMenuISim; // 0xc4
     int field_0xc8;           // 0xc8  Wii byte +0xB4; set when the menu closes for other objects
     int mInObjectMenu;        // 0xcc  Wii byte +0xB5; StopInObjectMenu and ChooseAction clear it
 
@@ -88,8 +88,8 @@ public:
     // The two with their bodies: ResetDisplayArrows contains them.
     inline void SetLeftArrowInline(bool on);
     inline void SetRightArrowInline(bool on);
-    void ResetDisplayArrows(TNodeList<IBaseSimInstance *> &objects, NLIteratorPtrType *&current); // 0x176178
-    void GetInteractionMenuObjects(TNodeList<IBaseSimInstance *> &objects); // 0x14B7D0
+    void ResetDisplayArrows(TNodeList<ISimInstance *> &objects, NLIteratorPtrType *&current); // 0x176178
+    void GetInteractionMenuObjects(TNodeList<ISimInstance *> &objects); // 0x14B7D0
     bool IsSimulatorPaused();                   // 0x1761D8
     void StartCancelTimer();                    // 0x176240
     void ClearCancelTimer();                    // 0x176250

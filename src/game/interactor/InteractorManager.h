@@ -176,7 +176,7 @@ bool IsCameraDirectorInControl();                         // 0x178598
 cXObject *CreateObjectFromGUID(u32 guid);                 // 0x178338
 void UpdateAllObjectsInWorldAfterFirstPickupOrFinalPlace(cXObject *object); // 0x1783C0
 int GetRoomIdFromPoint(const class CTilePt &tile);        // 0x1542A8
-void GetObjectInstancesList(cXObject *object, TNodeList<IBaseSimInstance *> &instances); // 0x153A28
+void GetObjectInstancesList(cXObject *object, TNodeList<ISimInstance *> &instances); // 0x153A28
 void GetPersonPosition(EVec3 *pos, const class cXPerson *person, bool ground, bool highest); // 0x1780F8
 int DestroyObject(cXObject *object);                      // 0x152FA0
 int CanObjectBeDestroyed(cXObject *object);               // 0x153070

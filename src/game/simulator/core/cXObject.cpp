@@ -17,6 +17,7 @@
 #include "game/simulator/core/PassiveInfluenceSystem.h"
 #include "game/simulator/objectdata/XObjLang.h"
 #include "game/simulator/core/CatalogResourceImpl.h"
+#include "game/ISimInstance.h"
 
 // UserCanPlace's placement check is inside a do { } while (0), so the original had a macro
 // of this shape there: references inside one weigh extra in register priority, which is
@@ -763,7 +764,7 @@ void cXObject::ReconStream(ReconBuffer *buffer, int version, bool rebuild)
     if (rebuild)
         SetData(1, 0);
     if (GetISimInstance() != 0 && GetColorIndex() != 0)
-        GetISimInstance()->SetColorIndex(GetColorIndex());
+        GetISimInstance()->ModifyColor(GetColorIndex());
 }
 
 // 0x2137D8. Wii: ReconSlots. The slot count, then for each slot a short that is always 0

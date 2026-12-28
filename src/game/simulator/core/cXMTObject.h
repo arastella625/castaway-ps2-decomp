@@ -62,7 +62,7 @@ public:
     virtual void PostLoad(int version, Globs::TransitionType type); // 0x2505F8
     virtual void Pickup();                                  // 0x250260
     // Overrides not written yet, declared for the vtable check.
-    virtual IBaseSimInstance *GetISimInstance();            // 0x1FF928
+    virtual ISimInstance *GetISimInstance();            // 0x1FF928
     virtual void Reset(bool a);                             // 0x2504F0
     virtual void Turn(int a);                               // 0x1FFA68
     virtual void Place(const FTilePt &tile, int level, cXObject *object, int slot);        // 0x2000A0

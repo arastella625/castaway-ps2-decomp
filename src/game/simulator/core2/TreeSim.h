@@ -14,73 +14,20 @@ class cXPerson;
 class cXMTObject;
 class cXPortal;
 class XPrimParam;
+class ISimInstance;
 
-// Wii: IBaseSimInstance. Only the call TreeSim makes is declared; its slot is proven by the
-// PS2 vtable offset 0x28 in TreeSim::GetISimInstance.
+// Wii: IBaseSimInstance, ISimInstance's third base and what an object keeps of its model. PS2
+// vtable 0x4DB7A8, five slots there as on the Wii. ISimInstance's overrides are in its table at
+// 0x4DB590, whose delta is -0x380. A model's other virtual functions (ModifyColor, HasInteractions,
+// GetObCenter) are in ISimInstance's own table: call them on what GetISimInstance returns.
 class IBaseSimInstance {
 public:
-    virtual void Slot1();
-    // +0x10, +0x18 and +0x20 on PS2: TryGrab reads the flags, sets bits 0xC0 (and 0x100 for
-    // a parenting prop bone), then calls the first. The names are ours.
-    virtual void ApplyFlags();
-    virtual void SetFlags(int flags);
-    virtual int GetFlags();
-    virtual IBaseSimInstance *GetISimInstance();
-    virtual void Slot6();
-    virtual void Slot7();
-    virtual void Slot8();
-    virtual void Slot9();
-    virtual void Slot10();
-    virtual void Slot11();
-    virtual void Slot12();
-    virtual void Slot13();
-    virtual void Slot14();
-    virtual void Slot15();
-    virtual void Slot16();
-    virtual void Slot17();
-    virtual void Slot18();
-    virtual void Slot19();
-    virtual void Slot20();
-    virtual void Slot21();
-    virtual void Slot22();
-    virtual void Slot23();
-    virtual void Slot24();
-    virtual void Slot25();
-    virtual void Slot26();
-    virtual void Slot27();
-    virtual void Slot28();
-    virtual void Slot29();
-    virtual void Slot30();
-    virtual void Slot31();
-    virtual void Slot32();
-    virtual void Slot33();
-    // At +0x110 on PS2; cXObject::ReconStream passes it the colour index. The name is ours.
-    virtual void SetColorIndex(u8 index);
-    virtual void Slot35();
-    virtual void Slot36();
-    virtual void Slot37();
-    virtual void Slot38();
-    // At +0x138: whether the object has anything for the action menu, by its caller.
-    virtual int Slot39();
-    virtual void Slot40();
-    virtual void Slot41();
-    virtual void Slot42();
-    virtual void Slot43();
-    virtual void Slot44();
-    virtual void Slot45();
-    virtual void Slot46();
-    virtual void Slot47();
-    virtual void Slot48();
-    virtual void Slot49();
-    virtual void Slot50();
-    virtual void Slot51();
-    virtual void Slot52();
-    virtual void Slot53();
-    virtual void Slot54();
-    virtual void Slot55();
-    // At +0x1C0: where it is drawn, by ObjectManipulator::GradualCenterToObject. Name ours.
-    virtual EVec3 GetCenter();
-};
+    virtual ~IBaseSimInstance() {}              // 0x34D440
+    virtual void SetObjOrient() = 0;            // +0x10
+    virtual void SetCursFlags(u32 flags) = 0;   // +0x18
+    virtual u32 GetCursFlags() = 0;             // +0x20
+    virtual ISimInstance *GetSimInstance() = 0; // +0x28
+} __attribute__((aligned(16))); // ISimInstance's first field is 16 bytes after this base
 
 // Set when a tree stops on an error. A word on PS2 (sw), a byte on Wii.
 extern int g_bTreeAssert;
@@ -161,7 +108,7 @@ public:
     virtual int GetIterations();
     virtual int GetLastTransition();
     virtual int GetLastResult();
-    virtual IBaseSimInstance *GetISimInstance();
+    virtual ISimInstance *GetISimInstance();
     virtual int HasMainTreeSim();
     virtual void SetNoMainTreeSim(bool none);
 

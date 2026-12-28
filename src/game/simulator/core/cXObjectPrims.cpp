@@ -17,6 +17,7 @@
 #include "game/simulator/core2/ObjTestSim.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "game/simulator/objectdata/XObjLang.h"
+#include "game/ISimInstance.h"
 
 #define OBJECT_ERROR_CHECK(condition, code) TREE_CHECK(this, condition, code, return -1)
 
@@ -1739,13 +1740,6 @@ finished:
     return result;
 }
 
-// The part of an ISimInstance at 0x380 that redraws it.
-class SimInstancePart {
-public:
-    virtual void Slot0();
-    virtual void Refresh();
-};
-
 class UpdateParam {
 public:
     s16 mWho;  // 0x00  0 me, 1 the stack object
@@ -1784,9 +1778,9 @@ long cXObject::TryUpdate(StackElem *elem, XPrimParam *primParam)
         }
         break;
     case 3: {
-        IBaseSimInstance *instance = object->GetISimInstance();
+        ISimInstance *instance = object->GetISimInstance();
         if (instance)
-            ((SimInstancePart *)((char *)instance + 0x380))->Refresh();
+            instance->SetObjOrient();
         break;
     }
     case 4:
@@ -3793,18 +3787,18 @@ long cXObject::TryGrab(StackElem *elem, XPrimParam *primParam)
         if (mESimPerson) {
             IBaseSimInstance *instance = object->mISimInstance;
             if (instance) {
-                instance->SetFlags(instance->GetFlags() | 0xc0);
+                instance->SetCursFlags(instance->GetCursFlags() | 0xc0);
                 if (param->IsInitialized() && param->GetParentingPropBone())
-                    instance->SetFlags(instance->GetFlags() | 0x100);
-                instance->ApplyFlags();
+                    instance->SetCursFlags(instance->GetCursFlags() | 0x100);
+                instance->SetObjOrient();
                 cXObject *contained = object->GetContainedObject(0);
                 while (contained) {
                     IBaseSimInstance *other = contained->mISimInstance;
                     if (other) {
-                        other->SetFlags(instance->GetFlags() | 0xc0);
+                        other->SetCursFlags(instance->GetCursFlags() | 0xc0);
                         if (param->IsInitialized() && param->GetParentingPropBone())
-                            other->SetFlags(instance->GetFlags() | 0x100);
-                        other->ApplyFlags();
+                            other->SetCursFlags(instance->GetCursFlags() | 0x100);
+                        other->SetObjOrient();
                     }
                     contained = contained->GetContainedObject(0);
                 }
@@ -4113,29 +4107,26 @@ long cXObject::TryListenForInput(StackElem *elem, XPrimParam *primParam)
 #endif
 
 #ifdef NON_MATCHING
-#include "game/ISimInstance.h"
-
 // 97 of 98 words line up: the loop works out the address of the instance's IBaseSimInstance again
 // in the game, and here it is kept from before the loop, a move more. Tried: a while loop, the
-// base as a local, with a null test and as an inline, a second pointer to the instance, and do/while
-// around each of the first two calls.
+// base as a local, scoped or cast to, a second test of sim as on the Wii, do/while around the
+// first two calls (together or one), the loop and the loop's body, and the flags in a local.
 // Bits 0x40 and 0x80 of the flags go, for the instance of what was placed and of everything in
 // its first slot, one inside the other.
-void cXObject::SimObjectPlaced(IBaseSimInstance *instance)
+void cXObject::SimObjectPlaced(ISimInstance *sim)
 {
-    ISimInstance *sim = (ISimInstance *)instance;
     if (sim == 0)
         return;
     cXObject *placed = sim->mObject;
     if (sim->GetIsPerson())
         return;
-    sim->BaseSimInstance()->SetFlags(sim->BaseSimInstance()->GetFlags() & ~0xc0u);
-    sim->BaseSimInstance()->ApplyFlags();
+    sim->SetCursFlags(sim->GetCursFlags() & ~0xc0u);
+    sim->SetObjOrient();
     for (cXObject *object = placed->GetContainedObject(0); object; object = object->GetContainedObject(0)) {
-        ISimInstance *held = (ISimInstance *)object->GetISimInstance();
+        ISimInstance *held = object->GetISimInstance();
         if (held) {
-            held->BaseSimInstance()->SetFlags(sim->BaseSimInstance()->GetFlags() & ~0xc0u);
-            held->BaseSimInstance()->ApplyFlags();
+            held->SetCursFlags(sim->GetCursFlags() & ~0xc0u);
+            held->SetObjOrient();
         }
     }
 }

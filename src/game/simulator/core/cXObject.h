@@ -800,7 +800,7 @@ public:
     inline void Place(PlacementSpec *spec); // defined in cXObject.cpp
     void SetHilite(int hilite); // 0x20FBB0, Wii's name (cXPerson::SetHilite calls it)
     // Wii: SimObjectPlaced, for a single-tile object once Place is done.
-    static void SimObjectPlaced(IBaseSimInstance *instance); // 0x21A750
+    static void SimObjectPlaced(ISimInstance *instance); // 0x21A750
     void UpdateSimFlags();                               // 0x253DC0
     // Wii: CanChooseAutonomously.
     bool CanChooseAutonomously();                        // 0x2149C0

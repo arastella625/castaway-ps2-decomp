@@ -47,7 +47,7 @@ void EIObjectMan::ReOrientHouse(bool)
     for (ERedBlackTreeNode *node = mTree.mList.mHead; node; node = node->mNext) {
         ISimInstance *instance = (ISimInstance *)node->mValue;
         if (!instance->GetIsPerson())
-            instance->BaseSimInstance()->ApplyFlags();
+            instance->SetObjOrient();
     }
 }
 
