@@ -28,6 +28,10 @@ public:
     s8 field_0x3c;    // 0x3C
     s8 mSkipVs;       // 0x3D  the caller is going too fast to need mV0 and mV1
 
+    ScalarDecomp() { mBits = 0; }
+    void Init(EBitArray *bits, int start); // 0x3D3F20
+    f32 GetFrame(f32 frame);               // 0x3D4410
+
     void *operator new(unsigned int size); // 0x3DFB18
     void operator delete(void *block);     // 0x3DFB50
 

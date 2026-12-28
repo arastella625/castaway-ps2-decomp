@@ -41,6 +41,20 @@ public:
     NLIteratorPtrType *Search(T data) const { return ENodeList::Search((u32)data); }
     static T GetValue(NLIteratorPtrType *node) { return (T)node->mValue; }
 
+    // Our name, for what EAnimController::ProcessEvents inlines: SafeDeleteAll for plain objects.
+    void DeleteAll()
+    {
+        ENodeListNode *node = mList.Tail();
+        while (node) {
+            ENodeListNode *last = node->mLast;
+            T object = (T)node->mData;
+            if (field_0x8)
+                delete object;
+            node = last;
+        }
+        RemoveAll();
+    }
+
     // Our name, for what EFontData::Deallocate inlines. It starts from the list's end, and only
     // deletes the objects when the list's flag is set.
     void SafeDeleteAll()

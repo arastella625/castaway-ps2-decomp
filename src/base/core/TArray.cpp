@@ -3,13 +3,11 @@
 #include "base/core/ENDummy.h"
 #include "common/EVec3.h"
 #include "common/types.h"
+#include "engine/graphics/EACTrackStreams.h"
 #include "engine/graphics/EShaderRenderPassDef.h"
 
 // The game's out-of-line copies of TArray. Stand-ins for the element types: these copies use no
 // more than their size.
-struct EACTrackMorphWeightChannelStreams {
-    void *field_0x0;
-};
 class ERTexture;
 class EFontPage;
 class ESubModelShader;
@@ -99,6 +97,10 @@ TARRAY_INIT(float)
 TARRAY_INIT(u8)
 TARRAY_INIT(EFontPage *)
 TARRAY_INIT(EACTrackMorphWeightChannelStreams)
+template <> void TArray<EACTrackMorphWeightChannelStreams, TArrayDefaultAllocator>::Deallocate()
+{
+    DeallocateBody();
+}
 TARRAY_INIT(ESubModelShader *)
 TARRAY_INIT(EILight *)
 TARRAY_INIT(EShaderRenderPassDef)
@@ -113,7 +115,10 @@ TARRAY_DESTROY(ERTexture *)
 TARRAY_DESTROY(float)
 TARRAY_DESTROY(u8)
 TARRAY_DESTROY(EFontPage *)
-TARRAY_DESTROY(EACTrackMorphWeightChannelStreams)
+template <> TArray<EACTrackMorphWeightChannelStreams, TArrayDefaultAllocator>::~TArray()
+{
+    DeallocateBody();
+}
 TARRAY_DESTROY(ESubModelShader *)
 TARRAY_DESTROY(EShaderRenderPassDef)
 TARRAY_DESTROY(EILight *)

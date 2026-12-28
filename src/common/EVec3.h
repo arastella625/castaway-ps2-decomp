@@ -37,6 +37,7 @@ struct EVec3 {
 
 inline EVec3 operator+(const EVec3 &a, const EVec3 &b) { return EVec3(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline EVec3 operator-(const EVec3 &a, const EVec3 &b) { return EVec3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline EVec3 operator-(const EVec3 &v) { return EVec3(-v.x, -v.y, -v.z); }
 inline bool operator!=(const EVec3 &a, const EVec3 &b) { return !(a.x == b.x && a.y == b.y && a.z == b.z); }
 inline bool operator==(const EVec3 &a, const EVec3 &b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 inline EVec3 operator*(f32 s, const EVec3 &v) { return EVec3(s * v.x, s * v.y, s * v.z); }
@@ -66,6 +67,7 @@ struct EMat4 {
     EMat4 &PostRotateX(f32 angle);            // 0x3DBA40
     EMat4 &PostRotateY(f32 angle);            // 0x3DBB38
     EMat4 &PreRotateZ(f32 angle);             // 0x3DBC28
+    EMat4 &PreTranslate(const EVec3 &offset); // 0x3DB380
     EMat4 &PostRotateZ(f32 angle);            // 0x3DBCF0
     EMat4 &PostTranslate(const EVec3 &offset); // 0x3DBDE0
     EMat4 &Rotate(const EVec3 &axis, f32 angle); // 0x3C7C98

@@ -7,7 +7,16 @@
 // registered under the name "EAnimNodeDataPos" (0x3DF330), with New making 0x24 bytes.
 class EAnimNodeDataPos : public EStorable {
 public:
-    u8 pad_0x4[0x20]; // 0x04  New allocates 0x24 bytes
+    // Where each part of the node's motion is: 0 for none, an index into ERAnim::field_0x50 for a
+    // constant, or minus the bit in ERAnim::mBits where a compressed track starts.
+    int mRotation;    // 0x04
+    int field_0x8;    // 0x08
+    int field_0xc;    // 0x0c
+    int mVisible;     // 0x10
+    int field_0x14;   // 0x14
+    int field_0x18;   // 0x18
+    int field_0x1c;   // 0x1c
+    int field_0x20;   // 0x20  New allocates 0x24 bytes
 
     static ETypeInfo m_typeInfo; // 0x5B9368
 
@@ -30,7 +39,7 @@ public:
 // registered under the name "EMorphWeightChannelNodeDataPos" (0x3DF330), with New making 0x8 bytes.
 class EMorphWeightChannelNodeDataPos : public EStorable {
 public:
-    u8 pad_0x4[0x4]; // 0x04  New allocates 0x8 bytes
+    int mWeight; // 0x04  as EAnimNodeDataPos's fields. New allocates 0x8 bytes
 
     static ETypeInfo m_typeInfo; // 0x5B93E0
 

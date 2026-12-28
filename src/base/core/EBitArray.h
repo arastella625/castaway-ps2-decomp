@@ -42,13 +42,13 @@ public:
     u32 GetBits(int start, int count) const
     {
         if (count) {
-            int end = start + count;
-            u32 word = start >> 5;
-            u32 lastWord = (u32)(end - 1) >> 5;
             u32 shift = start & 31;
+            u32 lastWord = (u32)(start + count - 1) >> 5;
+            u32 word = start >> 5;
             if (word == lastWord)
                 return GetBitsInWord(word, shift, count);
-            return ((mData[lastWord] & ((1 << (end & 31)) - 1)) << (32 - shift)) | (mData[word] >> shift);
+            u32 mask = (1 << ((start + count) & 31)) - 1;
+            return ((mData[lastWord] & mask) << (32 - shift)) | (mData[word] >> shift);
         }
         return 0;
     }

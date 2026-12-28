@@ -28,6 +28,11 @@ public:
     EVec3 mV1;          // 0x48
     EVec3 mPoint1;      // 0x54
     bool mFlag1;        // 0x60
+    u8 field_0x64[0x18];
+
+    EVec3Decomp() { mBits = 0; }
+    void Init(EBitArray *bits, int start); // 0x3D2718
+    EVec3 GetFrame(f32 frame);             // 0x3D2C30
 
     void *operator new(unsigned int size); // 0x3DF5A8
     void operator delete(void *block);     // 0x3DF5E0

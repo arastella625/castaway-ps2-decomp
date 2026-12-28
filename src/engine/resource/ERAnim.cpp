@@ -60,22 +60,6 @@ void ERAnim::Refresh(EFile *file)
     }
 }
 
-inline EAnimSettings::EAnimSettings()
-{
-    field_0x0 = 60.0f;
-    field_0x8 = 0xFB;
-    field_0x10 = 3;
-    field_0x12 = 1;
-    field_0x4 = 1.0f;
-    field_0x20 = 0.08f;
-    field_0x11 = 0;
-    field_0x24 = 0.01f;
-    field_0x14 = 0;
-    field_0x1c = 0.5f;
-    field_0x18 = 0;
-    field_0xc = 0xE;
-}
-
 ERAnim::ERAnim()
 {
     field_0x18 = 0;
