@@ -90,6 +90,7 @@ public:
                             ERenderPassReplaceTexture pass);
     void SetModel(u32 id, bool b, EInstance *parent, EAnimController *anim); // 0x1940B0
     void Setup(EInstance *parent, EAnimController *anim); // 0x17E638
+    void DrawImmediate(ERC *rc, EAnimController *anim); // 0x17FB18  Wii's name
     void SetupBounds();                        // 0x17ED48
     void BuildDigests();                       // 0x17EB08
     void DeallocateModel();                    // 0x194018

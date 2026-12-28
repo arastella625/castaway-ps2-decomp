@@ -52,6 +52,13 @@ public:
     u16 mBuffer[N]; // 0x08
 
     StackString2() : StringBuffer2(mBuffer, N) {}
+    // Wii's functions, inlined on PS2 (GetTimeString).
+    StackString2(const u16 *text) : StringBuffer2(mBuffer, N) { append(text, -1); }
+    StackString2 &operator=(const StackString2 &other)
+    {
+        copy(other);
+        return *this;
+    }
 };
 
 #endif

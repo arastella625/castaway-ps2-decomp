@@ -452,6 +452,9 @@ public:
     bool CreateSkinAsync();          // 0x348CA0
     void tProcessCommand(u32 cmd);   // 0x348CE8
     void UpdateQueuedOperation();    // 0x348D50
+    // Their bodies as CUnlockDisplayObjectSim inlines them (game/CUnlockDisplayObject.cpp).
+    inline void UpdateQueuedOperationInline();
+    inline int HasQueuedOperationInline() const;
     void InitModel();                // 0x320230
     void ChangeClothing();           // 0x348EE8
     void DrawSim(bool draw);

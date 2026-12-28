@@ -58,6 +58,7 @@
 0x004BF490 TheSimsMemCardCheckState   game/statemachine/TheSimsMemCardCheckState.h
 0x004BF448 TheSimsEAMovieState        game/statemachine/TheSimsEAMovieState.h
 0x004BF400 TheSimsMaxisLogoState      game/statemachine/TheSimsMaxisLogoState.h
+0x004BF520 TheSimsNGCLicenseState     game/statemachine/TheSimsNGCLicenseState.h
 0x004BF3B8 TheSimsSimsIntroMovieState game/statemachine/TheSimsSimsIntroMovieState.h
 0x004BF370 TheSimsEnterMainMenuState  game/statemachine/TheSimsEnterMainMenuState.h
 0x004BF258 LoadingScreenWaitingForLoadState game/statemachine/LoadingScreenWaitingForLoadState.h
@@ -506,3 +507,5 @@
 0x004DA338 ESpriteRender              game/ESpriteRender.h
 0x004DB038 ESims3DHead                game/ESims3DHead.h
 0x004DB830 SimsCameraParameters       game/interactor/CameraManager.h
+0x004DA2B8 CUnlockDisplayObject       game/ui/core/CUnlockDisplay.h
+0x004DA288 CUnlockDisplayObjectSim    game/ui/core/CUnlockDisplay.h
