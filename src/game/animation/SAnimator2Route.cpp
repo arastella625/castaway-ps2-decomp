@@ -1,12 +1,16 @@
 #include "game/animation/SAnimator2.h"
 
 #include "common/EGlobal.h"
+#include "engine/manager/EAnimManager.h"
 #include "game/EHouse.h"
 #include "game/animation/AwarenessManager.h"
 #include "game/animation/SAnimator2Inlines.h"
+#include "game/animation/SmoothRoute.h"
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core2/cXPerson.h"
+
+extern f32 _dt; // 0x49FDC4
 
 // Following a route: wading, the direction faced, the end of a walk, and who is in control.
 
@@ -443,7 +447,7 @@ void SAnimator2::InitStaticAnimationElements()
 }
 
 // Wii: IsIKEnabled, whether any limb's inverse kinematics is on.
-inline bool SAnimator2::IsIKEnabled()
+inline bool SAnimator2::IsIKEnabledInline()
 {
     for (u8 i = 0; i < 4; i++) {
         if (mIKData[i]->mEnabled)
@@ -458,7 +462,7 @@ inline bool SAnimator2::GetOffSetForSocialMode(f32 &offset)
 {
     bool found = false;
     offset = 0.0f;
-    if (!IsIKEnabled())
+    if (!IsIKEnabledInline())
         return found;
     cXObject *object = mPerson->GetCurrentAction()->GetIconObject();
     if (object) {
@@ -636,4 +640,181 @@ void SAnimator2::updateRenderAnimation()
     if (mESim->mModelLoaded)
         positionCharacter(0);
     updateParticles();
+}
+
+// cXPerson.h declares the animator by this name for the simulator's calls.
+f32 PersonAnimator::getPersonDirection()
+{
+    return ((SAnimator2 *)this)->getPersonDirectionInline();
+}
+
+void SAnimator2::BeginFollow(f32 distance)
+{
+    if (mPendingAnimID) {
+        _animman.DelRefAsync(mPendingAnimID, 1);
+        mPendingAnimID = 0;
+        mNumPendingAnims--;
+    }
+    mESim->DrawSim(true);
+    UpdatePortalMode();
+    mRealDir = getPersonDirectionInline();
+    setFirstFollowMode((eFollowMode)1);
+    determineWalkRunStyleInline(distance);
+    int x = getPersonX();
+    int y = getPersonY();
+    f32 z = getPersonZ();
+    mPos.x = x;
+    mPos.z = z;
+    mPos.y = y;
+    mSnapToGrid = 0;
+    mCurDestNode = 0;
+    if ((*mRoute)[0].mX == (*mRoute)[1].mX && (*mRoute)[0].mY == (*mRoute)[1].mY)
+        mMinMovementIndex = 1;
+    else
+        mMinMovementIndex = 0;
+    if (IsSmoothRouteEnabled())
+        mSmoothRoute->SmoothRouteList(mRoute);
+}
+
+inline int SAnimator2::followMoveToTurnUpdate(f32 &desired, f32 &delta, f32 time)
+{
+    if (!(mAnimFlags & 0x40)) {
+        initShuffleRotation(delta);
+        if (CallFabsf(delta) > 0.1f)
+            setAnimationState();
+    }
+    return rotateAnimation(time, desired, delta);
+}
+
+inline int SAnimator2::followStandToTurnUpdate(f32 &desired, f32 &delta, f32 time)
+{
+    int done = 1;
+    if (0.0f != delta) {
+        if (!(mAnimFlags & 0x40))
+            initShuffleRotation(delta);
+        done = rotateAnimation(time, desired, delta);
+    }
+    return done;
+}
+
+// Turning to look at something and back: stage 6 turns to it, 7 plays the clip, 8 turns back.
+void SAnimator2::awarenessMove()
+{
+    int done = 0;
+    f32 time = _dt * mPlayRate * mPauseMultiplier;
+    f32 delta;
+    do {
+        switch (mFollowStage) {
+        case 6:
+            if (0.0f == (delta = getDeltaDirFromDesiredDir(field_0x160))) {
+                done = 1;
+                mRealDir = field_0x160;
+            } else {
+                done = followMoveToTurnUpdate(field_0x160, delta, time);
+            }
+            if (done == 1)
+                setAwarenessFollowMiddle();
+            break;
+        case 7:
+            done = 0;
+            if (mAwareness->GetAwarenessAction() == 3) {
+                if (mAwareness->IsMemoryAwarenessAnimPending()) {
+                    StartDefaultIdle();
+                    break;
+                }
+                if (!mAwareness->IsMemoryAwarenessAnimDone())
+                    break;
+            }
+            setAwarenessFollowEnd();
+            done = 1;
+            break;
+        case 8:
+            if (0.0f == (delta = getDeltaDirFromDesiredDir(field_0x160))) {
+                done = 1;
+                mRealDir = field_0x160;
+            } else {
+                done = followStandToTurnUpdate(field_0x160, delta, time);
+            }
+            if (done == 1) {
+                exitAwarenessFollow();
+                done = 0;
+            }
+            break;
+        }
+    } while (done == 1);
+    FTilePt tile;
+    int level = mPerson->GetLevelOutOfLine();
+    tile.mX = (int)(mPos.x + 0.5f);
+    tile.mY = (int)(mPos.y + 0.5f);
+    if (mPerson->CanPlace(tile, level, 0, 0))
+        mPerson->Place(tile, level, 0, 0);
+    setPersonDirection(mRealDir);
+}
+
+#ifdef NON_MATCHING
+// All 218 words are the game's but one: the nop between c.le.s and bc1t in the second turn's last
+// loop. The assembler adds that nop itself, but asm_filter.py hides the branch of a loop this
+// short from it, and the loop already has the six instructions the filter pads to.
+// Turns the Sim towards a direction; 1 when it faces it. Wading, the turning clip does it.
+int SAnimator2::rotateAnimation(f32 time, f32 desired, f32 delta)
+{
+    int done;
+    if (mLocomotionState == 0) {
+        done = 0;
+        f32 step = time * GetTurnRate();
+        if (step >= CallFabsf(delta)) {
+            mRealDir = desired;
+            setPersonDirection(desired);
+            done = 1;
+        } else {
+            mRealDir += SignOf(delta) * step;
+            while (mRealDir > 3.1415927f)
+                mRealDir -= 6.2831855f;
+            while (mRealDir <= -3.1415927f)
+                mRealDir += 6.2831855f;
+        }
+        if (mPlayRate * mPauseMultiplier >= 2.0f) {
+            mRealDir = desired;
+            setPersonDirection(desired);
+            done = 1;
+        }
+        return done;
+    } else if (mLocomotionState == 1) {
+        done = 0;
+        if ((mAnimState != 2 && mAnimState != 3) || mPortalState) {
+            f32 step = time * GetTurnRate();
+            if (step >= CallFabsf(delta)) {
+                mRealDir = desired;
+                setPersonDirection(desired);
+                done = 1;
+            } else {
+                mRealDir += SignOf(delta) * step;
+                while (mRealDir > 3.1415927f)
+                    mRealDir -= 6.2831855f;
+                while (mRealDir <= -3.1415927f)
+                    mRealDir += 6.2831855f;
+            }
+        } else if (GetAnimControllerOutOfLine()->ExecutingFlags() & 0xc) {
+            if (GetAnimControllerOutOfLine()->IsTrackAnimComplete((eTrackFlags)0xc)) {
+                done = 1;
+                mRealDir = desired;
+                if (mAnimState == 3)
+                    setPersonDirection(desired);
+            }
+            field_0x6c4 = 1;
+        }
+        if (mPlayRate * mPauseMultiplier >= 2.0f) {
+            mRealDir = desired;
+            setPersonDirection(desired);
+            done = 1;
+        }
+        return done;
+    }
+    return 0;
+}
+#endif
+
+EAnimController *SAnimator2::GetAnimControllerOutOfLine() const
+{
+    return &mESim->mAnimController;
 }

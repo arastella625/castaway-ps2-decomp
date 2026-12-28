@@ -71,6 +71,7 @@ public:
     void UpdateAwarenessAngle(u32 time);  // 0x1120E0
     bool AwarenessAutoRunCheck(f32 distance) const; // 0x121DA0, Wii's name
     void SetPlayerControl(bool control); // 0x121DF8
+    bool IsMemoryAwarenessAnimDone(); // 0x122140
     void SetTimeMultiplier(f32 multiplier) { mTimeMultiplier = multiplier; }
     int SetAwareOfObject(cXObject *object);       // 0x121F48
     int SetAwareOfObjectKilled(cXObject *object); // 0x121F90
@@ -90,7 +91,9 @@ public:
         ERCharacter *character, EACNodeState *nodes);  // 0x110F20
     // Wii: functions, inlined on PS2.
     inline bool ShouldAwarenessBeActive(u32 state);
-    inline bool IsMemoryAwarenessAnimDone();
+    inline bool IsMemoryAwarenessAnimDoneInline();
+    int GetAwarenessAction() const { return field_0x20; }
+    bool IsMemoryAwarenessAnimPending() const { return ((int)mFlags >> 4) & 1; }
     // Up to kAwarenessLookupDelay seconds, at random.
     void SetRandomLookupDelay();
 };

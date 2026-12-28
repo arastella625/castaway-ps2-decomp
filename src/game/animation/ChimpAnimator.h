@@ -19,7 +19,7 @@ public:
     virtual long TryAnimate(StackElem *elem, const AnimateNewParam *param);
     virtual void DrawCensor(ERC *erc);
     virtual f32 GetZRotation();
-    virtual void rotateAnimation(f32 x, f32 y, f32 z);
+    virtual int rotateAnimation(f32 time, f32 desired, f32 delta);
     virtual void handleSitToIdleAnimation();
     virtual void handleMoodAnimations();
     virtual void lockCarryArmNodes(f32 *weights, EACTrack *track);

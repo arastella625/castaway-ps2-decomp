@@ -377,6 +377,14 @@ void SAnimator2::stopIdleOverlay()
     stopIdleOverlayInline();
 }
 
+// The Sim has turned to what it is aware of.
+void SAnimator2::setAwarenessFollowMiddle()
+{
+    mFollowStage = 7;
+    stopIdleOverlayInline();
+    mAnimFlags &= ~0x5e;
+}
+
 // While the Sim idles: ends an overlay that has played, and starts the low-motive idle once its
 // clip has loaded.
 void SAnimator2::handleSkillIdleAnimation()

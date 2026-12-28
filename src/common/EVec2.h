@@ -16,6 +16,8 @@ struct EVec2 {
     // Wii: __pl, __mi and __amu of EVec2 (DrawBPWallCaps).
     EVec2 operator+(const EVec2 &v) const { return EVec2(x + v.x, y + v.y); }
     EVec2 operator-(const EVec2 &v) const { return EVec2(x - v.x, y - v.y); }
+    // Wii: __eq__5EVec2CFRC5EVec2 (UpdateRaycastElevations).
+    bool operator==(const EVec2 &v) const { return x == v.x && y == v.y; }
     EVec2 &operator*=(f32 s)
     {
         x *= s;

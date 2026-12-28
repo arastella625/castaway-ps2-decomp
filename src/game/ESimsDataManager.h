@@ -16,6 +16,7 @@ public:
     virtual EResource *AllocateAndLoadResource(EFile *file, u32 id, u32 flags);
     // How much of the load is done, 0 to 1, or -1 when there is none.
     f32 GetLoadProgress(); // 0x3473C0
+    void FlushCommands();  // 0x347498
 };
 
 extern ESimsDataManager _simsdataman; // 0x513C30

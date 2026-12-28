@@ -75,7 +75,7 @@ public:
     enum BoneIdx {
     };
 
-    virtual ~SAnimator();
+    virtual ~SAnimator() {}
     virtual int Initialize(cXPerson *person) = 0;
     virtual void Render(int pass) = 0;
     virtual void Update() = 0;
@@ -565,12 +565,16 @@ public:
     // How high the ground is under the four feet: front, one side, back, the other. ComputeOffset
     // takes the lower side (Wii +0x6c4; IsFrontBackLower, GetFootOrientation). Name ours.
     f32 mFootHeights[4]; // 0x6d8
-    u32 pad_0x6e8[0x33]; // 0x6e8
+    u32 mFootHits[4][0xc]; // 0x6e8  Wii: a RaycastLastHit each (UpdateRaycastElevations)
+    EVec2 mRaycastPos;   // 0x7a8  where and facing which way the heights were last measured
+    f32 mRaycastDir;     // 0x7b0
     // Wii: eLocomotionState. 1 while the Sim wades: smooth routes are off, and the standard clips
     // are swapped for others (GetLocomotionAnimIndex).
     int mLocomotionState; // 0x7b4
     f32 field_0x7b8;     // 0x7b8
-    u32 pad_0x7bc[0x31]; // 0x7bc
+    u32 pad_0x7bc[0xd];  // 0x7bc
+    u32 mRoutingSlot[0x10]; // 0x7f0  Wii: a RoutingSlot
+    u32 mInteraction[0x14]; // 0x830  Wii: an Interaction
     EBoneParticle *mWaterParticle; // 0x880  the wake, from "isWaterWake"
 
     // SAnimator's slots, in order.
@@ -620,7 +624,7 @@ public:
     virtual cXObject *GetAwareOfObject();
     virtual f32 GetZRotation();
     virtual f32 GetXRotation();
-    virtual void rotateAnimation(f32 x, f32 y, f32 z);
+    virtual int rotateAnimation(f32 time, f32 desired, f32 delta);
     virtual void handleSitToIdleAnimation();
     virtual void handleMoodAnimations();
     virtual void PlayBySource(const char *source, s16 anim, int a);
@@ -768,24 +772,39 @@ public:
     void removeAllProps();               // 0x10C6B8
     void cleanupParticles(ParticleTrees *particles);        // 0x10BAC8
     void cleanupParticlesDelayed(ParticleTrees *particles); // 0x10BA00
+    void cleanupParticlesImmediate(ParticleTrees *particles); // 0x10BA60
     void updateParticles();              // 0x1079D8
     void procBoneParticleEvt(const AnimParticleData *data, anim::PropKind kind); // 0x10B800
     void _handleParticleEvent(const REffectsAttachment *attachment, anim::PropKind kind); // 0x11FB48
     void playRumble(const RumbleDataElement *rumble); // 0x11FC48
     void HandleIKEvent(const EAnimNote &note);        // 0x121178
+    void initShuffleRotation(f32 delta); // 0x11DF60
+    void setAwarenessFollowMiddle();     // 0x120800
+    void setAwarenessFollowEnd();        // 0x120568
     void exitAwarenessFollow();          // 0x120920
     int StartAutoRun(f32 distance);      // 0x120C50
     inline void setFollowMiddle();
     inline void determineWalkRunStyleInline(f32 distance);
     void UpdateRaycastElevations();      // 0x10EB58
     inline bool GetOffSetForSocialMode(f32 &offset);
-    inline bool IsIKEnabled();
+    inline bool IsIKEnabledInline();
+    bool IsIKEnabled();                  // 0x121230
+    bool IsLeftBoneLower();              // 0x121290
+    // Wii: SAnimator2::eRaycastLocation, one of the four feet.
+    enum eRaycastLocation {
+    };
+    EVec2 GetRaycastPosition(eRaycastLocation location); // 0x10E808
+    // Wii: functions, inlined on PS2 (AdjustIKTargetHeight, DisableSmoothRoute).
+    inline f32 GetSocialModeDelta();
+    inline f32 GetIKLeftRightDelta();
+    inline void UpdateWalkRunMonitoredTrack(f32 intensity);
     void handleImpatientIdleAnimation(); // 0x10A618
     void updateCarryAnimation();         // 0x10C1D8
     void updateIKAnimation();            // 0x10E5A8
     void updateCensor();                 // 0x10C7D0
     // Wii: functions, inlined on PS2.
     EAnimController *GetAnimController() const { return &mESim->mAnimController; }
+    EAnimController *GetAnimControllerOutOfLine() const; // 0x120CC8, the same body
     s8 GetPortalMode() { return mPortalState; }
     inline int getIndexOfPropID(u32 id);
     inline void checkParticleCleanup();
@@ -802,6 +821,9 @@ public:
     void stopCurAnim(bool restart);      // 0x10C0B8
     void setPersonDirection(f32 direction); // 0x11FDF0
     inline f32 getPersonDirectionInline();
+    // Wii: functions, inlined on PS2 (awarenessMove, rotateAnimation).
+    inline int followMoveToTurnUpdate(f32 &desired, f32 &delta, f32 time);
+    inline int followStandToTurnUpdate(f32 &desired, f32 &delta, f32 time);
     int wearNormal();                    // 0x11FEC0
     int setNewModel(const char *name, bool a, bool b); // 0x11FF60
     int setJobModel();                   // 0x11FEA0

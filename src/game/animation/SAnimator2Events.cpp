@@ -114,6 +114,58 @@ void SAnimator2::cleanupParticlesDelayed(ParticleTrees *particles)
     cleanupParticles(particles);
 }
 
+void SAnimator2::cleanupParticlesImmediate(ParticleTrees *particles)
+{
+    for (RBIteratorPtrType *tree = particles->Head(); tree; tree = ERedBlackTree::Next(tree)) {
+        for (RBIteratorPtrType *node = ParticleTrees::GetValue(tree)->Head(); node;
+             node = ERedBlackTree::Next(node)) {
+            EBoneParticle *particle = ParticleTree::GetValue(node);
+            particle->SetStopImmediate(true);
+            particle->SetContinueOnSkillStart(false);
+        }
+    }
+    cleanupParticles(particles);
+}
+
+// Kind 0x11 starts an effect on a bone or starts it over, 0x12 ends it. The kinds from the clip
+// itself, up to 10, follow the bone differently.
+void SAnimator2::procBoneParticleEvt(const AnimParticleData *data, anim::PropKind kind)
+{
+    if (!data)
+        return;
+    bool attached = kind > 0xa;
+    u32 bone = data->mBone;
+    u32 effect = data->mEffect;
+    ParticleTrees *particles = mAnimFlags & 0x80 ? &mFXParticles : &mParticles;
+    ParticleTree *tree = 0;
+    if (!particles->Find(bone, &tree)) {
+        if (kind == 0x12)
+            return;
+        tree = new ParticleTree;
+        particles->Insert(bone, (u32)tree, false);
+        EBoneParticle *particle = new EBoneParticle(mPerson, data, attached);
+        particle->mForeground = mPerson->IsSelected() != 0;
+        tree->Insert(effect, (u32)particle, false);
+    } else {
+        EBoneParticle *particle = 0;
+        RBIteratorPtrType *node = tree->ERedBlackTree::Find(effect, (u32 *)&particle);
+        if (node) {
+            if (kind != 0x11) {
+                tree->ERedBlackTree::Remove(node);
+                particle->SetStopImmediate(false);
+                delete particle;
+                particle = 0;
+            } else {
+                particle->RestartEffect();
+            }
+        } else if (kind != 0x12) {
+            EBoneParticle *started = new EBoneParticle(mPerson, data, attached);
+            started->mForeground = mPerson->IsSelected() != 0;
+            tree->Insert(effect, (u32)started, false);
+        }
+    }
+}
+
 void SAnimator2::AttachParticleEffect(u32 bone, u32 effect, int flags)
 {
     if (effect) {

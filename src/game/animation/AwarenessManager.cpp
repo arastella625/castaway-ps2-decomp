@@ -315,7 +315,7 @@ inline bool AwarenessManager::ShouldAwarenessBeActive(u32 state)
     return active;
 }
 
-inline bool AwarenessManager::IsMemoryAwarenessAnimDone()
+inline bool AwarenessManager::IsMemoryAwarenessAnimDoneInline()
 {
     int track = 0x400;
     bool done = false;
@@ -326,10 +326,15 @@ inline bool AwarenessManager::IsMemoryAwarenessAnimDone()
     return done;
 }
 
+bool AwarenessManager::IsMemoryAwarenessAnimDone()
+{
+    return IsMemoryAwarenessAnimDoneInline();
+}
+
 void AwarenessManager::UpdateAwarenessAngle(u32 time)
 {
     if (mObject) {
-        if (!(mFlags & 0x800) && ShouldAwarenessBeActive(time) && !IsMemoryAwarenessAnimDone()
+        if (!(mFlags & 0x800) && ShouldAwarenessBeActive(time) && !IsMemoryAwarenessAnimDoneInline()
             && SetAwarenessTargetAngle(mObject)) {
             if (!(mFlags & 2))
                 mFlags |= 6;
