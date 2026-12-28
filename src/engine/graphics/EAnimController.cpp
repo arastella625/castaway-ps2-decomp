@@ -12,7 +12,7 @@ extern u32 _framecount; // 0x49FDB8
 // The skeleton is an ERCharacter: the header's NodeInfo is its node count alone.
 static inline ERCharacter *Character(const EAnimController *controller)
 {
-    return (ERCharacter *)controller->mNodeInfo;
+    return (ERCharacter *)controller->mNodeInfo.Ptr();
 }
 
 // The track a flag stands for, or -1: 0x100 to 0x10000 are the overlay tracks. Name ours.
@@ -435,13 +435,13 @@ void EAnimController::Draw(ERC *erc, ERModel *model, const EMat4 &mat)
 {
     if (mAnimValid) {
         Compute(mat, _framecount);
-        model->DrawHierarchical(erc, mNodeMatrices, mNodeStates, GetNodeCount());
+        model->DrawHierarchical(erc, mNodeMatrices, mStates.mNodes, GetNodeCount());
     }
 }
 
 void EAnimController::SetVertexMorphWeights(ERC *erc) const
 {
-    erc->VertexMorphWeightsList(mMorphWeights);
+    erc->VertexMorphWeightsList(mStates.mMorphWeights);
 }
 
 int EAnimController::GetNodeChildrenSize(u32 node)
@@ -579,11 +579,11 @@ void EAnimController::BlendAllOverlayTracks(EACAttributeStates &states, const EM
                     MirrorBones(states.mNodes);
                 blend = true;
             } else if (track->mNodeFunc) {
-                track->mNodeFunc(track->mContext, track, mat, Character(this), mNodeStates);
+                track->mNodeFunc(track->mContext, track, mat, Character(this), mStates.mNodes);
             }
         }
         if (blend)
-            BlendTrackAttributes(track, states, *(EACAttributeStates *)&mNodeStates);
+            BlendTrackAttributes(track, states, mStates);
     }
 }
 
@@ -593,7 +593,7 @@ void EAnimController::BlendAllOverlayTracks(EACAttributeStates &states, const EM
 #ifdef NON_MATCHING
 bool EAnimController::IsComputeNeeded(int &firstActive, int frame)
 {
-    if (mLastComputeFrame[0] == frame && !(&field_0x74)[2]) // 0x7c, past what the header declares
+    if (mLastComputeFrame[0] == frame && !field_0x7c)
         return false;
     mLastComputeFrame[0] = frame;
     if ((((int)mFlags >> 1) & 1) == 0)

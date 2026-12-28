@@ -83,16 +83,8 @@ public:
 // Wii: CachedSimRenderer, one cached Sim's model with its own animation. 0xD0 bytes.
 class CachedSimRenderer {
 public:
-    // The EAnimController, 0xB0 bytes here; SAnimator2.h declares only its first 0x7C.
-    struct AnimData {
-        EAnimController mController; // 0x00
-        u8 pad_0x7c[0x34];
-
-        EAnimController *Controller() { return &mController; }
-    };
-
     SimModelTSC6 *mModel;         // 0x00
-    AnimData mAnim;               // 0x04
+    EAnimController mAnim;        // 0x04
     EVec3 mPosition;              // 0xb4  kDefaultSimPosition until SetSimPosition
     f32 mRotation;                // 0xc0  the angle about z that Render gives the controller
     const char *mAnimName;        // 0xc4  Name ours
@@ -113,7 +105,7 @@ public:
     void SetAnim(const char *name)
     {
         mAnimName = name;
-        mAnim.Controller()->SetTrackAnim((eTrackFlags)1, name);
+        mAnim.SetTrackAnim((eTrackFlags)1, name);
     }
     void SetPosition(const EVec3 &position) { mPosition = position; }
     void SetIndex(u32 index) { mIndex = index; } // Wii's name; inlined on PS2

@@ -22,7 +22,6 @@ class CasSimRenderer : public CasListener {
 public:
     EMat4 *mBaseOrient;               // 0x08  from the main heap; Wii: SetBaseOrient
     EAnimController mAnimController;  // 0x0c
-    u8 pad_0x88[0x34];                // 0x88  the rest of the controller
     f32 field_0xbc;                   // 0xbc
     int field_0xc0;                   // 0xc0  cleared when the track restarts
     SimModelTSC6 *mModel;             // 0xc4
