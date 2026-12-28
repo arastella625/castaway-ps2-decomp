@@ -66,6 +66,8 @@ public:
     void WeldSharedVerts(ERModel *other, f32 distance); // 0x443AB0
     bool IsWeldable() const { return mMdf.field_0xc; }  // inlined on PS2; Wii: IsWeldable reads +0x20
     void LoadModel(EFile *file); // 0x4435F8  Wii: LoadFromFile when the file is not null
+    void LoadFromFile(EFile *file); // 0x4431B8  Wii name
+    void FinishLoad(char flags); // 0x443620  Wii name
     int GetShaderCount();        // 0x453B50
     EMat4 *GetScaleMatrix();     // 0x453B88
     void DeallocateScaleMatrix();                                         // 0x453C10

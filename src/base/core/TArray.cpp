@@ -60,11 +60,29 @@ TArray<EShaderRenderPassDef, TArrayDefaultAllocator>::AllocateItems(int capacity
     return (EShaderRenderPassDef *)MainHeap()->MallocAlignedWrapper(size, 16, 0, 0);
 }
 
+template <> inline ENDummyPoint *
+TArray<ENDummyPoint, TArrayDefaultAllocator>::AllocateItems(int capacity)
+{
+    unsigned long size = capacity * sizeof(ENDummyPoint);
+    return (ENDummyPoint *)MainHeap()->MallocAlignedWrapper(size, 16, 0, 0);
+}
+
+template <> inline ENCameraPoint *
+TArray<ENCameraPoint, TArrayDefaultAllocator>::AllocateItems(int capacity)
+{
+    unsigned long size = capacity * sizeof(ENCameraPoint);
+    return (ENCameraPoint *)MainHeap()->MallocAlignedWrapper(size, 16, 0, 0);
+}
+
 TARRAY_SET_SIZE(EShaderRenderPassDef)
 TARRAY_SET_SIZE(u8 *)
 TARRAY_SET_SIZE(int)
 TARRAY_SET_SIZE(u32)
 TARRAY_SET_SIZE(ERTexture *)
+TARRAY_SET_SIZE(f32)
+TARRAY_SET_SIZE(u8)
+TARRAY_SET_SIZE(ENDummyPoint)
+TARRAY_SET_SIZE(ENCameraPoint)
 TARRAY_SET_SIZE(EFontPage *)
 TARRAY_SET_SIZE(EACTrackMorphWeightChannelStreams)
 TARRAY_SET_SIZE(ESubModelShader *)

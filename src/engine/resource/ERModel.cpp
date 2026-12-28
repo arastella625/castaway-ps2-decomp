@@ -1,4 +1,6 @@
 #include "engine/resource/ERModel.h"
+#include "base/core/EDataHeader.h"
+#include "base/core/EFile.h"
 #include "engine/resource/EResourceCtorInline.h"
 #include "engine/resource/EResourceInline.h"
 #include "engine/resource/EResourceRefInline.h"
@@ -85,6 +87,125 @@ ERModel::~ERModel()
     field_0xfc = 0;
     field_0xf9 = -1;
     FreeMorphTargetArrays();
+}
+
+// ResourceTArray.cpp has these.
+void CopyTArray(TArray<BSplineVolume, TArrayERModelAllocator> &array, EFile *file);
+void CopyTArray(TArray<ENCamera, TArrayERModelAllocator> &array, EFile *file);
+void CopyTArray(TArray<ENDummy, TArrayERModelAllocator> &array, EFile *file);
+void CopyTArray(TArray<SimsLightInfo, TArrayERModelAllocator> &array, EFile *file);
+template <> void TArray<ESubModel, TArrayERModelAllocator>::SetSize(int count, int capacity); // 0x44D7E0
+
+// A flag is one byte in the file.
+template <class T> static inline void ReadFlag(EFile *file, T &flag)
+{
+    u8 byte;
+    file->Read(&byte, 1);
+    flag = byte != 0;
+}
+
+void ERModel::LoadFromFile(EFile *file)
+{
+    if (file) {
+        EDataHeader header;
+        if (!header.Read(*file, 'MODL', 0x39, 0x45))
+            return;
+        header.GetName();
+        field_0x10_a = header.field_0x10;
+        DeallocateScaleMatrix();
+        field_0x13c = 0;
+        file->Read(&field_0x104, 4);
+        file->Read(field_0x108, sizeof(field_0x108));
+        file->Read(&field_0xf8, 1);
+        file->Read(&field_0xfc, 4);
+        if (field_0x100) {
+            _modelman.Free(field_0x100);
+            field_0x100 = 0;
+        }
+        if (field_0xfc) {
+            field_0x100 = _modelman.Alloc(field_0xfc * sizeof(EMat4), 16);
+            file->Read(field_0x100, field_0xfc * sizeof(EMat4));
+        }
+        CopyTArray(mLattices, file);
+        CopyTArray(mDummies, file);
+        CopyTArray(mCameras, file);
+        CopyTArray(mLights, file);
+        ReadFlag(file, mMdf.field_0x8);
+        file->Read(&mScale, 4);
+        int count;
+        file->Read(&count, 4);
+        mSubModels.SetSize(0, 0);
+        mSubModels.SetSize(count, 0);
+        for (int i = 0; i < count; i++) {
+            mSubModels[i].field_0x10 = this;
+            mSubModels[i].Read(file, header.field_0x4);
+        }
+        file->Read(&mBoundSphere, sizeof(mBoundSphere));
+        file->Read(&mBound, sizeof(mBound));
+        file->Read(&field_0x80, sizeof(field_0x80));
+        file->Read(&field_0x13c, 1);
+        ReadFlag(file, field_0x9c);
+        ReadFlag(file, mMdf.field_0x4);
+        ReadFlag(file, mMdf.field_0x8);
+        if (header.field_0x4 >= 0x45) {
+            ReadFlag(file, mMdf.field_0x2c);
+            ReadFlag(file, mMdf.field_0x30);
+            ReadFlag(file, mMdf.field_0x34);
+        }
+        FinishLoad(field_0x13c);
+    }
+}
+
+// 6 of 8 words differ: the game has a frame of 0x40 with the return address at 0x30, and a nop
+// after the call, as if something inlined here had locals that are never used. The logic is
+// complete.
+#ifdef NON_MATCHING
+void ERModel::LoadModel(EFile *file)
+{
+    if (file)
+        LoadFromFile(file);
+}
+#endif
+
+// Unpacks the flags the file ends with and builds what is not stored.
+void ERModel::FinishLoad(char flags)
+{
+    mMdf.field_0x0 = (flags & 0x01) != 0;
+    mMdf.field_0xc = (flags & 0x02) != 0;
+    mMdf.field_0x10 = (flags & 0x04) != 0;
+    mMdf.field_0x1c = (flags & 0x08) != 0;
+    mMdf.field_0x24 = (flags & 0x10) != 0;
+    mMdf.field_0x20 = (flags & 0x20) != 0;
+    mMdf.field_0x14 = (flags & 0x40) != 0;
+    mMdf.field_0x18 = (flags & 0x80) != 0;
+    f32 min = 1e8f;
+    f32 max = -1e8f;
+    if (mMdf.field_0x1c) {
+        for (int i = 0; i < mSubModels.GetCount(); i++)
+            mSubModels[i].GetMinMaxX(&min, &max);
+    }
+    for (int j = 0; j < mSubModels.GetCount(); j++)
+        mSubModels[j].CreateQuadTrees();
+    if (mMdf.field_0x20)
+        CreateLatticeParameterVerts();
+    if (!mMdf.field_0x24) {
+        ESMBuildDisplayListData data;
+        data.mName = "N/A";
+        data.mMdf = &mMdf;
+        data.mMinX = min;
+        data.mMaxX = max;
+        data.mSize = 0;
+        for (int k = 0; k < mSubModels.GetCount(); k++)
+            mSubModels[k].BuildDisplayList(&data);
+        field_0xc4 = data.mSize;
+    }
+}
+
+void ERModel::CalcOrientedBoundSphere(const EMat4 &matrix, EBoundSphere &out)
+{
+    f32 scale = matrix.GetMaxScale();
+    out.mCenter = matrix * mBoundSphere.mCenter;
+    out.mRadius = mBoundSphere.mRadius * scale;
 }
 
 void ERModel::DelRefSubResources()

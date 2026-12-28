@@ -4,6 +4,7 @@
 #include "base/core/ERedBlackTree.h"
 #include "common/EVec2.h"
 #include "common/EVec3.h"
+#include "base/core/MdfData.h"
 #include "engine/graphics/BSplineVolume.h"
 #include "engine/graphics/ERShader.h"
 #include "engine/resource/ResourceTArray.h"
@@ -12,7 +13,16 @@ class EDL;
 class EFile;
 class EResource;
 class ERC;
-struct ESMBuildDisplayListData;
+class ERModel;
+
+// Wii: ESMBuildDisplayListData, what ERModel::FinishLoad hands down. The field names are ours.
+struct ESMBuildDisplayListData {
+    const char *mName; // 0x00  "N/A"
+    MdfData *mMdf;     // 0x04
+    f32 mMinX;         // 0x08
+    f32 mMaxX;         // 0x0C
+    u32 mSize;         // 0x10  the display lists' total
+};
 
 // Wii: ESMSStrip, one triangle strip. The field names are ours.
 struct ESMSStrip {
@@ -188,12 +198,13 @@ class ESubModel {
 public:
     TArray<ESubModelShader, TArrayERModelAllocator> mShaders; // 0x00
     u32 field_0xc;            // 0x0C
-    u32 field_0x10;           // 0x10
+    ERModel *field_0x10;      // 0x10  the model it belongs to
     ERedBlackTree mQuadTrees; // 0x14
 
     ESubModel();  // 0x409B98
     ~ESubModel(); // 0x409BD0
 
+    void Read(EFile *file, int version); // 0x3F8C70
     void CreateQuadTrees();         // 0x3F8E58
     void DelRefSubResources();      // 0x409C80
     void AddRefSubResources();      // 0x409CE0

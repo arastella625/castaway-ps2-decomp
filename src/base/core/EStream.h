@@ -76,6 +76,16 @@ inline EStream &operator>>(EStream &stream, u32 &value)
     stream.Read(&value, 4);
     return stream;
 }
+inline EStream &operator<<(EStream &stream, int value)
+{
+    stream.Write(&value, 4);
+    return stream;
+}
+inline EStream &operator>>(EStream &stream, int &value)
+{
+    stream.Read(&value, 4);
+    return stream;
+}
 inline EStream &operator<<(EStream &stream, u16 value)
 {
     stream.Write(&value, 2);
