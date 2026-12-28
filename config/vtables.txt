@@ -507,3 +507,4 @@
 0x004C54A8 UIDBTarget                 game/ui/core/UIDBTarget.h
 0x004D3A10 MemCardSaveLoad            game/statemachine/TheSimsMemCardCheckState.h
 0x004D3458 SaveGameTarget             game/ui/targets/tsc5/SaveGameTarget.h
+0x004D3950 LoadGameTarget             game/ui/targets/tsc5/LoadGameTarget.h

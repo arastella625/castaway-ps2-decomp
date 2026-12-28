@@ -43,6 +43,16 @@ public:
     // Both return the result code; 1 is success. The flag is a byte on Wii.
     static int IsCardInSlot(MemoryDevice_t device, bool &present);            // 0x34F260
     static int HasSavedGame(const MemoryDevicePort_t &port, bool &present);   // 0x34F340
+    // Names ours, after the message LoadGameTarget and SaveGameTarget show for each answer. -1
+    // is a removed card.
+    static int IsFormatted(MemoryDevice_t device, bool &formatted);            // 0x34F2A8
+    static int IsDamaged(const MemoryDevicePort_t &port, bool &damaged);       // 0x34F2E0
+    static int IsCorrupt(const MemoryDevicePort_t &port, bool &corrupt);       // 0x33C520
+    static int IsWrongSavedGame(const MemoryDevicePort_t &port, bool &wrong);  // 0x34F380
+    // `lacking` gets 1 for folders and 2 for files, SaveGameTarget's NoSpaceType.
+    static int HasSpace(MemoryDevice_t device, bool &enough, int *lacking);    // 0x34F430
+    static int Format(MemoryDevice_t device);                                  // 0x34F4C8
+    static int DeleteSavedGame(const MemoryDevicePort_t &port);                // 0x34F520
 };
 
 #endif
