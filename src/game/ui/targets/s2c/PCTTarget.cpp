@@ -6,7 +6,11 @@
 #include "game/statemachine/StateMachineFlow.h"
 #include "base/core/ewcs.h"
 #include "common/EGlobal.h"
+#include "common/StringFunctions.h"
 #include "common/Vector.h"
+#include "game/GameData.h"
+#include "game/UIDB.h"
+#include "game/interactor/BlueprintInteractor.h"
 #include "game/interactor/FloorPainter.h"
 #include "game/interactor/GrabManipulator.h"
 #include "game/interactor/HutPlaceManipulator.h"
@@ -14,10 +18,12 @@
 #include "game/interactor/InteractorManager.h"
 #include "game/interactor/WallManipulator.h"
 #include "game/interactor/WallPainter.h"
+#include "game/simulator/core/UIDialogInline.h"
 #include "game/simulator/core/cXObject.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIScreenManager.h"
 #include "game/ui/targets/s2c/BBHTarget.h"
+#include "game/ui/targets/s2c/H2DTarget.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 
 // By the catalog name of the master selector, a leading quote left out.
@@ -1340,4 +1346,659 @@ int sort_selectors_by_selector_name(const void *a, const void *b)
 bool IsStockEmpty(const eastl::vector<InteractorModule::InvStock, eastl::allocator> *stock)
 {
     return stock->begin() == stock->end();
+}
+
+PCTTarget::~PCTTarget()
+{
+    UIObjectBaseClean();
+    _gd.mBuildBuyMode = false;
+    mFireMarshall.EnforceFireCode();
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x47);
+    delete[] mSelectors;
+    mSelectors = 0;
+    delete[] mCells;
+    mCells = 0;
+    delete mBBH;
+    mBBH = 0;
+    if (mFilter) {
+        popAptButtonFilter(mFilter);
+        mFilter = 0;
+    }
+    if (mBBSCursorRef)
+        CURTarget::Instance()->AddVisibilityRef(mBBSCursorRef, "Secondary PCT BBS add from ~");
+    _gd.SetBuildBuyPlayer(-1);
+    InteractorModule::BlueprintInteractor::BlueprintNotifyQuittingBuildbuy();
+    ESimsCam *camera = _gd.mPlayer.GetCamera();
+    if (camera) {
+        SimsCameraParameters *params = camera->mParams;
+        params->mMinZoom = mCameraMinZoom;
+        params->mMaxZoom = mCameraMaxZoom;
+        params->mMinTilt = mCameraMinTilt;
+        params->mMaxTilt = mCameraMaxTilt;
+        camera->SetMode(mCameraMode);
+        camera->SetZoom(mCameraZoom);
+        camera->mTilt = mCameraTilt;
+        camera->CenterOnSelectedSim();
+    }
+    if (_gd.mHud)
+        H2DTarget::ReleasePause(false);
+}
+
+// BBS_ names are the tool list's, the CAT_ ones the catalog's. BBS_Hilite is "column_row",
+// twelve rows to a column, and each mode keeps its own last place.
+void PCTTarget::SetVariable(const char *name, const char *value)
+{
+    int number;
+    if (varcmp("CAT_Accept", name)) {
+        if (!field_0xa0) {
+            if (!on_PCT_EnterPlaceMode())
+                UISimulatorSupport::play_sound(0x3804219F);
+        }
+    } else if (varcmp("CAT_Cancel", name)) {
+        field_0x33c = false;
+        mPlacing = false;
+        set_dialog_visible(false, false, false);
+    } else if (varcmp("CAT_CurrTab", name)) {
+    } else if (varcmp("CAT_ShowCallback", name)) {
+        on_PCT_SetVisible(true);
+    } else if (varcmp("CAT_HideCallback", name)) {
+        on_PCT_SetVisible(false);
+    } else if (varcmp("CAT_Pause", name)) {
+    } else if (varcmp("CAT_ShowHelp", name)) {
+        if (!field_0xa0) {
+            number = 0;
+            if (Sscanf(value, "%d", &number) == 1)
+                on_PCT_ShowHelp(number);
+        }
+    } else if (varcmp("CAT_TabsReady", name)) {
+    } else if (varcmp("CAT_Hi", name)) {
+        if (!field_0xa0) {
+            number = 0;
+            if (Sscanf(value, "%d", &number) == 1) {
+                mSelection = number;
+                on_selection_changed();
+            }
+        }
+    } else if (varcmp("CAT_ScrollCB", name)) {
+    } else if (varcmp("CAT_ShadMax", name)) {
+    } else if (varcmp("CAT_ShadToItem", name)) {
+        int slot = -1;
+        int item = -1;
+        int count = Sscanf(value, "%d,%d", &slot, &item);
+        u32 shader = 0x9F93FF74;
+        if (count == 2 && slot >= 0) {
+            if ((u32)item < mCellCount) {
+                cCellInfo *cell = &mCells[item];
+                if (cell)
+                    shader = cell->mIconShader;
+            }
+            Install2DObject(mItemNames.GetString(slot), shader, 0);
+        }
+    } else if (varcmp("tsc5_catalog_sections_ready", name)) {
+        install_bbs_icons(mTabs, mTabCount);
+    } else if (varcmp("BBS_Hilite", name)) {
+        mSelection = 0;
+        mRow = 0;
+        UISimulatorSupport::play_sound(0x64AC15);
+        int column = 0;
+        int row = 0;
+        if (Sscanf(value, "%d_%d", &column, &row) == 2) {
+            mToolCell = 0;
+            if (column == 1)
+                mToolCell = 12;
+            mToolCell += row;
+            switch (mMode) {
+            case 600:
+                m_SavedToolIndex = mToolCell;
+                break;
+            case 100:
+                m_SavedObjectTabIndex = mToolCell;
+                break;
+            case 300:
+                m_SavedPaperTabIndex = mToolCell;
+                break;
+            case 400:
+                m_SavedFloorTabIndex = mToolCell;
+                break;
+            case 700:
+                m_SavedHutTabIndex = mToolCell;
+                break;
+            }
+        }
+    } else if (varcmp("BBS_Hit", name)) {
+        UISimulatorSupport::play_sound(0x374BDCEA);
+        field_0x33c = true;
+        if (mMode == 600) {
+            if (mTabs && (u32)mToolCell < mTabCount) {
+                PCTTabInfo *tab = &mTabs[mToolCell];
+                _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x30);
+                CURTarget::Instance()->AddVisibilityRef(mCursorRef, "PCTTarget BBS");
+                popAptButtonFilter(mBBSFilter);
+                mBBSFilter = 0;
+                mMode = tab->mCategory;
+                if (mMode == 200)
+                    Install2DObject("CAT_TitleIcon", tab->mIconShader, 0);
+                onToolMenuItemSelected(tab->mCategory);
+            }
+        } else {
+            mTab = mToolCell;
+            if (mTab >= mTabCount)
+                mTab = 0;
+            Install2DObject("CAT_TitleIcon", mTabs[mTab].mIconShader, 0);
+            on_tab_changed();
+            _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x30);
+            CURTarget::Instance()->AddVisibilityRef(mCursorRef, "PCTTarget BBS");
+            UISimulatorSupport::set_interactor_to_null();
+            set_dialog_visible(true, field_0x310, true);
+        }
+    } else if (varcmp("BBS_Cancel", name)) {
+        field_0x33c = false;
+        UISimulatorSupport::play_sound(0x48AE94F);
+        _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x30);
+        popAptButtonFilter(mBBSFilter);
+        mBBSFilter = 0;
+        CURTarget::Instance()->AddVisibilityRef(mCursorRef, "PCTTarget BBS");
+        if (mMode == 600 || (field_0x9c == 1 && mMode == 100))
+            exit_build_buy();
+        else
+            OpenTools();
+    }
+}
+
+// The values GetVariable copies; as arrays, not literals, strcpy stays a call.
+static const char sLoaded[] = "loaded";
+static const char sZero[] = "0";
+static const char sOne[] = "1";
+static const char sMinusOne[] = "-1";
+
+int PCTTarget::GetVariable(const char *name)
+{
+    char *result = (char *)SimsAptMalloc(0x20);
+    if (!result)
+        return 0;
+    result[0] = 0;
+    if (varcmp("CAT_exists", name)) {
+        strcpy(result, sLoaded);
+    } else if (varcmp("CAT_GetTabCount", name)) {
+        strcpy(result, sZero);
+    } else if (varcmp("CAT_GetInitialTab", name)) {
+        strcpy(result, sZero);
+    } else if (varcmp("CAT_HiliteMoney", name)) {
+        strcpy(result, sOne);
+    } else if (varcmp("CAT_ImageRotation", name)) {
+        if (mTab < mTabCount) {
+            PCTTabInfo *tab = &mTabs[mTab];
+            if (tab) {
+                int rotation = tab->mType == PCT_WALLPAPER ? 3 : 0;
+                Sprintf(result, "%d", rotation);
+            }
+        }
+    } else if (varcmp("CAT_HilitePoints", name)) {
+        strcpy(result, sZero);
+    } else if (varcmp("CAT_InitVisible", name)) {
+        strcpy(result, sZero);
+    } else if (varcmp("CAT_ShowGrab", name)) {
+        // Wii: ObjectModule::IsBuyAndBuildDisabled, inlined on PS2.
+        if (GetObjectModule()->mModeBlockers.size())
+            strcpy(result, sZero);
+        else
+            strcpy(result, sOne);
+    } else if (varcmp("CAT_ItemCount", name)) {
+        strcpy(result, sMinusOne);
+    } else if (varcmp("CAT_SelectedCell", name)) {
+        // BUG: a row is six cells everywhere else.
+        Sprintf(result, "%d", mRow * 4 + mSelection);
+    } else if (varcmp("CAT_SelectedTab", name)) {
+        strcpy(result, sZero);
+    } else if (varcmp("CAT_ShowObjDisp2D", name)) {
+        Sprintf(result, "%d", mShow2D ? 1 : 0);
+    } else if (varcmp("CAT_ShowObjDisp3D", name)) {
+        Sprintf(result, "%d", mShow3D ? 1 : 0);
+    } else if (varcmp("CAT_UseFirstInfoLine", name)) {
+        strcpy(result, sOne);
+    } else if (varcmp("CAT_UseSecondInfoLine", name)) {
+        strcpy(result, sZero);
+    } else if (varcmp("CAT_UseGridBuyAni", name)) {
+        strcpy(result, sZero);
+    } else if (varcmp("CAT_MotiveBoxCount", name)) {
+        int count;
+        for (count = 0; count < 4; count++) {
+            if (!mMotiveValues[count])
+                break;
+        }
+        Sprintf(result, "%d", count);
+    } else if (varcmp("CAT_UseMotiveText0", name)) {
+        strcpy(result, UISimulatorSupport::IsSkillCatalogRating(mMotiveKinds[0]) ? sZero : sOne);
+    } else if (varcmp("CAT_UseMotiveText1", name)) {
+        strcpy(result, UISimulatorSupport::IsSkillCatalogRating(mMotiveKinds[1]) ? sZero : sOne);
+    } else if (varcmp("CAT_UseMotiveText2", name)) {
+        strcpy(result, UISimulatorSupport::IsSkillCatalogRating(mMotiveKinds[2]) ? sZero : sOne);
+    } else if (varcmp("CAT_UseMotiveText3", name)) {
+        strcpy(result, UISimulatorSupport::IsSkillCatalogRating(mMotiveKinds[3]) ? sZero : sOne);
+    } else if (varcmp("CAT_TotInv", name)) {
+        Sprintf(result, "%d", mCellCount);
+    } else if (varcmp("CAT_NewInv", name)) {
+    } else if (varcmp("CAT_UnavInv", name)) {
+    } else if (varcmp("CAT_FlowForward", name)) {
+        strcpy(result, field_0x340 ? sOne : sZero);
+    } else if (varcmp("BBS_exists", name)) {
+        strcpy(result, sLoaded);
+    } else if (varcmp("BBS_config", name)) {
+        if (mMode == 102 || mMode == 100)
+            Sprintf(result, "%d,%d", 12, 7);
+        else
+            Sprintf(result, "%d", mTabCount);
+    } else if (varcmp("BBS_horiz", name)) {
+        strcpy(result, sZero);
+    } else if (varcmp("BBS_iniSelect", name)) {
+        if (mMode == 102 || mMode == 100) {
+            if (mToolCell < 12)
+                Sprintf(result, "%d_%02d", 0, mToolCell);
+            else
+                Sprintf(result, "%d_%02d", 1, mToolCell - 12);
+        } else {
+            Sprintf(result, "%d_%02d", 0, mToolCell);
+        }
+    } else if (varcmp("BBS_noTitle", name)) {
+        strcpy(result, mMode == 100 ? sZero : sOne);
+    } else if (varcmp("BBS_OpenAsChild", name)) {
+        strcpy(result, field_0x33c ? sOne : sZero);
+    }
+    strlen(result);
+    return (int)result;
+}
+
+int PCTTarget::GetLocalizable(const char *name)
+{
+    u16 text[0x1000];
+    memset(text, 0, sizeof(text));
+    if (varcmp("CAT_Money", name)) {
+        makeMoneyString(GetSimulatorFunds(), text, false);
+    } else if (varcmp("CAT_MotiveValue0", name)) {
+        if (!get_motive_rating_value(0, text))
+            return 0;
+    } else if (varcmp("CAT_MotiveValue1", name)) {
+        if (!get_motive_rating_value(1, text))
+            return 0;
+    } else if (varcmp("CAT_MotiveValue2", name)) {
+        if (!get_motive_rating_value(2, text))
+            return 0;
+    } else if (varcmp("CAT_MotiveValue3", name)) {
+        if (!get_motive_rating_value(3, text))
+            return 0;
+    } else if (varcmp("CAT_ObjDescription", name)) {
+        cCellInfo *cell = get_cell_info_at_gridindex(mSelection);
+        if (!cell)
+            return 0;
+        if (cell->mDisabled && cell->mType == PCT_OBJECT) {
+            s16 *definition = UISimulatorSupport::get_definition((ObjSelector *)cell->mData);
+            if (!definition)
+                return 0;
+            u16 points[0x40];
+            ewcscpy(points, UISimulatorSupport::COLOR_RedText);
+            makeMoneyString(definition[6] * 100, points + ewcslen(UISimulatorSupport::COLOR_RedText),
+                            false);
+            UIDB::UIDBSetString("unlock_aspiration_points", points);
+            const u16 *string = _globals.GetPDAString("cat_locked_msg");
+            if (!string)
+                return 0;
+            ewcscpy(text, string);
+        } else if (cell->mType == PCT_OBJECT) {
+            UISimulatorSupport::get_desc((ObjSelector *)cell->mData, text);
+        } else if (cell->mType == PCT_HUT) {
+            UISimulatorSupport::get_desc((ObjSelector *)cell->mData, text);
+        }
+    } else if (varcmp("CAT_ObjInfo1", name)) {
+        cCellInfo *cell = get_cell_info_at_gridindex(mSelection);
+        if (!cell)
+            return 0;
+        int price = cell->GetPriceInline();
+        UISimulatorSupport::MakeCatalogPriceMoneyString(text, price, GetSimulatorFunds() < price);
+    } else if (varcmp("CAT_ObjInfo2", name)) {
+    } else if (varcmp("CAT_ObjName", name)) {
+        cCellInfo *cell = get_cell_info_at_gridindex(mSelection);
+        if (!cell)
+            return 0;
+        if (_globals.mShowSelectorNames && cell->mType == PCT_OBJECT) {
+            ObjSelector *selector = (ObjSelector *)cell->mData;
+            const char *selectorName = selector->GetName();
+            if (!selectorName)
+                selectorName = "";
+            char person[0x400];
+            if (selector->GetIsPerson() && strcmp(selectorName, USER_DEFINED) == 0) {
+                get_person_selector_name((ObjSelector *)cell->mData, person);
+                selectorName = person;
+            }
+            UTF8ToUCS2((char *)selectorName, strlen(selectorName) + 1, text);
+        } else if (_globals.mShowSelectorNames &&
+                   (cell->mType == PCT_WALLPAPER || cell->mType == PCT_FLOOR)) {
+            cell->GetName(text);
+            int length = ewcslen(text);
+            text[length++] = ' ';
+            makeNumberString(cell->mID, &text[length]);
+        } else {
+            if (!cell->GetName(text))
+                return 0;
+        }
+    } else if (varcmp("CAT_ObjPrice", name)) {
+    } else if (varcmp("CAT_Points", name)) {
+        makeMoneyString(GetSimPetPoints(), text, false);
+    } else if (varcmp("CAT_ScreenTitle", name)) {
+        if (!mTabs)
+            return 0;
+        PCTTabInfo *tab = &mTabs[mToolCell];
+        if (!tab)
+            return 0;
+        const u16 *string = _globals.GetPDAString(tab->mTitle);
+        if (!string)
+            return 0;
+        ewcscpy(text, string);
+    } else if (varcmp("CAT_TabName", name)) {
+        return 0;
+    } else if (varcmp("BBS_title", name)) {
+        const u16 *string;
+        switch (mMode) {
+        case 600:
+            string = _globals.GetPDAString("main_buildbuy");
+            break;
+        case 100:
+            string = _globals.GetPDAString("catalog_objects");
+            break;
+        case 700:
+            string = _globals.GetPDAString("cat_tab_huts");
+            break;
+        case 300:
+            string = _globals.GetPDAString("cat_tab_wallpaper");
+            break;
+        case 400:
+            string = _globals.GetPDAString("cat_tab_floors");
+            break;
+        default:
+            string = _globals.GetPDAString("header_catalog_buildbuy");
+            break;
+        }
+        if (!string)
+            return 0;
+        ewcscpy(text, string);
+    } else if (varcmp("BBS_section0", name)) {
+        const u16 *string = _globals.GetPDAString("main_catalog_buy");
+        if (!string)
+            return 0;
+        ewcscpy(text, string);
+    } else if (varcmp("BBS_section1", name)) {
+        const u16 *string = _globals.GetPDAString("main_catalog_build");
+        if (!string)
+            return 0;
+        ewcscpy(text, string);
+    } else if (varcmp("BBS_section", name)) {
+        if (!mTabs)
+            return 0;
+        PCTTabInfo *tab = &mTabs[mToolCell];
+        if (!tab)
+            return 0;
+        const u16 *string = _globals.GetPDAString(tab->mTitle);
+        if (!string)
+            return 0;
+        ewcscpy(text, string);
+    } else {
+        return 0;
+    }
+    ewcslen(text);
+    doUIQDStringSubstitution(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    return (int)result;
+}
+
+// Wii's names, as BB5TabInfoForTools: the tabs of each list.
+extern const PCTTarget::PCTTabInfo BB5TabInfoForObjects[19]; // 0x4CED00
+extern const PCTTarget::PCTTabInfo BB5TabInfoForHutObjects[1]; // 0x4CEE80
+extern const PCTTarget::PCTTabInfo BB5TabInfoForWalls[1];    // 0x4CEEA8
+extern const PCTTarget::PCTTabInfo BB5TabInfoForWallpaper[5]; // 0x4CEF40
+extern const PCTTarget::PCTTabInfo BB5TabInfoForFloors[4];   // 0x4CF010
+
+// The hundreds open a list or the grid; one more is the tool that takes the same thing away.
+bool PCTTarget::onToolMenuItemSelected(int mode)
+{
+    bool entered = false;
+    mTabs = 0;
+    mTabCount = 0;
+    m_SavedToolIndex = mToolCell;
+    switch (mode) {
+    case 100:
+        mTabs = (PCTTabInfo *)BB5TabInfoForObjects;
+        mToolCell = m_SavedObjectTabIndex;
+        mTabCount = 19;
+        entered = launch_bbs();
+        break;
+    case 102:
+        mTabs = (PCTTabInfo *)BB5TabInfoForObjects;
+        mTabCount = 19;
+        entered = enter_tool_mode(PCT_OBJECT, false);
+        break;
+    case 700:
+        mTabCount = 1;
+        mTabs = (PCTTabInfo *)BB5TabInfoForHutObjects;
+        mToolCell = 0;
+        mTab = 0;
+        on_tab_changedInline();
+        UISimulatorSupport::set_interactor_to_null();
+        set_dialog_visible_shown(true);
+        entered = true;
+        break;
+    case 200:
+        mTabCount = 1;
+        mTabs = (PCTTabInfo *)BB5TabInfoForWalls;
+        mToolCell = 0;
+        mTab = 0;
+        on_tab_changedInline();
+        UISimulatorSupport::set_interactor_to_null();
+        set_dialog_visible_shown(true);
+        entered = true;
+        break;
+    case 201:
+        entered = enter_tool_mode(PCT_FENCE, false);
+        break;
+    case 300:
+        mTabs = (PCTTabInfo *)BB5TabInfoForWallpaper;
+        mToolCell = m_SavedPaperTabIndex;
+        mTabCount = 5;
+        entered = launch_bbs();
+        break;
+    case 301:
+        entered = enter_tool_mode(PCT_WALLPAPER, false);
+        break;
+    case 400:
+        mTabs = (PCTTabInfo *)BB5TabInfoForFloors;
+        mToolCell = m_SavedFloorTabIndex;
+        mTabCount = 4;
+        entered = launch_bbs();
+        break;
+    case 401:
+        entered = enter_tool_mode(PCT_FLOOR, false);
+        break;
+    }
+    if (!entered)
+        UISimulatorSupport::play_sound(0x3804219F);
+    return entered;
+}
+
+// Wii's names, here to filter_floor: what a tab of the catalog lists. A place in a house is not
+// listed on its own, and neither is the floor numbered 0, which is no floor.
+static inline bool filter_object(const PCTTarget::PCTTabInfo *tab, ObjSelector *selector)
+{
+    if (!selector || selector->GetIsMultiTileSubObject())
+        return false;
+    s16 *definition = UISimulatorSupport::get_definition(selector);
+    if (!definition)
+        return false;
+    if (definition[0x45] != tab->mCategory)
+        return false;
+    if (tab->mSubcategories && (definition[0x28] & tab->mSubcategories) == 0)
+        return false;
+    return true;
+}
+
+static inline bool filter_wallpaper(int category, CatalogTile *tile)
+{
+    if (!tile)
+        return false;
+    if (tile->mTab != category)
+        return false;
+    return tile->mListed != 0;
+}
+
+static inline bool filter_floor(int index, u32 noFloorShader, int category, FloorCatalogTile *tile)
+{
+    if (!tile)
+        return false;
+    if (index == 0)
+        return false;
+    if (tile->mIconShader == noFloorShader)
+        return false;
+    if (tile->mTab != category)
+        return false;
+    return tile->mListed != 0;
+}
+
+bool PCTTarget::on_tab_changed_objects(ePCTType type)
+{
+    const PCTTabInfo *tab = &mTabs[mTab];
+    if (!tab)
+        return false;
+    u32 i;
+    for (i = 0; i < mSelectorCount; i++) {
+        if (filter_object(tab, mSelectors[i]))
+            mCellCount++;
+    }
+    if (mCellCount == 0)
+        return true;
+    u32 cell = 0;
+    mCells = new cCellInfo[mCellCount];
+    for (i = 0; i < mSelectorCount && cell < mCellCount; i++) {
+        if (filter_object(tab, mSelectors[i])) {
+            mCells[cell++].Init(mSelectors[i], type);
+        }
+    }
+    int (*compare)(const void *, const void *) = 0;
+    switch (mSortMode) {
+    case 1:
+        if (_globals.mShowSelectorNames)
+            compare = sort_selectors_by_selector_name;
+        else
+            compare = sort_selectors_by_name;
+        break;
+    case 2:
+        compare = sort_cellinfo_by_cost;
+        break;
+    }
+    if (compare)
+        qsort(mCells, mCellCount, sizeof(cCellInfo), compare);
+    return true;
+}
+
+// The first cell is fence 1 and stays first; the rest are the fence list, sorted.
+bool PCTTarget::on_tab_changed_wall()
+{
+    VECTOR<FenceData *> *fences = GetFenceSet();
+    mCellCount = fences->size() + 1;
+    mCells = new cCellInfo[mCellCount];
+    mCells[0].Init(1, UISimulatorSupport::GetFenceDataFromWallStyle(1));
+    int cell = 1;
+    for (FenceData **fence = fences->begin(); fence != fences->end(); fence++) {
+        FenceData *data = *fence;
+        if (data) {
+            mCells[cell].Init(data->mID, data);
+            cell++;
+        }
+    }
+    int (*compare)(const void *, const void *) = 0;
+    switch (mSortMode) {
+    case 1:
+        compare = sort_walls_by_name;
+        break;
+    case 2:
+        compare = sort_cellinfo_by_cost;
+        break;
+    }
+    if (compare)
+        qsort(&mCells[1], mCellCount - 1, sizeof(cCellInfo), compare);
+    return true;
+}
+
+bool PCTTarget::on_tab_changed_wallpaper()
+{
+    const PCTTabInfo *tab = &mTabs[mTab];
+    if (!tab)
+        return false;
+    VECTOR<CatalogTile *> *tiles = GetWallSet();
+    mCellCount = 0;
+    int index = 0;
+    CatalogTile **tile;
+    for (tile = tiles->begin(); tile != tiles->end(); tile++, index++) {
+        if (filter_wallpaper(tab->mCategory, *tile))
+            mCellCount++;
+    }
+    if (mCellCount == 0)
+        return true;
+    mCells = new cCellInfo[mCellCount];
+    index = 0;
+    u32 cell = 0;
+    for (tile = tiles->begin(); tile != tiles->end() && cell < mCellCount; tile++, index++) {
+        if (filter_wallpaper(tab->mCategory, *tile)) {
+            mCells[cell].Init(index, *tile);
+            cell++;
+        }
+    }
+    int (*compare)(const void *, const void *) = 0;
+    switch (mSortMode) {
+    case 1:
+        compare = sort_wallpaper_by_name;
+        break;
+    case 2:
+        compare = sort_wallpaper_by_cost;
+        break;
+    }
+    if (compare)
+        qsort(mCells, mCellCount, sizeof(cCellInfo), compare);
+    return true;
+}
+
+bool PCTTarget::on_tab_changed_floor()
+{
+    const PCTTabInfo *tab = &mTabs[mTab];
+    if (!tab)
+        return false;
+    VECTOR<FloorCatalogTile *> *tiles = (VECTOR<FloorCatalogTile *> *)_globals.mFloorSet;
+    mCellCount = 0;
+    int index = 0;
+    FloorCatalogTile **tile;
+    for (tile = tiles->begin(); tile != tiles->end(); tile++, index++) {
+        if (filter_floor(index, mNoFloorShader, tab->mCategory, *tile))
+            mCellCount++;
+    }
+    if (mCellCount == 0)
+        return true;
+    mCells = new cCellInfo[mCellCount];
+    u32 cell = 0;
+    index = 0;
+    for (tile = tiles->begin(); tile != tiles->end() && cell < mCellCount; tile++, index++) {
+        if (filter_floor(index, mNoFloorShader, tab->mCategory, *tile)) {
+            mCells[cell].Init(index, *tile);
+            cell++;
+        }
+    }
+    int (*compare)(const void *, const void *) = 0;
+    switch (mSortMode) {
+    case 1:
+        compare = sort_floors_by_name;
+        break;
+    case 2:
+        compare = sort_floors_by_cost;
+        break;
+    }
+    if (compare)
+        qsort(mCells, mCellCount, sizeof(cCellInfo), compare);
+    return true;
 }

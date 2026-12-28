@@ -3,8 +3,20 @@
 #include "common/EGlobal.h"
 #include "game/AptViewer.h"
 #include "game/statemachine/StateMachineFlow.h"
+#include "game/ui/targets/s2c/CareerStats.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 #include "game/ui/core/UIScreenManager.h"
+#include "base/core/ewcs.h"
+#include "game/GameData.h"
+#include "game/simulator/core/Family.h"
+#include "game/simulator/core/Neighborhood.h"
+#include "game/ui/core/MoneyString.h"
+#include "game/ui/core/UIQDTarget.h"
+
+
+// The C library's character classes (0x509428), as its isdigit macro reads them.
+extern "C" const char _ctype_[];
+#define isdigit(c) ((_ctype_ + 1)[(int)(c)] & 4)
 
 PRGTarget::~PRGTarget()
 {
@@ -50,6 +62,115 @@ int PRGTarget::GetVariable(const char *name)
         strcpy(result, sLoaded);
     }
     strlen(result);
+    return (int)result;
+}
+
+// The seven skills are person data words 8 to 11, 14, 16 and 17, 100 to the point.
+int GetIndividualTotalSkillPoints()
+{
+    Neighbor *neighbor = _gd.GetPlayer()->GetSelectedNeighbor();
+    int total = 0;
+    if (neighbor) {
+        total = neighbor->GetNeighborPersonData(9) / 100 + neighbor->GetNeighborPersonData(11) / 100 +
+            neighbor->GetNeighborPersonData(10) / 100 + neighbor->GetNeighborPersonData(16) / 100 +
+            neighbor->GetNeighborPersonData(17) / 100 + neighbor->GetNeighborPersonData(14) / 100 +
+            neighbor->GetNeighborPersonData(8) / 100;
+    }
+    return total;
+}
+
+int GetIndividualMaxedSkills()
+{
+    Neighbor *neighbor = _gd.GetPlayer()->GetSelectedNeighbor();
+    if (neighbor) {
+        return (neighbor->GetNeighborPersonData(9) == 1000) +
+            (neighbor->GetNeighborPersonData(11) == 1000) +
+            (neighbor->GetNeighborPersonData(10) == 1000) +
+            (neighbor->GetNeighborPersonData(16) == 1000) +
+            (neighbor->GetNeighborPersonData(17) == 1000) +
+            (neighbor->GetNeighborPersonData(14) == 1000) +
+            (neighbor->GetNeighborPersonData(8) == 1000);
+    }
+    return 0;
+}
+
+int GetIndividualTotalSkillPointsPossible()
+{
+    return 70;
+}
+
+int GetIndividualMaxedSkillsPossible()
+{
+    return 7;
+}
+
+static const u16 sProg[] = { 'P', 'r', 'o', 'g', 0 };
+static const u16 sSlash[] = { '/', 0 };
+
+int PRGTarget::GetLocalizable(const char *name)
+{
+    if (isdigit(name[0]))
+        name++;
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    text[0] = 0;
+    if (varcmp("PRG_Text", name)) {
+        ewcscpy(text, sProg);
+    } else if (varcmp("PRG_title", name)) {
+        ewcscpy(text, _globals.GetPDAString("header_progress"));
+    } else if (varcmp("PRG_aspiration_title", name)) {
+        ewcscpy(text, _globals.GetPDAString("unlock_aspiration"));
+    } else if (varcmp("PRG_aspiration_value", name)) {
+        int points = GetNeighborhood()->GetTotalAspirationPoints();
+        StackString2<256> money;
+        GetMoneyString(points, money, MONEY_STRING_0);
+        ewcscpy(text, money.c_str());
+    } else if (varcmp("PRG_overall_title", name)) {
+        ewcscpy(text, _globals.GetPDAString("unlock_overall"));
+    } else if (varcmp("PRG_overall_value", name)) {
+    } else if (strncmp("PRG_Section", name, 11) == 0) {
+        int section = 0;
+        Sscanf(name, "PRG_Section%d", &section);
+        section += field_0x94;
+        switch (section) {
+        case 0:
+            ewcscpy(text, _globals.GetPDAString("stats_individual"));
+            break;
+        case 1:
+            ewcscpy(text, _globals.GetPDAString("stats_family"));
+            break;
+        case 2:
+            ewcscpy(text, _globals.GetPDAString("stats_town"));
+            break;
+        }
+    } else if (strncmp("PRG_StatVal", name, 11) == 0) {
+        int stat = 0;
+        Sscanf(name, "PRG_StatVal%d", &stat);
+        stat += field_0x90;
+        int value = m_StatusFetchers[stat].mGetValue();
+        makeNumberString(value, text);
+        int maximum = m_StatusFetchers[stat].mGetMaximum();
+        if (maximum > 0) {
+            u16 number[32];
+            makeNumberString(maximum, number);
+            ewcscat(text, sSlash);
+            ewcscat(text, number);
+        } else {
+            makeMoneyString(value, text, false);
+        }
+    } else if (strncmp("PRG_Stat", name, 8) == 0) {
+        int stat = 0;
+        Sscanf(name, "PRG_Stat%d", &stat);
+        stat += field_0x90;
+        ewcscpy(text, _globals.GetPDAString(m_StatusFetchers[stat].mName));
+    } else if (varcmp("PRG_HelpButton", name)) {
+        ewcscpy(text, _globals.GetNewUIString("callout_help", 0));
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    SimsAptFreeFunc(text);
     return (int)result;
 }
 

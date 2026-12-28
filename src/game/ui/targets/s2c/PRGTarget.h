@@ -20,9 +20,24 @@ public:
     virtual int GetVariable(const char *name);                     // 0x2C0710
     virtual int GetLocalizable(const char *name);                  // 0x2B5E18
 
+    // One line of the statistics page: the value, what it is out of (0 for an amount of money)
+    // and the name's string. The table's name is Wii's.
+    struct StatusFetcher {
+        int (*mGetValue)();
+        int (*mGetMaximum)();
+        const char *mName;
+    };
+    static const StatusFetcher m_StatusFetchers[4]; // 0x499880
+
     void OnCancelKeyPressed(const char *name, const char *value); // 0x2C07F0
     void Shutdown();                                              // 0x2C0888
 };
+
+// The statistics page's values and what each is out of, Wii's names. CareerStats.h has the careers'.
+int GetIndividualTotalSkillPoints();         // 0x2B5270
+int GetIndividualTotalSkillPointsPossible(); // 0x2C0410, 70
+int GetIndividualMaxedSkills();              // 0x2B5320
+int GetIndividualMaxedSkillsPossible();      // 0x2C0418, 7
 
 // Wii: PRG_CLOSE_MENU, a variable name kept in a pointer (the other names are literals).
 extern const char *PRG_CLOSE_MENU; // 0x49987C

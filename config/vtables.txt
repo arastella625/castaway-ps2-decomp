@@ -138,6 +138,7 @@
 # The shop screen and the plaza shops; each shop's destructor stores its own vtable and
 # MSOTarget's HelpDialogCallback one (0x4D3840).
 0x004D3858 MSOTarget game/ui/targets/tsc5/MSOTarget.h
+0x004D35E0 NV5Target game/ui/targets/tsc5/NV5Target.h
 0x004D37F0 PlazaStoreBakery game/ui/targets/tsc5/PlazaStore.h
 0x004D37A0 PlazaStoreToystore game/ui/targets/tsc5/PlazaStore.h
 0x004D3750 PlazaStoreEmporium game/ui/targets/tsc5/PlazaStore.h

@@ -230,3 +230,27 @@ void UIInventoryManager::RebuildAll()
     for (int i = 0; i < 12; i++)
         mTabs[i].Rebuild();
 }
+
+// Counts the items the filter passes, then makes the array.
+void UIInventoryTab::Rebuild()
+{
+    ClearArray();
+    if (mInventory) {
+        int total = mInventory->mItems.size();
+        mCount = 0;
+        for (int i = 0; i < total; i++) {
+            if (mFilter(mInventory->GetItem(i)))
+                mCount++;
+        }
+        if (mCount) {
+            mItems = new UIInventoryItem[mCount];
+            int next = 0;
+            for (int i = 0; i < total; i++) {
+                if (mFilter(mInventory->GetItem(i))) {
+                    mItems[next].Initialize(mInventory->GetItem(i), i);
+                    next++;
+                }
+            }
+        }
+    }
+}

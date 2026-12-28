@@ -33,6 +33,16 @@ public:
             return mItem->GetCount();
         return -1;
     }
+    // Wii's name: how many of the screen's two information lines the item fills. Inlined.
+    int GetNumInfoLines()
+    {
+        int lines = 0;
+        if (GetStatusInfo(0))
+            lines++;
+        if (GetOwnerInfo(0))
+            lines++;
+        return lines;
+    }
     InventoryItem *GetInventoryItem() { return mItem; }
     // Wii's name. The int return makes NV5Target::end_dialog read the whole word.
     int GetSimulatorIndex() { return mIndex; }
@@ -58,6 +68,7 @@ public:
     bool (*mFilter)(InventoryItem *item); // 0x0c
 
     UIInventoryTab() : mInventory(0), mItems(0), mCount(0) {}
+    ~UIInventoryTab() { ClearArray(); }
     void Rebuild();    // 0x2CCD48
     void ClearArray(); // 0x2E4748
     u32 GetCount() { return mCount; }

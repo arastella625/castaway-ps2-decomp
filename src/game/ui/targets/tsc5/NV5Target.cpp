@@ -1,6 +1,7 @@
 #include "game/ui/targets/tsc5/NV5Target.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
+#include "game/interactor/BlueprintInteractor.h"
 #include "game/interactor/PlaceManipulator.h"
 #include "game/simulator/core/ObjectModule.h"
 #include "common/EGlobal.h"
@@ -10,17 +11,59 @@
 #include "game/statemachine/StateMachineFlow.h"
 #include "game/interactor/GrabManipulator.h"
 #include "game/interactor/InteractorManager.h"
+#include "game/simulator/core/ClothingItem.h"
 #include "game/simulator/core/Inventory.h"
 #include "game/simulator/core/InventoryItems.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "game/ui/core/CURTarget.h"
+#include "game/ui/core/UIQDTarget.h"
 #include "game/ui/core/UIScreenManager.h"
 #include "game/ui/targets/s2c/BBHTarget.h"
+#include "game/ui/targets/s2c/H2DTarget.h"
 
 // Each mode's tabs, in the order the screen shows them (-1 ends a short list), and their
 // number. Names ours.
 extern int gInventoryTabCounts[4]; // 0x4D4008
 extern int gInventoryTabs[4][12];  // 0x4D4018
+
+// Set once the screen has hidden itself for the placement mode. Name ours.
+extern bool gHideCallbackDone; // 0x514C74
+
+// Wii: NV5Tabs, each tab's title string and its two pictures. Field names ours.
+struct NV5TabInfo {
+    const char *mTitle;
+    u32 mShader;
+    u32 mSelectedShader;
+};
+extern const NV5TabInfo NV5Tabs[12]; // 0x4D3F78
+
+inline NV5InteractorManager::~NV5InteractorManager()
+{
+    delete mBBH;
+    mBBH = 0;
+}
+
+inline void NV5InteractorManager::EnterToolMode(NV5Target *target, int mode, UIInventoryItem *item)
+{
+    mTarget = target;
+    mBBH->ShowBuildBuyHUD();
+    mTarget->EnterToolMode();
+    switch (mode) {
+    case 0:
+    default:
+        mItem = item;
+        EnterPlaceMode();
+        break;
+    case 1:
+        if (GetObjectModule()->mModeBlockers.size() == 0) {
+            mItem = 0;
+            EnterGrabMode();
+        } else {
+            ExitInteractionMode();
+        }
+        break;
+    }
+}
 
 inline void UIInventoryManager::RemoveItem(int tab, u32 index)
 {
@@ -456,4 +499,333 @@ bool NV5Target::end_dialog(bool accepted, bool b)
         break;
     }
     return true;
+}
+
+NV5Target::~NV5Target()
+{
+    mFireMarshall.EnforceFireCode();
+    UIObjectBaseClean();
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x47);
+    popAptButtonFilter(mFilter);
+    CURTarget::Instance()->AddVisibilityRef(mCursorRef, "NV5Target::~NV5Target");
+    InteractorModule::BlueprintInteractor::BlueprintNotifyQuittingBuildbuy();
+    if (m_Mode >= 1 && m_Mode <= 3)
+        AptViewer_CallFunction("hideBlackPoly", 0, 0, 0, 0);
+    H2DTarget::ReleasePause(true);
+}
+
+// CAT_Accept uses the highlighted item: in the picking modes it is the answer, food is eaten,
+// something for the hand is taken, clothes are put on, and anything else goes to be placed.
+void NV5Target::SetVariable(const char *name, const char *value)
+{
+    if (varcmp("CAT_TabsReady", name)) {
+    } else if (varcmp("CAT_CurrTab", name)) {
+        int tab = 0;
+        Sscanf(value, "%d", &tab);
+        SetCurrentTab(tab);
+        m_restoreVisualTab[m_Mode] = tab;
+        UpdatedSelectedItemInfo();
+        InstallCurrentTabShaders();
+    } else if (varcmp("CAT_Accept", name)) {
+        if (IsItemChoosable(GetCurrentItem())) {
+            if (m_Mode == 1 || m_Mode == 2) {
+                end_dialog(true, false);
+            } else if (mFireMarshall.AllowPlacement()) {
+                mPlacementMode = 0;
+                NV5VisibilityCallFunction(false, true);
+            } else {
+                UIAUDIO::Instance()->PlaySound(0x3804219F);
+            }
+        } else {
+            UIInventoryItem *item = GetCurrentItem();
+            if (item && item->GetItem()->IsEatFromInventory() && mCurrentTab == 5) {
+                if (!field_0x438)
+                    DoEatFromInventory(item);
+                end_dialog(true, true);
+                mInventory.RebuildAllInline();
+            } else if (m_Mode != 2 && item) {
+                if (item->GetItem()->IsPutInHand()) {
+                    if (!field_0x438)
+                        DoPutInHand(item);
+                    end_dialog(true, true);
+                    mInventory.RebuildAllInline();
+                } else if (item->GetItem()->IsEatFromInventory()) {
+                    if (!field_0x438)
+                        DoEatFromInventory(item);
+                    end_dialog(true, true);
+                    mInventory.RebuildAllInline();
+                } else if (item->GetItem()->IsClothing()) {
+                    bool failed = true;
+                    ClothingItem *clothing = item->GetItem()->GetClothingItem();
+                    if (clothing && clothing->isMale == mIsMale && DoWearFromInventory(item)) {
+                        end_dialog(true, false);
+                        mInventory.RebuildAllInline();
+                        failed = false;
+                    }
+                    if (failed)
+                        UIAUDIO::Instance()->PlaySound(0x3804219F);
+                } else {
+                    if (item->GetItem()->IsCultivatable())
+                        UIAUDIO::Instance()->PlaySound(0x3804219F);
+                    else
+                        UIAUDIO::Instance()->PlaySound(0x3804219F);
+                }
+            } else {
+                UIAUDIO::Instance()->PlaySound(0x3804219F);
+            }
+        }
+    } else if (varcmp("CAT_Cancel", name)) {
+        end_dialog(false, false);
+    } else if (varcmp("CAT_Grab", name)) {
+        if (GetObjectModule()->mModeBlockers.size() == 0) {
+            mPlacementMode = 1;
+            NV5VisibilityCallFunction(false, true);
+        }
+    } else if (varcmp("CAT_ShowCallback", name)) {
+    } else if (varcmp("CAT_HideCallback", name)) {
+        gHideCallbackDone = true;
+        mInteractorManager.EnterToolMode(this, mPlacementMode, GetCurrentItem());
+    } else if (varcmp("CAT_ShowHelp", name)) {
+        mHelp.SpawnHelpDialog("fc_help_title", 0, false, 0);
+    } else if (varcmp("CAT_Pause", name)) {
+    } else if (varcmp("CAT_Hi", name)) {
+        Sscanf(value, "%d", &mSelectedItem);
+        UpdatedSelectedItemInfo();
+    } else if (varcmp("CAT_ScrollCB", name)) {
+    } else if (varcmp("CAT_ShadMax", name)) {
+        int max = 0;
+        Sscanf(value, "%d", &max);
+    } else if (varcmp("CAT_ShadToItem", name)) {
+        int slot;
+        int index;
+        Sscanf(value, "%d,%d", &slot, &index);
+        if (index >= 0) {
+            u32 shader = 0;
+            UIInventoryItem *item = mInventory.GetItem(mCurrentTab, index);
+            if (item)
+                shader = item->GetItem()->GetSmallShader();
+            if (shader)
+                Install2DObject(mItemNames.GetString(slot), shader, 0);
+            else
+                Install2DObject(mItemNames.GetString(slot), get_blank_shader_id(), 0);
+        } else {
+            Install2DObject(mItemNames.GetString(slot), get_blank_shader_id(), 0);
+        }
+    }
+}
+
+// The values GetVariable copies; as arrays, not literals, strcpy stays a call.
+static const char sLoaded[] = "loaded";
+static const char sZero[] = "0";
+static const char sOne[] = "1";
+
+int NV5Target::GetVariable(const char *name)
+{
+    char *result = (char *)SimsAptMalloc(0x80);
+    memset(result, 0, 0x80);
+    if (varcmp("CAT_exists", name)) {
+        UIAUDIO::Instance()->PlaySound(0x4C1C1203);
+        mMovieExists = true;
+        strcpy(result, sLoaded);
+    } else if (varcmp("CAT_GetTabCount", name)) {
+        int tabs = GetNumTabs();
+        Sprintf(result, "%d", tabs);
+    } else if (varcmp("CAT_InitVisible", name)) {
+        strcpy(result, sOne);
+    } else if (varcmp("CAT_ShowGrab", name)) {
+        // Wii: ObjectModule::IsBuyAndBuildDisabled, inlined on PS2.
+        if (GetObjectModule()->mModeBlockers.size())
+            strcpy(result, sZero);
+        else
+            strcpy(result, sOne);
+    } else if (varcmp("CAT_ShowObjDisp2D", name)) {
+        strcpy(result, field_0x15c ? sZero : sOne);
+    } else if (varcmp("CAT_ShowObjDisp3D", name)) {
+        strcpy(result, field_0x15c ? sOne : sZero);
+    } else if (varcmp("CAT_GetInitialTab", name)) {
+        int tab = m_restoreVisualTab[m_Mode];
+        Sprintf(result, "%d", tab);
+        SetCurrentTab(tab);
+    } else if (varcmp("CAT_SelectedTab", name)) {
+        Sprintf(result, "%d", mCurrentTab);
+    } else if (varcmp("CAT_SelectedCell", name)) {
+        strcpy(result, sZero);
+    } else if (varcmp("CAT_MotiveBoxCount", name)) {
+        int count = 0;
+        for (int i = 0; i < 3; i++) {
+            if (mMotiveValues[i])
+                count = i + 1;
+        }
+        Sprintf(result, "%d", count);
+    } else if (varcmp("CAT_UseFirstInfoLine", name)) {
+        bool use = false;
+        if (GetCurrentItem() && GetCurrentItem()->GetNumInfoLines() > 0)
+            use = true;
+        strcpy(result, use ? sOne : sZero);
+    } else if (varcmp("CAT_UseSecondInfoLine", name)) {
+        bool use = false;
+        if (GetCurrentItem() && GetCurrentItem()->GetNumInfoLines() > 1)
+            use = true;
+        strcpy(result, use ? sOne : sZero);
+    } else if (strncmp("CAT_UseMotiveText", name, 0x11) == 0) {
+        int i = 0;
+        if (Sscanf(name, "CAT_UseMotiveText%d", &i) != 1)
+            return 0;
+        if (i < 0 || i >= 3)
+            strcpy(result, sZero);
+        else if (mMotiveValues[i] == 0)
+            strcpy(result, sZero);
+        else
+            strcpy(result, UISimulatorSupport::IsSkillCatalogRating(mMotiveKinds[i]) ? sZero : sOne);
+    } else if (varcmp("CAT_UseGridBuyAni", name)) {
+        strcpy(result, sZero);
+    } else if (varcmp("CAT_TotInv", name)) {
+        Sprintf(result, "%d", mInventory.GetCount(mCurrentTab));
+    } else if (varcmp("CAT_NewInv", name)) {
+        strcpy(result, sOne);
+    } else if (varcmp("CAT_Count", name)) {
+        char *list = GetCountList();
+        if (list) {
+            SimsAptFreeFunc(result);
+            result = list;
+            strlen(result);
+        }
+    } else if (varcmp("CAT_FlowForward", name)) {
+        strcpy(result, mInteracting ? sOne : sZero);
+    } else if (varcmp("CAT_UnavInv", name)) {
+        char *list = GetUnavailableList();
+        if (list) {
+            SimsAptFreeFunc(result);
+            result = list;
+            strlen(result);
+        }
+    } else if (varcmp(name, "CAT_ItemCount")) {
+        // BUG: the count is read and -1 written, whatever it is.
+        UIInventoryItem *item = GetCurrentItem();
+        if (item)
+            item->GetCountInline();
+        Sprintf(result, "%d", -1);
+    }
+    strlen(result);
+    return (int)result;
+}
+
+// CAT_XCallout is what the accept button would do with the highlighted item.
+int NV5Target::GetLocalizable(const char *name)
+{
+    u16 text[0x1000];
+    memset(text, 0, sizeof(text));
+    if (varcmp("CAT_TabName", name)) {
+        ewcscpy(text, _globals.GetPDAString(NV5Tabs[mCurrentTab].mTitle));
+    } else if (varcmp("CAT_ScreenTitle", name)) {
+        ewcscpy(text, _globals.GetPDAString("header_family_inventory"));
+    } else if (varcmp("CAT_ObjName", name)) {
+        UIInventoryItem *item = GetCurrentItem();
+        if (!item)
+            return 0;
+        item->GetItem()->GetName(text);
+    } else if (varcmp("CAT_ObjDescription", name)) {
+        UIInventoryItem *item = GetCurrentItem();
+        if (!item)
+            return 0;
+        item->GetItem()->GetDesc(text);
+    } else if (varcmp("CAT_ObjInfo1", name)) {
+        if (GetCurrentItem()) {
+            UIInventoryItem *item = GetCurrentItem();
+            if (!item->GetOwnerInfo(text))
+                item->GetStatusInfo(text);
+        }
+    } else if (varcmp("CAT_ObjInfo2", name)) {
+        if (GetCurrentItem())
+            GetCurrentItem()->GetStatusInfo(text);
+    } else if (strncmp("CAT_MotiveValue", name, 0xf) == 0) {
+        int i = 0;
+        if (Sscanf(name, "CAT_MotiveValue%d", &i) != 1)
+            return 0;
+        if (i < 0 || i >= 3 || mMotiveValues[i] == 0)
+            return 0;
+        if (UISimulatorSupport::IsSkillCatalogRating(mMotiveKinds[i]))
+            return 0;
+        makeNumberString(mMotiveValues[i], text);
+    } else if (varcmp("CAT_XCallout", name)) {
+        if (GetCurrentItem() && GetCurrentItem()->GetItem()) {
+            if (GetCurrentItem()->GetItem()->IsPutInHand()) {
+                if (!field_0x438)
+                    ewcscpy(text, _globals.GetPDAString("callout_put_in_hand"));
+            } else if (GetCurrentItem()->GetItem()->IsEatFromInventory()) {
+                if (!field_0x438)
+                    ewcscpy(text, _globals.GetPDAString("callout_eat"));
+            } else if (IsItemChoosable(GetCurrentItem()) &&
+                       GetCurrentItem()->GetItem()->IsCultivatable()) {
+                ewcscpy(text, _globals.GetPDAString("callout_plant"));
+            } else if (GetCurrentItem()->GetItem()->IsClothing() &&
+                       GetCurrentItem()->GetItem()->GetClothingItem() &&
+                       GetCurrentItem()->GetItem()->GetClothingItem()->isMale == mIsMale) {
+                ewcscpy(text, _globals.GetPDAString("callout_wear"));
+            } else if (GetCurrentItem()->GetItem()->GetSelector()) {
+                ewcscpy(text, _globals.GetPDAString("callout_place"));
+            }
+        }
+        if (m_Mode == 2 && ewcslen(text))
+            ewcscpy(text, _globals.GetPDAString("callout_plant"));
+    } else {
+        return 0;
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    return (int)result;
+}
+
+// The highlighted item's picture or model and its motives.
+void NV5Target::UpdatedSelectedItemInfo()
+{
+    UISimulatorSupport::UICatalogItemBase *item = 0;
+    if (GetCurrentItem())
+        item = GetCurrentItem()->GetItem();
+    field_0x15c = false;
+    u32 shader = 0;
+    if (item) {
+        u32 info[3];
+        if (item->Get3DShader((ObjectDefinition *)info)) {
+            field_0x15c = true;
+            Install3DObject("CAT_ObjDisp3D", info[0], info[1], info[2], 0);
+        } else if (!item->GetBigShader(&shader)) {
+            shader = item->GetSmallShader();
+        }
+    }
+    if (shader == 0)
+        shader = get_blank_shader_id();
+    Install2DObject("CAT_ObjDisp2D", shader, 0);
+    memset(mMotiveValues, 0, sizeof(mMotiveValues));
+    memset(mMotiveKinds, 0, sizeof(mMotiveKinds));
+    if (item)
+        item->GetMotives(mMotiveValues, mMotiveKinds);
+    for (int i = 0; i < 3; i++) {
+        shader = 0;
+        if (mMotiveValues[i])
+            shader = UISimulatorSupport::MotiveShaderIDs[mMotiveKinds[i]];
+        else
+            shader = get_blank_shader_id();
+        if (shader == 0)
+            shader = get_blank_shader_id();
+        Install2DObject(mMotiveNames.GetString(i), shader, 0);
+    }
+}
+
+void NV5Target::InstallCurrentTabShaders()
+{
+    for (int i = 0; i < 11; i++) {
+        int tab = gInventoryTabs[m_Mode][i];
+        if (tab >= 0) {
+            if (mCurrentTab == tab)
+                Install2DObject(mTabNames.GetString(i), NV5Tabs[tab].mSelectedShader, 0);
+            else
+                Install2DObject(mTabNames.GetString(i), NV5Tabs[tab].mShader, 0);
+        } else {
+            Install2DObject(mTabNames.GetString(i), get_blank_shader_id(), 0);
+        }
+    }
 }

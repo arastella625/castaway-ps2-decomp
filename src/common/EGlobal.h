@@ -32,7 +32,10 @@ public:
 // names (Wii and PS2 both), which names them.
 struct RelationshipTable {
     u32 mId;              // 0x00
-    u8 pad_0x4[0xc];      // 0x04
+    u32 pad_0x4;
+    // R2LTarget::ChangeSelection shows these two; names ours.
+    u32 mPicture;           // 0x08  a shader, or 0 for the Sim's own thumbnail
+    ELocString mDescription; // 0x0c
     ELocString mFirstName; // 0x10
     ELocString mLastName;  // 0x14
 };
@@ -318,6 +321,8 @@ public:
     void EndSaveGame() const;                                // 0x34B118
     void SetBackgroundColor(float r, float g, float b) const; // 0x34B218
     void UseOptionsScreenAdjustXY() const;                   // 0x34B2F0
+    // Wii's name; PS2's always answers no.
+    int IsPlayerInSocialMode(int player) const;              // 0x34ABB8
     bool IsSaveGameEnabled() const;                          // 0x34B3A8
     const Level::LightingSequence *GetCurrentHouseLightingSequence() const; // 0x32A7E0
     const Level::LevelData *GetCurrentLevelData() const;     // 0x34A748

@@ -25,6 +25,7 @@ public:
     class ESimsCam *mCamera; // 0x08  Wii GetCamera
 
     Neighbor *GetPrimaryNeighbor();
+    Neighbor *GetSelectedNeighbor(); // 0x34E240, Wii's name
     void Reset(int player); // 0x34E0A0
     ESimsCam *GetCamera() { return mCamera; }
     const struct EVec3 &GetInteractorColor() const; // 0x34E178

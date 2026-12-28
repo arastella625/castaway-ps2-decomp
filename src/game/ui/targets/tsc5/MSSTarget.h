@@ -22,8 +22,12 @@ public:
     virtual void Update();                                         // 0x2E3B98, empty
     virtual void Draw(ERC *erc);                                   // 0x2E3BA0, empty
 
+    // True when a selection differs from the options'.
+    bool MusicSelectionsModified() const; // 0x2E3BA8
+    // Back to the first song.
+    int ResetSelection(); // 0x2E3BF8
     // Copies the options' selections here; 0 when there are no options.
-    int ResetSelection(); // 0x2E3C08
+    int RememberMusicSelections(); // 0x2E3C08
     // Copies the selections to the options; 0 when there are no options.
     int CommitMusicSelections(); // 0x2E3C60
     // "1" or "0" for every song of genres 1 to 5, the genres separated by commas.

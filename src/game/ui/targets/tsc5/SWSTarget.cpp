@@ -11,7 +11,7 @@
 #include "game/simulator/core/Family.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/ui/core/CURTarget.h"
-#include "game/ui/core/UIAudio.h"
+#include "game/ui/core/UIAUDIO.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
 #include "game/ui/targets/tsc5/ActionMenuInline.h"
 

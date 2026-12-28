@@ -4,9 +4,14 @@
 #include "game/simulator/core/UIDialogInline.h"
 #include "base/core/ewcs.h"
 #include "common/EGlobal.h"
+#include "game/level/EResource.h"
 #include "game/simulator/core/Family.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core2/cXPerson.h"
+#include "game/GameData.h"
+#include "game/simulator/core/ObjSelector.h"
+#include "game/ui/core/UIQDTarget.h"
+#include "game/ui/targets/tsc5/UISimulatorSupport.h"
 
 // Wii also turns off analog-only navigation, sets a UIDB flag and drops its cursor reference
 // here; PS2 does none of those.
@@ -22,6 +27,187 @@ R2LTarget::~R2LTarget()
         mFilter = 0;
     }
     UIObjectBaseClean();
+}
+
+static const u16 sSpace[] = { ' ', 0 };
+
+// Flash's commands: the highlighted record, and which record a slot shows.
+void R2LTarget::SetVariable(const char *name, const char *value)
+{
+    if (varcmp("R2L_Hi", name)) {
+        int selection = 0;
+        Sscanf(value, "%d", &selection);
+        ChangeSelection(selection);
+    } else if (varcmp("R2L_ShadToItem", name)) {
+        int slot = 0;
+        int item = 0;
+        Sscanf(value, "%d,%d", &slot, &item);
+        if (item >= 0 && item < mTotalInventory) {
+            if (slot >= 0 && slot < 20) {
+                mShown[slot] = item;
+                R2LRecord *record = &mRecords[item];
+                record->mNeighbor->GetSelector()->GetThumbnail(&record->mThumbnail);
+                if (record->mThumbnail) {
+                    Install2DObject(sHeadNames[slot], record->mThumbnail, 0);
+                    ((EResource *)record->mThumbnail)->DelRef();
+                } else {
+                    Install2DObject(sHeadNames[slot], 0x9f93ff74, 0);
+                }
+                int level = -1;
+                Neighbor *neighbor = _gd.GetPlayer()->GetSelectedNeighbor();
+                if (neighbor && record->mNeighbor)
+                    level = neighbor->CalculateRelationshipLevel(record->mNeighbor);
+                if (level >= 0 && level < 10)
+                    Install2DObject(sLevelNames[slot], sIconHappyFaceShaders[level], 0);
+                else
+                    Install2DObject(sLevelNames[slot], 0x9f93ff74, 0);
+            }
+        } else if (slot >= 0 && slot < 20) {
+            Install2DObject(sHeadNames[slot], 0x9f93ff74, 0);
+            Install2DObject(sLevelNames[slot], 0x9f93ff74, 0);
+        }
+    } else if (varcmp("R2L_ShadMax", name)) {
+    } else if (varcmp("R2L_ShowHelp", name)) {
+        SpawnSummaryDialog();
+    }
+}
+
+int R2LTarget::GetLocalizable(const char *name)
+{
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    text[0] = 0;
+    if (strncmp("R2L_gVal", name, 8) == 0) {
+        int slot = 0;
+        Sscanf(name, "R2L_gVal%d", &slot);
+        int item = mShown[slot];
+        if (item >= 0 && item < mTotalInventory) {
+            R2LRecord *record = &mRecords[item];
+            u16 number[32];
+            if (makeNumberString(record->mValue, number) == 1)
+                ewcscpy(text, number);
+        }
+    } else if (varcmp("R2L_FullName", name)) {
+        if (mTotalInventory == 0) {
+            ewcscpy(text, _globals.GetPDAString("rel_none_name"));
+        } else if (mSelection != -1 && mSelection < mTotalInventory) {
+            R2LRecord *record = &mRecords[mSelection];
+            BString2 fullName = record->field_0xc + (u16)' ';
+            fullName += record->field_0x10;
+            fullName.length();
+            ewcscpy(text, fullName.c_str());
+        }
+    } else if (varcmp("R2L_Description", name)) {
+        if (mTotalInventory == 0)
+            ewcscpy(text, _globals.GetPDAString("rel_none_desc"));
+        else if (mSelection != -1 && mSelection < mTotalInventory)
+            ewcscpy(text, field_0xec.c_str());
+    } else if (varcmp("R2L_RelationshipValue", name)) {
+        if (mSelection >= 0 && mSelection < mTotalInventory) {
+            u16 number[32];
+            if (makeNumberString(mValue, number) == 1)
+                ewcscpy(text, number);
+        }
+    } else if (varcmp("R2L_RelationshipLevel", name)) {
+        if (mSelection >= 0 && mSelection < mTotalInventory) {
+            R2LRecord *record = &mRecords[mSelection];
+            if (record->mIsMaster) {
+                ewcscpy(text, _globals.GetPDAString("rel_master"));
+            } else if (record->mIsMine) {
+                ewcscpy(text, _globals.GetPDAString("rel_mine"));
+            } else {
+                switch (mLevel) {
+                case 2:
+                    ewcscpy(text, _globals.GetPDAString("rel_archenemy"));
+                    break;
+                case 3:
+                    ewcscpy(text, _globals.GetPDAString("rel_enemy"));
+                    break;
+                case 4:
+                    ewcscpy(text, _globals.GetPDAString("rel_neutral"));
+                    break;
+                case 6:
+                    ewcscpy(text, _globals.GetPDAString("rel_friend"));
+                    break;
+                case 7:
+                    ewcscpy(text, _globals.GetPDAString("rel_bestfriend"));
+                    break;
+                case 8:
+                    ewcscpy(text, _globals.GetPDAString("rel_crush"));
+                    break;
+                case 9:
+                    ewcscpy(text, _globals.GetPDAString("rel_lover"));
+                    break;
+                }
+            }
+        }
+    } else if (varcmp("R2L_Title", name)) {
+        ewcscpy(text, _globals.GetPDAString("header_relationships"));
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    SimsAptFreeFunc(text);
+    return (int)result;
+}
+
+void R2LTarget::ChangeSelection(int selection)
+{
+    mSelection = selection;
+    if (selection >= mTotalInventory || selection < 0) {
+        Install2DObject("R2L_RelationshipLevelIcon", 0x9f93ff74, 0);
+        Install2DObject("R2L_Person2D", 0x9f93ff74, 0);
+    }
+    const RelationshipTable *row = 0;
+    if (selection >= 0 && selection < mTotalInventory)
+        row = _globals.GetRelationshipTableRow(mRecords[selection].mTableID);
+    if (row)
+        field_0xec = row->mDescription;
+    else
+        field_0xec = sSpace;
+    R2LRecord *record = 0;
+    if (selection >= 0 && selection < mTotalInventory) {
+        record = &mRecords[mSelection];
+        mValue = record->mValue;
+        Neighbor *neighbor = _gd.GetPlayer()->GetSelectedNeighbor();
+        if (neighbor && record->mNeighbor)
+            mLevel = neighbor->CalculateRelationshipLevel(record->mNeighbor);
+        else
+            mLevel = (u32)-1;
+    } else {
+        mLevel = (u32)-1;
+    }
+    if ((int)mLevel == -1)
+        Install2DObject("R2L_RelationshipLevelIcon", 0x9f93ff74, 0);
+    else if (record && record->mIsMaster)
+        Install2DObject("R2L_RelationshipLevelIcon", 0x15f5dab6, 0);
+    else if (record && record->mIsMine)
+        Install2DObject("R2L_RelationshipLevelIcon", 0x66aff740, 0);
+    else
+        Install2DObject("R2L_RelationshipLevelIcon", sIconHappyFaceShaders[mLevel], 0);
+    if (row && row->mPicture) {
+        Install2DObject("R2L_Person2D", row->mPicture, 0);
+    } else if (record) {
+        bool installed = false;
+        if (record->mNeighbor) {
+            ERShader *thumbnail = 0;
+            record->mNeighbor->GetSelector()->GetThumbnail(&thumbnail);
+            if (thumbnail) {
+                Install2DObject("R2L_Person2D", thumbnail, 0);
+                ((EResource *)thumbnail)->DelRef();
+                installed = true;
+            }
+        }
+        if (!installed)
+            Install2DObject("R2L_Person2D", 0x9f93ff74, 0);
+    } else {
+        Install2DObject("R2L_Person2D", 0x9f93ff74, 0);
+    }
+}
+
+void R2LTarget::SpawnSummaryDialog()
+{
 }
 
 // A string array, not a literal: strcpy from a literal is expanded inline, and the game calls it.

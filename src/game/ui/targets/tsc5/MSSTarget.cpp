@@ -68,7 +68,24 @@ void MSSTarget::Draw(ERC *erc)
 {
 }
 
+bool MSSTarget::MusicSelectionsModified() const
+{
+    if (_globals.mOptionsRecon == 0)
+        return false;
+    for (u32 i = 0; i < 6; i++)
+        if (_globals.mOptionsRecon->mMusicSelections[i] != mSelections[i])
+            return true;
+    return false;
+}
+
 int MSSTarget::ResetSelection()
+{
+    mGenre = 1;
+    mSong = 0;
+    return 1;
+}
+
+int MSSTarget::RememberMusicSelections()
 {
     if (_globals.mOptionsRecon == 0)
         return 0;
