@@ -11364,3 +11364,8 @@
 0x00492114 _7ERLevel$m_raycastThrottled
 0x00492118 _7ERLevel$m_raycastDelayed
 0x0049AD58 g_diagonalWallTable
+0x0030EFF0 SetCameraCutAnim__14CameraDirectori
+0x00310FE8 UpdateCameraPosAndFOV__14CameraDirector
+0x00310820 SetFOV__14CameraDirectorf
+0x003C7E70 GetLookAtPos__5EMat4R5EVec3N21
+0x00342F68 __ml__FRC5EVec4RC5EMat4

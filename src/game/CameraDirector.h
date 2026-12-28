@@ -104,6 +104,9 @@ public:
     void Reset();
     void Update(); // 0x310B38  Wii's name
     CameraDirector(); // 0x30EB40
+    void SetCameraCutAnim(int anim);          // 0x30EFF0  Wii's name
+    void UpdateCameraPosAndFOV();             // 0x310FE8  Wii's name
+    void SetFOV(f32 radians);                 // 0x310820  Wii's name
 
     // Wii's names.
     void Enable() { mFlags &= ~1; }
