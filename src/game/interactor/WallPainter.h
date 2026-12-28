@@ -15,9 +15,11 @@ namespace InteractorModule {
 // 0x4B0E40.
 class WallPainter : public RayManipulator {
 public:
-    // What the params' tile is read as: only its first word, the price. The name is ours.
+    // What the params' tile is read as: the price and the shader. The name is ours.
     struct PaperInfo {
-        int mPrice; // 0x00
+        int mPrice;    // 0x00
+        u32 pad_0x4;
+        u32 mShaderId; // 0x08  OnStart adds it to the tool's resources
     };
 
     // Wii: WallPainter::WallPainterParams. PS2 vtable 0x4B0F20. Filled by
@@ -50,20 +52,26 @@ public:
     u32 mFlags;              // 0x1b4  bits: 0 anchored, 4 the whole room (Wii's two below)
     const WallTile *mTile;   // 0x1b8  the paper laid
     int mBudget;             // 0x1bc  rolls left
-    u32 pad_0x1c0;
+    int mWallCount;          // 0x1c0  Wii +0x1D8: walls in the room that don't have the paper yet. Name ours
     eastl::vector<PatternSellCount, eastl::allocator> mSold; // 0x1c4  paper taken down
     WallPainterParams mParams; // 0x1d4
-    u32 pad_0x1f8[2];
+    u32 pad_0x1f8;
+    int mValid;              // 0x1fc  Wii +0x211, a byte: a line can start here (OnCommandPressed). Name ours
     UndoRedoCommand mUndo;   // 0x200
 
     bool IsAnchored() const { return mFlags & 1; }
+    // Its own expression, not !IsAnchored(): OnCommandPressed flips the bit before it tests it.
+    bool IsFree() const { return !(mFlags & 1); }
     bool IsRoomPreview() const { return ((int)mFlags >> 4) & 1; }
+    bool IsSellMode() const { return ((int)mFlags >> 3) & 1; }
 
     // Wii's names.
     static int CalculateAvailableItemCount(int price); // 0x17B808
     void AdjustCursorPosition();    // 0x16A8D8
     bool FinalizePaperForLine();    // 0x16CA90
     bool FinalizeSellPaperForLine(); // 0x16CBD0
+    void CountWallsInRoomSelection(); // 0x16BE20
+    bool FinalizePaperForRoom();    // 0x16C450
     bool SubmitPaperLine(const EVec2 &from, const EVec2 &to, int pattern, int side); // 0x16CCB8
     int calc_paper_price(const eastl::vector<PatternSellCount, eastl::allocator> &sold) const; // 0x17B800
     bool OnUndoButton();            // 0x16D3C0

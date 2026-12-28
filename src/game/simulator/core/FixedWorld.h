@@ -136,6 +136,7 @@ public:
     static void DeleteWallAtTile(const CTilePt &tile, TileWalls &walls, int segment); // 0x31F8C8
     // The walls' render instance, which EHouse owns.
     ~ERoom();                    // 0x31D178
+    int GetNumWalls(u16 room);   // 0x348458  Wii's name
     void SetWallState(int mode); // 0x348658  an EWallUpDownStateType
     void UpdateWallFade(int a);  // 0x31DF00
 };

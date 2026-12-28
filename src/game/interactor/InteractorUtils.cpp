@@ -108,7 +108,7 @@ void InteractorModule::UpdateAllObjectsInWorldAfterFirstPickupOrFinalPlace(cXObj
 }
 
 // A tile cut by a diagonal wall has the room on its first side.
-int InteractorModule::GetRoomIdFromPoint(const CTilePt &tile)
+u16 InteractorModule::GetRoomIdFromPoint(const CTilePt &tile)
 {
     cFixedWorld *world = GetFixedWorld();
     u16 id = world->GetRoom(tile);
