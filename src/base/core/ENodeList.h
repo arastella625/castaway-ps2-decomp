@@ -41,6 +41,8 @@ public:
     NLIteratorPtrType *Search(u32 data) const;
     void MoveContents(ENodeList &other);
     NLIteratorPtrType *Head() const { return (NLIteratorPtrType *)mList.mHead; }
+    // Wii's name, inlined on PS2 (DirectInteractor::ExecuteActionMenu).
+    bool IsEmpty() const { return mList.mHead == 0; }
     NLIteratorPtrType *Tail() const { return (NLIteratorPtrType *)mList.mTail; }
 };
 

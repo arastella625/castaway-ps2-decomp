@@ -78,6 +78,7 @@ public:
     void CastRay();                      // 0x160B50
     inline void ParseControls();
     inline bool ShouldCloseSimSwitcher();
+    inline bool CurrentHitPointisValid() const;
     void ExecuteActionMenu();            // 0x160978
     void ReturnPlumbobToSim(PlumbBob *bob, EVec3 &pos); // 0x17A368
     void ResetCursor();                  // 0x17A238

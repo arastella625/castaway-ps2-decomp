@@ -1,6 +1,25 @@
 #include "game/interactor/Interactor.h"
 #include "game/interactor/CameraManager.h"
 
+InteractorModule::Interactor::Interactor()
+    : mPlayer(0),
+      mCamera(0),
+      mPos(0.0f),
+      mLastPos(0.0f),
+      mSnapPos(0.0f),
+      mSnapPending(0),
+      field_0x30(0),
+      field_0x4c(0),
+      mExtents(0.0f),
+      mIdleTime(0.0f),
+      mInterestFade(0),
+      mBaseCursorState(0),
+      field_0x64(0)
+{
+    mAxis[0] = mAxis[1] = EVec2(0.0f);
+    field_0x44 = field_0x48 = 0;
+}
+
 void InteractorModule::Interactor::OnCommandPressed(InteractorInputManager::InteractorCommand command, float value)
 {
 }

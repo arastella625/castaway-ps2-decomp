@@ -438,7 +438,7 @@ public:
     int RemoveAction(int id);                       // 0x1AE7C8
     bool CancelAllActions();                        // 0x1AEA10, Wii's name
     bool CancelAllButLastActions();                 // 0x1DCAB8, Wii's name
-    int CancelLastAction();
+    virtual int CancelLastAction();                 // the class's one new slot, 0x1c8
     void StackJustPopped(); // 0x1B0978
     long FollowGetRoutingSlot(StackElem *elem, XPrimParam *param, cXObject *object, RoutingSlot **slot); // 0x1A8F08  Wii's name
     int FollowIsPathUpdated(cXObject *object); // 0x1A9108  Wii's names, both

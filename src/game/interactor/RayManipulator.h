@@ -49,7 +49,7 @@ public:
     EVec2 mArrowPos;        // 0x174  the cursor on the screen, in pixels
     EVec2 field_0x17c;      // 0x17c
     f32 field_0x184;        // 0x184
-    u32 pad_0x188;          // 0x188
+    int mScrollCamera;      // 0x188  Wii byte +0x1A0: command 0x14 is down. Name ours
 
     RayManipulator();           // 0x16E410
 
@@ -64,6 +64,9 @@ public:
     void ResetCursor();                 // 0x17BBC0
     void SetCameraRotationPoint(const EVec3 &point);   // 0x17BA38
     void ParseControls();               // 0x17BA78
+    inline void ParseControlsInline();  // Update contains it
+    void CastRay();                     // 0x16EA30  Wii's name
+    void UpdateCameraPosition();        // 0x16F010  Wii's name
     EVec2 CalculateArrowPos(const EVec3 &pos);        // 0x170010
     void UpdateFloorOffset(f32 offset);               // 0x17BD60  Wii's name
     // Wii's name. Whether the ray from `from` along `direction` meets the instance's box, and where.

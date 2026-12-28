@@ -10,6 +10,9 @@
 #include "game/simulator/core/ObjectModule.h"
 #include "game/simulator/objectdata/XObjLang.h"
 
+// Wii's name. The instance takes the object's place and facing again.
+void OrientObjectInstance(cXObject *object); // 0x34B038
+
 namespace InteractorModule {
 
 // CreateObjectFromGUID's body; CreateNewPlacementObjectFromGuid contains it too.
@@ -28,10 +31,8 @@ inline cXObject *GetLeadObjectImpl(cXObject *object)
 {
     if (object) {
         if (object->IsMultiTile()) {
-            cXObject *lead = object->GetMTObject()->GetFirstMultiTileObject();
-            if (lead)
-                return lead;
-            return object;
+            cXMTObject *lead = object->GetMTObject()->GetFirstMultiTileObject();
+            return lead ? (cXObject *)lead : object;
         }
         return object;
     }

@@ -51,13 +51,16 @@ public:
     void AssignOffsetsToGridObject(cXMTObject *grid, cXObject *object); // 0x179828
     void CreateGridObject(const FTilePt &tile, cXObject *object); // 0x15D380
     int SetObjectColor(cXObject *object, u8 color);           // 0x15D0D8
+    inline void AssignOffsetsInline(cXMTObject *grid, cXObject *object);
     void Pickup();       // 0x1798D0
     inline void PickupInline();
     void Reset();        // 0x15D878
+    void ResetLocation(); // 0x15E080
     int Destroy();       // 0x15D7D0
     int Drop(PlacementData *data);                            // 0x15D720
     void Place(const FTilePt &tile, PlacementData &data);      // 0x15D5E8
     int IsLegalToPlaceAtLocation(FTilePt &tile, PlacementData &data); // 0x179970
+    inline int IsLegalInline(FTilePt &tile, PlacementData &data);
     void SetShaderToValidState(bool valid); // 0x15E498
     int CanObjectBeDestroyed();     // 0x179AA0
     void ResetDirection();          // 0x179AC8

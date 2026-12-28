@@ -41,7 +41,7 @@ public:
     IBaseSimInstance *mAdvanceRightISim; // 0xbc  Wii's names for the three, by their setters
     IBaseSimInstance *mAdvanceLeftISim;  // 0xc0
     IBaseSimInstance *mExpandedMenuISim; // 0xc4
-    int field_0xc8;           // 0xc8  Wii byte +0xB4; set when the menu closes for other objects
+    bool field_0xc8;          // 0xc8  Wii byte +0xB4; set when the menu closes for other objects
     int mInObjectMenu;        // 0xcc  Wii byte +0xB5; StopInObjectMenu and ChooseAction clear it
 
     inline DirectInteractor(); // InteractorManager.cpp

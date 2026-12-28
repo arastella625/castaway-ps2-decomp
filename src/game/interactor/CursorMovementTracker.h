@@ -23,7 +23,7 @@ public:
     inline void InitInline(int a, int b, int c, int d);
     inline void SetCursorInline(int x, int y);
     inline void ResetInline();
-    inline void UpdateInline(const EVec2 &stick, EVec2 &pos, EVec2 &out, bool raw);
+    inline void UpdateInline(const EVec2 &stick, EVec2 &pos, EVec2 &out, int raw);
 
     // Moves the cursor by the stick and clamps it to the box; `out` gets the stick, scaled by
     // the speed when the stick moves it.
@@ -72,7 +72,7 @@ inline void CursorMovementTracker::ResetInline()
     CURTarget::Instance()->SetPosition(mX, mY);
 }
 
-inline void CursorMovementTracker::UpdateInline(const EVec2 &stick, EVec2 &pos, EVec2 &out, bool raw)
+inline void CursorMovementTracker::UpdateInline(const EVec2 &stick, EVec2 &pos, EVec2 &out, int raw)
 {
     if (UISimulatorSupport::IsG2DSpawned())
         return;

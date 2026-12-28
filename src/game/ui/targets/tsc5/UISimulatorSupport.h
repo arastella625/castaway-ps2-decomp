@@ -151,7 +151,9 @@ FenceData *GetFenceDataFromWallStyle(int style); // 0x2DB510, 0 for a style that
 
 // The resource data an object type's definition points to (+0xC0). Name ours.
 struct ObjectResData {
-    u32 pad_0x0[7];
+    u8 pad_0x0[7];
+    u8 field_0x7;    // 0x07  PlacementObject::Rotate puts it in PlacementData::field_0x8
+    u32 pad_0x8[5];
     u32 mIconShader; // 0x1c  the catalog icon. Name ours.
 };
 ObjectResData *GetResDataFromSelector(ObjSelector *selector); // 0x2E8EB8
