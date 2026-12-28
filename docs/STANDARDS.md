@@ -22,6 +22,10 @@ the game's way before the assembler runs. It is the only place where the build i
 tool instead of running it. Keep it that narrow: a new difference gets its own evidence in
 `HANDOFF.md` before any code.
 
+The Apt library has its own build setting, `APT` in `tools/verify.py`: GNU `as`, no filter and
+one more compiler option. `APT_SOURCE` there says which files it covers. A new Apt source goes
+directly under `src/` with a name that pattern matches; nothing else may use the setting.
+
 ## Repo layout
 
 | Path | Holds |
