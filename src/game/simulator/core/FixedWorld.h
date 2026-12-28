@@ -85,6 +85,7 @@ public:
     static int DirToWallSeg(int dir);                     // 0x1E2948
     static int GetWallBetween(int dir);                   // 0x1E2998
     static int GetOppositeSegment(int segment);           // 0x1E28E8
+    static void GetAdjacentTile(int segment, CTilePt *tile); // 0x1E2830  Wii's name: moves the tile across it
     ~TileWalls();                                         // 0x1E2B20
     int HasWall(int segment) const;                       // 0x1E2B78
     int HasWall() const;                                  // 0x1E2B90  any segment

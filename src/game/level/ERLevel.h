@@ -42,11 +42,15 @@ public:
 // room CollisionMap::m_lastHit has.
 class RaycastLastHit {
 public:
-    u8 pad_0x0[0x1c];
+    u32 mModelID;     // 0x00  FindOuterLotInteresection resets the hit when the model isn't this one
+    int mInstance;    // 0x04  which outer lot instance, -1 for none. Names ours from here on
+    int field_0x8[3]; // 0x08  -1 for none
+    int field_0x14;   // 0x14
+    int mTimesDelayed; // 0x18  FindOuterLotIntersectionDown: the asks since the last ray
     u32 mSurface; // 0x1c  low four bits: the ground's kind, as in SAnimator2; 0x10: routable.
                   //       Name ours
-    u8 pad_0x20[0xc];
-    int mValid;   // 0x2c  Wii: Invalidate clears it. Name ours
+    EVec3 mPosition; // 0x20  the last hit; z is FLT_MAX for none
+    bool mValid;  // 0x2c  Wii: Invalidate clears it. Name ours
 
     void Invalidate() { mValid = 0; }
 };
@@ -63,7 +67,9 @@ public:
     u8 mSkyLights[0xf8];         // 0x2ac18  an ELights: GetSkyLights
     int field_0x2ad10;           // 0x2ad10  a byte on Wii: EHouse::UpdateRoomLights keeps it off while
                                  //          the lighting tuning allows the grid
-    u8 pad_0x2ad14[0xc];         // 0x2ad14
+    int field_0x2ad14;           // 0x2ad14  the first outer lot instance is the sum of these two
+    int field_0x2ad18;           // 0x2ad18
+    u8 pad_0x2ad1c[4];           // 0x2ad1c
     int mNumRoofs;               // 0x2ad20  ERoom::CalRoofOpaque: what may cover a room
     EInstance *mRoofs[50];       // 0x2ad24
     // Three more lists of instances that DeallocateSub deletes. What is in them is open.
@@ -186,6 +192,16 @@ public:
     void UpdateFloorLighting();                       // 0x197010
     void InsertHouseObject(EOrderTableData *data);    // 0x1970A0
     bool MidLotInitDone();                            // 0x1970C0
+    // Wii's names, its spelling too: the nearest hit of a ray with the outer lots.
+    bool FindOuterLotInteresection(EVec3 &from, EVec3 &dir, EVec3 &hit, f32 &distance,
+                                   class RaycastLastHit *last);  // 0x18C1E8
+    bool RaycastIntersectionStaticSubModel(class EIStaticSubModel *model, EVec3 &from, EVec3 &dir, EVec3 &hit,
+                                           f32 &distance, bool a, class RaycastLastHit *last); // 0x18BC78
+    // Rays a frame may cost: over the threshold, an ask gets its last answer again.
+    static int m_raycastThisFrame; // 0x49210C  Wii's names
+    static int m_raycastThreshold; // 0x492110
+    static int m_raycastThrottled; // 0x492114
+    static int m_raycastDelayed;   // 0x492118
     // The ground below a point outside the lot.
     static bool FindOuterLotIntersectionDown(const EVec3 &pos, f32 distance, f32 &height,
                                              class RaycastLastHit *last); // 0x18C4E8

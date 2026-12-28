@@ -30,7 +30,8 @@ public:
     CTilePt mTile;           // 0x388  the destructor destroys it. Name ours
     int mWallType[1];        // 0x38c  Wii +0x374, indexed by EInstance::GetContext (0 on
                              //        both). IsOpaque: 0x15 and 0x1F are see-through
-    u8 pad_0x390[0x28];
+    u8 pad_0x390[0x24];
+    u32 mWallModelID;        // 0x3b4  Wii +0x39C: GetWallModelId's result. Name ours
     s16 mRooms[2];           // 0x3b8  Wii +0x3A0: the rooms on the wall's two sides, 0 for
                              //        outside. GetAdjacentRoom returns the second. Name ours
     EVec2 mLocalNormal;      // 0x3bc  Wii +0x3A4: SetOrient turns these four. Names ours
@@ -46,7 +47,8 @@ public:
     u32 pad_0x408;
     EResource *mShadowModel; // 0x40c  GetShadowModel. Name ours
     int mNoFade;             // 0x410  Wii +0x3F8, a byte: always opaque. Name ours
-    u8 pad_0x414[0xc];
+    int mHasWindow;          // 0x414  Wii +0x3F9, a byte: GetWallModelId. Name ours
+    u8 pad_0x418[8];
 
     static ETypeInfo m_typeInfo; // 0x5B8FF8
 
@@ -95,6 +97,8 @@ public:
     // Wii: an out-of-line const getter; inlined on PS2 (ISimsObjectModel::GetAdjacentRoom).
     s16 GetAdjacentRoom() const { return mRooms[1]; }
 
+    // Wii's name: the model for a segment of the walls, its rotation, and whether there is one.
+    u32 GetWallModelId(const CTilePt &tile, TileWalls &walls, int segment, int side, f32 &rotation); // 0x31B718
     // Wii's name. EHouse's constructor gives it to the level to draw the walls' shadows outside.
     int GetVisible(int context) const; // 0x348318
     static void DrawOutsideShadows(const TNodeList<EInstance *> &instances, const EVec3 &pos,
