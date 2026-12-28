@@ -72,6 +72,8 @@ public:
     int UpdateInteractorOnFloorPosition(); // 0x17BD40
     EVec2 GetArrowPos();                // 0x17BD70
     int IsCmdDown(u32 command) const;   // 0x17BDA8
+    // Wii's name, inlined on PS2 (FloorPainter::Update).
+    bool CurrentHitPointisValid() const { return mFloorPos.z >= 0.0f; }
     void ClampPosToLot(EVec3 &pos, f32 *scale); // 0x16EDB0
     EVec3 GetPositionAlongCamZ(f32 distance);   // 0x16EEF0
 };

@@ -158,6 +158,7 @@ public:
     // Wii's names from here.
     float GetFarPlane() const;               // 0x3455C0
     float GetFov();                          // 0x3455D0
+    float GetCursorSpeed() const;            // 0x30DE78
     void ForceFullScreenViewport();          // 0x3456A8
     int IsSimOnWater(u16 a);                 // 0x345B00
     int PointOffScreen(const EVec3 &point);  // 0x345D20

@@ -171,6 +171,8 @@ int GetVisibleSideOfWall(ESimsCam *camera, const EVec3 &from, const EVec3 &to, E
 extern EVec3 white; // 0x50ABD0  Wii's name
 extern f32 kCursorBaseAdditionalRotation; // 0x50AC44  Wii's name
 void SnapPositionToTile(const EVec3 &pos, EVec3 &snapped, IMSnapType type); // 0x152390
+void MoveCursorAlongCameraTargetVector(EVec3 &pos, EVec2 &axis, ESimsCam *camera, f32 speed); // 0x152700
+void MoveCursorOneTileAlongCameraTargetVector(EVec3 &pos, EVec2 &axis, ESimsCam *camera, IMSnapType type); // 0x152A80
 int IsPosOutsideWorld(const EVec3 &pos);                  // 0x178268
 bool IsCameraDirectorInControl();                         // 0x178598
 cXObject *CreateObjectFromGUID(u32 guid);                 // 0x178338
