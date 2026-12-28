@@ -41,7 +41,7 @@ public:
     int field_0x198;               // 0x198  Wii 0x1A8, M2M_swf_boxHeight1 (32 more; -1 when negative)
     int field_0x19c;               // 0x19c  Wii 0x1AC, M2M_swf_boxHeight3
     int field_0x1a0;             // 0x1a0  Wii 0x1B0: the dialog is unloaded unless it is 5
-    u8 pad_0x1a4[0x4];
+    int field_0x1a4;             // 0x1a4  Wii 0x1B4: field_0x1a0 as UpdateWidgetState last saw it
     u32 mFilter;                 // 0x1a8  Wii 0x1B8, the button filter PopButtonFilters pops
     bool mCardInSlot[2];         // 0x1ac  Wii 0x1BC, bytes there
     bool field_0x1b4;            // 0x1b4  Wii 0x1BE, a byte there; set when OnCancel leaves
@@ -83,6 +83,15 @@ public:
     void CalcNumItems();             // 0x2BDAF8
     void FillWidget();               // 0x2A8C40, Wii's name
     void SetupWidgetLayout();        // 0x2A8DE0, Wii's name
+    // Wii's names.
+    enum NoSpaceType { };
+    void UpdateWidgetState();        // 0x2A8900
+    void SpawnContinueNoMemCardDialog();        // 0x2A8088
+    void SpawnNoSpaceDialog(NoSpaceType type);  // 0x2A7DB0
+    void SpawnConfirmStartNewGameDialog();      // 0x2A7FA0
+    void PrepareLoadGame();          // 0x2A97D0
+    void PrepareNewGame();           // 0x2BDC40
+    bool DoesMemoryDeviceExist() const; // 0x2BD7F0
     // Wii's name, inlined on PS2.
     inline int OnGetNumItems(const MemoryDevicePort_t &port) const;
 };

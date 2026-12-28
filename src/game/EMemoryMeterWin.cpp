@@ -126,3 +126,13 @@ bool EMemoryMeterWin::TestPlacementCostOK(int objects, int otherKB, int modelKB)
     SortShares(first, second, third);
     return first + second * 0.3f + third * 0.1f < 1.0f;
 }
+
+// Any new state just reads the levels again.
+void EMemoryMeterWin::SetState(Panelstate state)
+{
+    PollMemoryLevels();
+}
+
+void EMemoryMeterWin::SetEvent(PanelEvent event, u32 value)
+{
+}

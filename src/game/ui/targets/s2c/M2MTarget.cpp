@@ -9,6 +9,9 @@
 #include "game/simulator/core/UIDialogInline.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIScreenManager.h"
+#include "game/GameData.h"
+#include "game/ui/targets/s2c/G2DTarget.h"
+#include "game/ui/targets/tsc5/MMUTarget.h"
 
 // PS2 calls AddVisibilityRef where Wii calls it too, first thing.
 M2MTarget::~M2MTarget()
@@ -494,4 +497,231 @@ void M2MTarget::FillWidget()
     mReflow.Reflow_Id("M2M_swf");
     mReflow.Reflow_SwfAnimation("a0");
     mReflow.SubmitReflowBlock();
+}
+
+void M2MTarget::Update()
+{
+    if (!mLoaded || field_0x1a0 == 5)
+        return;
+    if (_globals.mG2D->HasPendingTransition())
+        return;
+    if (!_globals.mG2D || !_globals.mG2D->mSpawned) {
+        if (field_0x1a4 != field_0x1a0 || field_0x1a4 == 1)
+            UpdateWidgetState();
+    }
+    if (field_0x1a0 == 4) {
+        if (_globals.mScreenManager->IsUIScreenUnloaded((UIScreenID)0x37)) {
+            UnloadDialog();
+            field_0x1a0 = 5;
+        }
+        return;
+    }
+    if (field_0x1b4) {
+        field_0x1b4 = false;
+        switch (field_0x128) {
+        case 9:
+            field_0x128 = 6;
+            SpawnContinueNoMemCardDialog();
+            break;
+        case 0: {
+            MMUTarget *menu = (MMUTarget *)_gd.mMainMenuUI;
+            if (menu) {
+                switch (menu->mChoice) {
+                case 2:
+                    PrepareNewGame();
+                    break;
+                case 0:
+                    PrepareLoadGame();
+                    break;
+                }
+            } else {
+                PrepareLoadGame();
+            }
+            break;
+        }
+        case 7:
+            SpawnNoSpaceDialog((NoSpaceType)0);
+            break;
+        case 8:
+            SpawnNoSpaceDialog((NoSpaceType)2);
+            break;
+        case 4:
+            SpawnConfirmStartNewGameDialog();
+            break;
+        }
+    }
+    if (field_0x128 == 0xb)
+        StartLoadedGame();
+    if (field_0x128 == 6 && field_0x1a0 != 1 && DoesMemoryDeviceExist()) {
+        // Wii: UIDialog::HideDialog, inlined on PS2.
+        field_0x2c.erase(0, (u32)-1);
+        field_0x34.erase(0, (u32)-1);
+        field_0x38.erase(0, (u32)-1);
+        field_0x3c.erase(0, (u32)-1);
+        _globals.mG2D->HideDialogInline();
+        _globals.field_0x470 = 0;
+        field_0x128 = 10;
+        field_0x1a0 = 1;
+    }
+    if (field_0x1a0 == 2 && mPort.mDevice == 0xff && (field_0x128 == 10 || field_0x128 == 0x10)) {
+        bool card1 = false;
+        SimsMemCardWrap::IsCardInSlot((MemoryDevice_t)0, card1);
+        bool card2 = false;
+        SimsMemCardWrap::IsCardInSlot((MemoryDevice_t)1, card2);
+        bool disk = _eorFileSys.HDDInitialized() && _eorFileSys.HDDReady();
+        if (field_0x128 == 10 && !card1 && !card2 && !disk) {
+            field_0x128 = 6;
+            SpawnContinueNoMemCardDialog();
+        } else if (card1 != mCardInSlot[0] || card2 != mCardInSlot[1]) {
+            field_0x1a0 = 1;
+        }
+    }
+    PollLoadSaveTarget();
+}
+
+// A button of one of the dialogs above; 0 is the first and 3 is what a time limit picks.
+void M2MTarget::SelectionCallback(int selection)
+{
+    field_0x1b4 = true;
+    int source = UIDB::UIDBGetInt("MEM_source");
+    switch (field_0x128) {
+    case 0xc:
+        switch (selection) {
+        case 0:
+            field_0x1a0 = 1;
+            field_0x128 = 0x10;
+            field_0x12c = 0x10;
+            break;
+        case 1:
+            UIDB::UIDBSetInt("MEM_result", 1);
+            switch (source) {
+            case 2:
+                if (CasUtils::UseArchetype())
+                    mNextState = 7;
+                else
+                    mNextState = 10;
+                break;
+            case 7:
+                mNextState = 1;
+                break;
+            case 8:
+                mNextState = 4;
+                break;
+            }
+            HideWidget();
+            field_0x1a0 = 3;
+            break;
+        case 2:
+        case 3:
+            UIDB::UIDBSetInt("MEM_result", 0);
+            switch (source) {
+            case 2:
+                mNextState = 10;
+                break;
+            case 7:
+            case 9:
+                mNextState = 0x1d;
+                break;
+            case 8:
+                _globals.field_0x4b8 = 1;
+                mNextState = 0x31;
+                break;
+            }
+            HideWidget();
+            field_0x1a0 = 3;
+            break;
+        }
+        break;
+    case 3:
+        break;
+    case 0xd:
+        switch (selection) {
+        case 0:
+            mNextState = 1;
+            HideWidget();
+            field_0x1a0 = 3;
+            break;
+        case 1:
+        case 3:
+            mNextState = 0x1d;
+            HideWidget();
+            field_0x1a0 = 3;
+            break;
+        }
+        break;
+    case 6:
+    case 10:
+        switch (selection) {
+        case 0:
+            if (DoesMemoryDeviceExist()) {
+                field_0x1a0 = 1;
+                field_0x128 = 10;
+            } else {
+                field_0x128 = 9;
+                HideWidget();
+            }
+            break;
+        case 1:
+        case 3:
+            field_0x128 = 1;
+            break;
+        }
+        break;
+    case 4:
+        switch (selection) {
+        case 0:
+            field_0x128 = 5;
+            break;
+        case 1:
+        case 3:
+            field_0x128 = 1;
+            break;
+        }
+        break;
+    }
+}
+
+// The eight saves of the chosen device, each named by whether its place is taken.
+void M2MTarget::GetItemTextSaveGameSelect(int item, u16 *text)
+{
+    bool present = false;
+    SimsMemCardWrap::HasSavedGame(MemoryDevicePort_t(mPort.mDevice, (MemorySaveNum_t)item), present);
+    switch (item) {
+    case 0:
+        field_0x150[item] = present ? _globals.GetMemCardString("ps2_info_gameselect1")
+                                    : _globals.GetMemCardString("ps2_info_gameselect_nosave1");
+        break;
+    case 1:
+        field_0x150[item] = present ? _globals.GetMemCardString("ps2_info_gameselect2")
+                                    : _globals.GetMemCardString("ps2_info_gameselect_nosave2");
+        break;
+    case 2:
+        field_0x150[item] = present ? _globals.GetMemCardString("ps2_info_gameselect3")
+                                    : _globals.GetMemCardString("ps2_info_gameselect_nosave3");
+        break;
+    case 3:
+        field_0x150[item] = present ? _globals.GetMemCardString("ps2_info_gameselect4")
+                                    : _globals.GetMemCardString("ps2_info_gameselect_nosave4");
+        break;
+    case 4:
+        field_0x150[item] = present ? _globals.GetMemCardString("ps2_info_gameselect5")
+                                    : _globals.GetMemCardString("ps2_info_gameselect_nosave5");
+        break;
+    case 5:
+        field_0x150[item] = present ? _globals.GetMemCardString("ps2_info_gameselect6")
+                                    : _globals.GetMemCardString("ps2_info_gameselect_nosave6");
+        break;
+    case 6:
+        field_0x150[item] = present ? _globals.GetMemCardString("ps2_info_gameselect7")
+                                    : _globals.GetMemCardString("ps2_info_gameselect_nosave7");
+        break;
+    case 7:
+        field_0x150[item] = present ? _globals.GetMemCardString("ps2_info_gameselect8")
+                                    : _globals.GetMemCardString("ps2_info_gameselect_nosave8");
+        break;
+    default:
+        field_0x150[item] = sEmpty;
+        break;
+    }
+    ewcscpy(text, field_0x150[item].c_str());
 }

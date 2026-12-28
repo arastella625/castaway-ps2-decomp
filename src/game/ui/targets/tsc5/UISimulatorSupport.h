@@ -69,6 +69,7 @@ public:
 };
 
 // The red motive icons' shader IDs, by catalog rating (MODTarget::SetWarning).
+extern const u16 *COLOR_RedText; // 0x4D2B44, Wii's name
 extern u32 MotiveShaderIDs[];    // 0x4D2B48, Wii's name
 extern u32 RedMotiveShaderIDs[]; // 0x4D2B90
 

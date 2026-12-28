@@ -5,7 +5,12 @@
 #include "game/GameData.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIScreenManager.h"
+#include "game/UIDB.h"
+#include "game/interactor/Interactor.h"
+#include "game/interactor/InteractorManager.h"
+#include "game/ui/core/UIAUDIO.h"
 #include "game/ui/core/UIQDTarget.h"
+#include "game/ui/targets/s2c/H2DTarget.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 
@@ -118,11 +123,11 @@ void G2DTarget::ExecuteDialogClosedCallback()
 
 bool G2DTarget::CheckPlayerInput(const char *name) const
 {
-    return field_0xa8 != 0;
+    return mNumButtons != 0;
 }
 
 // True while the dialog is still on its way out: anything from spawned to unloading, or while
-// field_0xa0 holds it. A dialog still showing is hidden here first.
+// mPendingDialog holds it. A dialog still showing is hidden here first.
 bool G2DTarget::ServiceG2DShutdown()
 {
     bool busy = false;
@@ -142,7 +147,7 @@ bool G2DTarget::ServiceG2DShutdown()
         busy = true;
         break;
     }
-    if (field_0xa0)
+    if (mPendingDialog)
         busy = true;
     return busy;
 }
@@ -247,4 +252,142 @@ void G2DTarget::PopAptButtonFilters()
 EVec2 G2DTarget::GetOptionTextSize(u16 *text, f32 fontSize, EVec2 origin, EVec2 bounds)
 {
     MEASURE_TEXT(text, origin, bounds, fontSize)
+}
+
+// Wii's name: milliseconds, for a dialog whose own limit is -1.
+extern u32 g_g2dDialogTimeout; // 0x4997DC
+
+void G2DTarget::Update()
+{
+    if (!field_0x90)
+        return;
+    if (mState == 6) {
+        if (!_globals.mScreenManager->IsUIScreenUnloaded((UIScreenID)0x36))
+            return;
+        UnloadDialog();
+        if (mNumButtons > 0) {
+            ExecuteSelectionCallback(mSelection);
+            if ((u32)mPlayerNumber < 2) {
+                UIDB::UIDBSetInt("PlayerNumber", mPlayerNumber);
+                mPlayerNumber = -1;
+            }
+        }
+        if (mPendingDialog) {
+            SpawnDialog(mPendingDialog);
+            UIReflow reflow;
+            reflow.ResetSwfAnimation("G2D_swf", "a0");
+            mPendingDialog = 0;
+        } else {
+            ExecuteDialogClosedCallback();
+        }
+    } else if (mState == 4) {
+        if (mNumButtons == 0 && mFrames < 45) {
+            mFrames++;
+        } else {
+            mState = 5;
+            field_0x94 = true;
+            mReflow.OpenTweenBlock("G2D", 0x7d, 0, "G2D_hide_callback");
+            mReflow.Tween_Alpha(0);
+            mReflow.SubmitTweenBlock();
+        }
+    } else if (mState == 3) {
+        if (mPendingDialog && mPendingDialog->field_0x2c.length() == 0) {
+            HideDialog();
+        } else if (mPendingDialog) {
+            SetupDialogData(mPendingDialog);
+            CalculateBackgroundSize();
+            SetupWidgets();
+            mReflow.ResetSwfAnimation("G2D_swf", "a0");
+            mPendingDialog = 0;
+        } else {
+            if (!field_0x9c) {
+                if (++mFrames > 45)
+                    field_0x9c = true;
+            }
+            if (mNumButtons > 0 && (_globals.mEnableModalDialogTimeout || field_0xbc) && !mTimedOut &&
+                mTimeLeft > 0.0f) {
+                mTimeLeft -= _dt;
+                if (mTimeLeft <= 0.0f) {
+                    mSelection = 3;
+                    mTimedOut = true;
+                    HideDialogRunCallbacks();
+                }
+            }
+        }
+    }
+}
+
+// Shows a dialog, or keeps it for later when another one is up and differs from it.
+void G2DTarget::SpawnDialog(UIDialog *dialog)
+{
+    if (dialog && dialog->field_0x2c.length() == 0)
+        return;
+    if (mState != 0) {
+        if (field_0x11c.compare(dialog->field_0x2c, 0, (u32)-1) ||
+            field_0x124.compare(dialog->field_0x34, 0, (u32)-1) ||
+            field_0x128.compare(dialog->field_0x38, 0, (u32)-1) ||
+            field_0x12c.compare(dialog->field_0x3c, 0, (u32)-1) ||
+            mSelectionCallback != &dialog->mSelectionFunctor ||
+            mZeroInputCallback != &dialog->mZeroInputFunctor ||
+            mDialogClosedCallback != &dialog->mClosedFunctor || mFirstSelection != dialog->field_0x4 ||
+            mNumButtons != dialog->mNumButtons)
+            mPendingDialog = dialog;
+        return;
+    }
+    for (int i = 0; i < 3; i++) {
+        mButtonSelected[i] = 2;
+        field_0x178[i] = 2;
+        field_0x184[i] = 2;
+    }
+    mPendingDialog = 0;
+    mSelection = dialog->field_0x4;
+    mSelectionCallback = 0;
+    mZeroInputCallback = 0;
+    H2DTarget::IncPause(false);
+    InteractorModule::InteractorManager *manager = InteractorModule::InteractorManager::GetSingleton();
+    if (manager && manager->IsInitialized()) {
+        InteractorModule::Interactor *interactor = manager->GetPlayerInteractor(0, -1);
+        if (interactor)
+            interactor->ResetInputState();
+    }
+    SetupDialogData(dialog);
+    if (_globals.mEnableModalDialogTimeout)
+        mTimeLimit = mTimeLeft = 0.5f;
+    else if (dialog->field_0x18 == -1)
+        mTimeLimit = mTimeLeft = g_g2dDialogTimeout * 0.001f;
+    else
+        mTimeLimit = mTimeLeft = dialog->field_0x18 * 0.001f;
+    // Wii: UIObjectBase::InstallUpdate, inlined on PS2.
+    if (mEnabled && mUpdateFunctor)
+        mUpdateTable->InstallEntry((UIUpdateTable::UpdateTablePriority)0x4b, mUpdateFunctor, mBankName);
+    SetShaders(dialog);
+    CalculateBackgroundSize();
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x36);
+    _gd.mG2DShown = true;
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "G2DTarget::SpawnDialog");
+    UIAUDIO::Instance()->PlaySound(0xAE80F928);
+    mSpawned = true;
+    mState = 1;
+}
+
+// The widest of the three buttons' texts with 64 to spare, from 96 to 320.
+f32 G2DTarget::CalculateMaxOptionWidth()
+{
+    f32 widest = 32.0f;
+    EVec2 size(0.0f);
+    EVec2 origin(0.0f, 0.0f);
+    EVec2 bounds(640.0f, 488.0f);
+    size = GetOptionTextSize((u16 *)field_0x124.c_str(), 12.0f, origin, bounds);
+    if (size.x > widest)
+        widest = size.x;
+    size = GetOptionTextSize((u16 *)field_0x128.c_str(), 12.0f, origin, bounds);
+    if (size.x > widest)
+        widest = size.x;
+    size = GetOptionTextSize((u16 *)field_0x12c.c_str(), 12.0f, origin, bounds);
+    if (size.x > widest)
+        widest = size.x;
+    widest += 64.0f;
+    if (widest > 320.0f)
+        widest = 320.0f;
+    return widest;
 }

@@ -7,7 +7,11 @@
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/cXObject.h"
 #include "game/statemachine/StateMachineFlow.h"
+#include "game/simulator/core/ObjectModule.h"
+#include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIAudio.h"
+#include "game/ui/core/UIQDTarget.h"
+#include "game/ui/core/UIScreenManager.h"
 
 // An empty string strcpy copies through a call.
 static const char sEmpty[] = "";
@@ -45,7 +49,7 @@ bool MSOTarget::end_dialog(bool accepted)
 
 // BUG: the Wii asks item i; this asks the highlighted one each time, so the list is every
 // number or none.
-char *MSOTarget::GetNewlyAvailableList()
+char *MSOTarget::GetUnavailableList()
 {
     int count = mItemManager.GetNumItems();
     if (count == 0)
@@ -138,4 +142,237 @@ bool MSOTarget::PurchaseSelectedItem()
     if (!field_0x158)
         end_dialog(false);
     return true;
+}
+
+char *MSOTarget::GetNewlyAvailableList()
+{
+    int count = mItemManager.GetNumItems();
+    if (count == 0)
+        return 0;
+    char *list = (char *)SimsAptMalloc(count * 4);
+    strcpy(list, sEmpty);
+    char *end = list;
+    for (int i = 0; i < count; i++) {
+        if (mItemManager.GetItem(i)->IsRecentlyUnlocked()) {
+            Sprintf(end, i < 10 ? "0%d," : "%d,", i);
+            end += strlen(end);
+        }
+    }
+    return list;
+}
+
+MSOTarget::~MSOTarget()
+{
+    UIObjectBaseClean();
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x47);
+    popAptButtonFilter(mFilter);
+    CURTarget::Instance()->AddVisibilityRef(mCursorRef, "MSOTarget::~MSOTarget");
+}
+
+// CAT_ShadToItem is "slot,item": which item a slot of the grid shows, or -1 for none.
+void MSOTarget::SetVariable(const char *name, const char *value)
+{
+    char text[64];
+    text[0] = 0;
+    if (varcmp("CAT_TabsReady", name)) {
+    } else if (varcmp("CAT_CurrTab", name)) {
+    } else if (varcmp("CAT_Accept", name)) {
+        if (!PurchaseSelectedItem()) {
+            play_error_sound();
+            mPurchased = false;
+        }
+    } else if (varcmp("CAT_Cancel", name)) {
+        end_dialog(false);
+    } else if (varcmp("CAT_ShowCallback", name)) {
+    } else if (varcmp("CAT_HideCallback", name)) {
+    } else if (varcmp("CAT_ShowHelp", name)) {
+        mHelp.SpawnHelpDialog("fc_help_title", 0, false, 0);
+    } else if (varcmp("CAT_Pause", name)) {
+    } else if (varcmp("CAT_Hi", name)) {
+        Sscanf(value, "%d", &mCurrentItem);
+        UpdateSelectedItemInfo();
+    } else if (varcmp("CAT_ScrollCB", name)) {
+    } else if (varcmp("CAT_ShadMax", name)) {
+        int max = 0;
+        Sscanf(value, "%d", &max);
+    } else if (varcmp("CAT_ShadToItem", name)) {
+        int slot;
+        int item;
+        Sscanf(value, "%d,%d", &slot, &item);
+        if (item >= 0) {
+            u32 shader = mItemManager.GetItem(item)->GetSmallShader();
+            if (shader)
+                Install2DObject(mItemNames.GetString(slot), shader, 0);
+            else
+                Install2DObject(mItemNames.GetString(slot), get_blank_shader_id(), 0);
+        } else {
+            Install2DObject(mItemNames.GetString(slot), get_blank_shader_id(), 0);
+        }
+    }
+}
+
+// The values GetVariable copies; as arrays, not literals, strcpy stays a call.
+static const char sLoaded[] = "loaded";
+static const char sZero[] = "0";
+static const char sOne[] = "1";
+static const char sMinusOne[] = "-1";
+
+int MSOTarget::GetVariable(const char *name)
+{
+    char *result = (char *)SimsAptMalloc(0x80);
+    memset(result, 0, 0x80);
+    if (varcmp("CAT_exists", name)) {
+        field_0x148 = true;
+        strcpy(result, sLoaded);
+    } else if (varcmp("CAT_GetTabCount", name)) {
+        strcpy(result, sZero);
+    } else if (varcmp("CAT_GetInitialTab", name)) {
+        strcpy(result, sZero);
+    } else if (varcmp("CAT_InitVisible", name)) {
+        strcpy(result, sOne);
+    } else if (varcmp("CAT_ShowObjDisp2D", name)) {
+        strcpy(result, mShow3D ? sZero : sOne);
+    } else if (varcmp("CAT_ShowObjDisp3D", name)) {
+        strcpy(result, mShow3D ? sOne : sZero);
+    } else if (varcmp("CAT_SelectedTab", name)) {
+        strcpy(result, sZero);
+    } else if (varcmp("CAT_SelectedCell", name)) {
+        strcpy(result, sZero);
+    } else if (varcmp("CAT_MotiveBoxCount", name)) {
+        int count = 0;
+        for (int i = 0; i < 4; i++) {
+            if (mMotiveValues[i])
+                count = i + 1;
+        }
+        Sprintf(result, "%d", count);
+    } else if (varcmp("CAT_UseFirstInfoLine", name)) {
+        strcpy(result, sOne);
+    } else if (varcmp("CAT_UseSecondInfoLine", name)) {
+        strcpy(result, sZero);
+    } else if (varcmp("CAT_HiliteMoney", name)) {
+        strcpy(result, sZero);
+    } else if (varcmp("CAT_HilitePoints", name)) {
+        strcpy(result, sOne);
+    } else if (strncmp("CAT_UseMotiveText", name, 0x11) == 0) {
+        int i = 0;
+        if (Sscanf(name, "CAT_UseMotiveText%d", &i) != 1)
+            return 0;
+        if (i < 0 || i >= 4)
+            strcpy(result, sZero);
+        else if (mMotiveValues[i] == 0)
+            strcpy(result, sZero);
+        else
+            strcpy(result, UISimulatorSupport::IsSkillCatalogRating(mMotiveKinds[i]) ? sZero : sOne);
+    } else if (varcmp("CAT_UseGridBuyAni", name)) {
+        strcpy(result, mPurchased ? sOne : sZero);
+    } else if (varcmp("CAT_TotInv", name)) {
+        Sprintf(result, "%d", mItemManager.GetNumItems());
+    } else if (varcmp("CAT_NewInv", name)) {
+        char *list = GetNewlyAvailableList();
+        if (list) {
+            SimsAptFreeFunc(result);
+            result = list;
+        }
+    } else if (varcmp("CAT_UnavInv", name)) {
+        char *list = GetUnavailableList();
+        if (list) {
+            SimsAptFreeFunc(result);
+            result = list;
+        }
+    } else if (varcmp("CAT_ShowGrab", name)) {
+        // Wii: ObjectModule::IsBuyAndBuildDisabled, inlined on PS2.
+        if (GetObjectModule()->mModeBlockers.size())
+            strcpy(result, sZero);
+        else
+            strcpy(result, sOne);
+    } else if (varcmp("CAT_ItemCount", name)) {
+        strcpy(result, sMinusOne);
+    }
+    strlen(result);
+    return (int)result;
+}
+
+int MSOTarget::GetLocalizable(const char *name)
+{
+    u16 text[0x1000];
+    memset(text, 0, sizeof(text));
+    if (varcmp("CAT_TabName", name)) {
+    } else if (varcmp("CAT_ScreenTitle", name)) {
+        ewcscpy(text, GetShopName());
+    } else if (varcmp("CAT_ObjName", name)) {
+        UISimulatorSupport::UICatalogItemBase *item = get_current_item();
+        if (!item)
+            return 0;
+        item->GetName(text);
+    } else if (varcmp("CAT_ObjDescription", name)) {
+        UISimulatorSupport::UICatalogItemBase *item = get_current_item();
+        if (!item)
+            return 0;
+        item->GetDesc(text);
+    } else if (varcmp("CAT_ObjInfo1", name)) {
+        UISimulatorSupport::UICatalogItemBase *item = get_current_item();
+        if (!item)
+            return 0;
+        UISimulatorSupport::MakeCatalogPricePetpointString(text, item->GetPrice(),
+                                                          item->GetPrice() > GetSimPetPoints());
+    } else if (varcmp("CAT_ObjInfo2", name)) {
+        return 0;
+    } else if (strncmp("CAT_MotiveValue", name, 0xf) == 0) {
+        int i = 0;
+        if (Sscanf(name, "CAT_MotiveValue%d", &i) != 1)
+            return 0;
+        if (i < 0 || i >= 4)
+            return 0;
+        if (mMotiveValues[i] == 0)
+            return 0;
+        if (UISimulatorSupport::IsSkillCatalogRating(mMotiveKinds[i]))
+            return 0;
+        makeNumberString(mMotiveValues[i], text);
+    } else if (varcmp("CAT_Money", name)) {
+        makeMoneyString(GetSimulatorFunds(), text, true);
+    } else if (varcmp("CAT_Points", name)) {
+        makePetPointString(GetSimPetPoints(), text, true);
+    } else {
+        return 0;
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    return (int)result;
+}
+
+// The highlighted item's picture or model and its motives.
+void MSOTarget::UpdateSelectedItemInfo()
+{
+    UISimulatorSupport::UICatalogItemBase *item = mItemManager.GetItem(mCurrentItem);
+    mShow3D = false;
+    u32 shader;
+    if (item) {
+        u32 info[3];
+        if (item->Get3DShader((ObjectDefinition *)info)) {
+            mShow3D = true;
+            Install3DObject("CAT_ObjDisp3D", info[0], info[1], info[2], 0);
+        } else if (item->GetBigShader(&shader)) {
+            Install2DObject("CAT_ObjDisp2D", shader, 0);
+        } else {
+            Install2DObject("CAT_ObjDisp2D", item->GetSmallShader(), 0);
+        }
+    } else {
+        mShow3D = false;
+        Install2DObject("CAT_ObjDisp2D", get_blank_shader_id(), 0);
+    }
+    memset(mMotiveValues, 0, sizeof(mMotiveValues));
+    memset(mMotiveKinds, 0, sizeof(mMotiveKinds));
+    if (item) {
+        item->GetMotives(mMotiveValues, mMotiveKinds);
+        for (int i = 0; i < 4; i++) {
+            shader = get_blank_shader_id();
+            if (mMotiveValues[i])
+                shader = UISimulatorSupport::MotiveShaderIDs[mMotiveKinds[i]];
+            Install2DObject(mMotiveNames.GetString(i), shader, 0);
+        }
+        item->SetRecentlyUnlockedStatus(false);
+    }
 }

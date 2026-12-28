@@ -115,6 +115,7 @@ public:
     // Wii: GetSimDescription, out of line on PS2 too (0x2455B8).
     void *GetSimDescription() const;
     void DestroyThumbnail(); // 0x1DA1E0  Wii's name
+    void GetThumbnail(class ERShader **shader); // 0x19E6C0  Wii's name; adds a reference
     void SetThumbnail(class ETexture *texture); // 0x19E910  Wii's name
     void SetThumbnail(class ERShader *shader);  // 0x19EA60  Wii's name
     int GetCatalogRating(int which);            // 0x19EBA8  Wii's name

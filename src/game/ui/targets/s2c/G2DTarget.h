@@ -20,13 +20,21 @@ class G2DTarget : public UIObjectBase {
 public:
     bool mSpawned;      // 0x88  Wii 0xA4: IsG2DSpawned
     bool mActive;       // 0x8c  Wii 0xA5: IsG2DActive
-    u8 pad_0x90[0x10];
-    bool field_0xa0;    // 0xa0  Wii 0xB0: while set, ServiceG2DShutdown reports busy
+    bool field_0x90;    // 0x90  Wii 0xA6: Update does nothing without it
+    bool field_0x94;    // 0x94  Wii 0xA7, set when the box starts to fade out
+    int mFrames;        // 0x98  Wii 0xA8: frames the dialog has shown, up to 45
+    bool field_0x9c;    // 0x9c  Wii 0xAC: 45 frames have passed
+    UIDialog *mPendingDialog; // 0xa0  Wii 0xB0: shown when this one is gone; ServiceG2DShutdown is
+                              //       busy while there is one
     u32 pad_0xa4;
-    int field_0xa8;     // 0xa8  Wii 0xB8: CheckPlayerInput is whether it is non-zero
-    u8 pad_0xac[0x8];
+    int mNumButtons;    // 0xa8  Wii 0xB8: CheckPlayerInput is whether it is non-zero
+    int mFirstSelection; // 0xac  Wii 0xBC, the dialog's field_0x4
+    u32 pad_0xb0;
     int mSelection;     // 0xb4  Wii 0xC4: the highlighted button, 0 to 2
-    u8 pad_0xb8[0x10];
+    u32 pad_0xb8;
+    bool field_0xbc;    // 0xbc  Wii 0xC9: the time limit counts without the debug option too
+    bool mTimedOut;     // 0xc0  Wii 0xCA
+    u32 pad_0xc4;
     bool field_0xc8;    // 0xc8  Wii 0xCC: when clear, HideDialog drops the closed callback too
     u8 pad_0xcc[0x14];
     int mBoxHeight1;    // 0xe0  Wii 0xE0, G2D_swf_boxHeight1 less 0x28
@@ -45,12 +53,16 @@ public:
     CBFunctor0 *mZeroInputCallback;       // 0x134
     CBFunctor0 *mDialogClosedCallback;    // 0x138
     u32 mFilter;        // 0x13c  the button filter PopAptButtonFilters pops; -1 for none. Name ours.
-    u8 pad_0x140[0xc];
+    f32 mTimeLimit;     // 0x140  Wii too, in seconds
+    f32 mTimeLeft;      // 0x144
+    int mPlayerNumber;  // 0x148  Wii too: goes to PlayerNumber in the UIDB; -1 for none
     int mState;         // 0x14c  3 while the dialog shows, 4 once it is hidden, 5 and 6 unloading
     UIReflow mReflow;   // 0x150  Wii 0x150
     u32 pad_0x168;
-    bool mButtonSelected[3]; // 0x16c  Wii 0x16C: what Flash was last told, per button
-    u8 pad_0x178[0x1c];
+    int mButtonSelected[3]; // 0x16c  Wii 0x16C: what Flash was last told, per button; 2 for nothing
+    int field_0x178[3];     // 0x178
+    int field_0x184[3];     // 0x184
+    u32 pad_0x190;
     BString2 field_0x194; // 0x194  Wii 0x194
 
     // Wii: m_bInitComplete, a byte there; the destructor clears it.
@@ -100,6 +112,14 @@ public:
     void ExecuteZeroInputCallback();              // 0x2BB370
     void ExecuteDialogClosedCallback();           // 0x2BB3A8
     void SpawnDialog(UIDialog *dialog);           // 0x29C9E0
+    // Wii's names.
+    void UnloadDialog();                          // 0x29DFE0
+    void SetShaders(UIDialog *dialog);            // 0x29E188
+    void SetupDialogData(UIDialog *dialog);       // 0x29E448
+    void CalculateBackgroundSize();               // 0x29CD40
+    void SetupWidgets();                          // 0x29D9C8
+    f32 CalculateMaxOptionWidth();                // 0x29D6A0
+    bool HasPendingTransition() const { return mState != 0 && mState != 3; } // inlined on PS2
     bool CheckPlayerInput(const char *name) const; // 0x2BB490
     bool ServiceG2DShutdown();                    // 0x2BB4A0
     EVec2 GetOptionTextSize(u16 *text, f32 fontSize, EVec2 origin, EVec2 bounds); // 0x29D880

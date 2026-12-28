@@ -10,12 +10,28 @@
 #include "game/ui/core/HelpDialogCallback.h"
 #include "game/ui/targets/tsc5/UICatalogItemBase.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
+#include "game/ui/targets/tsc5/UIStringGenerator.h"
+
+// One entry of the list, which it owns: the array's delete[] deletes each. Name ours.
+class MSOItemPtr {
+public:
+    UISimulatorSupport::UICatalogItemBase *mItem;
+
+    MSOItemPtr() : mItem(0) {}
+    ~MSOItemPtr() { delete mItem; }
+};
 
 // Wii: MSOItemManager, the list of catalog entries a shop shows. Only what the shops call.
 class MSOItemManager {
 public:
-    UISimulatorSupport::UICatalogItemBase **mItems; // 0x0
-    u32 mCount;                                     // 0x4
+    MSOItemPtr *mItems; // 0x0
+    u32 mCount;         // 0x4
+
+    ~MSOItemManager()
+    {
+        delete[] mItems;
+        mItems = 0;
+    }
 
     // Wii: the filter's category, and not above its shop level.
     bool TokenItemAllowable(const UISimulatorSupport::SelectorFilterFunctor *filter,
@@ -26,7 +42,7 @@ public:
         if (mItems == 0)
             return 0;
         if (i < mCount)
-            return mItems[i];
+            return mItems[i].mItem;
         return 0;
     }
     void Initialize(UISimulatorSupport::SelectorFilterFunctor *filter); // 0x2C9EA8
@@ -38,20 +54,23 @@ public:
 // touches.
 class MSOTarget : public UIObjectBase, public HelpDialogCallback {
 public:
-    u8 pad_0x8c[0x14];           // 0x08c
+    UIStringGenerator mItemNames;   // 0x08c  the grid's pictures. Name ours, as the next two.
+    UIStringGenerator mMotiveNames; // 0x094  the motive boxes' pictures
+    u32 mFilter;                    // 0x09c  the button filter the destructor pops
     HelpDialog mHelp;            // 0x0a0 Wii +0xbc, the inventory-full message. Name ours.
     u32 pad_0x140;
     int mCurrentItem;            // 0x144
-    u32 pad_0x148;
+    bool field_0x148;            // 0x148 set by CAT_exists
     bool mPurchased;             // 0x14c Wii +0x16d. Name ours.
-    u32 pad_0x150;
+    bool mShow3D;                // 0x150 Wii +0x16e: the item has a model to show. Name ours.
     bool mClosing;               // 0x154 Wii +0x16f: end_dialog acts once. Name ours.
     // The smoothie, ice cream and coffee shops set these to false and true; Wii bytes.
     bool field_0x158;            // 0x158 Wii +0x170
     bool field_0x15c;            // 0x15c Wii +0x171
     int field_0x160;             // 0x160 Wii +0x174; the emporium sets it to 3, a word on both
     MSOItemManager mItemManager; // 0x164
-    u8 pad_0x16c[0x20];
+    int mMotiveKinds[4];         // 0x16c Wii +0x180. Names ours, both.
+    int mMotiveValues[4];        // 0x17c Wii +0x190
     UISimulatorSupport::UICatalogItemBase *mBought; // 0x18c Wii +0x1a0, what end_dialog returns
                                                     //       to the tree. Name ours.
 
@@ -75,7 +94,9 @@ public:
     // Wii's names.
     bool end_dialog(bool accepted); // 0x2CBA40
     bool PurchaseSelectedItem();    // 0x2CB870
-    char *GetNewlyAvailableList();  // 0x2CBDE8, the new items' numbers with commas
+    // Lists of items' numbers with commas: those above the shop's level and the new ones.
+    char *GetUnavailableList();    // 0x2CBDE8
+    char *GetNewlyAvailableList(); // 0x2CBF20
     UISimulatorSupport::UICatalogItemBase *get_current_item(); // 0x2E2F18, Wii's name
 };
 

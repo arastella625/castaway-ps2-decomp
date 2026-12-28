@@ -3,6 +3,8 @@
 
 #pragma interface
 
+#include "common/EGlobal.h"
+#include "common/StringFunctions.h"
 #include "common/types.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/HelpDialog.h"
@@ -16,8 +18,51 @@
 struct RefrigeratorIngredient {
     IngredientToken *mToken; // 0x0
     bool mFromInventory;     // 0x4: a byte on Wii; else the ingredient is bought
-    u32 pad_0x8;
-    int mCount;              // 0xC
+    int mAvailable;          // 0x8: how many the inventory still has. Name ours.
+    int mCount;              // 0xC: how many are on the plate
+
+    // Wii's names. Each moves a helping, GetMealMultiplier of the ingredient, and the price of a
+    // bought one. AvailableForMeal is a call here and inlined below: its body came later.
+    bool MoveToFridge(int &cost);
+    bool MoveToPlate(int &cost);
+    void GetCostString(u16 *text, int cost, bool a);
+    bool AvailableForMeal(int cost, bool onPlate); // 0x2BC0D0
+    int GetMotValueInt(int kind);                  // 0x2BC068
+    bool AvailableForMealInline(int cost, bool onPlate);
+    bool AvailableOnPlate()
+    {
+        if (mToken == 0 || mCount <= 0)
+            return false;
+        return true;
+    }
+    // How many the inventory has; -1 for a bought one, which never runs out.
+    int GetCount()
+    {
+        if (mToken == 0 || !mFromInventory)
+            return -1;
+        return mAvailable;
+    }
+    void GetName(u16 *text)
+    {
+        if (mToken) {
+            ELocString name;
+            if (mToken->GetName(name))
+                ewcscpy(text, name);
+        }
+    }
+    void GetDescription(u16 *text)
+    {
+        if (mToken) {
+            ELocString description;
+            if (mToken->GetDescription(description))
+                ewcscpy(text, description);
+        }
+    }
+    void GetMotValue(u16 *text, int kind)
+    {
+        if (mToken)
+            UIObjectBase::makeNumberString(GetMotValueInt(kind), text);
+    }
 
     // Wii keeps these as functions; PS2 inlines them (INGTarget::UpdateCurrentItemInfo,
     // UpdatePlateShaders).
@@ -55,8 +100,28 @@ struct RefrigeratorIngredient {
 struct RefrigeratorTab {
     RefrigeratorIngredient mItems[48]; // 0x000
     int mCount;                        // 0x300
-    u32 pad_0x304;
+    const u32 *mType;                  // 0x304  its IngredientType row: the name at 0x4, the
+                                       //        tab's two pictures at 0x8 and 0xc. Name ours.
 
+    int GetCount() { return mCount; }
+    void GetName(u16 *text)
+    {
+        if (mType)
+            ewcscpy(text, *(const ELocString *)&mType[1]);
+    }
+    u32 GetShader(bool selected)
+    {
+        if (mType) {
+            if (selected) {
+                if (mType[2])
+                    return mType[2];
+            } else {
+                if (mType[3])
+                    return mType[3];
+            }
+        }
+        return 0x9f93ff74;
+    }
     RefrigeratorIngredient *GetItem(int i)
     {
         if (i >= mCount || i < 0)
@@ -72,6 +137,12 @@ struct RefrigeratorManager {
     // Wii's names. The tab of an ingredient is its type's ID less one; -1 for anything else.
     int GetTabFromIng(const IngredientToken *token); // 0x2BC158
     int GetTabIndexFromIngID(int id);                // 0x2BC190
+    RefrigeratorTab *GetTab(u32 tab)
+    {
+        if (tab >= 9)
+            return 0;
+        return &mTabs[tab];
+    }
     RefrigeratorIngredient *GetItem(int tab, int i)
     {
         if (tab >= 9)
@@ -87,6 +158,9 @@ struct PlateManager {
     RefrigeratorIngredient *mItems[4]; // 0x04
 
     RefrigeratorIngredient *GetItem(int i) { return mItems[i]; }
+    int GetMealCost() { return mCost; }
+    bool AddIngredient(RefrigeratorIngredient *item, int i); // 0x2A0D18
+    bool RemoveIngredient(RefrigeratorIngredient *item, int i);
     int ReadyForMeal()
     {
         for (int i = 0; i < 4; i++)
@@ -134,7 +208,8 @@ public:
     int mCurrentTab;             // 0x1cb8  Wii 0x1CDC
     int mCurrentItem;            // 0x1cbc  Wii 0x1CE0
     int mCurrentMix;             // 0x1cc0  Wii 0x1CE4, a plate slot
-    u32 pad_0x1cc4[2];
+    int mGoRecipe;               // 0x1cc4  set by FCI_GoRecipe. Name ours.
+    u32 pad_0x1cc8;
     f32 mDialogTimer;   // 0x1ccc  Wii 0x1CF0: counts down, then the dialog ends
     bool mDialogEnded;  // 0x1cd0  Wii 0x1CF4
     u32 pad_0x1cd4;
@@ -155,6 +230,13 @@ public:
 
     int EndDialog(bool accepted); // 0x2A3898
 
+    // Wii's names, all six.
+    void InstallCurrentTabShaders();      // 0x2A3798
+    char *GetCountList();                 // 0x2A34B0
+    char *GetUnavailableList();           // 0x2A3608
+    static int GetMealMultiplier();       // 0x2BC1E0
+    static int m_sNumberOfItemsToTransfer; // 0x4997FC
+
     void UpdateCurrentItemInfo();                    // 0x2BC508
     void UpdatePlateShaders();                       // 0x2BC5F8
     RefrigeratorIngredient *GetCurrentIngredient();  // 0x2BC6D8
@@ -172,5 +254,64 @@ public:
     static void SetRefrigeratorLevel(int level) { s_RefrigeratorLevel = level; }
     static int SetRefrigeratorLevelOutOfLine(int level); // 0x2BC1D0, returns the old level (GotoXamMode)
 };
+
+// Wii's names, in the Wii's order.
+inline bool RefrigeratorIngredient::MoveToFridge(int &cost)
+{
+    if (mCount < INGTarget::GetMealMultiplier() || mToken == 0)
+        return false;
+    mAvailable += INGTarget::GetMealMultiplier();
+    mCount -= INGTarget::GetMealMultiplier();
+    if (!mFromInventory)
+        cost -= mToken->field_0x2 * INGTarget::GetMealMultiplier();
+    return true;
+}
+
+inline bool RefrigeratorIngredient::MoveToPlate(int &cost)
+{
+    if (!AvailableForMeal(cost, false))
+        return false;
+    mAvailable -= INGTarget::GetMealMultiplier();
+    mCount += INGTarget::GetMealMultiplier();
+    if (!mFromInventory && mToken)
+        cost += mToken->field_0x2 * INGTarget::GetMealMultiplier();
+    return true;
+}
+
+inline bool PlateManager::RemoveIngredient(RefrigeratorIngredient *item, int i)
+{
+    if (item == 0 || !item->AvailableOnPlate() || i < 0 || i >= 4)
+        return false;
+    mItems[i] = 0;
+    item->MoveToFridge(mCost);
+    return true;
+}
+
+// The price, in red when there is not enough for a helping.
+inline void RefrigeratorIngredient::GetCostString(u16 *text, int cost, bool onPlate)
+{
+    if (mToken == 0 || text == 0)
+        return;
+    if (mToken->field_0x2 == 0)
+        return;
+    int length = 0;
+    if (!AvailableForMeal(cost, onPlate)) {
+        length = ewcslen(UISimulatorSupport::COLOR_RedText);
+        ewcscpy(text, UISimulatorSupport::COLOR_RedText);
+    }
+    UIObjectBase::makeMoneyString(mToken->field_0x2 * INGTarget::GetMealMultiplier(),
+                                  text + length, true);
+}
+
+inline bool RefrigeratorIngredient::AvailableForMealInline(int cost, bool onPlate)
+{
+    if (mToken == 0)
+        return false;
+    if (mCount > 0 && !onPlate)
+        return false;
+    if (mFromInventory)
+        return mAvailable >= INGTarget::GetMealMultiplier();
+    return true;
+}
 
 #endif

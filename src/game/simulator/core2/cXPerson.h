@@ -311,6 +311,7 @@ public:
     int IsModelLoaded();
     bool IsPet(); // 0x1DD450, Wii's name
     bool IsSelectableByPlayer(); // 0x1B0898, Wii's name
+    bool IsAtWork();             // 0x1B15B8, Wii's name
     int IsIdle();
     void SetCurrentActionText(const BString2 &text);
     int AddAction(Interaction *action);

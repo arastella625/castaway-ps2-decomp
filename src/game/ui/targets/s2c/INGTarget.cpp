@@ -4,7 +4,10 @@
 #include "game/ui/core/UIScreenManager.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 #include "game/simulator/core/cXObject.h"
+#include "game/simulator/utility/BString2.h"
 #include "game/statemachine/StateMachineFlow.h"
+#include "game/AptViewer.h"
+#include "game/ui/core/UIQDTarget.h"
 
 // The Wii's version also moves the pointer cursor; PS2 has no pointer.
 // Wii skips the cursor call when a _globals byte (+0x3B7) is set, calls DelVisibilityRef and
@@ -151,4 +154,346 @@ int INGTarget::SetRefrigeratorLevelOutOfLine(int level)
     int old = s_RefrigeratorLevel;
     s_RefrigeratorLevel = level;
     return old;
+}
+
+int INGTarget::GetMealMultiplier()
+{
+    return m_sNumberOfItemsToTransfer;
+}
+
+// Whether a helping can go on the plate: not twice, and not more than the inventory has.
+bool RefrigeratorIngredient::AvailableForMeal(int cost, bool onPlate)
+{
+    if (mToken == 0)
+        return false;
+    if (mCount > 0 && !onPlate)
+        return false;
+    if (mFromInventory)
+        return mAvailable >= INGTarget::GetMealMultiplier();
+    return true;
+}
+
+// The columns are words here, as in MSOItemManager::TokenItemAllowable.
+int RefrigeratorIngredient::GetMotValueInt(int kind)
+{
+    switch (kind) {
+    case 1:
+    default:
+        return ((const int *)mToken)[0x10 / 4];
+    case 2:
+        return ((const int *)mToken)[0xc / 4];
+    case 3:
+        return ((const int *)mToken)[0x18 / 4];
+    }
+}
+
+bool PlateManager::AddIngredient(RefrigeratorIngredient *item, int i)
+{
+    if (i < 0 || i >= 4 || item == 0 || !item->AvailableForMealInline(mCost, false))
+        return false;
+    if (mItems[i] && mItems[i]->AvailableOnPlate())
+        mItems[i]->MoveToFridge(mCost);
+    mItems[i] = item;
+    item->MoveToPlate(mCost);
+    return true;
+}
+
+void INGTarget::InstallCurrentTabShaders()
+{
+    for (u32 i = 0; i < 9; i++) {
+        RefrigeratorTab *tab = mFridge.GetTab(i);
+        Install2DObject(field_0x9c.GetString(i),
+                        tab ? tab->GetShader(i == mCurrentTab) : get_blank_shader_id(), 0);
+    }
+}
+
+static const char sEmpty[] = "";
+
+// How many the inventory has of each item in the tab, with commas; -1 for a bought one.
+char *INGTarget::GetCountList()
+{
+    int count = mFridge.GetTab(mCurrentTab)->GetCount();
+    if (count == 0)
+        return 0;
+    char *list = (char *)SimsAptMalloc(count * 5 + 1);
+    strcpy(list, sEmpty);
+    char *end = list;
+    for (int i = 0; i < count; i++) {
+        int available = mFridge.GetItem(mCurrentTab, i)->GetCount();
+        Sprintf(end, "%d,", available);
+        end += strlen(end);
+    }
+    return list;
+}
+
+// The numbers of the tab's items that a helping can't be taken from, with commas.
+char *INGTarget::GetUnavailableList()
+{
+    int count = mFridge.GetTab(mCurrentTab)->GetCount();
+    if (count == 0)
+        return 0;
+    char *list = (char *)SimsAptMalloc(count * 5 + 1);
+    strcpy(list, sEmpty);
+    char *end = list;
+    for (int i = 0; i < count; i++) {
+        if (!mFridge.GetItem(mCurrentTab, i)->AvailableForMealInline(mPlate.GetMealCost(), true)) {
+            Sprintf(end, i < 10 ? "0%d," : "%d,", i);
+            end += strlen(end);
+        }
+    }
+    return list;
+}
+
+// CAT_ShadToItem is "slot,item". FCI_ is the plate: a choice opens the fridge for a slot.
+void INGTarget::SetVariable(const char *name, const char *value)
+{
+    char text[64];
+    mDialogTimer = 600.0f;
+    text[0] = 0;
+    if (varcmp("CAT_TabsReady", name)) {
+    } else if (varcmp("CAT_CurrTab", name)) {
+        Sscanf(value, "%d", &mCurrentTab);
+        if ((u32)mCurrentTab >= 9)
+            mCurrentTab = 0;
+        InstallCurrentTabShaders();
+    } else if (varcmp("CAT_Accept", name)) {
+        RefrigeratorIngredient *item = GetCurrentIngredient();
+        if (item && item->AvailableForMealInline(mPlate.GetMealCost(), false)) {
+            UISimulatorSupport::play_sound(0x2d3ace21);
+            mPlate.AddIngredient(item, mCurrentMix);
+            UpdatePlateShaders();
+            SetFlashVisibilityState(false);
+        }
+    } else if (varcmp("CAT_Cancel", name)) {
+        SetFlashVisibilityState(false);
+    } else if (varcmp("CAT_ShowCallback", name)) {
+    } else if (varcmp("CAT_HideCallback", name)) {
+    } else if (varcmp("CAT_ShowHelp", name)) {
+        ShowHelpDialog();
+    } else if (varcmp("CAT_Pause", name)) {
+    } else if (varcmp("CAT_Hi", name)) {
+        Sscanf(value, "%d", &mCurrentItem);
+        UpdateCurrentItemInfo();
+    } else if (varcmp("CAT_ScrollCB", name)) {
+    } else if (varcmp("CAT_ShadMax", name)) {
+        int max = 0;
+        Sscanf(value, "%d", &max);
+    } else if (varcmp("CAT_ShadToItem", name)) {
+        int slot;
+        int item;
+        Sscanf(value, "%d,%d", &slot, &item);
+        if ((u32)slot < 25) {
+            u32 shader = get_blank_shader_id();
+            if (item >= 0) {
+                RefrigeratorIngredient *ingredient = mFridge.GetItem(mCurrentTab, item);
+                if (ingredient)
+                    shader = ingredient->GetShader();
+            }
+            Install2DObject(field_0x8c.GetString(slot), shader, 0);
+        }
+    } else if (varcmp("FCI_Choice", name)) {
+        if (varcmp("done", value)) {
+            EndDialog(true);
+        } else if (varcmp("cancel", value)) {
+            EndDialog(false);
+        } else {
+            Sscanf(value, "%d", &mCurrentMix);
+            SetFlashVisibilityState(true);
+        }
+    } else if (varcmp("FCI_Remove", name)) {
+        Sscanf(value, "%d", &mCurrentMix);
+        mPlate.RemoveIngredient(GetCurrentMixIngredient(), mCurrentMix);
+        UpdatePlateShaders();
+    } else if (varcmp("FCI_GoRecipe", name)) {
+        if (mGoRecipe == 0)
+            mGoRecipe = 1;
+    } else if (varcmp("FCI_HideCallback", name)) {
+    } else if (varcmp("FCI_RefreshCallback", name)) {
+    } else if (varcmp("FCI_ShowCallback", name)) {
+    }
+}
+
+// The values GetVariable copies; as arrays, not literals, strcpy stays a call.
+static const char sLoaded[] = "loaded";
+static const char sZero[] = "0";
+static const char sOne[] = "1";
+static const char sThree[] = "3";
+static const char sMinusOne[] = "-1";
+
+int INGTarget::GetVariable(const char *name)
+{
+    char *result = (char *)SimsAptMalloc(0x80);
+    memset(result, 0, 0x80);
+    // The original asks for CAT_exists twice.
+    if (varcmp(name, "CAT_exists") || varcmp(name, "CAT_exists")) {
+        strcpy(result, sLoaded);
+    } else if (varcmp(name, "CAT_InitVisible")) {
+        strcpy(result, sZero);
+    } else if (varcmp(name, "CAT_GetTabCount")) {
+        Sprintf(result, "%d", 9);
+    } else if (varcmp(name, "CAT_ShowObjDisp2D")) {
+        strcpy(result, sOne);
+    } else if (varcmp(name, "CAT_ShowObjDisp3D")) {
+        strcpy(result, sZero);
+    } else if (varcmp(name, "CAT_SelectedTab")) {
+        Sprintf(result, "%d", mCurrentTab);
+    } else if (varcmp(name, "CAT_GetInitialTab")) {
+        strcpy(result, sZero);
+    } else if (varcmp(name, "CAT_SelectedCell")) {
+        strcpy(result, sZero);
+    } else if (varcmp(name, "CAT_MotiveBoxCount")) {
+        if (GetCurrentIngredient())
+            strcpy(result, sThree);
+        else
+            strcpy(result, sZero);
+    } else if (varcmp(name, "CAT_UseFirstInfoLine")) {
+        strcpy(result, sOne);
+    } else if (varcmp(name, "CAT_UseSecondInfoLine")) {
+        strcpy(result, sZero);
+    } else if (varcmp(name, "CAT_HiliteMoney")) {
+        strcpy(result, sOne);
+    } else if (varcmp(name, "CAT_HilitePoints")) {
+        strcpy(result, sZero);
+    } else if (strncmp("CAT_UseMotiveText", name, 0x11) == 0) {
+        strcpy(result, sOne);
+    } else if (varcmp(name, "CAT_UseGridBuyAni")) {
+        strcpy(result, sZero);
+    } else if (varcmp(name, "CAT_ShowGrab")) {
+        strcpy(result, sZero);
+    } else if (varcmp(name, "CAT_ItemCount")) {
+        strcpy(result, sMinusOne);
+    } else if (varcmp(name, "CAT_TotInv")) {
+        int count = mFridge.GetTab(mCurrentTab)->GetCount();
+        Sprintf(result, "%d", count);
+    } else if (varcmp(name, "CAT_NewInv")) {
+        strcpy(result, sEmpty);
+    } else if (varcmp(name, "CAT_Count")) {
+        char *list = GetCountList();
+        if (list) {
+            SimsAptFreeFunc(result);
+            result = list;
+            strlen(result);
+        }
+    } else if (varcmp(name, "CAT_UnavInv")) {
+        char *list = GetUnavailableList();
+        if (list && strlen(list)) {
+            SimsAptFreeFunc(result);
+            result = list;
+            strlen(result);
+        }
+    } else if (varcmp(name, "FCI_exists") || varcmp(name, "MMU_exists")) {
+        strcpy(result, sLoaded);
+    } else if (varcmp(name, "FCI_hilite")) {
+        Sprintf(result, "0%d", mCurrentMix);
+    } else if (varcmp(name, "FCI_showDone")) {
+        Sprintf(result, "%d", mPlate.ReadyForMeal());
+    } else if (varcmp(name, "FCI_count")) {
+        if (s_RefrigeratorLevel > 4)
+            s_RefrigeratorLevel = 4;
+        if (s_RefrigeratorLevel < 1)
+            s_RefrigeratorLevel = 1;
+        Sprintf(result, "%d", s_RefrigeratorLevel);
+    }
+    strlen(result);
+    return (int)result;
+}
+
+static const u16 sMissingName[] = {
+    '<', 'C', 'O', 'L', 'O', 'R', '_', 'F', 'F', 'F', 'F', '0', '0', '0', '0', '>', '-', 'm', 'i',
+    's', 's', 'i', 'n', 'g', '_', 'n', 'a', 'm', 'e', '-', '_', 'i', 'n', 'g', 'r', 'e', 'd', 'i',
+    'e', 'n', 't', '_', 'I', 'D', '=', 0
+};
+static const u16 sMissingDescription[] = {
+    '<', 'C', 'O', 'L', 'O', 'R', '_', 'F', 'F', 'F', 'F', '0', '0', '0', '0', '>', '-', 'm', 'i',
+    's', 's', 'i', 'n', 'g', '_', 'd', 'e', 's', 'c', 'r', 'i', 'p', 't', 'i', 'o', 'n', '-', '_',
+    'i', 'n', 'g', 'r', 'e', 'd', 'i', 'e', 'n', 't', '_', 'I', 'D', '=', 0
+};
+
+// A name may come with a 0 or a 1 in front.
+int INGTarget::GetLocalizable(const char *name)
+{
+    u16 text[0x1000];
+    memset(text, 0, sizeof(text));
+    if (name[0] == '0' || name[0] == '1')
+        name++;
+    if (varcmp("CAT_TabName", name)) {
+        RefrigeratorTab *tab = mFridge.GetTab(mCurrentTab);
+        if (!tab)
+            return 0;
+        tab->GetName(text);
+    } else if (varcmp("CAT_ScreenTitle", name)) {
+        ewcscpy(text, _globals.GetPDAString("fc_title"));
+    } else if (varcmp("CAT_ObjName", name)) {
+        RefrigeratorIngredient *item = GetCurrentIngredient();
+        if (!item)
+            return 0;
+        item->GetName(text);
+        if (ewcslen(text) < 2) {
+            char number[32];
+            Sprintf(number, "%d", item->mToken->mID);
+            BString2 id;
+            id.assignDebug(number);
+            ewcscpy(text, sMissingName);
+            ewcscat(text, id.c_str());
+        }
+    } else if (varcmp("CAT_ObjPrice", name)) {
+        RefrigeratorIngredient *item = GetCurrentIngredient();
+        if (!item)
+            return 0;
+        item->GetCostString(text, mPlate.GetMealCost(), false);
+    } else if (varcmp("CAT_ObjInfo1", name)) {
+    } else if (varcmp("CAT_ObjInfo2", name)) {
+    } else if (varcmp("CAT_ObjDescription", name)) {
+        RefrigeratorIngredient *item = GetCurrentIngredient();
+        if (!item)
+            return 0;
+        item->GetDescription(text);
+        if (ewcslen(text) < 2) {
+            char number[32];
+            Sprintf(number, "%d", item->mToken->mID);
+            BString2 id;
+            id.assignDebug(number);
+            ewcscpy(text, sMissingDescription);
+            ewcscat(text, id.c_str());
+        }
+    } else if (strncmp("CAT_MotiveValue", name, 0xf) == 0) {
+        int i = 0;
+        if (Sscanf(name, "CAT_MotiveValue%d", &i) != 1)
+            return 0;
+        RefrigeratorIngredient *item = GetCurrentIngredient();
+        if (!item)
+            return 0;
+        item->GetMotValue(text, i + 1);
+    } else if (varcmp("CAT_Money", name)) {
+    } else if (varcmp("CAT_Points", name)) {
+    } else if (varcmp("CAT_XCallout", name)) {
+    } else if (strncmp("FCI_option_", name, 0xb) == 0) {
+        int i = 0;
+        if (Sscanf(name, "FCI_option_%d", &i) != 1)
+            return 0;
+        RefrigeratorIngredient *item = mPlate.GetItem(i);
+        if (!item) {
+            ewcscpy(text, _globals.GetPDAString("fc_add_ing"));
+        } else {
+            item->GetName(text);
+            if (m_sNumberOfItemsToTransfer != 1) {
+                char number[1024];
+                Sprintf(number, "(%d) ", m_sNumberOfItemsToTransfer);
+                BString2 label;
+                label.assignDebug(number);
+                label.append(text);
+                ewcscpy(text, label.c_str());
+            }
+        }
+    } else if (strncmp("FCI_price_", name, 0xa) == 0) {
+    } else if (varcmp("FCI_pricetotal", name)) {
+    } else {
+        return 0;
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    return (int)result;
 }

@@ -13,8 +13,15 @@ public:
     int mState; // 0x00  Name ours.
     // vptr        0x04
 
+    // Wii's types; no value of either is known.
+    enum Panelstate { PANELSTATE_0 };
+    enum PanelEvent { PANELEVENT_0 };
+
     Panelstateman() { mState = 0; }
     virtual ~Panelstateman() {} // 0x3514C8
+    // Wii's names. Both are pure on PS2.
+    virtual void SetState(Panelstate state) = 0;
+    virtual void SetEvent(PanelEvent event, u32 value) = 0;
 };
 
 // Wii: EMemoryMeterWin, the object memory meter. GameData embeds it at +0x4. Each of the three
@@ -34,6 +41,8 @@ public:
 
     EMemoryMeterWin();          // 0x34D5B8
     virtual ~EMemoryMeterWin(); // 0x34D618
+    virtual void SetState(Panelstate state);             // 0x34D680
+    virtual void SetEvent(PanelEvent event, u32 value);  // 0x3433A8
     void Init();             // 0x34D670  Wii's name
     void Reset();            // 0x34D678  Wii's name; empty
     void PollMemoryLevels(); // 0x339300

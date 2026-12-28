@@ -106,6 +106,8 @@ public:
     void SetNeighborPersonData(int index, s16 value);
     void SetNeighborPersonDataInline(int index, s16 value) { mPersonData[index] = value; }
     s16 GetNeighborPersonData(int index) const { return mPersonData[index]; }
+    // Wii: IsGhost, inlined on PS2 (SWSTarget::InitSimSwitcher).
+    bool IsGhost() { return ((u16)GetNeighborPersonData(0x2a) >> 2) & 1; }
     // Wii: SetIsGhost(bool), inlined on PS2. Bit 2 of word 0x2A is the ghost flag IsGhost reads.
     void SetIsGhost(bool ghost)
     {
