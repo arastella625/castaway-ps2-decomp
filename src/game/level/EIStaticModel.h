@@ -8,6 +8,8 @@
 #include "common/EBoundSphere.h"
 #include "engine/graphics/EInstance.h"
 #include "engine/resource/ERModel.h"
+#include "game/level/DigestGeomShaderPtr.h"
+#include "game/level/InstanceData.h"
 #include "base/core/TArray.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 
@@ -19,11 +21,7 @@ class EResource;
 class EIStaticModel : public EIGameInstance {
 public:
     // One shader of the model per entry, in sub-model order (EMidLotInstance has the same).
-    struct Digest {
-        u32 field_0x0;
-        EResource *mShader; // 0x04  ChangeShader swaps it, DeallocateModel drops it
-        u32 pad_0x8[2];
-    };
+    typedef DigestGeomShaderPtr Digest;
 
     EAnimController *mAnimController; // 0x080  Wii +0x78: RegisterFloor asks it for its nodes. Not set
                              //        by the constructor. Name ours
@@ -40,7 +38,8 @@ public:
     int mNumDigests;         // 0x178  Wii +0x168
     ERModel *mModel;         // 0x17c  Wii +0x16C, GetModel
     int field_0x180;         // 0x180  Wii +0x170, a byte there: SetModel's bool
-    u8 pad_0x184[0x1f0];     // 0x184  the rest of the InstanceData; New allocates 0x380 bytes
+    u8 pad_0x184[0x1f0];     // 0x184  the rest of the InstanceData
+    int mMatsInDLs;          // 0x374  Wii +0x364: ERModel::AreMatsInDLs. New allocates 0x380 bytes
 
     static ETypeInfo m_typeInfo; // 0x5B80A8
 
@@ -69,7 +68,7 @@ public:
     virtual bool HasModifiableColor();               // 0x1944E8
     virtual void ModifyColor(u32 color);             // 0x194510
     virtual void RealizeShaderTuning();              // 0x194480
-    virtual void *GetInstanceData();                 // 0x191958
+    virtual InstanceData *GetInstanceData();                // 0x191958
     virtual void DrawAsShadow(ELevelDrawData &data); // 0x17F378
     virtual u32 GetModifiableColor();                // 0x194518
     virtual void GetAnchorPos(EMat4 &mat, int index); // 0x191960
@@ -136,7 +135,7 @@ public:
     virtual void RebuildShaders();                   // 0x194BA0
     virtual const char *GetInstName(InstType &type); // 0x194E88
     virtual void GetBoundSphere(EBoundSphere &sphere); // 0x194810
-    virtual void *GetInstanceData();                 // 0x194698
+    virtual InstanceData *GetInstanceData();                // 0x194698
     virtual int GetSubModelId();                     // 0x1946A0
     virtual EIStaticSubModel *GetStaticSubModel();   // 0x1946A8
     virtual bool HasModifiableColor();               // 0x194B88
@@ -167,6 +166,13 @@ public:
     }
     void SetupModel();       // 0x1948D0  (the name list calls it DeallocateModel)
     void BuildDigests();     // 0x180148  Wii: what SetupModel and RebuildShaders call last
+    // Wii: IsLevel, whether this piece of its owner's model has quad trees to cull by.
+    bool IsLevel();          // 0x194C68
+    // Wii's name: the shaders of this piece whose quad trees the window can see.
+    void GetSubModelShaderIndexList(TArray<u32, TArrayDefaultAllocator> &list, E3DWindow *window); // 0x194CF8
+    void GetSubModelShaderIndexList(TArray<u32, TArrayDefaultAllocator> &list,
+                                    TArray<u32, TArrayDefaultAllocator> &other, E3DWindow *window,
+                                    TArray<EVec3, TArrayDefaultAllocator> &points); // 0x194DB0
 };
 STATIC_ASSERT(EIStaticSubModel_size, sizeof(EIStaticSubModel) == 0x2b4);
 

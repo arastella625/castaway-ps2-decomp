@@ -106,6 +106,11 @@ class EQuadTree {
 public:
     void SetQuadTreeSMS(ESubModelShader *shader); // 0x400720
     void UpdateActualBoundingBox();               // 0x40BF28
+    // Wii's names: the shaders whose boxes the window sees.
+    void GetSMSListForFrustumVisibility(class E3DWindow *window, TArray<u32, TArrayDefaultAllocator> &list); // 0x40BFB8
+    void GetSMSListForFrustumVisibility(class E3DWindow *window, TArray<u32, TArrayDefaultAllocator> &list,
+                                        TArray<u32, TArrayDefaultAllocator> &other,
+                                        TArray<struct EVec3, TArrayDefaultAllocator> &points); // 0x40C070
 };
 
 // Wii: ESubModel, one part of a model.

@@ -59,7 +59,7 @@ void EIStaticModel::ChangeShader(u32 oldShader, u32 newShader)
             for (int j = 0; j < sub.mShaders.GetCount(); j++) {
                 if (sub.mShaders[j].mShaderId == oldShader) {
                     digest->mShader->DelRef();
-                    digest->mShader = _shaderman.AddRef(newShader, 0, 0);
+                    digest->mShader = (ERShader *)_shaderman.AddRef(newShader, 0, 0);
                 }
                 digest++;
             }
@@ -170,9 +170,9 @@ void EIStaticModel::GetPos(EVec3 &pos)
     pos = *(const EVec3 *)&mOrient.m[3];
 }
 
-void *EIStaticModel::GetInstanceData()
+InstanceData *EIStaticModel::GetInstanceData()
 {
-    return &mBoundSphere;
+    return (InstanceData *)&mBoundSphere;
 }
 
 void EIStaticModel::GetAnchorPos(EMat4 &mat, int index)
@@ -226,6 +226,45 @@ void EIStaticModel::ModifyColor(u32 color)
 u32 EIStaticModel::GetModifiableColor()
 {
     return mModifiableColor;
+}
+
+// A shader with bit 11 in its properties gets no digest: RegisterFloor puts it in the level's floor
+// table instead, and instance flag 0x8000 says there is one.
+void EIStaticModel::BuildDigests()
+{
+    mNumDigests = mModel->GetShaderCount();
+    mInstanceFlags &= ~0x8000;
+    if (mNumDigests) {
+        mDigests = (Digest *)MainHeap()->MallocWrapper(mNumDigests * sizeof(Digest), 0);
+        Digest *digest = mDigests;
+        mMatsInDLs = mModel->field_0x9c != 0;
+        for (int i = 0; i < mModel->mSubModels.GetCount(); i++) {
+            ESubModel &sub = mModel->mSubModels[i];
+            for (int j = 0; j < sub.mShaders.GetCount(); j++) {
+                ESubModelShader &shader = sub.mShaders[j];
+                sub.mShaders[j].field_0x20 = (u32)&sub;
+                digest->mShader = (ERShader *)_shaderman.AddRef(shader.mShaderId, 0, 0);
+                digest->UpdateShaderFlags();
+                if (digest->mFlags & 0x800) {
+                    _shaderman.DelRef(shader.mShaderId, 1);
+                    mNumDigests--;
+                    mInstanceFlags |= 0x8000;
+                } else {
+                    digest->mSortKey = sub.field_0xc;
+                    digest->field_0x2 = 0;
+                    digest->mDL = shader.mDL;
+                    digest++;
+                }
+            }
+        }
+    }
+    // Wii: DontFrontPlaneFade, DontInterestFade and DontCull of the model.
+    if (mModel->mMdf.field_0x10)
+        mFrontPlaneFade = 0;
+    if (mModel->mMdf.field_0x14)
+        mInterestFade = 0;
+    if (mModel->mMdf.field_0x18)
+        field_0x10 = 0;
 }
 
 #ifdef NON_MATCHING

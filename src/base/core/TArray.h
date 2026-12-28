@@ -34,6 +34,7 @@ public:
     void Insert(const T *items, int position, int count);
     void SetSize(int count, int capacity);
     void FreeAll();
+    void RemoveAll(); // Wii's name: frees the items, and the array is empty again
     void SafeDeleteAll(); // an array of EStorable pointers: each is deleted through the first slot
 
     // Our names. PS2 takes the array's address before it reads the count

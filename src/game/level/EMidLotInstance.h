@@ -9,8 +9,9 @@
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "engine/resource/ERModel.h"
 #include "game/level/EBaseInstance.h"
+#include "game/level/DigestGeomShaderPtr.h"
+#include "game/level/InstanceData.h"
 
-class DigestGeomShaderPtr;
 class EAnimController;
 class ERC;
 class ERCharacter;
@@ -21,7 +22,6 @@ struct NLIteratorPtrType;
 namespace Effects {
 class EParticleObj;
 }
-class InstanceData;
 class ISimInstance;
 
 // Wii: MidLotObject, the placed object a mid-lot instance draws. Only what decompiled code
@@ -54,11 +54,7 @@ public:
         void SetModelScaler(f32 scale) { mModelScaler = scale; }
     };
     // A digest of the model: BuildDigests makes one per mesh.
-    struct Digest {
-        u32 field_0x0;
-        EResource *mShader; // 0x04  Deallocate drops its reference
-        u32 pad_0x8[2];
-    };
+    typedef DigestGeomShaderPtr Digest;
 
     int mInstanceFlags;          // 0x18   Wii too: GetInstanceFlags
     EBoundSphere mBoundSphere;   // 0x1c   Wii too: GetInstanceData points here
@@ -76,7 +72,7 @@ public:
     int mObjectType;             // 0x374  Wii +0x370, eMidLotObjectType
     int mObjectSubType;          // 0x378  Wii +0x374: a tree's or branch's style. Name ours
     int mObjectNumber;           // 0x37c  the cookie's high half. Name ours
-    int field_0x380;             // 0x380
+    int mMatsInDLs;              // 0x380  Wii +0x37C: ERModel::AreMatsInDLs
     u32 mHidden;                 // 0x384  Wii +0x380, SetVisible (inlined): CasSimRenderer::SetProp
                                  //        stores 1 to hide a prop; VisibilityTest then returns 1 at once
     EBound3 mBounds;             // 0x388  Wii +0x384: GetBounds
@@ -95,7 +91,7 @@ public:
     virtual const EBound3 *GetBounds() const;
     virtual void GetBoundSphere(EBoundSphere &sphere);
     virtual int GetInstanceFlags();
-    virtual void *GetInstanceData();
+    virtual InstanceData *GetInstanceData();
     virtual ~EMidLotInstance();     // 0x1955A8
     virtual void Deallocate();      // 0x195CB0
     virtual void SafeDelete();      // 0x195D40

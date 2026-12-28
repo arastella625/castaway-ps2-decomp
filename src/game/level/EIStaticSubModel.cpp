@@ -72,9 +72,9 @@ void *EIStaticSubModel::operator new(unsigned int size, void *where)
     return where;
 }
 
-void *EIStaticSubModel::GetInstanceData()
+InstanceData *EIStaticSubModel::GetInstanceData()
 {
-    return &mBoundSphere;
+    return (InstanceData *)&mBoundSphere;
 }
 
 int EIStaticSubModel::GetSubModelId()
@@ -161,4 +161,55 @@ u32 EIStaticSubModel::GetModifiableColor()
 void EIStaticSubModel::RealizeShaderTuning()
 {
     RebuildShaders();
+}
+
+void EIStaticSubModel::BuildDigests()
+{
+    ESubModel &sub = mModel->mSubModels[mSubModelIndex];
+    mNumDigests = sub.mShaders.GetCount();
+    mDigests = (EIStaticModel::Digest *)MainHeap()->MallocWrapper(mNumDigests * sizeof(EIStaticModel::Digest), 0);
+    EIStaticModel::Digest *digest = mDigests;
+    mModifiableColor = 0;
+    for (int i = 0; i < mNumDigests; i++, digest++) {
+        ESubModelShader &shader = sub.mShaders[i];
+        digest->mDL = shader.mDL;
+        digest->mSortKey = sub.field_0xc;
+        digest->field_0x2 = 0;
+        digest->mShader = (ERShader *)_shaderman.AddRef(shader.mShaderId, 0, 0);
+        digest->UpdateShaderFlags();
+    }
+    if (mModel->mMdf.field_0x10)
+        mFrontPlaneFade = 0;
+    if (mModel->mMdf.field_0x14)
+        mInterestFade = 0;
+    if (mModel->mMdf.field_0x18)
+        field_0x10 = 0;
+}
+
+bool EIStaticSubModel::IsLevel()
+{
+    InstanceData *data = GetInstanceData();
+    if (!data || !data->mModel)
+        return false;
+    return data->mModel->mSubModels[GetSubModelId()].mQuadTrees.GetSize() > 0;
+}
+
+void EIStaticSubModel::GetSubModelShaderIndexList(TArray<u32, TArrayDefaultAllocator> &list, E3DWindow *window)
+{
+    int index = GetSubModelId();
+    ESubModel &sub = GetInstanceData()->mModel->mSubModels[index];
+    list.RemoveAll();
+    for (ERedBlackTreeNode *node = sub.mQuadTrees.Head(); node; node = ERedBlackTree::Next(node))
+        ((EQuadTree *)ERedBlackTree::GetValue(node))->GetSMSListForFrustumVisibility(window, list);
+}
+
+void EIStaticSubModel::GetSubModelShaderIndexList(TArray<u32, TArrayDefaultAllocator> &list,
+                                                  TArray<u32, TArrayDefaultAllocator> &other, E3DWindow *window,
+                                                  TArray<EVec3, TArrayDefaultAllocator> &points)
+{
+    int index = GetSubModelId();
+    ESubModel &sub = GetInstanceData()->mModel->mSubModels[index];
+    list.RemoveAll();
+    for (ERedBlackTreeNode *node = sub.mQuadTrees.Head(); node; node = ERedBlackTree::Next(node))
+        ((EQuadTree *)ERedBlackTree::GetValue(node))->GetSMSListForFrustumVisibility(window, list, other, points);
 }

@@ -7,6 +7,7 @@
 
 class E3DWindow;
 class ELevelDrawData;
+class InstanceData;
 struct EBound3;
 struct EBoundSphere;
 struct EMat4;
@@ -39,7 +40,7 @@ public:
     virtual const EBound3 *GetBounds() const = 0;
     virtual void GetBoundSphere(EBoundSphere &sphere); // 0x1913F8
     virtual int GetInstanceFlags();                    // 0x191400
-    virtual void *GetInstanceData();                   // 0x191408
+    virtual InstanceData *GetInstanceData();                  // 0x191408
 };
 
 #endif
