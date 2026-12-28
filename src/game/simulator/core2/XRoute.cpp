@@ -200,7 +200,7 @@ int XRoute::ShouldIgnore(cXObject *object)
     if (field_0x94)
         return 1;
     if (object->GetPerson()) {
-        if (object == (cXObject *)field_0x80)
+        if (object == field_0x80)
             return 1;
         if (mStart->CalcShortDistance(object) > 3.0f)
             return 1;

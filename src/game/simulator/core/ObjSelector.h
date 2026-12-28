@@ -132,6 +132,7 @@ public:
     void GetShortFilename(class StringBuffer *name);       // 0x1DA358
     // Wii: GetSimDescription, out of line on PS2 too (0x2455B8).
     void *GetSimDescription() const;
+    class CasSimDescription *GetNonCostumedSimDescription() const; // 0x1DA4D8  Wii's name
     void ResetAnimTables();        // 0x1DA510  Wii's name
     s16 GetEffectiveTreeTableID(); // 0x1D9DF0  Wii's name
     void DestroyThumbnail(); // 0x1DA1E0  Wii's name
@@ -151,6 +152,13 @@ public:
     bool compare(int guid) const { return guid == GetGUID(); }
     // Wii keeps this as a function; cXObject::PostLoad inlines it.
     int GetNeedsReset() const { return (mFlags >> 1) & 1; }
+    // Wii: SetNeedsReset, inlined on PS2 (ObjectSaveTypeTable::DoStream).
+    void SetNeedsReset(bool reset)
+    {
+        mFlags &= ~2;
+        if (reset)
+            mFlags |= 2;
+    }
     // Wii: GetDefID, the definition's resource ID: the word's high half, which PS2 reads with lh.
     s16 GetDefID() const { return mFlags >> 16; }
     // Wii's name; what the two bits say is open: 1 for a character (AddUserSelector), else 0.

@@ -8,7 +8,8 @@
 // ObjSelector.h can hold an ObjectDataObjDefinition.
 class ObjDefinition {
 public:
-    u8 pad_0x0[0x14];
+    u8 pad_0x0[0x12];
+    s16 mType;           // 0x12  the kind of object: 2 is a Sim (ObjSelector::GetIsPerson). Name ours
     s16 mMasterID;       // 0x14  word 10: shared by the parts of a multi-tile object, 0 for one tile. Name ours
     s16 mSubIndex;       // 0x16  word 11: the part's x and y in it, a byte each; -1 for the master. Name ours
     u8 pad_0x18[0x4];

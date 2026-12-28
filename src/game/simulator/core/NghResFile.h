@@ -124,6 +124,9 @@ public:
     void FlushNeighborData();                                       // 0x252BF8
     // The thumbnail's resource ID, from 1, or 0 when there is none with that GUID.
     u16 GetResIDFromThumbGUID(u32 guid) const;                      // 0x252D00
+    // Wii's names, inlined on PS2 (ObjectFolder::SaveUserData).
+    s16 GetResIDFromThumbID(int thumb) { return thumb + 1; }
+    void StoreThumbGUID(u32 thumb, u32 guid) { mThumbnails[thumb] = guid; }
     void FlushHouseContents(u32 house) const;                       // 0x20BE20
     int SaveHouseContents(u32 house, void *buffer);                 // 0x20B598  Wii's name
     // Wii: GetCurrentHouse, inlined on PS2 (SaveToMemoryCardCache): mHouse counted from 1.

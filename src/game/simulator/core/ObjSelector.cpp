@@ -1,4 +1,5 @@
 #include "game/simulator/core/AnimTable.h"
+#include "game/simulator/core2/cXPerson.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core2/ObjFnTable.h"
 
@@ -186,4 +187,11 @@ s16 ObjSelector::GetEffectiveTreeTableID()
     if (id == -1)
         return GetMasterSelector()->GetDefinition()[7];
     return 0;
+}
+
+CasSimDescription *ObjSelector::GetNonCostumedSimDescription() const
+{
+    if (mSimulatorPerson)
+        return ((cXPerson *)mSimulatorPerson)->GetNonCostumedSimDescription();
+    return (CasSimDescription *)mSimDescription;
 }

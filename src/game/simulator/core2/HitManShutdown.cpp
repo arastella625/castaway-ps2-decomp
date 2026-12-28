@@ -2,13 +2,6 @@
 #define EASTL_TREE_ITERATOR_OUT_OF_LINE
 #include "game/simulator/core2/HitMan.h"
 
-// EASTL's map::erase, which only hands its range on; inlined on PS2.
-static inline cHitMan::ControlGroupMap::iterator EraseRange(cHitMan::ControlGroupMap &map,
-    cHitMan::ControlGroupMap::iterator first, cHitMan::ControlGroupMap::iterator last)
-{
-    return map.erase(first, last);
-}
-
 // Wii: ControlGroup, the group by number, made when it isn't there yet.
 cHitControlGroup *cHitMan::ControlGroup(int id)
 {
@@ -35,7 +28,7 @@ int cHitMan::Shutdown()
         if (group)
             delete group;
     }
-    EraseRange(mControlGroups, first, last);
+    mControlGroups.erase(first, last);
     mTimer.Shutdown();
     return 1;
 }

@@ -239,6 +239,16 @@ public:
     int ComputeArchValue(bool *other); // 0x1E4238  Wii's name: always 0 and false
     // Wii: GetRoom, the room a tile is in.
     u16 GetRoom(const CTilePt &tile); // 0x1E4540
+    // The same body for XRoute::EvalTileForGoal, which has it inline.
+    u16 GetRoomInline(const CTilePt &tile)
+    {
+        if (!mRooms)
+            return 0;
+        if (tile.GetXOutOfLine() < 0 || tile.GetXOutOfLine() >= mRooms->GetXSize()
+            || tile.GetYOutOfLine() < 0 || tile.GetYOutOfLine() >= mRooms->GetYSize())
+            return 0;
+        return (*mRooms)(tile);
+    }
     // Wii: IsGrassAt and IsOutside.
     int IsGrassAt(const CTilePt &tile); // 0x1C9560
     int ResolveRoomID(const FTilePt &tile, int a); // 0x1CA2F8  Wii's name

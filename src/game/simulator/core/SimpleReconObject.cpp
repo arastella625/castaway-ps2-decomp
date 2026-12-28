@@ -3,7 +3,10 @@
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/ObjectModule.h"
+#include "game/simulator/core/ObjectSaveTypeTable.h"
+#include "game/simulator/core/UserDataSaveLoad.h"
 #include "game/simulator/core2/FamilyImpl.h"
+#include "game/simulator/core2/ThumbnailLoader.h"
 #include "game/simulator/objectdata/XObjLang.h"
 
 // Saving cuts the ID to its low half first (FamilyImpl::SaveFamily passes the full word).
@@ -53,17 +56,32 @@ SIMPLE_RECON(cSimulator)
 SIMPLE_RECON(ObjectFolder)
 SIMPLE_RECON(ObjectModule)
 SIMPLE_RECON(Neighborhood)
+SIMPLE_RECON(UserDataSaveLoad)
+SIMPLE_RECON(ThumbnailLoader)
+SIMPLE_RECON(ObjectSaveTypeTable)
 
 RECON_SAVE(FamilyImpl)
 RECON_SAVE(ObjectFolder)
 RECON_SAVE(ObjectModule)
 RECON_SAVE(Neighborhood)
+RECON_SAVE(UserDataSaveLoad)
+RECON_SAVE(ThumbnailLoader)
+RECON_SAVE(ObjectSaveTypeTable)
 
 RECON_LOAD(FamilyImpl)
 RECON_LOAD(House)
 RECON_LOAD(cSimulator)
 RECON_LOAD(ObjectFolder)
 RECON_LOAD(ObjectModule)
+RECON_LOAD(ObjectSaveTypeTable)
+
+template <>
+void ReconLoadObject(UserDataSaveLoad *object, Memory::HandleNode *node, int type, int *version)
+{
+    SimpleReconObject<UserDataSaveLoad> recon(object, type);
+    ReconBuilder builder;
+    builder.Reconstitute(&recon, node, version);
+}
 
 // Wii: ReconStreamPtrVector<T>, a vector of objects as something that streams itself.
 template <class T>

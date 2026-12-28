@@ -261,6 +261,7 @@ public:
     list() {}
     list(const Allocator &allocator) : mNode(), mAllocator(allocator) { DoInit(); }
     ~list() { DoClear(); }
+    list &operator=(const list &other);
 
     ListNode<T> *DoAllocateNode()
     {
@@ -727,6 +728,20 @@ inline bool rbtree_compare(const greater<T> &, const T &a, const T &b)
     return a > b;
 }
 
+// EASTL's, the ends of a subtree.
+inline rbtree_node_base *RBTreeGetMaxChild(rbtree_node_base *node)
+{
+    while (node->mpNodeRight)
+        node = node->mpNodeRight;
+    return node;
+}
+inline rbtree_node_base *RBTreeGetMinChild(rbtree_node_base *node)
+{
+    while (node->mpNodeLeft)
+        node = node->mpNodeLeft;
+    return node;
+}
+
 // EASTL's red-black tree, the base of map and multimap. Its out-of-line members are explicit
 // specializations, EASTLTree.h's for most instances and the owner's file's for the rest.
 template <class Key, class Value, class Compare, class Allocator, class ExtractKey, bool isMap,
@@ -758,6 +773,22 @@ public:
         DoReset();
     }
     ~rbtree() { DoNukeSubtree((node_type *)mAnchor.mpNodeParent); }
+    rbtree &operator=(const rbtree &other)
+    {
+        if (this != &other) {
+            clear();
+            mCompare = other.mCompare;
+            if (other.mAnchor.mpNodeParent) {
+                mAnchor.mpNodeParent = DoCopySubtree((const node_type *)other.mAnchor.mpNodeParent,
+                                                     (node_type *)&mAnchor);
+                mAnchor.mpNodeRight = RBTreeGetMaxChild(mAnchor.mpNodeParent);
+                mAnchor.mpNodeLeft = RBTreeGetMinChild(mAnchor.mpNodeParent);
+                mnSize = other.mnSize;
+            }
+        }
+        return *this;
+    }
+    node_type *DoCopySubtree(const node_type *source, node_type *parent);
     void swap(rbtree &other); // the RoomManager's: 0x1D4E98
     void DoReset()
     {
@@ -979,6 +1010,10 @@ public:
             i = insert(i, value_type(key, T()));
         return (*i).second;
     }
+    // Through the base's, which copies the positions again (FileList::ReleaseRef,
+    // cHitMan::Shutdown).
+    iterator erase(iterator position) { return base_type::erase(position); }
+    iterator erase(iterator first, iterator last) { return base_type::erase(first, last); }
 };
 
 // EASTL's multimap, a tree whose keys may repeat.

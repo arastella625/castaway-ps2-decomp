@@ -75,7 +75,7 @@ public:
     FTilePt mStartPt;    // 0x70  Wii: GetStartPt
     int mExitDirFlag;    // 0x78  Wii: GetExitDirFlag
     int mValid;          // 0x7c  Wii: GetValid
-    int field_0x80;      // 0x80
+    cXObject *field_0x80; // 0x80  whose place on a goal tile counts as free
     cXObject *mMovingPerson; // 0x84  the Sim asked to move, Wii: GetMovingPerson
     int mMoveSuccess;    // 0x88  Wii: GetMoveSuccess
     int mResult;         // 0x8c  Wii: GetResult and SetResult

@@ -45,6 +45,7 @@ public:
     void ApplyWallStyle(bool a); // 0x1B4F68  Wii's name
     // Saves older than version 0x34 get their wall style again.
     virtual void PostLoad(int version, Globs::TransitionType type); // 0x1DE970
+    virtual int CanPlace(const FTilePt &tile, int level, cXObject *object, int slot); // 0x1B5138
     virtual void Place(const FTilePt &tile, int level, cXObject *object, int slot); // 0x1DE6D0
     virtual void Pickup();                                             // 0x1B53E8
     virtual void Initialize();                                         // 0x1DE6A8
