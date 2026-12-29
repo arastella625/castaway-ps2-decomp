@@ -590,7 +590,8 @@ public:
         mpEnd = mpBegin;
         mpCapacity = mpBegin + 1;
     }
-    basic_string &assign(const T *first, const T *last);
+    basic_string &assign(const T *first, const T *last); // 0x25D9E0 for char
+    basic_string &append(const T *first, const T *last); // 0x25A718 for char
     basic_string &operator=(const T *p) { return assign(p, p + CharStrlen(p)); }
     // Wii: DeallocateSelf: the empty string's one-byte sentinel is never freed
     // (~ObjectDataObjDefinition, round 10).

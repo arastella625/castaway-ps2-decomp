@@ -46,3 +46,9 @@ ProviderTree::insert_result ProviderTree::DoInsertValue(const ProviderTree::valu
 {
     return insert_unique(value);
 }
+
+template <>
+ProviderTree::value_type *ProviderTree::iterator::operator->() const
+{
+    return &mpNode->mValue;
+}
