@@ -3,11 +3,23 @@
 
 #include "common/types.h"
 #include "common/eastl.h"
+#include "game/cas/CasUtils.h"
 
 class EGlobal;
 class EFile;
+class ECheatDMI;
 
-enum CheatType { };
+// What a cheat's value is, by how ReadCheatsFile stores it. Names ours.
+enum CheatType {
+    kCheatVersion = 1, // text, compared with the game's own version first
+    kCheatBool = 2,
+    kCheatByte = 3,
+    kCheatSignedByte = 4,
+    kCheatSignedByte2 = 5, // read as 4, but the debug menu cannot change it
+    kCheatShort = 6,
+    kCheatText = 7,
+    kCheatFloat = 8
+};
 
 // Wii: ECheatLookup, one cheat's entry in the lookup's hash chains. Field names ours; the
 // constructor's arguments are the Wii's.
@@ -20,7 +32,7 @@ struct ECheatLookup {
     void *mValue;             // 0x50
     bool field_0x54;          // 0x54  the constructor's last argument
     bool field_0x58;          // 0x58
-    int field_0x5c;           // 0x5c
+    ECheatDMI *mMenuItem;     // 0x5c  its line in the debug menu, from EnableCheats
 
     ECheatLookup(int id, const char *name, CheatType type, void *value, const char *description,
                  bool a, bool b); // 0x346800
@@ -31,11 +43,14 @@ struct ECheatLookup {
     void destroy() { delete this; }
 };
 
-class ECheats;
+// Wii: HashList<ECheatLookup, char *, 64>, the base of ECheats.
+struct HashList {
+    ECheatLookup *mBuckets[64]; // 0x000
+};
 
 // Wii: HashIterator<ECheatLookup, char *, 64>, a place in the lookup. Bucket 64 is the end.
 struct HashIterator {
-    ECheats *mList;      // 0x0
+    HashList *mList;     // 0x0
     int mBucket;         // 0x4
     ECheatLookup *mNode; // 0x8
 
@@ -49,16 +64,38 @@ struct HashIterator {
         return mBucket == other.mBucket && mNode == other.mNode && mList == other.mList;
     }
     bool operator!=(const HashIterator &other) const { return !(*this == other); }
+    // Moves to the first entry in this bucket or a later one. Name ours.
+    void FindNode()
+    {
+        for (; mBucket < 64; mBucket++) {
+            if (mList->mBuckets[mBucket]) {
+                mNode = mList->mBuckets[mBucket];
+                break;
+            }
+        }
+    }
+    operator ECheatLookup *&() { return mNode; }
+    HashIterator &operator++()
+    {
+        if (mNode) {
+            ECheatLookup *next = mNode->mNext;
+            mNode = next;
+            if (!next)
+                mBucket++;
+        }
+        if (!mNode)
+            FindNode();
+        return *this;
+    }
 };
 
-// Wii: ECheats (game/unity), the debug cheat lookup EGlobal makes at +0x1CC. The first 0x100
-// bytes are Wii's HashList<ECheatLookup, char *, 64>, whose members PS2 inlines.
-class ECheats {
+// Wii: ECheats (game/unity), the debug cheat lookup EGlobal makes at +0x1CC. PS2 inlines
+// HashList's members.
+class ECheats : public HashList {
 public:
-    ECheatLookup *mBuckets[64]; // 0x000
     int field_0x100;            // 0x100  EmptyLookupList clears it
     int field_0x104;            // 0x104  a byte on Wii, a word on PS2
-    u32 pad_0x108;
+    int field_0x108;            // 0x108  Init clears it, Wii a byte at +0x105
     // Wii keeps the constructor and HashList's as functions; PS2 inlines both
     // (EGlobal::LoadPreGlobalRequirements).
     ECheats()
@@ -96,6 +133,18 @@ public:
             it.mBucket = 64;
         return it;
     }
+    HashIterator begin()
+    {
+        HashIterator it;
+        it.mList = this;
+        for (it.mBucket = 0; it.mBucket < 64; it.mBucket++) {
+            if (it.mList->mBuckets[it.mBucket]) {
+                it.mNode = it.mList->mBuckets[it.mBucket];
+                break;
+            }
+        }
+        return it;
+    }
     HashIterator end()
     {
         HashIterator it;
@@ -105,6 +154,15 @@ public:
     }
     void EmptyLookupList();             // 0x346770
     void ReadCheatsFile();              // 0x313DB8  Wii's name
+    void WriteCheatsFile();             // 0x3467F0  Wii's name, empty here
+    void EnableCheats();                // 0x314348  Wii's name
+    void DisableCheats();               // 0x314558  Wii's name
+    // Wii: HashList::addNode, inlined on PS2.
+    void AddNode(ECheatLookup *lookup, u32 hash)
+    {
+        lookup->mNext = mBuckets[hash & 63];
+        mBuckets[hash & 63] = lookup;
+    }
     void Init(const EGlobal &globals);  // 0x3119A8
 };
 STATIC_ASSERT(ECheats, sizeof(ECheats) == 0x10C);

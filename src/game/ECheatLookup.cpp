@@ -17,5 +17,5 @@ ECheatLookup::ECheatLookup(int id, const char *name, CheatType type, void *value
         mDescription = description;
     field_0x54 = b;
     field_0x58 = a;
-    field_0x5c = 0;
+    mMenuItem = 0;
 }

@@ -31,6 +31,7 @@ public:
     int mWallType[1];        // 0x38c  Wii +0x374, indexed by EInstance::GetContext (0 on
                              //        both). IsOpaque: 0x15 and 0x1F are see-through
     u8 pad_0x390[0x24];
+    static int GetWallType(u8 caps); // Wii; PS2 inlines it
     u32 mWallModelID;        // 0x3b4  Wii +0x39C: GetWallModelId's result. Name ours
     s16 mRooms[2];           // 0x3b8  Wii +0x3A0: the rooms on the wall's two sides, 0 for
                              //        outside. GetAdjacentRoom returns the second. Name ours

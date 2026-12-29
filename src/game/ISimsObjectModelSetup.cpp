@@ -245,14 +245,21 @@ static inline void SetBaseObjOrient(ISimsObjectModel *model)
     model->ApplyMatrix(rotation, EVec3(tile.GetXOutOfLine() + x, tile.GetYOutOfLine() + y, 0.0f), EVec3(1.0f));
 }
 
+// Wii builds the iterator in place; through a function the game's registers come out.
+static inline ObjectIterator TileObjects(const CTilePt &tile)
+{
+    return ObjectIterator(tile, ObjectIterator::kAll);
+}
+
 static inline const ObjAnimDef &GetObjAnimDef(cXObject *object, int graphic)
 {
     return (**(VECTOR<ObjAnimDef> **)&object->GetDef()[0x60])[graphic];
 }
 
-// 9 of 314 words differ: ours keeps the iterator's address in a register across the loop, the game
-// builds it again for ++. Tried: while, do, for (;;), the iterator inside and outside the for, goto
-// for break, `other` declared outside, and the test on mObject.
+// 2 of 314 words differ: the loop's first test loads the object into $v1, the game into $v0.
+// TileObjects is needed: with the iterator built in place its address stays in a register (9
+// words). Tried: an iterator class of its own, the test on mObject and on *it, == false, break
+// from the inside, `other` and the iterator declared outside, inline setters for the sink.
 // Turns the object to its direction, and puts a sink standing on the same tile into the counter:
 // the counter takes a model with a hole, and the sink's model becomes a sub-model.
 void ISimsCounterTopObject::SetObjOrient()
@@ -284,7 +291,7 @@ void ISimsCounterTopObject::SetObjOrient()
         return;
     }
     {
-        for (ObjectIterator it(tile, ObjectIterator::kAll); !it.finished(); ++it) {
+        for (ObjectIterator it = TileObjects(tile); !it.finished(); ++it) {
             cXObject *other = *it;
             if (IsSinkId(other)) {
                 ISimsObjectModel *sink = new ISimsObjectModel;

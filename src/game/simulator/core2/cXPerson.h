@@ -518,6 +518,8 @@ public:
     void SimMotives();                      // 0x1ADD48
     void CalcHappy();                       // 0x1ADF30
     static int sUseScalingInteractionRange; // 0x492328
+    static int sDumpTFBA;                   // 0x49232C  Wii's names, two of the debug cheats
+    static u8 sDumpTFBACount;               // 0x492330
     int CalcInteractionRandCount();         // 0x1B0238
     void GatherInteractions(cXObject *object, class InteractionList &list, class ObjTestSim &sim, bool force); // 0x1AFB60
     bool IsDog();                         // 0x1DD4D0

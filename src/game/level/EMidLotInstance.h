@@ -53,6 +53,7 @@ public:
         f32 mModelScaler;        // 0x60  Wii: SetModelScaler
         u8 pad_0x64[0x4c];
 
+        AnimData();
         ~AnimData() { ((EAnimController *)this)->~EAnimController(); }
         EAnimController *Controller() { return (EAnimController *)this; }
         void SetModelScaler(f32 scale) { mModelScaler = scale; }
