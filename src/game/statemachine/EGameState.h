@@ -40,6 +40,10 @@ public:
 
     EGameStateId GetState() { return mState; } // Wii's name
 
+    // Inlined on PS2 (DummyMode and ELiveMode).
+    EGameState() { mState = EGameStateId(0); }
+    // Wii: __nw__10EGameStateFUl, inlined on PS2 (ESimsApp::Init).
+    void *operator new(unsigned int size) { return MainHeap()->CallocWrapper(1, size, 0); }
     // Wii: __dl__10EGameStateFPv, MainHeap()->Free(p). Inlined into both destructors on PS2.
     void operator delete(void *p) { MainHeap()->Free(p); }
 

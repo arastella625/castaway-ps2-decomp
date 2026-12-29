@@ -18,7 +18,8 @@ public:
     int mPurge;               // 0x10  Wii +0x18, a byte: forget the buttons first
     u16 mButtons[kNumButtons]; // 0x14
 
-    // Wii's names.
+    // Wii's names; StartClock is inlined on PS2 (ESimsApp::Init).
+    void StartClock() { _pClockMan->Start(&mClock); }
     int GetNextIndex(int &index) const;     // 0x343F40
     bool IsSingleButton(u16 buttons) const; // 0x343F60
     void PurgeBtnMemory();                  // 0x343FA8

@@ -147,6 +147,7 @@ public:
     // Wii: addRef(id, file, size, sync), what the AddRef and AddRefAsync forms call.
     EResource *addRef(u32 id, EFile *file, u32 size, bool sync); // 0x40DA70
     EResource *GetRef(u32 id);                    // 0x40D9C0
+    void AddRefAll();                             // 0x40D5F8  Wii's name
     void AddRef(EResource *resource);             // 0x4128D0
     // Wii: AddRef(id, file, a). symbols.txt also names 0x4127D8 EQuickdataManager::AddRef,
     // the same function reached through the quickdata manager.

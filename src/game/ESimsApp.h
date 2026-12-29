@@ -24,6 +24,7 @@ public:
     void LoadSimulatorGlobs();               // 0x343ED8
     void initContinue();                     // 0x2FE0B0
     virtual void ShowInitialDisplay();       // 0x2FDD60
+    virtual void Init();                     // 0x2FD4C8
     // Wii's names. Update is the frame; the four inline ones are functions there.
     void UpdateShaders(f32 seconds) const; // 0x2FE368
     void UpdateAudio() const;              // 0x2FE518
@@ -39,9 +40,9 @@ public:
     const char *GetNghName() const { return m_nameOfNgh; }
 
     // 0x15c is what other code reads through g_pGameStateMan (0x511A34).
-    u32 pad_0x15c;
+    class EGameStateMan *mGameStateMan; // 0x15c  Wii +0x46C
     class ERC *mRC;  // 0x160  Wii +0x470: what the frame is drawn with. Names ours from here
-    u32 pad_0x164;
+    class EWindow *mWindow; // 0x164  Wii +0x474
     int field_0x168; // 0x168  MMUTarget's constructor sets it
     int mTakeScreenshot;   // 0x16c  Wii +0x479, a byte
     int mScreenshotTilesX; // 0x170  Wii +0x47C

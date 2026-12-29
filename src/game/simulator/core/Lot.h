@@ -547,7 +547,7 @@ public:
     void LotEntered(s16 lot);               // 0x1FCCE8  Wii's name; PreGameSetupState::Startup calls it
     void TransitionUsed(s16 id);            // 0x24FCD0  Wii's name
     void SetTimeSinceLastLotExit();         // 0x1FCE78
-    int HasLotBeenVisitedOutOfLine(s16 lot) const; // 0x24FC48
+    bool HasLotBeenVisitedOutOfLine(s16 lot) const; // 0x24FC48
     int DoesLotHaveTiki(s16 lot) const;     // 0x24FC80
     s16 WhereIsHomeTikiOutOfLine() const;   // 0x24FCB8
     void SetLotExitTimeNow();               // 0x24FD08

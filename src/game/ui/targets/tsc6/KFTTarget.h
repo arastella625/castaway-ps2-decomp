@@ -106,6 +106,12 @@ public:
     f32 mCameraMaxTilt;                    // 0x3b8
 
     static s16 m_planCrafted; // 0x499DCC, the last plan accepted
+    // The picture beside the title for each mode. Names ours.
+    struct TitleIcon {
+        int mMode;
+        u32 mShader;
+    };
+    static TitleIcon m_titleIcons[34]; // 0x49A178
     static int m_lastMode;    // 0x49A288
     static int m_lastIndex;   // 0x49A28C
     // The huts. The last three words are what TestPlacementCostOK is asked about.

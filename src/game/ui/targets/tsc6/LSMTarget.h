@@ -16,11 +16,13 @@ class BString2;
 // reads the first as a word. Names ours.
 struct LotRecord {
     bool mVisible; // 0x0  DoesIslandHaveVisibleLot tests it
-    bool mHere;    // 0x4  names ours: the two UpdateAllLotShaders picks the shader by
-    bool mKnown;   // 0x8
-    u32 pad_0xc;
+    bool mBlocked; // 0x4  the Sim can't travel there from here. Names ours: UpdateAllLotShaders
+    bool mKnown;   // 0x8  picks the shader by this and the next
+    bool mCurrent; // 0xc  Wii +0x3: where the Sim is
     int mKind;    // 0x10  Wii +0x4: no icon for 0, its own icon for 2 (UpdateAllLotVisibility)
     int mState;   // 0x14  Wii +0x8: GetLotAtCursor skips a lot in state 6
+
+    LotRecord() : mVisible(false), mBlocked(false), mKnown(false), mCurrent(false), mKind(0), mState(0) {}
 };
 
 // Wii: an entry of LSMTarget::m_LotRectTable, a lot's rectangle on the map. Names ours.

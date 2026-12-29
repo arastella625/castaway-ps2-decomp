@@ -1,6 +1,7 @@
 #ifndef GAME_UI_TARGETS_TSC5_CHOUSESELECTMAP_H
 #define GAME_UI_TARGETS_TSC5_CHOUSESELECTMAP_H
 
+#include "base/core/engine/dependencies/EAHeap.h"
 #include "common/types.h"
 #include "common/EVec3.h"
 #include "game/cas/Fader.h"
@@ -72,6 +73,8 @@ public:
     int mNextDatasetPending; // 0x98  Wii +0x8D, a byte
     int mSlideshowPaused;    // 0x9c  Wii +0x8E, a byte there; PS2 stores a word (MMSTarget)
 
+    // Inlined in MMSTarget's constructor.
+    void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0); }
     CHouseSelectMap(); // 0x2C4258
     void PauseSlideshow() { mSlideshowPaused = 1; }
     void UnpauseSlideshow() { mSlideshowPaused = 0; }

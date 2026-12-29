@@ -9,6 +9,7 @@
 // order, are the Wii's; the PS2 table replaces the same slots.
 class BoarAnimator : public SAnimator2 {
 public:
+    static void InitStaticAnimationElements(); // 0x123A50
     virtual ~BoarAnimator();
     virtual void Initialize(cXPerson *person);
     virtual void Update();

@@ -244,6 +244,7 @@ public:
     // Wii: InNPCEditorBasedToolMode, inlined on PS2 (PreGameSetupState::Startup).
     bool InNPCEditorBasedToolMode() const { return mEnableSimNpcEditing || mEnableCasIconEditing; }
     void SetAuthorModeCheats();      // 0x34A268  Wii's name
+    void LoadIntroRequirements();    // 0x329198  Wii's name
     u32 GetGameFontID() const;       // 0x34A280  Wii's name
     void LoadPreGlobalRequirements(); // 0x34A290  Wii's name
     void SetCurHouse(int lot);      // 0x34A300  Wii's name

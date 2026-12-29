@@ -22,7 +22,18 @@
 #include "engine/manager/EModelManager.h"
 #include "engine/manager/EShaderManager.h"
 #include "engine/manager/ETextureManager.h"
+#include "common/ERQuickdata.h"
+#include "engine/manager/ESocialAnimationSetManager.h"
+#include "engine/manager/ESoundTrackDataManager.h"
+#include "game/animation/AdultSimAnimator.h"
+#include "game/animation/BoarAnimator.h"
+#include "game/animation/ChimpAnimator.h"
 #include "game/animation/EffectsAttachment.h"
+#include "game/animation/QTimer.h"
+#include "game/simulator/utility/BString2.h"
+#include "game/statemachine/DummyMode.h"
+#include "game/statemachine/ELiveMode.h"
+#include "game/ui/targets/tsc5/SerializeUIGameData.h"
 #include "game/level/ELevelManager.h"
 #include "engine/manager/EAmbientScoreManager.h"
 #include "engine/manager/EffectsEmitterManager.h"
@@ -78,6 +89,15 @@ extern EAmbientScoreManager g_ambientscoreman;      // 0x584828
 extern EffectsEmitterManager g_effectsEmitterMan;     // 0x582DB8
 extern EffectsSequencerManager g_effectsSequencerMan; // 0x583AF0
 
+extern ESocialAnimationSetManager g_socialanimationsetman; // 0x58F448
+extern ESoundTrackDataManager g_soundtrackdataman;    // 0x590EB8
+
+// Wii's names: the buttons of the game's commands.
+extern EBtnToCmdAssoc g_simsCtrlCommands[]; // 0x49A7A8
+extern int g_simsCtrlNumCommands;           // 0x49A9B8
+
+// Has the console's power button set a flag (0x4A0720). Name ours.
+void InstallPowerOffCallback(); // 0x433538
 void InitPerformanceCounter(); // 0x19E228, Wii's name
 
 extern char rebootName[]; // 0x525710, Wii's name
@@ -450,4 +470,95 @@ void ESimsApp::initContinue()
     machine->SetFlag(2); // Wii: EnableAutoTestLog
     manager->AddMachine(new MUStateMachine(0, 0x4D555354));
     manager->AddMachine(new LoadingScreenStateMachine(0, 0x4C645363));
+}
+
+// Wii's names; PS2 inlines them.
+inline f32 QTimer::RealTime()
+{
+    return _pClockMan->GetSec(&_sysclock);
+}
+
+inline f32 QTimer::SetLastTime()
+{
+    mLast = RealTime();
+    return GetLastTime();
+}
+
+inline f32 QTimer::LastTime()
+{
+    return RealTime() - mLast;
+}
+
+inline void *EWindow::operator new(unsigned int size)
+{
+    return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0);
+}
+
+void ESimsApp::Init()
+{
+    InitManagerArcOffsets1();
+    _quickdataman.SetCurrentLanguage(0);
+    ShowInitialDisplay();
+    _shaderman.AddRef(0x7F5ABC2D, 0, 0);
+    _levelman.Init("levels");
+    InitManagerArcOffsets2();
+    _datasetman.AddRef("introload", 0, 0);
+    _modelman.AddRef(0x6D1F0956, 0, 0);
+    _shaderman.AddRef(0x149B26BE, 0, 0);
+    _shaderman.AddRef(0xE07ADEFC, 0, 0);
+
+    // How long each manager took. Nothing reads the times.
+    QTimer timer;
+    f32 times[4];
+    timer.SetLastTime();
+    g_effectsAttachmentMan.AddRefAll();
+    times[0] = timer.LastTime();
+    timer.SetLastTime();
+    g_socialanimationsetman.AddRefAll();
+    times[1] = timer.LastTime();
+    timer.SetLastTime();
+    g_soundtrackdataman.AddRefAll();
+    times[2] = timer.LastTime();
+    timer.SetLastTime();
+    g_soundeventman.AddRefAll();
+    times[3] = timer.LastTime();
+    timer.SetLastTime();
+
+    SetNghNameInline("DEFAULT.NGH");
+    g_playerCheats.StartClock();
+    if (!_globals.mDefaultShader)
+        _globals.mDefaultShader = (ERShader *)_shaderman.AddRef(0x1A18CA65, 0, 0);
+    parseCommandLine();
+    BString2::s_empty = (const u16 *)L"";
+    u32 font = _globals.GetGameFontID();
+    _datasetman.EResourceManager::AddRef(font, 0, 0);
+    _globals.LoadIntroRequirements();
+    _pCtrlMan->MapControllerCommands(g_simsCtrlCommands, g_simsCtrlNumCommands);
+
+    if (!Globs::pNghResFile) {
+        Globs::pNghResFile = new NghResFile;
+        if (Globs::pNghResFile) {
+            if (!SerializeUIGameData::m_bInitialized) {
+                SerializeUIGameData::m_bInitialized = Globs::pNghResFile->RegisterSection(
+                    (NghResFile::RegistryID)0x55697878, SerializeUIGameData::Save, SerializeUIGameData::Load,
+                    SerializeUIGameData::SaveComplete);
+            }
+            SerializeUIGameData::AllocateLoadBuffers();
+        }
+    }
+
+    mGameStateMan = new EGameStateMan;
+    mGameStateMan->AddState(new DummyMode);
+    mGameStateMan->AddState(new ELiveMode);
+    _gd.SetBlackGraphicsBackgroundColor();
+    mWindow = new EWindow;
+    if (mWindow)
+        mWindow->SetClip(TRect<f32>(0.0f, 0.0f, 1.0f, 1.0f));
+
+    initContinue();
+    InstallPowerOffCallback();
+    _datasetman.EResourceManager::DelRef("introload", (EResourceManager::DelRefMode)1);
+    AdultSimAnimator::InitStaticAnimationElements();
+    ChimpAnimator::InitStaticAnimationElements();
+    BoarAnimator::InitStaticAnimationElements();
 }

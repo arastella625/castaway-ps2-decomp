@@ -13,6 +13,7 @@
 #include "game/statemachine/StateMachineFlow.h"
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
+#include "engine/graphics/ERShader.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIAUDIO.h"
 #include "game/ui/core/UIQDTarget.h"
@@ -35,6 +36,104 @@ int LSMTarget::GetVariable(const char *name)
 }
 
 // The name of the lot under the cursor and the travel time to it.
+// The lots a Sim can reach from the one it leaves, with the tikis that are there.
+LSMTarget::LSMTarget()
+    : mFilter(0), field_0x110("LSM_%s", 27, 1), field_0x118("LSM_tiki%s", 27, 1), mMapX(0), mMapY(0),
+      mFrames(0), mLegend(0), mNextIsland(0), mScrolling(0), mInfoTween(0), mInfoBackgroundTween(0),
+      mShownLot(-1), mInfoLot(-2), mInfoOpen(1), mInfoWidth(0), mInfoFrames(0),
+      mTracker(20, 620, 20, 428), mLotSeen(0), mDeadZone(0.1f)
+{
+    UI_OBJECT_FUNCTORS(LSMTarget);
+    mBankName = "LSMTarget";
+    UIObjectBaseInit();
+    mTracker.SetEdgeFuzziness(8);
+    mNextLot = UIDB::UIDBGetInt("INV_LotNumber");
+    _app.SetStartLot(mNextLot);
+    _globals.mPreviousLot = mNextLot;
+    _globals.mTransitionType = 2;
+    mCurrentLot = mLot = --mNextLot;
+    mNeighborID = UIDB::UIDBGetInt("CAS_neighborID");
+    s16 traveller = mNeighborID;
+    _globals.mTransitioningNeighbor = traveller;
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    InstallGetVariableCommand("LSM_exists");
+    InstallSetVariableCommand("LSM_select");
+    InstallSetVariableCommand("LSM_cancel");
+    InstallSetVariableCommand("LSM_left");
+    InstallSetVariableCommand("LSM_right");
+    InstallSetVariableCommand("LSM_legend");
+    InstallSetVariableCommand("LSM_tween_callback");
+    InstallSetVariableCommand("LSM_info_gadget_open_bkg_callback");
+    InstallSetVariableCommand("LSM_info_gadget_close_bkg_callback");
+    InstallSetVariableCommand("LSM_info_gadget_open_callback");
+    InstallSetVariableCommand("LSM_info_gadget_close_callback");
+    InstallGetLocalizableCommand("LSM_island_name");
+    InstallGetLocalizableCommand("LSM_travel_time");
+    Install2DObject("LSM_water", 0xEEF68A0C, 0);
+    Install2DObject("LSM_water2", 0xEEF68A0C, 0);
+    Install2DObject("LSM_plumbbob", 0x156F49D4, 0);
+    ERShader *head = 0;
+    GetNeighborhood()->FindNeighborByID(mNeighborID)->mSelector->GetThumbnail(&head);
+    Install2DObject("LSM_head_shdr", head, 0);
+    if (head) {
+        head->DelRef();
+        head = 0;
+    }
+    Install2DObject("LSM_legend_unlit_tiki_shdr", 0xEFC08336, 0);
+    Install2DObject("LSM_legend_lit_tiki_shdr", 0x76C9D28C, 0);
+    Install2DObject("LSM_legend_plumbbob", 0x156F49D4, 0);
+    mFilter = _globals.mAptViewer->PushAptButtonFilter(mBankName);
+    _globals.mAptViewer->AddCmdToAptButtonFilter(mFilter, (ECTRL_CMD)5);
+    _globals.mAptViewer->AddCmdToAptButtonFilter(mFilter, (ECTRL_CMD)6);
+    _globals.mAptViewer->AddCmdToAptButtonFilter(mFilter, (ECTRL_CMD)0xD);
+    _globals.mAptViewer->AddCmdToAptButtonFilter(mFilter, (ECTRL_CMD)0xE);
+    ResetCursor();
+
+    LotManager *lots = LotManager::InstanceOutOfLine();
+    if (_globals.mEnableAllLotsOnMap)
+        lots->UnlockEverythingOutOfLine();
+    for (int i = 0; i < 27; i++) {
+        LotRecord *record = mLotData[i] = new LotRecord;
+        s16 lot = i + 1;
+        record->mVisible = lots->HasLotBeenVisitedOutOfLine(lot);
+        if (lot == lots->WhereIsHomeTikiOutOfLine())
+            record->mKind = 2;
+        else if (lots->DoesLotHaveTiki(lot))
+            record->mKind = 1;
+        s16 steps = 0;
+        float distance = 0.0f;
+        record->mBlocked = !lots->CanSimGetToLotOutOfLine(mNeighborID, mCurrentLot + 1, lot, steps, distance, 0);
+        if (_globals.mEnableAllLotsOnMap)
+            record->mBlocked = false;
+        if (i == mCurrentLot) {
+            record->mCurrent = true;
+            record->mVisible = true;
+            record->mBlocked = false;
+        }
+    }
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x4F);
+    UpdateAllLotVisibility();
+    UpdateAllLotShaders();
+    mNextIsland = mIsland = GetIslandFromLot(mNextLot);
+
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("LSM");
+    mReflow.Reflow_Visibility(true);
+    mReflow.Reflow_Id("LSM_plumbbob");
+    int x = 0;
+    int y = 0;
+    GetLotCenterPoint(mNextLot, x, y);
+    mReflow.Reflow_X(x - 16);
+    mReflow.Reflow_Y(y - 16);
+    mReflow.Reflow_Id("LSM_map_container");
+    mMapX = m_islandCenterPointTable[mIsland][0];
+    mMapY = m_islandCenterPointTable[mIsland][1];
+    mReflow.Reflow_X(mMapX);
+    mReflow.Reflow_Y(mMapY);
+    mReflow.SubmitReflowBlock();
+    SetupIslandText();
+}
+
 // Puts the cursor back in the middle of the screen and frees the lot data.
 LSMTarget::~LSMTarget()
 {
@@ -213,7 +312,7 @@ void LSMTarget::UpdateAllLotShaders()
                 Install2DObject(field_0x110.GetString(i), sLotShadersOff[i], 0);
             }
         } else if (lot->mVisible) {
-            if (lot->mHere) {
+            if (lot->mBlocked) {
                 if (lot->mKnown) {
                     if (lot->mState != 5) {
                         lot->mState = 5;
@@ -269,7 +368,7 @@ void LSMTarget::SetVariable(const char *name, const char *value)
     if (UIObjectBase::varcmp("LSM_select", name)) {
         if (mLegend)
             return;
-        if (IsValidLot(mLot) && !mLotData[mLot]->mHere) {
+        if (IsValidLot(mLot) && !mLotData[mLot]->mBlocked) {
             u8 path[27];
             s16 steps = 0;
             float distance = 0.0f;
@@ -400,9 +499,9 @@ void LSMTarget::Update()
                     LotRecord *lot = (LotRecord *)((u32)this + mNextLot * 4);
                     lot = *(LotRecord **)((u32)lot + 0x8c);
                     lot->mKnown = true;
-                    lot->pad_0xc = 1;
+                    lot->mCurrent = 1;
                     changed = true;
-                    if (lot->mHere) {
+                    if (lot->mBlocked) {
                         CURTarget::Instance()->SetCursorState(0xc);
                         CURTarget::Instance()->SetCursorHighlight(true);
                     } else {

@@ -14,6 +14,18 @@
 #include "game/simulator/objectdata/XObjLang.h"
 #include "game/statemachine/ProfileLoadStages.h"
 
+ELiveMode::ELiveMode()
+{
+    mState = EGameStateId(1);
+    mShader = 0;
+    mInitialized = false;
+    mDontDraw = true;
+    field_0xc = 0;
+    field_0x10 = 0.0f;
+    _gd.mLoadInfo = this;
+    mIntroLot = -1;
+}
+
 // Wii: clears _gd's pointer to the mode, then EGameState's destructor and operator delete,
 // which PS2 inlines.
 ELiveMode::~ELiveMode()

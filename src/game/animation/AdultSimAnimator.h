@@ -10,6 +10,7 @@
 // tells the two tables apart. Its overrides, in slot order, are the Wii's.
 class AdultSimAnimator : public SAnimator2 {
 public:
+    static void InitStaticAnimationElements(); // 0x10FC18
     virtual ~AdultSimAnimator();
     virtual void Initialize(cXPerson *person);
     virtual void DrawCensor(ERC *erc);

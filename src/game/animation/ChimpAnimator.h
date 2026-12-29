@@ -9,6 +9,7 @@
 // are the Wii's; the PS2 table replaces the same slots.
 class ChimpAnimator : public SAnimator2 {
 public:
+    static void InitStaticAnimationElements(); // 0x122B28
     virtual ~ChimpAnimator();
     virtual void Initialize(cXPerson *person);
     virtual void Update();

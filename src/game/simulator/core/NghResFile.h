@@ -71,7 +71,11 @@ public:
     // of the game register functions for. Their values aren't known.
     enum RegistryID { kRegistryNone = 0 };
     enum SectionID { kSectionNone = 0 };
-    struct SaveRecord;
+    // Field names ours.
+    struct SaveRecord {
+        u32 mSize;   // 0x00
+        void *mData; // 0x04
+    };
     typedef void (*SaveFn)(SectionID section, SaveRecord &record);
     typedef void (*LoadFn)(SectionID section, const SaveRecord &record);
     // Wii: RegistryNode. Field names ours.
