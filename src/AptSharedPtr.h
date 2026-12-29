@@ -63,4 +63,19 @@ public:
     }
 };
 
+template <class T> inline bool operator==(const AptSharedPtr<T> &a, int b)
+{
+    return a.Get() == (T *)b;
+}
+
+template <class T> inline bool operator!=(const AptSharedPtr<T> &a, int b)
+{
+    return a.Get() != (T *)b;
+}
+
+template <class T, class U> inline bool operator==(const AptSharedPtr<T> &a, const AptSharedPtr<U> &b)
+{
+    return a.Get() == b.Get();
+}
+
 #endif

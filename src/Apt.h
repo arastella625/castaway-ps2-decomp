@@ -10,7 +10,7 @@
 #include "AptCIH.h"
 #include "AptMiscObjects.h"
 #include "AptScriptColour.h"
-#include "AptStringVector.h"
+#include "AptSavedInputCheckpoints.h"
 
 // Wii: walks gpZombieVector and frees the clips whose zombie count reached zero.
 void AptUpdateZombieVector(bool force); // 0x3636E0
@@ -19,6 +19,13 @@ void AptUpdateZombieVector(bool force); // 0x3636E0
 struct AptSavedInputRecord {
     int mTick; // 0x0
     int mType; // 0x4: 3 is a screen grab; otherwise the packed input
+};
+
+// The record of a file being attached, with its name (AptLinker::Update). Name ours.
+struct AptSavedInputName {
+    int mTick;       // 0x0
+    char mType;      // 0x4: 6
+    char mName[256]; // 0x5
 };
 
 // What mLoadString is given: the text and how to lay it out. It writes the box it took back.
@@ -70,7 +77,8 @@ struct AptUserFunctions {
     void (*mLoadAnimation)(const char *name, AptSharedPtr<AptFile> file); // 0x20
     void (*mUnloadAnimation)(void *handle);                      // 0x24
     void (*mLoaded)(void *header);                               // 0x28
-    void *mUnknown2C;                                            // 0x2C
+    // Told that a file has been attached to a clip (AptLinker::Update). Name ours.
+    void (*mMovieAttached)(const char *file, const char *clip);  // 0x2C
     // Wii doFSCommand: the command after the "FSCommand:" prefix, and its argument.
     void (*mFSCommand)(const char *command, const char *args);   // 0x30
     // The game's name=value pairs for a url, and for none (loadVariables).
@@ -150,11 +158,18 @@ void _addScreenGrabToSavedInputs(); // 0x3619D0
 // Wii: gSIPlayback, the saved inputs being played back (AptDebugPlaySavedInputs). While
 // mRecords is set, live input is not queued.
 struct AptSIPlayback {
-    AptSavedInputRecord *mRecords; // 0x00
-    AptSavedInputRecord *mNext;    // 0x04
-    int mCount;                    // 0x08
+    // The records are packed one after another, so they are read a byte at a time.
+    const unsigned char *mRecords; // 0x00
+    const unsigned char *mNext;    // 0x04
+    int mCount;                    // 0x08: bytes
     int field_0xC;                 // 0x0C
-    int mIndex;                    // 0x10
+    unsigned int mIndex;           // 0x10: the tick the playback has come to
+
+    // The word at mNext, which can be at any address. Name ours.
+    unsigned int ReadWord() const
+    {
+        return mNext[0] | (mNext[1] << 8) | (mNext[2] << 16) | (mNext[3] << 24);
+    }
 };
 extern AptSIPlayback gSIPlayback; // 0x529920
 
@@ -195,22 +210,6 @@ public:
 
     static void *spSavedStack; // 0x50A74C, name ours
 };
-
-// Wii: AptFileSavedInputState, a file and whether it has loaded (the second field not read).
-struct AptFileSavedInputState {
-    EAStringC mName; // 0x0
-    int field_0x4;   // 0x4
-};
-
-// Wii: AptSavedInputCheckpoints, which files the saved inputs wait for.
-class AptSavedInputCheckpoints {
-public:
-    AptStringVector<AptFileSavedInputState> mFiles; // 0x0
-
-    ~AptSavedInputCheckpoints(); // 0x363C60
-    static void operator delete(void *block, unsigned int size) { gpNonGCPoolManager->Deallocate(block, size); }
-};
-extern AptSavedInputCheckpoints *gpSavedInputCheckpoints; // 0x529948
 
 extern AptValueVector *gpZombieVector;  // 0x49DF78: clips that have ended but are still referred to
 extern bool gbGarbageCollectThisFrame; // 0x49DF70

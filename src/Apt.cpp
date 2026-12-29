@@ -185,6 +185,70 @@ int _tick(unsigned int milliseconds)
     return ticked;
 }
 
+
+// Plays back one tick of the saved inputs, unless they wait for a file. The low two bits of a
+// record's first byte after the tick say what it is: 0 and 1 are input, 2 is the name of a file
+// that has to be loaded here and 3 is a screen grab.
+//
+// NON_MATCHING: 42 of 1029 words differ (aligned; 164 as they lie). For the screen grab the game
+// reads mIndex again where we still have it in a register from the loop's test, and the
+// registers of the addresses after that differ. Tried: the test turned round, with a local and
+// as a for with a break; the word read by an inline function, a macro and a packed struct; the
+// pointer moved by a method; the Wii's fourth case, 7, which can't be reached.
+#ifdef NON_MATCHING
+void _playbackSavedInputs(unsigned int milliseconds)
+{
+    int end = gSIPlayback.mIndex + 1;
+    while (gSIPlayback.mRecords && gSIPlayback.mIndex != end) {
+        if (gpSavedInputCheckpoints->CanContinueSavedInputs()) {
+            while (gSIPlayback.ReadWord() <= gSIPlayback.mIndex) {
+                gSIPlayback.mNext += 4;
+                switch (*gSIPlayback.mNext & 3) {
+                case 0:
+                case 1: {
+                    unsigned int input = gSIPlayback.ReadWord();
+                    gSIPlayback.mNext += 4;
+                    gpPool->addInput(input);
+                    break;
+                }
+                case 2: {
+                    const char *name = (const char *)++gSIPlayback.mNext;
+                    gSIPlayback.mNext += strlen(name) + 1;
+                    gpSavedInputCheckpoints->Checkpoint(EAStringC(name));
+                    break;
+                }
+                case 3:
+                    gSIPlayback.mNext++;
+                    if (!gbSavedInputsEnabled) {
+                        char name[16];
+                        sprintf(name, "%06d", gSIPlayback.mIndex);
+                        gAptFuncs.mScreenGrab(name);
+                    }
+                    break;
+                }
+            }
+        }
+        if (gSIPlayback.mNext - gSIPlayback.mRecords >= gSIPlayback.mCount) {
+            gSIPlayback.mRecords = 0;
+            gSIPlayback.mNext = 0;
+            if (gbSavedInputsEnabled)
+                gbSavedInputsEnabled = 0;
+            break;
+        }
+        AptCIH *clip;
+        if (gpSavedInputCheckpoints->CanContinueSavedInputs() &&
+            (clip = gpPool->mDisplayList.mState->mHead->mNext) != 0 && clip->isAnimationInst(false)) {
+            if (_tick(1))
+                _addScreenGrabToSavedInputs();
+            gSIPlayback.mIndex++;
+        } else {
+            gpLinker->Update();
+            break;
+        }
+    }
+}
+#endif
+
 void _AptInternalUpdate(unsigned int milliseconds)
 {
     // Holds every file, so none is deleted while the frame runs.
@@ -277,8 +341,8 @@ void AptCallFunction(const char *name, char *result, const char *target, int cou
 
 void AptDebugPlaySavedInputs(AptSavedInputRecord *records, int count)
 {
-    gSIPlayback.mRecords = records;
-    gSIPlayback.mNext = records;
+    gSIPlayback.mRecords = (const unsigned char *)records;
+    gSIPlayback.mNext = (const unsigned char *)records;
     gSIPlayback.mCount = count;
     gSIPlayback.mIndex = 0;
 }

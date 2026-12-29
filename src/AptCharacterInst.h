@@ -419,6 +419,7 @@ public:
     unsigned int mLeftoverTime;  // 0x30: milliseconds short of a frame (_tick)
     AptSharedPtr<AptFile> mFile; // 0x34
 
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
     static void operator delete(void *block, unsigned int size)
     {
         gpNonGCPoolManager->Deallocate(block, size);
