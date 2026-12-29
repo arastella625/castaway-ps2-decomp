@@ -96,7 +96,11 @@ class AptStringObject : public AptObject {
 public:
     AptString *mString; // 0x24
 
-    AptStringObject(AptString *string);
+    // Out of line on Wii; inlined on PS2 (_createObject).
+    AptStringObject(AptString *string) : AptObject((AptVirtualFunctionTable_Indices)0x2a, 8)
+    {
+        setString(string);
+    }
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x37B3C8
     virtual ~AptStringObject(); // 0x37B2C0

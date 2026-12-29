@@ -7,11 +7,18 @@
 #include "AptScriptFunctionBase.h"
 #include "AptAnimation.h"
 #include "AptCIH.h"
+#include "AptTextFormat.h"
 // After AptCIH.h, whose in-class inlines call getVtblIndex and isUndefined out of line as the
 // game does, and before AptString.h, whose c_string inlines getVtblIndex (valueToObject).
 #include "_Apt.h"
 #include "AptArray.h"
 #include "AptString.h"
+#include "AptGlobal.h"
+#include "AptDate.h"
+#include "AptMiscObjects.h"
+#include "AptScriptColour.h"
+#include "AptSound.h"
+#include "AptXml.h"
 #undef EASTRINGC_DEFER_INLINES
 #include "EAStringC.h"
 #include "AptInteger.h"
@@ -22,6 +29,8 @@
 
 // Wii: the url prefix of a command to the game, "FSCommand:".
 extern const char *FSCOMMAND; // 0x49DF98
+
+extern "C" double fmod(double x, double y); // 0x47AAA8
 
 void *AptActionInterpreter::PrepareForExecution(AptActionSetup *setup)
 {
@@ -1204,3 +1213,108 @@ AptRegister::~AptRegister()
 AptLookup::~AptLookup()
 {
 }
+
+// Makes an object of the class a script names, gives it the prototype of the constructor, and
+// runs the constructor with count arguments from the stack. Returns 0, dropping the arguments,
+// if the name is not a constructor's.
+// Its place in this file matters: the compiler picks the registers of two string addresses by a
+// hash of their labels, whose numbers count up through the file.
+AptObject *AptActionInterpreter::_createObject(AptValue *scope, AptValue *context, const AptNativeString *name,
+                                               int count, bool construct)
+{
+    AptObject *object = 0;
+    AptValue *constructor = getVariable(scope, context, name, 1, 1, 0);
+    if (!constructor->isUndefined() && constructor->CanCreateScriptObject()) {
+        if (name->EqualNoCase("Sound")) {
+            object = new AptSound(scope->c_cih(false));
+        } else if (name->EqualNoCase("Array")) {
+            AptArray *array = new AptArray;
+            if (count == 1 && ((stackAt(0)->isInteger() && stackAt(0)->toInteger() >= 0) ||
+                               (stackAt(0)->isFloat() && fmod(stackAt(0)->toFloat(), 1.0) == 0.0f))) {
+                array->set(stackAt(0)->toInteger() - 1, gpUndefinedValue);
+            } else {
+                for (int i = 0; i < count; i++)
+                    array->set(i, stackAt(i));
+            }
+            object = array;
+        } else if (name->EqualNoCase("String")) {
+            EAStringC text;
+            AptString *string = AptString::Create();
+            if (count == 1)
+                stackAt(0)->toString(text);
+            string->mString = text;
+            constructor = gpGlobalGlobalObject->Lookup(StringPool::GetString(0x9D));
+            object = new AptStringObject(string);
+        } else if (name->EqualNoCase("Date")) {
+            object = new AptDate(count > 0 ? stackAt(0)->toInteger() : -1, count > 1 ? stackAt(1)->toInteger() : -1,
+                                 count > 2 ? stackAt(2)->toInteger() : -1, count > 3 ? stackAt(3)->toInteger() : -1,
+                                 count > 4 ? stackAt(4)->toInteger() : -1, count > 5 ? stackAt(5)->toInteger() : -1,
+                                 count > 6 ? stackAt(6)->toInteger() : -1);
+        } else if (name->EqualNoCase("TextFormat")) {
+            object = new AptTextFormat(
+                count > 0 ? stackAt(0) : gpUndefinedValue, count > 1 ? stackAt(1)->toFloat() : -1.0f,
+                count > 2 ? stackAt(2)->toInteger() : -1, count > 3 ? stackAt(3)->toInteger() : -1,
+                count > 4 ? stackAt(4)->toInteger() : -1, count > 5 ? stackAt(5)->toInteger() : -1,
+                count > 6 ? stackAt(6)->toInteger() : 0, count > 7 ? stackAt(7)->toInteger() : 0,
+                count > 8 ? stackAt(8) : gpUndefinedValue, count > 9 ? stackAt(9)->toInteger() : -1,
+                count > 10 ? stackAt(10)->toInteger() : -1, count > 11 ? stackAt(11)->toInteger() : -1,
+                count > 12 ? stackAt(12)->toInteger() : -1);
+        } else if (name->EqualNoCase("Color")) {
+            AptValue *clip = stackAt(0);
+            if (clip->isString()) {
+                clip = getObject(scope, 0, clip->c_string()->GetInternalString());
+                object = new AptScriptColour(clip);
+            } else {
+                object = new AptScriptColour(clip);
+            }
+        } else if (name->EqualNoCase("MovieClip")) {
+            object = new AptMovieClip;
+        } else if (name->EqualNoCase("XML")) {
+            if (count == 1)
+                object = new AptXml(stackAt(0));
+            else
+                object = new AptXml(0);
+        } else if (name->EqualNoCase("LoadVars")) {
+            object = new AptLoadVars;
+        } else if (name->EqualNoCase("Error")) {
+            if (count == 1) {
+                EAStringC message;
+                stackAt(0)->toString(message);
+                object = new AptError(message);
+            } else {
+                object = new AptError;
+            }
+        } else {
+            object = new AptObject((AptVirtualFunctionTable_Indices)0x1b, 8);
+        }
+        object->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x9F9);
+        AptNativeHash *hash = constructor->GetNativeHashVirtual();
+        AptValue *prototype = hash->GetPrototype();
+        if (!prototype) {
+            AptPrototype *made = new AptPrototype;
+            made->SetSuperConstructor(constructor);
+            prototype = made;
+            hash->SetPrototype(prototype);
+        }
+        object->setHasClass(1);
+        object->setInMainInst(1);
+        object->mHash.Set__Proto__(prototype);
+        if (constructor->isObject() || constructor->isScriptFunction()) {
+            int interfaceCount;
+            AptArray *interfaces = ((AptObject *)constructor)->GetImplementedObjects(&interfaceCount);
+            if (interfaceCount > 0)
+                object->SetImplementedObjects(interfaces, interfaceCount);
+        }
+        if (construct) {
+            mContexts.push(object);
+            callFunction(object, constructor, count);
+            mStack.Pop();
+            mContexts.pop();
+        }
+        object->setInMainInst(0);
+    } else {
+        stackSafePop(count);
+    }
+    return object;
+}
+

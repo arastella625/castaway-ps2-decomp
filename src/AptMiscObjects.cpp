@@ -636,3 +636,7 @@ AptKey::~AptKey()
 AptStage::~AptStage()
 {
 }
+
+AptMovieClip::~AptMovieClip()
+{
+}

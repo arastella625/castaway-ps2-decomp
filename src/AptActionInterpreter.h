@@ -126,6 +126,7 @@ struct AptInputEvent {
 };
 
 class AptActionInterpreter;
+class AptObject;
 class AptCharacterInst;
 struct AptConstFile;
 class AptScriptFunctionBase;
@@ -207,8 +208,9 @@ public:
     int setVariable(AptValue *scope, AptValue *context, const EAStringC *name, AptValue *value,
                     int useScopeChain, int useParentScopes, int isMember); // 0x365690
     // Wii: new name(args...): the constructor called name with count arguments from the stack.
-    AptValue *_createObject(AptValue *scope, AptValue *context, const EAStringC *name, int count,
-                            bool isNew); // 0x368698
+    // The return type and the default arguments show in its debug string.
+    AptObject *_createObject(AptValue *scope, AptValue *context, const AptNativeString *name, int count = 0,
+                             bool construct = true); // 0x368698
     void _doEnumerate(AptValue *scope, AptValue *context); // 0x369AA0
     void loadVariables(AptValue *target, AptValue *context, const EAStringC *url); // 0x364F30
     // ASSetPropFlags does nothing in this build.

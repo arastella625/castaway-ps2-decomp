@@ -539,3 +539,4 @@
 0x004C55C0 UIAUDIORecord              game/ui/core/UIAUDIO.h
 0x004C5358 UIButtonImages             game/ui/core/UIButtonImages.h
 0x004CE5A0 AptParagraph               game/AptParagraph.h
+0x004DF618 AptMovieClip               AptMiscObjects.h

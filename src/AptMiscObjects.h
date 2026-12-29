@@ -104,7 +104,7 @@ class AptLoadVars : public AptObject {
 public:
     int mLoaded; // 0x24
 
-    AptLoadVars(); // not found yet
+    AptLoadVars() : AptObject((AptVirtualFunctionTable_Indices)0x23, 8) { mLoaded = 0; }
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x39F468
     virtual ~AptLoadVars(); // 0x39FB10
@@ -133,7 +133,11 @@ public:
     EAStringC mMessage; // 0x24
     EAStringC mName;    // 0x28
 
-    AptError(); // not found yet
+    AptError() : AptObject((AptVirtualFunctionTable_Indices)0x29, 8), mMessage("Error"), mName("Error") {}
+    AptError(EAStringC message)
+        : AptObject((AptVirtualFunctionTable_Indices)0x29, 8), mMessage(message), mName("Error")
+    {
+    }
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x3A0C98
     virtual int objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value); // 0x3A0F60
@@ -145,6 +149,14 @@ public:
 
     // The methods' objects, made as scripts ask for them.
     static AptValue *psMethod_toString; // 0x49EB18
+};
+
+// Wii: AptMovieClip (type 0x1E), what a script's own "new MovieClip" makes: an object with no
+// clip behind it.
+class AptMovieClip : public AptObject {
+public:
+    AptMovieClip() : AptObject((AptVirtualFunctionTable_Indices)0x1e, 8) {}
+    virtual ~AptMovieClip(); // 0x37B430
 };
 
 #endif

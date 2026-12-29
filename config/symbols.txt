@@ -11328,3 +11328,7 @@
 0x0049F63C _10StringPool$spPoolSize
 0x003BA8F8 GetFromPool__10StringPoolPCc
 0x003BABF8 RemoveFromPool__10StringPoolP9AptString
+0x0037B430 _$_12AptMovieClip
+0x004DF618 _vt$12AptMovieClip
+0x004E96C0 _vt$11AptLoadVars
+0x004E4418 _vt$7AptDate
