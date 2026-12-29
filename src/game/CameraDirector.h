@@ -2,6 +2,7 @@
 #define GAME_CAMERADIRECTOR_H
 
 #include "common/types.h"
+#include "base/core/engine/dependencies/EAHeap.h"
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
 #include "base/core/ENDummy.h"
@@ -115,6 +116,7 @@ public:
     void Reset();
     void Update(); // 0x310B38  Wii's name
     CameraDirector(); // 0x30EB40
+    void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0); }
     void SetCameraCutAnim(int anim);          // 0x30EFF0  Wii's name
     void UpdateCameraPosAndFOV();             // 0x310FE8  Wii's name
     void SetFOV(f32 radians);                 // 0x310820  Wii's name
@@ -140,6 +142,6 @@ public:
     void UpdateAnimNoteTrack();                                   // 0x346570
     inline bool CheckCancelled();
     inline void ResetFromDummy(); // name ours
-};
+} __attribute__((aligned(16)));
 
 #endif

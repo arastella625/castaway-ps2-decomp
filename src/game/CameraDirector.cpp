@@ -163,6 +163,11 @@ void CameraDirector::LetterBox(bool on)
         mLetterBox = on;
 }
 
+void CameraDirector::UpdateAnimNoteTrack()
+{
+    ProcessPropertyEventTags();
+}
+
 // Runs the animation's events a whole millisecond at a time, at the game's speed.
 void CameraDirector::ProcessPropertyEventTags()
 {

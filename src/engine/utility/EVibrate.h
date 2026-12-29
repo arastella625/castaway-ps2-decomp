@@ -29,6 +29,7 @@ public:
     // Wii's names.
     bool Enable();                    // 0x459870
     void Disable();                   // 0x463978
+    bool TurnOn(u8 pad);            // 0x463980
     int IsControllerReady(u8 pad);    // 0x463A20
     // Wii's name; TheSimsEnterMainMenuState::Reset calls it where the Wii does.
     void StopAllVibration(); // 0x463AF0

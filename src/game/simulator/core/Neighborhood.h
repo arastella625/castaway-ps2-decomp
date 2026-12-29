@@ -213,6 +213,7 @@ public:
     static int s_handlingPlacementObject; // 0x4924BC  Wii's name: a build tool moves the object
     static class NghResFile *pNghResFile; // 0x4924B8  Wii: GetNghResFile
 
+    void Startup();  // 0x1EF428  Wii's name
     void Shutdown(); // 0x1EF588
 };
 extern Globs *globs; // 0x4924B4  Wii's name
@@ -256,6 +257,7 @@ public:
     void FlagDatasetForLot(u32 guid, int lot, bool used) { mLotHelper.FlagDatasetForLot(guid, lot, used); }
     void Unload();                                 // 0x203868  Wii's names
     int Load(class NghResFile *file);              // 0x203970
+    int GetHouseInfo(class NghResFile *file, int house, struct HouseInfo *info); // 0x251BC8  Wii's name
     int Save(class NghResFile *file, int version); // 0x204220
     // Wii's name. The return type is a guess: BGExec_LoadHouse drops it.
     int SaveHouse(class NghResFile *file); // 0x2063A8  Wii's name

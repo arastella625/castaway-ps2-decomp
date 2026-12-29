@@ -170,9 +170,11 @@ public:
     int mNumMidLotInstances;     // 0x318e8
     int field_0x318ec;           // 0x318ec
     int mOwnsMidLotInstances;    // 0x318f0
+    u32 mMidLotObjects[3];       // 0x318f4  Wii: an eastl::vector<MidLotObject>
 
     // The ten of EResource's that the class has too (Wii); declared so that no file that
     // includes this one writes a destructor or a vtable of its own.
+    static const u32 kMidLotObjectResIDs[20]; // 0x4B1B08  Wii's name: the model of each type
     static bool m_drawingOrderTable; // 0x49211C  Wii's name
 
     ERLevel();

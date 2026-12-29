@@ -34,6 +34,8 @@ public:
 
     HouseRecon();  // 0x34B780
     ~HouseRecon(); // 0x34B800
+    void LoadHouseData(class iResFile *file);              // 0x32D6D0  Wii's names, both
+    void SaveHouseData(class iResFile *file, int version); // 0x32D820
 };
 
 // Wii: ObjectSaveIDTable, which reads the objects of a HouseRecon.
