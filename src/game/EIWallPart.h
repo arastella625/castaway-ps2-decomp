@@ -43,7 +43,12 @@ public:
     CTilePt mTile;           // 0x388  the destructor destroys it. Name ours
     int mWallType[1];        // 0x38c  Wii +0x374, indexed by EInstance::GetContext (0 on
                              //        both). IsOpaque: 0x15 and 0x1F are see-through
-    u8 pad_0x390[0x24];
+    int field_0x390;         // 0x390  0xff, like mWallType, from the constructors
+    // OptimizeOrderTable: the model's shaders in the order the walls draw them, and which one of the
+    // sub-model's each is. Names ours.
+    class ESubModelShader *mOrderedShaders[5]; // 0x394
+    u8 mOrderedIndices[5];   // 0x3a8
+    int field_0x3b0;         // 0x3b0  the constructors clear it
     static int GetWallType(u8 caps); // Wii; PS2 inlines it
     u32 mWallModelID;        // 0x3b4  Wii +0x39C: GetWallModelId's result. Name ours
     s16 mRooms[2];           // 0x3b8  Wii +0x3A0: the rooms on the wall's two sides, 0 for
@@ -108,6 +113,8 @@ public:
     void ChangeWallpaper(u32 shader);          // 0x348218
     EResource *GetWallpaperShader();           // 0x3482A8  Wii's name
     void GetShadowModel();                     // 0x347F40
+    inline void GetShadowModelInline();        // EIWallPartInline.h; the constructor inlines it
+    void OptimizeOrderTable();                 // 0x31A900  Wii's name
     // Wii: an out-of-line const getter; inlined on PS2 (ISimsObjectModel::GetAdjacentRoom).
     s16 GetAdjacentRoom() const { return mRooms[1]; }
 

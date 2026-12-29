@@ -11535,3 +11535,9 @@
 0x00345DF0 CalcZAxisTheta__8ESimsCamRC5EVec3
 0x00529408 g_controllerMessageLine
 0x00448FE0 ReplaceTexture__8ERShaderP9ERTexturei
+0x0031A828 __10EIWallPart
+0x0031A900 OptimizeOrderTable__10EIWallPart
+0x0049AA78 kWallShaderOrder
+0x00514B50 g_wallConfigs
+0x004DBA80 _vt$11EIFenceWall
+0x004DBA38 _vt$11EIFenceWall$13EBaseInstance

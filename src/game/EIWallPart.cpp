@@ -1,6 +1,7 @@
 #define CTILEPT_DECLARE_ONLY
 #define EIWALLPART_OUT_OF_LINE
 #include "game/EIWallPart.h"
+#include "game/EIWallPartInline.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "common/eastl.h"
 #include "base/core/EContainerStream.h"
@@ -61,21 +62,9 @@ EResource *EIWallPart::GetWallpaperShader()
     return (EResource *)model->mSubModels.mData[0].mShaders.mData[0].mShader;
 }
 
-// Only a wall at the top location gets a shadow model: its own model when outside is on both
-// sides, a remapped one when a room is on one side only.
 void EIWallPart::GetShadowModel()
 {
-    u32 id = 0;
-    s16 location, sub;
-    GetLocationId(location, sub);
-    if (location == 0) {
-        if (mRooms[0] == 0 && mRooms[1] == 0)
-            id = mData.mModelID;
-        else if (mRooms[0] == 0 || mRooms[1] == 0)
-            id = RemapWallShadowId(mData.mModelID);
-    }
-    if (id)
-        mShadowModel = _modelman.AddRef(id, 0, 0);
+    GetShadowModelInline();
 }
 
 void EIWallPart::SafeDelete()
