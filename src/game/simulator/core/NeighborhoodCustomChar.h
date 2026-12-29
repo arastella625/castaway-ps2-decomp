@@ -25,6 +25,7 @@ public:
 
     ENeighborhoodCustomChar();           // 0x250860
     int IsSimInSlot() const { return mInSlot; } // Wii's name
+    void SetSimInSlot(bool in) { mInSlot = in; } // Wii's name
     virtual ~ENeighborhoodCustomChar();  // 0x250928
     // Takes the description over and deletes the one it had.
     void SetCustomSimDescription(CasSimDescription *description); // 0x2509A8

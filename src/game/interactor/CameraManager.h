@@ -5,6 +5,7 @@
 
 #include "common/types.h"
 #include "common/EVec3.h"
+#include "common/EVec4.h"
 #include "game/level/ERLevel.h"
 
 // EMat4's copy constructor, four quadwords (0x11D0B8). Not declared in EMat4 itself, where it
@@ -34,23 +35,39 @@ struct ESimsCamControlParms {
 // Wii: ESimsCam, the live-mode camera. Only what the interactors use is declared.
 // Wii: SimsCameraParameters, the camera's tuning. Wii keeps a vptr first, so PS2 = Wii - 4.
 struct SimsCameraParameters {
-    u8 pad_0x0[0x20];
+    f32 field_0x0;                 // 0x00
+    f32 field_0x4;                 // 0x04
+    f32 field_0x8;                 // 0x08
+    f32 field_0xc;                 // 0x0c
+    f32 field_0x10;                // 0x10
+    f32 field_0x14;                // 0x14
+    f32 field_0x18;                // 0x18
+    f32 field_0x1c;                // 0x1c
     f32 mMinZoom;                  // 0x20  Wii +0x24
     f32 mMaxZoom;                  // 0x24  Wii +0x28, what GetMaxZoom returns in the normal mode
-    u8 pad_0x28[0x8];
+    f32 field_0x28;                // 0x28
+    f32 field_0x2c;                // 0x2c
     f32 mMinZoomAlt;               // 0x30  GetMinZoom's answer while mZoomMode is 1
     f32 mMaxZoomAlt;               // 0x34
     f32 mMinTilt;                  // 0x38  Wii +0x4C
     f32 mMaxTilt;                  // 0x3c  Wii +0x50
     f32 mMinTiltAlt;               // 0x40  while mZoomMode is 1. Name ours
-    u8 pad_0x44[0x18];
+    f32 field_0x44;                // 0x44
+    EVec3 field_0x48;              // 0x48
+    f32 field_0x54;                // 0x54
+    f32 field_0x58;                // 0x58
     f32 mMinFov;                   // 0x5c  Wii +0x70, the field of view at zoom ratio 0
     f32 mMaxFov;                   // 0x60  Wii +0x74, and at 1
     f32 mFarPlane;                 // 0x64
     // Reset copies the two from a fresh set, like the fields of view. Names ours.
     f32 field_0x68;                // 0x68
     f32 field_0x6c;                // 0x6c
-    u8 pad_0x70[0x18];
+    f32 field_0x70;                // 0x70
+    f32 field_0x74;                // 0x74
+    f32 field_0x78;                // 0x78
+    f32 field_0x7c;                // 0x7c
+    f32 field_0x80;                // 0x80
+    f32 field_0x84;                // 0x84
     f32 mLookatHeight;             // 0x88
     f32 mLookatHeightAlt;          // 0x8c  while mZoomMode is 1
     f32 mScreenLeft;               // 0x90  PointOffScreen's rectangle, names ours
@@ -61,18 +78,31 @@ struct SimsCameraParameters {
     f32 mStartRotAng;              // 0xa0
     f32 mStartTilt;                // 0xa4
     f32 mStartZoom;                // 0xa8
-    u8 pad_0xac[0xc];
+    EVec3 field_0xac;              // 0xac
     EVec3 mStartTarget;            // 0xb8
     EVec3 mStartUp;                // 0xc4
-    u8 pad_0xd0[0xac];
+    // By CameraNoiseSetting, like the two after them.
+    int field_0xd0[7];             // 0xd0
+    u32 pad_0xec;
+    EVec4 field_0xf0[7];           // 0xf0
+    f32 field_0x160[7];            // 0x160
     int mNoisePriority[7];         // 0x17c  by CameraNoiseSetting
     int mNoiseEnabled[7];          // 0x198
-    u32 pad_0x1b4;
+    int field_0x1b4;               // 0x1b4  Wii +0x19B, a byte
     int mZoomMode;                 // 0x1b8  1 picks the second zoom range and height. Name ours
     // vptr                           0x1bc
 
     SimsCameraParameters(); // 0x307C28
     virtual ~SimsCameraParameters() {}
+    // The Wii writes the five out for each shake; name ours.
+    void SetNoise(int setting, f32 amount, int priority)
+    {
+        field_0xd0[setting] = 0;
+        field_0xf0[setting] = EVec4(0.0f, 0.0f, 0.0f, 1.0f);
+        field_0x160[setting] = amount;
+        mNoisePriority[setting] = priority;
+        mNoiseEnabled[setting] = 0;
+    }
     // Wii's name; inlined on PS2 (ESimsCam::Update).
     inline void Validate();
     // GetMinZoom and GetMinTilt also have a copy of their own.
@@ -135,16 +165,29 @@ public:
     RaycastLastHit mLegalHits[6];  // 0x98  Wii +0xA0
     u8 pad_0x1b8[0x48];
     u8 mWindow[0x350] __attribute__((aligned(16))); // 0x200  an E3DWindow first: GetWin
-    u8 mNoiseAnimator[0x110];      // 0x550  an EAnimController, which plays the shakes
+    u8 mNoiseAnimator[0xb0];       // 0x550  an EAnimController, which plays the shakes
+    // Wii: Quad, by its constructor.
+    struct Quad {
+        EVec3 mCorners[4];
+    };
+    u8 mQuads[2][0x30];            // 0x600  two Quads
     EVec3 mEye;                    // 0x660  what CalcEyePosition fills
     EVec3 mUp;                     // 0x66c  Wii +0x670, GetUp and SetUp
-    u8 pad_0x678[0x4c];
+    u8 pad_0x678[0xc];
+    EVec3 field_0x684;             // 0x684  Wii +0x688
+    EVec3 field_0x690;             // 0x690
+    EVec3 field_0x69c;             // 0x69c
+    f32 field_0x6a8;               // 0x6a8  Wii +0x6AC
+    u8 pad_0x6ac[0xc];
+    f32 field_0x6b8;               // 0x6b8  Wii +0x6BC
+    f32 field_0x6bc;               // 0x6bc
+    u32 pad_0x6c0;
     int field_0x6c4;               // 0x6c4  Wii +0x6C8
     u32 mNoiseAnims[7];            // 0x6c8  Wii +0x6CC, by CameraNoiseSetting; 0 is none
     u32 mControllerFilter;         // 0x6e4  Wii +0x6E8
     int field_0x6e8;               // 0x6e8
     int field_0x6ec;               // 0x6ec
-    u32 pad_0x6f0;
+    s16 field_0x6f0;               // 0x6f0  Wii +0x6F4
     CameraMode mMode;              // 0x6f4  a CameraMode, what SetMode takes
     CameraMode mPrevMode;          // 0x6f8  Wii +0x6FC, what mode 4 goes back to
     EVec3 mTarget;                 // 0x6fc  Wii +0x700
@@ -158,7 +201,10 @@ public:
     u8 pad_0x728[0xc];
     CameraNoiseSetting mNoise;     // 0x734  Wii +0x738, the shake playing
     int field_0x738;               // 0x738  Wii +0x73C
-    u8 pad_0x73c[0x10];
+    int field_0x73c;               // 0x73c  Wii +0x740, a byte, and the next three
+    int field_0x740;               // 0x740
+    int field_0x744;               // 0x744
+    int field_0x748;               // 0x748
     int mMoved;                    // 0x74c  Wii: GetbMoved
     u32 pad_0x750;
     int field_0x754;               // 0x754  Wii +0x746 and +0x747, bytes: either stops the controls
@@ -192,6 +238,7 @@ public:
     }
     virtual void Update();
 
+    static SimsCameraParameters s_params; // 0x513A40  Wii's name
     static CameraParam s_defaultParams[]; // 0x525570  name ours
 
     // Wii: GetTarget, inlined on PS2 (PlaceManipulator::OnStart).
@@ -229,6 +276,9 @@ public:
         up = mUp;
     }
     float GetCurZoomRatio() const; // 0x308258, 0 to 1
+    // Wii's name; inlined on PS2 (CameraDirector::CalcSimsCam).
+    void SetCenterNew(bool on) { field_0x744 = on; }
+    void SetPosAndReset(const EVec3 &eye, const EVec3 &target, const EVec3 &up); // 0x30CBB8  Wii's name
     void SetTarget(const EVec3 &pos);   // 0x3455A0
     void ForceTarget(const EVec3 &pos); // 0x345CB8
     void UpdateStaticCamera(const EVec3 &a, const EVec3 &b); // 0x346098

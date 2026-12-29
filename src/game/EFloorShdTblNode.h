@@ -2,6 +2,10 @@
 #define GAME_EFLOORSHDTBLNODE_H
 
 #include "common/types.h"
+#include "base/core/ENodeList.h"
+#include "common/EGlobal.h"
+#include "common/Vector.h"
+#include "game/level/EResource.h"
 
 class CTilePt;
 
@@ -23,12 +27,42 @@ struct EFloorStripInfo {
     void SetCol1(u8 col) { mCol1 = col; }
 };
 
-// Wii: EFloorShdTblNode, the strips of one floor's shader. Only what PreviewTable needs.
+// Wii: EFloorShdTblNode, one floor's shader and its strips. The tables' names are ours.
 class EFloorShdTblNode {
 public:
+    enum { kNumFloors = 72, kNumLists = 40 };
+
+    EResource *mShader; // 0x0
+    ENodeList mStrips;  // 0x4
+
+    void Empty() // name ours
+    {
+        mStrips.RemoveAll();
+        if (mShader) {
+            mShader->DelRef();
+            mShader = 0;
+        }
+    }
+    static inline void EmptyTable(); // Wii: a function, inlined on PS2
+    static bool m_bTableInited;      // 0x49AD94  Wii's name
     static int PreviewTable(); // 0x32E910
     // Wii's name; inlined on PS2.
     static inline int CheckForObjectsInFloor(const CTilePt &tile);
 };
+
+// Not static members: inside the class its size isn't known yet, and the compiler then reads the
+// elements as unaligned.
+extern EFloorShdTblNode g_floorShdNodes[EFloorShdTblNode::kNumFloors]; // 0x515330
+extern ENodeList g_floorShdLists[EFloorShdTblNode::kNumLists];         // 0x5157B0
+
+inline void EFloorShdTblNode::EmptyTable()
+{
+    m_bTableInited = false;
+    int count = _globals.mFloorSet->size();
+    for (int i = 0; i < count; i++)
+        g_floorShdNodes[i].Empty();
+    for (int i = 0; i < kNumLists; i++)
+        g_floorShdLists[i].RemoveAll();
+}
 
 #endif

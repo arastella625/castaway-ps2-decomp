@@ -90,6 +90,7 @@ public:
     EVec3 mPosition; // 0x20  the last hit; z is FLT_MAX for none
     bool mValid;  // 0x2c  Wii: Invalidate clears it. Name ours
 
+    RaycastLastHit(); // 0x11D0E0
     void Invalidate() { mValid = 0; }
 };
 

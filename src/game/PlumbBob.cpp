@@ -2,6 +2,10 @@
 #include "engine/graphics/ERC.h"
 #include "engine/manager/EModelManager.h"
 #include "engine/resource/ERModel.h"
+#include "common/EGlobal.h"
+#include "game/CameraDirector.h"
+#include "game/GameData.h"
+#include "game/interactor/CameraManager.h"
 #include "game/level/ELevelDrawData.h"
 
 // Physics' constructor, inlined below as its destructor is; the interactors call it out of
@@ -246,5 +250,163 @@ void PlumbBobModel::GetExtents(EVec2 &extents) const
         if (field_0x0 > 1.0f)
             extents.y += (field_0x0 - 1.0f) * depth;
         extents.y += depth * field_0x0 * field_0x4;
+    }
+}
+
+extern f32 _dt; // 0x49FDC4
+
+static inline f32 WrapAngle(f32 angle)
+{
+    return angle >= 5.4977875f ? (angle <= 6.2831855f ? angle : 5.4977875f) : 6.2831855f;
+}
+
+// Wii: BlendFloat, with the sum the other way round from CameraManager.h's.
+static inline f32 BlendOffset(f32 t, f32 a, f32 b) { return a + t * (b - a); }
+
+// Wii: EVec4's assignment from an EVec3.
+static inline void SetRow(EVec3 &row, const EVec3 &v)
+{
+    row.x = v.x;
+    row.y = v.y;
+    row.z = v.z;
+}
+
+void PlumbBobModel::Update()
+{
+    if (!mModel)
+        return;
+    mMatrix.Id();
+    if (field_0x24) {
+        field_0x34 += PlumbBob::s_plumbBobParms.mRotateSpeed * _dt;
+        field_0x34 = WrapAngle(field_0x34);
+        mMatrix.RotateZ(field_0x34);
+    }
+    field_0x1c = mHeight;
+    if (field_0x20) {
+        field_0x30 += _dt;
+        if (field_0x30 > PlumbBob::s_plumbBobParms.mBobTime * 2.0f) {
+            field_0x30 = 0.0f;
+            field_0x38 = 1 - field_0x38;
+        }
+        field_0x1c += BlendOffset(field_0x30 * (PlumbBob::s_plumbBobParms.mBobRate * 0.5f),
+                                  PlumbBob::s_plumbBobParms.mBobOffsets[field_0x38],
+                                  PlumbBob::s_plumbBobParms.mBobOffsets[1 - field_0x38]);
+    }
+    if (field_0x8 != 0.0f)
+        mMatrix.PostRotateX(field_0x8);
+    SetRow(*(EVec3 *)mMatrix.m[3], mPos);
+    mMatrix.PreScaleOutOfLine(EVec3(field_0x0, field_0x0, field_0x0 * field_0x4));
+    if (field_0x0 > 1.0f) {
+        f32 height = mModel->field_0x80.mMax.z - mModel->field_0x80.mMin.z;
+        field_0x1c += height * mModel->mScale * 0.5f * (field_0x0 - 1.0f);
+    }
+    mMatrix.m[3][2] += field_0x1c;
+    mMatrix.PreScale(mModel->mScale);
+}
+
+// Once a frame: moves the marker to its target, scales it by the camera's zoom and by its
+// pulse, and swaps models through a shrink and a grow.
+void PlumbBob::Update(int)
+{
+    mFlags.setFlag(1, false);
+    mFrameUpdateCount++;
+    if (mFrameUpdateCount >= 2)
+        return;
+    mPos = mTargetPos;
+    f32 zoom = _gd.GetPlayerCamera()->GetCurZoomRatio();
+    if (!_globals.mCameraDirector->IsInControl())
+        mModel->field_0x0 = (s_plumbBobParms.mFarScale - 1.0f) * zoom + 1.0f;
+    else
+        mModel->field_0x0 = 1.0f;
+    switch (field_0x15c) {
+    case 0:
+        field_0x148 = 0;
+        field_0x144 = 1.0f;
+        break;
+    case 1: {
+        f32 step = _dt * 3.0f;
+        if (field_0x148 >= 0) {
+            field_0x144 += step;
+            if (field_0x144 > 1.25f)
+                field_0x148 = -1;
+        } else {
+            field_0x144 -= step;
+            if (field_0x144 < 0.8f)
+                field_0x148 = 1;
+        }
+        mModel->field_0x0 *= field_0x144;
+        break;
+    }
+    }
+    f32 speed = _dt * 6.0f;
+    if (field_0x150 > 3.0f)
+        field_0x160 = 0;
+    u32 id;
+    int pulse;
+    switch (field_0x160) {
+    case 1:
+        id = 0xCBF05EF5;
+        pulse = 1;
+        field_0x150 = 0.0f;
+        field_0x160 = 0;
+        break;
+    // The same twice in the game: two tests that lead to one copy.
+    case 2:
+        id = 0x0CD5495D;
+        pulse = 0;
+        field_0x150 += _dt;
+        break;
+    case 3:
+        id = 0x0CD5495D;
+        pulse = 0;
+        field_0x150 += _dt;
+        break;
+    case 0:
+    default:
+        field_0x150 = 0.0f;
+        id = 0x6D1F0956;
+        pulse = 0;
+        break;
+    }
+    PlumbBobModel *model = mModel;
+    u32 current = model ? model->mModel->field_0x8 : 0;
+    if (current == 0x8AF61033 && field_0x140 == 1.0f && field_0x160 == 3) {
+        if (model)
+            model->SetModel(0x8AF61033);
+        field_0x15c = pulse;
+        field_0x14c = 0;
+    } else if (current == id && field_0x140 == 1.0f) {
+        field_0x15c = pulse;
+        field_0x14c = 0;
+    } else {
+        if (current != id) {
+            if (field_0x14c >= 0) {
+                field_0x140 += speed;
+                if (field_0x140 > 1.2f)
+                    field_0x14c = -1;
+            } else {
+                field_0x140 -= speed;
+                if (field_0x140 <= speed) {
+                    if (mModel)
+                        mModel->SetModel(id);
+                    field_0x14c = 1;
+                }
+            }
+        } else {
+            if (field_0x14c >= 0) {
+                field_0x140 += speed;
+                if (field_0x140 >= 1.2f)
+                    field_0x14c = -1;
+            } else {
+                field_0x140 -= speed;
+                if (field_0x140 <= 1.0f)
+                    field_0x140 = 1.0f;
+            }
+        }
+        mModel->field_0x0 *= field_0x140;
+    }
+    if (mModel) {
+        mModel->mPos = mPos;
+        mModel->Update();
     }
 }

@@ -7,6 +7,7 @@
 #include "game/CameraDirector.h"
 #include "game/GameData.h"
 #include "game/animation/SAnimator2.h"
+#include "game/animation/TweakTools.h"
 #include "game/interactor/InteractorManager.h"
 #include "game/interactor/RayManipulator.h"
 #include "game/level/EIStaticModel.h"
@@ -18,6 +19,74 @@ public:
     u8 pad_0x0[0x15c];
     EVec3 mCameraRotationPoint; // 0x15c  Wii: GetCameraRotationPoint
 };
+
+SimsCameraParameters::SimsCameraParameters()
+    : field_0x0(0.2f), field_0x4(1.0f), field_0x8(5.0f), field_0xc(3.0f), field_0x10(10.0f),
+      field_0x14(5.0f), field_0x18(3.0f), field_0x1c(3.0f),
+      mMinZoom(TerrainCameraTweakTool::kHomeLotSimCamMinZoom),
+      mMaxZoom(TerrainCameraTweakTool::kHomeLotSimCamMaxZoom), field_0x28(2.25f), field_0x2c(4.0f),
+      mMinZoomAlt(TerrainCameraTweakTool::kPetPlazaLotPetCamMinZoom),
+      mMaxZoomAlt(TerrainCameraTweakTool::kPetPlazaLotPetCamMaxZoom),
+      mMinTilt(TerrainCameraTweakTool::kMinimumTilt), mMaxTilt(TerrainCameraTweakTool::kMaximumTilt),
+      mMinTiltAlt(24.5f), field_0x44(40.0f), field_0x48(0.0f, 0.2f, 1.4f), field_0x54(4.0f),
+      field_0x58(10.0f), mMinFov(55.0f), mMaxFov(65.0f), mFarPlane(1000.0f), field_0x68(1.0f),
+      field_0x6c(1.5f), field_0x70(70.0f), field_0x74(100.0f), field_0x78(0.8f), field_0x7c(1.5f),
+      field_0x80(0.8f), field_0x84(1.0f), mLookatHeight(1.25f), mLookatHeightAlt(0.3f),
+      mScreenLeft(0.15f), mScreenTop(0.6f), mScreenRight(0.85f), mScreenBottom(0.8f),
+      mStartRotAng(90.0f), field_0xac(EVec3(0.0f, 0.0f, 0.0f)), mStartTarget(EVec3(1.0f, 0.0f, 0.0f)),
+      mStartUp(EVec3(0.0f, 0.0f, 1.0f))
+{
+    field_0x1b4 = 0;
+    mZoomMode = 0;
+    mStartTilt = mMinTilt;
+    mStartZoom = mMinZoom;
+    SetNoise(4, 3.0f, 2);
+    SetNoise(5, 0.05f, 2);
+    SetNoise(6, 0.05f, 2);
+    SetNoise(0, 10.0f, 3);
+    SetNoise(1, 0.05f, 3);
+    SetNoise(1, 0.05f, 3); // BUG: the second one is probably meant for 3, which has none
+    SetNoise(2, 0.05f, 3);
+}
+
+// The Quads and the two objects of other classes are built by hand: their fields here are raw
+// storage.
+ESimsCam::ESimsCam()
+{
+    ::new ((void *)mWindow) E3DWindow;
+    new ((void *)mNoiseAnimator) EAnimController;
+    new ((void *)mQuads[0]) Quad;
+    new ((void *)mQuads[1]) Quad;
+    mControllerFilter = 0;
+    mParams = &s_params;
+    field_0x684 = EVec3(0.0f);
+    field_0x690 = EVec3(0.0f);
+    field_0x69c = EVec3(0.0f);
+    field_0x6b8 = 0.0f;
+    field_0x6bc = 0.0f;
+    field_0x6f0 = 0;
+    field_0x744 = 1;
+    field_0x748 = 0;
+    mNoise = kCameraNoiseNone;
+    mNoiseAnims[0] = 0x880340C4;
+    mNoiseAnims[1] = 0xFF047052;
+    mNoiseAnims[2] = 0x660D21E8;
+    mNoiseAnims[3] = 0x110A117E;
+    mNoiseAnims[4] = 0x6FFE7E2E;
+    mNoiseAnims[5] = 0x6F8552F4;
+    mNoiseAnims[6] = 0xAD04DB0A;
+    ((EAnimController *)mNoiseAnimator)->Init(0xFEACE9CB, (eAnimatedObjectType)2, 0);
+    mSimHeightOverWater = 0.0f;
+    mHeightOverWater = 0.0f;
+    field_0x6a8 = 0.0f;
+    field_0x73c = 0;
+    field_0x740 = 1;
+    field_0x754 = 0;
+    field_0x758 = 0;
+    field_0x760 = 1;
+    field_0x764 = 0.0f;
+    mEyeAdjusted = 0;
+}
 
 void ESimsCam::SetTarget(const EVec3 &target)
 {

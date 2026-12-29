@@ -193,3 +193,10 @@ void EIFloor::DestroyFloors()
     MainHeap()->Free(g_pFloorAllocPoolBuffer);
     g_pFloorAllocPoolBuffer = 0;
 }
+
+// Wii: a call to EFloorShdTblNode::EmptyTable, inlined here: every floor's shader and strips
+// go, then the ceilings' lists.
+void EIFloor::CreateFloors(EHouse *)
+{
+    EFloorShdTblNode::EmptyTable();
+}

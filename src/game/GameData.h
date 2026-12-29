@@ -150,7 +150,7 @@ public:
     bool mControllerMissing;  // 0x38
     u32 pad_0x3c;
     int field_0x40;           // 0x40  TheSimsMainMenuState::Reset clears it (PS2 only)
-    u32 pad_0x44;
+    int mFamilyNumber;        // 0x44  Wii +0x38: PrepCreateAFamilyData's argument. Name ours
     // The Create-a-Sim screen while it is up: Wii's CreateASimBaseState stores the new
     // CASTargetTSC6 at _gd+0x3C, and EGlobal::TogglePlayerCheat calls its slot 0x78
     // (AddBonusClothingItem). CASTargetTSC6::Shutdown starts the loading screen when set.

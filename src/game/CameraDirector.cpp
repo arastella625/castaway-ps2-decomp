@@ -6,6 +6,13 @@
 #include "game/simulator/core/Lot.h"
 #include "engine/effects/FrameEffectsManager.h"
 
+// Wii: GetFov and ANGLE_DTOR, functions there.
+static inline f32 GetFovInline(ESimsCam *camera)
+{
+    f32 ratio = camera->GetCurZoomRatio();
+    return camera->mParams->mMaxFov * ratio + camera->mParams->mMinFov * (1.0f - ratio);
+}
+
 // Wii: the camera follows the dummy's first point (or the default matrix), offset by mat (or
 // the default matrix again). With neither, it lets go.
 void CameraDirector::AttachDummy(ENDummy *dummy, EMat4 *mat)
@@ -245,13 +252,6 @@ void CameraDirector::ReleaseCurrentCamera()
     ForceDisableHud(false);
 }
 
-// Wii: GetFov and ANGLE_DTOR, functions there.
-static inline f32 GetFovInline(ESimsCam *camera)
-{
-    f32 ratio = camera->GetCurZoomRatio();
-    return camera->mParams->mMaxFov * ratio + camera->mParams->mMinFov * (1.0f - ratio);
-}
-
 void CameraDirector::InitSimsCamera()
 {
     EVec3 eye;
@@ -273,3 +273,174 @@ void CameraDirector::InitSimsCamera()
     mCamera->mParams->field_0x6c = 0.6f;
     mCamera->mParams->field_0x68 = 0.5f;
 }
+
+// Wii: GetNodeCount, whose TArray may be missing. The controller's own version here would keep
+// its address in a register.
+static inline int NodeCount(const EAnimController::NodeInfo *info)
+{
+    return info ? info->GetSize() : 0;
+}
+
+bool CameraDirector::StartAnim(int anim, bool a, bool b)
+{
+    if (!mCamera || mMode == 2 || !IsEnabled())
+        return false;
+    if (!NodeCount(mAnimator.mNodeInfo))
+        return false;
+    mAnimator.StopAllTracks();
+    mAnim = 0;
+    if (!mAnimator.SetTrackAnim((eTrackFlags)1, anim, -1, -1.0f, 0))
+        return false;
+    mAnimator.SetTrackFrame((eTrackFlags)0x20000, field_0x294, true);
+    EVec3 eye, target, up;
+    mCamera->GetPos(eye, target, up);
+    EMat4 *mat = (EMat4 *)field_0x80;
+    mat->LookAtPos(eye, target, up);
+    if (field_0x2c8) {
+        mat->Id();
+        if (mDummyMat) {
+            EMat4 product;
+            product.Mult4x4(*mat, *mDummyMat);
+            *mat = product;
+        }
+        if (mOffsetMat) {
+            EMat4 product;
+            product.Mult4x4(*mat, *mOffsetMat);
+            *mat = product;
+        }
+    }
+    field_0x2c4 = a;
+    mState = 6;
+    field_0x2b4 = b ? 2 : 1;
+    mHoldTime = 5.0f;
+    mAnimTicks = 0.0f;
+    mAnimTime = 0.0f;
+    DisableControls();
+    return true;
+}
+
+#ifdef NON_MATCHING
+extern f32 _dtlim15; // 0x57B2E0  Wii's name: the frame time, at most a fifteenth of a second
+
+// Wii: a function; inlined on PS2. The player takes the camera back by moving either stick, in
+// the mode that allows it.
+bool CameraDirector::CheckCancelled()
+{
+    if (mMode != 1 || !IsEnabled())
+        return false;
+    EController *controller = 0;
+    if (_pCtrlMan->GetPlayerMapped())
+        controller = _pCtrlMan->GetController(_pCtrlMan->GetPlayerControllerIndex());
+    if (controller
+        && (controller->StickMoved(0, 0.2f, mControlFilter) || controller->StickMoved(1, 0.2f, mControlFilter)))
+        return true;
+    return false;
+}
+
+// Wii: ExecutingTrackIsLooping. The controller's own version here compiles to a compare.
+static inline bool IsLooping(EAnimController &animator)
+{
+    return animator.mMainTrack != -1 && !animator.mTracks[animator.mMainTrack].field_0x11;
+}
+
+// Wii: written out at both places. The dummy's matrix, then the offset's.
+inline void CameraDirector::ResetFromDummy()
+{
+    EMat4 *mat = (EMat4 *)field_0x80;
+    mat->Id();
+    if (mDummyMat) {
+        EMat4 product;
+        product.Mult4x4(*mat, *mDummyMat);
+        *mat = product;
+    }
+    if (mOffsetMat) {
+        EMat4 product;
+        product.Mult4x4(*mat, *mOffsetMat);
+        *mat = product;
+    }
+}
+
+// 14 of 299 words: in case 3 the two copies of the product into the matrix load two rows, store
+// two, then go row by row in v0 and v1, where ours load all four first. The game's second pointer
+// looks like one the compiler couldn't trace to `this`. Tried: the copies written out, one
+// product for both, a pointer taken before CopyMat4 and set again after it, an inline that takes
+// references, one that returns the product.
+void CameraDirector::Update()
+{
+    if (IsInControl() && CheckCancelled() && mState != 7) {
+        mMode = 2;
+        if (mCamera && IsEnabled()) {
+            CalcCancelCam();
+            field_0x2d0 = 0;
+            SetUpInterpCamera(5.0f, kCamDirInterp0);
+            field_0x294 = 0.0f;
+            DisableControls();
+        }
+    }
+    switch (mState) {
+    case 3: // follow the matrix
+        if (mCamera) {
+            EMat4 mat;
+            CopyMat4(&mat, *(EMat4 *)field_0x80);
+            EVec3 eye, target, up;
+            mat.GetLookAtPos(eye, target, up);
+            mCamera->SetPos(eye, target, up);
+            SetFOV(field_0x288);
+            mState = 1;
+            if (field_0x2c8)
+                ResetFromDummy();
+        }
+        break;
+    case 7: // back to the player's camera
+        if (mCamera)
+            mCamera->SetActiveNoiseSetting((CameraNoiseSetting)0);
+        if (field_0x2d0)
+            CalcCancelCam();
+    case 4:
+        if (!field_0x2c0) {
+            ReleaseCurrentCamera();
+            break;
+        }
+    case 5:
+        if (!field_0x2c0) {
+            mState = 1;
+            if (field_0x2c8)
+                ResetFromDummy();
+            break;
+        }
+        field_0x2c0 = Interp();
+        break;
+    case 6: // an animation
+        UpdateCameraPosAndFOV();
+        if (mAnimator.IsTrackAnimComplete((eTrackFlags)0x20000)) {
+            mState = 1;
+            if (!IsLooping(mAnimator))
+                mAnimator.StopAllTracks();
+            field_0x294 = 0.0f;
+            mAnim = 0;
+        }
+        break;
+    case 1: // locked, until there is a state to go on with
+        if (mAnimator.IsTrackValid((eTrackFlags)0x20000))
+            UpdateCameraPosAndFOV();
+        if (field_0x2b4) {
+            mState = field_0x2b4;
+            field_0x2b4 = 0;
+        }
+        break;
+    case 2: // hold for a time, which stands still with the simulator
+        if (mHoldTime > 0.0f) {
+            if (GetSimulator() && GetSimulator()->field_0xd4)
+                break;
+            mHoldTime -= _dtlim15;
+            if (mHoldTime < 0.0f) {
+                ReleaseCurrentCamera();
+                mState = 0;
+            }
+        }
+        break;
+    }
+    if (mState)
+        UpdateAnimNoteTrack();
+}
+#endif

@@ -132,6 +132,14 @@ public:
     void LetterBox(bool on);                                      // 0x346590
     int ProcessAnimEvents(const AnimRef *anim, int from, int ticks); // 0x311570
     void ProcessPropertyEventTags();                              // 0x3465B0
+    // Wii's names. The camera that hands back to the player: where it goes, how, and a step of it.
+    enum CamDirInterpType { kCamDirInterp0 };
+    void CalcCancelCam();                                         // 0x310088
+    void SetUpInterpCamera(f32 time, CamDirInterpType type);      // 0x30F6E8
+    bool Interp();                                                // 0x310308
+    void UpdateAnimNoteTrack();                                   // 0x346570
+    inline bool CheckCancelled();
+    inline void ResetFromDummy(); // name ours
 };
 
 #endif

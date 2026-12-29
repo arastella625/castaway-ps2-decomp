@@ -426,11 +426,15 @@ public:
     u32 pad_0x488[0xa7];      // 0x488
     cXPerson *mPerson;        // 0x724  Wii GetPerson
     class SimModelTSC6 *mSimModel; // 0x728  Wii +0x6F0. Name ours
-    u32 pad_0x72c[2];         // 0x72c
+    u32 pad_0x72c;            // 0x72c
+    EResource *field_0x730; // 0x730  InitModel loads it for an ordinary Sim
     int mPlumbBobState;       // 0x734  Wii +0x6FC: GetPlumbBobState
     u32 pad_0x738;            // 0x738
     f32 mPlumbBobTime;        // 0x73c  Wii +0x704: SetPlumbBobState clears it. Name ours
-    u32 pad_0x740[6];         // 0x740
+    EResource *field_0x740; // 0x740  InitModel loads it, and the one below
+    u32 pad_0x744[3];         // 0x744
+    EResource *field_0x750; // 0x750
+    u32 pad_0x754;            // 0x754
     class ESpriteRender *mSkillMeterRenderer; // 0x758  Wii: SetSkillMeterRenderer
     u32 pad_0x75c[3];         // 0x75c
     int mPendingAnim;         // 0x768  Wii +0x730: CreateSkinAsync starts only at -1
@@ -442,9 +446,12 @@ public:
     u32 pad_0x780[2];         // 0x780
     int mQueuedOperation;     // 0x788  Wii +0x73E, a byte: UpdateQueuedOperation clears it. Name ours
     int field_0x78c;          // 0x78c  Wii +0x73F, a byte: ServiceNpcOrderTableCallback draws the model when set
-    u32 pad_0x790[3];         // 0x790
+    u32 pad_0x790;            // 0x790
+    int field_0x794;          // 0x794  Wii +0x741, a byte
+    int field_0x798;          // 0x798  Wii +0x742, a byte
     int mModelLoaded;         // 0x79c
     int mUpdateModel;         // 0x7a0  Wii: a byte at 0x744, set by UpdateSimModel
+    int field_0x7a4;          // 0x7a4  Wii +0x745, a byte
 
     int HasQueuedOperation() const;
     cXObject *GetXOb() { return mObject; }
@@ -459,6 +466,10 @@ public:
     inline void UpdateQueuedOperationInline();
     inline int HasQueuedOperationInline() const;
     void InitModel();                // 0x320230
+    void InitShadow();               // 0x3203A0  these four too
+    void InitAnimation();            // 0x3204C8
+    void InitNormalSim();            // 0x320880
+    void TryCacheModel(bool a);      // 0x320B80
     void ChangeClothing();           // 0x348EE8
     void DrawSim(bool draw);
     void CreateThumbnail(); // 0x322268

@@ -22,6 +22,10 @@ public:
     EVec2 mSize;     // 0x14
     // vptr             0x1C
 
+    PaneItem(ItemType type = 0)
+        : mType(type), mFlags(1), field_0x8(0), mPos(0.0f, 0.0f), mSize(0.0f, 0.0f)
+    {
+    }
     // Inline: the subclasses' destructors repeat this body after their own.
     virtual ~PaneItem()
     {

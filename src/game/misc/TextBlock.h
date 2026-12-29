@@ -109,6 +109,17 @@ public:
         return mActualSize;
     }
     void SetColor(EVec4 &color) { *mColor = color; }
+    void SetDropShadow(bool on)
+    {
+        if (on) {
+            mFlags |= 0x80;
+        } else {
+            mFlags &= ~0x80;
+        }
+    }
+    void Clear(); // 0x198D98
+
+    TextBlock() : mColor(0) { Clear(); }
 };
 STATIC_ASSERT(TextBlock_size, sizeof(TextBlock) == 0x4C);
 

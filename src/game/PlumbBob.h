@@ -17,13 +17,19 @@ class PlumbBobOwner;
 // Wii: PlumbBobParms, the marker's tuning values. Only what is read; the names are ours.
 struct PlumbBobParms {
     EVec3 mColor;             // 0x00
-    u32 pad_0xc[2];
+    f32 mBobOffsets[2];       // 0x0c  PlumbBobModel::Update moves between the two
     f32 mHeight;              // 0x14  PlumbBobModel::mHeight
     f32 mAmbient;             // 0x18  the ambient light's share of the colour
-    u8 pad_0x1c[0x24];
+    f32 mBobTime;             // 0x1c  half the seconds between turns
+    f32 mRotateSpeed;         // 0x20  radians a second
+    u8 pad_0x24[0x14];
+    f32 mFarScale;            // 0x38  how much larger it is when zoomed out. Name ours
+    u32 pad_0x3c;
     f32 mReleaseVelocity;     // 0x40  upwards, on entering states 5 and 6
     f32 mReleaseMaxVelocity;  // 0x44
     f32 mReleaseAcceleration; // 0x48
+    u32 pad_0x4c;
+    f32 mBobRate;             // 0x50  twice one over mBobTime, it seems
 };
 
 // Wii: PlumbBobModel, the marker's model and its shadow.
@@ -41,7 +47,7 @@ public:
     ERModel *mShadow;  // 0x2c
     f32 field_0x30;    // 0x30
     f32 field_0x34;    // 0x34
-    int field_0x38;    // 0x38
+    int field_0x38;    // 0x38  0 or 1, which of mBobOffsets it comes from
     u32 pad_0x3c;
     EMat4 mMatrix;     // 0x40
 

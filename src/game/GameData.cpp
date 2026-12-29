@@ -9,6 +9,7 @@
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
 #include "engine/utility/EVibrate.h"
+#include "engine/core/EAudio.h"
 #include "game/AptViewer.h"
 #include "game/ESimsApp.h"
 #include "game/UIDB.h"
@@ -20,10 +21,13 @@
 #include "game/simulator/core/NeighborhoodCustomChar.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/Plan.h"
+#include "game/simulator/core/SoundPlayer.h"
 #include "game/simulator/core2/cXPerson.h"
+#include "game/simulator/utility/BString2.h"
 #include "game/statemachine/EGameState.h"
 #include "game/statemachine/LoadingScreenStateMachine.h"
 #include "game/statemachine/StateMachineFlow.h"
+#include "game/statemachine/UIObjectBase.h"
 #include "game/ui/targets/s2c/INGTarget.h"
 #include "weather/WeatherManager.h"
 
@@ -456,4 +460,113 @@ bool GameData::SystemPreUpdate()
         return true;
     _gpAptViewer->mAllowControllerReading = 0;
     return false;
+}
+
+// Name ours: a line of text over the default shader.
+void DrawControllerMessage(ERC *erc, const u16 *text); // 0x328110
+
+// Draws the "controller missing" screen in place of the game, with its sound paused. Returns
+// whether the game is to draw.
+bool GameData::SystemPreDraw(ERC *erc)
+{
+    bool ready;
+    if (_pCtrlMan->GetPlayerMapped())
+        ready = (_pCtrlMan->GetController(0)->GetStatus() & 5) == 5;
+    else
+        ready = true;
+    if (ready || HasFlags()) {
+        if (field_0x34) {
+            _app.mWindow->Select(erc);
+            ERShader *shader = *(ERShader **)_globals.field_0x1b4;
+            if (shader) {
+                shader->Select(erc, 0);
+                erc->Rect(EVec2(0.0f), EVec2(1.0f), EVec2(0.0f, 1.0f), EVec2(1.0f, 0.0f), EVec4(1.0f), 0.0f);
+                _pGfx->Flush();
+                return false;
+            }
+        }
+        if (!_gd.mDrawTopmost) {
+            if (Globs::pSound)
+                Globs::pSound->ResumeSounds();
+            if (_pActualAudio)
+                _pActualAudio->ResumeMusic();
+        }
+        return true;
+    }
+    if (_app.ESimsApp::IsMoviePlaying())
+        return false;
+    if (_globals.mVibrate)
+        _globals.mVibrate->StopAllVibration();
+    _app.mWindow->Select(erc);
+    DrawControllerMessage(erc, _globals.GetNewUIString("ctrl_0_pulled_ps2", 0));
+    if (_gd.mDrawTopmost) {
+        if (Globs::pSound)
+            Globs::pSound->PauseSounds();
+        if (_pActualAudio)
+            _pActualAudio->PauseMusic();
+    }
+    return false;
+}
+
+// The display_text_boundaries setting: the edges of the screen that text must keep out of, in
+// red.
+void GameData::SystemPostDraw(ERC *erc) const
+{
+    if (_globals.mDisplayTextBoundaries && _globals.mDefaultShader) {
+        _globals.mDefaultShader->Select(erc, 0);
+        erc->Rect(EVec2(0.0f, 0.0f), EVec2(1.0f, UIObjectBase::SAFE_TOP), EVec2(0.0f, 1.0f),
+                  EVec2(1.0f, 0.0f), EVec4(1.0f, 0.0f, 0.0f, 0.33f), 0.0f);
+        erc->Rect(EVec2(0.0f, UIObjectBase::SAFE_BOTTOM), EVec2(1.0f, 1.0f), EVec2(0.0f, 1.0f),
+                  EVec2(1.0f, 0.0f), EVec4(1.0f, 0.0f, 0.0f, 0.33f), 0.0f);
+        erc->Rect(EVec2(0.0f, UIObjectBase::SAFE_TOP), EVec2(UIObjectBase::SAFE_LEFT, UIObjectBase::SAFE_BOTTOM),
+                  EVec2(0.0f, 1.0f), EVec2(1.0f, 0.0f), EVec4(1.0f, 0.0f, 0.0f, 0.33f), 0.0f);
+        erc->Rect(EVec2(UIObjectBase::SAFE_RIGHT, UIObjectBase::SAFE_TOP), EVec2(1.0f, UIObjectBase::SAFE_BOTTOM),
+                  EVec2(0.0f, 1.0f), EVec2(1.0f, 0.0f), EVec4(1.0f, 0.0f, 0.0f, 0.33f), 0.0f);
+    }
+}
+
+// Fills the Create-a-Family slots from a family that exists.
+void GameData::PrepCreateAFamilyData(int number)
+{
+    mFamilyNumber = number;
+    if (number <= 0)
+        return;
+    Family *family = GetNeighborhood()->GetFamily(number);
+    if (!family)
+        return;
+    // The family's name is kept after the sixth slot.
+    StringBuffer2 *name = *(StringBuffer2 **)&mCustomChars[6];
+    if (name)
+        family->GetName(name);
+    int i;
+    for (i = 0; i < (int)NghResFile::GetNumSimsPerFamily(); i++) {
+        mCustomChars[i].mInSlot = 0;
+        mCustomChars[i].field_0x20[1] = 0;
+        mCustomChars[i].field_0x20[2] = 0;
+        CasSimDescription *description = mCustomChars[i].GetCustomSimDescription();
+        description->ClearSim(description->GetFlag(0), false, true);
+    }
+    int members = family->CountMembers();
+    for (i = 0; i < members; i++) {
+        ENeighborhoodCustomChar *character = &mCustomChars[i];
+        character->SetSimInSlot(true);
+        character->field_0x20[1] = family->GetIndexedMember(i)->mGUID;
+        Neighbor *neighbor = GetNeighborhood()->FindNeighborByGUID(family->GetIndexedMember(i)->mGUID);
+        character->field_0x20[2] = neighbor->GetID();
+        ObjSelector *selector = GetNeighborhood()->GetNeighborSelector(neighbor->GetID());
+        CasSimDescription *description = character->GetCustomSimDescription();
+        if (selector->mSimDescription)
+            description->CopyFrom(*selector->mSimDescription);
+        character->CopyFromNeighborData(neighbor, 0, 2);
+        character->CopyFromNeighborData(neighbor, 4, 6);
+        character->CopyFromNeighborData(neighbor, 8, 0x11);
+        character->CopyFromNeighborData(neighbor, 0x20, 0x23);
+        character->CopyFromNeighborData(neighbor, 0x30, 0x30);
+        BString2 first(selector->GetUserName(), 0, (u32)-1);
+        ewcsncpy(description->firstName, first.c_str(), 0x20);
+        description->firstName[0x1f] = 0;
+        BString2 last(selector->GetUserLastName(), 0, (u32)-1);
+        ewcsncpy(description->lastName, last.c_str(), 0x20);
+        description->lastName[0x1f] = 0;
+    }
 }
