@@ -16,6 +16,13 @@
 #include "engine/resource/FlashBigFile.h"
 #include "game/AptParagraph.h"
 #include "game/AptViewer.h"
+#include "game/AptLine.h"
+#include "game/UIDB.h"
+#include "base/core/ewcs.h"
+#include "game/ui/core/UIQDTarget.h"
+#include "game/ui/core/UITables.h"
+#include "game/ui/core/UI2D.h"
+#include "game/ui/core/CUnlockDisplay.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "common/EGlobal.h"
 
@@ -31,6 +38,7 @@ extern EVec2 gAptAuxTextureSizes[350];  // 0x512210
 extern EVec4 colourScale;               // 0x525818
 extern EVec4 colourTranslate;           // 0x525828
 extern EMat4 vertexMatrix;              // 0x511A50
+extern structDrawCBparams s_drawCBparams; // 0x511570
 extern ERC *gPrc;                       // 0x525C48
 
 // Turns the offsets of a movie's .geo file into pointers, and lists its shapes by character.
@@ -468,7 +476,8 @@ void drawRenderingUnit(void *handle, AptMaskRenderOperation operation)
     }
 }
 
-void deallocateString(void *handle, unsigned int)
+// Inlined in allocateString.
+inline void deallocateStringInline(void *handle)
 {
     AptAuxString *string = (AptAuxString *)handle;
     string->mUsed = 0;
@@ -480,6 +489,11 @@ void deallocateString(void *handle, unsigned int)
         delete string->mParagraph;
         string->mParagraph = 0;
     }
+}
+
+void deallocateString(void *handle, unsigned int)
+{
+    deallocateStringInline(handle);
 }
 
 
@@ -758,4 +772,311 @@ void AptAuxPCEorGL_Initialize(int width, int height, AptAuxFontList *fonts)
         gAptAuxTextures[i] = 0;
     }
     PSystemCreate(&g_pTextParticleSystem, "textpsys");
+}
+
+extern AptAuxString defaultAllocString; // 0x5293D8: what allocateString reuses once all are taken
+
+// Lays out a text field's text. The text can name another: "qd:" one of the quickdata's,
+// "uidb:s:" a string of the UI's data and "getloc:" one a UI target makes.
+void *allocateString(AptStringParms *parms)
+{
+    int i = 0;
+    bool found = false;
+    while (!found && i < 250) {
+        if (allocStrings[i].mUsed == 0)
+            found = true;
+        else
+            i++;
+    }
+    AptAuxString *string = &allocStrings[i];
+    if (!found) {
+        if (defaultAllocString.mUsed)
+            deallocateStringInline(&defaultAllocString);
+        string = &defaultAllocString;
+    }
+    string->mUsed = 1;
+    string->mX1 = parms->mX1;
+    string->mY1 = parms->mY1;
+    string->mX2 = parms->mX2;
+    string->mY2 = parms->mY2;
+    string->mAlign = parms->mAlign;
+    string->mColour = parms->mColour;
+    string->mFontSize = parms->mFontSize;
+    int length = 0;
+    if (parms->mText)
+        length = strlen(parms->mText);
+    if (length) {
+        string->mText = (char *)gAptFuncs.mMemAlloc(length + 1);
+        strcpy(string->mText, parms->mText);
+    } else {
+        char blank[] = " ";
+        string->mText = (char *)gAptFuncs.mMemAlloc(strlen(blank) + 1);
+        strcpy(string->mText, blank);
+    }
+    if (!string->mParagraph) {
+        u16 *text = (u16 *)MainHeap()->MallocWrapper(0x2000, 0);
+        text[0] = 0;
+        if (strncmp("qd:", string->mText, 3) == 0) {
+            u16 *source = UIQDTarget::GetQuickdataText(string->mText);
+            if (source) {
+                ewcscpy(text, source);
+                UIQDTarget::UIQDSubstitutionStrings(text);
+            }
+        } else if (strncmp("uidb:s:", string->mText, 7) == 0) {
+            ewcscpy(text, UIDB::UIDBGetString(string->mText + 7));
+        } else if (strncmp("getloc:", string->mText, 7) == 0) {
+            u16 *source = GetLocalizableCommandTable::Instance()->ExecuteCommand(string->mText + 7, string->mText + 7);
+            if (source) {
+                ewcscpy(text, source);
+                SimsAptFreeFunc(source);
+            }
+        } else if (string->mText) {
+            UTF8ToUCS2(string->mText, strlen(string->mText) + 1, text);
+            UIQDTarget::UIQDSubstitutionStrings(text);
+        }
+        u32 colour = string->mColour;
+        EVec4 rgba;
+        rgba.x = ((colour >> 16) & 0xff) * (1.0f / 255.0f);
+        rgba.y = ((colour >> 8) & 0xff) * (1.0f / 255.0f);
+        rgba.z = (colour & 0xff) * (1.0f / 255.0f);
+        rgba.w = 1.0f;
+        EVec2 origin(string->mX1, string->mY1);
+        EVec2 bounds(string->mX2, string->mY2);
+        AptParagraph *paragraph = new AptParagraph;
+        paragraph->Build(origin, bounds, string->mFontSize, rgba,
+                         (AptParagraph::AptStringAlignment)string->mAlign, text);
+        string->mParagraph = paragraph;
+        MainHeap()->Free(text);
+        int lines = 0;
+        AptLine *line = paragraph->mLines;
+        while (line) {
+            line = line->mNext;
+            lines++;
+        }
+        parms->mMaxScroll = lines;
+        parms->field_0x40 = string->mParagraph->field_0x2c.x * (1.0f / 640.0f);
+        parms->field_0x44 = string->mParagraph->field_0x2c.y * (1.0f / 448.0f);
+    }
+    return string;
+}
+
+// A box for each text field, in one of eight colours, while _globals has the option on.
+void Debug_DrawTextBox(ERC *rc, EVec2 &corner, EVec2 &opposite, int number)
+{
+    if (corner.x < 0.0f)
+        corner.x = 0.0f;
+    if (corner.x > 1.0f)
+        corner.x = 1.0f;
+    if (corner.y < 0.0f)
+        corner.y = 0.0f;
+    if (corner.y > 1.0f)
+        corner.y = 1.0f;
+    if (opposite.x < 0.0f)
+        opposite.x = 0.0f;
+    if (opposite.x > 1.0f)
+        opposite.x = 1.0f;
+    if (opposite.y < 0.0f)
+        opposite.y = 0.0f;
+    if (opposite.y > 1.0f)
+        opposite.y = 1.0f;
+    EVec4 colour;
+    f32 alpha = 0.25f;
+    switch (number % 8) {
+    case 0:
+        colour = EVec4(1.0f, 0.0f, 0.0f, alpha);
+        break;
+    case 1:
+        colour = EVec4(0.0f, 1.0f, 0.0f, alpha);
+        break;
+    case 2:
+        colour = EVec4(0.0f, 0.0f, 1.0f, alpha);
+        break;
+    case 3:
+        colour = EVec4(1.0f, 1.0f, 0.0f, alpha);
+        break;
+    case 4:
+        colour = EVec4(0.0f, 1.0f, 1.0f, alpha);
+        break;
+    case 5:
+        colour = EVec4(1.0f, 0.0f, 1.0f, alpha);
+        break;
+    case 6:
+        colour = EVec4(0.75f, 0.75f, 0.75f, alpha);
+        break;
+    default:
+        colour = EVec4(1.0f, 1.0f, 1.0f, alpha);
+        break;
+    }
+    rc->Texture(0, 0);
+    rc->Rect(corner, opposite, EVec2(0.0f, 1.0f), EVec2(1.0f, 0.0f), colour, 0.0f);
+}
+
+#define CLAMP01(v) ((v) >= 0.0f ? ((v) <? 1.0f) : 0.0f)
+
+// The movie's colour transform in the renderer's order, each part from 0 to 1.
+static inline void GetColourTransform(EVec4 &scale, EVec4 &translate)
+{
+    scale[0] = CLAMP01(colourScale[1]);
+    scale[1] = CLAMP01(colourScale[2]);
+    scale[2] = CLAMP01(colourScale[3]);
+    scale[3] = CLAMP01(colourScale[0]);
+    translate[0] = CLAMP01(colourTranslate[1]);
+    translate[1] = CLAMP01(colourTranslate[2]);
+    translate[2] = CLAMP01(colourTranslate[3]);
+    translate[3] = CLAMP01(colourTranslate[0]);
+}
+
+// A point times a matrix, leaving out the third row: the movie's matrix has nothing there, and the
+// points have no depth. PS2 only; the Wii build uses the full product here. Name ours.
+static inline EVec3 TransformFlat(const EVec3 &v, const EMat4 &mat)
+{
+    f32 x = v.x * mat.m[0][0] + v.y * mat.m[1][0];
+    f32 y = v.x * mat.m[0][1] + v.y * mat.m[1][1];
+    f32 z = v.x * mat.m[0][2] + v.y * mat.m[1][2];
+    if (v.z != 0.0f) {
+        x += v.z * mat.m[2][0];
+        y += v.z * mat.m[2][1];
+        z += v.z * mat.m[2][2];
+    }
+    return EVec3(x + mat.m[3][0], y + mat.m[3][1], z + mat.m[3][2]);
+}
+
+// Name ours, like EVec3 *= EMat4.
+static inline EVec3 &FlatMul(EVec3 &v, const EMat4 &mat)
+{
+    v = TransformFlat(v, mat);
+    return v;
+}
+
+// Draws a clip that the game fills in. CCR2D is one of UI2D's shaders, CCRMA and CCRMS the same
+// but adding to or taking from the mask, CCR3D a 3D object and CCRCB what a UI target draws. The
+// last part of the variables' path is its name, and the shape under it gives the place.
+void customControlRender(const char *control, const char *variables, void *handle, const char *settings)
+{
+    if (handle) {
+        AptAuxShape *shape = (AptAuxShape *)handle;
+        int i = strlen(variables);
+        while (--i > 0 && variables[i - 1] != '/')
+            ;
+        const char *name = variables + i;
+        EShader::m_gLastShaderSet = 0;
+        const EMat4 &projection = _gpAptViewer->GetNormalizedProjection();
+        float rect[16];
+        EVec2 low;
+        EVec2 high;
+        EVec2 screenLow;
+        EVec2 screenHigh;
+        EVec3 corner;
+        EVec3 opposite;
+        EVec4 scale;
+        EVec4 translate;
+        GetColourTransform(scale, translate);
+        if (shape->mUnitCount == 1 && shape->mUnits[0]->mTriangles == 2) {
+            const float *position = shape->mUnits[0]->mVertices;
+            low.x = position[0];
+            low.y = position[1];
+            high = low;
+            for (int count = 0; count < 5; count++) {
+                float x = *position++;
+                float y = *position++;
+                if (low.x > x)
+                    low.x = x;
+                if (low.y > y)
+                    low.y = y;
+                if (high.x < x)
+                    high.x = x;
+                if (high.y < y)
+                    high.y = y;
+            }
+            corner.Set(low.x, low.y, 0.0f);
+            FlatMul(corner, vertexMatrix);
+            corner *= projection;
+            screenLow = *(EVec2 *)&corner;
+            opposite.Set(high.x, high.y, 0.0f);
+            FlatMul(opposite, vertexMatrix);
+            opposite *= projection;
+            screenHigh = *(EVec2 *)&opposite;
+        }
+        int maskAdd = 0;
+        int maskSubtract = 0;
+        if (strcmp(control, "CCRMA") == 0)
+            maskAdd = 1;
+        else if (strcmp(control, "CCRMS") == 0)
+            maskSubtract = 1;
+        if (strcmp(control, "CCR2D") == 0 || maskAdd || maskSubtract) {
+            ERShader *shader = UI2D::Instance()->GetShader(name);
+            if (!shader)
+                return;
+            if (maskAdd) {
+                if (iUseStencil == 0) {
+                    gPrc->Stencil(2, 0, 0);
+                    EVec4 clear(0.0f);
+                    gPrc->Texture(0, 0);
+                    gPrc->Rect(EVec2(0.0f, 0.0f), EVec2(1.0f, 1.0f), EVec2(0.0f, 1.0f), EVec2(1.0f, 0.0f),
+                               clear, 0.0f);
+                }
+                gPrc->Stencil(2, 0, 1);
+                iUseStencil++;
+            } else if (maskSubtract) {
+                gPrc->Stencil(2, 0, 0);
+                iUseStencil--;
+            } else if (iUseStencil) {
+                gPrc->Stencil(1, 2, 0);
+            } else {
+                gPrc->Stencil(1, 0, 0);
+            }
+            EVec4 colour(1.0f);
+            colour.Mult(colour, scale);
+            colour += translate;
+            shader->Select(gPrc, 0);
+            if (!maskAdd && !maskSubtract)
+                gPrc->ZTest(false, 2, 0, 0);
+            if (low.x != -high.x) {
+                float half = (high.x - low.x) * 0.5f;
+                vertexMatrix[3] += vertexMatrix[0] * (high.x - half);
+                high.x = half;
+            }
+            if (low.y != -high.y) {
+                float half = (high.y - low.y) * 0.5f;
+                vertexMatrix[3] += vertexMatrix[1] * (high.y - half);
+                high.y = half;
+            }
+            rect[0] = -high.x;
+            rect[1] = -high.y;
+            rect[2] = high.x;
+            rect[3] = high.y;
+            rect[4] = 0.0f;
+            rect[5] = 1.0f;
+            rect[6] = 1.0f;
+            rect[7] = 0.0f;
+            f32 scaleX = projection[0][0];
+            f32 scaleY = projection[1][1];
+            rect[8] = vertexMatrix[0][0] * scaleX;
+            rect[9] = vertexMatrix[0][1] * scaleY;
+            rect[10] = vertexMatrix[3][0] * scaleX + projection[3][0];
+            rect[11] = 0.0f;
+            rect[12] = vertexMatrix[1][0] * scaleX;
+            rect[13] = vertexMatrix[1][1] * scaleY;
+            rect[14] = vertexMatrix[3][1] * scaleY + projection[3][1];
+            rect[15] = 0.0f;
+            gPrc->RectListRot(1, rect, colour, 0.0f);
+        } else if (strcmp(control, "CCR3D") == 0) {
+            CUnlockDisplay *display = UI3D::Instance()->GetDisplayObject(name);
+            if (!display)
+                return;
+            display->SetDisplayBox(screenLow.x, screenLow.y, screenHigh.x, screenHigh.y);
+            display->Draw(gPrc);
+        } else if (strcmp(control, "CCRCB") == 0) {
+            low = (const EVec2 &)TransformFlat(EVec3(low.x, low.y, 0.0f), vertexMatrix);
+            s_drawCBparams.mMin = &low;
+            high = (const EVec2 &)TransformFlat(EVec3(high.x, high.y, 0.0f), vertexMatrix);
+            s_drawCBparams.mMax = &high;
+            s_drawCBparams.mMultiply = &scale;
+            s_drawCBparams.mAdd = &translate;
+            UIUserDrawCBTable::Instance()->ExecuteCallback(gPrc, name);
+        } else {
+            return;
+        }
+        EShader::m_gLastShaderSet = 0;
+    }
 }

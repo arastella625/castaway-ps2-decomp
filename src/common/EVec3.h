@@ -96,6 +96,10 @@ struct EMat4 {
         return *this;
     }
 
+    // Wii: __vc__5EMat4Fi and its const form, a row. Defined in EVec4.h.
+    inline struct EVec4 &operator[](int row);
+    inline const struct EVec4 &operator[](int row) const;
+
     EVec3 operator*(const EVec3 &v) const
     {
         return EVec3(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
@@ -122,6 +126,13 @@ inline EVec3 operator*(const EVec3 &v, const EMat4 &mat)
     return EVec3(v.x * mat.m[0][0] + v.y * mat.m[1][0] + v.z * mat.m[2][0] + mat.m[3][0],
                  v.x * mat.m[0][1] + v.y * mat.m[1][1] + v.z * mat.m[2][1] + mat.m[3][1],
                  v.x * mat.m[0][2] + v.y * mat.m[1][2] + v.z * mat.m[2][2] + mat.m[3][2]);
+}
+
+// Wii: __amu__FR5EVec3RC5EMat4.
+inline EVec3 &operator*=(EVec3 &v, const EMat4 &mat)
+{
+    v = v * mat;
+    return v;
 }
 
 #endif

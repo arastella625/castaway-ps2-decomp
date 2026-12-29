@@ -14,6 +14,9 @@ public:
     // NewUIStrings, PDAStrings and HouseData.
     virtual int GetVariable(const char *name); // 0x274FE0, a char *
 
+    // The text that "qd:<table>:<column>:<row>" names, or 0.
+    static u16 *GetQuickdataText(const char *name); // 0x2751F8
+
     // Replaces the quickdata tokens in a string in place. The return type is a guess.
     static void UIQDSubstitutionStrings(u16 *text); // 0x2753B8
 };

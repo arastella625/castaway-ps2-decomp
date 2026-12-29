@@ -44,7 +44,24 @@ struct EVec4 {
         w = v;
         return *this;
     }
+    // Wii: __vc__5EVec4Fi.
+    f32 &operator[](int index) { return (&x)[index]; }
+    const f32 &operator[](int index) const { return (&x)[index]; }
+    // Wii: __ml__5EVec4CFf, __apl__5EVec4FRC5EVec4 and Mult__5EVec4FRC5EVec4RC5EVec4, inline here.
+    EVec4 operator*(f32 s) const { return EVec4(x * s, y * s, z * s, w * s); }
+    EVec4 &operator+=(const EVec4 &other)
+    {
+        x += other.x;
+        y += other.y;
+        z += other.z;
+        w += other.w;
+        return *this;
+    }
+    void Mult(const EVec4 &a, const EVec4 &b) { *this = EVec4(a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w); }
 };
 STATIC_ASSERT(EVec4_size, sizeof(EVec4) == 0x10);
+
+inline EVec4 &EMat4::operator[](int row) { return *(EVec4 *)m[row]; }
+inline const EVec4 &EMat4::operator[](int row) const { return *(const EVec4 *)m[row]; }
 
 #endif

@@ -11317,3 +11317,10 @@
 0x00513960 s_qtimerInside
 0x00513968 s_qtimerOutside
 0x004B4228 _vt$13CDirtyXmlImpl
+0x005293D8 defaultAllocString
+0x002751F8 GetQuickdataText__10UIQDTargetPCc
+0x00300BE0 Debug_DrawTextBox__FP3ERCR5EVec2T1i
+0x0033D298 Draw__14CUnlockDisplayP3ERC
+0x00306D10 RepeatCheck__C9AptVieweri
+0x0049A768 _9AptViewer$repeatRate
+0x0049A778 _9AptViewer$repeatCount

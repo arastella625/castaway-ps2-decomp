@@ -15,6 +15,9 @@
 #include "game/AptFormat.h"
 #include "game/animation/QTimer.h"
 #include "game/misc/CDirtyXml.h"
+#include "game/UIDB.h"
+#include "game/statemachine/LoadingScreenStateMachine.h"
+#include "game/ui/targets/s2c/G2DTarget.h"
 #include "game/ui/core/UITables.h"
 
 extern QTimer s_qtimerInside;  // 0x513960
@@ -416,3 +419,169 @@ void AptViewer::Load(const char *file, bool wait)
     }
 }
 #endif
+
+// Turns one controller's commands into Flash's key presses.
+int AptViewer::OnePlayerReadController(int player, int pad)
+{
+    if (!mLoaded)
+        return 0;
+    if (!mAllowControllerReading)
+        return 0;
+    if (LoadingScreenStateMachine::LoadInProgressOutOfLine())
+        return 0;
+    EController *controller = _pCtrlMan->GetController(pad);
+    AptInputController input = (AptInputController)(player + 2);
+    u32 filter = GetCurrentAptButtonFilter();
+    int read = 0;
+    int blocked = 0;
+    int noAnalog = UIDB::UIDBGetInt("DisableAnalogNavigation");
+    if (_gd.mCAFTarget) {
+        read = 1;
+        blocked = 1;
+    } else if (_gd.field_0x48) {
+        read = 1;
+        blocked = 1;
+    } else if (_gd.mHud) {
+        read = 1;
+    } else if (_globals.mG2D->IsG2DActive() || _gd.field_0x64 || !_gd.mDrawGameStates) {
+        read = 1;
+    }
+    if (read) {
+        int up;
+        int down;
+        int left;
+        int right;
+        int goUp;
+        int goDown;
+        int goLeft;
+        int goRight;
+        if (noAnalog) {
+            up = controller->GetCmdPressed(0x2F, filter);
+            down = controller->GetCmdPressed(0x30, filter);
+            left = controller->GetCmdPressed(0x31, filter);
+            right = controller->GetCmdPressed(0x32, filter);
+        } else {
+            up = controller->GetCmdPressed(1, filter);
+            down = controller->GetCmdPressed(2, filter);
+            left = controller->GetCmdPressed(3, filter);
+            right = controller->GetCmdPressed(4, filter);
+        }
+        goUp = 0;
+        goDown = 0;
+        goLeft = 0;
+        goRight = 0;
+        if (up && right) {
+            goUp = 1;
+            goRight = 1;
+        } else if (up && left) {
+            goUp = 1;
+            goLeft = 1;
+        } else if (down && right) {
+            goDown = 1;
+            goRight = 1;
+        } else if (down && left) {
+            goDown = 1;
+            goLeft = 1;
+        } else if (up) {
+            goUp = 1;
+        } else if (down) {
+            goDown = 1;
+        } else if (right) {
+            goRight = 1;
+        } else if (left) {
+            goLeft = 1;
+        }
+        if (goUp)
+            AptAddToInputQueue(AptInputType_Up, AptInputState_Pressed, input);
+        if (goDown)
+            AptAddToInputQueue(AptInputType_Down, AptInputState_Pressed, input);
+        if (goLeft)
+            AptAddToInputQueue(AptInputType_Left, AptInputState_Pressed, input);
+        if (goRight)
+            AptAddToInputQueue(AptInputType_Right, AptInputState_Pressed, input);
+        if (noAnalog) {
+            up = controller->GetCmdDown(0x2F, filter);
+            down = controller->GetCmdDown(0x30, filter);
+            left = controller->GetCmdDown(0x31, filter);
+            right = controller->GetCmdDown(0x32, filter);
+        } else {
+            up = controller->GetCmdDown(1, filter);
+            down = controller->GetCmdDown(2, filter);
+            left = controller->GetCmdDown(3, filter);
+            right = controller->GetCmdDown(4, filter);
+        }
+        goUp = 0;
+        goDown = 0;
+        goLeft = 0;
+        goRight = 0;
+        if (up && right) {
+            goUp = 1;
+            goRight = 1;
+        } else if (up && left) {
+            goUp = 1;
+            goLeft = 1;
+        } else if (down && right) {
+            goDown = 1;
+            goRight = 1;
+        } else if (down && left) {
+            goDown = 1;
+            goLeft = 1;
+        } else if (up) {
+            goUp = 1;
+        } else if (down) {
+            goDown = 1;
+        } else if (right) {
+            goRight = 1;
+        } else if (left) {
+            goLeft = 1;
+        }
+        if (!up)
+            RepeatClear(0);
+        if (!down)
+            RepeatClear(1);
+        if (!left)
+            RepeatClear(2);
+        if (!right)
+            RepeatClear(3);
+        if (goUp && RepeatCheck(0))
+            AptAddToInputQueue(AptInputType_Up, AptInputState_Pressed, input);
+        if (goDown && RepeatCheck(1))
+            AptAddToInputQueue(AptInputType_Down, AptInputState_Pressed, input);
+        if (goLeft && RepeatCheck(2))
+            AptAddToInputQueue(AptInputType_Left, AptInputState_Pressed, input);
+        if (goRight && RepeatCheck(3))
+            AptAddToInputQueue(AptInputType_Right, AptInputState_Pressed, input);
+    } else {
+        RepeatClear(0);
+        RepeatClear(1);
+        RepeatClear(2);
+        RepeatClear(3);
+    }
+    if (controller->GetCmdPressed(8, filter))
+        AptAddToInputQueue((AptInputType)0x12C, AptInputState_Pressed, input);
+    if (controller->GetCmdPressed(7, filter))
+        AptAddToInputQueue((AptInputType)0x12D, AptInputState_Pressed, input);
+    if (controller->GetCmdPressed(5, filter))
+        AptAddToInputQueue((AptInputType)'x', AptInputState_Pressed, input);
+    if (controller->GetCmdPressed(6, filter))
+        AptAddToInputQueue((AptInputType)'t', AptInputState_Pressed, input);
+    if (controller->GetCmdPressed(0xB, filter))
+        AptAddToInputQueue((AptInputType)0x132, AptInputState_Pressed, input);
+    if (controller->GetCmdPressed(0xC, filter))
+        AptAddToInputQueue((AptInputType)0x133, AptInputState_Pressed, input);
+    if (controller->GetCmdPressed(0xD, filter))
+        AptAddToInputQueue((AptInputType)0x134, AptInputState_Pressed, input);
+    if (controller->GetCmdPressed(0xE, filter))
+        AptAddToInputQueue((AptInputType)0x135, AptInputState_Pressed, input);
+    if (controller->GetCmdPressed(9, filter))
+        AptAddToInputQueue((AptInputType)'c', AptInputState_Pressed, input);
+    if (controller->GetCmdPressed(0xA, filter)) {
+        AptAddToInputQueue((AptInputType)'o', AptInputState_Pressed, input);
+    } else if (controller->GetCmdDown(0xA, filter)) {
+        if (blocked)
+            AptAddToInputQueue((AptInputType)'u', AptInputState_Pressed, input);
+    }
+    if (controller->GetCmdPressed(0x10, filter))
+        AptAddToInputQueue((AptInputType)'s', AptInputState_Pressed, input);
+    return 0;
+}

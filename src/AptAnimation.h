@@ -171,7 +171,8 @@ enum AptInputType {
     AptInputType_Left = 1,
     AptInputType_Right = 2,
     AptInputType_Up = 14,
-    AptInputType_Down = 15
+    AptInputType_Down = 15,
+    AptInputType_Last = 0x1000 // name and value ours: the game passes types up to 0x135
 };
 enum AptInputState { AptInputState_Pressed, AptInputState_Released };
 enum AptInputController { AptInputController_Unnamed };

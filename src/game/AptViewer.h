@@ -44,6 +44,9 @@ public:
 
     static f32 repeatSeconds; // 0x49A760: how long since the last update ended, Wii's name
 
+    static int repeatRate[4];  // 0x49A768  Wii's names, these two
+    static int repeatCount[4]; // 0x49A778
+
     AptViewer(); // 0x344A08
     ~AptViewer(); // 0x3064A0
     static void operator delete(void *viewer) { MainHeap()->Free(viewer); }
@@ -54,8 +57,19 @@ public:
     void Load(const char *file, bool wait);                  // 0x306BD8
     int NewReadController(int a, bool b, int c, bool d);     // 0x344C78
     void UpdateAll();                                        // 0x306690  Wii's name
-    void OnePlayerReadController(int controller, int pad);   // 0x306DF8
+    int OnePlayerReadController(int player, int pad);   // 0x306DF8
     u32 GetCurrentAptButtonFilter() const;                   // 0x344E98
+    // Wii's names: whether a held direction (up, down, left, right) repeats now. The frame time it
+    // adds up is a function's own static.
+    bool RepeatCheck(int direction) const;                   // 0x306D10
+    void RepeatClear(int direction) const
+    {
+        repeatCount[direction] = 0;
+        repeatRate[direction] = 22;
+    }
+
+    // Wii: a function; inlined on PS2 (customControlRender).
+    const EMat4 &GetNormalizedProjection() const { return mWindow.mUnitProjection; }
 
     // Wii: a function; inlined on PS2 as a word store (LiveModeInitState::Reset).
     void SetUseButtonFilters(bool use) { mUseButtonFilters = use; }

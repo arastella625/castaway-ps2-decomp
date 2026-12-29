@@ -32,6 +32,7 @@ public:
     u8 pad_0x448[0x1c];
     class CUnlockDisplayObject *mObjects;  // 0x464  a list through each object's first word
     f32 mBoxLeft;                          // 0x468  SetDisplayBox; names ours
+    void Draw(class ERC *rc); // 0x33D298, Wii's name
     f32 mBoxTop;                           // 0x46c
     f32 mBoxRight;                         // 0x470
     f32 mBoxBottom;                        // 0x474
