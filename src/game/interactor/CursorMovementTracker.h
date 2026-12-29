@@ -26,8 +26,10 @@ public:
     inline void UpdateInline(const EVec2 &stick, EVec2 &pos, EVec2 &out, int raw);
 
     // Moves the cursor by the stick and clamps it to the box; `out` gets the stick, scaled by
-    // the speed when the stick moves it.
-    void Update(const EVec2 &stick, EVec2 &pos, EVec2 &out, bool raw); // 0x177170
+    // the speed when the stick moves it. The last argument is the Wii's pointer position; PS2 takes
+    // it and never looks (LSMTarget::Update passes a zero).
+    void Update(const EVec2 &stick, EVec2 &pos, EVec2 &out, bool raw,
+        const EVec2 &pointer = EVec2(0.0f)); // 0x177170
     void UpdateCursorPositionFromJoystick(); // 0x14F1F8, Wii's name
 
     f32 field_0x0;    // 0x00  400 after the constructor

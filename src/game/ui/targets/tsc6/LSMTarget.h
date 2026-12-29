@@ -51,24 +51,28 @@ public:
     int mMapX;      // 0x12c Wii +0x148, the map's offset on screen, taken off the cursor
     int mMapY;      // 0x130 Wii +0x14C
     int mSim;       // 0x134 Wii +0x150, whose energy the trip takes. Name ours.
-    u32 field_0x138;
-    u32 field_0x13c;
+    int mTicks;       // 0x138 Wii +0x154: Update counts it. Name ours.
+    int mLegend;      // 0x13c Wii +0x158: 1 while the legend shows. Name ours.
     int mIsland;    // 0x140 Wii +0x15C, the island on screen. Name ours.
-    int mStartIsland; // 0x144 Wii +0x160, the island the map opens on. Name ours.
-    u32 field_0x148;
-    bool field_0x14c;
-    bool field_0x150;
+    int mNextIsland;  // 0x144 Wii +0x160, the island to scroll to. Name ours.
+    // Wii bytes at 0x164 to 0x166, set until the movie calls back: the map scrolls, and the
+    // info gadget and its background change size. Names ours.
+    bool mScrolling;       // 0x148
+    bool mGadgetTween;     // 0x14c
+    bool mGadgetBkgTween;  // 0x150
     int mShownLot;  // 0x154 Wii +0x168: SetupIslandText copies mLot here. Name ours.
-    int field_0x158;
-    bool field_0x15c;
-    u32 field_0x160;
-    u32 field_0x164;
+    // Wii +0x16C to +0x178, the info gadget with the lot's name and travel time. Names ours.
+    int mGadgetLot;   // 0x158 the lot it shows
+    bool mGadgetOpen; // 0x15c
+    int mGadgetWidth; // 0x160
+    int mGadgetIdle;  // 0x164 updates with no lot under the cursor; it closes after 6
     InteractorModule::CursorMovementTracker mTracker; // 0x168 Wii +0x17C
     EVec2 mCursor;  // 0x19c Wii +0x1CC, the cursor on screen
-    bool field_0x1a4;
-    u32 pad_0x1a8[2];
-    f32 field_0x1b0;  // 0x1b0  0.1 from the constructor
-    u32 pad_0x1b4;    // NeighborhoodState::Update allocates 0x1B8 bytes
+    bool mLotChecked; // 0x1a4 Wii +0x1D4, a byte: set by the first look at the cursor. Name ours.
+    EVec2 mStick;     // 0x1a8
+    f32 mDeadZone;    // 0x1b0 0.1 from the constructor; a smaller stick value reads as 0
+    int field_0x1b4;  // 0x1b4 Update's random frame is moved on when it is this one; never set
+    // NeighborhoodState::Update allocates 0x1B8 bytes
 
     LSMTarget(); // 0x2F2E68
     virtual ~LSMTarget();                                          // 0x2F39A0
@@ -86,6 +90,10 @@ public:
     static LotRect m_LotRectTable[27];       // 0x49A520
     // Wii's name; the map's offset for each island.
     static MapOffset m_islandCenterPointTable[3]; // 0x49A4E0
+    static u32 m_plumbbobShaderTable[4];          // 0x49A4C0, Wii's name
+    static u32 m_litTikiShaderTable[4];           // 0x49A4D0, Wii's name
+    static int m_scrollTimeTable[3][3];           // 0x49A4F8, Wii's name: from, to
+    bool ReadStick();                    // 0x2FABF0, name ours: mStick, or false with no controller
     void UpdateAllLotShaders();          // 0x2F4C60, Wii's name
     void UpdateAllLotVisibility();       // 0x2F4AF0, Wii's name
     void SetupIslandText();              // 0x2F4E88, Wii's name
