@@ -1,4 +1,10 @@
 #include "game/misc/WrapperPaneBase.h"
+#include "game/misc/TextItem.h"
+#include "game/AptViewer.h"
+#include "engine/graphics/ERShader.h"
+#include "engine/graphics/ERC.h"
+#include "common/EVec4.h"
+#include "common/EGlobal.h"
 #include "game/misc/PaneItem.h"
 #include "game/misc/TextBaseItem.h"
 #include "engine/manager/EShaderManager.h"
@@ -13,12 +19,17 @@ void WrapperPaneBase::Reset()
 {
 }
 
-void WrapperPaneBase::Startup()
+inline void WrapperPaneBase::StartupInline()
 {
     mItems.clear();
     for (int i = 6; i >= 0; i--) {
         mButtons[i] = 0;
     }
+}
+
+void WrapperPaneBase::Startup()
+{
+    StartupInline();
 }
 
 // Wii: items flagged to draw before the movie draw in the first pass, the rest after it.
@@ -49,6 +60,23 @@ void WrapperPaneBase::DeleteItemList()
         (ItemList(eastl::allocator("WrapperPaneBase"))).swap(mItems);
     } while (0);
 }
+
+// Two lines of text: the dialog's title and its message, in style 5.
+// Not matching: 2 of 149 words, one pair swapped. The game works out &mItems for the two
+// AddItem copies before the loop counter's 6, ours after it. Tried: clear() through a reference
+// and written as erase, the loop as while and do, AddItem without a result, a local for this.
+#ifdef NON_MATCHING
+void DialogPaneBase::Startup()
+{
+    StartupInline();
+    mTitle = new TextItem;
+    mTitle->SetStyle(5);
+    AddItem(mTitle);
+    mMessage = new TextItem;
+    mMessage->SetStyle(5);
+    AddItem(mMessage);
+}
+#endif
 
 void DialogPaneBase::Shutdown()
 {
@@ -107,4 +135,71 @@ void WrapperPaneBase::SetItemPos(int type, int index, EVec2 &pos)
 {
     PaneItem *item = FindItem(mItems, type, index);
     item->SetPos(pos);
+}
+
+extern char *g_buttonNames[7]; // 0x4922A8  the pad buttons a movie shows; name ours
+
+void WrapperPaneBase::Shutdown()
+{
+    RESOURCE_DELREF(mBackgroundShader);
+    DeleteItemList();
+    if (mFlags & 0xFF00) {
+        if (field_0x38)
+            _globals.mAptViewer->CallFunction("setButtonContext", 0, 0, 1, field_0x38);
+        else
+            _globals.mAptViewer->CallFunction("setButtonContext", 0, 0, 1, "");
+        for (int i = 0; i < 7; i++) {
+            mButtons[i] = 0;
+            if (mFlags & (0x100 << i))
+                _globals.mAptViewer->CallFunction("destroyButton", 0, 0, 1, g_buttonNames[i]);
+        }
+        _globals.mAptViewer->CallFunction("resetButtonContext", 0, 0, 0);
+    }
+}
+
+// Buttons whose place the movie has given are reset first.
+void WrapperPaneBase::DrawBackground(ERC *rc)
+{
+    for (int i = 0; i < 7; i++) {
+        PaneItem *item = mButtons[i];
+        if (item && (mFlags & (0x100 << i)) && item->IsWaitingToReset() && item->IsGotAptPosX()
+            && item->IsGotAptPosY()) {
+            if (field_0x38)
+                _globals.mAptViewer->CallFunction("setButtonContext", 0, 0, 1, field_0x38);
+            else
+                _globals.mAptViewer->CallFunction("setButtonContext", 0, 0, 1, "");
+            _globals.mAptViewer->CallFunction("resetButton", 0, 0, 1, g_buttonNames[i]);
+            _globals.mAptViewer->CallFunction("resetButtonContext", 0, 0, 0);
+            item->SetWaitingToReset(false);
+        }
+    }
+    if (!(mFlags & 1))
+        return;
+    if (mBackgroundShader) {
+        ((ERShader *)mBackgroundShader)->Select(rc, 0);
+        f32 alpha = mAlpha * field_0x2c;
+        if (alpha > 0.0f) {
+            if (alpha != 1.0f)
+                rc->EnableRasterModes(0x40, 0);
+            rc->Rect(field_0x1c, field_0x24, EVec2(0.0f, 1.0f), EVec2(1.0f, 0.0f),
+                     EVec4(1.0f, 1.0f, 1.0f, alpha), 0.0f);
+            if (alpha != 1.0f)
+                rc->DisableRasterModes(0x40, 0);
+        }
+    }
+}
+
+void WrapperPaneBase::ShowEnabledButtons()
+{
+    if (mFlags & 0xFF00) {
+        if (field_0x38)
+            _globals.mAptViewer->CallFunction("setButtonContext", 0, 0, 1, field_0x38);
+        else
+            _globals.mAptViewer->CallFunction("setButtonContext", 0, 0, 1, "");
+        for (int i = 0; i < 7; i++) {
+            if (mButtons[i] && mButtons[i]->IsEnabled() && (mFlags & (0x100 << i)))
+                _globals.mAptViewer->CallFunction("showButton", 0, 0, 1, g_buttonNames[i]);
+        }
+        _globals.mAptViewer->CallFunction("resetButtonContext", 0, 0, 0);
+    }
 }

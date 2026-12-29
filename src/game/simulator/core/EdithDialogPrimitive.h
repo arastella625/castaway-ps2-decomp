@@ -12,6 +12,7 @@ class EdithDialogPrimitive : public UIDialog {
 public:
     int mSelection; // 0x94  the button chosen. Name ours.
 
+    EdithDialogPrimitive(); // 0x1ED938
     virtual ~EdithDialogPrimitive();                // 0x248F50
     virtual void SelectionCallback(int selection);  // 0x248F78
 };

@@ -15,6 +15,8 @@ class UIObjectBase;
 // _globals.mAptViewer is the one instance. Only what the UI code calls is declared, with Wii's
 // names. game/simulator/core2/cSimulator.cpp has its own view of the class from before this
 // header.
+void StartItAll(); // 0x3063D0
+
 class AptViewer {
 public:
     // A member, not a base: the constructor stores no vtable of AptViewer's on either build.
@@ -49,9 +51,21 @@ public:
 
     AptViewer(); // 0x344A08
     ~AptViewer(); // 0x3064A0
+    static void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0); }
     static void operator delete(void *viewer) { MainHeap()->Free(viewer); }
 
     // Wii's names.
+    // Wii: a function; inlined on PS2 (EGlobal::LoadIntroRequirements).
+    void Init()
+    {
+        if (!field_0x39c) {
+            StartItAll();
+            field_0x39c = true;
+        } else {
+            field_0x39c = true;
+        }
+        mButtonFilter = 0;
+    }
     void UnLoad();                                           // 0x344C08
     // Plays a movie; wait: until it says it is ready.
     void Load(const char *file, bool wait);                  // 0x306BD8
@@ -124,7 +138,6 @@ extern bool bAptAuxAsyncFlashLoadQueueEmpty; // 0x49A704
 bool GetAptAuxAsyncFlashLoadQueueEmpty();     // 0x344010
 
 // Wii's name: starts Apt.
-void StartItAll(); // 0x3063D0
 
 class AptValue;
 // Wii: loadVariables__FPCc and loadVariablesNULL__Fv, Flash's loadVariables callbacks. Both

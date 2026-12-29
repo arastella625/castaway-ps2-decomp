@@ -24,6 +24,7 @@ struct UIDBData {
 // The table holds 49 entries, filled by UIDBInit; every function does nothing before it ran.
 class UIDB {
 public:
+    static void UIDBInit();     // 0x273A58  Wii's name
     static void UIDBShutdown(); // 0x27BC98
     static int UIDBGetInt(const char *name);                    // 0x27BD20
     // Wii's names, inlined on PS2 (UIDBTarget), as are the next three of the others' bodies.

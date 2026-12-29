@@ -72,7 +72,7 @@ public:
     u8 field_0x18c[0x4];       // 0x18c
     // Wii too: SetCameraDirector stores it here, not in the +0x1D0 everything else reads.
     class CameraDirector *field_0x190; // 0x190
-    u8 field_0x194[0x4];       // 0x194
+    ERQuickdata *field_0x194;  // 0x194  0xA173A1EE, from LoadIntroRequirements
     // The game's string and house tables (HouseData, NewUIStrings, PDAStrings,
     // RelationshipTable, MemCardStrings); the name is ours.
     ERQuickdata *mGameQuickdata; // 0x198
@@ -93,14 +93,17 @@ public:
     class EVibrate *mVibrate;  // 0x1c8
     class ECheats *mCheats;    // 0x1cc  LoadPreGlobalRequirements makes it. Name ours
     class CameraDirector *mCameraDirector; // 0x1d0  GenericSimCall 0x2A
-    u8 field_0x1d4[0xc];       // 0x1d4
+    u8 field_0x1d4[0x4];       // 0x1d4
+    class UIQDTarget *mQuickdataTarget; // 0x1d8  LoadIntroRequirements makes these. Names ours
+    class UIDBTarget *mDatabaseTarget;  // 0x1dc
     class UIRouter *mRouter;   // 0x1e0  KPKTarget sends it "next" and "prev"
-    u8 field_0x1e4[0x8];       // 0x1e4
+    class UIAUDIOTarget *mAudioTarget;  // 0x1e4  name ours, as is the next
+    class UIAnalog *mAnalog;            // 0x1e8
     // O2TTarget::ShowHelp: Wii calls IsG2DActive and IsG2DSpawned on _globals+0x1EC, and
     // PS2 reads the same two flags (+0x8C, +0x88) through the same offset.
     class G2DTarget *mG2D;     // 0x1ec
     class UIScreenManager *mScreenManager; // 0x1f0  INGTarget::Update
-    u8 field_0x1f4[0x4];       // 0x1f4
+    class EdithDialogPrimitive *mEdithDialog; // 0x1f4  name ours
     class OptionsRecon *mOptionsRecon; // 0x1f8  GenericSimCall 0x32
     u8 field_0x1fc[4];         // 0x1fc
     int mTransitionType;       // 0x200
