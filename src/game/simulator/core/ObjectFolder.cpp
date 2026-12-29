@@ -257,13 +257,26 @@ ObjSelector *ObjectFolder::CreateNewUserSelector(bool a)
 }
 
 // 0x2549C0
-void ObjectFolder::forceDataPreload(ObjSelector *selector, bool a)
+inline void ObjectFolder::ForceDataPreloadInline(ObjSelector *selector, bool a)
 {
     if (selector->mDataRequested == 0) {
         Globs::pEORGlobals->LoadSelectorData(selector, a);
         if (selector->field_0x0 == 0)
             *(QuickResFile **)selector = mFiles->Get(selector->mResFileData);
     }
+}
+
+void ObjectFolder::forceDataPreload(ObjSelector *selector, bool a)
+{
+    ForceDataPreloadInline(selector, a);
+}
+
+// Counts one more object of the type, and has its data loaded for a type that says so.
+void ObjectFolder::CreatingInstance(ObjSelector *selector)
+{
+    if (selector->mDataLoaded != 1 && *(int *)&selector->GetDefinition()[0x60] != 0)
+        ForceDataPreloadInline(selector, true);
+    selector->mInstanceCount++;
 }
 
 // 0x254AB8

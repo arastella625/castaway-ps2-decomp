@@ -32,6 +32,10 @@ void DoContainerStream(Container &container, Value *first, ReconBuffer *buffer, 
 template <class T>
 int ReconLoadObject(T *object, iResFile *file, int type, s16 id, int *version);
 
+// Wii: ReconSaveObject<T>(T *, int type, int), into a new handle (IFFResFile2::Close).
+template <class T>
+Memory::HandleNode *ReconSaveObject(T *object, int type, int a);
+
 // Wii: the same from a resource already found.
 template <class T>
 void ReconLoadObject(T *object, Memory::HandleNode *node, int type, int *version);

@@ -33,11 +33,14 @@ public:
     // Wii's name, inlined on PS2. No score for a route the portal hasn't seen.
     f32 GetRouteScore(s16 route)
     {
-        u16 index = route;
-        if (route > 0 && mRouteScores.size() >= index)
-            return mRouteScores[route - 1];
+        if (route > 0) {
+            u16 index = route;
+            if (mRouteScores.size() >= index)
+                return mRouteScores[route - 1];
+        }
         return 0.0f;
     }
+    f32 GetDistToPortal(cXPortal *portal);                          // 0x1B58F8  Wii's name
     cXPortal *GetOtherSide();                                       // 0x1B5578
     static void ClearRouteScores(ObjectModule *module, s16 route); // 0x1B5EF8
     virtual ~cXPortal(); // 0x1DE618

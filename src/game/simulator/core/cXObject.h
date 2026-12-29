@@ -138,6 +138,12 @@ public:
         SetFrac(&mX, 8);
         SetFrac(&mY, 8);
     }
+    // Wii: Set(const FTilePt &), a word at a time where the copy moves both at once.
+    void Set(const FTilePt &other)
+    {
+        mX = other.mX;
+        mY = other.mY;
+    }
     void Set(int x, int y)
     {
         SetInteger(&mX, x);
@@ -425,6 +431,7 @@ public:
     // Wii: GetHeightMask(StdHeight), the bit for a height in variable 4's mask. As a call
     // the shift stays a left shift; written in place, combine turns the test into srav.
     static int GetHeightMask(int height) { return 1 << (height - 1); }
+    void SetXOffset(f32 offset) { mXOffset = offset; } // Wii's name
     f32 GetXOffset() const { return mXOffset; }
     f32 GetYOffset() const { return mYOffset; }
 };
@@ -469,7 +476,11 @@ public:
     // Wii: SpriteSlot(SlotDescriptor *, cXObject *), inlined by SlotLoader::Load on PS2.
     inline SpriteSlot(const SlotDescriptor *descriptor, cXObject *object); // in SlotLoader.cpp
     SpriteSlot(cXObject *object); // 0x1E19A0, in core2/SpriteSlot.cpp
+#ifdef SPRITESLOT_DTOR_DECLARE_ONLY
+    virtual ~SpriteSlot(); // 0x1E1A68, for a file whose functions call it
+#else
     virtual ~SpriteSlot() {}
+#endif
     virtual void WriteSlot(SlotDescriptor *descriptor) const;
 
     bool IsActive() const { return mTicksLeft != 0; }
@@ -971,6 +982,8 @@ public:
     long TryMakeActionString(StackElem *, XPrimParam *);
     long TryGenericSimCall(StackElem *, XPrimParam *);
     f32 CalcShortDistance(cXObject *object) const;
+    // Wii's name and spelling: more for tiles the way crosses in another room or can't.
+    f32 CalcDistanceWithPentalties(cXObject *object) const; // 0x212E30
     // Wii: CalcShortDistanceIn16thsOfTiles, from tile centres for anything but a Sim.
     f32 CalcShortDistanceIn16thsOfTiles(cXObject *object); // 0x212C08
     // The object in variable 0x1a, the one this is in. Wii: HierGetParent.
@@ -1082,7 +1095,7 @@ inline cXObject *cXObject::GetContainerInline()
     cXObject *object = this;
     while (object->GetPrevObjectSibling() != 0)
         object = object->GetPrevObjectSibling();
-    return GetObjectFromID(object->mVars[0x1a]);
+    return GetObjectFromID(object->GetData(0x1a));
 }
 
 inline bool cXObject::AllowIdleOptimization()

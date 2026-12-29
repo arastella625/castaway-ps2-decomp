@@ -71,7 +71,9 @@ public:
     int mCloudLevel; // 0xc8
     u32 pad_0xcc[0xf];
     BitFlags<u32> mDisabled; // 0x108  bit 0 the wind, bit 4 the rain. Name ours
-    u32 pad_0x10c[0xd9];
+    u32 pad_0x10c[0xca];
+    int mNumWeatherEvents; // 0x434  Wii: GetNumWeatherEvents
+    u32 pad_0x438[0xe];
     int mMoonPhase; // 0x470  Wii +0x46C
     u32 pad_0x474[0xc];
     EVec3 mSunMoonAdditionalOffset; // 0x4a4  SetSunMoonAdditionalOffset
@@ -106,11 +108,14 @@ public:
     // Wii's name and parameters.
     void GetDamageEvents(WeatherEvent *event, GameTime start, GameTime end, int house,
         eastl::vector<Weather::DamageEvent, eastl::allocator> &events); // 0x353740
+    // Wii's name: the nth event kept, oldest first, from a ring of 100 at 0x110.
+    WeatherEvent *GetWeatherEvent(int index); // 0x3569D8
     // Wii keeps it as a function; PS2 inlines it (SequenceManager::SetupInitialSequenceStage).
     void SetSunMoonAdditionalOffset(const EVec3 &offset) { mSunMoonAdditionalOffset = offset; }
     void SetCurrentTime(const class GameTime &time); // 0x3566C8
     void DoStream(class ReconBuffer *buffer, int version); // 0x352C48  Wii's name
     void SetToDefaultWeather(); // 0x3566A0
+    int GetNumWeatherEvents() const { return mNumWeatherEvents; } // Wii's name, inlined on PS2
     // Wii: a function in game/cas, inlined on PS2 (CasSceneInGame::DoFirstUpdate). Bit 7 keeps
     // the rain on.
     void SetForceRain(bool force) { mFlags.setFlag(7, force); }

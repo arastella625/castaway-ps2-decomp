@@ -295,6 +295,7 @@ public:
     void UpdateSpriteRenderer(class SpriteSlot *slot); // 0x34AE40  Wii's name
     // Wii: AllocSpriteRenderer, called for each sprite slot an object gets.
     class ESpriteRender *AllocSpriteRenderer(class cXObject *object); // 0x34AD90
+    void AllocPersonInstance(class cXPerson *person) const; // 0x32B528  Wii's name
     void FreeSpriteRenderer(class cXObject *object);  // 0x34AE00  Wii's name: marks its sprites
     // Wii: CheckForZeroExtentOverride, whether something on the tile stops the object.
     int CheckForZeroExtentOverride(const class cXObject *object) const; // 0x34B200

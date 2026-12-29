@@ -51,3 +51,15 @@ void IFFResMap::RemoveNode(IFFResNode *node)
         }
     }
 }
+
+void IFFResMap::RemoveAllNodes()
+{
+    mLists.clear();
+}
+
+void IFFResMap::RemoveAllNodesOfType(u32 type)
+{
+    IFFResList *list = GetResList(type, false);
+    if (list != end())
+        mLists.erase(list);
+}

@@ -4,10 +4,6 @@
 
 #include "common/StringFunctions.h"
 
-// "IFF FILE *.*:TYPE FOLLOWED BY SIZE" and a copyright line; the last four bytes are the map's
-// offset. Name ours.
-extern const char kIFFFileHeader[0x40]; // 0x492538
-
 const u32 kFreeBlock = 0x58585858; // 'XXXX'
 
 IFFResFile2::IFFResFile2()
@@ -606,4 +602,108 @@ void IFFResMap::DoStream(ReconBuffer *buffer, int version)
 {
     buffer->Recon32(&mFragSize, 1);
     DoContainerStream(mLists, begin(), buffer, version);
+}
+
+// Writes the map again when something changed, or packs the file first when it has 10 KB or
+// more of free blocks and no map.
+int IFFResFile2::Close()
+{
+    if (CheckOpen())
+        return GetError();
+    int error = 0;
+    if (Writable() && mBlocksChanged) {
+        Update();
+        error = field_0x4;
+    }
+    if (!error && Writable() && !mMapOffset && mBlocksChanged && !field_0x148
+        && mMap->GetFragSize() >= 0x2800)
+        error = Defrag();
+    if (Writable() && !error && mBlocksChanged) {
+        mMap->RemoveAllNodesOfType('rsmp');
+        if (!mMap->GetNode('rsmp', 0, 0)) {
+            Memory::HandleNode *data = ReconSaveObject(mMap, 'rsmp', 0);
+            if (data) {
+                StackString<64> name("");
+                Add(data, 'rsmp', 0, name, true);
+                if (!field_0x4) {
+                    Write(data);
+                    if (!field_0x4) {
+                        IFFResNode *node = mMap->GetNode('rsmp', 0, 0);
+                        if (node && node->mOffset != -1)
+                            WriteHeaderInline(this, node->mOffset);
+                    }
+                }
+            }
+        }
+    }
+    mMap->FreeAllHandles();
+    mMap->RemoveAllNodes();
+    delete mMap;
+    mMap = 0;
+    error = MemFile::Close();
+    SetError(error);
+    return error;
+}
+
+// Free blocks next to each other are joined on the way. A larger block than needed is split, if
+// what is left has room for a header.
+int IFFResFile2::NewBlockHeader(IFFHeader *header, u32 size, int *offset)
+{
+    int error;
+    mBlocksChanged = 1;
+    if (mMapOffset) {
+        error = WriteHeaderInline(this, 0);
+        if (error)
+            return error;
+    }
+    IFFHeader next;
+    int total = size + sizeof(IFFHeader);
+    if (mFreeStart > 0)
+        *offset = mFreeStart;
+    else
+        *offset = 0x40;
+    while (GetBlockHeader(header, *offset) == 0) {
+        mFreeStart = *offset;
+        if (header->mFlags & 4) {
+            int joined = 0;
+            while (GetBlockHeader(&next, *offset + header->mSize) == 0 && (next.mFlags & 4)) {
+                joined = 1;
+                header->mSize += next.mSize;
+            }
+            if (joined) {
+                error = SetBlockHeader(header, *offset);
+                if (error)
+                    return error;
+            }
+            if (header->mSize == total) {
+                mMap->AddToFragSize(-total);
+                return 0;
+            }
+            if (header->mSize >= total + (int)sizeof(IFFHeader)) {
+                next.mType = kFreeBlock;
+                next.mSize = header->mSize - total;
+                next.mFlags = 4;
+                error = SetBlockHeader(&next, *offset + total);
+                if (error)
+                    return error;
+                header->mSize = total;
+                error = SetBlockHeader(header, *offset);
+                if (error)
+                    return error;
+                mMap->AddToFragSize(-total);
+                return 0;
+            }
+        }
+        *offset += header->mSize;
+    }
+    int fileSize;
+    error = GetFileSize(&fileSize);
+    if (error)
+        return error;
+    mFreeStart = *offset;
+    header->mType = kFreeBlock;
+    header->mSize = total;
+    header->mFlags = 4;
+    header->SetName(StackString<64>((const char *)0));
+    return SetBlockHeader(header, *offset);
 }

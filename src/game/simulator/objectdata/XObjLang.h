@@ -404,6 +404,7 @@ public:
     // Wii's name, by cXObject's constructor: asks for the type's data when it isn't loaded.
     void CreatingInstance(ObjSelector *selector);                 // 0x21E318
     void forceDataPreload(ObjSelector *selector, bool a);         // 0x2549C0
+    inline void ForceDataPreloadInline(ObjSelector *selector, bool a); // its body
     // The nth part of the selector's multi-tile object, from 0 and without the master, or
     // null. Name ours.
     void UnloadData(ObjSelector *selector);                       // 0x21F340

@@ -11,6 +11,10 @@
 #include "game/simulator/utility/MemFile.h"
 #include "game/simulator/utility/StackString.h"
 
+// "IFF FILE *.*:TYPE FOLLOWED BY SIZE" and a copyright line; a '*' stands for any character and the
+// last four bytes are the map's offset. Name ours.
+extern const u8 kIFFFileHeader[0x40]; // 0x492538
+
 // Wii: IFFHeader, what stands before each block of an IFF file, big-endian there. The text is
 // the resource's name.
 struct IFFHeader {
@@ -19,6 +23,14 @@ struct IFFHeader {
     s16 mID;        // 0x08
     s16 mFlags;     // 0x0a  bit 2 free, bit 4 little-endian data, bits 8 up the language
     char mName[64]; // 0x0c
+
+    // Wii's name, a function there. The length isn't used.
+    void SetName(const StackString<64> &name)
+    {
+        name.length();
+        strncpy(mName, name.c_str(), 63);
+        mName[63] = 0;
+    }
 };
 
 // Wii: GetLanguage(short), the flags' high byte.
@@ -74,7 +86,9 @@ public:
 
     IFFResList *begin() { return mLists.begin(); }
     IFFResList *end() { return mLists.end(); }
+    IFFResMap() : mLists(eastl::allocator(0)), mFragSize(0) {}
     void AddToFragSize(int size) { mFragSize += size; }
+    int GetFragSize() const { return mFragSize; }
     int CountTypes() const { return mLists.size(); }
 
     IFFResList *GetResList(u32 type, bool create); // 0x1F53F8, end() when there is none
@@ -82,6 +96,34 @@ public:
     // Wii: DoStream. The free bytes, then the lists.
     void DoStream(ReconBuffer *buffer, int version); // 0x24C540
     void RemoveNode(IFFResNode *node);             // 0x1F5620
+    void RemoveAllNodes();                         // 0x1F57D0  Wii's names, both
+    void RemoveAllNodesOfType(u32 type);           // 0x1F5880
+
+    // Wii: FreeAllHandles. The resources' data goes; the nodes stay.
+    void FreeAllHandles()
+    {
+        for (IFFResList *list = begin(); list != end(); ++list) {
+            for (IFFResNode *node = list->begin(); node != list->end(); ++node) {
+                if (node->mNode)
+                    Memory::HFree(node->mNode);
+            }
+        }
+    }
+
+    // Wii: GetNode(unsigned int, int, callback), the one in language 0.
+    IFFResNode *GetNode(u32 type, int id, ResCallback callback)
+    {
+        IFFResList *list = GetResList(type, false);
+        if (list == end())
+            return 0;
+        if (callback)
+            list->mCallback = callback;
+        for (IFFResNode *node = list->begin(); node != list->end(); ++node) {
+            if (node->mID == id && GetLanguage(node->mFlags) == 0)
+                return node;
+        }
+        return 0;
+    }
 
     int CountNodes(u32 type)
     {
@@ -225,6 +267,7 @@ public:
     virtual void SetInfo(Memory::HandleNode *node, s16 id, const StringBuffer &name, char language); // 0x1F75F8
 
     int WriteHeader(MemFile *file, int mapOffset);                 // 0x24C720
+    int Defrag();                                                  // 0x1F7E60  Wii's name
     int LowLevelRemove(IFFResNode *node);                          // 0x24D0D8
     int InvalBlockHeader(int offset);                              // 0x24D168
     int GetBlockHeader(IFFHeader *header, int offset);             // 0x24D1E8
@@ -269,5 +312,6 @@ class IFFBehResFile : public IFFResFile2 {
 public:
     virtual int Open(const StringBuffer &name);      // 0x1F80C0
     int IFFNodeSize(u16 count, u32 type);            // 0x1F8638
+    void RefreshBufferWithBehavior();                // 0x1F8790  Wii's name
 };
 #endif

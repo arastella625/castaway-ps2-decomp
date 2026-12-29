@@ -138,6 +138,7 @@ public:
     inline void AddActionToHUD(int index);
     inline void SendActionToSimSwitcher(int index);
     bool Remove(u32 index);                          // 0x1A69B0, Wii: Queue::Remove
+    bool UpdateAction(u32 index);                    // 0x1A6550, Wii's name
     void EnableHUDAccess();                          // 0x1A6CC8, Wii's name
     // Wii's name, inlined on PS2.
     inline void DisableHUDAccess();
@@ -242,7 +243,7 @@ public:
 class PersonAnimatorVirtuals {
 public:
     virtual void Slot0();
-    virtual void Slot1();
+    virtual int Initialize(cXPerson *person); // Wii SAnimator2 slot 1
     virtual void Slot2();
     virtual void Slot3();
     virtual void Reset();      // Wii SAnimator2 slot 4
@@ -322,6 +323,7 @@ class cXPerson : public cXObject {
 public:
     cXPerson(ObjSelector *selector, ObjectModule *module); // 0x1A7638, by ObjectModule::ConstructObject
     virtual ~cXPerson(); // 0x1A77E0
+    virtual void Initialize(); // 0x1A7C80
 
     virtual int Simulate(int time); // 0x1AD8E0
 
@@ -507,7 +509,7 @@ public:
     int FollowIsPathUpdated(cXObject *object); // 0x1A9108  Wii's names, both
     long TestAutonomy(bool &full);              // 0x1AFA38
     void CleanupMotiveStatics(); // 0x1A7130  Wii's name
-    void InitializeMotiveStatics(); // 0x1A6F90  Wii's name
+    static void InitializeMotiveStatics(); // 0x1A6F90  Wii's name
     void LoadMotiveEffects();                       // 0x1A7238
     void Reset(bool a);
     int GosubObjectTree(cXObject *object, s16 *params, s16 treeID, bool setIcon);

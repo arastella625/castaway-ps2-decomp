@@ -245,6 +245,7 @@ public:
     int GetDeltaSeconds(GameTime later); // 0x1E3338
     // Wii keeps it as a function; PS2 inlines it (WeatherManager::GetDamageEvents).
     bool operator>=(const GameTime &other) const { return mSeconds >= other.mSeconds; }
+    bool operator<(const GameTime &other) const { return mSeconds < other.mSeconds; }
     static GameTime Now();               // 0x1E3348
 
     // Wii's name; PS2 inlines it. Night is before 6 and after 18 o'clock. Values: 0 day, 1 the
@@ -565,6 +566,19 @@ public:
     }
     bool CanSimGetToLotOutOfLine(s16 id, s8 from, s8 to, s16 &steps, float &distance,
         u8 *path); // 0x24FD60
+
+    // Wii's name, inlined on PS2: when the tribe last left the lot, now if it never came.
+    int GetEpochSecondsAtLastExit(s16 lot)
+    {
+        if (lot <= 0 || lot > 0x1b)
+            return 0;
+        if ((mLots[lot - 1].mFlags & 1) == 0) {
+            GameTime now;
+            now.SetToCurrentTime();
+            mLots[lot - 1].mExitTime = now.GetSecondsSinceEpoch();
+        }
+        return mLots[lot - 1].mExitTime;
+    }
 
     // Out-of-line copies and the functions PlanManager::SendNotification calls.
     static LotManager *InstanceOutOfLine(); // 0x24FBC0
