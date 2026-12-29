@@ -57,7 +57,8 @@ public:
     u32 pad_0x54;
     s16 mCurrentHour;                 // 0x58
     s16 mCurrentMinute;               // 0x5a
-    u32 pad_0x5c[3];
+    f32 mShaderDT;                    // 0x5c
+    u32 pad_0x60[2];
     const WeatherState *mState;       // 0x68
     const WeatherSequence *mSequence; // 0x6c
     u32 pad_0x70;
@@ -75,6 +76,11 @@ public:
     bool IsForceRain() const { return mFlags[7]; }
     // Wii keeps it as a function in simulator/core; PS2 inlines it (MODTarget::GetIsCloudy).
     int GetCloudLevel() const { return mCloudLevel; }
+    // Wii: GetWeather, a byte, and SetShaderDT and GetShaderDT; inlined on PS2
+    // (ESimsApp::UpdateShaders, CHouseSelectMap::Update).
+    u8 GetWeather() const { return *(const u8 *)&mCloudLevel; }
+    void SetShaderDT(f32 seconds) { mShaderDT = seconds; }
+    f32 GetShaderDT() const { return mShaderDT; }
     // Wii keeps it as a function in tsc6; PS2 inlines it (MODTarget::UpdateMood).
     int GetMoonPhase() const { return mMoonPhase; }
     // Wii's name; CreateASimBaseState::Reset calls it at the same place.

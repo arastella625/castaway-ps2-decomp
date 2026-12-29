@@ -108,13 +108,16 @@ public:
     EFile *mArchive;           // 0x4C  Wii 0x58; CloseArchiveFile destroys it
     int field_0x50;            // 0x50
     FreeResourceManager mFree; // 0x54  Wii 0x60
-    u8 pad_0xcf8[0xc];
+    u32 mDiscOffset;           // 0xCF8  Wii: SetDiscOffset, the archive's place on the disc
+    u32 pad_0xcfc[2];
     EResourceMap mMap;         // 0xD04  Wii 0xD14
     // Wii: an eastl::map<u32, u32> (its find is 0x4142B0); the destructor frees its tree.
     eastl::map<u32, u32, eastl::less<u32>, eastl::allocator> mIdMap; // 0xD18  Wii 0xD28
     // vptr                       0xD34
 
     EResourceManager(); // 0x412130
+    // Wii: a function; inlined on PS2 (ESimsApp::InitManagerArcOffsets1).
+    void SetDiscOffset(u32 offset) { mDiscOffset = offset; }
     virtual ~EResourceManager();
     virtual void Init(const char *name);                       // 0x40CDE0
     virtual void Shutdown();                                   // 0x412288

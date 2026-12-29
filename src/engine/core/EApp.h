@@ -23,7 +23,10 @@ enum OVERALL_GAME_STATE {
 class EApp : public EThread {
 public:
     int field_0x24;                // 0x24  Wii 0x33C (a byte there), cleared by the constructor
-    u8 pad_0x28[0x134 - 0x28];
+    u32 pad_0x28;
+    int mArgCount;                 // 0x2c  Wii 0x340, the command line. Names ours
+    char **mArgs;                  // 0x30  Wii 0x344
+    u8 pad_0x34[0x134 - 0x34];
     int mMoviePlaying;             // 0x134 Wii 0x448: IsMoviePlaying tests for 1 or 2
     int mMovieStarting;            // 0x138 Wii 0x44C: PlayMovie sets 1, StopMovie clears it
     int field_0x13c;               // 0x13C Wii 0x450

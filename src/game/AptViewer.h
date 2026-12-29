@@ -57,6 +57,7 @@ public:
     void Load(const char *file, bool wait);                  // 0x306BD8
     int NewReadController(int a, bool b, int c, bool d);     // 0x344C78
     void UpdateAll();                                        // 0x306690  Wii's name
+    void Draw(class ERC *rc);                                // 0x306820  Wii's name
     int OnePlayerReadController(int player, int pad);   // 0x306DF8
     u32 GetCurrentAptButtonFilter() const;                   // 0x344E98
     // Wii's names: whether a held direction (up, down, left, right) repeats now. The frame time it

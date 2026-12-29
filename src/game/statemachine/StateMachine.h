@@ -68,6 +68,16 @@ public:
     int mReturnVal;                    // 0x70  Wii GetReturnVal, ResetReturnVal
     int mEnabled;                      // 0x74  Wii IsEnabled, Enable, Disable
 
+    // Declared only, for the subclasses with no constructor written yet.
+    StateMachine();
+    // Inlined on PS2 (ESimsApp::initContinue makes a MUStateMachine).
+    StateMachine(int id, int machineId)
+        : StateMachineState(id, -1), mMachineId(machineId), mManager(0), mPausedUpdate(0),
+          mFrameDeltaTime(0.0f), mStates(eastl::allocator()), mStatusStack(eastl::allocator()),
+          mCallState(0), mReturning(0), mReturnValuePending(0), mReturnVal(0), mEnabled(1)
+    {
+    }
+
     // Inline: the destructors of StateMachineFlow (0x26B728), MUStateMachine and the others
     // repeat this body (the two vectors) instead of calling it. Its own copy is 0x26EB40.
     virtual ~StateMachine() {}
@@ -141,6 +151,17 @@ public:
                 return machine;
         }
         return 0;
+    }
+    // Wii: a function; inlined on PS2 (ESimsApp::initContinue). A machine already there is left
+    // alone.
+    StateMachine *AddMachine(StateMachine *machine)
+    {
+        if (machine && s_pStateMachineManager && !s_pStateMachineManager->FindMachine(machine)) {
+            s_pStateMachineManager->mMachines.push_back(machine);
+            machine->mManager = this;
+            machine->Startup();
+        }
+        return machine;
     }
     static void Startup();
     static void UpdateMachines(float seconds);

@@ -8,6 +8,8 @@
 class EClock {
 public:
     u32 mStart[2];
+
+    f32 GetSec();
 };
 
 // Wii: EClockMan, the interface of the clock manager (ENgcClockMan there). Slots in the Wii's
@@ -24,5 +26,7 @@ public:
 
 extern EClockMan *_pClockMan; // 0x4A0678
 extern EClock _sysclock;      // 0x57B2E8
+
+inline f32 EClock::GetSec() { return _pClockMan->GetSec(this); }
 
 #endif

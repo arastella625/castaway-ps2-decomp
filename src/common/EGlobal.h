@@ -47,7 +47,12 @@ public:
     void LoadSelectorData(class ObjSelector *selector, bool a) const; // 0x34AED8
     void UnloadSelectorData(class ObjSelector *selector) const;       // 0x34AFB8
 
-    u8 field_0x0[0x154];       // 0x000
+    enum { kNumPlayerCheats = 24 };
+    // PlayerCheats::Capture reads these three: the buttons any cheat uses, each cheat's sequence
+    // of up to six buttons and the buttons in it.
+    u16 mAllPlayerCheatsMask;                          // 0x000
+    u16 mPlayerCheatsSequences[kNumPlayerCheats][6];   // 0x002
+    u16 mPlayerCheatsMasks[kNumPlayerCheats];          // 0x122
     int mPlayerCheats;         // 0x154  Wii ClearPlayerCheats
     int mGameStateId;          // 0x158  Wii too, a GameStateId; BeginSaveGame tests it for 1
     f32 field_0x15c;           // 0x15c  two floats SetCurHouse gives EHouse's constructor
@@ -230,6 +235,11 @@ public:
     // Wii: ClearPlayerCheats, SetUIUpdateEnable and SetUIDrawEnable, inlined on PS2. The two
     // flags are globals, words on PS2 (bytes on Wii).
     void ClearPlayerCheats() { mPlayerCheats = 0; }
+    // Wii's names, inlined on PS2 (PlayerCheats::Capture).
+    u16 GetAllPlayerCheatsMask() const { return mAllPlayerCheatsMask; }
+    u16 GetPlayerCheatsMask(int cheat) const { return mPlayerCheatsMasks[cheat]; }
+    u16 GetPlayerCheatsSequence(int cheat, int i) const { return mPlayerCheatsSequences[cheat][i]; }
+    int IsUIDrawEnabled() const;
     void SetListenFlag(bool on) { mListenFlag = on; }
     // Wii: InNPCEditorBasedToolMode, inlined on PS2 (PreGameSetupState::Startup).
     bool InNPCEditorBasedToolMode() const { return mEnableSimNpcEditing || mEnableCasIconEditing; }
@@ -347,6 +357,7 @@ extern float _dt;      // 0x49FDC4
 extern int gbUpdateUI; // 0x492128
 extern int gbDrawUI;   // 0x492124
 inline void EGlobal::SetUIUpdateEnable(int enable) const { gbUpdateUI = enable; }
+inline int EGlobal::IsUIDrawEnabled() const { return gbDrawUI; }
 inline void EGlobal::SetUIDrawEnable(int enable) const { gbDrawUI = enable; }
 
 // Wii: ewcsncpy__FPUsPCUsUl, strncpy for 16-bit characters.

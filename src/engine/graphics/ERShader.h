@@ -124,6 +124,7 @@ public:
 
     // Wii: m_gLastShaderSet__7EShader. EGraphics::DeselectTextures clears it.
     static EShader *m_gLastShaderSet; // 0x50A6B8
+    static void UpdateAll(f32 seconds); // 0x4099E8  Wii's name
     static EShaderUpdateList m_updateList; // 0x581DB0
     static EMutex m_updateListMutex;       // 0x581DB8
 };
@@ -227,6 +228,7 @@ public:
     int SetShaderASyncForState(int state); // 0x455638
     u32 GetMultiShaderStateID(int state);  // 0x4555B8
     static void SetDefaultShaderState(int state); // 0x4554C0
+    static void UpdateAll(f32 seconds, int hour, int minute, int weather); // 0x4489C0  Wii's name
     bool SetCurrentShaderForState(u8 state);      // 0x4554D0
     void ChangeCurrentShader(ERShader *shader);   // 0x4473C8
     void Deallocate();                            // 0x445830

@@ -536,6 +536,9 @@ class stack {
 public:
     Container c; // 0x00
 
+    stack() {}
+    explicit stack(const allocator &alloc) : c(alloc) {}
+
     void push(const T &value) { c.push_back(value); }
     void pop() { c.pop_back(); }
     T &top() { return c.mpEnd[-1]; }

@@ -53,11 +53,6 @@ static inline void SetLightningRateMultiplier(WeatherManager *weather, f32 rate)
 }
 
 // Wii's, both.
-static inline void SetShaderDT(WeatherManager *weather, f32 seconds)
-{
-    *(f32 *)((u8 *)weather + 0x5c) = seconds;
-}
-
 static inline void SetGlobalSpeed(EAnimController *controller, f32 speed)
 {
     *(f32 *)((u8 *)controller + 0x5c) = speed;
@@ -345,7 +340,7 @@ void CHouseSelectMap::Update()
             while (mHour >= 24.0f)
                 mHour -= 24.0f;
             mTime.AddTime(0, 0, 0, hours, minutes, rest);
-            SetShaderDT(weather, _dt);
+            weather->SetShaderDT(_dt);
             weather->Update(mTime);
             CreatedLightingEntry entry;
             mLevel->OutsideLightsUpdate(mHour, entry, true);
