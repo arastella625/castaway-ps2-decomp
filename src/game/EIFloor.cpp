@@ -1,4 +1,8 @@
 #include "game/EIFloor.h"
+#include "base/core/FastAllocPool.h"
+#include "base/core/engine/dependencies/EAHeap.h"
+#include "game/ERoom.h"
+#include "game/EFloorShdTblNode.h"
 #include "engine/graphics/E3DWindow.h"
 #include "engine/graphics/EGraphics.h"
 #include "engine/manager/EShaderManager.h"
@@ -159,3 +163,33 @@ int EFloorShdTblNode::PreviewTable()
     return count < 400;
 }
 #endif
+
+bool EIFloor::TestCreateFloors()
+{
+    return EFloorShdTblNode::PreviewTable() != 0;
+}
+
+// Wii's names: where the floor instances come from, and the block it carves up.
+extern FastAllocPool *g_eIFloorAllocPool; // 0x49AD84
+extern void *g_pFloorAllocPoolBuffer;     // 0x49AD88
+
+void EIFloor::operator delete(void *block)
+{
+    if (g_eIFloorAllocPool) {
+        if (block)
+            m_nAlloced--;
+        g_eIFloorAllocPool->Free(block);
+    }
+}
+
+extern TRoomTree<EIFloor *> g_floors; // 0x515320  Wii: EIFloor::m_floors
+
+void EIFloor::DestroyFloors()
+{
+    g_floors.SafeDeleteAll();
+    if (g_eIFloorAllocPool)
+        delete g_eIFloorAllocPool;
+    g_eIFloorAllocPool = 0;
+    MainHeap()->Free(g_pFloorAllocPoolBuffer);
+    g_pFloorAllocPoolBuffer = 0;
+}

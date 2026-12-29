@@ -128,6 +128,7 @@ public:
     int SaveHouseContents(u32 house, void *buffer);                 // 0x20B598  Wii's name
     // Wii: GetCurrentHouse, inlined on PS2 (SaveToMemoryCardCache): mHouse counted from 1.
     u32 GetCurrentHouse() const { return mHouse + 1; }
+    int LoadHouseContents(u32 house, void *buffer, bool a);         // 0x20B040
     void FlushAllHouseContents();                                   // 0x252D50
     inline void FlushAllHouseContentsInline(); // LoadFromMemoryCardCache inlines it
     // Wii's names. Each section is read from the memory card cache; 1 is success.

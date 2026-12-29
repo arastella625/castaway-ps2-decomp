@@ -38,6 +38,12 @@ public:
     void preload(ObjSelector *selector);               // 0x316EF8
     void undoPreload(ObjSelector *selector);           // 0x316DF8
     void decWorkQueued();                              // 0x347420
+    // Wii's name, inlined on PS2 (EGlobal::LoadSelectorData).
+    void incWorkQueued()
+    {
+        EMutexLock lock((EMutex *)this);
+        mWorkQueued++;
+    }
     // How much of the load is done, 0 to 1, or -1 when there is none.
     f32 GetLoadProgress(); // 0x3473C0
 };

@@ -438,7 +438,8 @@ public:
     int mChangingSuit;        // 0x770  Wii +0x738, a byte: TryChangeSuit sets it while it waits
     u32 pad_0x774;            // 0x774
     int mDrawCurtain;         // 0x778  Wii +0x73a, a byte
-    u32 pad_0x77c[3];         // 0x77c
+    int mDrawSim;             // 0x77c  Wii +0x73b, a byte: DrawSim sets it. Name ours
+    u32 pad_0x780[2];         // 0x780
     int mQueuedOperation;     // 0x788  Wii +0x73E, a byte: UpdateQueuedOperation clears it. Name ours
     int field_0x78c;          // 0x78c  Wii +0x73F, a byte: ServiceNpcOrderTableCallback draws the model when set
     u32 pad_0x790[3];         // 0x790

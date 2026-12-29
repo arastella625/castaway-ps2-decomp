@@ -62,3 +62,7 @@ WrapperPaneBase *Wrapper::FindPane(WrapperPaneBase *pane)
     }
     return 0;
 }
+
+void Wrapper::WrapperReset()
+{
+}

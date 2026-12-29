@@ -15,6 +15,17 @@ public:
     {
         return ERedBlackTree::Insert(key, (u32)value, allowDuplicate);
     }
+    // Wii: SafeDeleteAll, inlined on PS2 (EIFloor::DestroyFloors).
+    void SafeDeleteAll()
+    {
+        ERedBlackTreeNode *node = Head();
+        while (node) {
+            V value = GetValue(node);
+            node = node->mNext;
+            value->SafeDelete();
+        }
+        RemoveAll();
+    }
     void DeleteAll()
     {
         ERedBlackTreeNode *node = Head();

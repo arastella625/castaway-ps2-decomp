@@ -19,6 +19,9 @@ public:
 
     virtual int VisibilityTest(E3DWindow &window);       // 0x347CD0
 
+    static int m_fenceCount;          // 0x49AA70  fence pieces built. Name ours
+    static f32 GetFenceMeterValue(); // 0x347CB0
+
     void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 0x10, 0, 0); }
 };
 

@@ -190,3 +190,9 @@ void EHouse::Refresh() const
 {
     _quickdataman.MakeSpace();
 }
+
+void EHouse::Init()
+{
+    BuildHouse();
+    field_0x14 = 1;
+}

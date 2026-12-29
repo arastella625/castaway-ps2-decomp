@@ -5,9 +5,9 @@
 
 // The Windows-style counters the PS2 build supplies (a long is 64 bits on the EE; a long long
 // would be 128). The frequency is the constant 0x3F0D;
-// both return 1. Wii's names.
+// asking for it returns 1. Wii's names.
 int QueryPerformanceFrequency(long *frequency); // 0x19E1A8
-int QueryPerformanceCounter(long *count);       // 0x19E1B8
+void QueryPerformanceCounter(long *count);      // 0x19E1B8
 
 // Wii: CTGMicroTimer, a stopwatch on the performance counter (0x1C bytes). The game times
 // ObjectFolder::FreeUnusedData with one and never reads it. Field names ours.

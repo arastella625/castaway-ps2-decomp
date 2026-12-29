@@ -356,6 +356,8 @@ public:
     bool IsChimp(); // 0x1DD520
     bool IsBoar();  // 0x1DD478
     bool IsGhost() { return mPersonData[0xc] ? ((u16)mNeighbor->mPersonData[0x2a] >> 2) & 1 : 0; }
+    // Wii: IsInvisible; the bit test is Neighbor::IsInvisible there.
+    bool IsInvisible() { return mPersonData[0xc] ? (u16)mNeighbor->mPersonData[0x2a] & 1 : 0; }
     // Wii: GetPersonData. ComputeRect reads 0x21, the Sim's footprint offsets.
     s16 GetPersonData(int index) const { return mPersonData[index]; }
     RoutingState Routing_Succeeded(bool &done, TreeReturnCode &code);

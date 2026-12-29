@@ -233,3 +233,18 @@ void PlumbBobOwner::GrabPlumbBob(PlumbBobOwner *owner) const
         PlumbBob::SetOwner(owner);
     }
 }
+
+// How wide the marker is and how high its top is above the Sim.
+void PlumbBobModel::GetExtents(EVec2 &extents) const
+{
+    if (mModel) {
+        ERModel *model = mModel;
+        extents.x = mModel->mScale * (model->mBound.mMax.x - model->mBound.mMin.x) * field_0x0;
+        extents.y = mHeight;
+        extents.y += mPos.z;
+        f32 depth = mModel->mScale * (model->mBound.mMax.z - model->mBound.mMin.z) * 0.5f;
+        if (field_0x0 > 1.0f)
+            extents.y += (field_0x0 - 1.0f) * depth;
+        extents.y += depth * field_0x0 * field_0x4;
+    }
+}

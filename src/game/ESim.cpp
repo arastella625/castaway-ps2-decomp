@@ -85,3 +85,15 @@ void ESim::ChangeClothing()
         neighbor->SetNeighborPersonData(0x26, description->GetSkinColor());
     }
 }
+
+int ESim::HasQueuedOperation() const
+{
+    if (field_0x76c > 0)
+        return 1;
+    return mQueuedOperation;
+}
+
+void ESim::DrawSim(bool draw)
+{
+    mDrawSim = mPerson->IsInvisible() ? false : draw;
+}
