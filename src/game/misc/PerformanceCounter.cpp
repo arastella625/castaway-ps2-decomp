@@ -19,6 +19,15 @@ void QueryPerformanceCounter(long *count)
         *count = (long)(_pClockMan->GetSec(&g_timeClock) * 16141.8720703125f);
 }
 
+// Name ours.
+void StartTimeClock()
+{
+    if (!g_timeClockStarted) {
+        _pClockMan->Start(&g_timeClock);
+        g_timeClockStarted = 1;
+    }
+}
+
 // The Windows call: milliseconds, from the first time it was asked.
 u32 timeGetTime()
 {

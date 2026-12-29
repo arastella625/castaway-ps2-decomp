@@ -3,6 +3,8 @@
 
 #include "common/types.h"
 
+namespace Memory { class HandleNode; }
+
 // Wii: Scheme, how ReconCmprInt packs a value. Only its address is used here.
 struct Scheme;
 
@@ -64,6 +66,8 @@ void Swizzle2(void *p); // 0x264030
 class ReconBuilder {
 public:
     static void Swizzle(void *data, int size); // 0x1DF460
+    // Wii's name: reads a resource's bytes into the object.
+    void Reconstitute(class ReconObject *object, class Memory::HandleNode *node, int *version); // 0x1DF350
 };
 
 // Wii: scheme8, scheme16 and scheme32, file statics of ReconBuffer's source. Declared extern
