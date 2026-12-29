@@ -23,11 +23,6 @@ public:
     {
         *color = array[3] << 24 | array[2] << 16 | array[1] << 8 | array[0];
     }
-    // 16-bit colours, 5 bits a channel and one of alpha; Wii's name, inlined on PS2.
-    static void ArrayToColor16(const u8 *array, u16 *color)
-    {
-        *color = array[2] << 10 | array[1] << 5 | array[0] | array[3] << 15;
-    }
     static bool LoadTexture(u32 id, ETexture *to, f32 *scale); // 0x45E2F0
     static ETexture *CreateTexture8(char *name, u16 height, u16 width, const u32 *palette); // 0x45E440
     static bool CopyTexture32To8(ETexture *from, ETexture *to);              // 0x45E5C8

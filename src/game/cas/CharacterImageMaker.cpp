@@ -72,6 +72,12 @@ static inline void UnpackDrawnColor(u32 color, u8 *array)
     array[3] = alpha;
 }
 
+// 5 bits a channel and one of alpha. Wii: TextureUtils::ArrayToColor16.
+static inline void ArrayToColor16(const u8 *array, u16 *color)
+{
+    *color = array[2] << 10 | array[1] << 5 | array[0] | array[3] << 15;
+}
+
 // The pink that stands for no picture, bright or dark. Names ours.
 static inline bool IsClearPink(const u8 *color)
 {
@@ -181,12 +187,12 @@ ETexture *CharacterImageMaker::CopyToFinalImage(ETexture *image, bool catalog)
                     switch (backgroundBits) {
                     case 8:
                         TextureUtils::ColorToArray32(backgroundPalette[((u8 *)background)[i]], pixel);
-                        TextureUtils::ArrayToColor16(pixel, &color);
+                        ArrayToColor16(pixel, &color);
                         to[i] = color;
                         break;
                     case 0x20:
                         TextureUtils::ColorToArray32(((u32 *)background)[i], pixel);
-                        TextureUtils::ArrayToColor16(pixel, &color);
+                        ArrayToColor16(pixel, &color);
                         to[i] = color;
                         break;
                     default:
