@@ -28,6 +28,72 @@ int E3DWindow::Test(const EBoundSphere &sphere)
 
 #define CORNER(box, offset) (*(const f32 *)((const u8 *)&(box) + (offset)))
 
+// 1 when the box is outside the view. Otherwise 4 when it reaches behind the camera, with 2 when it is
+// near enough to be cut by the near plane.
+int E3DWindow::Test(const EBound3 &box)
+{
+    f32 x, y, z, a, b;
+    x = CORNER(box, mCornerA[0][0]);
+    y = CORNER(box, mCornerA[0][1]);
+    z = CORNER(box, mCornerA[0][2]);
+    a = x * mFrustum[0].x + y * mFrustum[0].y + z * mFrustum[0].z + mFrustum[0].w;
+    x = CORNER(box, mCornerB[0][0]);
+    y = CORNER(box, mCornerB[0][1]);
+    z = CORNER(box, mCornerB[0][2]);
+    b = x * mFrustum[0].x + y * mFrustum[0].y + z * mFrustum[0].z + mFrustum[0].w;
+    if (a > 0.0f && b > 0.0f)
+        return 1;
+    x = CORNER(box, mCornerA[1][0]);
+    y = CORNER(box, mCornerA[1][1]);
+    z = CORNER(box, mCornerA[1][2]);
+    a = x * mFrustum[1].x + y * mFrustum[1].y + z * mFrustum[1].z + mFrustum[1].w;
+    x = CORNER(box, mCornerB[1][0]);
+    y = CORNER(box, mCornerB[1][1]);
+    z = CORNER(box, mCornerB[1][2]);
+    b = x * mFrustum[1].x + y * mFrustum[1].y + z * mFrustum[1].z + mFrustum[1].w;
+    if (a > 0.0f && b > 0.0f)
+        return 1;
+    f32 depthA, depthB;
+    x = CORNER(box, mCornerA[4][0]);
+    y = CORNER(box, mCornerA[4][1]);
+    z = CORNER(box, mCornerA[4][2]);
+    depthA = x * mFrustum[4].x + y * mFrustum[4].y + z * mFrustum[4].z + mFrustum[4].w;
+    x = CORNER(box, mCornerB[4][0]);
+    y = CORNER(box, mCornerB[4][1]);
+    z = CORNER(box, mCornerB[4][2]);
+    depthB = x * mFrustum[4].x + y * mFrustum[4].y + z * mFrustum[4].z + mFrustum[4].w;
+    if (depthA < mNear && depthB < mNear)
+        return 1;
+    x = CORNER(box, mCornerA[3][0]);
+    y = CORNER(box, mCornerA[3][1]);
+    z = CORNER(box, mCornerA[3][2]);
+    a = x * mFrustum[3].x + y * mFrustum[3].y + z * mFrustum[3].z + mFrustum[3].w;
+    x = CORNER(box, mCornerB[3][0]);
+    y = CORNER(box, mCornerB[3][1]);
+    z = CORNER(box, mCornerB[3][2]);
+    b = x * mFrustum[3].x + y * mFrustum[3].y + z * mFrustum[3].z + mFrustum[3].w;
+    if (a > 0.0f && b > 0.0f)
+        return 1;
+    x = CORNER(box, mCornerA[2][0]);
+    y = CORNER(box, mCornerA[2][1]);
+    z = CORNER(box, mCornerA[2][2]);
+    a = x * mFrustum[2].x + y * mFrustum[2].y + z * mFrustum[2].z + mFrustum[2].w;
+    x = CORNER(box, mCornerB[2][0]);
+    y = CORNER(box, mCornerB[2][1]);
+    z = CORNER(box, mCornerB[2][2]);
+    b = x * mFrustum[2].x + y * mFrustum[2].y + z * mFrustum[2].z + mFrustum[2].w;
+    if (a > 0.0f && b > 0.0f)
+        return 1;
+    if (depthA > mFar && depthB > mFar)
+        return 1;
+    int result = 0;
+    if (depthA <= 0.0f || depthB <= 0.0f)
+        result = 4;
+    if (depthA <= field_0x2f4 || depthB <= field_0x2f4)
+        result |= 2;
+    return result;
+}
+
 int E3DWindow::TestAsRect(const EBound3 &box)
 {
     f32 x, y, a, b;

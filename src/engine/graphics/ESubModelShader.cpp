@@ -2,6 +2,8 @@
 #include "engine/graphics/EGraphics.h"
 #include "engine/graphics/EPS2RC.h"
 #include "base/core/EFile.h"
+#include "engine/graphics/EInstance.h"
+#include "engine/resource/ERModel.h"
 
 inline ESMSStrip::ESMSStrip()
     : mPositions(0), field_0x4(0), field_0x8(0), field_0xc(0), field_0x10(0), field_0x14(0), field_0x18(0)
@@ -1358,6 +1360,61 @@ bool ESubModelShader::RaycastIntersection(const EVec3 &from, const EVec3 &ray, E
     }
     return found;
 }
+
+// Not a match yet: 36 of 201 words, the instructions in place but for two and the registers not. The
+// level's lists as one base, as two offsets and as a struct, the corner's address in the caller, in
+// the helper and shared by both triangles, all keep the swapped $v0 and $v1 at the start.
+#ifdef NON_MATCHING
+// The instances rays are tested against, and which of them. The level is too large to declare up to
+// these offsets yet. Names ours.
+static inline EInstance *GetHitInstance(ERLevel *level)
+{
+    u8 *lists = (u8 *)level + 0x28000;
+    return ((EInstance **)(lists + 0x367c))[*(int *)(lists + 0x2d14)];
+}
+
+// The model in the instance data. Name ours.
+static inline ERModel *GetInstanceModel(EInstance *instance)
+{
+    return *(ERModel **)((u8 *)instance->GetInstanceData() + 0x2c);
+}
+
+// The three vertices that end with the one hit.
+static inline void ReadCorners(EVec3 *corners, const s16 (*position)[4])
+{
+    corners[0].x = position[0][0] * (1.0f / 4096.0f);
+    corners[0].y = position[0][1] * (1.0f / 4096.0f);
+    corners[0].z = position[0][2] * (1.0f / 4096.0f);
+    corners[1].x = position[1][0] * (1.0f / 4096.0f);
+    corners[1].y = position[1][1] * (1.0f / 4096.0f);
+    corners[1].z = position[1][2] * (1.0f / 4096.0f);
+    corners[2].x = position[2][0] * (1.0f / 4096.0f);
+    corners[2].y = position[2][1] * (1.0f / 4096.0f);
+    corners[2].z = position[2][2] * (1.0f / 4096.0f);
+}
+
+void RaycastLastHit::ExtractVertexData(RaycastLastHit a, RaycastLastHit b, EVec3 *aCorners,
+                                       EVec3 *bCorners, ERLevel *level)
+{
+    if (a.field_0x4 == -1 || b.field_0x4 == -1)
+        return;
+    EInstance *instance = GetHitInstance(level);
+    if (!GetInstanceModel(instance))
+        return;
+    ESubModelShader &aShader = GetInstanceModel(instance)->mSubModels[a.field_0x8].mShaders[a.field_0xc];
+    ESubModelShader &bShader = GetInstanceModel(instance)->mSubModels[b.field_0x8].mShaders[b.field_0xc];
+    {
+        const s16 (*positions)[4] = (const s16 (*)[4])aShader.mStrips[a.mStrip].mPositions;
+        int first = a.mVertex - 2;
+        ReadCorners(aCorners, &positions[first]);
+    }
+    {
+        const s16 (*positions)[4] = (const s16 (*)[4])bShader.mStrips[b.mStrip].mPositions;
+        int first = b.mVertex - 2;
+        ReadCorners(bCorners, &positions[first]);
+    }
+}
+#endif
 
 int RaycastLastHit::CoincidenceTest(RaycastLastHit a, RaycastLastHit b, EVec3 *shared, ERLevel *level)
 {

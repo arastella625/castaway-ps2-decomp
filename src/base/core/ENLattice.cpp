@@ -1,4 +1,9 @@
 #include "base/core/ENLattice.h"
+#include "base/core/EStream.h"
+#include "common/EString.h"
+#include "common/StringFunctions.h"
+
+extern "C" f32 powf(f32 x, f32 y); // 0x35DD48
 
 // A keyframe's own array is made, copied and freed inside the outer array's loops.
 template <> inline TArray<EVec3, TArrayDefaultAllocator>::TArray()
@@ -18,6 +23,43 @@ TArray<EVec3, TArrayDefaultAllocator>::operator=(const TArray<EVec3, TArrayDefau
 template <> void TArray<ENLatticePoints, TArrayDefaultAllocator>::SetSize(int count, int capacity)
 {
     SetSizeBody(count, capacity);
+}
+
+// Version 0 only. The digits after the name's last "_" replace the number read.
+void ENLattice::Read(EStream &stream)
+{
+    int version;
+    stream.Read(&version, 4);
+    if (version != 0)
+        return;
+    stream.Read(mName, 0x80);
+    stream.Read(&mNumber, 4);
+    stream.Read(&mNumX, 4);
+    stream.Read(&mNumY, 4);
+    stream.Read(&mNumZ, 4);
+    stream.Read(&mCount, 4);
+    mPoints.SetSize(mCount, 0);
+    for (int i = 0; i < mCount; i++) {
+        ENLatticePoints &points = mPoints[i];
+        points.mPoints.SetSize(mNumX * mNumY * mNumZ, 0);
+        for (int j = 0; j < mNumX * mNumY * mNumZ; j++)
+            stream >> points.mPoints[j];
+    }
+    EString name(mName);
+    const char *digits = 0;
+    TArray<EString, TArrayDefaultAllocator> tokens;
+    name.Tokenize("_", tokens);
+    if (tokens.GetCount() > 0)
+        digits = tokens[tokens.GetCount() - 1].data;
+    if (digits) {
+        mNumber = 0;
+        int place = 0;
+        for (int i = strlen(digits) - 1; i >= 0; i--) {
+            mNumber += (int)((digits[i] - '0') * powf(10.0f, place));
+            place++;
+        }
+    }
+    ProcessControlPoints();
 }
 
 void ENLattice::ProcessControlPoints()

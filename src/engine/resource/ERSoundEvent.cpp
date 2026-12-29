@@ -3,6 +3,9 @@
 #include "engine/resource/EResourceRefInline.h"
 #include "engine/manager/EAudioSampleManager.h"
 #include "engine/resource/ERSoundEvent.h"
+#include "base/core/EDataHeader.h"
+#include "base/core/EFile.h"
+#include "engine/manager/ESoundTrackDataManager.h"
 
 // SafeDelete is the key function, so the vtable is emitted here.
 void ERSoundEvent::SafeDelete()
@@ -104,5 +107,58 @@ void ERSoundEvent::DelRefSoundsEffectsAsync()
             if (hit[j].mSampleID)
                 _pAudiosampleman->DelRefAsync(hit[j].mSampleID, 1);
         }
+    }
+}
+
+// 'SEVT' version 1. Each number takes a byte or more in the file, whatever its width here.
+void ERSoundEvent::Load(EFile *file)
+{
+    if (!file)
+        return;
+    EDataHeader header;
+    if (!header.Read(*file, 0x53455654, 1, 1))
+        return;
+    header.GetName();
+    field_0x10_a = header.field_0x10;
+    u8 value;
+    char hasSamples;
+    u8 unused;
+    u32 hits;
+    u32 samples;
+    u32 soundtrack;
+    file->Read(&value, 1);
+    mType = value;
+    file->Read(&hasSamples, 1);
+    if (hasSamples) {
+        file->Read(&value, 1);
+        field_0x16_b = value;
+        file->Read(&value, 1);
+        field_0x16_d = value;
+        file->Read(&value, 1);
+        field_0x16_e = value;
+        file->Read(&unused, 1);
+        file->Read(&field_0x14, 2);
+        file->Read(&value, 1);
+        field_0x18_a = value;
+        file->Read(&value, 1);
+        field_0x16_c = value;
+        file->Read(&value, 1);
+        field_0x18_b = value;
+        file->Read(&value, 1);
+        field_0x16_f = value;
+        file->Read(&field_0x1a, 1);
+        file->Read(&field_0x1b, 1);
+        file->Read(&field_0x1c, 1);
+        file->Read(&hits, 4);
+        mHits.SetSize(hits, 0);
+        for (u32 i = 0; i < hits; i++) {
+            SndEvtHit &hit = mHits[i];
+            file->Read(&samples, 4);
+            hit.SetSize(samples, 0);
+            for (u32 j = 0; j < samples; j++)
+                file->Read(&hit[j], sizeof(SndEvtHitPatch));
+        }
+        file->Read(&soundtrack, 4);
+        field_0x2c = g_soundtrackdataman.AddRef(soundtrack, 0, 0);
     }
 }

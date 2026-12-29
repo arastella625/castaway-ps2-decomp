@@ -313,3 +313,48 @@ bool TGAWriter::WriteSDF(bool flag)
     }
     return WriteFile(path.c_str(), (void *)text.c_str(), text.GetLength());
 }
+
+// Copies by words if the address and the size allow it. Names of the two helpers are ours.
+static inline void CopyBytes(void *to, const void *from, int size)
+{
+    if ((((u32)to | size) & 3) == 0) {
+        u32 *out = (u32 *)to;
+        const u32 *in = (const u32 *)from;
+        size /= 4;
+        do {
+            *out++ = *in++;
+        } while (--size);
+    } else {
+        u8 *out = (u8 *)to;
+        const u8 *in = (const u8 *)from;
+        do {
+            *out++ = *in++;
+        } while (--size);
+    }
+}
+
+template <class T>
+static inline void PutValue(u8 *&to, T value)
+{
+    CopyBytes(to, &value, sizeof(T));
+    to += sizeof(T);
+}
+
+u8 SerializeTGAHeader(const TGA_INFO &info, void *buffer)
+{
+    u8 *to = (u8 *)buffer;
+    PutValue(to, info.mIdLength);
+    PutValue(to, info.mColorMapType);
+    PutValue(to, info.mImageType);
+    PutValue(to, info.mColorMapStart);
+    PutValue(to, info.mColorMapSize);
+    PutValue(to, info.mColorMapDepth);
+    PutValue(to, info.mXOrigin);
+    PutValue(to, info.mYOrigin);
+    PutValue(to, info.mWidth);
+    PutValue(to, info.mHeight);
+    PutValue(to, info.mBitsPerPixel);
+    PutValue(to, info.mDescriptor);
+    int size = to - (u8 *)buffer;
+    return size;
+}

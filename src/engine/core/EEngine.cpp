@@ -65,7 +65,6 @@ extern EffectsSequencerManager g_effectsSequencerMan;         // 0x583AF0
 extern EAmbientScoreManager g_ambientscoreman;                // 0x584828
 extern EFontManager _fontman;                                 // 0x58B208
 extern ESocialAnimationSetManager g_socialanimationsetman;    // 0x58F448
-extern ESoundTrackDataManager g_soundtrackdataman;            // 0x590EB8
 
 extern EResPrefetch _resPrefetch;           // 0x5A81F8
 

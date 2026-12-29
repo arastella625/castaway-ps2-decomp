@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "common/eastl.h"
 #include "common/EVec3.h"
 #include "common/types.h"
 
@@ -41,6 +42,18 @@ public:
     f32 field_0xd8;   // 0xD8
     // vptr 0xDC
 
+    // Clears everything up to the point arrays in one go; no out-of-line copy.
+    BSplineVolume() : mDeltas(false), mDirty(true)
+    {
+        memset(this, 0, 0x94);
+        mWeights = 0;
+        mVolumes = 0;
+        mBlended = 0;
+        field_0xcc = 0.0f;
+        field_0xd0 = 1.0f;
+        field_0xd4 = -1.0f;
+        field_0xd8 = 1.0f;
+    }
     virtual ~BSplineVolume();
     virtual void Read(EStream &stream);
     virtual void Read(EFile *file);

@@ -26,6 +26,12 @@ struct TRect {
         bottom = other.bottom;
         return *this;
     }
+    // EWindow::Select has this one, a flag set when no side differs.
+    bool operator==(const TRect &other) const
+    {
+        return left == other.left && top == other.top && right == other.right &&
+               bottom == other.bottom;
+    }
     // EWindow::SetOutputCoordinates: inlined on both builds, a flag set when any side differs.
     bool operator!=(const TRect &other) const
     {

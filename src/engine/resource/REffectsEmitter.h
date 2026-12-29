@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "common/EVec3.h"
 #include "game/level/EResource.h"
 
 // Wii: REffectsEmitter, a resource. PS2 vtable 0x504DB0; its type-info object 0x5B9660 is named "REffectsEmitter" by
@@ -13,7 +14,14 @@ class ERTexture;
 // what FastParticleEmitter does with them; the names are ours.
 struct EffectsEmitterData {
     f32 mLifetime;       // 0x00  0 or less: every particle at once (PreRollParticles)
-    u8 pad_0x4[0x34];
+    u8 pad_0x4[0xc];
+    f32 mRate;           // 0x10  the emitter's field_0x180
+    f32 field_0x14;      // 0x14  SharedInitPart2 only tests whether it is above 0
+    u8 pad_0x18[0x8];
+    f32 field_0x20;      // 0x20
+    u8 pad_0x24[0xc];
+    f32 mStartRotationA; // 0x30
+    f32 mStartRotationB; // 0x34
     f32 mRotation;       // 0x38  RotateEmitter's first angle, negated
     f32 mRotationRateA;  // 0x3C  a second
     f32 mRotationRateB;  // 0x40
@@ -24,14 +32,18 @@ struct EffectsEmitterData {
     u8 pad_0x50[0x10];
     s16 mBurstCount;     // 0x60  particles in a burst, plus up to mBurstRandom more
     s16 mBurstRandom;    // 0x62
-    u8 pad_0x64[0x28];
+    u8 pad_0x64[0xc];
+    EVec3 mOffset;       // 0x70  from the effect's position. Name ours
+    u8 pad_0x7c[0x10];
     f32 mRateRandom;     // 0x8c  with bit 18, a burst's time is scaled by this plus up to 1. Name ours
     u8 pad_0x90[0x10];
     f32 mCycleLength;    // 0xA0  seconds a texture cycle lasts
     f32 mCycleRate;      // 0xA4  cycles a second
-    u8 pad_0xa8[0x10];
+    f32 field_0xa8;      // 0xA8
+    u8 pad_0xac[0xc];
     u32 mTextureID;      // 0xB8
     f32 mDelay;          // 0xBC  seconds before it starts (Update)
+    f32 field_0xc0;      // 0xC0
 };
 
 class REffectsEmitter : public EResource {

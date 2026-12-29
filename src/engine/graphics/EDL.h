@@ -36,31 +36,9 @@ public:
 
     void Validate();                          // 0x3F5820
     // Inline in EGraphics::AllocDL, out of line at 0x404B18.
-    static void *operator new(unsigned int size)
-    {
-        void *block = g_poolDL.AllocLocked();
-        if (block)
-            return block;
-        return MainHeap()->MallocWrapper(size, 0);
-    }
+    static void *operator new(unsigned int size);
     static void operator delete(void *block); // 0x404BB8
 };
 STATIC_ASSERT(EDL_size, sizeof(EDL) == 0x74);
-
-// #pragma implementation in EDL.cpp keeps the out-of-line copy.
-inline EDL::EDL(int blockSize) : mAllocs(blockSize), mEntryAllocs(blockSize)
-{
-    mEntries = 0;
-    field_0x50 = 0;
-    mVertexCount = 0;
-    field_0x5c = 0;
-    field_0x58 = 0;
-    field_0x68 = 0;
-    field_0x60 = -1;
-    field_0x64 = -1;
-    mAllocs.SetAllocHeap(MainHeap());
-    mEntryAllocs.SetAllocHeap(MainHeap());
-    mTerminated = false;
-}
 
 #endif

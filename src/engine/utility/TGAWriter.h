@@ -35,9 +35,9 @@ struct TDF_INFO {
     const char *mSourceFile; // 0x14
 };
 
-// Writes the 18-byte TGA header from info into buffer. Our name: the Wii inlines it into
+// Writes the 18-byte TGA header from info into buffer and returns its size. Our name: the Wii inlines it into
 // OpenTGA; PS2 calls it at 0x45FB10, outside TGAWriter's code.
-void SerializeTGAHeader(const TGA_INFO &info, void *buffer); // 0x45FB10
+u8 SerializeTGAHeader(const TGA_INFO &info, void *buffer); // 0x45FB10
 
 // Wii: TGAWriter, which writes screenshots and textures as TGA files. No vptr (the Wii
 // constructor and destructor are inline and store none).

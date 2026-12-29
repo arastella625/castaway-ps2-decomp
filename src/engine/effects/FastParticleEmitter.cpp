@@ -30,7 +30,8 @@ FastParticleEmitter::~FastParticleEmitter()
         mEmitter->DelRef();
 }
 
-void FastParticleEmitter::FreeParticlePackets()
+// SharedInitPart2 has this inline, the destructor calls it.
+inline void FastParticleEmitter::FreeParticlePacketsInline()
 {
     if (mPackets) {
         for (int i = 0; i < mPacketCount; i++)
@@ -41,6 +42,11 @@ void FastParticleEmitter::FreeParticlePackets()
     mPacketCount = 0;
     field_0x19c = 0;
     field_0x19e = 0;
+}
+
+void FastParticleEmitter::FreeParticlePackets()
+{
+    FreeParticlePacketsInline();
 }
 
 // Wii: runs the emitter ahead before its first frame. True when it stopped before the steps ran
@@ -137,6 +143,63 @@ bool FastParticleEmitter::AllocateParticlePackets(int count)
     }
     mPacketCount = count;
     mParticleCapacity = count * 16;
+    return true;
+}
+
+// Wii's name: what Init does once it has the description, however it came by it.
+bool FastParticleEmitter::SharedInitPart2()
+{
+    if (mData->mFlags & 0x8000)
+        mFlags &= ~4;
+    if (mData->mFlags & 0x2000)
+        mFlags &= ~0x100;
+    if (mData->mFlags & 0x80000)
+        mFlags |= 0x80;
+    mRotationA = mData->mStartRotationA;
+    mRotationB = mData->mStartRotationB;
+    field_0x180 = mData->mRate;
+    mParticleCapacity = mData->mMaxAlive;
+    mBurstScale = 1.0f;
+    field_0x188 = mData->field_0x20;
+    field_0x18c = mData->field_0xa8;
+    field_0x1a8 = mData->field_0xc0;
+    if (mFlags & 0x10) {
+        mState |= 0x800;
+        field_0x180 = 1.0f;
+    }
+    bool endless = true;
+    if (field_0x180 < 0.0f && mData->mLifetime > 0.0f) {
+        field_0x180 = 0.0f;
+        mState |= 4;
+        endless = false;
+    } else if (mData->mMaxParticles > 0 || mData->field_0x14 > 0.0f) {
+        endless = false;
+    }
+    if (endless)
+        mFlags |= 2;
+    mAge = 0.0f;
+    RotateEmitter(0.0f);
+    EVec3 &position = *(EVec3 *)mLocal.m[3];
+    position += mData->mOffset;
+    ComputeCombinedMatrix();
+    mPosition = *(EVec4 *)mCombined.m[3];
+    field_0x158 = 0.0f;
+    field_0x164 = 0;
+    field_0x168 = 0;
+    field_0x15c = 0.0f;
+    field_0x170 = 0.0f;
+    field_0x174 = 0.5f;
+    mScale.Set(1.0f, 1.0f, 1.0f, 1.0f);
+    field_0xec = field_0x188;
+    FreeParticlePacketsInline();
+    int count = (mData->mMaxAlive + 15) / 16;
+    mPackets = (FastParticlePacket **)MainHeap()->MallocWrapper(count * sizeof(FastParticlePacket *), 0);
+    if (!gFastParticlePacketsPool || !AllocateParticlePackets(count))
+        return false;
+    if ((mData->mFlags & 0x100000) && !(mFlags & 0x10))
+        PreRollParticles();
+    InitDrawPacket(mBlock, mData->mFlags2);
+    InitParticlePackets(this);
     return true;
 }
 

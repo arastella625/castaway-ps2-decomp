@@ -1,4 +1,5 @@
 #include "engine/utility/TextureUtils.h"
+#include "base/core/engine/dependencies/ERTQuantize4D.h"
 #include "engine/graphics/EGraphics.h"
 #include "engine/graphics/ETexture.h"
 #include "engine/manager/ETextureManager.h"
@@ -63,6 +64,156 @@ ETexture *TextureUtils::CreateTexture8(char *name, u16 height, u16 width, const 
     }
     return texture;
 }
+
+// Builds a palette of up to 255 colours for the picture.
+bool TextureUtils::CopyTexture32To8(ETexture *from, ETexture *to)
+{
+    if (!from || !to)
+        return false;
+    if (from->mDef.field_0x18 == 0x8F || to->mDef.field_0x18 == 0x8F
+        || from->mDef.mBitsPerPixel != 32 || to->mDef.mBitsPerPixel != 8)
+        return false;
+    u32 x, y;
+    u32 color;
+    ERTQuantize4D *quantizer = new ERTQuantize4D;
+    if (!quantizer->Init(255, to->mDef.mWidth * 512, 0, 0, true)) {
+        delete quantizer;
+        return false;
+    }
+    u32 width = from->mDef.mWidth;
+    u32 toWidth = to->mDef.mWidth;
+    u32 height = from->mDef.mHeight;
+    u32 toHeight = to->mDef.mHeight;
+    if (width != toWidth || height != toHeight) {
+        delete quantizer;
+        return false;
+    }
+    bool fromSwizzled = PrepareTextureForUpdateBegin(from);
+    u8 pixel[4];
+    int a, b;
+    from->UpdateBegin(1);
+    u32 *source = (u32 *)from->UpdateMipLevel(0, a, b);
+    for (y = 0; y < height; y++) {
+        u32 row = y * width;
+        for (x = 0; x < width; x++) {
+            color = source[row + x];
+            ColorToArray32(color, pixel);
+            quantizer->AddPixel(pixel);
+        }
+    }
+    quantizer->Compute();
+    bool toSwizzled = PrepareTextureForUpdateBegin(to);
+    to->UpdateBegin(2);
+    u8 *dest = (u8 *)to->UpdateMipLevel(0, a, b);
+    u32 *palette = (u32 *)to->UpdatePalette();
+    u32 paletteSize = quantizer->GetPaletteSize();
+    for (y = 0; y < paletteSize; y++) {
+        quantizer->GetPaletteEntry(y, pixel);
+        ArrayToColor32(pixel, &color);
+        palette[y] = color;
+    }
+    for (y = 0; y < toHeight; y++) {
+        u32 row = y * width;
+        u32 toRow = y * toWidth;
+        for (x = 0; x < width; x++) {
+            color = source[row + x];
+            ColorToArray32(color, pixel);
+            dest[toRow + x] = quantizer->GetClosestColor(pixel);
+        }
+    }
+    to->UpdateEnd();
+    PostUpdateEnd(to, toSwizzled);
+    from->UpdateEnd();
+    PostUpdateEnd(from, fromSwizzled);
+    delete quantizer;
+    return true;
+}
+
+// Scales red, green and blue by `scale` when it is given.
+bool TextureUtils::CopyTexture8To32(ETexture *from, ETexture *to, f32 *scale)
+{
+    if (!from || !to || from->mDef.field_0x18 == 0x8F || to->mDef.field_0x18 == 0x8F
+        || from->mDef.mBitsPerPixel != 8 || to->mDef.mBitsPerPixel != 32)
+        return false;
+    u8 channels[4];
+    int a, b;
+    bool fromSwizzled = PrepareTextureForUpdateBegin(from);
+    bool toSwizzled = PrepareTextureForUpdateBegin(to);
+    u32 toWidth = to->mDef.mWidth;
+    from->UpdateBegin(1);
+    u8 *source = (u8 *)from->UpdateMipLevel(0, a, b);
+    u32 *palette = (u32 *)from->UpdatePalette();
+    to->UpdateBegin(2);
+    u32 *dest = (u32 *)to->UpdateMipLevel(0, a, b);
+    u32 height = from->mDef.mHeight;
+    u32 width = from->mDef.mWidth;
+    for (u32 y = 0; y < height; y++) {
+        u32 row = y * width;
+        u32 toRow = y * toWidth;
+        for (u32 x = 0; x < width; x++) {
+            u32 color = palette[source[row + x]];
+            if (scale) {
+                ColorToArray32(color, channels);
+                channels[2] = (int)(channels[2] * scale[2]);
+                channels[1] = (int)(channels[1] * scale[1]);
+                channels[0] = (int)(channels[0] * scale[0]);
+                ArrayToColor32(channels, &color);
+            }
+            dest[toRow + x] = color;
+        }
+    }
+    to->UpdateEnd();
+    PostUpdateEnd(to, toSwizzled);
+    from->UpdateEnd();
+    PostUpdateEnd(from, fromSwizzled);
+    return true;
+}
+
+#ifdef NON_MATCHING
+// 69 of 211 words differ. The game counts y up in place right after the two multiplies; ours keeps
+// y + 1 in a register of its own. Shared counters, other types, one loop for both branches and an
+// early y++ (which turns the multiplies into additions) don't give it.
+// The scale's order is the other way round from CopyTexture8To32's.
+bool TextureUtils::CopyTexture32To32(ETexture *from, ETexture *to, f32 *scale)
+{
+    if (!from || !to || from->mDef.field_0x18 == 0x8F || to->mDef.field_0x18 == 0x8F
+        || from->mDef.mBitsPerPixel != 32 || to->mDef.mBitsPerPixel != 32)
+        return false;
+    u8 channels[4];
+    int a, b;
+    bool fromSwizzled = PrepareTextureForUpdateBegin(from);
+    bool toSwizzled = PrepareTextureForUpdateBegin(to);
+    u32 width = from->mDef.mWidth;
+    u32 height = from->mDef.mHeight;
+    u32 toWidth = to->mDef.mWidth;
+    from->UpdateBegin(1);
+    u32 *source = (u32 *)from->UpdateMipLevel(0, a, b);
+    to->UpdateBegin(2);
+    u32 *dest = (u32 *)to->UpdateMipLevel(0, a, b);
+    if (scale) {
+        for (u32 y = 0; y < height; y++) {
+            u32 row = y * width;
+            u32 toRow = y * toWidth;
+            for (u32 x = 0; x < width; x++) {
+                ColorToArray32(source[row + x], channels);
+                channels[2] = (int)(channels[2] * scale[0]);
+                channels[1] = (int)(channels[1] * scale[1]);
+                channels[0] = (int)(channels[0] * scale[2]);
+                ArrayToColor32(channels, &dest[toRow + x]);
+            }
+        }
+    } else {
+        for (u32 y = 0; y < height; y++) {
+            CopyWordsOrBytes(dest + y * toWidth, source + y * width, width * 4);
+        }
+    }
+    to->UpdateEnd();
+    PostUpdateEnd(to, toSwizzled);
+    from->UpdateEnd();
+    PostUpdateEnd(from, fromSwizzled);
+    return true;
+}
+#endif
 
 bool TextureUtils::CopyTexture8To8(ETexture *from, ETexture *to)
 {

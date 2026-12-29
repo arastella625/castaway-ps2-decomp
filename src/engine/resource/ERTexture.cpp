@@ -2,7 +2,10 @@
 #include "engine/resource/EResourceInline.h"
 #include "engine/resource/ERTexture.h"
 #include "base/core/EDataHeader.h"
+#include "base/core/EFile.h"
+#include "common/eastl.h"
 #include "engine/graphics/EGraphics.h"
+#include "engine/graphics/ETexture.h"
 
 void ERTexture::SafeDelete()
 {
@@ -117,4 +120,88 @@ ERTexture::ERTexture() : mTexture(0)
 void ERTexture::Load(u8 *data)
 {
     LoadFromMemory(data + 4);
+}
+
+void ERTexture::LoadFromFile(EFile *file)
+{
+    ETextureDef def;
+    file->Read(&def, sizeof(def));
+    def.mName = "N/A";
+    field_0x10_a = (def.mWidth * def.mHeight * def.mBitsPerPixel + def.field_0x14 * def.field_0x1b) / 8;
+    if (mTexture)
+        mTexture->Create(def);
+    else
+        mTexture = _pGfx->CreateTexture(def);
+    if (mTexture) {
+        mTexture->UpdateBegin(2);
+        int width = def.mWidth;
+        int height = def.mHeight;
+        for (int level = 0; level < 1; level++) {
+            int a, b;
+            u8 *dest = (u8 *)mTexture->UpdateMipLevel(level, a, b);
+            int pitch = a;
+            int rowSize = (width * def.mBitsPerPixel + 7) / 8;
+            if (rowSize == pitch) {
+                file->Read(dest, pitch * height);
+            } else {
+                for (int y = 0; y < height; y++) {
+                    file->Read(dest, rowSize);
+                    dest += pitch;
+                }
+            }
+            width >>= 1;
+            height >>= 1;
+        }
+        if (def.field_0x19) {
+            void *palette = mTexture->UpdatePalette();
+            if (palette)
+            {
+                u32 size = (def.field_0x14 * def.field_0x1b + 7) / 8;
+                file->Read(palette, size);
+            }
+        }
+        mTexture->UpdateEnd();
+    }
+}
+
+void ERTexture::LoadFromMemory(u8 *data)
+{
+    ETextureDef def;
+    def = *(ETextureDef *)data;
+    data += sizeof(ETextureDef);
+    def.mName = "N/A";
+    field_0x10_a = (def.mWidth * def.mHeight * def.mBitsPerPixel + def.field_0x14 * def.field_0x1b) / 8;
+    if (mTexture)
+        mTexture->Create(def);
+    else
+        mTexture = _pGfx->CreateTexture(def);
+    if (mTexture) {
+        mTexture->UpdateBegin(2);
+        int width = def.mWidth;
+        int height = def.mHeight;
+        for (int level = 0; level < 1; level++) {
+            int a, b;
+            u8 *dest = (u8 *)mTexture->UpdateMipLevel(level, a, b);
+            int pitch = a;
+            int rowSize = (width * def.mBitsPerPixel + 7) / 8;
+            if (rowSize == pitch) {
+                memcpy(dest, data, pitch * height);
+                data += pitch * height;
+            } else {
+                for (int y = 0; y < height; y++) {
+                    memcpy(dest, data, rowSize);
+                    data += rowSize;
+                    dest += pitch;
+                }
+            }
+            width >>= 1;
+            height >>= 1;
+        }
+        if (def.field_0x19) {
+            void *palette = mTexture->UpdatePalette();
+            if (palette)
+                memcpy(palette, data, (def.field_0x14 * def.field_0x1b + 7) / 8);
+        }
+        mTexture->UpdateEnd();
+    }
 }

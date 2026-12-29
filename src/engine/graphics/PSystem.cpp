@@ -357,3 +357,53 @@ void PEmitterReset(PEmitter *emitter)
     emitter->field_0x84 = 0.0f;
     emitter->mFlags |= 6;
 }
+
+// Keeps strcpy a call: written straight into PEmitterDestroy, GCC copies the text in place.
+static inline void SetName(char *name, const char *text)
+{
+    strcpy(name, text);
+}
+
+static inline void SaveWalk(LLList *list)
+{
+    if (g_savedWalkCount < 8)
+        g_savedWalks[g_savedWalkCount++] = list->mCurrent;
+}
+
+static inline void RestoreWalk(LLList *list)
+{
+    if (g_savedWalkCount)
+        list->mCurrent = g_savedWalks[--g_savedWalkCount];
+}
+
+static inline void DestroyList(LLList **list)
+{
+    LLNode *node;
+    SaveWalk(*list);
+    (*list)->mCurrent = (*list)->mHead;
+    while ((node = (*list)->mCurrent) != 0) {
+        (*list)->mCurrent = (*list)->mCurrent->mNext;
+        LLDeleteNode(*list, node);
+    }
+    RestoreWalk(*list);
+    MemPoolFree(g_LLListMemPool, *list);
+    *list = 0;
+}
+
+void PEmitterDestroy(PEmitter **emitterPointer)
+{
+    PEmitter *emitter = *emitterPointer;
+    if (emitter->mNode)
+        PEmitterUnReg(emitter->mSystem, emitter);
+    LLNode *node;
+    emitter->mParticles->mCurrent = emitter->mParticles->mHead;
+    while ((node = emitter->mParticles->mCurrent) != 0) {
+        emitter->mParticles->mCurrent = emitter->mParticles->mCurrent->mNext;
+        Unlink(emitter->mParticles, node);
+        FreeItem(g_pParticlePool, node);
+    }
+    DestroyList(&emitter->mParticles);
+    SetName(emitter->mName, "DELETED");
+    FreeItem(g_pEmitterPool, emitter);
+    *emitterPointer = 0;
+}

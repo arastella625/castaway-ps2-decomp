@@ -88,7 +88,7 @@ static inline EFile &operator>>(EFile &file, ECharacterNode &node)
     file >> node.field_0x0;
     file >> node.mChildren;
     file.Read(&node.field_0x10, sizeof(node.field_0x10));
-    file.Read(node.field_0x1c, sizeof(node.field_0x1c));
+    file.Read(&node.field_0x1c, sizeof(node.field_0x1c));
     file >> node.field_0xb0;
     file.Read(&node.field_0x30, sizeof(node.field_0x30));
     file.Read(&node.field_0x70, sizeof(node.field_0x70));

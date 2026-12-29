@@ -89,7 +89,8 @@ struct PEmitter {
     int mFlags;        // 0x50  PEmitterReset sets bits 1 and 2
     LLList *mParticles; // 0x54
     f32 field_0x58;    // 0x58
-    u8 pad_0x5c[0x20];
+    u8 pad_0x5c[4];
+    char mName[0x1C];  // 0x60  "DELETED" once it is gone
     int mUpdatesLeft;  // 0x7C  PEmitterSubmitParticles counts it down
     u8 pad_0x80[4];
     f32 field_0x84;    // 0x84
@@ -112,6 +113,11 @@ struct PEmitter {
 // Wii's names.
 extern MemPool *g_LLNodeMemPool; // 0x49FE44
 extern MemPool *g_pParticlePool; // 0x582070
+// Names ours.
+extern MemPool *g_LLListMemPool;  // 0x49FE40
+extern MemPool *g_pEmitterPool;   // 0x58206C
+extern int g_savedWalkCount;      // 0x49FE48
+extern LLNode *g_savedWalks[8];   // 0x582038  where interrupted walks of lists stood
 // Names ours.
 extern const EVec3 *g_particleRandomVector; // 0x582078
 extern int g_particleCount;                 // 0x492138  how many are in the buffer

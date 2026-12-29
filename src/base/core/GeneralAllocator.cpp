@@ -503,6 +503,7 @@ void *GeneralAllocator::MallocAlignedInternal(u32 size, u32 alignment, u32 offse
     }
     return 0;
 }
+#endif
 
 // Grows into the chunk after it when that one is free, or else moves the block.
 void *GeneralAllocator::ReallocInternal(void *block, u32 size, int flags)
@@ -589,8 +590,6 @@ void *GeneralAllocator::ReallocInternal(void *block, u32 size, int flags)
     }
     return result;
 }
-#endif
-
 // Joins the fast bins' chunks to their free neighbours and puts them in the unsorted bin. On a
 // heap with no fast bin size yet it sets the heap up instead.
 void GeneralAllocator::ClearFastBins()

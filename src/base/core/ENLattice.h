@@ -15,7 +15,8 @@ struct ENLatticePoints {
 // around it that BSplineVolume's curves need. Field names ours. vptr 0xAC.
 class ENLattice {
 public:
-    u8 pad_0x0[0x84];
+    char mName[0x80];  // 0x00  ends in "_" and the number
+    int mNumber; // 0x80  the one at the end of the name
     int mNumX;   // 0x84
     int mNumY;   // 0x88
     int mNumZ;   // 0x8C
@@ -25,6 +26,7 @@ public:
 
     virtual ~ENLattice();
 
+    void Read(class EStream &stream);                    // 0x3C9DB8
     void ProcessControlPoints();                          // 0x3CA090
     EVec3 GetProcessPoint(int frame, int x, int y, int z); // 0x3CA460
     // The step past the end that turns as much as the last two did. Our name.

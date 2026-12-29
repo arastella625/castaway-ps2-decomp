@@ -1019,7 +1019,7 @@ void EAnimController::ComputeNonUniformScaleMatrices(const EMat4 &mat)
                     EMat4 inverse(node->field_0x70);
                     inverse.PreTranslate(-pivot);
                     EMat4 pose;
-                    (state->mRotation * *(EQuat *)node->field_0x1c).ToMat4(pose);
+                    (state->mRotation * node->field_0x1c).ToMat4(pose);
                     pose.PreScale(state->mScale);
                     pose.PostTranslate(state->mPosition + pivot);
                     EMat4 product;

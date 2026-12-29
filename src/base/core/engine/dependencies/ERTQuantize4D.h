@@ -104,6 +104,7 @@ public:
     ERTQuantize4D(); // 0x3BEF70
     // The deleting destructor frees the object on the main heap.
     static void operator delete(void *block) { MainHeap()->Free(block); }
+    static void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0); }
 
     virtual bool Init(u32 a, u32 b, void *(*alloc)(u32), void (*free)(void *), bool c); // 0x3BC0B0
     virtual void AddPixel(u8 *pixel);              // 0x3BF1B8

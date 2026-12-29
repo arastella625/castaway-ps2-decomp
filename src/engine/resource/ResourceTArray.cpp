@@ -29,14 +29,41 @@
         SetSizeBody(count, capacity);                                                          \
     }
 
+template <> inline SndEvtHit::TArray()
+{
+    Init();
+}
+
 // The inner array's destructor is inlined into the outer's.
 template <> inline SndEvtHit::~TArray()
 {
     Deallocate();
 }
 
-TARRAY_SET_SIZE(SimsLightInfo, TArrayERModelAllocator)
 TARRAY_SET_SIZE(SndEvtHitPatch, TArrayERSoundEventAllocator)
+
+// An array inside an element is copied inside the outer array's loop.
+template <> inline TArray<ENDummyPoint, TArrayDefaultAllocator> &TArray<ENDummyPoint, TArrayDefaultAllocator>::operator=(const TArray &other)
+{
+    return AssignBody(other);
+}
+template <> inline TArray<ENCameraPoint, TArrayDefaultAllocator> &TArray<ENCameraPoint, TArrayDefaultAllocator>::operator=(const TArray &other)
+{
+    return AssignBody(other);
+}
+template <> inline TArray<SndEvtHitPatch, TArrayERSoundEventAllocator> &TArray<SndEvtHitPatch, TArrayERSoundEventAllocator>::operator=(const TArray &other)
+{
+    return AssignBody(other);
+}
+template <> inline TArray<int, TArrayERCharacterAllocator> &TArray<int, TArrayERCharacterAllocator>::operator=(const TArray &other)
+{
+    return AssignBody(other);
+}
+
+TARRAY_SET_SIZE(SimsLightInfo, TArrayERModelAllocator)
+TARRAY_SET_SIZE(BSplineVolume, TArrayERModelAllocator)
+TARRAY_SET_SIZE(ENDummy, TArrayERModelAllocator)
+TARRAY_SET_SIZE(ENCamera, TArrayERModelAllocator)
 TARRAY_INIT(EAnimNodeDataPos, TArrayERAnimAllocator)
 TARRAY_DESTROY(EAnimNodeDataPos, TArrayERAnimAllocator)
 TARRAY_INIT(EMorphWeightChannelNodeDataPos, TArrayERAnimAllocator)
@@ -82,6 +109,7 @@ COPY_TARRAY(ENDummy)
 COPY_TARRAY(SimsLightInfo)
 TARRAY_INIT(SndEvtHit, TArrayERSoundEventAllocator)
 TARRAY_DESTROY(SndEvtHit, TArrayERSoundEventAllocator)
+TARRAY_SET_SIZE(SndEvtHit, TArrayERSoundEventAllocator)
 TARRAY_INIT(ECharacterNode, TArrayERCharacterAllocator)
 
 // A node's own array is freed inside the outer array's loops.
@@ -95,3 +123,19 @@ template <> inline TArray<int, TArrayERCharacterAllocator>::~TArray()
 }
 
 TARRAY_DESTROY(ECharacterNode, TArrayERCharacterAllocator)
+
+// Member by member; written out so that TArray's copies inline it.
+inline ECharacterNode &ECharacterNode::operator=(const ECharacterNode &other)
+{
+    field_0x0 = other.field_0x0;
+    mChildren = other.mChildren;
+    field_0x10 = other.field_0x10;
+    field_0x1c = other.field_0x1c;
+    field_0x30 = other.field_0x30;
+    field_0x70 = other.field_0x70;
+    field_0xb0 = other.field_0xb0;
+    mName = other.mName;
+    return *this;
+}
+
+TARRAY_SET_SIZE(ECharacterNode, TArrayERCharacterAllocator)
