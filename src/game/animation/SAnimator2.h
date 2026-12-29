@@ -593,6 +593,7 @@ public:
     virtual ~SAnimator2();
     virtual void Initialize(cXPerson *person);
     virtual void Render(int pass);
+    static void SetIsRaining(bool raining); // 0x11D480
     virtual void Update();
     virtual void Reset();
     virtual void ResetSuits();

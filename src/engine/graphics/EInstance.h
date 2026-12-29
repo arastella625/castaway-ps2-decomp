@@ -155,6 +155,11 @@ public:
         mThisSideData = data;
         mThisSideFn = fn;
     }
+    void RegisterHiddenFn(u32 data, HiddenFunc fn)
+    {
+        mHiddenData = data;
+        mHiddenFn = fn;
+    }
     void RegisterOtherSideFn(u32 data, LocationFunc fn)
     {
         mOtherSideData = data;

@@ -35,7 +35,7 @@ public:
     int mWallMode;            // 0x24  Wii +0x18, an EWallUpDownStateType: 1 and 2 take turns
     EILight **mRoomLights;    // 0x28  by room number; entry 0 isn't used. Name ours
     int mNumRoomLights;       // 0x2c
-    u32 pad_0x30;
+    f32 mHour;                // 0x30  Wii +0x24: Update, the time of day with its fraction. Name ours
     EVec2 mPos;               // 0x34  Wii +0x28: the constructor swaps the two coordinates
     int mLot;                 // 0x3c  Wii GetLotNum
     u32 pad_0x40[3];

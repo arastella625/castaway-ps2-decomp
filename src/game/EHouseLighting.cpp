@@ -1,7 +1,12 @@
 #include "game/EHouse.h"
+#include "common/EGlobal.h"
+#include "engine/manager/EControllerManager.h"
+#include "engine/utility/EController.h"
+#include "game/EIFloor.h"
 #include "game/level/EIDirLight.h"
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core/Neighborhood.h"
+#include "weather/WeatherManager.h"
 
 // Part of Wii's g_levelLightingTuning (+0x97 there, a byte). Name ours.
 extern bool g_lightGridAllowed; // 0x50BAE4
@@ -25,8 +30,8 @@ struct Level::LightingEntry {
     u32 pad_0x48;
     int field_0x4c;           // 0x4c
 
-    LightingEntry(EVec3 *color0, EVec3 *color1, EVec3 *color2, EVec3 *color3,
-                  EVec3 *ambientColor, EVec3 *color4)
+    LightingEntry(EVec3 *color0, EVec3 *color1, EVec3 *color2, EVec3 *ambientColor,
+                  EVec3 *color3, EVec3 *color4)
     {
         mColor0 = color0;
         mColor1 = color1;
@@ -49,7 +54,7 @@ struct CreatedLightingEntry : public Level::LightingEntry {
 
     // The order of the arguments is what the machine code shows.
     CreatedLightingEntry()
-        : LightingEntry(&mOwnColor0, &mOwnColor1, &mOwnColor2, &mOwnColor3, &mOwnAmbientColor, &mOwnColor4)
+        : LightingEntry(&mOwnColor0, &mOwnColor1, &mOwnColor2, &mOwnAmbientColor, &mOwnColor3, &mOwnColor4)
     {
     }
 };
@@ -114,10 +119,40 @@ void EHouse::InitRoomLighting()
     }
     CreatedLightingEntry entry;
     if (mLevel)
-        mLevel->OutsideLightsInit(*(f32 *)&pad_0x30, entry);
+        mLevel->OutsideLightsInit(mHour, entry);
     UpdateRoomAmbient(entry);
     if (mLevel) {
         mLevel->ResetLightLocations();
         mLevel->InitializeLightingGrid();
     }
+}
+
+// The out-of-line copy, which only this function calls.
+void CallUpdateRoomAmbient(const EHouse *house, const Level::LightingEntry &entry)
+    __asm__("UpdateRoomAmbient__C6EHouseRCQ25Level13LightingEntry");
+
+void EHouse::Update()
+{
+    EController *controller = _pCtrlMan->GetController(_pCtrlMan->GetPlayerControllerIndex());
+    if (controller->GetBtnResult(controller->GetBtnPressedMask(0), false, 0x200))
+        Refresh();
+    if (EIFloor::m_bRebuildFloors) {
+        EIFloor::DestroyFloors();
+        EIFloor::CreateFloors(_globals.mHouse);
+        EIFloor::m_bRebuildFloors = false;
+    }
+    field_0xc = 1;
+    WeatherManager *weather = GetWeatherManager();
+    cSimulator *simulator = GetSimulator();
+    mHour = simulator->GetGlobal(0) + simulator->GetGlobal(5) * (1.0f / 60.0f)
+        + simulator->GetGlobal(6) * (1.0f / 3600.0f);
+    weather->Update(simulator->GetCurrentGameTime());
+    CreatedLightingEntry entry;
+    if (mLevel)
+        mLevel->OutsideLightsUpdate(mHour, entry, true);
+    CallUpdateRoomAmbient(this, entry);
+    UpdateRoomLights();
+    if (mLevel)
+        mLevel->Update();
+    field_0xc = 0;
 }

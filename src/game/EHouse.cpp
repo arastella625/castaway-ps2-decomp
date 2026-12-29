@@ -2,6 +2,7 @@
 #include "common/EGlobal.h"
 #include "common/ERQuickdata.h"
 #include "game/EIFloor.h"
+#include "game/animation/SAnimator2.h"
 #include "game/interactor/Interactor.h"
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/simulator/core/Lot.h"
@@ -10,6 +11,7 @@
 #include "game/EIWallPart.h"
 #include "game/level/ELevelManager.h"
 #include "engine/core/EEngine.h"
+#include "engine/graphics/EGraphics.h"
 #include "engine/manager/EModelManager.h"
 #include "common/StringFunctions.h"
 
@@ -195,4 +197,54 @@ void EHouse::Init()
 {
     BuildHouse();
     field_0x14 = 1;
+}
+
+// Everything of the house that depends on its rooms, again after a wall or a door changed.
+void EHouse::ReCalcHouse()
+{
+    if (mLevel && field_0x18) {
+        _pGfx->Flush();
+        CleanUpRoomLights();
+        DestroyWallsInline();
+        EIFloor::DestroyFloors();
+        mNumRoomLights = GetRoomManager()->GetMaxRoomId() + 1;
+        mLevel->ClearWallIndexSaves();
+        mWalls = new ERoom;
+        mWalls->Init();
+        if (!field_0x0) {
+            mLevel->ResetLightLocations();
+            mLevel->UpdateRooms(mNumRoomLights);
+            InitRoomLighting();
+            EIFloor::CreateFloors(this);
+            GetObjectModule()->UpdateInteractionInfluences();
+        }
+        if (mObjects)
+            mObjects->ReOrientHouse(false);
+        SAnimator2::SetWallArrayDirty();
+    }
+}
+
+void EHouse::BuildHouse()
+{
+    _pGfx->Flush();
+    EBound3 bounds = mLevel->CalcBounds();
+    EBoundSphere sphere;
+    bounds.CalcBoundSphere(sphere);
+    field_0x10 = 1;
+    if (field_0x14)
+        Cleanup();
+    if (mObjects) {
+        mObjects->Init();
+        mObjects->PostLoad();
+    }
+    mLevel->ClearWallIndexSaves();
+    mWalls->Init();
+    mLevel->CreateMidLotObjects();
+    if (!field_0x0) {
+        mNumRoomLights = GetRoomManager()->GetMaxRoomId() + 1;
+        mLevel->UpdateRooms(mNumRoomLights);
+        InitRoomLighting();
+    }
+    field_0x18 = 1;
+    SAnimator2::SetIsRaining(false);
 }

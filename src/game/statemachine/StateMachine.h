@@ -44,6 +44,7 @@ public:
         mNextState = state;
         mSecondsBeforeNextState = seconds;
     }
+    void SetCallingState(StateMachineState *state) { mCallingState = state; }
     StateMachineState *GetCurState() const { return mCurState; }
     float GetSecondsInCurState() const { return mSecondsInCurState; }
 };
@@ -88,7 +89,7 @@ public:
     virtual void Startup();
     virtual void Shutdown();
     virtual void Reset();
-    virtual void Update(float seconds);  // 0x264268, not written yet
+    virtual void Update(float seconds);  // 0x264268
     virtual void Draw(ERC *a);
     virtual void DrawTopmost(ERC *a);
 

@@ -196,6 +196,15 @@ public:
     void InsertInstance(EInstance *instance, EInstance *parent); // 0x1961F8
     void InsertWall(EInstance *wall, bool listed);    // 0x196240
     void RemoveWall(EInstance *wall);                 // 0x1962B0
+    void InsertSkydomeInstance(EInstance *instance);  // 0x1862C8  Wii's name
+    void CreateMidLotObjects();                       // 0x18B860  Wii's name
+    // Wii's names, inlined on PS2 (EHouse::BuildHouse and ReCalcHouse).
+    void ClearWallIndexSaves() { mLastWall = mFirstWall = -1; }
+    void UpdateRooms(int count)
+    {
+        if (count != mNumRooms)
+            SetRoomCount(count);
+    }
     void InsertLight(EILight *light);                 // 0x196308
     void RemoveLight(EILight *light);                 // 0x196380
     void AddInstanceToLevel(EInstance *instance);     // 0x1863E0
@@ -230,6 +239,7 @@ public:
     void ResetLightLocations();                       // 0x196F58
     void InterpolateLevelLighting(f32 time, Level::LightingEntry &entry);  // 0x18AF88
     void OutsideLightsInit(f32 time, Level::LightingEntry &entry);         // 0x196FF0
+    void OutsideLightsUpdate(f32 time, Level::LightingEntry &entry, bool a); // 0x18B488  Wii's name
     void UpdateFloorLighting();                       // 0x197010
     void InsertHouseObject(EOrderTableData *data);    // 0x1970A0
     bool MidLotInitDone();                            // 0x1970C0

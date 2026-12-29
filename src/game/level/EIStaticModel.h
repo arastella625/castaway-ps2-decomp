@@ -35,6 +35,15 @@ public:
 
     static ETypeInfo m_typeInfo; // 0x5B80A8
 
+    // Wii's name, inlined on PS2 (EIObjectMan::AddObject): bit 9 of the first shader's flags.
+    bool IsSkydome() const
+    {
+        bool skydome = false;
+        if (mData.mDigests && (mData.mDigests->mFlags & 0x200))
+            skydome = true;
+        return skydome;
+    }
+
     EIStaticModel();                                 // 0x17E4B8
     void *operator new(unsigned int size);           // 0x1918F0
     void *operator new(unsigned int size, void *where); // 0x191930
