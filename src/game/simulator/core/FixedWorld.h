@@ -49,6 +49,8 @@ public:
     bool mBlocked2;       // 0x34
     u32 pad_0x38[2];      // 0x38
 
+    // Wii's constructor, inline in GetWall. The flags are what blocks each side.
+    TileWalls(const struct TileWallStorage &storage, bool blocked1, bool blocked2, bool blocked8, bool blocked4);
     // Wii core2; these bodies are in core2/TileWallsCore2.cpp and its neighbours. The
     // constructors and assignment move 0x38 bytes (the Wii's 0x2C).
     TileWalls();                                          // 0x1E2AC0
@@ -164,6 +166,34 @@ public:
     void UpdateWallFade(int a);  // 0x31DF00
 };
 
+// The game has these as functions (TileWallsCore2.cpp) and inlines them in cFixedWorld's code.
+// A file that needs them inline asks for it.
+#ifdef TILEWALLS_INLINE
+inline TileWalls::TileWalls() { memset(this, 0, 0x38); }
+inline TileWalls::TileWalls(const TileWalls &other)
+{
+    void *to = this;
+    const void *from = &other;
+    memcpy(to, from, 0x38);
+}
+inline TileWalls::~TileWalls() {}
+// Wii: IndexToSegment(int, DiagonalSideSelector *).
+inline int IndexToSegmentInline(int index, int *side)
+{
+    if (side)
+        *side = 0;
+    return 1 << index;
+}
+inline int TileWalls::SetStyle(int style, int segment)
+{
+    for (u32 i = 0; i < 6; i++) {
+        if (IndexToSegmentInline(i, 0) & segment)
+            mStyles[i] = style;
+    }
+    return segment;
+}
+#endif
+
 // The tile flag grid: row pointers by x, a byte for each y.
 struct TileFlagGrid {
     u8 pad_0x0[0xc];
@@ -173,6 +203,29 @@ struct TileFlagGrid {
     // inlined copy loads the grid pointer before the two index calls and keeps it across
     // them, the inline's copy of this.
     u8 Get(const CTilePt &tile) const { return mRows[tile.GetXOutOfLine()][tile.GetYOutOfLine()]; }
+};
+
+// Wii: TileWallStorage, a tile's walls packed into 8 bytes. Field names ours.
+struct TileWallStorage {
+    u8 mWalls;       // 0x00  TileWalls::mSegments
+    u8 mPlacements;  // 0x01
+    u8 mStyles[2];   // 0x02
+    u8 mPatterns[4]; // 0x04
+
+    // Wii's names.
+    bool HasDiagonal() const { return (mWalls & 0x30) != 0; }
+    void Clear() { memset(this, 0, sizeof(*this)); }
+};
+
+// Wii: cArrayRow<T>, what cArray<T>::operator[] returns. The copy constructor is what makes the
+// compiler keep each one on the stack (cFixedWorld::SetSize and GetWall).
+template <class T> struct cArrayRow {
+    T *mRow; // 0x00
+
+    cArrayRow(T *row) : mRow(row) {}
+    cArrayRow(const cArrayRow &other) : mRow(other.mRow) {}
+    ~cArrayRow() {}
+    T &operator[](int y) { return mRow[y]; }
 };
 
 // Wii: cArray<T> over _c2DArray, one T per tile, indexed by CTilePt. TileFlagGrid above is
@@ -186,13 +239,8 @@ template <class T> struct cArray {
     int GetXSize() const { return mXSize; }
     int GetYSize() const { return mYSize; }
     // Wii: operator()(const CTilePt &). Through GetX and GetY out of line, as every PS2 copy has.
+    cArrayRow<T> operator[](int x) const { return cArrayRow<T>(mRows[x]); }
     T &operator()(const CTilePt &tile) { return mRows[tile.GetXOutOfLine()][tile.GetYOutOfLine()]; }
-};
-
-// Wii: TileWallStorage, 8 bytes per tile. Only the first byte is known: HasWalls tests it.
-struct TileWallStorage {
-    u8 mWalls;      // 0x00
-    u8 pad_0x1[7];
 };
 
 // Wii: FloorPattern, the floor on a tile. An int-sized enum: SetFloor compares and stores
@@ -226,7 +274,8 @@ public:
     void OffsetWorld(const CTilePt &offset);                   // 0x1C8420  Wii's name
     void DeleteArrays();                                       // 0x1C4CB8
     void ComputeRooms(int a);                                  // 0x1C64E8
-    int SetSize(int x, int y, bool clear);                     // 0x1C4790  0 when it can't
+    // Wii's name. With keep, what fits of the old grids is copied. 0 when the size won't do.
+    int SetSize(int xSize, int ySize, bool keep);              // 0x1C4790
     static void CreateTheWorld();                              // 0x1E4C70
     static void DestroyTheWorld();                             // 0x1E4D00
     void Load(class iResFile *file, int version);              // 0x1C4E30

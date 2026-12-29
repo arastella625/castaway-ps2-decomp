@@ -10,7 +10,8 @@
 struct ServiceNPCData {
     int mGender; // 0x0  0 male
     int mType;   // 0x4  1 child, 5 boar
-    u32 pad_0x8[2];
+    u32 pad_0x8;
+    u32 mShaderId; // 0xc  its picture (GetThumbnail). Name ours
     const u16 **mName; // 0x10  Wii: an ELocString. Name ours
 };
 

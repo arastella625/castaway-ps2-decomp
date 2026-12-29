@@ -285,6 +285,15 @@ struct ObjectRecord {
     int mSetIcon;      // 0x8  a bool stored as a word on PS2 (a byte on Wii)
 };
 
+// Wii: ScoredInteraction, something the Sim could do and how much it wants to. Only what
+// TryFindBestAction reads; names ours.
+struct ScoredInteraction {
+    u32 field_0x0;     // 0x00
+    int mTreeTabIndex; // 0x04
+    u32 pad_0x8[2];    // 0x08
+    s16 mObjectID;     // 0x10
+};
+
 // A Sim. The fields are the ones InterpValue reads.
 class cXPerson : public cXObject {
 public:
@@ -302,7 +311,7 @@ public:
     ActionQueue mActionQueue; // 0x21c
     eastl::vector<ObjectRecord, eastl::allocator> mObjectRecords; // 0x528  Wii +0x524
     u32 field_0x538;          // 0x538  IsIdle clears bit 0 of it
-    u32 pad_0x53c[3];         // 0x53c
+    eastl::list<ScoredInteraction, eastl::allocator> mScored; // 0x53c  what TryFindBestAction found. Name ours
     s16 mPersonData[0x24];    // 0x548  scopes 0x12, 0x13 and 0x30 to 0x33
     Neighbor *mNeighbor;      // 0x590
     u32 pad_0x594;            // 0x594
@@ -530,7 +539,7 @@ public:
     // Wii: a Sim gaining or losing its hilite attaches to or leaves the HUD (0x1DCEF8).
     void SetHilite(int hilite);
     // Wii: whether this is the player's primary Sim; which is -1 or 0 to ask at all (0x1DCF80).
-    int IsPrimarySim(int which);
+    bool IsPrimarySim(int which);
     void SendActionQueueToSimSwitcher();                              // 0x1DD060
     cXObject *GetCurrentInteractionStackObject();                     // 0x1DCBE0
     // The Sim the current action's icon object is, or null.
@@ -546,6 +555,11 @@ public:
     static int sUseScalingInteractionRange; // 0x492328
     int CalcInteractionRandCount();         // 0x1B0238
     void GatherInteractions(cXObject *object, class InteractionList &list, class ObjTestSim &sim, bool force); // 0x1AFB60
+    typedef eastl::list<ScoredInteraction, eastl::allocator> ScoredList;
+    // Wii's names.
+    void ScoreInteractions(cXObject *object, class InteractionList &list, ScoredList &scored,
+                           class ObjTestSim &sim, f32 score);                   // 0x1AFD28
+    ScoredInteraction *SelectInteraction(ScoredList &scored, bool &again); // 0x1B0390
     bool IsDog();                         // 0x1DD4D0
     bool IsCat();                         // 0x1DD4F8
     bool IsMale();                        // 0x1DD550

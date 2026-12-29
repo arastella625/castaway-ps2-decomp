@@ -46,4 +46,22 @@ public:
     }
 };
 
+// The game has these as functions (InteractionList.cpp) and inlines them in cXPerson's autonomy
+// code. A file that needs them inline asks for it.
+#ifdef INTERACTIONLIST_INLINE
+inline InteractionList::InteractionList()
+{
+    mHead = 0;
+    mTail = 0;
+}
+inline InteractionList::~InteractionList() { clear(); }
+inline int InteractionList::size() const
+{
+    int count = 0;
+    for (Interaction *action = mHead; action; action = Next(action))
+        count++;
+    return count;
+}
+#endif
+
 #endif

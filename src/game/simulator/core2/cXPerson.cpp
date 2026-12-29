@@ -1903,7 +1903,7 @@ void cXPerson::SetHilite(int hilite)
     cXObject::SetHilite(hilite);
 }
 
-int cXPerson::IsPrimarySim(int which)
+bool cXPerson::IsPrimarySim(int which)
 {
     Neighbor *neighbor = _gd.GetPlayer()->GetPrimaryNeighbor();
     if ((u32)(which + 1) <= 1 && neighbor && GetNeighborID() == neighbor->mID)

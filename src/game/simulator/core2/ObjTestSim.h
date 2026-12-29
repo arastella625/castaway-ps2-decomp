@@ -92,6 +92,13 @@ public:
         mTempObject = 0;
         SetStackObject(object);
     }
+    // Wii: ObjTestSim(cXPerson *), inline in TryFindBestAction.
+    ObjTestSim(cXPerson *person)
+    {
+        mPerson = person;
+        mStackObject = 0;
+        mTempObject = 0;
+    }
     ~ObjTestSim()
     {
         if (mTempObject) {

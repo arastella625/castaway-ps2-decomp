@@ -318,6 +318,7 @@ public:
     {
         return distance(begin(), end());
     }
+    bool empty() const { return mNode.mpNext == &mNode; }
     void DoInit()
     {
         mNode.mpNext = &mNode;

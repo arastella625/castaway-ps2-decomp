@@ -27,6 +27,13 @@ public:
     void FilledArc(int eighths, int distance, int angle, int x, int y, PassiveInfluenceItem *item); // 0x1A2888
     void FilledArc_Line(int x0, int x1, int y, PassiveInfluenceItem *item); // 0x1A26F0
     void EmptyMap();                                        // 0x1A0380
+    PassiveInfluenceMap(int xSize, int ySize)
+    {
+        mXSize = xSize;
+        mYSize = ySize;
+        mTiles = new ItemVector[xSize * ySize];
+        s_passiveInfluenceMap = this;
+    }
     ~PassiveInfluenceMap()
     {
         EmptyMap();

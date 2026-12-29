@@ -83,6 +83,7 @@ public:
     Motives *mMotives; // 0xe8
 
     MotiveEffects(cXPerson *person); // 0x1FF228
+    f32 GetCurrentScore(); // 0x1FF348  Wii's name
     f32 CalcRelationshipModifier(cXObject *object, const ITreeTableAd *ad, int relationship); // 0x1FF7F8
 };
 
