@@ -333,6 +333,12 @@ void EAnimController::SuspendTrack(eTrackFlags track)
         found->mFlags |= 0x10000000;
 }
 
+void EAnimController::SuspendTrack(EACTrack *track)
+{
+    if (track && track->mActive == 1)
+        track->mFlags |= 0x10000000;
+}
+
 void EAnimController::ResumeTrack(eTrackFlags track)
 {
     EACTrack *found = TrackFromFlags(this, track);

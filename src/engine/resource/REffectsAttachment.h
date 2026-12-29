@@ -5,6 +5,7 @@
 
 #include "game/level/EResource.h"
 #include "common/eastl.h"
+#include "common/EVec3.h"
 
 // Wii: AttachmentNode, 8 bytes, and AttachmentNodeV1, the 0x20-byte one of version 1 files.
 // The fields are the ones OldLoad copies from one to the other.
@@ -18,10 +19,11 @@ struct AttachmentNode {
     s8 GetBoneId() const { return mBoneId; }
 };
 struct AttachmentNodeV1 {
-    u8 pad_0x0[0xC];
-    u8 field_0xc;   // 0xC
-    u8 field_0xd;   // 0xD
-    u8 pad_0xe[0xE];
+    EVec3 field_0x0;  // 0x0
+    u8 field_0xc;     // 0xC
+    u8 field_0xd;     // 0xD
+    u8 field_0xe[2];  // 0xE
+    EVec3 field_0x10; // 0x10
     u32 field_0x1c; // 0x1C
 
     AttachmentNodeV1() {}

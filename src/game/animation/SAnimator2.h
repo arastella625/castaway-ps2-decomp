@@ -340,6 +340,7 @@ public:
     void RestartTrack(eTrackFlags track); // 0x3F2ED8
     // Wii's names, in engine/graphics/EAnimController.cpp.
     void SuspendTrack(eTrackFlags track);               // 0x3ED950
+    void SuspendTrack(EACTrack *track);                 // 0x403448
     void DeactivateTrack(EACTrack *track);              // 0x3F0B48
     void SetTrackIntensity(eTrackFlags track, f32 intensity); // 0x3F2340
     f32 GetTrackIntensity(eTrackFlags track);           // 0x3F2518
