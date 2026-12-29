@@ -18,14 +18,21 @@ struct LotRecord {
     bool mVisible; // 0x0  DoesIslandHaveVisibleLot tests it
     bool mHere;    // 0x4  names ours: the two UpdateAllLotShaders picks the shader by
     bool mKnown;   // 0x8
-    u32 pad_0xc;
+    bool field_0xc; // 0xc  Wii +0x3: set for the lot the trip starts from
     int mKind;    // 0x10  Wii +0x4: no icon for 0, its own icon for 2 (UpdateAllLotVisibility)
     int mState;   // 0x14  Wii +0x8: GetLotAtCursor skips a lot in state 6
+
+    LotRecord() : mVisible(0), mHere(0), mKnown(0), field_0xc(0), mKind(0), mState(0) {}
 };
 
 // Wii: an entry of LSMTarget::m_LotRectTable, a lot's rectangle on the map. Names ours.
 struct LotRect {
     int mLeft, mTop, mRight, mBottom;
+};
+
+// An entry of LSMTarget::m_islandCenterPointTable. Name ours.
+struct MapOffset {
+    int mX, mY;
 };
 
 // Wii: LSMTarget, the lot selection map. PS2 vtable 0x4D6238: the destructor (0x2F39A0)
@@ -39,19 +46,29 @@ public:
     UIStringGenerator field_0x110; // 0x110  Wii 0x12C, the lots' names in the movie
     UIStringGenerator field_0x118; // 0x118  Wii 0x134, and their icons'
     int mLot;       // 0x120 Wii +0x13C, the lot under the cursor. Name ours.
-    u32 pad_0x124;
+    int mCurrentLot; // 0x124 Wii +0x140, INV_LotNumber less one. Name ours.
     int mFromLot;   // 0x128 Wii +0x144, where the trip starts (MakeTravelTimeMsg). Name ours.
     int mMapX;      // 0x12c Wii +0x148, the map's offset on screen, taken off the cursor
     int mMapY;      // 0x130 Wii +0x14C
     int mSim;       // 0x134 Wii +0x150, whose energy the trip takes. Name ours.
-    u32 pad_0x138[2];
+    u32 field_0x138;
+    u32 field_0x13c;
     int mIsland;    // 0x140 Wii +0x15C, the island on screen. Name ours.
-    u32 pad_0x144[4];
+    int mStartIsland; // 0x144 Wii +0x160, the island the map opens on. Name ours.
+    u32 field_0x148;
+    bool field_0x14c;
+    bool field_0x150;
     int mShownLot;  // 0x154 Wii +0x168: SetupIslandText copies mLot here. Name ours.
-    u32 pad_0x158[4];
+    int field_0x158;
+    bool field_0x15c;
+    u32 field_0x160;
+    u32 field_0x164;
     InteractorModule::CursorMovementTracker mTracker; // 0x168 Wii +0x17C
     EVec2 mCursor;  // 0x19c Wii +0x1CC, the cursor on screen
-    u32 pad_0x1a4[5]; // NeighborhoodState::Update allocates 0x1B8 bytes
+    bool field_0x1a4;
+    u32 pad_0x1a8[2];
+    f32 field_0x1b0;  // 0x1b0  0.1 from the constructor
+    u32 pad_0x1b4;    // NeighborhoodState::Update allocates 0x1B8 bytes
 
     LSMTarget(); // 0x2F2E68
     virtual ~LSMTarget();                                          // 0x2F39A0
@@ -67,6 +84,8 @@ public:
     void GetLotCenterPoint(int lot, int &x, int &y); // 0x2FAEC8
 
     static LotRect m_LotRectTable[27];       // 0x49A520
+    // Wii's name; the map's offset for each island.
+    static MapOffset m_islandCenterPointTable[3]; // 0x49A4E0
     void UpdateAllLotShaders();          // 0x2F4C60, Wii's name
     void UpdateAllLotVisibility();       // 0x2F4AF0, Wii's name
     void SetupIslandText();              // 0x2F4E88, Wii's name

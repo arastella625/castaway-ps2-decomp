@@ -819,3 +819,95 @@ void KFTTarget::UpdatedSelectedItemInfo()
         Install2DObject("KFT_ObjDisp2D", 0x9F93FF74, 0);
     }
 }
+
+// The screen's lists fill from the plans the mode covers; it opens on the plan highlighted last
+// when the mode is the same as last time.
+KFTTarget::KFTTarget(int mode, UIObjectBase *notify)
+    : mItemNames("KFT_item%s", 20, 2), mResourceIconNames("KFT_ResourceIcon%s", 6, 1),
+      mPTSIconNames("KFT_PTSIcon%s", 3, 1), mMotiveIconNames("KFT_MotiveIcon%s", 3, 1),
+      mMotiveValueNames("KFT_MotiveValue%s", 3, 1), mResourceValueNames("KFT_ResourceValue%s", 5, 1),
+      mResourceColorNames("KFT_ResourceColor%s", 5, 1), mResourceNameNames("KFT_ResourceName%s", 5, 1),
+      mPTSColorNames("KFT_PTSColor%s", 3, 1), mPTSNameNames("KFT_PTSName%s", 3, 1), mFilter(0), mIndex(0),
+      mRecords(static_cast<const eastl::allocator &>(eastl::allocator())), field_0x19c(0), mInToolMode(0), mNotifyTarget(notify)
+{
+    mRecords.reserve(0x20);
+    mMode = mode;
+    mBench = PLNTarget::m_object;
+    m_planCrafted = 0;
+    if (m_lastMode == mode)
+        mIndex = m_lastIndex;
+    m_lastMode = mode;
+    UI_OBJECT_FUNCTORS(KFTTarget);
+    mBankName = "KFTTarget";
+    UIObjectBaseInit();
+    int i;
+    for (i = 0; i < 5; i++) {
+        InstallGetVariableCommand(mResourceColorNames.GetString(i));
+        InstallGetLocalizableCommand(mResourceNameNames.GetString(i));
+        InstallGetLocalizableCommand(mResourceValueNames.GetString(i));
+    }
+    for (i = 0; i < 3; i++) {
+        InstallGetVariableCommand(mPTSColorNames.GetString(i));
+        InstallGetLocalizableCommand(mPTSNameNames.GetString(i));
+    }
+    for (i = 0; i < 3; i++)
+        InstallGetLocalizableCommand(mMotiveValueNames.GetString(i));
+    BlankAllGridItemShaders();
+    InstallGetVariableCommand("KFT_exists");
+    InstallGetVariableCommand("KFT_SelectedCell");
+    InstallGetVariableCommand("KFT_ResourceBoxCount");
+    InstallGetVariableCommand("KFT_MotiveBoxCount");
+    InstallGetVariableCommand("KFT_EnableBuildCallout");
+    InstallGetVariableCommand("KFT_TotInv");
+    InstallGetVariableCommand("KFT_NewInv");
+    InstallGetVariableCommand("KFT_UnavInv");
+    InstallGetVariableCommand("KFT_Circle");
+    InstallGetVariableCommand("KFT_Display3D");
+    InstallSetVariableCommand("KFT_Accept");
+    InstallSetVariableCommand("KFT_Cancel");
+    InstallSetVariableCommand("KFT_Pause");
+    InstallSetVariableCommand("KFT_ShowCallback");
+    InstallSetVariableCommand("KFT_HideCallback");
+    InstallSetVariableCommand("KFT_Hi");
+    InstallSetVariableCommand("KFT_ScrollCB");
+    InstallSetVariableCommand("KFT_ShadMax");
+    InstallSetVariableCommand("KFT_ShadToItem");
+    InstallGetLocalizableCommand("KFT_ScreenTitle");
+    InstallGetLocalizableCommand("KFT_PlanName");
+    InstallGetLocalizableCommand("KFT_PlanDescription");
+    Install2DObject("KFT_ObjDisp2D", get_blank_shader_id(), 0);
+    bool found = false;
+    for (int icon = 0; icon < 34 && !found; icon++) {
+        if (mMode == TitleIconTable[icon].mMode || TitleIconTable[icon].mMode == 0) {
+            Install2DObject("KFT_TitleIcon", TitleIconTable[icon].mShader, 0);
+            found = true;
+        }
+    }
+    InstallAudio("KFT_SND_BROWSE", 0x64AC15);
+    InstallAudio("KFT_SND_ERR", 0x6E2778B7);
+    InstallAudio("KFT_SND_SEL", 0x374BDCEA);
+    InstallAudio("KFT_SND_CANCEL", 0x2AAFF358);
+    InstallAudio("KFT_SND_OPEN", 0xCD34ABDC);
+    InstallAudio("KFT_SND_SEL_PLAN", 0xD0776A23);
+    mFilter = pushAptButtonFilterALL("KFTTarget");
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4b);
+    PopulateRecordsForMode(mode);
+    for (int item = 0; item < 20; item++) {
+        bool blank = true;
+        if (item < (int)mRecords.size()) {
+            KFTRecord *record = mRecords[item];
+            if (record && record->mSmallShader) {
+                Install2DObject(mItemNames.GetString(item), record->mSmallShader, 0);
+                blank = false;
+            }
+        }
+        if (blank)
+            Install2DObject(mItemNames.GetString(item), get_blank_shader_id(), 0);
+    }
+    UpdatedSelectedItemInfo();
+    SetupCraftingCamera();
+    UIAUDIO::Instance()->PlaySound(0xFEF93D04);
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x48);
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "KFTTarget::KFTTarget");
+    H2DTarget::IncPause(false);
+}

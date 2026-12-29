@@ -1,5 +1,10 @@
 #include "game/ui/targets/tsc6/LSMTarget.h"
+#include "engine/graphics/ERShader.h"
 #include "game/AptParagraph.h"
+#include "game/ESimsApp.h"
+#include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core/ObjSelector.h"
+#include "game/UIDB.h"
 #include "base/core/ewcs.h"
 #include "common/EGlobal.h"
 #include "game/AptViewer.h"
@@ -277,4 +282,108 @@ void LSMTarget::MakeTravelTimeMsg(BString2 &text)
     } else {
         text.assign(_globals.GetPDAString("not_enough_energy"));
     }
+}
+
+// Wii: EGlobal::SetTransitioningNeighborID, whose s16 argument decides the load.
+static inline void SetTransitioningNeighborID(s16 id)
+{
+    _globals.mTransitioningNeighbor = id;
+}
+
+// The map opens on the lot the Sim is on. A lot shows once it has been visited; its record says
+// whether it holds a tiki, or the home tiki, and whether the Sim has the energy to get there.
+LSMTarget::LSMTarget()
+    : mFilter(0), field_0x110("LSM_%s", 27, 1), field_0x118("LSM_tiki%s", 27, 1), mMapX(0), mMapY(0),
+      field_0x138(0), field_0x13c(0), mStartIsland(0), field_0x148(0), field_0x14c(false),
+      field_0x150(false), mShownLot(-1), field_0x158(-2), field_0x15c(true), field_0x160(0),
+      field_0x164(0), mTracker(0x14, 0x26c, 0x14, 0x1ac), field_0x1a4(false), field_0x1b0(0.1f)
+{
+    UI_OBJECT_FUNCTORS(LSMTarget);
+    mBankName = "LSMTarget";
+    UIObjectBaseInit();
+    mTracker.SetEdgeFuzziness(8);
+    mCurrentLot = UIDB::UIDBGetInt("INV_LotNumber");
+    _app.SetStartLot(mCurrentLot);
+    _globals.mPreviousLot = mCurrentLot;
+    _globals.mTransitionType = 2;
+    mFromLot = mLot = mCurrentLot = mCurrentLot - 1;
+    mSim = UIDB::UIDBGetInt("CAS_neighborID");
+    SetTransitioningNeighborID(mSim);
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4b);
+    InstallGetVariableCommand("LSM_exists");
+    InstallSetVariableCommand("LSM_select");
+    InstallSetVariableCommand("LSM_cancel");
+    InstallSetVariableCommand("LSM_left");
+    InstallSetVariableCommand("LSM_right");
+    InstallSetVariableCommand("LSM_legend");
+    InstallSetVariableCommand("LSM_tween_callback");
+    InstallSetVariableCommand("LSM_info_gadget_open_bkg_callback");
+    InstallSetVariableCommand("LSM_info_gadget_close_bkg_callback");
+    InstallSetVariableCommand("LSM_info_gadget_open_callback");
+    InstallSetVariableCommand("LSM_info_gadget_close_callback");
+    InstallGetLocalizableCommand("LSM_island_name");
+    InstallGetLocalizableCommand("LSM_travel_time");
+    Install2DObject("LSM_water", 0xEEF68A0C, 0);
+    Install2DObject("LSM_water2", 0xEEF68A0C, 0);
+    Install2DObject("LSM_plumbbob", 0x156F49D4, 0);
+    ERShader *head = 0;
+    GetNeighborhood()->FindNeighborByID(mSim)->mSelector->GetThumbnail(&head);
+    Install2DObject("LSM_head_shdr", head, 0);
+    if (head) {
+        head->DelRef();
+        head = 0;
+    }
+    Install2DObject("LSM_legend_unlit_tiki_shdr", 0xEFC08336, 0);
+    Install2DObject("LSM_legend_lit_tiki_shdr", 0x76C9D28C, 0);
+    Install2DObject("LSM_legend_plumbbob", 0x156F49D4, 0);
+    mFilter = _globals.mAptViewer->PushAptButtonFilter(mBankName);
+    _globals.mAptViewer->AddCmdToAptButtonFilter(mFilter, (ECTRL_CMD)5);
+    _globals.mAptViewer->AddCmdToAptButtonFilter(mFilter, (ECTRL_CMD)6);
+    _globals.mAptViewer->AddCmdToAptButtonFilter(mFilter, (ECTRL_CMD)0xd);
+    _globals.mAptViewer->AddCmdToAptButtonFilter(mFilter, (ECTRL_CMD)0xe);
+    ResetCursor();
+    LotManager *lots = LotManager::InstanceOutOfLine();
+    if (_globals.mEnableAllLotsOnMap)
+        lots->UnlockEverythingOutOfLine();
+    for (int i = 0; i < 27; i++) {
+        mLotData[i] = new LotRecord;
+        LotRecord *record = mLotData[i];
+        s16 lot = i + 1;
+        // The flag is stored as it comes: the Wii's function returns a bool, Lot.h's an int.
+        *(int *)&record->mVisible = lots->HasLotBeenVisitedOutOfLine(lot);
+        if (lot == lots->WhereIsHomeTikiOutOfLine())
+            record->mKind = 2;
+        else if (lots->DoesLotHaveTiki(lot))
+            record->mKind = 1;
+        s16 steps = 0;
+        f32 hours = 0.0f;
+        record->mHere = !lots->CanSimGetToLotOutOfLine(mSim, mFromLot + 1, lot, steps, hours, 0);
+        if (_globals.mEnableAllLotsOnMap)
+            record->mHere = false;
+        if (i == mFromLot) {
+            record->field_0xc = true;
+            record->mVisible = true;
+            record->mHere = false;
+        }
+    }
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x4f);
+    UpdateAllLotVisibility();
+    UpdateAllLotShaders();
+    mStartIsland = mIsland = GetIslandFromLot(mCurrentLot);
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("LSM");
+    mReflow.Reflow_Visibility(true);
+    mReflow.Reflow_Id("LSM_plumbbob");
+    int x = 0;
+    int y = 0;
+    GetLotCenterPoint(mCurrentLot, x, y);
+    mReflow.Reflow_X(x - 0x10);
+    mReflow.Reflow_Y(y - 0x10);
+    mReflow.Reflow_Id("LSM_map_container");
+    mMapX = m_islandCenterPointTable[mIsland].mX;
+    mMapY = m_islandCenterPointTable[mIsland].mY;
+    mReflow.Reflow_X(mMapX);
+    mReflow.Reflow_Y(mMapY);
+    mReflow.SubmitReflowBlock();
+    SetupIslandText();
 }

@@ -117,6 +117,12 @@ public:
         int field_0x14; // 0x14
     };
     static HutData HutDataTable[39]; // 0x499DD0
+    // Wii: KFTTitleIconTable, each mode's title icon; mode 0 ends the search. Field names ours.
+    struct TitleIcon {
+        int mMode;   // 0x00
+        u32 mShader; // 0x04
+    };
+    static TitleIcon TitleIconTable[34]; // 0x49A178
 
     KFTTarget(int mode, UIObjectBase *notify); // 0x2EFAC0
     virtual ~KFTTarget();                                          // 0x2F07B8
