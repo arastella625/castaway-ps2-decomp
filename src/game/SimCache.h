@@ -65,6 +65,7 @@ public:
             return 0;
         return sim->GetSimModel();
     }
+    SimModelTSC6 *GetModelFromCacheByGUIDOutOfLine(u32 guid); // 0x3500A8  the copy ESim calls
     // Under the lock, the model of the index-th cached Sim; no bounds check.
     SimModelTSC6 *GetModelFromCacheByIndex(u32 index)
     {

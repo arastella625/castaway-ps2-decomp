@@ -70,10 +70,16 @@ void ESim::InitModel()
 
 extern u32 _framecount; // 0x49FDB8
 
+bool ESim::IsMale() { return mPerson->IsMale(); }
+
 bool ESim::IsPet()
 {
     return mPerson->IsPet();
 }
+
+bool ESim::IsChimp() { return mPerson->IsChimp(); }
+
+bool ESim::IsBoar() { return mPerson->IsBoar(); }
 
 void ESim::DoAnimation()
 {

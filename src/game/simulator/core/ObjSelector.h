@@ -116,6 +116,7 @@ public:
     void *GetSimDescription() const;
     void DestroyThumbnail(); // 0x1DA1E0  Wii's name
     void SetThumbnail(class ETexture *texture); // 0x19E910  Wii's name
+    void GetSkinName(class EString &name, bool a) const; // 0x19EEB0  Wii's name
     void SetThumbnail(class ERShader *shader);  // 0x19EA60  Wii's name
     int GetCatalogRating(int which);            // 0x19EBA8  Wii's name
     // Wii's name; PS2's address in the name list (GameData::SaveSimDescriptionToNeighbor).

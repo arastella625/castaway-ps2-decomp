@@ -261,6 +261,7 @@ public:
             return (GetShader()->mDef.mProperties >> 26) & 1;
         return false;
     }
+    ERShader *Clone(u32 id);                      // 0x446960  Wii's name
     static u8 m_defaultState;                     // 0x4A4188  Wii: m_defaultShaderState
 
     // New, Construct and Destruct are the type-info object's callbacks (Wii names): a new

@@ -10,6 +10,10 @@
 // tells the two tables apart. Its overrides, in slot order, are the Wii's.
 class AdultSimAnimator : public SAnimator2 {
 public:
+    // Wii's names: the animations ESim::InitAnimation loads.
+    static const u32 s_lRequiredAnimations[];  // 0x4A7718
+    static const u32 s_nNumRequiredAnimations; // 0x4A77A0
+
     virtual ~AdultSimAnimator();
     virtual void Initialize(cXPerson *person);
     virtual void DrawCensor(ERC *erc);

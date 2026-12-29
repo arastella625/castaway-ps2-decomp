@@ -2,6 +2,7 @@
 #define GAME_LEVEL_SEQUENCEMANAGER_H
 
 #include "common/types.h"
+#include "game/simulator/core/UIDialog.h"
 #include "game/ui/core/CommandTable.h"
 #include "game/cas/Fader.h"
 #include "game/SimCache.h"
@@ -32,7 +33,7 @@ public:
     int mRadioSlide;             // 0x0c  Name ours
     Fader mFader;                // 0x10  Wii +0x10; StartSequence activates it
     CachedSimRenderManager mRenderManager; // 0x20  Wii +0x20
-    u8 mDialog[0x94];            // 0x54  a dialog's settings, with a vtable pointer at +0x90
+    UIDialog mDialog;            // 0x54  Wii +0x40
     int field_0xe8;              // 0xe8  Wii +0xE0: the dialog callback acts only when it is 1
     EndGameCreditsManager mCredits; // 0xec  Wii +0xE4
     u8 pad_0x178[4];

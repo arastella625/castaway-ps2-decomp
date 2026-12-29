@@ -320,6 +320,9 @@ public:
     EVec3 GetCursorPos();                    // 0x30DD18
     void SetActiveNoiseSetting(CameraNoiseSetting setting); // 0x30E020
     void SetWinPos(class E3DWindow &window); // 0x30D578
+    static f32 CalcZAxisTheta(const EVec3 &direction); // 0x345DF0  Wii's name
+    // Wii's name, a function there: the numbers in use become the ones aimed at, all at once.
+    inline void SnapActualCameraParamsToTarget();
     void CalcEyePosition(EVec3 &eye, const EVec3 &target); // 0x30A1B0
     void ForcePosition(const EVec3 &eye, const EVec3 &target, const EVec3 &up); // 0x30CF40
     float CalcTiltFromZoom(f32 zoom) const;  // 0x3099D0

@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "common/EVec3.h"
+#include "common/eastl.h"
 #include "engine/graphics/E3DWindow.h"
 
 class ERC;
@@ -29,7 +30,9 @@ public:
     ESims3DHead(ESim *sim); // 0x34ECA8
     void *operator new(unsigned int size)
     {
-        return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0);
+        void *block = MainHeap()->MallocAlignedWrapper(size, 16, 0, 0);
+        memset(block, 0, size);
+        return block;
     }
     void operator delete(void *block) { MainHeap()->Free(block); }
 
