@@ -15,7 +15,13 @@ public:
     // -1 and clears the byte at +0x10, a word here.
     struct TabPage {
         int mGoalState[4]; // 0x0  per goal: 0 and 1 pick UpdateGoalShaders' two looks, else none
-        int mHasGoals; // 0x10  SetVariable's page change skips pages without it. Name ours.
+        bool mHasGoals; // 0x10  SetVariable's page change skips pages without it. Name ours.
+
+        TabPage() : mHasGoals(false)
+        {
+            for (int i = 0; i < 4; i++)
+                mGoalState[i] = -1;
+        }
     };
 
     // Wii: GOLTarget::BookTab, one tab of goals; its constructor builds three TabPages at +0xC.
@@ -26,7 +32,9 @@ public:
         TabPage mPages[3]; // 0xc
         int mCurrentPage; // 0x48
         int mPageCount;   // 0x4c
-        int mUnlocked;    // 0x50  Wii a byte
+        bool mUnlocked;   // 0x50  Wii a byte
+
+        inline BookTab();
     };
 
     UIStringGenerator field_0x88; // 0x88  Wii 0xA4
@@ -36,6 +44,7 @@ public:
     BookTab *mTabs[6];            // 0xa4  Wii 0xC0
     u32 mFilter;                  // 0xbc  a button filter id the destructor pops
 
+    GOLTarget(); // 0x2ECF70
     virtual ~GOLTarget();                                          // 0x2ED948
     virtual void SetVariable(const char *name, const char *value); // 0x2F9B88
     virtual int GetVariable(const char *name);                     // 0x2EDAC8, a char *

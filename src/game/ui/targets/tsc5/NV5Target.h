@@ -29,6 +29,7 @@ public:
     NV5Target *mTarget;     // 0x13c
     BBHTarget *mBBH;        // 0x140
 
+    NV5InteractorManager(); // 0x2CD180
     inline ~NV5InteractorManager();
     // Wii's name; PS2 inlines it in NV5Target::SetVariable.
     inline void EnterToolMode(NV5Target *target, int mode, UIInventoryItem *item);
@@ -60,7 +61,7 @@ public:
     bool mMovieExists;   // 0x0a4 Wii +0xc0, set when the movie asks for "CAT_exists". Name ours.
     u32 mFilter;         // 0x0a8 Wii +0xc4, the button filter. Name ours.
     HelpDialog mHelp;    // 0x0ac
-    u32 pad_0x14c;
+    int field_0x14c;     // 0x14c  cleared by the constructor
     u32 mSelectedItem;   // 0x150  the place in the current tab. Name ours.
     int mCurrentTab;     // 0x154  an index of mInventory's tabs. Name ours.
     int mPlacementMode;  // 0x158  Wii: an NV5ToolMode. 0 places the item, 1 grabs. Name ours.
@@ -86,6 +87,7 @@ public:
 
     static int m_restoreVisualTab[4]; // 0x499C48  Wii's name: each mode's last tab
 
+    NV5Target(int mode); // 0x2CDCF8, Wii's NV5_InventoryMode
     virtual ~NV5Target();                                          // 0x2CEA70
     virtual void SetVariable(const char *name, const char *value); // 0x2CED30
     virtual int GetVariable(const char *name);                     // 0x2CF420, a char *

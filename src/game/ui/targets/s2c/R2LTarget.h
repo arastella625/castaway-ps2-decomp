@@ -47,10 +47,11 @@ public:
     BString2 field_0xec;   // 0xec  Wii 0x108, the selected record's description
     int mValue;            // 0xf0  Wii 0x10C, the selected record's value
     u32 mLevel;            // 0xf4  Wii 0x110, its level, or -1
-    u32 pad_0xf8;
+    int mListOffset;       // 0xf8  cleared by the constructor. Name ours.
     UIDialog mDialog;      // 0xfc  Wii 0x118
     HelpDialog mHelpDialog; // 0x190 Wii 0x1B8
 
+    R2LTarget(); // 0x2B6220
     virtual ~R2LTarget();                                          // 0x2B6A40
     virtual void SetVariable(const char *name, const char *value); // 0x2B6C70
     virtual int GetVariable(const char *name);                     // 0x2C0AF0, a char *
@@ -67,6 +68,7 @@ public:
     // The movie's slot names, "R2L_gHead00" and "R2L_gLevel00" on. Names ours.
     static const char *const sHeadNames[20];    // 0x4CF2A8
     static const char *const sLevelNames[20];   // 0x4CF438
+    static const char *const sValueNames[20];    // 0x4CF5C8
 
     virtual void onHelpDialogSelection(int selection); // 0x2C0BA8, empty (Wii's too)
 };

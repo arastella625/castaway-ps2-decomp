@@ -19,12 +19,16 @@ public:
     int mTab;            // 0x8c  the options tab: 0 audio, 1 music, 2 other
     int mPreviousTab;    // 0x90  the tab before SetTopLevelState
     bool field_0x94;     // 0x94  Wii 0xB0: ShowHelp does nothing while it is set
-    u8 pad_0x98[0x10];
+    // Cleared by the constructor; nothing matched so far reads them.
+    int field_0x98;
+    int field_0x9c;
+    int field_0xa0;
+    int field_0xa4;
     UIDialog field_0xa8;       // 0xa8   Wii 0xC4
     UIDialog field_0x13c;      // 0x13c  Wii 0x164
     u32 mFilter;               // 0x1d0  Wii 0x204, the button filter the destructor pops
     HelpDialog mHelpDialog;    // 0x1d4  Wii 0x208
-    u32 pad_0x274;
+    int field_0x274;
     bool field_0x278;          // 0x278  Wii 0x2B1: ShowHelp does nothing while it is set
     bool field_0x27c;          // 0x27c  Wii 0x2B2: OnSaveSettingsDialogClose clears it
     MSSTarget *field_0x280;    // 0x280  Wii 0x2B4, the music screen; deleted with this one
@@ -46,6 +50,7 @@ public:
     static bool m_bFreeWillClassic;    // 0x499848
     static u8 m_DelayInitiateFreeWill; // 0x49984C
 
+    O2TTarget();                                                   // 0x2AC000
     virtual ~O2TTarget();                                          // 0x2ACEB0
     virtual void SetVariable(const char *name, const char *value); // 0x2AD0F8
     virtual int GetVariable(const char *name);                     // 0x2AD6F8, a char *

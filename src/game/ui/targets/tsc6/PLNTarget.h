@@ -11,7 +11,8 @@
 struct PLNIconData {
     u32 mIcon;           // 0x00
     const char *mTitle;  // 0x04
-    u32 field_0x8[2];    // 0x08  two more movie names
+    const char *mIconName;     // 0x08  the movie's name for the picture. Name ours.
+    const char *mVariableName; // 0x0c  and for a value it reads. Name ours.
     int field_0x10;      // 0x10
     int mMode;           // 0x14  the crafting screen's mode for it (KFTTarget::GetLocalizable)
 };
@@ -31,6 +32,7 @@ public:
     static const PLNIconData PLNIconDataTable[]; // 0x4D5CC8
 
     bool FlashScreenReady(); // 0x2FB8E0
+    PLNTarget(); // 0x2F6308
     virtual ~PLNTarget(); // 0x2F6B08
     virtual void SetVariable(const char *name, const char *value); // 0x2F6C78
     virtual int GetVariable(const char *name);    // 0x2F6FA8, a char *

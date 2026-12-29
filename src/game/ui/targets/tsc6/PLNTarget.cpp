@@ -21,6 +21,46 @@ static const char sLoaded[] = "loaded";
 static const char sTrue[] = "1";
 static const char sFalse[] = "0";
 
+PLNTarget::PLNTarget()
+    : mFilter(0), mChild(0), mClosing(0)
+{
+    mSelection = PLNLastIndex;
+    KFTTarget::m_planCrafted = 0;
+    UI_OBJECT_FUNCTORS(PLNTarget);
+    mBankName = "PLNTarget";
+    UIObjectBaseInit();
+    InstallGetVariableCommand("PLN_ItemCount");
+    InstallGetVariableCommand("PLN_SelectedCell");
+    InstallSetVariableCommand("tsc5_catalog_sections_ready");
+    InstallSetVariableCommand("BBS_Hilite");
+    InstallSetVariableCommand("BBS_Hit");
+    InstallSetVariableCommand("BBS_Cancel");
+    InstallGetVariableCommand("BBS_exists");
+    InstallGetVariableCommand("BBS_config");
+    InstallGetVariableCommand("BBS_iniSelect");
+    InstallGetVariableCommand("BBS_horiz");
+    InstallGetVariableCommand("BBS_noTitle");
+    InstallGetLocalizableCommand("BBS_title");
+    InstallGetLocalizableCommand("BBS_section0");
+    InstallGetLocalizableCommand("BBS_section1");
+    InstallGetLocalizableCommand("BBS_item");
+    Install2DObject("BBS_titleIcn", 0x9A08339E, 0);
+    InstallAudio("BBS_SndShow", 0x4C1C1203);
+    InstallAudio("BBS_SndHide", 0xA9FA57FC);
+    InstallAudio("BBS_SndBrowse", 0x0064AC15);
+    InstallAudio("BBS_SndHit", 0x374BDCEA);
+    InstallAudio("BBS_SndCancel", 0x2AAFF358);
+    InstallAudio("BBS_SndError", 0x3804219F);
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    mFilter = pushAptButtonFilterALL("PLNTarget");
+    for (int i = 0; i < 15; i++) {
+        Install2DObject(PLNIconDataTable[i].mIconName, PLNIconDataTable[i].mIcon, 0);
+        InstallGetVariableCommand(PLNIconDataTable[i].mVariableName);
+    }
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x30);
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "PLNTarget::PLNTarget");
+}
+
 // The picker's titles from the PDA strings, as in CLPTarget. An unknown name gives no string.
 // As CLPTarget's: the same screen (0x30).
 PLNTarget::~PLNTarget()

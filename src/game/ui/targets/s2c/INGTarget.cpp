@@ -8,7 +8,133 @@
 #include "game/simulator/utility/BString2.h"
 #include "game/statemachine/StateMachineFlow.h"
 #include "game/AptViewer.h"
+#include "game/UIDB.h"
 #include "game/ui/core/UIQDTarget.h"
+
+INGTarget::INGTarget()
+    : field_0x8c("CAT_item%s", 25, 2), field_0x94("FCI_option_icon_%s", 4, 2),
+      field_0x9c("CAT_TabIcon%s", 9, 1), field_0xa4("CAT_MotiveIcon%s", 4, 1), mMode(1), mObjectID(0),
+      mFilter(0), mHelpPage(0), mCurrentTab(0), mCurrentItem(0), mCurrentMix(0), mGoRecipe(0),
+      field_0x1cd4(0), mLoadScreens(true)
+{
+    UI_OBJECT_FUNCTORS(INGTarget);
+    mBankName = "INGTarget";
+    UIObjectBaseInit();
+    mDialogTimer = 600.0f;
+    mDialogEnded = false;
+    mMode = UIDB::UIDBGetInt("ING_Mode");
+    switch (mMode) {
+    case 1:
+        m_sNumberOfItemsToTransfer = 1;
+        break;
+    case 2:
+        m_sNumberOfItemsToTransfer = 3;
+        break;
+    case 0:
+    default:
+        mMode = 1;
+        m_sNumberOfItemsToTransfer = 1;
+        break;
+    }
+    mObjectID = UIDB::UIDBGetInt("ING_FoodID");
+    InstallGetVariableCommand("CAT_exists");
+    InstallGetVariableCommand("CAT_InitVisible");
+    InstallGetVariableCommand("CAT_GetTabCount");
+    InstallGetVariableCommand("CAT_ShowObjDisp2D");
+    InstallGetVariableCommand("CAT_ShowObjDisp3D");
+    InstallGetVariableCommand("CAT_SelectedTab");
+    InstallGetVariableCommand("CAT_GetInitialTab");
+    InstallGetVariableCommand("CAT_SelectedCell");
+    InstallGetVariableCommand("CAT_MotiveBoxCount");
+    InstallGetVariableCommand("CAT_UseFirstInfoLine");
+    InstallGetVariableCommand("CAT_UseSecondInfoLine");
+    InstallGetVariableCommand("CAT_HiliteMoney");
+    InstallGetVariableCommand("CAT_HilitePoints");
+    InstallGetVariableCommand("CAT_UseMotiveText0");
+    InstallGetVariableCommand("CAT_UseMotiveText1");
+    InstallGetVariableCommand("CAT_UseMotiveText2");
+    InstallGetVariableCommand("CAT_UseMotiveText3");
+    InstallGetVariableCommand("CAT_UseGridBuyAni");
+    InstallGetVariableCommand("CAT_ItemCount");
+    InstallGetVariableCommand("CAT_ShowGrab");
+    InstallGetVariableCommand("CAT_Count");
+    InstallGetVariableCommand("CAT_TotInv");
+    InstallGetVariableCommand("CAT_NewInv");
+    InstallGetVariableCommand("CAT_UnavInv");
+    InstallGetVariableCommand("FCI_exists");
+    InstallGetVariableCommand("MMU_exists");
+    InstallGetVariableCommand("FCI_hilite");
+    InstallGetVariableCommand("FCI_showDone");
+    InstallGetVariableCommand("FCI_count");
+    InstallSetVariableCommand("CAT_TabsReady");
+    InstallSetVariableCommand("CAT_CurrTab");
+    InstallSetVariableCommand("CAT_Accept");
+    InstallSetVariableCommand("CAT_Cancel");
+    InstallSetVariableCommand("CAT_ShowCallback");
+    InstallSetVariableCommand("CAT_HideCallback");
+    InstallSetVariableCommand("CAT_ShowHelp");
+    InstallSetVariableCommand("CAT_Pause");
+    InstallSetVariableCommand("CAT_Hi");
+    InstallSetVariableCommand("CAT_ScrollCB");
+    InstallSetVariableCommand("CAT_ShadMax");
+    InstallSetVariableCommand("CAT_ShadToItem");
+    InstallSetVariableCommand("FCI_Choice");
+    InstallSetVariableCommand("FCI_Remove");
+    InstallSetVariableCommand("FCI_GoRecipe");
+    InstallSetVariableCommand("FCI_HideCallback");
+    InstallSetVariableCommand("FCI_RefreshCallback");
+    InstallSetVariableCommand("FCI_ShowCallback");
+    InstallGetLocalizableCommand("CAT_TabName");
+    InstallGetLocalizableCommand("CAT_ScreenTitle");
+    InstallGetLocalizableCommand("CAT_ObjName");
+    InstallGetLocalizableCommand("CAT_ObjPrice");
+    InstallGetLocalizableCommand("CAT_ObjDescription");
+    InstallGetLocalizableCommand("CAT_ObjInfo1");
+    InstallGetLocalizableCommand("CAT_ObjInfo2");
+    InstallGetLocalizableCommand("CAT_MotiveValue0");
+    InstallGetLocalizableCommand("CAT_MotiveValue1");
+    InstallGetLocalizableCommand("CAT_MotiveValue2");
+    InstallGetLocalizableCommand("CAT_MotiveValue3");
+    InstallGetLocalizableCommand("CAT_Money");
+    InstallGetLocalizableCommand("CAT_Points");
+    InstallGetLocalizableCommand("CAT_XCallout");
+    InstallGetLocalizableCommand("FCI_option_00");
+    InstallGetLocalizableCommand("FCI_option_01");
+    InstallGetLocalizableCommand("FCI_option_02");
+    InstallGetLocalizableCommand("FCI_option_03");
+    InstallGetLocalizableCommand("FCI_price_00");
+    InstallGetLocalizableCommand("FCI_price_01");
+    InstallGetLocalizableCommand("FCI_price_02");
+    InstallGetLocalizableCommand("FCI_price_03");
+    InstallGetLocalizableCommand("FCI_pricetotal");
+    InstallAudio("CAT_SND_TAB_CHNG", 0x93914889);
+    InstallAudio("CAT_SND_BROWSE", 0x64AC15);
+    InstallAudio("CAT_SND_SEL", 0x374BDCEA);
+    InstallAudio("CAT_SND_CANCEL", 0x2AAFF358);
+    InstallAudio("FCI_SndOpen", 0x649E20F6);
+    InstallAudio("FCI_SndClose", 0xA9FA57FC);
+    InstallAudio("FCI_SndNavigate", 0x64AC15);
+    InstallAudio("FCI_SndCancel", 0xA9FA57FC);
+    mFilter = pushAptButtonFilterALL("INGTarget");
+    mFridge.Initialize(s_RefrigeratorLevel);
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "INGTarget::INGTarget");
+    for (u32 i = 0; i < 4; i++)
+        Install2DObject(field_0x94.GetString(i), 0x9F93FF74, 0);
+    Install2DObject("CAT_ObjDisp2D", get_blank_shader_id(), 0);
+    Install2DObject("FCI_icon", 0x7F9C05F1, 0);
+    Install2DObject("CAT_TitleIcon", 0x7F9C05F1, 0);
+    Install2DObject(field_0xa4.GetString(0), UISimulatorSupport::MotiveShaderIDs[4], 0);
+    Install2DObject(field_0xa4.GetString(1), UISimulatorSupport::MotiveShaderIDs[0], 0);
+    Install2DObject(field_0xa4.GetString(2), UISimulatorSupport::MotiveShaderIDs[3], 0);
+    Install2DObject(field_0xa4.GetString(3), 0x9F93FF74, 0);
+    InstallCurrentTabShaders();
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+}
+
+RefrigeratorIngredient::RefrigeratorIngredient()
+    : mToken(0), mFromInventory(false), mAvailable(0), mCount(0)
+{
+}
 
 // The Wii's version also moves the pointer cursor; PS2 has no pointer.
 // Wii skips the cursor call when a _globals byte (+0x3B7) is set, calls DelVisibilityRef and

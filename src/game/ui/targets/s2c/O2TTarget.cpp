@@ -15,6 +15,92 @@
 #include "game/statemachine/StateMachineFlow.h"
 #include "game/simulator/core/SoundPlayer.h"
 
+// 4 of 940 words differ: s5 and s6, which hold the upper halves of "O2T_screen_y"'s and
+// "O2T_ambience_vol"'s addresses, trade places. Naming either or both strings, or all twelve that
+// are installed twice, or the two free will ones as arrays changes nothing.
+#ifdef NON_MATCHING
+O2TTarget::O2TTarget()
+    : mMovieExists(false), mTab(0), mPreviousTab(0), field_0x94(false), field_0x98(0), field_0x9c(0),
+      field_0xa0(0), field_0xa4(0), field_0x274(0), field_0x278(false), field_0x27c(false),
+      field_0x280(new MSSTarget), field_0x284(false)
+{
+    m_pSingletonPtr = this;
+    UI_OBJECT_FUNCTORS(O2TTarget);
+    mBankName = "O2TTarget";
+    UIObjectBaseInit();
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x19);
+    InstallGetVariableCommand("O2T_exists");
+    InstallGetVariableCommand("O2T_sfx_vol");
+    InstallGetVariableCommand("O2T_sfx_step");
+    InstallGetVariableCommand("O2T_music_vol");
+    InstallGetVariableCommand("O2T_music_step");
+    InstallGetVariableCommand("O2T_screen_x");
+    InstallGetVariableCommand("O2T_screen_x_step");
+    InstallGetVariableCommand("O2T_screen_y");
+    InstallGetVariableCommand("O2T_screen_y_step");
+    InstallGetVariableCommand("O2T_Free_Will");
+    InstallGetVariableCommand("O2T_Classic_Free_Will");
+    InstallGetVariableCommand("O2T_invert_cam_rot");
+    InstallGetVariableCommand("O2T_Get_Cam_Rot_DC");
+    InstallGetVariableCommand("O2T_CancelEnabled");
+    InstallGetVariableCommand("O2T_ambience_step");
+    InstallGetVariableCommand("O2T_ambience_vol");
+    InstallGetVariableCommand("O2T_voice_step");
+    InstallGetVariableCommand("O2T_voice_vol");
+    InstallGetVariableCommand("O2T_Vibrate");
+    InstallGetVariableCommand("O2T_Invert_CC_Cam");
+    InstallGetVariableCommand("O2T_Invert_DC_Cam");
+    InstallGetVariableCommand("O2T_Time_Delay");
+    InstallSetVariableCommand("O2T_Change_Main_State");
+    InstallSetVariableCommand("O2T_Close_Screen");
+    InstallSetVariableCommand("O2T_sfx_vol");
+    InstallSetVariableCommand("O2T_music_vol");
+    InstallSetVariableCommand("O2T_screen_x");
+    InstallSetVariableCommand("O2T_screen_y");
+    InstallSetVariableCommand("O2T_CurrTab");
+    InstallSetVariableCommand("O2T_TabsReady");
+    InstallSetVariableCommand("O2T_ShowHelp");
+    InstallSetVariableCommand("O2T_Invert_CC_Cam");
+    InstallSetVariableCommand("O2T_Vibrate");
+    InstallSetVariableCommand("O2T_Free_Will");
+    InstallSetVariableCommand("O2T_Classic_Free_Will");
+    InstallSetVariableCommand("O2T_voice_vol");
+    InstallSetVariableCommand("O2T_ambience_vol");
+    InstallSetVariableCommand("O2T_Invert_DC_Cam");
+    InstallSetVariableCommand("O2T_ScreenWizard");
+    InstallSetVariableCommand("O2T_ScreenWizardExit");
+    InstallSetVariableCommand("O2T_Quit_Game");
+    InstallSetVariableCommand("O2T_SettingsSave");
+    InstallSetVariableCommand("O2T_Time_Delay");
+    InstallGetLocalizableCommand("O2T_TabName");
+    InstallGetLocalizableCommand("O2T_Vibrate_Text");
+    InstallGetLocalizableCommand("O2T_Music_Vol_Text");
+    InstallGetLocalizableCommand("O2T_Invert_DC_Cam_Text");
+    InstallGetLocalizableCommand("O2T_Sound_FX_Vol_Text");
+    InstallGetLocalizableCommand("O2T_Invert_CM_Cam_Text");
+    InstallGetLocalizableCommand("O2T_Screen_Pos_Text");
+    InstallGetLocalizableCommand("O2T_Free_Will_Text");
+    InstallGetLocalizableCommand("O2T_Classic_Free_Will_Text");
+    InstallGetLocalizableCommand("O2T_TitleText");
+    Install2DObject("O2T_titleIcon", 0x236750B6, 0);
+    Install2DObject("O2T_ScreenWizard", 0x788D4620, 0);
+    Install2DObject("O2T_ScreenWizard2", 0x8D366486, 0);
+    InstallAudio("O2T_UI_BROWSE_KBD_SAMPLE", 0xCB2FA7CD);
+    InstallAudio("O2T_UI_LEVEL_ADJUST_SAMPLE", 0xB837EAF4);
+    InstallAudio("O2T_UI_CANCEL_SAMPLE", 0x2AAFF358);
+    InstallAudio("O2T_UI_SELECT_SAMPLE", 0x374BDCEA);
+    InstallAudio("O2T_UI_BACK_SAMPLE", 0x48AE94F);
+    InstallAudio("O2T_SndTabChanged", 0x93914889);
+    InstallAudio("O2T_SndError", 0x2AAFF358);
+    InstallAudio("O2T_OpenPanel", 0x649E20F6);
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x28);
+    RememberAudioOptions();
+    RememberGameOptions();
+    mFilter = pushAptButtonFilterALL("O2TTarget");
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "O2TTarget::O2TTarget");
+}
+#endif
+
 // The options screen (0x28) goes with it. Wii also turns off analog-only navigation, and
 // calls DelVisibilityRef where PS2 calls AddVisibilityRef.
 O2TTarget::~O2TTarget()

@@ -15,6 +15,42 @@
 #include "game/ui/core/UIQDTarget.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 
+R2LTarget::R2LTarget() : mRecords(0)
+{
+    UI_OBJECT_FUNCTORS(R2LTarget);
+    mBankName = "R2LTarget";
+    UIObjectBaseInit();
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    mFilter = pushAptButtonFilterALL("R2LTarget");
+    InstallGetVariableCommand("R2L_exists");
+    InstallGetVariableCommand("R2L_TotInv");
+    InstallSetVariableCommand("R2L_ShadToItem");
+    InstallSetVariableCommand("R2L_Hi");
+    InstallSetVariableCommand("R2L_ShadMax");
+    InstallSetVariableCommand("R2L_ShowHelp");
+    InstallGetLocalizableCommand("R2L_FullName");
+    InstallGetLocalizableCommand("R2L_Description");
+    InstallGetLocalizableCommand("R2L_RelationshipValue");
+    InstallGetLocalizableCommand("R2L_RelationshipLevel");
+    InstallGetLocalizableCommand("R2L_Title");
+    for (int i = 0; i < 20; i++) {
+        mShown[i] = 0;
+        InstallGetLocalizableCommand(sValueNames[i]);
+    }
+    Install2DObject("R2L_TabIcon0", 0xD69F7A5C, 0);
+    for (int i = 0; i < 20; i++) {
+        Install2DObject(sHeadNames[i], 0x9F93FF74, 0);
+        Install2DObject(sLevelNames[i], 0x9F93FF74, 0);
+    }
+    InstallAudio("R2L_SndBrowse", 0x6A7A1517);
+    InstallAudio("R2L_SndCancel", 0x76D81C2A);
+    mSelection = -1;
+    mListOffset = 0;
+    mValue = 0;
+    SetupRelationships();
+    mLevel = 4;
+}
+
 // Wii also turns off analog-only navigation, sets a UIDB flag and drops its cursor reference
 // here; PS2 does none of those.
 R2LTarget::~R2LTarget()

@@ -12,11 +12,17 @@
 class MSSTarget : public UIObjectBase {
 public:
     UIDialog mDialog;   // 0x88
-    u32 pad_0x11c;
+    int field_0x11c;    // cleared by the constructor
     int mGenre;         // 0x120  the line "MSS_hilite" names. Names ours.
     int mSong;          // 0x124
     u32 mSelections[6]; // 0x128  Wii +0x150
+    // The names the movie asks GetLocalizable for: "mss_genre_1", "mss_song_1_1" and
+    // "mss_artist_1_1" on. The first of each is unused. Names ours.
+    char mGenreNames[6][16];      // 0x140
+    char mSongNames[6][16][16];   // 0x1a0
+    char mArtistNames[6][16][16]; // 0x7a0
 
+    MSSTarget();                                                   // 0x2CC038
     virtual ~MSSTarget();                                          // 0x2E3908
     virtual void SetVariable(const char *name, const char *value); // 0x2CC7B0
     virtual int GetVariable(const char *name);                     // 0x2E3A50, a char *

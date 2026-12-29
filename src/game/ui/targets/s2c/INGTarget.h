@@ -21,6 +21,7 @@ struct RefrigeratorIngredient {
     int mAvailable;          // 0x8: how many the inventory still has. Name ours.
     int mCount;              // 0xC: how many are on the plate
 
+    RefrigeratorIngredient(); // 0x2BC028
     inline void Initialize(const IngredientToken *token);
     // Wii's names. Each moves a helping, GetMealMultiplier of the ingredient, and the price of a
     // bought one. AvailableForMeal is a call here and inlined below: its body came later.
@@ -104,6 +105,11 @@ struct RefrigeratorTab {
     const u32 *mType;                  // 0x304  its IngredientType row: the name at 0x4, the
                                        //        tab's two pictures at 0x8 and 0xc. Name ours.
 
+    RefrigeratorTab()
+    {
+        mCount = 0;
+        mType = 0;
+    }
     void Initialize(const IngredientType *type)
     {
         mCount = 0;
@@ -166,6 +172,12 @@ struct PlateManager {
     int mCost;                         // 0x00: ConsumeIngredients takes bought ones' prices off it
     RefrigeratorIngredient *mItems[4]; // 0x04
 
+    PlateManager()
+    {
+        for (int i = 0; i < 4; i++)
+            mItems[i] = 0;
+        mCost = 0;
+    }
     RefrigeratorIngredient *GetItem(int i) { return mItems[i]; }
     int GetMealCost() { return mCost; }
     bool AddIngredient(RefrigeratorIngredient *item, int i); // 0x2A0D18
@@ -210,7 +222,7 @@ public:
     UIStringGenerator field_0x94; // 0x94
     UIStringGenerator field_0x9c; // 0x9c
     UIStringGenerator field_0xa4; // 0xa4  Wii 0xC8
-    u32 pad_0xac;
+    int mMode;                // 0xac  "ING_Mode": 1, or 2 for a group meal. Name ours.
     int mObjectID;            // 0xb0  Wii 0xCC: passed to configure_object as an s16
     u32 mFilter;              // 0xb4  Wii 0xD0, the button filter the destructor pops
     HelpDialog mHelpDialog;   // 0xb8  Wii 0xD4
@@ -224,9 +236,10 @@ public:
     u32 pad_0x1cc8;
     f32 mDialogTimer;   // 0x1ccc  Wii 0x1CF0: counts down, then the dialog ends
     bool mDialogEnded;  // 0x1cd0  Wii 0x1CF4
-    u32 pad_0x1cd4;
+    int field_0x1cd4;   // 0x1cd4  cleared by the constructor
     bool mLoadScreens;  // 0x1cd8  Wii 0x1CFC: Update loads screens 0x47 and 0x4D once
 
+    INGTarget();                                                   // 0x2A11E8
     virtual ~INGTarget();                                          // 0x2A23A0
     virtual void SetVariable(const char *name, const char *value); // 0x2A2580
     virtual int GetVariable(const char *name);                     // 0x2A2AC0, a char *

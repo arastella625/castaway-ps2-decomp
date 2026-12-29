@@ -31,6 +31,7 @@ public:
     static int m_sMaximumKennelDays;    // 0x499C64, Wii's name: CapDitchAmount's limit
 
     int PetPointsToSpend();
+    KNLTarget(); // 0x2D2360
     virtual ~KNLTarget(); // 0x2D2B58
     virtual void SetVariable(const char *name, const char *value); // 0x2D2CD0
     virtual int GetVariable(const char *name); // a char *

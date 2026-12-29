@@ -65,6 +65,23 @@ bool PERTarget::FlashScreenReady()
     return _globals.mScreenManager->IsScreenManaged((UIScreenID)0x34) == 0;
 }
 
+PERTarget::PERTarget()
+    : mLoaded(0), mFilter(0), mRelationships(0), mSimInfo(0), mProgress(0)
+{
+    UI_OBJECT_FUNCTORS(PERTarget);
+    mBankName = "PERTarget";
+    UIObjectBaseInit();
+    InstallSetVariableCommand("PER_set_tab");
+    InstallGetVariableCommand("PER_exists");
+    InstallGetVariableCommand("PER_pet_test");
+    Install2DObject("PER_titleIcon", 0xBAC42EE5, 0);
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x34);
+    mRelationships = new R2LTarget;
+    mProgress = new PRGTarget(false);
+    mSimInfo = new CSPTarget(CSPTarget::kTab0, false);
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "PERTarget::PERTarget");
+}
+
 PERTarget::~PERTarget()
 {
     if (mFilter) {

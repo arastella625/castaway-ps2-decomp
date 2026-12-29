@@ -30,6 +30,7 @@ public:
     static const CLPIconData CLPIconDataTable[]; // 0x4D4718
 
     bool FlashScreenReady(); // 0x2F9608
+    CLPTarget(); // 0x2EB368
     virtual ~CLPTarget(); // 0x2EBB08
     virtual void SetVariable(const char *name, const char *value); // 0x2EBC78
     virtual int GetVariable(const char *name);    // 0x2EBEC8, a char *

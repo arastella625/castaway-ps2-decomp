@@ -7,6 +7,18 @@
 
 static const char sLoaded[] = "loaded";
 
+UIAnalog::UIAnalog()
+{
+    UI_OBJECT_FUNCTORS(UIAnalog);
+    mBankName = "UIAnalog";
+    UIObjectBaseInit();
+    InstallGetVariableCommand("UIAnalog_exists");
+    InstallGetVariableCommand("LeftAnalog_X");
+    InstallGetVariableCommand("LeftAnalog_Y");
+    InstallGetVariableCommand("RightAnalog_X");
+    InstallGetVariableCommand("RightAnalog_Y");
+}
+
 // A stick's axis as text; the string is the movie's to free.
 int UIAnalog::GetVariable(const char *name)
 {

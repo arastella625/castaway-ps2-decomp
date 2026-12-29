@@ -20,6 +20,7 @@ public:
     u32 mDialogId; // 0x98  Wii +0xB4, a hash SpawnDialogsBegin stores per mode. Name ours.
     UIDialog mDialog; // 0x9c  Wii +0xB8
 
+    SVQTarget(int mode); // 0x2DA520, Wii's SVQMode
     virtual ~SVQTarget(); // 0x2DAAC8
     virtual int GetVariable(const char *name); // a char *
     virtual int GetLocalizable(const char *name); // 0x2E7F38
@@ -47,20 +48,7 @@ public:
     // first dialog for the mode. A switch, not the Wii's `if (mMode != 1)`: PS2 tests 0
     // first and then 1, with 0 and any other mode sharing one arm (OnSaveGameComplete).
     void Shutdown() { StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x1A); }
-    void SpawnDialogsBegin()
-    {
-        switch (mMode) {
-        case 0:
-        default:
-            mDialogId = 0x36D8A044;
-            SpawnSaveQuitDialogBox(0);
-            break;
-        case 1:
-            mDialogId = 0x4C544D65;
-            SpawnSaveQuitDialogBox(2);
-            break;
-        }
-    }
+    inline void SpawnDialogsBegin(); // 0x2E8050, out of line for the constructor
 };
 
 #endif

@@ -43,6 +43,41 @@ int CLPTarget::GetVariable(const char *name)
     return (int)value;
 }
 
+CLPTarget::CLPTarget()
+    : mFilter(0), mChild(0), mClosing(0)
+{
+    mSelection = CLPLastIndex;
+    UI_OBJECT_FUNCTORS(CLPTarget);
+    mBankName = "CLPTarget";
+    UIObjectBaseInit();
+    InstallGetVariableCommand("CLP_ItemCount");
+    InstallGetVariableCommand("CLP_SelectedCell");
+    InstallSetVariableCommand("tsc5_catalog_sections_ready");
+    InstallSetVariableCommand("BBS_Hilite");
+    InstallSetVariableCommand("BBS_Hit");
+    InstallSetVariableCommand("BBS_Cancel");
+    InstallGetVariableCommand("BBS_exists");
+    InstallGetVariableCommand("BBS_iniSelect");
+    InstallGetVariableCommand("BBS_config");
+    InstallGetVariableCommand("BBS_horiz");
+    InstallGetVariableCommand("BBS_noTitle");
+    InstallGetLocalizableCommand("BBS_title");
+    InstallGetLocalizableCommand("BBS_section0");
+    InstallGetLocalizableCommand("BBS_item");
+    Install2DObject("BBS_titleIcn", 0xF22615A1, 0);
+    InstallAudio("BBS_SndShow", 0x4C1C1203);
+    InstallAudio("BBS_SndHide", 0xA9FA57FC);
+    InstallAudio("BBS_SndBrowse", 0x0064AC15);
+    InstallAudio("BBS_SndHit", 0x374BDCEA);
+    InstallAudio("BBS_SndCancel", 0x2AAFF358);
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    mFilter = pushAptButtonFilterALL("CLPTarget");
+    for (int i = 0; i < 7; i++)
+        Install2DObject(CLPIconDataTable[i].mSubtitle, CLPIconDataTable[i].mIcon, 0);
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x30);
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "CLPTarget::CLPTarget");
+}
+
 // The picker's titles from the PDA strings; the item title follows the selection. An unknown
 // name gives no string at all.
 // The base's tables go first here, then the screen (0x30), the filter and the cursor.

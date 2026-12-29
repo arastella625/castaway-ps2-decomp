@@ -19,6 +19,7 @@ public:
     static int m_HelpIndex;    // 0x499C5C, Wii's name: the tutorial SelectTab showed last
     static int m_HelpSubIndex; // 0x499C60, Wii's name: which of its pages is up
 
+    PERTarget(); // 0x2D0718
     virtual ~PERTarget(); // 0x2D0C40
     virtual void SetVariable(const char *name, const char *value); // 0x2E5620
     virtual int GetVariable(const char *name);    // 0x2E56C0, a char *

@@ -20,6 +20,7 @@
 #include "game/ui/core/UIScreenManager.h"
 #include "game/ui/targets/s2c/BBHTarget.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
+#include "game/ui/targets/tsc5/ActionMenuInline.h"
 
 // Each mode's tabs, in the order the screen shows them (-1 ends a short list), and their
 // number. Names ours.
@@ -499,6 +500,95 @@ bool NV5Target::end_dialog(bool accepted, bool b)
         break;
     }
     return true;
+}
+
+NV5InteractorManager::NV5InteractorManager() : mItem(0), mBBH(0)
+{
+}
+
+NV5Target::NV5Target(int mode)
+    : mItemNames("CAT_item%s", 25, 2), mMotiveNames("CAT_MotiveIcon%s", 4, 1),
+      mTabNames("CAT_TabIcon%s", 11, 1), mMovieExists(false), mFilter(0), field_0x14c(0),
+      mSelectedItem(0), field_0x15c(false), mInteracting(true), mInventory(mode), mIsMale(false),
+      field_0x438(false), mToolMode(false)
+{
+    if (_globals.mPlayerPerson) {
+        mIsMale = _globals.mPlayerPerson->IsMale();
+        field_0x438 = _globals.mPlayerPerson->GetPersonData(0x1D) != 0;
+    }
+    m_Mode = mode;
+    mInventory.RebuildAllInline();
+    UI_OBJECT_FUNCTORS(NV5Target);
+    mBankName = "NV5Target";
+    UIObjectBaseInit();
+    H2DTarget::IncPause(true);
+    if (_gd.mHud->mActionMenu)
+        _gd.mHud->mActionMenu->CloseMenuInline(false);
+    SetCurrentTab(m_restoreVisualTab[m_Mode]);
+    InstallGetVariableCommand("CAT_exists");
+    InstallGetVariableCommand("CAT_InitVisible");
+    InstallGetVariableCommand("CAT_GetTabCount");
+    InstallGetVariableCommand("CAT_ShowObjDisp2D");
+    InstallGetVariableCommand("CAT_ShowObjDisp3D");
+    InstallGetVariableCommand("CAT_SelectedTab");
+    InstallGetVariableCommand("CAT_GetInitialTab");
+    InstallGetVariableCommand("CAT_SelectedCell");
+    InstallGetVariableCommand("CAT_MotiveBoxCount");
+    InstallGetVariableCommand("CAT_UseSecondInfoLine");
+    InstallGetVariableCommand("CAT_UseFirstInfoLine");
+    InstallGetVariableCommand("CAT_UseMotiveText0");
+    InstallGetVariableCommand("CAT_UseMotiveText1");
+    InstallGetVariableCommand("CAT_UseMotiveText2");
+    InstallGetVariableCommand("CAT_UseMotiveText3");
+    InstallGetVariableCommand("CAT_UseGridBuyAni");
+    InstallGetVariableCommand("CAT_ItemCount");
+    InstallGetVariableCommand("CAT_ShowGrab");
+    InstallGetVariableCommand("CAT_ShowGrabCallout");
+    InstallGetVariableCommand("CAT_FlowForward");
+    InstallGetVariableCommand("CAT_TotInv");
+    InstallGetVariableCommand("CAT_NewInv");
+    InstallGetVariableCommand("CAT_UnavInv");
+    InstallGetVariableCommand("CAT_Count");
+    InstallSetVariableCommand("CAT_TabsReady");
+    InstallSetVariableCommand("CAT_CurrTab");
+    InstallSetVariableCommand("CAT_Accept");
+    InstallSetVariableCommand("CAT_Cancel");
+    InstallSetVariableCommand("CAT_ShowCallback");
+    InstallSetVariableCommand("CAT_HideCallback");
+    InstallSetVariableCommand("CAT_ShowHelp");
+    InstallSetVariableCommand("CAT_Pause");
+    InstallSetVariableCommand("CAT_Grab");
+    InstallSetVariableCommand("CAT_Hi");
+    InstallSetVariableCommand("CAT_ScrollCB");
+    InstallSetVariableCommand("CAT_ShadMax");
+    InstallSetVariableCommand("CAT_ShadToItem");
+    InstallGetLocalizableCommand("CAT_TabName");
+    InstallGetLocalizableCommand("CAT_ScreenTitle");
+    InstallGetLocalizableCommand("CAT_ObjName");
+    InstallGetLocalizableCommand("CAT_ObjPrice");
+    InstallGetLocalizableCommand("CAT_ObjDescription");
+    InstallGetLocalizableCommand("CAT_ObjInfo1");
+    InstallGetLocalizableCommand("CAT_ObjInfo2");
+    InstallGetLocalizableCommand("CAT_MotiveValue0");
+    InstallGetLocalizableCommand("CAT_MotiveValue1");
+    InstallGetLocalizableCommand("CAT_MotiveValue2");
+    InstallGetLocalizableCommand("CAT_MotiveValue3");
+    InstallGetLocalizableCommand("CAT_XCallout");
+    InstallAudio("CAT_SND_TAB_CHNG", 0x93914889);
+    InstallAudio("CAT_SND_BROWSE", 0x64AC15);
+    InstallAudio("CAT_SND_ERR", 0x6E2778B7);
+    InstallAudio("CAT_SND_SEL", 0x374BDCEA);
+    InstallAudio("CAT_SND_CANCEL", 0x2AAFF358);
+    InstallAudio("CAT_SND_EXIT", 0xA9FA57FC);
+    mFilter = pushAptButtonFilterALL("NV5Target");
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    UpdatedSelectedItemInfo();
+    Install2DObject("CAT_TitleIcon", 0xA6BE5F2D, 0);
+    InstallCurrentTabShaders();
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x47);
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "NV5Target::NV5Target");
+    if (m_Mode >= 1 && m_Mode <= 3)
+        AptViewer_CallFunction("showBlackPoly", 0, 0, 0, 0);
 }
 
 NV5Target::~NV5Target()

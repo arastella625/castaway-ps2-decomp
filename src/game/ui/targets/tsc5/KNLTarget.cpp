@@ -128,6 +128,45 @@ void KNLTarget::UpdateSwfArrowState(KNLArrowState left, KNLArrowState right, boo
         mReflow.SubmitReflowBlock();
 }
 
+KNLTarget::KNLTarget()
+    : field_0xa0(false), field_0xa4(false), field_0xa8(false), field_0xac(false), mFilter(0), mDays(0)
+{
+    UI_OBJECT_FUNCTORS(KNLTarget);
+    mBankName = "KNLTarget";
+    UIObjectBaseInit();
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    InstallGetVariableCommand("KNL_exists");
+    InstallGetVariableCommand("KNL_swf_boxWidth");
+    InstallGetVariableCommand("KNL_swf_Type");
+    InstallGetVariableCommand("KNL_swf_boxHeight1");
+    InstallGetVariableCommand("KNL_swf_boxHeight2");
+    InstallGetVariableCommand("KNL_swf_boxHeight3");
+    InstallSetVariableCommand("KNL_ready");
+    InstallSetVariableCommand("KNL_loaded");
+    InstallSetVariableCommand("show_callback_KNL");
+    InstallSetVariableCommand("hide_callback_KNL");
+    InstallSetVariableCommand("KNL_DPAD_UP");
+    InstallSetVariableCommand("KNL_DPAD_DOWN");
+    InstallSetVariableCommand("KNL_DPAD_RIGHT");
+    InstallSetVariableCommand("KNL_DPAD_LEFT");
+    InstallSetVariableCommand("KNL_X");
+    InstallSetVariableCommand("KNL_CANCEL");
+    InstallGetLocalizableCommand("KNL_DitchDays");
+    InstallGetLocalizableCommand("KNL_Simoleons");
+    Install2DObject("KNL_Icon", 0x79859496, 0);
+    Install2DObject("KNL_SimoleonsIcon", 0xACEA2418, 0);
+    Install2DObject("KNL_DitchDaysIcon", 0xB33757B8, 0);
+    InstallAudio("KNL_SELECT_SOUND", 0x374BDCEA);
+    InstallAudio("KNL_DOWN_SOUND", 0xCD34ABDC);
+    InstallAudio("KNL_UP_SOUND", 0x0064AC15);
+    InstallAudio("KNL_ERROR_SOUND", 0x3804219F);
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x46);
+    ShowKNLMenu();
+    UpdateSelectionState(0);
+    m_sUserEnteredDays = 0;
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "Pet Kennel Init (KNLTarget::KNLTarget)");
+}
+
 // Both numbers as money strings.
 // Unloads the screen (0x46), lets go of the base's tables, and gives back its cursor reference.
 KNLTarget::~KNLTarget()

@@ -18,6 +18,58 @@
 extern "C" const char _ctype_[];
 #define isdigit(c) ((_ctype_ + 1)[(int)(c)] & 4)
 
+PRGTarget::PRGTarget(bool loadScreen)
+    : mLoaded(false)
+{
+    UI_OBJECT_FUNCTORS(PRGTarget);
+    mBankName = "PRGTarget";
+    UIObjectBaseInit();
+    InstallGetVariableCommand("PRG_exists");
+    InstallGetVariableCommand("PRG_Sections");
+    InstallSetVariableCommand("PRG_CANCEL_BUTTON");
+    InstallSetVariableCommand(PRG_CLOSE_MENU);
+    InstallSetVariableCommand("PRG_Cancel");
+    InstallGetLocalizableCommand("PRG_title");
+    InstallGetLocalizableCommand("PRG_aspiration_title");
+    InstallGetLocalizableCommand("PRG_aspiration_value");
+    InstallGetLocalizableCommand("PRG_overall_title");
+    InstallGetLocalizableCommand("PRG_overall_value");
+    InstallGetLocalizableCommand("PRG_Section0");
+    InstallGetLocalizableCommand("PRG_Section1");
+    InstallGetLocalizableCommand("PRG_Section2");
+    InstallGetLocalizableCommand("PRG_Stat0");
+    InstallGetLocalizableCommand("PRG_Stat1");
+    InstallGetLocalizableCommand("PRG_Stat2");
+    InstallGetLocalizableCommand("PRG_Stat3");
+    InstallGetLocalizableCommand("PRG_Stat4");
+    InstallGetLocalizableCommand("PRG_Stat5");
+    InstallGetLocalizableCommand("PRG_Stat6");
+    InstallGetLocalizableCommand("PRG_Stat7");
+    InstallGetLocalizableCommand("PRG_Stat8");
+    InstallGetLocalizableCommand("PRG_Stat9");
+    InstallGetLocalizableCommand("PRG_Stat10");
+    InstallGetLocalizableCommand("PRG_Stat11");
+    InstallGetLocalizableCommand("PRG_Stat12");
+    InstallGetLocalizableCommand("PRG_StatVal0");
+    InstallGetLocalizableCommand("PRG_StatVal1");
+    InstallGetLocalizableCommand("PRG_StatVal2");
+    InstallGetLocalizableCommand("PRG_StatVal3");
+    InstallGetLocalizableCommand("PRG_StatVal4");
+    InstallGetLocalizableCommand("PRG_StatVal5");
+    InstallGetLocalizableCommand("PRG_StatVal6");
+    InstallGetLocalizableCommand("PRG_StatVal7");
+    InstallGetLocalizableCommand("PRG_StatVal8");
+    InstallGetLocalizableCommand("PRG_StatVal9");
+    InstallGetLocalizableCommand("PRG_StatVal10");
+    InstallGetLocalizableCommand("PRG_StatVal11");
+    InstallGetLocalizableCommand("PRG_StatVal12");
+    Install2DObject("PRG_TabIcon0", 0xA852CC9E, 0);
+    InstallAudio("PRG_SndCancel", 0x2AAFF358);
+    if (loadScreen)
+        _globals.mScreenManager->LoadUIScreen((UIScreenID)0x2B);
+    mFilter = pushAptButtonFilterALL("PRGTarget");
+}
+
 PRGTarget::~PRGTarget()
 {
     if (mFilter != 0) {

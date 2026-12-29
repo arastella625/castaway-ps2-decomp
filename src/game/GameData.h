@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "common/types.h"
+#include "game/animation/QTimer.h"
 #include "game/simulator/core/Interaction.h"
 #include "game/simulator/core/NeighborhoodCustomChar.h"
 #include "game/statemachine/ELiveMode.h"
@@ -202,7 +203,7 @@ public:
     // Wii +0xA8: CopyrightDraw draws the copyright line with it as the alpha, and only while
     // it is above 0. Name ours.
     f32 mCopyrightAlpha;      // 0xd8
-    u32 pad_0xdc[2];
+    QTimer mCopyrightTimer;   // 0xdc  Wii +0xAC: how long the copyright line has been up. Name ours.
     // PS2 only: bits SetFlag and ClearFlag set and clear; the save and load screens set and
     // clear bit 1. What reads it isn't known. Names ours.
     int mFlags;               // 0xe4
@@ -219,6 +220,12 @@ public:
     int GetInitialSimSelection() const { return mInitialSimSelection; }
     void SetInitialSimSelection(int id) { mInitialSimSelection = id; }
     void CopyrightFadeIn() { mCopyrightFlags = (mCopyrightFlags & ~0xE) | 1; }
+    // Wii's names, inlined on PS2 (StartScreenStartState::Update).
+    int CopyrightIsFadedIn() const { return ((int)mCopyrightFlags >> 2) & 1; }
+    int CopyrightIsFadedOut() const { return ((int)mCopyrightFlags >> 3) & 1; }
+    int CopyrightIsFadeOut() const { return ((int)mCopyrightFlags >> 1) & 1; }
+    inline bool CopyrightUpLongEnough(); // defined where QTimer::RealTime is
+    void CopyrightFadeOut() { mCopyrightFlags = (mCopyrightFlags & ~0xD) | 2; }
     void CopyrightDraw(class ERC *erc); // 0x349B98
     // Wii's name: the shader id of the Sims 2 logo for the current language.
     u32 GetLocalizedSims2Logo() const; // 0x349CB8

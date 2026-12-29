@@ -15,6 +15,7 @@ public:
     int field_0x90; // 0x90  Wii 0xAC: 2 for a pet when Flash asks "PRG_Sections", else 0
     int field_0x94; // 0x94  Wii 0xB0: 1 for a pet, else 0
 
+    PRGTarget(bool loadScreen); // 0x2B53C0
     virtual ~PRGTarget();                                          // 0x2B5CB0
     virtual void SetVariable(const char *name, const char *value); // 0x2C0678
     virtual int GetVariable(const char *name);                     // 0x2C0710

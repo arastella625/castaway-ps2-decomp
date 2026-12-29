@@ -4,6 +4,15 @@
 #include "game/AptViewer.h"
 #include "game/UIDB.h"
 
+UIDBTarget::UIDBTarget()
+{
+    UI_OBJECT_FUNCTORS(UIDBTarget);
+    mBankName = "UIDBTarget";
+    UIObjectBaseInit();
+    InstallGetVariableCommand("uidb:");
+    InstallSetVariableCommand("uidb:");
+}
+
 UIDBTarget::~UIDBTarget()
 {
     UIObjectBaseClean();

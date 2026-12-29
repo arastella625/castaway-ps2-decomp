@@ -28,6 +28,7 @@ public:
     UISimulatorSupport::NumericalInputSpinner mSpinner; // 0xc0  Wii +0xD0
 
     int SimoleonsToConvert();
+    PPCTarget(); // 0x2D11E8
     virtual ~PPCTarget();                                          // 0x2D1970
     virtual void SetVariable(const char *name, const char *value); // 0x2D1AE8
     virtual int GetVariable(const char *name);    // a char *

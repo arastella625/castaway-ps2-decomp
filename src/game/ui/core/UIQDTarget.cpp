@@ -4,6 +4,14 @@
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 
+UIQDTarget::UIQDTarget()
+{
+    UI_OBJECT_FUNCTORS(UIQDTarget);
+    mBankName = "UIQDTarget";
+    UIObjectBaseInit();
+    InstallGetVariableCommand("qd:");
+}
+
 int UIQDTarget::GetVariable(const char *name)
 {
     int length = strlen(name);

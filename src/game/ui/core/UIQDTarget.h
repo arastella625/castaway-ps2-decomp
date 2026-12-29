@@ -9,6 +9,7 @@
 // Wii: UIQDTarget, the UI target that reads quickdata text. PS2 vtable 0x4C5528.
 class UIQDTarget : public UIObjectBase {
 public:
+    UIQDTarget(); // 0x274BA8
     virtual ~UIQDTarget(); // 0x27C908
     // Flash asks for "<x>:<table>:<y>:<row>" and gets the row's text as UTF-8. Tables:
     // NewUIStrings, PDAStrings and HouseData.

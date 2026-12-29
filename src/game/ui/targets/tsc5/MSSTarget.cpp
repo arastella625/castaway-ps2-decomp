@@ -8,6 +8,36 @@
 // "loaded" through strcpy is a call only when the compiler cannot see the string.
 static const char sLoaded[] = "loaded";
 
+MSSTarget::MSSTarget() : field_0x11c(0), mGenre(1), mSong(0)
+{
+    memset(mSelections, 0, sizeof(mSelections));
+    memset(mGenreNames, 0, sizeof(mGenreNames));
+    memset(mSongNames, 0, sizeof(mSongNames));
+    RememberMusicSelections();
+    UI_OBJECT_FUNCTORS(MSSTarget);
+    mBankName = "MSSTarget";
+    UIObjectBaseInit();
+    InstallGetVariableCommand("MSS_exists");
+    InstallGetVariableCommand("MSS_entries");
+    InstallSetVariableCommand("MSS_hilite");
+    InstallSetVariableCommand("MSS_enable");
+    InstallSetVariableCommand("MSS_play");
+    InstallSetVariableCommand("MSS_stop");
+    InstallAudio("MSS_SndBrowse", 0x64AC15);
+    InstallAudio("MSS_SndHit", 0x374BDCEA);
+    for (u32 genre = 1; genre < 6; genre++) {
+        Sprintf(mGenreNames[genre], "mss_genre_%d", genre);
+        InstallGetLocalizableCommand(mGenreNames[genre]);
+        u32 count = getSongCount(genre);
+        for (u32 song = 0; song < count; song++) {
+            Sprintf(mSongNames[genre][song], "mss_song_%d_%d", genre, song + 1);
+            InstallGetLocalizableCommand(mSongNames[genre][song]);
+            Sprintf(mArtistNames[genre][song], "mss_artist_%d_%d", genre, song + 1);
+            InstallGetLocalizableCommand(mArtistNames[genre][song]);
+        }
+    }
+}
+
 MSSTarget::~MSSTarget()
 {
     UIObjectBaseClean();
