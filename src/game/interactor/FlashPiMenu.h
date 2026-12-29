@@ -41,6 +41,7 @@ public:
     void SwitchToPreviousObject(); // 0x349358
     void SwitchToExpandedMenu();   // 0x3493B8
     void CleanupGoHereObject();    // 0x349500
+    int CreateInteractionMenu(cXObject *object, class InteractionList &list); // 0x3250B0, returns 1
 };
 
 #endif

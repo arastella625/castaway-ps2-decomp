@@ -124,6 +124,19 @@ void ERLevel::AddInstancesFromBoundTree(EStorable *object)
     }
 }
 
+// 0x195F68. The words on either side of the level are read and not used.
+ERLevel *ERLevel::AllocAndLoadLevel(EFile &file)
+{
+    u32 before;
+    EStorable *object;
+    u32 after;
+    file >> before;
+    file >> object;
+    ERLevel *level = (ERLevel *)object;
+    file >> after;
+    return level;
+}
+
 // 0x195FE8
 void ERLevel::DestroyInstancesOriginallyReadByLevel()
 {

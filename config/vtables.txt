@@ -515,3 +515,4 @@
 0x004DB818 NewControlParms            game/NewControlParms.h
 0x004DB870 ESimsDataManager           game/ESimsDataManager.h
 0x004DB060 ECheatDMI                  game/ECheatDMI.h
+0x004B2998 ELevelManager              game/level/ELevelManager.h

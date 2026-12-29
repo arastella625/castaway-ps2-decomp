@@ -185,8 +185,9 @@ public:
     virtual void Write(EStream &stream);
     virtual void Load(EFile &file);
     virtual void Init();                   // 0x186A60
-    virtual void Refresh(EFile *file);
+    virtual void Refresh(EFile *file);     // 0x185EE8
 
+    static ERLevel *AllocAndLoadLevel(EFile &file);   // 0x195F68
     void AddInstancesFromBoundTree(EStorable *node);  // 0x195EA0
     void DestroyInstancesOriginallyReadByLevel();     // 0x195FE8
     void Deallocate();                                // 0x196080
