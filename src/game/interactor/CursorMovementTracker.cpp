@@ -22,7 +22,8 @@ void InteractorModule::CursorMovementTracker::Reset()
     ResetInline();
 }
 
-void InteractorModule::CursorMovementTracker::Update(const EVec2 &stick, EVec2 &pos, EVec2 &out, bool raw)
+void InteractorModule::CursorMovementTracker::Update(const EVec2 &stick, EVec2 &pos, EVec2 &out, bool raw,
+                                                   const EVec2 &cursor)
 {
     UpdateInline(stick, pos, out, raw);
 }

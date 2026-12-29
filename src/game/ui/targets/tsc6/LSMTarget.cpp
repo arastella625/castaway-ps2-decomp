@@ -5,6 +5,14 @@
 #include "game/AptViewer.h"
 #include "game/simulator/core/Interaction.h"
 #include "game/statemachine/UIObjectBase.h"
+#include "game/ESimsApp.h"
+#include "game/UIDB.h"
+#include "game/simulator/core/Lot.h"
+#include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/utility/Random.h"
+#include "game/statemachine/StateMachineFlow.h"
+#include "engine/manager/EControllerManager.h"
+#include "engine/utility/EController.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIAUDIO.h"
 #include "game/ui/core/UIQDTarget.h"
@@ -104,9 +112,16 @@ const u16 *LSMTarget::GetLotName(int lot)
     return name;
 }
 
+inline int LSMTarget::IsValidLotInline(int lot)
+{
+    if (lot >= 0 && lot < 27)
+        return 1;
+    return 0;
+}
+
 int LSMTarget::IsValidLot(int lot)
 {
-    return lot >= 0 && lot < 27;
+    return IsValidLotInline(lot);
 }
 
 inline int LSMTarget::DoesIslandHaveVisibleLotInline(int island)
@@ -243,4 +258,312 @@ void LSMTarget::SetupIslandText()
         mReflow.Reflow_Action("HideArrowWithButton,Right");
     mReflow.SubmitReflowBlock();
     mShownLot = mLot;
+}
+
+// Choosing a lot starts the trip there; the last way of the route found goes to the Sim's
+// person data 0x2E, for the travel screen.
+void LSMTarget::SetVariable(const char *name, const char *value)
+{
+    if (StateMachineFlow::IsFlowRequestPending())
+        return;
+    if (UIObjectBase::varcmp("LSM_select", name)) {
+        if (mLegend)
+            return;
+        if (IsValidLot(mLot) && !mLotData[mLot]->mHere) {
+            u8 path[27];
+            s16 steps = 0;
+            float distance = 0.0f;
+            u8 last = 0;
+            LotManager::InstanceOutOfLine()->CanSimGetToLotOutOfLine(mNeighborID, mCurrentLot + 1, mLot + 1,
+                                                                    steps, distance, path);
+            for (int i = 0; i < 27 && path[i]; i++)
+                last = path[i];
+            Neighbor *neighbor = Globs::pNeighborhood->FindNeighborByID(mNeighborID);
+            if (!neighbor)
+                return;
+            int lot = mLot + 1;
+            if (_app.GetStartLot() != lot) {
+                _app.SetStartLot(lot);
+                _globals.mTransitionType = 4;
+                neighbor->SetNeighborPersonData(0x2e, last);
+            }
+            StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)9);
+            UIAUDIO::Instance()->PlaySound(0x374BDCEA);
+        } else {
+            UIAUDIO::Instance()->PlaySound(0x3804219F);
+        }
+    } else if (UIObjectBase::varcmp("LSM_cancel", name)) {
+        if (mLegend)
+            return;
+        UIAUDIO::Instance()->PlaySound(0x2AAFF358);
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)9);
+    } else if (UIObjectBase::varcmp("LSM_left", name)) {
+        if (mLegend || mScrolling)
+            return;
+        mNextIsland--;
+        if (mNextIsland < 0) {
+            mNextIsland = 0;
+        } else {
+            mReflow.OpenReflowBlock();
+            mReflow.Reflow_Id("LSM_island_gadget");
+            mReflow.Reflow_Action("PressArrow,Left");
+            mReflow.SubmitReflowBlock();
+        }
+    } else if (UIObjectBase::varcmp("LSM_right", name)) {
+        if (mLegend || mScrolling)
+            return;
+        mNextIsland++;
+        if (mNextIsland >= 3) {
+            mNextIsland = 2;
+        } else {
+            mReflow.OpenReflowBlock();
+            mReflow.Reflow_Id("LSM_island_gadget");
+            mReflow.Reflow_Action("PressArrow,Right");
+            mReflow.SubmitReflowBlock();
+        }
+        if (!DoesIslandHaveVisibleLot(mNextIsland)) {
+            mNextIsland--;
+            UIAUDIO::Instance()->PlaySound(0x3804219F);
+        }
+    } else if (UIObjectBase::varcmp("LSM_legend", name)) {
+        switch (mLegend) {
+        case 0:
+            mLegend = 1;
+            mReflow.ResetVisibility("LSM_legend_container", true);
+            mReflow.ResetVisibility("LSM_relocate", false);
+            CURTarget::Instance()->DelVisibilityRef(mCursorRef, "LSMTarget::LSM_legend");
+            break;
+        case 1:
+            mLegend = 0;
+            mReflow.ResetVisibility("LSM_legend_container", false);
+            mReflow.ResetVisibility("LSM_relocate", true);
+            CURTarget::Instance()->AddVisibilityRef(mCursorRef, "LSMTarget::LSM_legend");
+            break;
+        }
+        UIAUDIO::Instance()->PlaySound(0x64AC15);
+    } else if (UIObjectBase::varcmp("LSM_tween_callback", name)) {
+        mScrolling = 0;
+        SetupIslandText();
+    } else if (UIObjectBase::varcmp("LSM_info_gadget_open_callback", name)) {
+        mInfoTween = 0;
+        mInfoOpen = 1;
+    } else if (UIObjectBase::varcmp("LSM_info_gadget_open_bkg_callback", name)) {
+        mInfoBackgroundTween = 0;
+    } else if (UIObjectBase::varcmp("LSM_info_gadget_close_callback", name)) {
+        mInfoTween = 0;
+    } else if (UIObjectBase::varcmp("LSM_info_gadget_close_bkg_callback", name)) {
+        mInfoBackgroundTween = 0;
+    }
+}
+
+// Scrolls the map to the next island, moves the cursor, and lights the lot under it; then
+// grows the info box to the lot's name and travel time, or closes it.
+void LSMTarget::Update()
+{
+    mFrames++;
+    if (mFrames < 8)
+        return;
+    if (!mScrolling) {
+        if (mIsland != mNextIsland && mNextIsland < 3) {
+            mReflow.OpenTweenBlock("LSM_map_container", m_scrollTimeTable[mIsland % 3][mNextIsland % 3] * 2,
+                                   1, "LSM_tween_callback");
+            mMapX = m_islandCenterPointTable[mNextIsland][0];
+            mMapY = m_islandCenterPointTable[mNextIsland][1];
+            mReflow.Tween_X(mMapX);
+            mReflow.Tween_Y(mMapY);
+            mReflow.SubmitTweenBlock();
+            mScrolling = 1;
+            mIsland = mNextIsland;
+            UpdateAllLotShaders();
+            CURTarget::Instance()->SetCursorState(0);
+            CURTarget::Instance()->SetCursorHighlight(false);
+        }
+        if (!mLegend) {
+            ReadStick();
+            bool changed = false;
+            EVec2 moved;
+            mTracker.Update(EVec2(mStick.x, mStick.y), mCursor, moved, false);
+            mNextLot = GetLotAtCursor(mCursor);
+            if (mLot != mNextLot || !mLotSeen) {
+                mLotSeen = 1;
+                if (IsValidLot(mLot)) {
+                    // mLotData[mLot], stepped to in one variable, as the game's registers show
+                    // here and below; the plain subscript takes a second register.
+                    LotRecord *lot = (LotRecord *)((u32)this + mLot * 4);
+                    lot = *(LotRecord **)((u32)lot + 0x8c);
+                    lot->mKnown = false;
+                    changed = true;
+                    CURTarget::Instance()->SetCursorState(0);
+                    CURTarget::Instance()->SetCursorHighlight(false);
+                }
+                if (IsValidLot(mNextLot)) {
+                    LotRecord *lot = (LotRecord *)((u32)this + mNextLot * 4);
+                    lot = *(LotRecord **)((u32)lot + 0x8c);
+                    lot->mKnown = true;
+                    lot->pad_0xc = 1;
+                    changed = true;
+                    if (lot->mHere) {
+                        CURTarget::Instance()->SetCursorState(0xc);
+                        CURTarget::Instance()->SetCursorHighlight(true);
+                    } else {
+                        CURTarget::Instance()->SetCursorState(0);
+                        CURTarget::Instance()->SetCursorHighlight(true);
+                    }
+                }
+                if (changed)
+                    UpdateAllLotShaders();
+                mLot = mNextLot;
+                SetupIslandText();
+            }
+        }
+    }
+    if (mFrames % 4 == 0) {
+        int tiki = (int)(GetNextRandomNumber() & 0xff) % 4;
+        if (tiki == mLastTiki)
+            tiki = ++tiki % 4;
+        int plumbbob = (mFrames >> 3) % 4;
+        if (!mLegend) {
+            Install2DObject("LSM_plumbbob", m_plumbbobShaderTable[plumbbob], 0);
+            bool found = false;
+            for (int i = 0; i < 27 && !found; i++) {
+                LotRecord *lot = mLotData[i];
+                if (lot->mVisible && lot->mKind && lot->mKind == 2) {
+                    Install2DObject(field_0x118.GetString(i), m_litTikiShaderTable[tiki], 0);
+                    found = true;
+                }
+            }
+        } else {
+            Install2DObject("LSM_legend_plumbbob", m_plumbbobShaderTable[plumbbob], 0);
+            Install2DObject("LSM_legend_lit_tiki_shdr", m_litTikiShaderTable[tiki], 0);
+        }
+    }
+    if (!mInfoTween && !mInfoBackgroundTween && mShownLot != mInfoLot) {
+        if (IsValidLot(mShownLot)) {
+            BString2 message;
+            MakeTravelTimeMsg(message);
+            EVec2 size = GetTextSize((u16 *)message.c_str(), EVec2(0.0f, 0.0f), EVec2(640.0f, 448.0f), 12.0f);
+            const u16 *lotName = GetLotName(mLot);
+            EVec2 nameSize = GetTextSize((u16 *)lotName, EVec2(0.0f, 0.0f), EVec2(640.0f, 448.0f), 12.0f);
+            int width = (int)size.x;
+            if (size.x < nameSize.x)
+                width = (int)nameSize.x;
+            if (mInfoOpen && width == mInfoWidth) {
+                mReflow.OpenReflowBlock();
+                mReflow.Reflow_Id("LSM_island_name");
+                mReflow.Reflow_FontSizeOverride(12);
+                mReflow.Reflow_Visibility(true);
+                mReflow.Reflow_Id("LSM_travel_time");
+                mReflow.Reflow_FontSizeOverride(12);
+                mReflow.Reflow_Visibility(true);
+                mReflow.SubmitReflowBlock();
+                mInfoLot = mShownLot;
+            } else {
+                if (mInfoWidth == 0) {
+                    char action[1024];
+                    mReflow.OpenReflowBlock();
+                    mReflow.Reflow_Id("LSM_info_gadget_bkg");
+                    Sprintf(action, "Resize, %d, %d", width + 0x6c, 0x3e);
+                    mReflow.Reflow_Action(action);
+                    mReflow.Reflow_Id("LSM_info_gadget");
+                    Sprintf(action, "Resize, %d, %d", width + 0x60, 0x32);
+                    mReflow.Reflow_Action(action);
+                    mReflow.SubmitReflowBlock();
+                } else {
+                    mReflow.OpenTweenBlock("LSM_info_gadget_bkg", 100, 1,
+                                           "LSM_info_gadget_open_bkg_callback");
+                    mReflow.Tween_W(width + 0x6c);
+                    mReflow.SubmitTweenBlock();
+                    mInfoBackgroundTween = 1;
+                    mReflow.OpenTweenBlock("LSM_info_gadget", 100, 1, "LSM_info_gadget_open_callback");
+                    mReflow.Tween_W(width + 0x60);
+                    mReflow.SubmitTweenBlock();
+                    mInfoTween = 1;
+                }
+                mReflow.OpenReflowBlock();
+                mReflow.Reflow_Id("LSM_island_name");
+                mReflow.Reflow_Visibility(false);
+                mReflow.Reflow_Id("LSM_travel_time");
+                mReflow.Reflow_Visibility(false);
+                mReflow.SubmitReflowBlock();
+                mInfoWidth = width;
+            }
+            mInfoFrames = 0;
+        } else if (mInfoOpen) {
+            mInfoFrames++;
+            if (mInfoFrames > 6) {
+                mReflow.OpenReflowBlock();
+                mReflow.Reflow_Id("LSM_island_name");
+                mReflow.Reflow_Visibility(false);
+                mReflow.Reflow_Id("LSM_travel_time");
+                mReflow.Reflow_Visibility(false);
+                mReflow.SubmitReflowBlock();
+                mInfoLot = mShownLot;
+                mReflow.OpenTweenBlock("LSM_info_gadget_bkg", 0x7d, 0, "LSM_info_gadget_close_bkg_callback");
+                mReflow.Tween_W(14);
+                mReflow.SubmitTweenBlock();
+                mInfoBackgroundTween = 1;
+                mReflow.OpenTweenBlock("LSM_info_gadget", 0x7d, 0, "LSM_info_gadget_close_callback");
+                mReflow.Tween_W(2);
+                mReflow.SubmitTweenBlock();
+                mInfoTween = 1;
+                mInfoOpen = 0;
+            }
+        }
+    }
+    if (mFrames < 300 && mFrames % 30 == 4) {
+        mReflow.OpenReflowBlock();
+        mReflow.Reflow_Id("LSM_swf");
+        char animation[16];
+        int mood = UIDB::UIDBGetInt("MoodMeter");
+        Sprintf(animation, "a%d", mood);
+        mReflow.Reflow_SwfAnimation(animation);
+        mReflow.SubmitReflowBlock();
+    }
+}
+
+// The library's, called for real: under its own name GCC turns fabsf into abs.s.
+f32 LibraryFabsf(f32 x) __asm__("fabsf"); // 0x35D6E8
+
+// Reads the player's left stick, each axis 0 within the dead zone; false without a pad.
+bool LSMTarget::ReadStick()
+{
+    EController *controller = _pCtrlMan->GetController(_pCtrlMan->GetPlayerControllerIndex());
+    if (!controller)
+        return false;
+    controller->AddCmdToFilter(0, 0xf0000);
+    f32 x = controller->GetStick(0, 0, 0xffffffff);
+    f32 y = controller->GetStick(0, 1, 0xffffffff);
+    if (LibraryFabsf(x) <= mDeadZone)
+        x = 0.0f;
+    if (LibraryFabsf(y) <= mDeadZone)
+        y = 0.0f;
+    mStick.x = x;
+    mStick.y = y;
+    return true;
+}
+
+// "<hours>.<minutes> hours away", or that the Sim is too tired for the trip.
+void LSMTarget::MakeTravelTimeMsg(BString2 &text)
+{
+    s16 steps = 0;
+    float hours = 0.0f;
+    bool failed = true;
+    if (IsValidLotInline(mLot))
+        failed = !LotManager::InstanceOutOfLine()->CanSimGetToLotOutOfLine(
+            mNeighborID, mCurrentLot + 1, mLot + 1, steps, hours, 0);
+    if (!failed) {
+        s16 whole = (s16)hours;
+        s16 minutes = (s16)(hours * 60.0f) % 60;
+        char number[256];
+        Sprintf(number, "%d", whole);
+        text.assignDebug(number);
+        text.append(_globals.GetPDAString("hours_dot"));
+        Sprintf(number, "%d ", minutes);
+        BString2 rest;
+        rest.assignDebug(number);
+        text.append(rest, 0, (u32)-1);
+        text.append(_globals.GetPDAString("hours_away"));
+    } else {
+        text.assign(_globals.GetPDAString("not_enough_energy"));
+    }
 }

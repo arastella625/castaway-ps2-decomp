@@ -5,6 +5,7 @@
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 #include "game/statemachine/StateMachineFlow.h"
+#include "game/ui/core/UIQDTarget.h"
 
 // Wii also gives back its cursor reference after unloading; PS2 does not.
 GOLTarget::~GOLTarget()
@@ -105,4 +106,45 @@ void GOLTarget::SetVariable(const char *name, const char *value)
         }
         UpdateGoalShaders();
     }
+}
+
+static const char sGoalTab[] = "goal_tab_";
+
+// The text comes from the PDA strings, keyed by tab, page and goal: "goal_tab_1_page_0_goal_2".
+// GOL_goalText<n> gives nothing for a goal the page doesn't have.
+int GOLTarget::GetLocalizable(const char *name)
+{
+    u16 *text = (u16 *)SimsAptMalloc(0x2000);
+    text[0] = 0;
+    char key[256];
+    if (varcmp("GOL_title", name)) {
+        ewcscpy(text, _globals.GetPDAString("goals"));
+    } else if (varcmp("GOL_tabTitle", name)) {
+        strcpy(key, sGoalTab);
+        char number[16];
+        Sprintf(number, "%d", mTab);
+        strcat(key, number);
+        ewcscpy(text, _globals.GetPDAString(key));
+    } else if (varcmp("GOL_desc", name)) {
+        Sprintf(key, "goal_tab_%d_page_%d_desc", mTab, mTabs[mTab]->mCurrentPage);
+        ewcscpy(text, _globals.GetPDAString(key));
+    } else if (varcmp("GOL_pageNum", name)) {
+        Sprintf(key, "goal_tab_%d_page_%d", mTab, mTabs[mTab]->mCurrentPage);
+        ewcscpy(text, _globals.GetPDAString(key));
+    } else if (strncmp("GOL_goalText", name, 12) == 0) {
+        const char *goal = name + 12;
+        BookTab *tab = mTabs[mTab];
+        if (tab->mPages[tab->mCurrentPage].mGoalState[AtoI(goal)] != -1) {
+            Sprintf(key, "goal_tab_%d_page_%d_goal_", mTab, tab->mCurrentPage);
+            strcat(key, goal);
+            ewcscpy(text, _globals.GetPDAString(key));
+        }
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    SimsAptFreeFunc(text);
+    return (int)result;
 }

@@ -26,7 +26,8 @@ public:
     UIObjectBase *mChild; // 0x90  Wii +0xAC, deleted when the picker closes. Name ours.
     int mClosing;   // 0x94  Wii +0xB0, how the picker closed; 1 accepts. Name ours.
 
-    static CLPIconData CLPIconDataTable[]; // 0x4D4718
+    static int CLPLastIndex; // 0x499D78, Wii's name: the entry last picked or highlighted
+    static const CLPIconData CLPIconDataTable[]; // 0x4D4718
 
     bool FlashScreenReady(); // 0x2F9608
     virtual ~CLPTarget(); // 0x2EBB08

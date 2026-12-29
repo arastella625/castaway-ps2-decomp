@@ -26,8 +26,9 @@ public:
     UIObjectBase *mChild; // 0x90  deleted when the picker closes, as in CLPTarget. Name ours.
     int mClosing;   // 0x94  how the picker closed; 1 accepts. Name ours.
 
+    static int PLNLastIndex; // 0x49A6E0, Wii's name: the entry last picked or highlighted
     static int m_object; // 0x49A6E4, Wii's name: the station AutolaunchCrafting was asked about
-    static PLNIconData PLNIconDataTable[]; // 0x4D5CC8
+    static const PLNIconData PLNIconDataTable[]; // 0x4D5CC8
 
     bool FlashScreenReady(); // 0x2FB8E0
     virtual ~PLNTarget(); // 0x2F6B08

@@ -37,16 +37,21 @@ public:
     int field_0xc4;     // 0xc4
     bool field_0xc8;    // 0xc8  Wii 0xCC: when clear, HideDialog drops the closed callback too
     int field_0xcc;     // 0xcc
-    int field_0xd0;     // 0xd0
-    int field_0xd4;     // 0xd4
-    int field_0xd8;     // 0xd8
-    u16 field_0xdc;     // 0xdc
-    u16 field_0xde;     // 0xde
-    int mBoxHeight1;    // 0xe0  Wii 0xE0, G2D_swf_boxHeight1 less 0x28
+    ERShader *mPicture; // 0xd0  the dialog's three shaders, if it gave them itself. Names ours.
+    ERShader *mIcon;    // 0xd4
+    ERShader *mIconBackground; // 0xd8
+    s16 mPictureHeight; // 0xdc  the dialog's; names ours
+    s16 mPictureWidth;  // 0xde
+    u32 mBoxHeight1;    // 0xe0  Wii 0xE0, G2D_swf_boxHeight1 less 0x28
     int mBoxHeight3;    // 0xe4  Wii 0xE4, G2D_swf_boxHeight3
-    u8 pad_0xe8[0x8];
-    f32 mBoxHeight2;    // 0xf0  Wii 0xF0, G2D_swf_boxHeight2, passed as an int
-    u8 pad_0xf4[0x28];
+    // The layout CalculateBackgroundSize works out, in stage pixels. Names ours.
+    f32 mOptionWidth;     // 0xe8  Wii 0xE8, CalculateMaxOptionWidth's
+    EVec2 mTitleSize;     // 0xec  its height is G2D_swf_boxHeight2, passed as an int
+    EVec2 mBoxSize;       // 0xf4
+    EVec2 mBodySize;      // 0xfc
+    EVec2 mPictureSize;   // 0x104
+    EVec2 mBodyPosition;  // 0x10c
+    EVec2 field_0x114;    // 0x114
     // Five strings, not an array: the destructor frees each with its own call.
     BString2 field_0x11c; // 0x11c  Wii 0x11C
     BString2 field_0x120; // 0x120
@@ -63,12 +68,14 @@ public:
     int mPlayerNumber;  // 0x148  Wii too: goes to PlayerNumber in the UIDB; -1 for none
     int mState;         // 0x14c  3 while the dialog shows, 4 once it is hidden, 5 and 6 unloading
     UIReflow mReflow;   // 0x150  Wii 0x150
-    u32 pad_0x168;
+    int mAnalogNavigation; // 0x168  the UIDB's DisableAnalogNavigation from before the dialog. Name ours.
     int mButtonSelected[3]; // 0x16c  Wii 0x16C: what Flash was last told, per button; 2 for nothing
     int field_0x178[3];     // 0x178
     int field_0x184[3];     // 0x184
-    u32 pad_0x190;
-    BString2 field_0x194; // 0x194  Wii 0x194
+    f32 mBodyHeight;      // 0x190  the first part of a text split around the picture. Name ours.
+    BString2 field_0x194; // 0x194  Wii 0x194, the second part
+    EVec2 mBody2Size;     // 0x198  names ours
+    EVec2 mBody2Position; // 0x1a0
 
     // Wii: m_bInitComplete, a byte there; the destructor clears it.
     static bool m_bInitComplete; // 0x4997D8
@@ -81,6 +88,7 @@ public:
     virtual void Update();                                         // 0x29C760
 
     void ReflowButtonSelection();         // 0x2BB0F8
+    inline void ReflowButtonSelectionInline(); // SetupWidgets' copy
     void HideDialog();                    // 0x2BB1F8
     // The s2c unity inlines these two into UIDialog::HideDialog and ServiceG2DShutdown and
     // also keeps the out-of-line copies, which call them.
@@ -123,6 +131,7 @@ public:
     void SetShaders(UIDialog *dialog);            // 0x29E188
     void SetupDialogData(UIDialog *dialog);       // 0x29E448
     void CalculateBackgroundSize();               // 0x29CD40
+    void CalculateBody1AndBody2();                // 0x29D228
     void SetupWidgets();                          // 0x29D9C8
     f32 CalculateMaxOptionWidth();                // 0x29D6A0
     bool HasPendingTransition() const { return mState != 0 && mState != 3; } // inlined on PS2

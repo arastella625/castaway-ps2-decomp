@@ -6,6 +6,7 @@
 #include "common/eastl.h"
 #include "common/types.h"
 #include "game/simulator/core/Interaction.h"
+#include "game/simulator/core/Plan.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/HelpDialog.h"
 #include "game/ui/core/HelpDialogCallback.h"
@@ -117,6 +118,16 @@ public:
         int field_0x14; // 0x14
     };
     static HutData HutDataTable[39]; // 0x499DD0
+
+    // Wii: whether the player has a plan of the type at the bench; inlined on PS2.
+    static bool HasPlanType(int type, int bench)
+    {
+        const Plan *plan = PlanManager::GetInstance()->GetPlan(type, 0, bench);
+        bool has = false;
+        if (plan)
+            has = true;
+        return has;
+    }
 
     KFTTarget(int mode, UIObjectBase *notify); // 0x2EFAC0
     virtual ~KFTTarget();                                          // 0x2F07B8
