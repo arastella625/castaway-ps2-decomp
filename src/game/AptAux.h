@@ -1,6 +1,7 @@
 #ifndef GAME_APTAUX_H
 #define GAME_APTAUX_H
 
+#include "Apt.h"
 #include "AptFile.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "common/EString.h"
@@ -12,6 +13,9 @@ class EShader;
 class ERTexture;
 class FlashBigFile;
 class UIObjectBase;
+class EClock;
+class PSystem;
+class AptParagraph;
 
 // The game's side of Apt, the Flash player: the callbacks AptAuxPCEorGL_Initialize puts in
 // gAptFuncs, and the queue that loads movies. Function names are the Wii's (all in one source
@@ -135,5 +139,50 @@ void AptAuxPCEorGL_LoadAnimation(const char *name, AptSharedPtr<AptFile> file); 
 void AptAuxPCEorGL_FinishAsyncLoads();                                        // 0x301CB0
 void AptAuxPCEorGL_FreeAnimation(void *handle);                               // 0x301DE0
 void _loadGeometry(const char *name, AptAuxLayerInfo *layer);                 // 0x2FF3A0
+
+class AptAuxFontList;
+// Wii's name: hands Apt the callbacks and clears what they keep. The font list is not used.
+void AptAuxPCEorGL_Initialize(int width, int height, AptAuxFontList *fonts); // 0x301E90
+extern EClock *aptClock;                    // 0x49A710, Wii's names from here
+extern AptSavedInputRecord *gaSavedInputs;  // 0x52583C
+extern int gnSavedInputFileSize;            // 0x525840
+extern void *savedInputsFile;               // 0x525838
+extern const char *gszFlashInitFile;        // 0x49A718: the movie Load waits for
+extern int gbFinishedFlashInit;             // 0x49A714
+extern UIObjectBase *gAptAuxUiObjects[1];   // 0x525C50, Wii: gpUiObjectList
+extern PSystem *g_pTextParticleSystem;      // 0x526CC0
+
+extern "C" void PSystemCreate(PSystem **system, const char *name); // 0x40BD78
+extern "C" void PSystemDestroy(PSystem **system);                  // 0x3FFFF8
+
+void *allocateString(AptStringParms *parms);                           // 0x3006B8
+void deallocateString(void *string, unsigned int flags);               // 0x344358
+void drawStringEor(void *string, AptMaskRenderOperation operation);    // 0x300ED8
+void customControlRender(const char *control, const char *variables, void *shape,
+                         const char *settings);                        // 0x2FFA20
+
+// Wii: what allocateString makes for a text field.
+struct AptAuxString {
+    int mUsed;                // 0x00
+    u32 mColour;              // 0x04
+    float mX1;                // 0x08
+    float mY1;                // 0x0C
+    float mX2;                // 0x10
+    float mY2;                // 0x14
+    int mAlign;               // 0x18
+    float mFontSize;          // 0x1C
+    char *mText;              // 0x20
+    AptParagraph *mParagraph; // 0x24
+};
+extern AptAuxString allocStrings[250]; // 0x526CC8
+
+// Wii's names: Apt's time, in milliseconds.
+int Timer_Init(EClock *clock); // 0x34F6E0
+void Timer_StartFrame();       // 0x33C948
+int Timer_GetTicks();          // 0x34F788: how long the last frame took
+// Functions on the Wii.
+inline void AptAuxPCEorGL_TimerInit() { Timer_Init(aptClock); }
+inline void AptAuxPCEorGL_TimerStartFrame() { Timer_StartFrame(); }
+inline int AptAuxPCEorGL_TimerGetTicks() { return Timer_GetTicks(); }
 
 #endif

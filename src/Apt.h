@@ -67,7 +67,7 @@ struct AptUserFunctions {
     void *(*mMemAlloc)(unsigned int size);                       // 0x00
     void (*mMemFree)(void *block);                               // 0x04
     void (*mMemFreeSize)(void *block, unsigned int size);        // 0x08
-    void *mUnknownC;                                             // 0x0C
+    void (*mAssert)(const char *text, const char *file, unsigned int line); // 0x0C
     void (*mSetBackgroundColour)(unsigned int colour);           // 0x10
     // Wii: where trace() output goes, printf-style (_FunctionAptActionTrace).
     void (*mTrace)(const char *format, ...);                     // 0x14
@@ -102,7 +102,7 @@ struct AptUserFunctions {
     void (*mUnloadSound)(void *sound);                           // 0x58
     // Starts a sound a movie exports, by its handle and name (AptSound::sMethod_start).
     void (*mStartSound)(void *sound, const char *name);          // 0x5C
-    void *mUnknown60;                                            // 0x60
+    void (*mStartSoundStream)(void *handle, int character);      // 0x60
     void *(*mLoadBitmap)(void *handle, int character);           // 0x64
     void (*mUnloadBitmap)(void *bitmap);                         // 0x68
     void (*mLinkBitmap)(void *handle, int character, void *bitmap); // 0x6C: once the imports are in
@@ -119,7 +119,7 @@ struct AptUserFunctions {
     int (*mCustomRenderWantsSettings)(void *shape);              // 0x88
     // Whether a point is on a clip's shape, not just in its box (hitTest).
     int (*mHitTestShape)(AptValue *clip, float x, float y);      // 0x8C
-    void *mUnknown90;                                            // 0x90
+    void (*mGetRealTimeClock)(void *clock, bool local);          // 0x90
     // How much of a file has loaded; LoadVars passes no name and 3.
     int (*mGetBytesTotal)(const char *file, int type);                   // 0x94
     int (*mGetBytesLoaded)(const char *file, int type);                  // 0x98
@@ -128,6 +128,8 @@ struct AptUserFunctions {
     // The Stage object's height and width.
     float (*mGetStageHeight)();                                  // 0xA0
     float (*mGetStageWidth)();                                   // 0xA4
+
+    AptUserFunctions(); // 0x360E08: no callbacks
 };
 
 extern AptUserFunctions gAptFuncs;  // 0x529820
@@ -173,11 +175,6 @@ struct AptSIPlayback {
 };
 extern AptSIPlayback gSIPlayback; // 0x529920
 
-// Wii: IAptXmlImpl, the game's XML parser behind Apt's XML object.
-class IAptXmlImpl {
-public:
-    virtual IAptXml *createNewAptXml(const char *text) = 0;
-};
 extern IAptXmlImpl *gpAptXmlImpl; // 0x49DF90
 
 extern int bInitialized;                       // 0x52994C
@@ -199,6 +196,9 @@ public:
 extern unsigned long gAptOptFlags; // 0x49DF80  long is 64 bits on the EE
 // Wii: whether a new text field scrolls with the mouse wheel.
 extern bool bDefaultMouseWheel; // 0x49DF88
+// Wii: whether values that zombies still refer to are printed.
+extern bool bPrintZombieReferences; // 0x49DF8C
+extern AptInitParmsT gAptInitParms; // 0x5298D8
 
 // Wii: AptFastStack, which moves the program's stack to the scratchpad while Apt runs. Its two
 // functions are written in assembly.
@@ -220,6 +220,8 @@ void AptValueInitialize();              // 0x3AA960
 void AptValueShutdown(int force = 0);   // 0x3AB2C8
 void AptValueShutdownRemaining();  // 0x3AB768
 
+// debugger is not used; the game gives an option's value.
+void AptInitialize(const AptInitParmsT *parms, bool debugger); // 0x360EB8
 void AptAllocatorInitialize(unsigned int a, unsigned int b, unsigned int c, unsigned int d); // 0x361388
 void AptAllocatorShutdown();             // 0x361460
 void AptShutdown(int force);             // 0x3611D8

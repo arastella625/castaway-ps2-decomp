@@ -70,6 +70,7 @@ public:
         mFiles.Swap(none);
     }
 
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
     static void operator delete(void *block, unsigned int size)
     {
         gpNonGCPoolManager->Deallocate(block, size);

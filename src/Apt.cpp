@@ -21,6 +21,59 @@
 #include "AptScriptFunctionBase.h"
 #include "common/StringFunctions.h"
 
+// The game's free without the size, for a game that gives no mMemFreeSize.
+void _passthruToMemFree(void *block, unsigned int size)
+{
+    gAptFuncs.mMemFree(block);
+}
+
+void _profileInit()
+{
+}
+
+AptUserFunctions::AptUserFunctions()
+    : mMemAlloc(0), mMemFree(0), mMemFreeSize(0), mAssert(0), mSetBackgroundColour(0), mTrace(0),
+      mSaveInput(0), mScreenGrab(0), mLoadAnimation(0), mUnloadAnimation(0), mLoaded(0), mMovieAttached(0),
+      mFSCommand(0), mLoadVariables(0), mLoadVariablesNULL(0), mSetExternMember(0), mGetExternMember(0),
+      mSendVariables(0), mLoadString(0), mUnloadString(0), mDrawString(0), mLoadSound(0), mUnloadSound(0),
+      mStartSound(0), mStartSoundStream(0), mLoadBitmap(0), mUnloadBitmap(0), mLinkBitmap(0), mLoadShape(0),
+      mUnloadShape(0), mSetVertexMatrix(0), mSetColourTransform(0), mDrawShape(0), mCustomRender(0),
+      mHitTestShape(0), mGetRealTimeClock(0), mGetBytesTotal(0), mGetBytesLoaded(0), mVariableNotFound(0),
+      mGetStageHeight(0), mGetStageWidth(0)
+{
+    mCustomRenderWantsSettings = 0;
+}
+
+void AptInitialize(const AptInitParmsT *parms, bool debugger)
+{
+    AptInitParmsT defaults;
+    const AptInitParmsT *used = parms ? parms : &defaults;
+    gAptInitParms = *used;
+    if (!gstrTempString.IsValid())
+        gstrTempString.Validate();
+    bDefaultMouseWheel = false;
+    bPrintZombieReferences = used->mPrintZombieReferences;
+    if (!gAptFuncs.mMemFreeSize)
+        gAptFuncs.mMemFreeSize = _passthruToMemFree;
+    AptInitializeGC();
+    EAStringC::MemInitialize(&gAptFuncs);
+    StringPool::Initialize(used->mStringPoolSize);
+    gpValuesToRelease = new AptValueVector(used->mValuesToRelease);
+    if (used->mMaxZombies == 0)
+        gpZombieVector = 0;
+    else
+        gpZombieVector = new AptValueVector(used->mMaxZombies);
+    AptValueInitialize();
+    gAptActionInterpreter.initialize(*used);
+    gpLoader = new AptLoader;
+    gpLinker = new AptLinker;
+    gpSavedInputCheckpoints = new AptSavedInputCheckpoints;
+    gpPool = new AptAnimationPoolData(*used);
+    _profileInit();
+    AptMath::ClipStackInit(0x80);
+    bInitialized = 1;
+}
+
 void AptShutdown(int force)
 {
     gAptActionInterpreter.mShuttingDown = 1;

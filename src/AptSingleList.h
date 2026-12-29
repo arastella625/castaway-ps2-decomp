@@ -40,6 +40,7 @@ public:
 
     Node *mHead; // 0x0
 
+    AptSingleList() : mHead(0) {}
     ~AptSingleList()
     {
         while (!Empty())

@@ -49,6 +49,7 @@ public:
     }
     AptValue *GetAt(int index) { return mValues[index]; }
     AptValue *PopValue() { return mValues[--mCount]; }
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
     static void operator delete(void *block, unsigned int size);
     void PushValue(AptValue *value); // 0x3ACF28, inlined in most places (_Apt.h)
 };

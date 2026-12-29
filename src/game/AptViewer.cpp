@@ -4,10 +4,23 @@
 #include "engine/utility/EController.h"
 #include "game/GameData.h"
 #include "engine/core/EClockMan.h"
+#include "engine/core/EApp.h"
+#include "engine/graphics/EGraphics.h"
+#include "engine/manager/EFontManager.h"
+#include "engine/graphics/ERFont.h"
+#include "common/EGlobal.h"
+#include "common/EString.h"
+#include "common/StringFunctions.h"
+#include "game/AptAux.h"
+#include "game/AptFormat.h"
+#include "game/animation/QTimer.h"
+#include "game/misc/CDirtyXml.h"
+#include "game/ui/core/UITables.h"
 
-// Wii's names (code/Apt).
-void AptLoadAnimation(const char *file, const char *target); // 0x3618F0
-void AptUpdate(u32 ms);                                      // 0x362EF0
+extern QTimer s_qtimerInside;  // 0x513960
+extern QTimer s_qtimerOutside; // 0x513968
+
+// Wii's name (code/Apt).
 void AptCallFunction(const char *name, char *result, const char *target, int count, ...); // 0x362FD8
 
 void AptViewer::CallFunction(char *name, char *result, char *target, int count, ...) const
@@ -267,3 +280,139 @@ void AptViewer::PopAptButtonFilter(u32 id)
         }
     }
 }
+
+void StartItAll()
+{
+    AptAuxPCEorGL_Initialize(_pGfx->mActualScreenXSize, _pGfx->mActualScreenYSize, 0);
+    AptInitParmsT parms;
+    parms.mValuesToRelease = 0x8000;
+    parms.mObjectStackSize = 0x80;
+    parms.mMaxZombies = 10;
+    parms.mPrintZombieReferences = true;
+    AptInitialize(&parms, _globals.mEnableAptDebugger);
+    AptSetXMLImplementor(new CDirtyXmlImpl);
+    AptAuxPCEorGL_TimerInit();
+}
+
+// Wii: functions there, inline on PS2.
+inline void AptAuxPCEorGL_Shutdown()
+{
+    if (aptClock) {
+        delete aptClock;
+        aptClock = 0;
+    }
+    if (gaSavedInputs)
+        MainHeap()->Free(gaSavedInputs);
+    AptAllocatorShutdown();
+    memset(allocStrings, 0, sizeof(allocStrings));
+    memset(aFinishedLoads, 0, sizeof(aFinishedLoads));
+    nFinishedLoads = 0;
+    memset(gLevelInfo, 0, sizeof(gLevelInfo));
+    memset(gAptAuxUiObjects, 0, sizeof(gAptAuxUiObjects));
+    gpFont->DelRef();
+    gpFont = 0;
+    PSystemDestroy(&g_pTextParticleSystem);
+}
+
+inline void closeFunc()
+{
+    AptAuxPCEorGL_Shutdown();
+    AptShutdown(0);
+}
+
+#ifdef NON_MATCHING
+// 2 of 82 words differ: the game inlines ~E3DWindow into a call of ~EWindow, which needs
+// E3DWindow.h not to declare its destructor.
+AptViewer::~AptViewer()
+{
+    UnLoad();
+    closeFunc();
+    if (mClock) {
+        delete mClock;
+        mClock = 0;
+    }
+}
+#endif
+
+inline f32 QTimer::RealTime()
+{
+    return _pClockMan->GetSec(&_sysclock);
+}
+
+inline f32 QTimer::SetLastTime()
+{
+    mLast = RealTime();
+    return GetLastTime();
+}
+
+inline f32 QTimer::LastTime()
+{
+    return RealTime() - mLast;
+}
+
+inline void updateFunc()
+{
+    AptAuxPCEorGL_TimerStartFrame();
+    int ticks = AptAuxPCEorGL_TimerGetTicks();
+    if (ticks < 0)
+        ticks = 0;
+    if (ticks > 0x42)
+        ticks = 0x42;
+    AptUpdate(ticks);
+    _globals.mAptTime += ticks;
+}
+
+void AptViewer::UpdateAll()
+{
+    AptAuxCheckFlashLoadingForBeingDone();
+    if (mLoaded) {
+        repeatSeconds = s_qtimerOutside.LastTime();
+        s_qtimerInside.SetLastTime();
+        mMutex.Acquire(0xFFFFFFFF);
+        UIUpdateTable::Instance()->ExecuteUpdatesPreFlash();
+        updateFunc();
+        UIUpdateTable::Instance()->ExecuteUpdatesPostFlash();
+        mMutex.Release();
+        s_qtimerOutside.SetLastTime();
+    }
+}
+
+inline void AptAuxPCEorGL_LoadFile(const char *file)
+{
+    EString path(_pApp->GetMediaPath());
+    path += "data/";
+    path += "flash/";
+    path += file;
+    AptLoadAnimation(path.c_str(), "_level0");
+}
+
+// Runs Flash until the movie says it is ready.
+inline void WaitOn(const char *file)
+{
+    gbFinishedFlashInit = 0;
+    gszFlashInitFile = file;
+    do {
+        AptAuxCheckFlashLoadingForBeingDone();
+        AptUpdate(1);
+    } while (!gbFinishedFlashInit);
+    gszFlashInitFile = 0;
+}
+
+#ifdef NON_MATCHING
+// Not measured by the verifier: asm_filter.py stops at WaitOn's loop. It takes it for a short
+// one, because it counts 4 lines before the branch and not the nop the assembler puts after
+// the first call. With one more call in the loop, every other instruction is the game's.
+void AptViewer::Load(const char *file, bool wait)
+{
+    if (file && *file) {
+        if (mLoaded)
+            UnLoad();
+        AptAuxPCEorGL_LoadFile(file);
+        if (wait)
+            WaitOn(file);
+        strcpy(mFile, file);
+        mLoaded = 1;
+        AptSetValidFocusButton();
+    }
+}
+#endif

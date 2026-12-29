@@ -39,6 +39,7 @@ public:
     AptStringVector<AptSharedPtr<AptFile> > mLoadedFiles;    // 0x4: the files that finished loading
 
     ~AptLinker(); // 0x363AE0
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
     static void operator delete(void *block, unsigned int size)
     {
         gpNonGCPoolManager->Deallocate(block, size);

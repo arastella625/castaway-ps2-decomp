@@ -42,7 +42,11 @@ public:
     int field_0x408;             // 0x408
     int field_0x40c;             // 0x40c
 
+    static f32 repeatSeconds; // 0x49A760: how long since the last update ended, Wii's name
+
     AptViewer(); // 0x344A08
+    ~AptViewer(); // 0x3064A0
+    static void operator delete(void *viewer) { MainHeap()->Free(viewer); }
 
     // Wii's names.
     void UnLoad();                                           // 0x344C08
@@ -103,6 +107,9 @@ void UCS2ToUTF8(u16 *text, int length, char *out); // 0x302AF0
 // load (a word on PS2).
 extern bool bAptAuxAsyncFlashLoadQueueEmpty; // 0x49A704
 bool GetAptAuxAsyncFlashLoadQueueEmpty();     // 0x344010
+
+// Wii's name: starts Apt.
+void StartItAll(); // 0x3063D0
 
 class AptValue;
 // Wii: loadVariables__FPCc and loadVariablesNULL__Fv, Flash's loadVariables callbacks. Both

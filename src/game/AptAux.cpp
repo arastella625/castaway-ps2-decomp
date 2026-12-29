@@ -1,5 +1,8 @@
 #include "game/AptAux.h"
 #include "Apt.h"
+#include "engine/core/EClockMan.h"
+#include "engine/manager/EFontManager.h"
+#include "game/AptFormat.h"
 #include "AptValueFactory.h"
 #include "common/ERQuickdata.h"
 #include "common/EResourceManager.h"
@@ -465,20 +468,6 @@ void drawRenderingUnit(void *handle, AptMaskRenderOperation operation)
     }
 }
 
-// Wii: what allocateString makes for a text field.
-struct AptAuxString {
-    int mUsed;                // 0x00
-    u32 mColour;              // 0x04
-    float mX1;                // 0x08
-    float mY1;                // 0x0C
-    float mX2;                // 0x10
-    float mY2;                // 0x14
-    int mAlign;               // 0x18
-    float mFontSize;          // 0x1C
-    char *mText;              // 0x20
-    AptParagraph *mParagraph; // 0x24
-};
-
 void deallocateString(void *handle, unsigned int)
 {
     AptAuxString *string = (AptAuxString *)handle;
@@ -493,9 +482,6 @@ void deallocateString(void *handle, unsigned int)
     }
 }
 
-extern const char *gszFlashInitFile;     // 0x49A718, Wii's name: the movie Load waits for
-extern int gbFinishedFlashInit;          // 0x49A714, Wii's name
-extern UIObjectBase *gAptAuxUiObjects[1]; // 0x525C50, Wii: gpUiObjectList
 
 // A movie sets a variable of the game's. While Load waits, only "<movie>_ready" is looked at.
 // Names that begin with _ are the player's own; any other goes to the UI object.
@@ -696,4 +682,80 @@ void freeRenderingUnit(void *)
 }
 void AptAuxPCEorGL_FreeConstantTable(void *)
 {
+}
+
+inline void hardwareInit(float, float) {}
+inline u32 GetGameFontID() { return 0x67F664FB; }
+
+void AptAuxPCEorGL_Initialize(int width, int height, AptAuxFontList *fonts)
+{
+    gAptFuncs.mMemAlloc = SimsAptMalloc;
+    gAptFuncs.mMemFree = SimsAptFreeFunc;
+    gAptFuncs.mMemFreeSize = 0;
+    gAptFuncs.mLoadAnimation = AptAuxPCEorGL_LoadAnimation;
+    gAptFuncs.mLoaded = AptAuxPCEorGL_FreeConstantTable;
+    gAptFuncs.mUnloadAnimation = AptAuxPCEorGL_FreeAnimation;
+    gAptFuncs.mAssert = myassert;
+    gAptFuncs.mFSCommand = command;
+    gAptFuncs.mSetExternMember = setExternVariable;
+    gAptFuncs.mGetExternMember = getExternVariable;
+    gAptFuncs.mLoadVariables = loadVariables;
+    gAptFuncs.mLoadVariablesNULL = loadVariablesNULL;
+    gAptFuncs.mSendVariables = sendVariables;
+    gAptFuncs.mHitTestShape = pointHitTest;
+    gAptFuncs.mGetRealTimeClock = getRealTimeClock;
+    gAptFuncs.mGetBytesTotal = getBytesTotal;
+    gAptFuncs.mGetBytesLoaded = getBytesLoaded;
+    gAptFuncs.mTrace = debugPrintStub;
+    gAptFuncs.mScreenGrab = debugSetScreenGrabPending;
+    gAptFuncs.mSaveInput = debugAddSavedInput;
+    gAptFuncs.mLoadBitmap = loadTexture;
+    gAptFuncs.mUnloadBitmap = freeTexture;
+    gAptFuncs.mLinkBitmap = bindTexture;
+    gAptFuncs.mLoadSound = loadSound;
+    gAptFuncs.mUnloadSound = freeSound;
+    gAptFuncs.mStartSound = startSound;
+    gAptFuncs.mStartSoundStream = startSoundStream;
+    gAptFuncs.mLoadShape = loadRenderingUnit;
+    gAptFuncs.mDrawShape = drawRenderingUnit;
+    gAptFuncs.mUnloadShape = freeRenderingUnit;
+    gAptFuncs.mSetColourTransform = setColourTransform;
+    gAptFuncs.mSetVertexMatrix = setVertexMatrix;
+    gAptFuncs.mSetBackgroundColour = setBackgroundColour;
+    gAptFuncs.mCustomRender = customControlRender;
+    gAptFuncs.mLoadString = allocateString;
+    gAptFuncs.mDrawString = drawStringEor;
+    gAptFuncs.mUnloadString = deallocateString;
+    gAptFuncs.mGetStageWidth = getStageWidth;
+    gAptFuncs.mGetStageHeight = getStageHeight;
+    AptAllocatorInitialize(0x10000, 0x4000, 0x10000, 0x4000);
+    savedInputsFile = 0;
+    colourTranslate.x = 0.0f;
+    colourTranslate.y = 0.0f;
+    colourTranslate.z = 0.0f;
+    colourTranslate.w = 0.0f;
+    colourScale.x = 1.0f;
+    colourScale.y = 1.0f;
+    colourScale.z = 1.0f;
+    colourScale.w = 1.0f;
+    vertexMatrix.Id();
+    hardwareInit(width, height);
+    if (gaSavedInputs)
+        AptDebugPlaySavedInputs(gaSavedInputs, gnSavedInputFileSize);
+    aptClock = new EClock;
+    if (!gpFont) {
+        if (_fontman.IsValid(GetGameFontID()))
+            gpFont = _fontman.AddRef(GetGameFontID(), 0, 0);
+    }
+    memset(allocStrings, 0, sizeof(allocStrings));
+    memset(aFinishedLoads, 0, sizeof(aFinishedLoads));
+    nFinishedLoads = 0;
+    memset(gLevelInfo, 0, sizeof(gLevelInfo));
+    memset(gAptAuxUiObjects, 0, sizeof(gAptAuxUiObjects));
+    for (int i = 0; i < 350; i++) {
+        gAptAuxTextureSizes[i].x = gAptAuxTextureSizes[i].y = 0.0f;
+        gAptAuxTextureUsed[i] = -1;
+        gAptAuxTextures[i] = 0;
+    }
+    PSystemCreate(&g_pTextParticleSystem, "textpsys");
 }

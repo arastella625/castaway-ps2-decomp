@@ -11,6 +11,7 @@ public:
 
     ~AptLoader(); // 0x3976E8
 
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
     static void operator delete(void *block, unsigned int size) { gpNonGCPoolManager->Deallocate(block, size); }
 
     // Wii: findFile; the file with a name, or none.

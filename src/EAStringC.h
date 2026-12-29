@@ -28,6 +28,7 @@ public:
     StringData *mData; // 0x0
 
     static void *sAptCallbacks; // 0x49F634: Wii type AptUserFunctions
+    static void MemInitialize(void *callbacks) { sAptCallbacks = callbacks; }
     static void MemUninitialize() { sAptCallbacks = 0; }
 
     // The shared empty string, 0x49F628 (Wii s_EmptyInternalData).
@@ -145,6 +146,12 @@ public:
         mData = 0;
     }
     void IncreaseInternalRefCount() { mData->mRefCount++; }
+    // Points a string with no buffer at the empty one.
+    void Validate()
+    {
+        mData = &s_EmptyInternalData;
+        IncreaseInternalRefCount();
+    }
     // Gives an unused slot key (mData 0) the other's buffer (AptNativeHash::HashSet).
     void Validate(const EAStringC &other)
     {

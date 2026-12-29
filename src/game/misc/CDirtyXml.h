@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "common/types.h"
+#include "AptValueGCAllocator.h"
 
 // The XML documents the Flash player's scripts see. The IApt classes are the player's
 // interfaces; the CDirtyXml ones, the game's, are a thin layer over XmlParse.h. Names from the
@@ -162,8 +163,16 @@ public:
     virtual int status(); // 0x19D8F8
 };
 
+// Wii: IAptXmlImpl, the game's XML parser behind Apt's XML object.
+class IAptXmlImpl {
+public:
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
+
+    virtual IAptXml *createNewAptXml(const char *text) = 0;
+};
+
 // Makes the player's documents. PS2 vtable 0x4B4228.
-class CDirtyXmlImpl {
+class CDirtyXmlImpl : public IAptXmlImpl {
 public:
     virtual IAptXml *createNewAptXml(const char *text); // 0x19CFC0
 };
