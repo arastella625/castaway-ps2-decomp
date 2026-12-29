@@ -25,7 +25,7 @@ struct UIScreenRecord {
 struct UIScreenData {
     UIScreenID mID;        // 0x00
     int field_0x4;         // 0x04
-    int field_0x8;         // 0x08
+    bool mHandlesInput;    // 0x08  SetHandlesInput's argument when it loads
     const char **mLayout;  // 0x0c  a widget screen layout (see WidgetScreenFormat)
     const char *mFlashName; // 0x10
 };
@@ -98,6 +98,7 @@ public:
     // The targets' destructors call it first. Wii returns a flag (1 unless it unloaded).
     bool UnloadUIScreen(UIScreenID id);                    // 0x277398
 
+    UIScreenManager(); // 0x276B38
     virtual ~UIScreenManager();                                    // 0x27EC80
     virtual void SetVariable(const char *name, const char *value); // 0x2778A0
     // Loads the queued screens that are not loaded yet, in order.

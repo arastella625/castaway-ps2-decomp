@@ -418,6 +418,7 @@ public:
     int InstallEntry(DrawTablePriority priority, CBFunctor1<ERC *> &functor, const char *bank); // 0x27C418
     int UnInstallEntry(CBFunctor1<ERC *> &functor); // 0x27C518
     void ExecuteDrawsPreFlash(ERC *rc); // 0x27C5D8
+    void ExecuteDrawsPostFlash(ERC *rc); // 0x27C638
 
     void AddRecord(DrawTablePriority priority, CBFunctor1<ERC *> &functor, const char *bank)
     {

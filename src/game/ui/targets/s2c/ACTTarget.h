@@ -12,7 +12,8 @@ class ERShader;
 class Interaction;
 class cXPerson;
 
-// Wii: ACTTarget, the HUD's queue of actions. Only what H2DTarget forwards to it.
+// Wii: ACTTarget, the HUD's queue of actions, in Flash's "AQU" movie. PS2 vtable 0x4CE5B8:
+// GetLocalizable and Draw are UIObjectBase's.
 class ACTTarget : public UIObjectBase {
 public:
     // Wii: ACTTarget::ACTRecord, a place in the queue. Names ours.
@@ -24,9 +25,14 @@ public:
         int mPlace;       // 0x10  Wii 0x8, an index into mPlaces
         int mX;           // 0x14  Wii 0xC
         int mY;           // 0x18
-        u32 pad_0x1c[5];
-        const char *mIconName; // 0x30  the movie's icon the pictures below go on
-        u32 pad_0x34[2];
+        int mShownX;      // 0x1c  Wii 0x14, where the movie's item is or is going. Names ours.
+        int mShownY;      // 0x20
+        int mTweening;    // 0x24  Wii 0x1C, a byte: cleared by "AQU_item_tween<n>"
+        const char *mItemName;    // 0x28  Wii 0x20, the movie's item
+        const char *mPictureName; // 0x2c  Wii 0x24, the action's picture on it
+        const char *mIconName;    // 0x30  Wii 0x28, the frame the pictures below go on
+        const char *mCallback;    // 0x34  Wii 0x2C, "AQU_item_tween<n>"
+        BString2 field_0x38;      // 0x38
         int mID;                    // 0x3c  Wii 0x34, the action's
         const Interaction *mAction; // 0x40
         cXPerson *mPerson;          // 0x44  Wii 0x3C, whose action it is
@@ -65,7 +71,11 @@ public:
         f32 mY; // 0x4
     };
 
-    Place mPlaces[11];            // 0x088  Wii 0xA4; name ours, as the next three
+    Place mPlaces[9];             // 0x088  Wii 0xA4; name ours, as those down to mRecords
+    bool mLoaded;                 // 0x0d0  Wii 0xEC, a byte: Flash asked "AQU_exists"
+    bool mShown;                  // 0x0d4  cleared by "AQU_hide_callback"
+    bool mMoviePending;           // 0x0d8  the movie is moving; cleared by either callback
+    bool mWanted;                 // 0x0dc  Show and HideActionQueue set and clear it
     ACTRecord *mFirst;            // 0x0e0  Wii 0xF0
     ACTRecord *mLast;             // 0x0e4  Wii 0xF4
     ACTRecord mRecords[18];       // 0x0e8
@@ -73,6 +83,18 @@ public:
     ACTRecord *mCancelRecord;     // 0x68c  Wii 0x60C, the action the cancel cursor is on
     ACTRecord *mLastCancelRecord; // 0x690  Wii 0x610, the one it left. Names ours.
     eastl::list<iqRecord *, eastl::allocator> mQueue; // 0x694  Wii 0x614
+
+    virtual ~ACTTarget();                                          // 0x2958E8
+    virtual void SetVariable(const char *name, const char *value); // 0x2B8E60
+    virtual int GetVariable(const char *name);                     // 0x2B8F60, a char *
+    virtual void Update();                                         // 0x295B58
+
+    void ShowActionQueue(); // 0x2B8FE0, Wii's names
+    void HideActionQueue(); // 0x2B8FF0
+    ACTRecord *GetRecord(); // 0x2B9000, a free one or null
+    // Before the action with the ID insertGUID, or last.
+    void PlaceItem(ACTRecord *record, const Interaction *action, int id, cXPerson *person,
+                   const BString2 &name, u32 icon, ERShader *shader, u32 insertGUID); // 0x296030
 
     void UpdateCancelModeWidgets(); // 0x296848
     void AddAction(const Interaction *action, const BString2 &name, u32 icon, ERShader *shader,

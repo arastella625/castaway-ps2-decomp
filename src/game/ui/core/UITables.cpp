@@ -309,3 +309,14 @@ DrawTableRecord::~DrawTableRecord()
 UserDrawCBTableRecord::~UserDrawCBTableRecord()
 {
 }
+
+void UIDrawTable::ExecuteDrawsPostFlash(ERC *rc)
+{
+    Record *record = mHead;
+    while (record != 0) {
+        Record *next = record->mNext;
+        if (record->mPriority <= 0x32)
+            (*record->mFunctor)(rc);
+        record = next;
+    }
+}

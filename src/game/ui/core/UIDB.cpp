@@ -55,28 +55,20 @@ int UIDB::UIDBSetString(const char *name, const u16 *text)
     return 0;
 }
 
-#ifdef NON_MATCHING
-// One word short: the game puts `move v0, zero` in the delay slot of the found test, so the
-// exit path's movn starts from 0; this build leaves the slot empty, and the verifier counts
-// 16 of 39 words after the shift. PS2 walks the table with a pointer where Wii counts to 49.
-// Tried: a pointer do-while (37 off), an index for loop with a break (25), the loop and the
-// pointer as two variables (19), `i < 49 && !found` (7, the tests swapped), and with
-// `!found && i < 49`: a ternary, a result local and an early return 0 at the end, an int
-// flag, nested ifs and a while loop, all 16.
 UIDBData *UIDB::UIDBFindRecord(const char *name, UIDBData::eUIDBDataType type)
 {
     UIDBData *record;
     bool found = false;
-    for (int i = 0; !found && i < 49; i++) {
+    int i = 0;
+    do {
         record = &s_UIDBTable[i];
         if (record->mType == type && strcmp(record->mName, name) == 0)
             found = true;
-    }
+    } while (!found && ++i < 49);
     if (found)
         return record;
     return 0;
 }
-#endif
 
 // Frees every string's characters.
 void UIDB::UIDBShutdown()
