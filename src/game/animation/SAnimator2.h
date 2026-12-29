@@ -808,6 +808,8 @@ public:
     void exitAwarenessFollow();          // 0x120920
     int StartAutoRun(f32 distance);      // 0x120C50
     inline void setFollowMiddle();
+    inline void setFollowEnd();
+    inline void setFollowDoneInline();
     inline void determineWalkRunStyleInline(f32 distance);
     void UpdateRaycastElevations();      // 0x10EB58
     inline bool GetOffSetForSocialMode(f32 &offset);
@@ -869,6 +871,11 @@ public:
     void UpdateProcessSkillEvents();     // 0x103370
     int endFollowDone();                 // 0x104BB8
     int followSidestepUpdate(f32 &direction, f32 &delta, f32 time); // 0x104E20
+    // Wii: functions, inlined on PS2 (moveAnimation).
+    inline void updateDesiredAndDeltaDir(f32 &desired, f32 &delta);
+    inline int followMiddleUpdate(f32 &desired, f32 &delta, f32 time);
+    inline int followDoneUpdate(f32 &desired, f32 &delta, f32 time);
+    void SetMovingTurnRate(int count, f32 turn); // 0x105040  Wii's name
     void CheckCollision(EVec2 &from, EVec2 &to); // 0x108BC8
     void sidestepAlongNode(f32 &time);   // 0x106860
     f32 getDesiredDir();                 // 0x11E410

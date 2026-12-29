@@ -11061,3 +11061,9 @@
 0x0049A4D0 _9LSMTarget$m_litTikiShaderTable
 0x0049A4F8 _9LSMTarget$m_scrollTimeTable
 0x002FABF0 ReadStick__9LSMTarget
+0x004583D8 Init__12ConfigReaderPCcUi
+0x00461FD0 GetFloatValue__12ConfigReaderiiRf
+0x00462068 GetIntValue__12ConfigReaderiiRi
+0x004A91E8 _12CasNpcEditor$s_buttonInfo
+0x00491EF4 _12CasNpcEditor$CAS_ICON_EDITOR_CONFIG_FILENAME
+0x00105040 SetMovingTurnRate__10SAnimator2if

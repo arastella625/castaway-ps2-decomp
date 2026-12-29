@@ -1,5 +1,3 @@
-#pragma implementation "game/cas/SkinCompositor.h"
-
 #include "game/cas/SkinCompositor.h"
 #include "engine/graphics/EGraphics.h"
 #include "engine/graphics/ETexture.h"
@@ -11,6 +9,23 @@
 // The skin maps' sizes in units of 128 pixels, in play and in Create-a-Sim.
 extern u16 gSimPartsMapSizeMultiplier_Game;
 extern u16 gSimPartsMapSizeMultiplier_CAS;
+
+SkinCompositor::SkinCompositor()
+    : mTexture(0), mPixels(0), mBuffer(0), mTarget(0), field_0x10(0), mSize(0x100), mLocation(0),
+      mPalettized(0), mForGame(0)
+{
+    Reset(0);
+}
+
+SkinCompositor::~SkinCompositor()
+{
+    Reset(0);
+}
+
+void SkinCompositor::CreateSkinQuadrantHiRes(ERTexture *target, u8 location, CasSimDescription &description)
+{
+    CreateSkin(target, location, description, false);
+}
 
 void SkinCompositor::CreateSkin(ERTexture *target, u8 location, CasSimDescription &description,
                                 bool forGame)

@@ -24,6 +24,24 @@ static inline u32 GetYSize(const ETexture *texture)
     return texture->mDef.mHeight;
 }
 
+// SkinCompositor.cpp has these three as functions.
+inline SkinCompositor::SkinCompositor()
+    : mTexture(0), mPixels(0), mBuffer(0), mTarget(0), field_0x10(0), mSize(0x100), mLocation(0),
+      mPalettized(0), mForGame(0)
+{
+    Reset(0);
+}
+
+inline SkinCompositor::~SkinCompositor()
+{
+    Reset(0);
+}
+
+inline void SkinCompositor::CreateSkinQuadrantHiRes(ERTexture *target, u8 location, CasSimDescription &description)
+{
+    CreateSkin(target, location, description, false);
+}
+
 inline bool SkinCompositor::CreateSkinQuadrantPrecomposited(ERTexture *target, u32 id, bool highRes)
 {
     if (!target || !target->mTexture || !id)
