@@ -11506,3 +11506,6 @@
 0x00346570 UpdateAnimNoteTrack__14CameraDirector
 0x0049AD94 _16EFloorShdTblNode$m_bTableInited
 0x004DB7F8 _vt$8ESimsCam
+0x0049ADF8 _14CLoadingScreen$m_messageNumber
+0x005294AC s_bDrawPressStart
+0x004DB0A0 _vt$14CLoadingScreen

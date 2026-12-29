@@ -28,10 +28,18 @@ public:
     u8 pad_0x0[0x350] __attribute__((aligned(16)));
     int mInitialized;                        // 0x350  InitAsync sets it, DrawTopmost waits for it. Name ours
     eLoadingScreenMode mMode;                // 0x354
-    u8 pad_0x358[0x14];
+    class EResource *mShader;                // 0x358  the destructor lets go of the three
+    class EResource *mWindowShader;          // 0x35c  0x149B26BE
+    class EResource *mLeafShader;            // 0x360  0xE07ADEFC. Names ours, all three
+    int field_0x364;                         // 0x364
+    int mShowText;                           // 0x368  DrawTopmost writes the text with it. Name ours
     int mLoadState;                          // 0x36c  3 once Update has called InitAsync. Name ours
     int mFrames;                             // 0x370  Update counts them. Name ours
-    u8 pad_0x374[0x4c];
+    u8 mParagraph[0x3c];                     // 0x374  an AptParagraph
+    u8 mText[4];                             // 0x3b0  a BString2
+    int field_0x3b4;                         // 0x3b4
+    int mLongLoad;                           // 0x3b8  set from mode 3 on. Name ours
+    u32 mStartTime;                          // 0x3bc  timeGetTime's. Name ours
     f32 mPulseTimer;                         // 0x3c0  names ours, all three: every 0.75 the next
     int mPulse;                              // 0x3c4  of 14 is set to 1, and all fade with time
     f32 mPulses[14];                         // 0x3c8
@@ -45,6 +53,7 @@ public:
     void InitAsync();                        // Wii's name, inlined on PS2
     void DrawTopmost(ERC *erc, float alpha); // 0x338AC8
     // Neither reads an object: static on PS2 or not, the code is the same.
+    static int m_messageNumber; // 0x49ADF8  Wii's name: which of the messages is shown
     static const char *ModeToText(eLoadingScreenMode mode); // 0x34D510
     static const u16 *GetLoadString();                      // 0x339258
 };
