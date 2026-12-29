@@ -35,9 +35,9 @@ struct BBHPriceInfo {
     // What PCTTarget::PickedUpObject builds, without setting mPrice[2].
     BBHPriceInfo(int price, int b, bool toolSet)
     {
-        mToolSet = toolSet;
         mPrice[0] = price;
         mPrice[1] = b;
+        mToolSet = toolSet;
     }
 };
 

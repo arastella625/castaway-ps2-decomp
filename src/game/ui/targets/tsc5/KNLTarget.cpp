@@ -359,3 +359,8 @@ void KNLTarget::ShowKNLMenu()
 {
     field_0xa8 = true;
 }
+
+int KNLTarget::GetCostPerDay()
+{
+    return m_sCostPerKennelDay;
+}

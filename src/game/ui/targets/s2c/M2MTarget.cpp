@@ -1,4 +1,5 @@
 #include "game/ui/targets/s2c/M2MTarget.h"
+#include "game/AptParagraph.h"
 #include "game/ui/targets/tsc5/SaveGameTarget.h"
 #include "game/ui/targets/tsc5/LoadGameTarget.h"
 #include "game/statemachine/StateMachineFlow.h"
@@ -1093,4 +1094,46 @@ void M2MTarget::OnWidgetStateChanged(int state)
     case 4:
         break;
     }
+}
+
+// Sizes the box to the body text and the list under it, and places both in the middle.
+void M2MTarget::SetupWidgetLayout()
+{
+    EVec2 centre(320.0f, 224.0f);
+    EVec2 size(368.0f, 200.0f);
+    EVec2 position(centre.x - size.x * 0.5f, centre.y - size.y * 0.5f);
+    SimsAptFreeFunc((void *)GetLocalizable("M2M_body_text"));
+    AptParagraph paragraph;
+    EVec4 colour(1.0f, 1.0f, 1.0f, 1.0f);
+    EVec2 origin(0.0f, 0.0f);
+    paragraph.Build(origin, size, 12.0f, colour, AptParagraph::kAlignment0, (u16 *)field_0x14c.c_str());
+    f32 height = paragraph.GetParagraphHeight();
+    size.y = paragraph.GetParagraphHeight();
+    if (mNumItems > 0)
+        height += mNumItems * 34.0f + 22.0f;
+    field_0x198 = (u32)(height + 24.0f);
+    field_0x19c = (u32)(height - mNumItems * 34.0f);
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("M2M_swf_container");
+    mReflow.Reflow_X(0x68);
+    mReflow.Reflow_Y((u32)(224.0f - (field_0x198 + 32.0f) * 0.5f));
+    position.y = (224 - field_0x198 / 2) + 12.0f;
+    mReflow.Reflow_Id("M2M_body");
+    mReflow.Reflow_X((u32)position.x + 16);
+    mReflow.Reflow_Y((u32)position.y + 4);
+    mReflow.Reflow_W((u32)size.x);
+    if (mNumItems > 0) {
+        f32 y = position.y + size.y + 16.0f;
+        mReflow.Reflow_Id("M2M_items");
+        mReflow.Reflow_X((u32)(centre.x - 200.0f - 32.0f + 28.0f));
+        mReflow.Reflow_Y((u32)y);
+    }
+    for (int i = 0; i < mNumItems; i++) {
+        mReflow.Reflow_Id(M2M_itemN_Table[i]);
+        if (IsItemEnabled(i))
+            mReflow.Reflow_Action("Enable");
+        else
+            mReflow.Reflow_Action("DisableWithError");
+    }
+    mReflow.SubmitReflowBlock();
 }

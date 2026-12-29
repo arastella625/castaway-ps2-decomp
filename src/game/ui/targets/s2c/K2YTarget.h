@@ -61,7 +61,7 @@ public:
     void InstallCommandsAndTests();      // 0x2A4FC8  Wii's name
     int GetKeybits(int a, int b);        // 0x2A5E40
     unsigned int GetCurrentMaxLength(); // 0x2BD220
-    u16 *GetCurrentEntry();             // 0x2BD200
+    static u16 *GetCurrentEntry();      // 0x2BD200
     unsigned int CalculateMaxLengthFromEnum(K2Y_INPUT_MAXIMUM maximum); // 0x2BD178
     void SetRouterCompletionString(char *text);                    // 0x2BD0F8
     void StartUp(KeyboardWorkOrder *orders, int count, K2Y_INPUT_MAXIMUM maximum); // 0x2A6030

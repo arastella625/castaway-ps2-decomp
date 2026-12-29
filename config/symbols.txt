@@ -11635,3 +11635,4 @@
 0x00198D98 Clear__9TextBlock
 0x004B4640 _vt$12TextBaseItem
 0x004B4550 _vt$8TextItem
+0x002E69F8 GetCostPerDay__9KNLTarget
