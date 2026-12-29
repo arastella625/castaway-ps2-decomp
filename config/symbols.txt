@@ -11332,3 +11332,4 @@
 0x004DF618 _vt$12AptMovieClip
 0x004E96C0 _vt$11AptLoadVars
 0x004E4418 _vt$7AptDate
+0x004E2800 aSpriteGperfToActionFlag_AptCharacter

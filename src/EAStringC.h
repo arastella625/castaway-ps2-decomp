@@ -136,6 +136,7 @@ public:
             return 1;
         return memcmp(mData->mText, other.mData->mText, len) == 0;
     }
+    int NotEqualsInline(const EAStringC &other) const { return !EqualsInline(other); }
     int IsEmpty() const;
 
     // A hash table's slot keys are strings with no buffer at all (mData 0) until first used.
