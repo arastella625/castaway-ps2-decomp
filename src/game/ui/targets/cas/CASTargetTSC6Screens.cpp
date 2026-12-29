@@ -251,7 +251,7 @@ void CASTargetTSC6::Shutdown()
 void CASTargetTSC6::DialogOKSelectionCallback(int selection)
 {
     SetHandleInput(true);
-    ((UIDialog *)mDialog)->HideDialog();
+    mDialog.HideDialog();
 }
 
 // The dialog's "no" does nothing here; SpawnOKDialog passes it as the functor.

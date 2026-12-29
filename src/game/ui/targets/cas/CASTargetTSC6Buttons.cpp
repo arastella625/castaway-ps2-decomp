@@ -442,19 +442,19 @@ void CASTargetTSC6::SetVariable_CMU_sexSet(const char *value)
 void CASTargetTSC6::SpawnOKDialog(const u16 *text, const u16 *title)
 {
     SetHandleInput(false);
-    ((UIDialog *)mDialog)->field_0x4 = 0;
-    ((UIDialog *)mDialog)->field_0xc = 1;
-    ((UIDialog *)mDialog)->mNumButtons = 1;
-    ((UIDialog *)mDialog)->field_0x34 = _globals.GetNewUIString("ok", 0);
-    ((UIDialog *)mDialog)->field_0x2c = text;
-    ((UIDialog *)mDialog)->field_0x30 = title;
-    ((UIDialog *)mDialog)->field_0x20 = 0;
-    ((UIDialog *)mDialog)->mSelectionFunctor =
+    mDialog.field_0x4 = 0;
+    mDialog.field_0xc = 1;
+    mDialog.mNumButtons = 1;
+    mDialog.field_0x34 = _globals.GetNewUIString("ok", 0);
+    mDialog.field_0x2c = text;
+    mDialog.field_0x30 = title;
+    mDialog.field_0x20 = 0;
+    mDialog.mSelectionFunctor =
         makeFunctor((CBFunctor1<int> *)0, *this, &CASTargetTSC6::DialogOKSelectionCallback);
-    ((UIDialog *)mDialog)->mZeroInputFunctor =
+    mDialog.mZeroInputFunctor =
         makeFunctor((CBFunctor0 *)0, *this, &CASTargetTSC6::DialogNoSelectionCallback);
-    ((UIDialog *)mDialog)->mClosedFunctor = makeFunctor((CBFunctor0 *)0, *(UIDialog *)mDialog, &UIDialog::DialogClosedCallback);
-    ((UIDialog *)mDialog)->SpawnDialog();
+    mDialog.mClosedFunctor = makeFunctor((CBFunctor0 *)0, mDialog, &UIDialog::DialogClosedCallback);
+    mDialog.SpawnDialog();
 }
 #endif
 

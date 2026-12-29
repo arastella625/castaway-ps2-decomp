@@ -9,7 +9,15 @@
 class CUnlockDisplay;
 class ERC;
 class ERShader;
-struct structDrawCBparams;
+
+// Wii: structDrawCBparams, what a draw callback gets: the box, and the two colours of
+// AptParagraph::Draw (KPKTarget::DrawUserText). Names ours.
+struct structDrawCBparams {
+    struct EVec2 *mMin;      // 0x0
+    struct EVec2 *mMax;      // 0x4
+    struct EVec4 *mMultiply; // 0x8
+    struct EVec4 *mAdd;      // 0xc
+};
 
 // The UI's tables. Each is two doubly linked lists of records, the ones in use and the free
 // ones, and its constructor makes every record it will ever hold. The Wii has the same code
@@ -130,6 +138,15 @@ public:
 // PS2 vtable 0x4C5698.
 class GetVariableCommandTable : public UIRecordList<GetVariableCommandTableRecord> {
 public:
+    static GetVariableCommandTable *s_pInstance; // 0x492930, Wii's name
+    // Wii keeps it as a function; PS2 inlines it.
+    static GetVariableCommandTable *Instance()
+    {
+        if (s_pInstance == 0)
+            s_pInstance = new GetVariableCommandTable;
+        return s_pInstance;
+    }
+
     typedef GetVariableCommandTableRecord Record;
     typedef CBFunctor1wRet<const char *, char *> Functor;
     // vptr 0x0c
@@ -185,6 +202,15 @@ public:
 // PS2 vtable 0x4C5680.
 class SetVariableCommandTable : public UIRecordList<SetVariableCommandTableRecord> {
 public:
+    static SetVariableCommandTable *s_pInstance; // 0x492934, Wii's name
+    // Wii keeps it as a function; PS2 inlines it.
+    static SetVariableCommandTable *Instance()
+    {
+        if (s_pInstance == 0)
+            s_pInstance = new SetVariableCommandTable;
+        return s_pInstance;
+    }
+
     typedef SetVariableCommandTableRecord Record;
     typedef CBFunctor2<const char *, const char *> Functor;
     // vptr 0x0c
@@ -240,6 +266,15 @@ public:
 // PS2 vtable 0x4C5668.
 class GetLocalizableCommandTable : public UIRecordList<GetLocalizableCommandTableRecord> {
 public:
+    static GetLocalizableCommandTable *s_pInstance; // 0x492938, Wii's name
+    // Wii keeps it as a function; PS2 inlines it.
+    static GetLocalizableCommandTable *Instance()
+    {
+        if (s_pInstance == 0)
+            s_pInstance = new GetLocalizableCommandTable;
+        return s_pInstance;
+    }
+
     typedef GetLocalizableCommandTableRecord Record;
     typedef CBFunctor1wRet<const char *, u16 *> Functor;
     // vptr 0x0c
@@ -284,6 +319,15 @@ public:
 // first. PS2 vtable 0x4C5650.
 class UIUpdateTable : public UIRecordList<UpdateTableRecord> {
 public:
+    static UIUpdateTable *s_pInstance; // 0x492F40, Wii's name
+    // Wii keeps it as a function; PS2 inlines it (UI3D's constructor and destructor).
+    static UIUpdateTable *Instance()
+    {
+        if (s_pInstance == 0)
+            s_pInstance = new UIUpdateTable;
+        return s_pInstance;
+    }
+
     typedef UpdateTableRecord Record;
     enum UpdateTablePriority { };
     // vptr 0x0c
@@ -356,6 +400,15 @@ public:
 // Wii: UIDrawTable, the functors run to draw, the highest priority first. PS2 vtable 0x4C5638.
 class UIDrawTable : public UIRecordList<DrawTableRecord> {
 public:
+    static UIDrawTable *s_pInstance; // 0x492940, Wii's name
+    // Wii keeps it as a function; PS2 inlines it.
+    static UIDrawTable *Instance()
+    {
+        if (s_pInstance == 0)
+            s_pInstance = new UIDrawTable;
+        return s_pInstance;
+    }
+
     typedef DrawTableRecord Record;
     enum DrawTablePriority { };
     // vptr 0x0c
@@ -428,6 +481,15 @@ public:
 // vtable 0x4C5620.
 class UIUserDrawCBTable : public UIRecordList<UserDrawCBTableRecord> {
 public:
+    static UIUserDrawCBTable *s_pInstance; // 0x492F44, Wii's name
+    // Wii keeps it as a function; PS2 inlines it.
+    static UIUserDrawCBTable *Instance()
+    {
+        if (s_pInstance == 0)
+            s_pInstance = new UIUserDrawCBTable;
+        return s_pInstance;
+    }
+
     typedef UserDrawCBTableRecord Record;
     typedef UserDrawCBTableRecord::Functor Functor;
     // vptr 0x0c
@@ -493,6 +555,15 @@ public:
 // Wii: UI3D, the 3D models in the UI, by name. PS2 vtable 0x4C55D8.
 class UI3D : public UIRecordList<UI3DRecord> {
 public:
+    static UI3D *s_pInstance; // 0x49291C, Wii's name
+    // Wii keeps it as a function; PS2 inlines it.
+    static UI3D *Instance()
+    {
+        if (s_pInstance == 0)
+            s_pInstance = new UI3D;
+        return s_pInstance;
+    }
+
     typedef UI3DRecord Record;
     CBFunctor0 mUpdateFunctor; // 0x0c  Wii +0x10: Update3D, in the update table
     // vptr                       0x1c

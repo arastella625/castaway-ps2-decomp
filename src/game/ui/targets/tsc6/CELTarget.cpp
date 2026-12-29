@@ -35,3 +35,12 @@ int CELTarget::GetVariable(const char *name)
     strlen(value);
     return (int)value;
 }
+
+CELTarget::CELTarget() : mExists(0)
+{
+    UI_OBJECT_FUNCTORS(CELTarget);
+    mBankName = "CELTarget";
+    UIObjectBaseInit();
+    InstallGetVariableCommand("CEL_exists");
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x51);
+}

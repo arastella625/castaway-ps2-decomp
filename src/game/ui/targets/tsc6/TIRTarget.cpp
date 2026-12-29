@@ -70,3 +70,16 @@ int TIRTarget::IsLoaded()
 {
     return mLoaded;
 }
+
+TIRTarget::TIRTarget() : mTransInDone(0), mTransOutDone(0), mTransInProgress(0), mLoaded(0), mTransitioning(0)
+{
+    UI_OBJECT_FUNCTORS(TIRTarget);
+    mBankName = "TIRTarget";
+    UIObjectBaseInit();
+    InstallGetVariableCommand("TIR_exists");
+    InstallSetVariableCommand("TIR_TransInDone");
+    InstallSetVariableCommand("TIR_TransOutDone");
+    InstallSetVariableCommand("TIR_Loaded");
+    InstallSetVariableCommand("TIR_TransInProgress");
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x50);
+}

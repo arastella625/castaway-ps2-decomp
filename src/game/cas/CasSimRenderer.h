@@ -91,6 +91,7 @@ public:
     void ChangeClothingOnOtherThread();            // 0x145188
     void FreezeSimAnimations(); // 0x1451C0
     SimModelTSC6 *GetSimModel() { return mModel; } // Wii's name
+    void CharacterModelCached(); // 0x144AD8  Wii's name: the model now belongs to the cache
     void SetCharacterRotation(f32 rotation) { mRotation = rotation; }
     void SetUseFidgetAnimations(bool use) { mFlags.setFlag(2, use); }
     // Wii: a function, inlined on PS2 (CAFTarget::HandleCAS): clothes wanted, queued or a model

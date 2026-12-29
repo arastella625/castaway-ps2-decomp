@@ -36,6 +36,15 @@ public:
 // vtable 0x4C5608.
 class UI2D : public UIRecordList<UI2DRecord> {
 public:
+    static UI2D *s_pInstance; // 0x492918, Wii's name
+    // Wii keeps it as a function; PS2 inlines it.
+    static UI2D *Instance()
+    {
+        if (s_pInstance == 0)
+            s_pInstance = new UI2D;
+        return s_pInstance;
+    }
+
     typedef UI2DRecord Record;
     EResource *mDefaultShader; // 0x0c  0x9F93FF74; name ours
     // vptr                       0x10
@@ -52,6 +61,9 @@ public:
     bool ContainsEntry(const char *name);       // 0x27A4F8
     void AddEntry(const char *name, u32 shaderId, ERShader *shader, const char *bank, int a); // 0x2726D0
     void RemoveEntry(Record *record);           // 0x272818
+
+    // Wii's name. The shader to draw, or the default one until it is ready.
+    ERShader *GetShader(const char *name);      // 0x272958
 
     // FindEntry's body: the other functions inline it.
     Record *Find(const char *name)

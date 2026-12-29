@@ -9,6 +9,7 @@
 #include "game/cas/CasMediator.h"
 #include "game/cas/CasSimDescription.h"
 #include "game/simulator/core/NghResFile.h"
+#include "game/simulator/core/UIDialog.h"
 #include "game/simulator/utility/StringBuffer2.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIScreenManager.h"
@@ -40,17 +41,22 @@ public:
     // Wii 0xEC and 0xF0: the focus event's last two numbers (HandleCAS), as in CASTargetTSC6.
     int field_0xd0;              // 0xd0
     int field_0xd4;              // 0xd4
-    u8 pad_0xd8[0x20];
+    int field_0xd8[4];           // 0xd8  the constructor sets 0, 4, 0, 0 (Wii 0xF4)
+    // Wii 0x104, a stack of these; the destructor frees 16-byte elements.
+    struct CAFUIScreenState {
+        int field_0x0[4];
+    };
+    eastl::vector<CAFUIScreenState, eastl::allocator> mPreviousStates; // 0xe8
     UIScreenID mUnloadingScreen; // 0xf8  the Flash screen IsShutdown waits for
     int field_0xfc;              // 0xfc  Shutdown clears it
     BitFlags<u32> mFlags; // 0x100  Wii 0x11C; bit 14 while the screen is shown, and one bit
                           // per family slot that holds a Sim (HasCharacterInSlot)
     eCAFMode mCAFMode;    // 0x104  Wii 0x120
-    u8 mDialog[0x94];     // 0x108  a UIDialog first (DialogOKSelectionCallback hides it)
+    UIDialog mDialog;     // 0x108  DialogOKSelectionCallback hides it
     int mDialogMode;      // 0x19c  what the dialog asked: 1, 2 or 3. Name ours.
     StackString2<256> mFamilyName; // 0x1a0  Wii 0x1C8; empty means the first Sim's last name. Name ours.
     class CASTargetTSC6 *mCASTarget; // 0x3a8  Create-a-Sim, while it is open over this screen
-    u8 pad_0x3ac[4];
+    int field_0x3ac;      // 0x3ac
     CasScene *mScene;     // 0x3b0  Wii: GetScene; Create-a-Sim borrows it
     u32 mButtonFilter;    // 0x3b4
     class PlumbBobModel *mPlumbBob; // 0x3b8
@@ -62,6 +68,7 @@ public:
     int mSelection;       // 0x4c4  Wii 0x4EC: what the selected button does, "CAF_Selection"'s
                           // label (1 and 4 add a Sim, 2 edit, 3 delete, 5 cancel, 7 and 8 done)
 
+    CAFTarget(bool a);                                             // 0x281268
     virtual ~CAFTarget();                                          // 0x281D18
     virtual void SetVariable(const char *name, const char *value); // 0x2828B8
     virtual int GetVariable(const char *name);                     // 0x282D40
