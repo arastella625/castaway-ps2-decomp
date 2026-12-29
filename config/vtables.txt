@@ -528,3 +528,14 @@
 # Stored by the destructors (0x389A08, 0x3AC8F8's subclasses).
 0x004E2750 AptCharacterInst           AptCharacterInst.h
 0x004F1340 AptValueWithHash           AptValueWithHash.h
+# Records of the UI's tables: stored by the destructors (0x281118 to 0x281238, 0x279A78, 0x27FCB8).
+0x004C5740 GetVariableCommandTableRecord game/ui/core/UITables.h
+0x004C5728 SetVariableCommandTableRecord game/ui/core/UITables.h
+0x004C5710 GetLocalizableCommandTableRecord game/ui/core/UITables.h
+0x004C56F8 UpdateTableRecord          game/ui/core/UITables.h
+0x004C56E0 DrawTableRecord            game/ui/core/UITables.h
+0x004C56C8 UserDrawCBTableRecord      game/ui/core/UITables.h
+0x004C56B0 UI2DRecord                 game/ui/core/UI2D.h
+0x004C55C0 UIAUDIORecord              game/ui/core/UIAUDIO.h
+0x004C5358 UIButtonImages             game/ui/core/UIButtonImages.h
+0x004CE5A0 AptParagraph               game/AptParagraph.h

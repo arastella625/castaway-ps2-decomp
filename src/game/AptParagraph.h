@@ -38,12 +38,7 @@ public:
         mBuffer = MainHeap()->MallocAlignedWrapper(0x10, 0x10, 0, 0);
         mPrintWidth = 0.0f;
     }
-    virtual ~AptParagraph()
-    {
-        Clear();
-        void *buffer = mBuffer;
-        MainHeap()->Free(buffer);
-    }
+    virtual ~AptParagraph(); // 0x2B9160
 
     void Clear(); // 0x3448A8, Wii: Empty
     void Build(EVec2 &origin, EVec2 &bounds, f32 size, EVec4 &colour, AptStringAlignment alignment,
@@ -53,6 +48,15 @@ public:
     // Wii's name. The colours multiply the font's and are added to it.
     void Draw(class ERC *rc, struct EMat4 *matrix, const EVec4 *multiply, const EVec4 *add); // 0x3447F0
 };
+
+#ifndef UI_DEFINES_INLINE_COPIES // UIInlineCopies.cpp has the out-of-line copy
+inline AptParagraph::~AptParagraph()
+{
+    Clear();
+    void *buffer = mBuffer;
+    MainHeap()->Free(buffer);
+}
+#endif
 
 // The size a text takes when laid out. The same body is a member of three targets.
 #define MEASURE_TEXT(text, origin, bounds, fontSize)                                           \

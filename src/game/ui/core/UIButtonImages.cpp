@@ -59,3 +59,7 @@ f32 UIButtonImages::GetButtonMinSize(int button)
 {
     return instance ? instance->mMinSizes[button] : 0.0f;
 }
+
+UIButtonImages::~UIButtonImages()
+{
+}

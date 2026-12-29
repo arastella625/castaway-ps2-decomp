@@ -59,7 +59,7 @@ public:
 
     // Inline: Wrapper's destructor (0x2717F0) ends with this vtable store. The out-of-line
     // copy is 0x2721A8.
-    virtual ~UIObjectBase() {}
+    virtual ~UIObjectBase();
     virtual void SetVariable(const char *a, const char *b);
     virtual int GetVariable(const char *a);
     virtual int GetLocalizable(const char *a);
@@ -212,6 +212,10 @@ public:
     // (FCMTarget::SetVariable).
     static bool varcmp(const char *a, const char *b) { return strcmp(a, b) == 0; }
 };
+
+#ifndef UI_DEFINES_INLINE_COPIES // UIInlineCopies.cpp has the out-of-line copy
+inline UIObjectBase::~UIObjectBase() {}
+#endif
 
 // The start of every target's constructor: the five functors, bound to its own functions. A macro
 // because the code differs when a function template does it (HUDTarget). Name ours. The casts give

@@ -1,6 +1,8 @@
 #ifndef GAME_UI_TARGETS_S2C_ACTTARGET_H
 #define GAME_UI_TARGETS_S2C_ACTTARGET_H
 
+#pragma interface
+
 #include "common/eastl.h"
 #include "common/types.h"
 #include "game/simulator/utility/BString2.h"

@@ -11205,3 +11205,13 @@
 0x004DF7B0 _vt$11AptRegister
 0x004DF728 _vt$9AptLookup
 0x004E9638 _vt$8AptError
+0x00281118 _$_29GetVariableCommandTableRecord
+0x00281148 _$_29SetVariableCommandTableRecord
+0x00281178 _$_32GetLocalizableCommandTableRecord
+0x002811A8 _$_17UpdateTableRecord
+0x002811D8 _$_15DrawTableRecord
+0x00281208 _$_21UserDrawCBTableRecord
+0x00281238 _$_10UI2DRecord
+0x00279A78 _$_13UIAUDIORecord
+0x0027FCB8 _$_14UIButtonImages
+0x002B9160 _$_12AptParagraph

@@ -24,7 +24,7 @@ public:
     // Wii keeps it as a function (0x801D1B5C); the PS2 subclass constructors inline it.
     UICatalogItemBase() : mSmallShader(0) {}
     // Inline:each subclass destructor ends with this vtable store and nothing else.
-    virtual ~UICatalogItemBase() {}
+    virtual ~UICatalogItemBase();
     virtual void GetName(u16 *name) const = 0;
     virtual void GetDesc(u16 *desc) const = 0;
     virtual int GetPrice() const = 0;
@@ -48,6 +48,10 @@ public:
 
     u32 GetSmallShader() const { return mSmallShader; }
 };
+
+#ifndef UI_DEFINES_INLINE_COPIES // UIInlineCopies.cpp has the out-of-line copy
+inline UICatalogItemBase::~UICatalogItemBase() {}
+#endif
 }
 
 #endif

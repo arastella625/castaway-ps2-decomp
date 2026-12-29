@@ -176,3 +176,7 @@ ERShader *UI2D::GetShader(const char *name)
     }
     return record->mShader;
 }
+
+UI2DRecord::~UI2DRecord()
+{
+}

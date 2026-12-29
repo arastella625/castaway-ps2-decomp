@@ -186,3 +186,9 @@ void ACTTarget::CancelCurrentObject()
         }
     }
 }
+
+ACTTarget::iqRecord::~iqRecord()
+{
+    if (mShader)
+        mShader->DelRef();
+}

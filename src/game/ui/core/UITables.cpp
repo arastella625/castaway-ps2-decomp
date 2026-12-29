@@ -285,3 +285,27 @@ int UI3D::AddEntry(const char *name, u32 a, u32 b, u32 c, const char *bank, int 
     }
     return 0;
 }
+
+GetVariableCommandTableRecord::~GetVariableCommandTableRecord()
+{
+}
+
+SetVariableCommandTableRecord::~SetVariableCommandTableRecord()
+{
+}
+
+GetLocalizableCommandTableRecord::~GetLocalizableCommandTableRecord()
+{
+}
+
+UpdateTableRecord::~UpdateTableRecord()
+{
+}
+
+DrawTableRecord::~DrawTableRecord()
+{
+}
+
+UserDrawCBTableRecord::~UserDrawCBTableRecord()
+{
+}

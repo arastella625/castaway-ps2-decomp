@@ -136,3 +136,7 @@ void UIAUDIO::UpdateAudioLoad(int voice)
     desc.SetPitch(1.0f);
     _pActualAudio->SetVoiceState(mVoices[voice], desc);
 }
+
+UIAUDIORecord::~UIAUDIORecord()
+{
+}

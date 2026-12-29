@@ -17,9 +17,13 @@ public:
     u32 field_0x0;
     u32 field_0x4;
     // vptr 0x08
-    virtual ~M2MOwnedObject() {}
+    virtual ~M2MOwnedObject();
     virtual int GetResult() = 0; // Wii's name (SaveGameTarget's); PollLoadSaveTarget acts on it
 };
+
+#ifndef UI_DEFINES_INLINE_COPIES // UIInlineCopies.cpp has the out-of-line copy
+inline M2MOwnedObject::~M2MOwnedObject() {}
+#endif
 
 // Wii: M2MTarget, the memory card save and load screen in s2c ("M2M"). PS2 vtable 0x4CE3F8:
 // the destructor (0x2A6EE8) stores it at +0x84, and the UIDialog second base's (0x4CE3C8) at
