@@ -1,6 +1,7 @@
 #include "engine/resource/ResourceTArray.h"
 #include "base/core/EFile.h"
 #include "base/core/ENDummy.h"
+#include "base/core/ENLattice.h"
 #include "base/core/SimsLightInfo.h"
 #include "engine/graphics/EAnimNodeData.h"
 #include "engine/graphics/ESubModel.h"
@@ -9,14 +10,6 @@
 
 // The out-of-line copies of TArray that the resource unity has, for the arrays inside
 // resources. The bodies are base/core/TArray.h's; only the allocator differs.
-
-// Wii names; stand-ins. These copies use no more than the size, and where the vptr sits.
-class ENLattice {
-public:
-    u8 pad_0x0[0xac];
-    // vptr 0xAC
-    virtual ~ENLattice();
-};
 
 #define TARRAY_INIT(T, A)                                                                      \
     template <> TArray<T, A>::TArray()                                                         \

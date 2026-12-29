@@ -12,6 +12,11 @@ struct EBound3 {
     EVec3 mMax; // 0x0c
 
     EBound3() {}
+    EBound3(const EBound3 &other)
+    {
+        mMin = other.mMin;
+        mMax = other.mMax;
+    }
     // Both corners at one value; inlined in ERModel's constructor. Name and argument ours.
     explicit EBound3(f32 v) { mMin = mMax = EVec3(v); }
 

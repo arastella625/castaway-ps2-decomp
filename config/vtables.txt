@@ -497,3 +497,6 @@
 0x004E08B8 AptCharacterAnimationInst  AptCharacterInst.h
 # area engine (round 15)
 0x004DBDA8 EPictureInPicture          game/EPictureInPicture.h
+0x00503450 EPS2ControllerManager      engine/manager/EPS2ControllerManager.h
+0x00503498 EPS2Controller             engine/manager/EPS2ControllerManager.h
+0x00500960 EQuadTree                  engine/graphics/EQuadTree.h

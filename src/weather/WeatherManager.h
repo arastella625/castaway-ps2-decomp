@@ -131,6 +131,12 @@ public:
     eastl::vector<WindyPlantInfo, eastl::allocator> mWindyPlants; // 0x4b4  Name ours
     u32 mWindyPlantAnimID;            // 0x4c4  one that is still loading. Names ours
     EResource *mWindyPlantAnim;       // 0x4c8
+    u32 pad_0x4cc[2];
+    // What Init loads for the rain and keeps: the model, the skeleton and each level's
+    // animation. Names ours.
+    EResource *mRainModel;            // 0x4d4
+    EResource *mRainCharacter;        // 0x4d8
+    EResource *mRainAnims[5];         // 0x4dc
 
     // Wii's names, inlined in MODTarget::GetTimeOfDayDisplayValue.
     bool IsSuspended() const { return mFlags[2]; }
@@ -153,6 +159,10 @@ public:
     // Wii keeps it as a function; PS2 inlines it (SequenceManager::SetupInitialSequenceStage).
     void SetSunMoonAdditionalOffset(const EVec3 &offset) { mSunMoonAdditionalOffset = offset; }
     void SetCurrentTime(const class GameTime &time); // 0x3566C8
+    void Init();                           // 0x3528A8, Wii's name
+    // Wii's names.
+    void DoStream(class ReconBuffer *buffer, int version); // 0x352C48
+    void UpdateWindyPlantAssetLoad();      // 0x354F00
     void SetToDefaultWeather(); // 0x3566A0
     // Wii: a function in game/cas, inlined on PS2 (CasSceneInGame::DoFirstUpdate). Bit 7 keeps
     // the rain on.

@@ -9,6 +9,13 @@
 class EFile;
 class EStream;
 
+// A control point as it is stored, 4096 to one. Our name.
+struct BSplinePoint {
+    s16 x, y, z;
+
+    EVec3 ToVec() const { return EVec3(x * (1.0f / 4096.0f), y * (1.0f / 4096.0f), z * (1.0f / 4096.0f)); }
+};
+
 // Wii: BSplineVolume, a lattice that bends the part of a model inside it. The field names are ours.
 class BSplineVolume {
 public:
@@ -18,22 +25,30 @@ public:
     int mNumY;        // 0x88
     int mNumZ;        // 0x8C
     int mVolumeCount; // 0x90  the first is the rest shape, the others its keyframes
-    void *mVolumes;   // 0x94
-    void *mBlended;   // 0x98
-    bool mDeltas;     // 0x9C  the keyframes hold differences from the rest shape (0x43B7C8)
+    BSplinePoint ****mVolumes; // 0x94  each by x, then y, then z
+    BSplinePoint ***mBlended;  // 0x98
+    bool mDeltas;     // 0x9C  the keyframes hold differences from the rest shape (GenerateControlPointDeltas)
     bool mDirty;      // 0xA0
     f32 *mWeights;    // 0xA4
     EVec3 mMin;       // 0xA8  the corner parameters count from
     u8 pad_0xb4[0xc];
     EVec3 mScale;     // 0xC0  turns a distance from it into 0 to 1
-    u8 pad_0xcc[0x10];
+    // How the slope at a point follows from its neighbours: the next and the one before it, at the
+    // start of a cell (field_0xd8, field_0xd0) and at its end. The guess fits the arithmetic only.
+    f32 field_0xcc;   // 0xCC
+    f32 field_0xd0;   // 0xD0
+    f32 field_0xd4;   // 0xD4
+    f32 field_0xd8;   // 0xD8
     // vptr 0xDC
 
     virtual ~BSplineVolume();
     virtual void Read(EStream &stream);
     virtual void Read(EFile *file);
 
+    void GenerateControlPointDeltas(); // 0x43B7C8
     void BlendVolumes(); // 0x43B978
+    // The curve through the middle two of four points, t of the way along. Our name.
+    static EVec3 Interpolate(const EVec3 *points, f32 t, f32 a, f32 b, f32 c, f32 d); // 0x43BC68
     // A point's place in the volume, and back. `cell` is ours.
     EVec3 ParameterizeVert(EVec3 point, int &cell);         // 0x43B5E0
     EVec3 GetPosition(EVec3 *parameter, int cell) const; // 0x43BE18

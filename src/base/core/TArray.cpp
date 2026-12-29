@@ -89,6 +89,7 @@ TARRAY_SET_SIZE(u32)
 TARRAY_SET_SIZE(ERTexture *)
 TARRAY_SET_SIZE(f32)
 TARRAY_SET_SIZE(u8)
+TARRAY_SET_SIZE(EVec3)
 TARRAY_SET_SIZE(ENDummyPoint)
 TARRAY_SET_SIZE(ENCameraPoint)
 TARRAY_SET_SIZE(EFontPage *)
@@ -101,6 +102,7 @@ TARRAY_INSERT(u8 *)
 TARRAY_INSERT(int)
 TARRAY_INSERT(u32)
 TARRAY_INSERT(ESubModelShader *)
+TARRAY_INSERT(EVec3)
 TARRAY_INSERT(EILight *)
 TARRAY_INSERT(EFileSystem::FileCreator)
 TARRAY_INSERT(EString)
@@ -109,6 +111,12 @@ TARRAY_ADD(int)
 TARRAY_ADD(EFileSystem::FileCreator)
 TARRAY_ADD(u32)
 TARRAY_ADD(ESubModelShader *)
+TARRAY_ADD(EVec3)
+
+template <> int TArray<u32, TArrayDefaultAllocator>::Search(const u32 &item) const
+{
+    return SearchBody(item);
+}
 TARRAY_ADD(EILight *)
 TARRAY_ADD(EString)
 TARRAY_FREE_ALL(u8 *)

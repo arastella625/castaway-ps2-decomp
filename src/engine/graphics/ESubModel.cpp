@@ -14,7 +14,7 @@ ESubModel::~ESubModel()
     ERedBlackTree *trees = &mQuadTrees;
     ERedBlackTreeNode *node = mQuadTrees.mList.Head();
     while (node) {
-        ESubModelQuadTree *tree = (ESubModelQuadTree *)node->mValue;
+        EQuadTree *tree = (EQuadTree *)node->mValue;
         ERedBlackTreeNode *next = node->mNext;
         delete tree;
         node = next;

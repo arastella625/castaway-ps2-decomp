@@ -29,7 +29,7 @@ public:
 
     ConfigReader();                                   // 0x461D60
     ~ConfigReader();                                  // 0x4582A0
-    // Init(const char *, unsigned int) is 0x4583D8; it loads the file and adds every line.
+    bool Init(const char *name, u32 device);          // 0x4583D8: loads the file and adds every line
     bool AddSection(char *&text);                     // 0x458650
     void AddItem(char *&text, int section);           // 0x4587F8
     bool GetBoolValue(int section, int item, bool &out);    // 0x458BE0

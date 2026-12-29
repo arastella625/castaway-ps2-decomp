@@ -123,6 +123,11 @@ void EController::UpdateAutoRepeat()
     }
 }
 
+void EController::ResetData(bool keepHeld)
+{
+    mNextData->Reset(keepHeld);
+}
+
 void EController::ClearAllData()
 {
     mNextData->Clear((mStatus >> 1) & 1);

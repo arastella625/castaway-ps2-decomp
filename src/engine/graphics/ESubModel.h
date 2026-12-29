@@ -6,6 +6,7 @@
 #include "common/EVec3.h"
 #include "base/core/MdfData.h"
 #include "engine/graphics/BSplineVolume.h"
+#include "engine/graphics/EQuadTree.h"
 #include "engine/graphics/ERShader.h"
 #include "engine/resource/ResourceTArray.h"
 
@@ -188,26 +189,6 @@ public:
                              bool notLast, RaycastLastHit *last); // 0x40B370
 };
 STATIC_ASSERT(ESubModelShader_size, sizeof(ESubModelShader) == 0x84);
-
-// What ESubModel's tree holds: our name. Wii's CreateQuadTrees fills it.
-class ESubModelQuadTree {
-public:
-    u8 pad_0x0[0x50];
-    // vptr 0x50
-    virtual ~ESubModelQuadTree();
-};
-
-// Wii: EQuadTree, the boxes a ray cast tests before a submodel's triangles.
-class EQuadTree {
-public:
-    u8 pad_0x0[0x54];
-
-    EQuadTree(const EVec3 &min, const EVec3 &max); // 0x4002B8
-    // Wii's name: the shaders whose boxes the ray crosses.
-    void GetSMSListForRayIntersection(EVec3 from, TArray<ESubModelShader *, TArrayDefaultAllocator> &list); // 0x400C58
-    void SetQuadTreeSMS(ESubModelShader *shader); // 0x400720
-    void UpdateActualBoundingBox();               // 0x40BF28
-};
 
 // Wii: ESubModel, one part of a model.
 class ESubModel {

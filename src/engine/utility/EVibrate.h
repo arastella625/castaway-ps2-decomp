@@ -10,11 +10,15 @@
 class EVibrate {
 public:
     struct PadState {
-        // One motor's time. The controllers' thread keeps it; -pi and 0 when it is stopped.
+        // One motor. The controllers' thread keeps it. The field names are ours.
         struct Motor {
-            f32 field_0x0;
-            int field_0x4;
-            u8 pad_0x8[0x10];
+            f32 mTime;  // 0x0  seconds left, at most 10; NO_TIME to run until told to stop
+            f32 mLevel; // 0x4  0 to 1
+            u8 pad_0x8[4];
+            // What the pad says of its motor (scePadInfoAct).
+            int mFunction; // 0xc
+            int mSub;      // 0x10
+            int mSize;     // 0x14
         };
 
         Motor mMotorOne;       // 0x00
@@ -22,8 +26,8 @@ public:
         int field_0x30;        // 0x30  the motors are set up
         u8 mPort;              // 0x34
         u8 mSlot;              // 0x35
-        u8 field_0x36;         // 0x36
-        u8 mActuators[6];      // 0x37  what scePadSetActDirect sends: motor one, motor two
+        u8 mNumActuators;      // 0x36
+        u8 mActuators[6];      // 0x37  what scePadSetActDirect sends: motor one on or off, motor two's speed
         u8 mSentActuators[6];  // 0x3d  the last that was sent, which Resume sends again
 
         // The controllers' thread calls these for its messages. Our names.

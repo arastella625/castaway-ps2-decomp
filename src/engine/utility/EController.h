@@ -136,6 +136,7 @@ public:
 
     bool IsInUse();                                       // 0x459150
     void UpdateButtonData(u32 buttons);                   // 0x4592C0
+    void ResetData(bool keepHeld);                        // 0x462898  our name
     void UpdateAutoRepeat();                              // 0x462230
     void ClearAllData();                                  // 0x4622B8
     void SetCommandMap(EBtnToCmdAssoc *table, int count); // 0x462310

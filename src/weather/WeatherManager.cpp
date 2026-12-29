@@ -1,9 +1,12 @@
 #include "weather/WeatherManager.h"
 #include "common/EGlobal.h"
+#include "common/ReconBuffer.h"
 #include "engine/core/EEngine.h"
 #include "engine/effects/EffectsManager.h"
 #include "engine/graphics/ERC.h"
 #include "engine/manager/EAnimManager.h"
+#include "engine/manager/ECharacterManager.h"
+#include "engine/manager/EModelManager.h"
 #include "game/EHouse.h"
 #include "game/animation/SAnimator2.h"
 #include "game/animation/WindTree.h"
@@ -38,6 +41,20 @@ static inline void GetRow(ERQuickdata *quickdata, const ERQTable *table, const c
         *row = found;
 }
 
+// Wii: ERQuickdata::GetTable<T>(name, table), inlined on PS2.
+static inline bool GetTable(ERQuickdata *quickdata, const char *name, const ERQTable **table)
+{
+    const ERQTable *found = quickdata->GetTable(name);
+    if (found) {
+        if (table)
+            *table = found;
+        return true;
+    }
+    if (table)
+        *table = 0;
+    return false;
+}
+
 // Gives up the windy plants and their animation, loaded or not.
 void WeatherManager::DeallocateWindyPlantAssets()
 {
@@ -49,6 +66,102 @@ void WeatherManager::DeallocateWindyPlantAssets()
         mWindyPlantAnimID = 0;
     }
     RELEASE_RESOURCE(mWindyPlantAnim);
+}
+
+// Effects::Rand2f as Init has it: the index is stored once wrapped and once stepped. Our name.
+static inline f32 InitRand2f()
+{
+    Effects::gPrecomputedTableIndex &= Effects::kPreComputedTableSize - 1;
+    u32 bits = Effects::gPrecomputedRand32Table[Effects::gPrecomputedTableIndex];
+    Effects::gPrecomputedTableIndex++;
+    return Effects::BitsToUnitFloat(bits);
+}
+
+// Finds the weather's tables, adds up each month's weights over the states, and loads what the
+// rain needs for every level, so that it is there when the level changes.
+void WeatherManager::Init()
+{
+    mQuickdata = _quickdataman.AddRef(0xCD23D3F3, 0, 0);
+    if (!mQuickdata)
+        return;
+    GetTable(mQuickdata, "WeatherState", &mStateTable);
+    if (mStateTable) {
+        for (u32 i = 0; i < mStateTable->count; i++) {
+            for (s16 month = 0; month < GameTime::MonthsInAYear; month++)
+                mMonthWeightTotals[month] +=
+                    ((const WeatherState *)mStateTable->rows)[i].mMonthWeights[month];
+        }
+    }
+    mWorldData = _globals.GetWorldData();
+    GetTable(mQuickdata, "RainLevelRef", &mRainLevelTable);
+    GetTable(mQuickdata, "WindLevelRef", &mWindLevelTable);
+    GetTable(mQuickdata, "FogLevelRef", &mFogLevelTable);
+    GetTable(mQuickdata, "WeatherSounds", &mSoundsTable);
+    if (mWorldData) {
+        if (mWorldData->mRainModelID)
+            mRainModel = _modelman.AddRef(mWorldData->mRainModelID, 0, 0);
+        if (mWorldData->mRainCharacterID)
+            mRainCharacter = _characterman.AddRef(mWorldData->mRainCharacterID, 0, 0);
+        for (int level = 0; level < 5; level++) {
+            GetRow(mQuickdata, mRainLevelTable, ms_szRainLevelNames[level], &mRain);
+            if (mRain->mAnimID)
+                mRainAnims[level] = _animman.AddRef(mRain->mAnimID, 0, 0);
+        }
+    }
+    f32 x = InitRand2f();
+    mWindDirection.Set(x, InitRand2f(), 0.0f);
+}
+
+// Saves or loads the weather. There are always 100 events in the file: the ones there are,
+// then empty ones. From version 0x82 on the state, its step and the damage so far follow.
+void WeatherManager::DoStream(ReconBuffer *buffer, int version)
+{
+    if (buffer->IsReading()) {
+        ClearWeatherEvents();
+        for (int i = 0; i < kMaxWeatherEvents; i++) {
+            WeatherEvent event;
+            buffer->Recon32((int *)&event.mTime, 1);
+            buffer->Recon16((s16 *)&event.mType, 1);
+            buffer->Recon8((s8 *)&event.mWind, 1);
+            buffer->Recon8((s8 *)&event.mRain, 1);
+            AddWeatherEvent(event);
+        }
+    } else {
+        int i;
+        for (i = 0; i < GetNumWeatherEvents(); i++) {
+            WeatherEvent *event = GetWeatherEvent(i);
+            buffer->Recon32((int *)&event->mTime, 1);
+            buffer->Recon16((s16 *)&event->mType, 1);
+            buffer->Recon8((s8 *)&event->mWind, 1);
+            buffer->Recon8((s8 *)&event->mRain, 1);
+        }
+        s16 noType;
+        s8 noLevel;
+        int noTime = 0;
+        noType = 0;
+        noLevel = 0;
+        for (; i < kMaxWeatherEvents; i++) {
+            buffer->Recon32(&noTime, 1);
+            buffer->Recon16(&noType, 1);
+            buffer->Recon8(&noLevel, 1);
+            buffer->Recon8(&noLevel, 1);
+        }
+    }
+    if (version >= 0x82) {
+        int id = 0;
+        if (!buffer->IsReading() && mState)
+            id = mState->mID;
+        buffer->Recon32(&id, 1);
+        buffer->Recon32(&mSequenceIndex, 1);
+        for (int i = 0; i < 4; i++)
+            buffer->ReconFloat(&mDamage[i], 1);
+        if (buffer->IsReading()) {
+            const WeatherState *state = (const WeatherState *)mQuickdata->GetRow(
+                mStateTable, GetWeatherStateName(id));
+            if (state && state->mSequences.size() > 0)
+                mState = state;
+        }
+    }
 }
 
 // Starts a step of the weather state with this name. With `now` the change is made at once, and
@@ -495,5 +608,114 @@ void WeatherManager::LoadWindyPlants()
         mWindyPlantAnimID = mWind->mPlantAnimID;
         if (mWindyPlantAnimID)
             _animman.EResourceManager::AddRefAsync(mWindyPlantAnimID);
+    }
+}
+
+// An earthquake: the simulator is told, the next damage is put off, each kind of damage gets a
+// random share of the most a quake does, and the weather's list gets the quake and, after it,
+// the wind and rain as they were.
+void WeatherManager::TriggerEarthquakeEffect()
+{
+    if (mLevelFlags[10] || !gSimulator)
+        return;
+    BitFlags<u16> flags = gSimulator->GetGlobal(0x2c);
+    flags.setFlag(1, true);
+    gSimulator->SetGlobal(0x2c, flags);
+    WeatherEvent event;
+    event.mType = 2;
+    event.mTime = mTime;
+    for (int i = 0; i < 3; i++) {
+        if (mWorldData && i < mWorldData->mQuakeDamage.size())
+            mDamage[i] += Effects::Rand2f() * mWorldData->mQuakeDamage[i];
+    }
+    mDamageTime = mTime + mWorldData->mQuakeSeconds;
+    AddWeatherEventInline(event);
+    event.mTime = mTime;
+    event.mType = 0;
+    event.mWind = mWindLevel;
+    event.mRain = mRainLevel;
+    AddWeatherEventInline(event);
+}
+
+// Moves gloom, fog and rain on from the last step's values to this one's. `progress` goes from
+// 0 to 1.
+void WeatherManager::SetTransitionVariables(f32 progress)
+{
+    f32 gloom = 0.0f;
+    int rainLevel = mSequence->mRainLevel;
+    f32 fog = 0.0f;
+    if (mLastSequence) {
+        gloom = mLastSequence->mGloomLevel;
+        rainLevel = mLastSequence->mRainLevel;
+        const Weather::FogLevelRef *last;
+        GetRow(mQuickdata, mFogLevelTable, ms_szFogLevelNames[mLastSequence->mFogLevel], &last);
+        fog = last->mIntensity;
+    }
+    f32 gloomChange = mTargetGloomLevel - gloom;
+    if (mLevelFlags[6])
+        mGloomLevel = 0.0f;
+    else if (mGloomLevel != mTargetGloomLevel)
+        mGloomLevel = gloom + gloomChange * progress;
+    f32 intensity = fog + (mTargetFogIntensity - fog) * progress;
+    mFogIntensity = intensity;
+    if (mLevelData) {
+        intensity += mLevelData->mFogIntensity;
+        if (0.0f <= intensity)
+            intensity = intensity <? 1.0f;
+        else
+            intensity = 0.0f;
+        mFogIntensity = intensity;
+    }
+    if (mRainEffect) {
+        if (mLevelFlags[4]) {
+            mRainBlend = 0.0f;
+            SAnimator2::SetIsRaining(false);
+        } else if (mRainLevel == 0) {
+            mRainBlend = 1.0f - progress;
+            if (progress >= 1.0f) {
+                delete mRainEffect;
+                mRainEffect = 0;
+                SAnimator2::SetIsRaining(false);
+                mRainBlend = 0.0f;
+            }
+        } else if (rainLevel != 0) {
+            mRainBlend = 1.0f;
+        } else {
+            mRainBlend = progress;
+        }
+    } else {
+        mRainBlend = 0.0f;
+    }
+    _pEngine->GetCurrentLevel()->SetRainBlend(mRainBlend);
+}
+
+extern "C" int rand();
+
+// Once the level is there, collects its windy plants, each with a random place in the animation
+// to start at. Then waits for the animation.
+void WeatherManager::UpdateWindyPlantAssetLoad()
+{
+    if (!mFlags[5]) {
+        ERLevel *level = _pEngine->GetCurrentLevel();
+        if (!level || !level->MidLotInitDone())
+            return;
+        mWindyPlants.clear();
+        eastl::vector<EMidLotInstance *, eastl::allocator> instances =
+            eastl::vector<EMidLotInstance *, eastl::allocator>(eastl::allocator());
+        level->GetAllMidLotInstances(9, instances);
+        for (EMidLotInstance **it = instances.begin(); it != instances.end(); ++it) {
+            WindyPlantInfo info;
+            info.mInstance = *it;
+            info.mStart = rand() % 10;
+            mWindyPlants.push_back(info);
+        }
+        mFlags.setFlag(5, true);
+    }
+    if (mWindyPlantAnimID) {
+        mWindyPlantAnim = _animman.GetRef(mWindyPlantAnimID);
+        if (mWindyPlantAnim) {
+            mWindyPlantAnimID = 0;
+            mFlags.setFlag(6, true);
+        }
     }
 }
