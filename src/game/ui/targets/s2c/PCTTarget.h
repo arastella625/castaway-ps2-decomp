@@ -194,7 +194,7 @@ public:
     eastl::vector<s16, eastl::allocator> field_0x244; // 0x244  Wii 0x268
     UISimulatorSupport::FireMarshall mFireMarshall; // 0x254  Wii 0x278
     EController *mController; // 0x304  Wii 0x320
-    u32 pad_0x308;
+    int field_0x308;     // 0x308  cleared by the constructor
     int mMode;           // 0x30c  Wii ePCTMode
     bool field_0x310;    // 0x310  Wii 0x32C, set_dialog_visible's second argument
     bool field_0x314;    // 0x314  Wii 0x32D
@@ -213,6 +213,7 @@ public:
     u32 mNoFloorShader;  // 0x344  Wii 0x358: taking up this floor pays nothing. Name ours.
     int mBBSCursorRef;   // 0x348  Wii 0x35C, the "Secondary PCT BBS" cursor reference. Name ours.
 
+    PCTTarget(int type);                                           // 0x2AE6E8
     virtual ~PCTTarget();                                          // 0x2AF9E8
     virtual void SetVariable(const char *name, const char *value); // 0x2AFDB0
     virtual int GetVariable(const char *name);                     // 0x2B0400, a char *

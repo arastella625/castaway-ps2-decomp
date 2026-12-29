@@ -9,6 +9,66 @@
 #include "common/EGlobal.h"
 #include "game/ui/core/UIRouter.h"
 
+// Arrays, not literals, so that strcpy is called (see TIRTarget.cpp).
+static const char sLoaded[] = "loaded";
+static const char sZero[] = "0";
+static const char sOne[] = "1";
+
+// The movie polls the pad through this: KPK_left, KPK_right and KPK_bs act and say whether they did.
+int KPKTarget::GetVariable(const char *name)
+{
+    char *result = (char *)SimsAptMalloc(0x20);
+    result[0] = 0;
+    if (!mWaiting)
+        return (int)result;
+    if (varcmp("KPK_more", name)) {
+        strcpy(result, (int)ewcslen(mTyped) == mMaxLength ? sZero : sOne);
+    } else if (varcmp("KPK_left", name)) {
+        bool moved = false;
+        if (mCursor != 0) {
+            mCursor--;
+            moved = true;
+            MakeDisplayString();
+        }
+        strcpy(result, moved ? sOne : sZero);
+    } else if (varcmp("KPK_right", name)) {
+        bool moved = false;
+        if (ewcslen(mTyped) > (u32)mCursor) {
+            mCursor++;
+            moved = true;
+            MakeDisplayString();
+        }
+        strcpy(result, moved ? sOne : sZero);
+    } else if (varcmp("KPK_bs", name)) {
+        bool erased = false;
+        if (ewcslen(mTyped) != 0) {
+            unsigned long left = 0xFF - mCursor;
+            if (mCursor != 0)
+                ewcsncpy(&mTyped[mCursor - 1], &mTyped[mCursor], left);
+            erased = true;
+            if (mCursor != 0)
+                mCursor--;
+            MakeDisplayString();
+        }
+        strcpy(result, erased ? sOne : sZero);
+    } else if (varcmp("KPK_valid", name)) {
+        bool valid = false;
+        int length = mMaxLength;
+        if (field_0x54c) {
+            length = ewcslen(mTyped);
+            if (length == 0)
+                length = 8;
+        }
+        if (length == (int)ewcslen(mTyped))
+            valid = true;
+        strcpy(result, valid ? sOne : sZero);
+    } else if (varcmp("KPK_exists", name) || varcmp("K2Y_exists", name)) {
+        strcpy(result, sLoaded);
+    }
+    strlen(result);
+    return (int)result;
+}
+
 void KPKTarget::InvokeRouterAcceptCommand()
 {
     if (mCommand != 0) {

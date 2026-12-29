@@ -89,6 +89,8 @@ public:
     virtual void Update();                                         // 0x29F598
     virtual void Draw(ERC *rc);                                    // 0x29FEB0
 
+    // Wii's name; inlined on PS2, where MODTarget is complete.
+    inline void MOTInWarning(int bar) const;
     // Wii: TriggerGameOver, inlined on PS2.
     void TriggerGameOver() { mGameOver = 1; }
     // Wii: RewardMomentDialogClosed, inlined on PS2 (RMDTarget::UnloadDialog).

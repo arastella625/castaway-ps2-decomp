@@ -4,12 +4,15 @@
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 #include "game/simulator/core/Interaction.h"
+#include "game/simulator/core/UIDialog.h"
 #include "game/ui/core/UIQDTarget.h"
 #include "game/ui/core/UIReflow.h"
 #include "common/EGlobal.h"
 #include "game/ui/core/UIScreenManager.h"
 
 // Wii: ewcslen__FPCUs (base/core).
+
+bool operator==(const BString2 &a, const BString2 &b); // 0x25F9A0
 
 ITBTarget::~ITBTarget()
 {
@@ -85,6 +88,117 @@ void ITBTarget::UpdateIntroThoughtBalloon()
 f32 ITBTarget::GetUserReadTime()
 {
     return mReadTime;
+}
+
+void ITBTarget::Update()
+{
+    if (!mLoaded)
+        return;
+    if (mState == 1) {
+        UIReflow reflow;
+        reflow.OpenReflowBlock();
+        reflow.Reflow_Id("ITB");
+        reflow.Reflow_Visibility(true);
+        reflow.Reflow_Alpha(0xff);
+        reflow.Reflow_Id("ITB_text_shdr");
+        reflow.Reflow_Alpha(0);
+        reflow.Reflow_Id("ITB_text");
+        reflow.Reflow_Alpha(0);
+        reflow.Reflow_W(0x14a);
+        reflow.Reflow_H(0x89);
+        reflow.Reflow_Id("ITB_bubble_shdr");
+        reflow.Reflow_Alpha(0);
+        reflow.Reflow_W(1);
+        reflow.Reflow_H(1);
+        reflow.Reflow_Id("ITB_bubble_shdr2");
+        reflow.Reflow_Alpha(0);
+        reflow.Reflow_W(1);
+        reflow.Reflow_H(1);
+        reflow.SubmitReflowBlock();
+        reflow.OpenTweenBlock("ITB_bubble_shdr2", 0x7d, 0, "ITB_show_bubble_callback");
+        reflow.Tween_Alpha(0xff);
+        reflow.Tween_W(0x24);
+        reflow.Tween_H(0x24);
+        reflow.SubmitTweenBlock();
+        mState = 0;
+    } else if (mState == 2) {
+        UIReflow reflow;
+        reflow.OpenTweenBlock("ITB_bubble_shdr2", 0x7d, 0, "NO_CALLBACK");
+        reflow.Tween_W(0x18);
+        reflow.Tween_H(0x18);
+        reflow.SubmitTweenBlock();
+        reflow.OpenTweenBlock("ITB_bubble_shdr", 0x7d, 0, "ITB_show_big_bubble_callback");
+        reflow.Tween_Alpha(0xff);
+        reflow.Tween_W(0x48);
+        reflow.Tween_H(0x48);
+        reflow.SubmitTweenBlock();
+        mState = 0;
+    } else if (mState == 3) {
+        UIReflow reflow;
+        reflow.OpenTweenBlock("ITB_bubble_shdr", 0x7d, 0, "NO_CALLBACK");
+        reflow.Tween_W(0x30);
+        reflow.Tween_H(0x30);
+        reflow.SubmitTweenBlock();
+        reflow.OpenTweenBlock("ITB_text_shdr", 0x7d, 0, "ITB_show_text_callback");
+        reflow.Tween_Alpha(0xff);
+        reflow.Tween_W(0x1ef);
+        reflow.Tween_H(0xcd);
+        reflow.SubmitTweenBlock();
+        mState = 0;
+    } else if (mState == 4) {
+        UIReflow reflow;
+        reflow.OpenTweenBlock("ITB_text_shdr", 0x7d, 0, "ITB_finish_text_callback");
+        reflow.Tween_W(0x17a);
+        reflow.Tween_H(0x89);
+        reflow.SubmitTweenBlock();
+        mState = 0;
+    }
+    if (!mTyping) {
+        if (mHideRequested) {
+            if (!mShown) {
+                mState = 1;
+                mTyping = true;
+                mShown = true;
+            }
+        } else if (mShown) {
+            UIReflow reflow;
+            reflow.OpenTweenBlock("ITB", 0xfa, 0, "ITB_hide_callback");
+            reflow.Tween_Alpha(0);
+            reflow.SubmitTweenBlock();
+            mTyping = true;
+        }
+    }
+}
+
+static const u16 sSpace[] = { ' ', 0 };
+static const u16 sUnderscore[] = { '_', 0 };
+
+// Puts up the dialog's text, or takes the balloon down when the text is only " " or "_".
+void ITBTarget::SpawnIntroThoughtBalloon(UIDialog *dialog)
+{
+    if (dialog->field_0x2c == BString2(sSpace) || dialog->field_0x2c == BString2(sUnderscore)) {
+        mHideRequested = false;
+        mReadTime = 0.0f;
+        return;
+    }
+    bool wide = false;
+    mText->assign(dialog->field_0x2c, 0, 0xFFFFFFFF);
+    if (dialog->field_0x40) {
+        Install2DObject("ITB_message_shdr", dialog->field_0x40, 0);
+    } else if (dialog->field_0x44) {
+        Install2DObject("ITB_message_shdr", dialog->field_0x44, 0);
+        wide = true;
+    } else {
+        Install2DObject("ITB_message_shdr", 0x9F93FF74, 0);
+    }
+    UIReflow reflow;
+    reflow.ResetFontSizeOverride("ITB_text", 12);
+    if (wide) {
+        reflow.ResetPosition("ITB_text", 0x68, 0x18);
+        reflow.ResetSize("ITB_text", 0xaa, 0x18);
+    }
+    mReadTime = (u32)mText->length() * 0.025f + 4.0f;
+    mHideRequested = true;
 }
 
 static const u16 sText[] = { 't', 'e', 'x', 't', 0 };

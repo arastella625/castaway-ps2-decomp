@@ -6,9 +6,20 @@
 
 class EGlobal;
 
-// Wii: ECheatLookup, one cheat's entry in the lookup's hash chains. Only the link is known.
+// Wii: ECheatLookup, one cheat's entry in the lookup's hash chains.
 struct ECheatLookup {
+    // The variable's type; names ours, from how ECheatDMI reads it.
+    enum Type { TYPE_BOOL = 2, TYPE_U8 = 3, TYPE_S8 = 4, TYPE_S8_2 = 5, TYPE_S16 = 6, TYPE_FLOAT = 8 };
+
     ECheatLookup *mNext; // 0x00
+    u32 pad_0x4;
+    char mName[0x44];    // 0x08
+    int mType;           // 0x4c
+    void *mVarPointer;   // 0x50
+    // Wii's names; inlined on PS2.
+    const char *GetName() const { return mName; }
+    int GetType() const { return mType; }
+    void *GetVarPointer() { return mVarPointer; }
     // Wii: destroy, inlined on PS2 (ECheats::EmptyLookupList); a plain delete there.
     void destroy() { delete this; }
 };

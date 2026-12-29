@@ -25,6 +25,16 @@
 #include "game/ui/targets/s2c/BBHTarget.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
+#ifdef NON_MATCHING // for the constructor
+#include "game/EHouse.h"
+#include "game/level/EResourceManager.h"
+#include "engine/manager/EDatasetManager.h"
+#include "game/CameraDirector.h"
+#include "game/ui/targets/tsc6/HUTIO.h"
+#include "engine/manager/EControllerManager.h"
+#include "game/simulator/objectdata/XObjLang.h"
+#include "game/ui/targets/s2c/H2DTargetInline.h"
+#endif
 
 // By the catalog name of the master selector, a leading quote left out.
 int sort_selectors_by_name(const void *a, const void *b)
@@ -523,7 +533,8 @@ void PCTTarget::Update()
 }
 
 // Wii's names, with static linkage there. The build tools' tabs, a mode in each category.
-extern const PCTTarget::PCTTabInfo BB5TabInfoForTools[10]; // 0x4CF078
+extern const PCTTarget::PCTTabInfo BB5TabInfoForTools[10];   // 0x4CF078
+extern const PCTTarget::PCTTabInfo BB5TabInfoForObjects[19]; // 0x4CED00
 
 static inline const PCTTarget::PCTTabInfo *find_tab_info(int mode, const PCTTarget::PCTTabInfo *tabs,
                                                          u32 count)
@@ -1348,6 +1359,189 @@ bool IsStockEmpty(const eastl::vector<InteractorModule::InvStock, eastl::allocat
     return stock->begin() == stock->end();
 }
 
+// type 1 opens the objects straight away; anything else opens the list of tools first.
+// 22 of 1216 words differ, all from the stack frame: the game's is 16 bytes larger, in a slot nothing
+// reads. The instructions and registers agree otherwise. Tried: a shared loop counter, the camera's
+// parameters declared at the top, a temporary HUTIO, an extra local beside it, and loops around it.
+// The empty loop after the HUTIO stands for something the game's code only shows as alignment.
+#ifdef NON_MATCHING
+PCTTarget::PCTTarget(int type)
+    : mItemNames("CAT_item%s", 25, 2), mMotiveNames("CAT_MotiveIcon%s", 4, 1), field_0x9c(type),
+      field_0xa0(false), mSortMode(2), mSelectorCount(0), mSelectors(0), mTabs(0), mTabCount(0),
+      mTab(0), mRow(0), mSelection(0), mCells(0), mCellCount(0), mShow2D(false), mShow3D(false),
+      mPlacing(true), field_0xf8(true), field_0xfc(0), mCanAfford(false), mPrice(0), mShader(0),
+      field_0x244(eastl::allocator()), mController(0), field_0x308(0), mMode(0x66), field_0x310(true), field_0x314(false),
+      mCameraMode((ESimsCam::CameraMode)0), mCameraMinZoom(0.0f), mCameraMaxZoom(0.0f),
+      mCameraMinTilt(0.0f), mCameraMaxTilt(0.0f), mToolCell(0), mBBSFilter(0), field_0x33c(true),
+      field_0x340(true), mNoFloorShader(0), mBBSCursorRef(0)
+{
+    UI_OBJECT_FUNCTORS(PCTTarget);
+    mBankName = "PCTTarget";
+    UIObjectBaseInit();
+    _gd.SetBuildBuyMode(true);
+    if (_gd.IsAuthorMode()) {
+        HUTIO hut;
+        do {
+        } while (0);
+    }
+    EResource *data = _datasetman.EResourceManager::AddRef(0x7830E480, 0, 0);
+    if (data)
+        data->DelRef();
+    memset(mMotiveKinds, 0, sizeof(mMotiveKinds));
+    memset(mMotiveValues, 0, sizeof(mMotiveValues));
+    const char *house;
+    if (_globals.mHouse)
+        house = _globals.mHouse->GetHouseName();
+    else
+        house = "";
+    mNoFloorShader = _globals.GetHouseGrassShaderId(house);
+    UISimulatorSupport::ClearActionMenu();
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    mController = _pCtrlMan->GetController(_pCtrlMan->GetPlayerControllerIndex());
+    mFilter = pushAptButtonFilterALL("PCTTarget");
+    ObjectFolder *folder = GetObjectFolder();
+    if (folder) {
+        mSelectorCount = folder->CountSelectors();
+        mSelectors = new ObjSelector *[mSelectorCount];
+        ObjSelector *selector = 0;
+        u32 i = 0;
+        while ((selector = folder->GetNextSelector(selector)) != 0)
+            mSelectors[i++] = selector;
+    }
+    InstallSetVariableCommand("tsc5_catalog_sections_ready");
+    InstallSetVariableCommand("BBS_Hilite");
+    InstallSetVariableCommand("BBS_Hit");
+    InstallSetVariableCommand("BBS_Cancel");
+    InstallGetVariableCommand("BBS_exists");
+    InstallGetVariableCommand("BBS_iniSelect");
+    InstallGetVariableCommand("BBS_config");
+    InstallGetVariableCommand("BBS_horiz");
+    InstallGetVariableCommand("BBS_noTitle");
+    InstallGetLocalizableCommand("BBS_title");
+    InstallGetLocalizableCommand("BBS_section0");
+    InstallGetLocalizableCommand("BBS_section1");
+    InstallGetLocalizableCommand("BBS_section");
+    InstallAudio("CAT_SND_TAB_CHNG", 0x93914889);
+    InstallAudio("CAT_SND_BROWSE", 0x64AC15);
+    InstallAudio("CAT_SND_SEL", 0x374BDCEA);
+    InstallAudio("CAT_SND_CANCEL", 0x2AAFF358);
+    InstallGetVariableCommand("CAT_exists");
+    InstallGetVariableCommand("CAT_GetInitialTab");
+    InstallGetVariableCommand("CAT_GetTabCount");
+    InstallGetVariableCommand("CAT_HiliteMoney");
+    InstallGetVariableCommand("CAT_HilitePoints");
+    InstallGetVariableCommand("CAT_ImageRotation");
+    InstallGetVariableCommand("CAT_InitVisible");
+    InstallGetVariableCommand("CAT_ItemCount");
+    InstallGetVariableCommand("CAT_ShowGrab");
+    InstallGetVariableCommand("CAT_MotiveBoxCount");
+    InstallGetVariableCommand("CAT_SelectedCell");
+    InstallGetVariableCommand("CAT_SelectedTab");
+    InstallGetVariableCommand("CAT_ShowObjDisp2D");
+    InstallGetVariableCommand("CAT_ShowObjDisp3D");
+    InstallGetVariableCommand("CAT_UseFirstInfoLine");
+    InstallGetVariableCommand("CAT_UseSecondInfoLine");
+    InstallGetVariableCommand("CAT_UseGridBuyAni");
+    InstallGetVariableCommand("CAT_UseMotiveText0");
+    InstallGetVariableCommand("CAT_UseMotiveText1");
+    InstallGetVariableCommand("CAT_UseMotiveText2");
+    InstallGetVariableCommand("CAT_UseMotiveText3");
+    InstallGetVariableCommand("CAT_FlowForward");
+    InstallGetVariableCommand("BBS_OpenAsChild");
+    InstallGetVariableCommand("CAT_TotInv");
+    InstallGetVariableCommand("CAT_NewInv");
+    InstallGetVariableCommand("CAT_UnavInv");
+    InstallSetVariableCommand("CAT_Accept");
+    InstallSetVariableCommand("CAT_Cancel");
+    InstallSetVariableCommand("CAT_CurrTab");
+    InstallSetVariableCommand("CAT_HideCallback");
+    InstallSetVariableCommand("CAT_Pause");
+    InstallSetVariableCommand("CAT_ShowCallback");
+    InstallSetVariableCommand("CAT_ShowHelp");
+    InstallSetVariableCommand("CAT_TabsReady");
+    InstallSetVariableCommand("CAT_Hi");
+    InstallSetVariableCommand("CAT_ScrollCB");
+    InstallSetVariableCommand("CAT_ShadMax");
+    InstallSetVariableCommand("CAT_ShadToItem");
+    InstallGetLocalizableCommand("CAT_Money");
+    InstallGetLocalizableCommand("CAT_MotiveValue0");
+    InstallGetLocalizableCommand("CAT_MotiveValue1");
+    InstallGetLocalizableCommand("CAT_MotiveValue2");
+    InstallGetLocalizableCommand("CAT_MotiveValue3");
+    InstallGetLocalizableCommand("CAT_ObjDescription");
+    InstallGetLocalizableCommand("CAT_ObjInfo1");
+    InstallGetLocalizableCommand("CAT_ObjInfo2");
+    InstallGetLocalizableCommand("CAT_ObjName");
+    InstallGetLocalizableCommand("CAT_ObjPrice");
+    InstallGetLocalizableCommand("CAT_Points");
+    InstallGetLocalizableCommand("CAT_ScreenTitle");
+    InstallGetLocalizableCommand("CAT_TabName");
+    for (u32 i = 0; i < mItemNames.Size(); i++)
+        Install2DObject(mItemNames.GetString(i), 0x9F93FF74, 0);
+    Install2DObject("CAT_ObjDisp2D", 0x9F93FF74, 0);
+    for (u32 i = 0; i < mMotiveNames.Size(); i++)
+        Install2DObject(mMotiveNames.GetString(i), 0x9F93FF74, 0);
+    Install2DObject("CAT_TitleIcon", 0x679C2F42, 0);
+    mTabCount = 19;
+    mTabs = (PCTTabInfo *)BB5TabInfoForObjects;
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x47);
+    mBBH = new BBHTarget(false);
+    Install2DObject("BBS_titleIcn", 0x679C2F42, 0);
+    switch (field_0x9c) {
+    case 1:
+        field_0xf8 = false;
+        mMode = 100;
+        mToolCell = m_SavedObjectTabIndex;
+        mTabCount = 19;
+        mTabs = (PCTTabInfo *)BB5TabInfoForObjects;
+        launch_bbs();
+        break;
+    case 0:
+    default:
+        field_0xf8 = false;
+        mMode = 600;
+        mToolCell = m_SavedToolIndex;
+        mBBSFilter = pushAptButtonFilterALL("BBS");
+        mTabs = (PCTTabInfo *)BB5TabInfoForTools;
+        mTabCount = 10;
+        install_bbs_icons(BB5TabInfoForTools, 10);
+        _globals.mScreenManager->LoadUIScreen((UIScreenID)0x30);
+        CURTarget::Instance()->DelVisibilityRef(mCursorRef, "PCTTarget BBS");
+        break;
+    }
+    ESimsCam *camera = _gd.GetPlayerCamera();
+    if (camera) {
+        mCameraMode = camera->GetMode();
+        f32 zoom = camera->GetZoom();
+        SimsCameraParameters *params = camera->mParams;
+        mCameraZoom = zoom;
+        mCameraTilt = camera->GetTilt();
+        mCameraMinZoom = params->mMinZoom;
+        mCameraMaxZoom = params->mMaxZoom;
+        mCameraMinTilt = params->mMinTilt;
+        mCameraMaxTilt = params->mMaxTilt;
+        params->mMinZoom = 8.0f;
+        params->mMaxZoom = 20.0f;
+        params->mMinTilt = 20.0f;
+        params->mMaxTilt = 60.0f;
+        if (camera->GetZoom() < params->mMinZoom)
+            camera->SetZoom(params->mMinZoom);
+        else if (camera->GetZoom() > params->mMaxZoom)
+            camera->SetZoom(params->mMaxZoom);
+        if (camera->GetTilt() < params->mMinTilt)
+            camera->mTilt = params->mMinTilt;
+        else if (camera->GetTilt() > params->mMaxTilt)
+            camera->mTilt = params->mMaxTilt;
+    }
+    if (InteractorModule::IsCameraDirectorInControl()) {
+        if (_globals.mCameraDirector)
+            _globals.mCameraDirector->ReleaseCurrentCamera();
+    }
+    if (_gd.mHud)
+        IncPauseInline(false);
+}
+#endif
+
 PCTTarget::~PCTTarget()
 {
     UIObjectBaseClean();
@@ -1752,7 +1946,6 @@ int PCTTarget::GetLocalizable(const char *name)
 }
 
 // Wii's names, as BB5TabInfoForTools: the tabs of each list.
-extern const PCTTarget::PCTTabInfo BB5TabInfoForObjects[19]; // 0x4CED00
 extern const PCTTarget::PCTTabInfo BB5TabInfoForHutObjects[1]; // 0x4CEE80
 extern const PCTTarget::PCTTabInfo BB5TabInfoForWalls[1];    // 0x4CEEA8
 extern const PCTTarget::PCTTabInfo BB5TabInfoForWallpaper[5]; // 0x4CEF40

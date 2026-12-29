@@ -23,13 +23,15 @@ public:
     u16 mUserText[0x100];   // 0x340  Wii 0x364, the movie's KPK_user_text: mTyped in groups.
     int mCursor;            // 0x540  Wii 0x564: where the cursor's text goes. Name ours.
     bool mWaiting;          // 0x544  Wii 0x568, cleared when a command goes to the router
-    u8 pad_0x548[0x8];
+    u32 pad_0x548;
+    bool field_0x54c;       // 0x54c  Wii 0x56A: any length up to 8 is valid ("KPK_valid")
     const char *mCommand;   // 0x550  Wii 0x56C, the router command for accept and cancel
     bool mDone;             // 0x554  the keypad can close. Name ours.
     ELocString mPrompt;     // 0x558  Wii 0x574, shown after the text while it is short. Name ours.
     bool mNoGroups;         // 0x55c  Wii 0x578: the text isn't cut into fours. Name ours.
 
     virtual void SetVariable(const char *name, const char *value); // 0x2DD878
+    virtual int GetVariable(const char *name);    // 0x2DDAA0, a char *
     virtual int GetLocalizable(const char *name); // 0x2EACB0, a u16 *
     void DrawUserText(class ERC *rc, const struct structDrawCBparams *params); // 0x2DDCA8
     void MakeDisplayString();         // 0x2DDFA0

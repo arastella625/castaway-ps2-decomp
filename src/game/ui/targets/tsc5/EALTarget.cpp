@@ -1,6 +1,7 @@
 #include "game/GameData.h"
 #include "game/ui/targets/s2c/INGTarget.h"
 #include "common/EGlobal.h"
+#include "common/ERQuickdata.h"
 #include "game/ui/core/UIScreenManager.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
@@ -80,4 +81,51 @@ EALTarget::EALTarget() : mFilter(0), mLoaded(0), mDone(0), field_0x98(0)
     InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
     InstallCurrentLanguageLogoShader();
     _globals.mScreenManager->LoadUIScreen((UIScreenID)0x1A);
+}
+
+// The logo's picture for each language that has one of its own.
+void EALTarget::InstallCurrentLanguageLogoShader()
+{
+    switch (_quickdataman.GetCurrentLanguage()) {
+    case 0:
+    case 1:
+        Install2DObject("EAL_loc_txt", 0x45CE148C, 0);
+        break;
+    case 2:
+        Install2DObject("EAL_loc_txt", 0x7AE21B00, 0);
+        break;
+    case 3:
+        Install2DObject("EAL_loc_txt", 0xCB07FC45, 0);
+        break;
+    case 4:
+        Install2DObject("EAL_loc_txt", 0x1419A2FA, 0);
+        break;
+    case 5:
+        Install2DObject("EAL_loc_txt", 0x26C87855, 0);
+        break;
+    case 6:
+        Install2DObject("EAL_loc_txt", 0x4834AC6B, 0);
+        break;
+    case 7:
+        Install2DObject("EAL_loc_txt", 0xCC6A385C, 0);
+        break;
+    case 8:
+        Install2DObject("EAL_loc_txt", 0x4A3A390D, 0);
+        break;
+    case 9:
+        Install2DObject("EAL_loc_txt", 0xD13DFDD1, 0);
+        break;
+    case 15:
+        Install2DObject("EAL_loc_txt", 0x9C7593B4, 0);
+        break;
+    case 10:
+        Install2DObject("EAL_loc_txt", 0xF087D2EC, 0);
+        break;
+    case 13:
+        Install2DObject("EAL_loc_txt", 0x667AAED7, 0);
+        break;
+    case 20:
+        Install2DObject("EAL_loc_txt", 0x63F92A41, 0);
+        break;
+    }
 }

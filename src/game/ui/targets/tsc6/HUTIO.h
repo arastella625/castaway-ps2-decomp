@@ -43,6 +43,10 @@ class HUTIO {
 public:
     class cXMTObject *mPlacementObject; // 0x0  Wii +0x4, a part for each tile. Name ours.
     cXObject *field_0x4;                // 0x4  Wii +0x8: SetColor shades it with the placement
+    // vptr  0x8
+
+    HUTIO() : mPlacementObject(0), field_0x4(0) {} // inlined in PCTTarget's constructor
+    virtual ~HUTIO() {}                            // 0x177CF0
 
     // Wii's name, a function there; inlined on PS2.
     int RotatePoint(CTilePt &in, CTilePt &out, int width, int height, u32 direction);

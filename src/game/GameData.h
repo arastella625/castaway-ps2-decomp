@@ -214,6 +214,7 @@ public:
     FlashPiMenu *GetPlayerPiMenu() { return mPlayer.GetPiMenu(); } // Wii's name
     ESimsCam *GetPlayerCamera() { return mPlayer.GetCamera(); }
     int GetSelectedFamily() const { return mSelectedFamily; }
+    void SetBuildBuyMode(bool on) { mBuildBuyMode = on; } // Wii's name
     int IsAuthorMode() const { return mAuthorMode; }
     // Wii: SetAuthorMode(bool), inlined on PS2 (TheSimsEnterMainMenuState::Reset).
     void SetAuthorMode(bool on) { mAuthorMode = on; }
