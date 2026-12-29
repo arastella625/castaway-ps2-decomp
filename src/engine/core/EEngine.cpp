@@ -1,5 +1,6 @@
 #include "engine/core/EEngine.h"
 #include "base/core/EFileSystem.h"
+#include "base/ngc/ENgcFileSystem.h"
 #include "common/EVec3.h"
 #include "engine/core/Background.h"
 #include "engine/core/EAudio.h"
@@ -67,12 +68,6 @@ extern EFontManager _fontman;                                 // 0x58B208
 extern ESocialAnimationSetManager g_socialanimationsetman;    // 0x58F448
 
 extern EResPrefetch _resPrefetch;           // 0x5A81F8
-
-// Wii: ENgcFileSystem, what _eorFileSys really is; the PS2 class's name is not known.
-class ENgcFileSystem : public EFileSystem {
-public:
-    virtual bool Init(EFile::DeviceType device); // 0x3E1B68
-};
 
 // Wii: _pMemoryCard, the memory card interface. Only the slot InitSubsystems calls.
 class EMemoryCard {

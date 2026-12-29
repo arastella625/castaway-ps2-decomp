@@ -95,7 +95,9 @@ public:
     u32 field_0x4a4;
     u32 field_0x4a8;
     u32 field_0x4ac;
-    u8 field_0x4b0[0x10];
+    CoreBlock *field_0x4b0[2];
+    void *field_0x4b8;        // 0x4B8  Init points the pair at 0x4B0, an empty ring
+    void *field_0x4bc;
     void *field_0x4c0;
     void *field_0x4c4;
     u32 field_0x4c8;          // 0x4C8  0x100
@@ -119,7 +121,7 @@ public:
     u8 mFillNew;              // 0x562  0xCD
     u8 mFillGuard;            // 0x563  0xAB
     u8 mFillUnusedCore;       // 0x564  0xFE
-    u8 field_0x565;
+    s8 field_0x565;           // 0x565  1 once the init callbacks have been called
 
     GeneralAllocator(void *core, u32 size, bool shouldFreeCore, bool shouldTrimCore,
                      CoreFreeFunction coreFree, void *context); // 0x3C0A60

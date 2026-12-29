@@ -10,6 +10,13 @@ void FrameEffect::Enable(bool enable)
     field_0x8 = 0.0f;
 }
 
+void FrameEffectsManager::Init()
+{
+    mMotionBlur = new MotionBlurPS2;
+    mBloom = new BloomPS2;
+    mDepthOfField = new DepthOfFieldPS2;
+}
+
 FrameEffect *FrameEffectsManager::DepthOfFieldObject()
 {
     return mDepthOfField;

@@ -1,3 +1,5 @@
+#include "base/core/EDataHeader.h"
+#include "base/core/EFile.h"
 #include "engine/resource/EResourceCtorInline.h"
 #include "engine/resource/EResourceInline.h"
 #include "engine/resource/EResourceRefInline.h"
@@ -96,6 +98,27 @@ int REffectsEmitter::TryIncrementSubResources()
         mTexture = (ERTexture *)texture;
     }
     return 1;
+}
+
+void REffectsEmitter::Load(EFile *file)
+{
+    DeallocateInline();
+    if (file) {
+        EDataHeader header;
+        if (!header.Read(*file, 'EEMT', 2, 3)) {
+            OldLoad(file);
+            return;
+        }
+        header.GetName();
+        field_0x10_a = header.field_0x10;
+        u32 size = header.field_0x10 >? 0x190;
+        mBlock = MainHeap()->MallocAlignedWrapper(size, 0x40, 0, 0);
+        mData = (EffectsEmitterData *)((u8 *)mBlock + 0xC0);
+        file->Read(mBlock, header.field_0x10);
+        AddRefSubResources();
+        if (header.field_0x4 == 2)
+            mData->field_0xc0 = 0.0f;
+    }
 }
 
 void REffectsEmitter::Refresh(EFile *file)

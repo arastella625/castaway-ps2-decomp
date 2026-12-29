@@ -1,4 +1,5 @@
 #include "base/core/EFile.h"
+#include "base/core/EDiscStreams.h"
 #include "engine/resource/EResourceLoaderImpl.h"
 #include "base/core/EFileSystem.h"
 #include "engine/core/EApp.h"
@@ -635,12 +636,6 @@ bool EResourceLoaderImpl::ProcessMessage(u32 message)
     }
     return true;
 }
-
-// PS2 only: waits until the sound streams are done with the disc. Names ours.
-struct EDiscStreams {
-    void WaitForReads(); // 0x439C28
-};
-extern EDiscStreams _discStreams; // 0x596E90
 
 // From the given file, or from the manager's archive when there is none.
 EResource *EResourceLoaderImpl::DoLoadResource(EResourceManager *manager, u32 id, EFile *file, u32 a, u32 b)

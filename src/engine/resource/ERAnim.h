@@ -74,6 +74,8 @@ public:
     static void Destruct(ERAnim *object);               // 0x450300
 
     void Load(EFile *file);                             // 0x43D3F0  Wii name and signature
+    void LoadFromFile(EFile *file, u32 version);        // 0x43CFC8  Wii name and signature
+    void OldLoad(EFile *file);                          // 0x43D988  Wii name and signature
 };
 
 #endif

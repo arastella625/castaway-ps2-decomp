@@ -1,4 +1,6 @@
 #include "base/core/EBitArrayInline.h"
+#include "base/core/EDataHeader.h"
+#include "base/core/EFile.h"
 #include "engine/resource/ERAnim.h"
 #include "engine/resource/ERSoundEvent.h"
 
@@ -77,6 +79,32 @@ static inline bool IsException(u32 id)
             return true;
     }
     return false;
+}
+
+void ERAnim::Load(EFile *file)
+{
+    EDataHeader header;
+    if (header.Read(*file, 'ANIM', 0x12, 0x16)) {
+        header.GetName();
+        field_0x10_a = header.field_0x10;
+        LoadFromFile(file, header.field_0x4);
+    } else {
+        file->Seek(0, EFile::SeekType_Unnamed);
+        OldLoad(file);
+    }
+    if (IsException(field_0x8)) {
+        int count = mNotes.GetCount();
+        for (int i = 0; i < count; i++) {
+            if (mNotes[i].mType == 5) {
+                u32 id = EResourceManager::CalcId(mNotes[i].mName.data, true);
+                ERSoundEvent *event = (ERSoundEvent *)g_soundeventman.AddRef(id, 0, 0);
+                if (event) {
+                    event->AddRefSoundsEffects();
+                    g_soundeventman.DelRef(id, 1);
+                }
+            }
+        }
+    }
 }
 
 ERAnim::~ERAnim()

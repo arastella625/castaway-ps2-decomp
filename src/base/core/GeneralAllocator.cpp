@@ -35,7 +35,7 @@ GeneralAllocator::GeneralAllocator(void *core, u32 size, bool shouldFreeCore, bo
     field_0x4a4 = 0;
     field_0x4a8 = 0;
     field_0x4ac = 0;
-    memset(field_0x4b0, 0, sizeof(field_0x4b0));
+    memset(field_0x4b0, 0, 0x10);
     field_0x4c0 = 0;
     field_0x4c4 = 0;
     field_0x4c8 = 0x100;
@@ -65,6 +65,64 @@ GeneralAllocator::GeneralAllocator(void *core, u32 size, bool shouldFreeCore, bo
     mTraceFunction = TraceFunctionDefault;
     mTraceContext = this;
     Init(core, size, shouldFreeCore, shouldTrimCore, coreFree, context);
+}
+
+// What to call for each allocator once it is set up. Names ours.
+struct InitCallbackNode {
+    void (*mFunction)(GeneralAllocator *allocator, bool init, void *context); // 0x0
+    void *mContext;                                                           // 0x4
+    InitCallbackNode *mNext;                                                  // 0x8
+};
+extern InitCallbackNode *gInitCallbacks; // 0x49F8D0
+
+int GetPageSize(); // 0x3D8610  returns 0x1000. Name ours
+
+// Empties every list, the first time only, and then takes the memory given, if there is any.
+bool GeneralAllocator::Init(void *core, u32 size, bool shouldFreeCore, bool shouldTrimCore,
+                            CoreFreeFunction coreFree, void *context)
+{
+    if (!field_0x0) {
+        field_0x0 = 1;
+        SetOption(1, 1);
+        PPMMutexAutoLock lock(mMutex);
+        mFastBinFlags = 0x40;
+        memset(mFastBins, 0, sizeof(mFastBins));
+        memset(mBins, 0, sizeof(mBins));
+        for (int i = 0; i < 127; i++) {
+            Chunk *bin = (Chunk *)&mBins[i * 2];
+            bin->mPrev = bin;
+            bin->mNext = bin;
+        }
+        memset(mBinBitmap, 0, sizeof(mBinBitmap));
+        mTopChunk = GetUnsortedBin();
+        mLastRemainder = 0;
+        memset(&mHeadCoreBlock, 0, sizeof(mHeadCoreBlock));
+        mHeadCoreBlock.mPrev = &mHeadCoreBlock;
+        mHeadCoreBlock.mNext = &mHeadCoreBlock;
+        field_0x478 = 0;
+        field_0x47c = 0;
+        field_0x49c = 0;
+        field_0x4a0 = 0;
+        field_0x4a4 = 0x10000;
+        field_0x4a8 = 0x20000;
+        field_0x4ac = 0;
+        mFastBinFlags = (mFastBinFlags & 1) | 0x48;
+        memset(field_0x4b0, 0, 0x10);
+        field_0x4b8 = field_0x4b0;
+        field_0x4bc = field_0x4b0;
+        field_0x4dc = 0x40000;
+        field_0x4e0 = 0x10000;
+        field_0x4e4 = (u32)mTopChunk;
+        field_0x4e8 = GetPageSize();
+    }
+    if (core || size)
+        AddCore(core, size, shouldFreeCore, shouldTrimCore, coreFree, context);
+    if (!field_0x565) {
+        field_0x565 = 1;
+        for (volatile InitCallbackNode *node = gInitCallbacks; node; node = node->mNext)
+            node->mFunction(this, true, node->mContext);
+    }
+    return true;
 }
 
 void GeneralAllocator::AssertionFailureFunctionDefault(const char *text, void *context)

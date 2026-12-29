@@ -18,6 +18,7 @@ public:
     EDataHeader();
     ~EDataHeader();
     void Clear();
+    inline void ClearInline();
     char *GetName();
     bool Read(EFile &file, u32 key, u32 minVersion, u32 maxVersion); // 0x3C5DA8
 };

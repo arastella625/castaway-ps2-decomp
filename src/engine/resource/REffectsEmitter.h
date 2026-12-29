@@ -77,6 +77,7 @@ public:
     // Deallocate's body, which the functions after it inline on PS2 (the destructor calls it).
     void DeallocateInline();
     void Load(EFile *file);                             // 0x44A888  Wii name and signature
+    void OldLoad(EFile *file);                          // 0x44A600  Wii name and signature
 };
 
 #endif
