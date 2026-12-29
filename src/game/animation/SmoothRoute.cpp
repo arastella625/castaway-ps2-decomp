@@ -141,7 +141,7 @@ void SmoothRouteInterpolator::TrimNearLinearSegments(int start, TileList *route)
         route->erase(&tiles[removed[i]]);
 }
 
-f32 atan2f(f32 y, f32 x);
+extern "C" f32 atan2f(f32 y, f32 x);
 
 // Walks the route from `start` with the Sim's own turning speed; the points it can't pass that
 // way go into `skip` and keep their corner.

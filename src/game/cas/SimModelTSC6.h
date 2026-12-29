@@ -5,6 +5,7 @@
 
 #include "common/types.h"
 #include "engine/graphics/ETextureDef.h"
+#include "game/cas/SimModelPart.h"
 #include "game/cas/CasSimDescription.h"
 
 class SimModelPart;
@@ -13,6 +14,7 @@ class EIStaticModel;
 class CasMediator;
 class ERModel;
 class CasEventMorphCharacter;
+class CasMediator;
 
 // Wii: SimTexturePart, one of the four composited skin maps of a Sim model (0x20 bytes: the
 // stride CompositeSkinPart indexes by). Only what's called is declared.
@@ -29,6 +31,7 @@ public:
     bool mHighRes;         // 0x18  Wii: IsHighRes; Create's second argument
     // vtable pointer         0x1c  (0x4AB6E8: the destructor and Init)
 
+    SimTexturePart(); // 0x149830
     virtual ~SimTexturePart();
     virtual void Init(SimModelTSC6 *model, Sim::eSimPartsMapLocation location, const char *name);
 
@@ -46,11 +49,27 @@ public:
 // functions are in the Wii's vtable order.
 class SimModelTSC6 {
 public:
-    u32 pad_0x0;                      // 0x000
+    u32 field_0x0;                    // 0x000  0 from the constructor
     CasSimDescription *mSimDescription; // 0x004  Wii +0x8
     SimModelPart *mParts[15];         // 0x008  by body part, 0x1A first
     SimTexturePart mSkinParts[4];     // 0x044
-    u8 pad_0xc4[0x12c];               // 0x0c4
+    // The parts themselves, 0x14 bytes each; mParts points at them. Their order is the Wii
+    // constructor's. Names ours.
+    SimModelPartHead mHead;                       // 0x0c4
+    SimModelPartFacialFeature mFacialFeature;     // 0x0d8
+    SimModelPartHair mHair;                       // 0x0ec
+    SimModelPartGlasses mGlasses;                 // 0x100
+    SimModelPartTorso mTorso;                     // 0x114
+    SimModelPartLowerBody mLowerBody;             // 0x128
+    SimModelPartShoes mShoes;                     // 0x13c
+    SimModelPartHat mHat;                         // 0x150
+    SimModelPartNecklaceEarring mNecklaceEarring; // 0x164
+    SimModelPartArmAccessory mArmAccessory;       // 0x178
+    SimModelPartBelt mBelt;                       // 0x18c
+    SimModelPartAddonUpperBody mAddonUpperBody;   // 0x1a0
+    SimModelPartAddonLowerBody mAddonLowerBody;   // 0x1b4
+    SimModelPartSleeves mSleeves;                 // 0x1c8
+    SimModelPartUnused mUnused;                   // 0x1dc
     // The parts being changed to, one slot per body part, or null (Wii: GetChangingSimModelPart).
     SimModelPart **mChangingParts;    // 0x1f0
     // The four maps being changed to, or null (Wii: GetChangingQuadrantTexture).
@@ -121,6 +140,7 @@ public:
     inline SimModelPart *GetChangingSimModelPart(Character::eBodyPart part);
     inline EIStaticModel *GetChangingModelPart(Character::eBodyPart part);
     void DeallocateAllSkinTextures();
+    void WeldChangedBodyParts() { WeldChangedBodyParts(mParts); } // Wii's name, inlined on PS2
     void WeldChangedBodyParts(SimModelPart **parts); // 0x132B90, Wii's name
     bool PrepareChangingModels();   // 0x132680
     void UseChangingModels();       // 0x1324B0

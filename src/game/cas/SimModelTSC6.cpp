@@ -143,6 +143,10 @@ void SimTexturePart::Deallocate()
     }
 }
 
+SimTexturePart::SimTexturePart() : mModel(0), mTexture(0), mLocation(0), mHighRes(true)
+{
+}
+
 SimTexturePart::~SimTexturePart()
 {
     Deallocate();

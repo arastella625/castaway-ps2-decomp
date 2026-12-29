@@ -198,6 +198,9 @@ public:
     }
     u32 GetSkinTexturesDatasetID(bool a) const; // 0x12CC00
 
+    // Wii's name: "ul", "ur", "ll" and "lr", the skin maps by eSimPartsMapLocation.
+    static const char s_SimPartsMapNames[4][4]; // 0x4A9940
+
     CasSimDescription(bool a); // 0x12A6B8
     CasSimDescription(const CasSimDescription &other); // 0x12A998
 

@@ -75,6 +75,7 @@ public:
     static SimModelPart *CreateInstance(Character::eBodyPart part); // 0x13DBF0
     // Wii: GetModel and GetModelFlags, inlined on PS2.
     EIStaticModel *GetModel() { return mStaticModel; }
+    void SetSimModel(SimModelTSC6 *model) { mModel = model; } // Wii's name
     BitFlags<u32> *GetModelFlagsPtr() { return &mFlags; }
     bool GetModelFlag(int flag) const { return mFlags[flag]; }
     void SetModelFlag(int flag, bool value) { mFlags.setFlag(flag, value); }

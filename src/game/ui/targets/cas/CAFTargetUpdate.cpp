@@ -19,6 +19,9 @@
 #include "game/simulator/core/ClothingItem.h"
 #include "game/simulator/core/Inventory.h"
 #include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core/Family.h"
+#include "game/simulator/core/HoodManager.h"
+#include "game/statemachine/StateMachineFlow.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/UIDialog.h"
 #include "game/statemachine/LoadingScreenStateMachine.h"
@@ -164,6 +167,68 @@ void CAFTarget::DialogOKSelectionCallback(int selection)
     mCAFMode = (eCAFMode)0;
     SetFidgetModeForAllSims(false);
     ((UIDialog *)mDialog)->HideDialog();
+}
+
+// The answer to the question mDialogMode names, 0 for yes: throw the family away and leave,
+// delete the selected Sim, or go on to the game.
+void CAFTarget::DialogYesNoSelectionCallback(int selection)
+{
+    switch (mDialogMode) {
+    case 1:
+        if (selection == 0) {
+            Family *family = GetNeighborhood()->GetFamily(_gd.GetSelectedFamily());
+            if (family) {
+                HoodManager::EvictFamily(family->GetHouseNumber(), true);
+                GetNeighborhood()->RemoveFamily(family);
+            }
+            mFlags.setFlag(15, false);
+            mCAFMode = CAF_MODE_GAME;
+            SetFidgetModeForAllSims(false);
+            StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)2);
+        } else {
+            mCAFMode = (eCAFMode)0;
+            SetFidgetModeForAllSims(false);
+            if (!mFlags[14])
+                mFlags.setFlag(14, true);
+            AptViewer_CallFunction("cafRefresh", 0, 0, 0, 0);
+        }
+        break;
+    case 2:
+        if (selection == 0) {
+            mCasMediator.RemoveListener(mSimStates[mSelectedSlot]);
+            mCasMediator.RemoveListener(mRenderers[mSelectedSlot]);
+            delete mSimStates[mSelectedSlot];
+            mSimStates[mSelectedSlot] = 0;
+            delete mRenderers[mSelectedSlot];
+            mRenderers[mSelectedSlot] = 0;
+            SetHasCharacterInSlot(mSelectedSlot, false);
+            mSelectedSlot = LastFilledFamilyMemberSlotInline();
+            mCasMediator.SetSimState(mSimStates[mSelectedSlot]);
+            RefreshFlashUIScreen();
+        } else {
+            RefreshFlashUIScreen();
+        }
+        if (CountFamilyMembersInline() == 0)
+            mSelection = 1;
+        else
+            mSelection = 3;
+        break;
+    case 3:
+        if (selection == 0) {
+            SaveCASDataToNeighborhood();
+            _globals.mTransitionType = 1;
+            StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x21);
+            SetCAFMode(CAF_MODE_GAME);
+        } else {
+            mSelection = 7;
+            RefreshFlashUIScreen();
+        }
+        break;
+    default:
+        mCAFMode = (eCAFMode)0;
+        SetFidgetModeForAllSims(false);
+        break;
+    }
 }
 
 // "No": the family screen goes back to what it was doing before it asked.

@@ -99,6 +99,7 @@ public:
     void UpdateSelectorMode();        // 0x2831B0
     void HandleCAS();                 // 0x283B38
     void DialogOKSelectionCallback(int selection); // 0x293680
+    void DialogYesNoSelectionCallback(int selection); // 0x285098  0 is yes
     void DialogNoSelectionCallback(); // 0x285418
     int PickFreeSimPositionNum(CasSimRenderer *renderer); // 0x2936D0
     void FreezeSimAnimations();       // 0x292E50  CasSceneDefault::PlayClosingSequence calls it
