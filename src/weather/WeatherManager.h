@@ -2,6 +2,7 @@
 #define WEATHER_WEATHERMANAGER_H
 
 #include "common/types.h"
+#include "common/EVec2.h"
 #include "common/EVec3.h"
 #include "common/ERQuickdata.h"
 #include "common/Vector.h"
@@ -131,7 +132,8 @@ public:
     eastl::vector<WindyPlantInfo, eastl::allocator> mWindyPlants; // 0x4b4  Name ours
     u32 mWindyPlantAnimID;            // 0x4c4  one that is still loading. Names ours
     EResource *mWindyPlantAnim;       // 0x4c8
-    u32 pad_0x4cc[2];
+    f32 mMaxOutsideGloomIntensity;    // 0x4cc  Wii: GetMaxOutsideGloomIntensity
+    f32 mMaxSkylightGloomIntensity;   // 0x4d0  Wii: GetMaxSkylightGloomIntensity
     // What Init loads for the rain and keeps: the model, the skeleton and each level's
     // animation. Names ours.
     EResource *mRainModel;            // 0x4d4
@@ -144,6 +146,8 @@ public:
     // Wii keeps it as a function in simulator/core; PS2 inlines it (MODTarget::GetIsCloudy).
     int GetCloudLevel() const { return mCloudLevel; }
     // Wii keeps it as a function in tsc6; PS2 inlines it (MODTarget::UpdateMood).
+    // Pitch in x, yaw in y; the two fields read as one vector.
+    const EVec2 &GetLightningPitchYaw() const { return *(const EVec2 *)&mLightningPitch; }
     int GetMoonPhase() const { return mMoonPhase; }
     // Wii's name; CreateASimBaseState::Reset calls it at the same place.
     void Suspend(); // 0x353140
