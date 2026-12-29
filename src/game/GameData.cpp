@@ -3,6 +3,8 @@
 #include "common/ERQuickdata.h"
 #include "engine/graphics/EGraphics.h"
 #include "engine/graphics/ERFont.h"
+#include "engine/graphics/ERShader.h"
+#include "engine/manager/EShaderManager.h"
 #include "game/EMemoryMeterWin.h"
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
@@ -155,6 +157,33 @@ void GameData::LoadSavedNeighborhood() const
     GetNeighborhood()->Load(Globs::pNghResFile);
     _gd.LoadPlayerFamilyThumbnails(false);
     GetNeighborhood()->mVars[1] = 0;
+}
+
+// The pictures of the Sims in the families that can be changed. With `load` the ones of the
+// game's own Sims come from the RelationshipTable; GetThumbnail makes the others.
+void GameData::LoadPlayerFamilyThumbnails(bool load)
+{
+    for (Neighbor **it = GetNeighborhood()->mNeighbors.begin();
+         it != GetNeighborhood()->mNeighbors.end(); ++it) {
+        if (*it && (*it)->GetSelector()) {
+            Family *family = (*it)->GetFamily();
+            if (family && family->GetNumber() > 0
+                && family->GetNumber() <= NghResFile::GetNumModifiableFamilies()) {
+                ERShader *thumbnail = 0;
+                if (load) {
+                    const RelationshipTable *row = _globals.GetRelationshipTableRow((*it)->GetSelector()->GetGUID());
+                    if (row && row->mShaderId) {
+                        thumbnail = (ERShader *)_shaderman.AddRef(row->mShaderId, 0, 0);
+                        if (thumbnail)
+                            (*it)->GetSelector()->SetThumbnail(thumbnail);
+                        RESOURCE_DELREF(thumbnail);
+                    }
+                }
+                (*it)->GetSelector()->GetThumbnail(&thumbnail);
+                RESOURCE_DELREF(thumbnail);
+            }
+        }
+    }
 }
 
 void GameData::UnloadPlayerFamilyThumbnails()

@@ -25,7 +25,16 @@ public:
         FROM_CAS = 8
     };
 
-    u8 pad_0x0[0x400] __attribute__((aligned(16)));
+    u8 pad_0x0[0x350] __attribute__((aligned(16)));
+    int mInitialized;                        // 0x350  InitAsync sets it, DrawTopmost waits for it. Name ours
+    eLoadingScreenMode mMode;                // 0x354
+    u8 pad_0x358[0x14];
+    int mLoadState;                          // 0x36c  3 once Update has called InitAsync. Name ours
+    int mFrames;                             // 0x370  Update counts them. Name ours
+    u8 pad_0x374[0x4c];
+    f32 mPulseTimer;                         // 0x3c0  names ours, all three: every 0.75 the next
+    int mPulse;                              // 0x3c4  of 14 is set to 1, and all fade with time
+    f32 mPulses[14];                         // 0x3c8
     // vptr                                     0x400  IrisTransitionOutState::Update deletes
     //                                          the screen through it
 
@@ -33,6 +42,7 @@ public:
     CLoadingScreen(eLoadingScreenMode mode, const char *name); // 0x338608
     virtual ~CLoadingScreen();
     void Update(float seconds);              // 0x338948
+    void InitAsync();                        // Wii's name, inlined on PS2
     void DrawTopmost(ERC *erc, float alpha); // 0x338AC8
     // Neither reads an object: static on PS2 or not, the code is the same.
     static const char *ModeToText(eLoadingScreenMode mode); // 0x34D510

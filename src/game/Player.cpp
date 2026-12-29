@@ -1,6 +1,7 @@
 #include "game/GameData.h"
 #include "common/EGlobal.h"
 #include "game/interactor/CameraManager.h"
+#include "game/interactor/FlashPiMenu.h"
 #include "game/simulator/core/Family.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/NghResFile.h"
@@ -10,6 +11,16 @@ Player::Player()
 {
     mPrimaryNeighbor = 0;
     mPiMenu = 0;
+}
+
+void Player::Reset(int)
+{
+    if (!mPiMenu)
+        mPiMenu = new FlashPiMenu;
+    if (!mCamera)
+        mCamera = new ESimsCam;
+    if (mCamera)
+        mCamera->Init();
 }
 
 Neighbor *Player::GetSelectedNeighbor()

@@ -98,3 +98,8 @@ u32 GetShaderForObject(cXObject *object, ERShader **shader)
     }
     return icon;
 }
+
+void FlashPiMenu::DirectControlData::InitOutOfLine()
+{
+    Init();
+}

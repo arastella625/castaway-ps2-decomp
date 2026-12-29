@@ -11464,3 +11464,11 @@
 0x0034BCC8 CreateFloors__7EIFloorP6EHouse
 0x0034D080 Init__11EIObjectMan
 0x0049ADA4 _7EIFloor$m_bRebuildFloors
+0x00504C53 _14AttachmentNode$kUseEmitterPosForAlphaSort
+0x00351558 InitOutOfLine__Q211FlashPiMenu17DirectControlData
+0x004DA318 _vt$11FlashPiMenu
+0x00308038 __8ESimsCam
+0x0049A790 _8ESimsCam$m_modeDef
+0x001DA5A0 __10ObjTestSimP8cXPersonP8cXObject
+0x001DA5D8 _$_10ObjTestSim
+0x0019F968 AppendInteractionsForMenu__10ObjTestSimR15InteractionListib

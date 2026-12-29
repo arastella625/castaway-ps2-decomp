@@ -134,14 +134,17 @@ public:
     RaycastLastHit mEyeHit;        // 0x68  Wii +0x70, AdjustEyePositionForNoCameraZone's
     RaycastLastHit mLegalHits[6];  // 0x98  Wii +0xA0
     u8 pad_0x1b8[0x48];
-    u8 mWindow[0x350];             // 0x200  an E3DWindow first: GetWin
+    u8 mWindow[0x350] __attribute__((aligned(16))); // 0x200  an E3DWindow first: GetWin
     u8 mNoiseAnimator[0x110];      // 0x550  an EAnimController, which plays the shakes
     EVec3 mEye;                    // 0x660  what CalcEyePosition fills
     EVec3 mUp;                     // 0x66c  Wii +0x670, GetUp and SetUp
-    u8 pad_0x678[0x50];
+    u8 pad_0x678[0x4c];
+    int field_0x6c4;               // 0x6c4  Wii +0x6C8
     u32 mNoiseAnims[7];            // 0x6c8  Wii +0x6CC, by CameraNoiseSetting; 0 is none
     u32 mControllerFilter;         // 0x6e4  Wii +0x6E8
-    u8 pad_0x6e8[0xc];
+    int field_0x6e8;               // 0x6e8
+    int field_0x6ec;               // 0x6ec
+    u32 pad_0x6f0;
     CameraMode mMode;              // 0x6f4  a CameraMode, what SetMode takes
     CameraMode mPrevMode;          // 0x6f8  Wii +0x6FC, what mode 4 goes back to
     EVec3 mTarget;                 // 0x6fc  Wii +0x700
@@ -154,7 +157,8 @@ public:
     f32 field_0x724;               // 0x724  Wii +0x728: Update clears it once it is over 5000
     u8 pad_0x728[0xc];
     CameraNoiseSetting mNoise;     // 0x734  Wii +0x738, the shake playing
-    u8 pad_0x738[0x14];
+    int field_0x738;               // 0x738  Wii +0x73C
+    u8 pad_0x73c[0x10];
     int mMoved;                    // 0x74c  Wii: GetbMoved
     u32 pad_0x750;
     int field_0x754;               // 0x754  Wii +0x746 and +0x747, bytes: either stops the controls
@@ -168,6 +172,24 @@ public:
     // vptr                           0x784
 
     virtual ~ESimsCam();           // the Wii's two slots
+    // Wii's names: a function there, inlined on PS2 (Player::Reset), as is the operator.
+    static CameraMode m_modeDef; // 0x49A790
+    ESimsCam();                  // 0x308038
+    void *operator new(unsigned int size)
+    {
+        void *block = MainHeap()->MallocAlignedWrapper(size, 0x10, 0, 0);
+        memset(block, 0, size);
+        return block;
+    }
+    void Init()
+    {
+        field_0x6c4 = 0;
+        field_0x738 = 0;
+        field_0x6e8 = 0;
+        field_0x6ec = 0;
+        mMode = m_modeDef;
+        mPrevMode = m_modeDef;
+    }
     virtual void Update();
 
     static CameraParam s_defaultParams[]; // 0x525570  name ours

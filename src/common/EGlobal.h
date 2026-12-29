@@ -32,7 +32,8 @@ public:
 // names (Wii and PS2 both), which names them.
 struct RelationshipTable {
     u32 mId;              // 0x00
-    u8 pad_0x4[0xc];      // 0x04
+    u32 mShaderId;        // 0x04  the character's picture (ObjSelector::GetThumbnail). Name ours
+    u8 pad_0x8[8];        // 0x08
     ELocString mFirstName; // 0x10
     ELocString mLastName;  // 0x14
 };

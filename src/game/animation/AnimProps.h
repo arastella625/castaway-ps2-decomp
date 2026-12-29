@@ -29,6 +29,7 @@ struct AnimParticleData {
     int mBone;    // 0x0  AttachParticleEffect's first argument and an AttachmentNode's bone
     u32 mEffect;  // 0x4  the effect's resource id
     s16 mFlags;   // 0x8  with kSendEmitterPosToForeground or'd in for the selected Sim
+    u16 field_0xa; // 0xa  the particle's ClientParams take it
 };
 
 // Wii: Effects::Effect, what a bone particle plays. One field of it.
@@ -52,11 +53,12 @@ public:
     Effect *mPlaying;    // 0x68
     class REffectsEmitter *mEmitter; // 0x6c
     int mStopImmediate;  // 0x70  Wii: SetStopImmediate
-    int field_0x74;      // 0x74  0 keeps cleanupParticles from deleting it
+    int field_0x74;      // 0x74  the constructor's last argument; 0 keeps cleanupParticles from deleting it
     u32 pad_0x78[2];     // 0x78
 
     void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 0x10, 0, 0); }
     EBoneParticle(cXPerson *person, const AnimParticleData *data, bool a); // 0x3079C8
+    void operator delete(void *block) { MainHeap()->Free(block); }
     ~EBoneParticle();                                                      // 0x3453A0
     void Update();                                                         // 0x307AE0
     bool UpdateParticleLoad();                                             // 0x345250
