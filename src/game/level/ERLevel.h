@@ -25,14 +25,50 @@ struct LightingEntry;
 struct LightingSequence;
 }
 
-// Wii: WallPostCollection, the posts at the ends of the lot's walls. Only what the level calls;
-// its fields are inside ERLevel's bytes from 0x2b14c on.
-class WallPostCollection {
-public:
-    u8 pad_0x0[4];
-    u16 mNumPosts;                  // 0x04  Wii +0x8. Names ours
-    class WallPostInstance **mPosts; // 0x08  Wii +0xC, with gaps
+class ERLevel;
+class WallPostInstance;
 
+// Wii: WallPostStorage, a grid of posts, one for each corner of the lot's tiles. Field names ours.
+class WallPostStorage {
+public:
+    u8 mX;                           // 0x00  Wii +0x4, after a vptr
+    u8 mY;                           // 0x01
+    u8 mWidth;                       // 0x02
+    u8 mHeight;                      // 0x03
+    u16 mNumPosts;                   // 0x04
+    WallPostInstance **mPosts;       // 0x08  with gaps
+
+    // Wii: functions; PS2 inlines all three.
+    void Allocate();
+    WallPostInstance *Get(u8 x, u8 y) const
+    {
+        if (x >= mX && x < (u8)(mX + mWidth) && y >= mY && y < (u8)(mY + mHeight))
+            return mPosts[(u8)(y - mY) * mWidth + (u8)(x - mX)];
+        return 0;
+    }
+    void Set(u8 x, u8 y, WallPostInstance *post)
+    {
+        if (x >= mX && x < (u8)(mX + mWidth) && y >= mY && y < (u8)(mY + mHeight))
+            mPosts[(u8)(y - mY) * mWidth + (u8)(x - mX)] = post;
+    }
+};
+
+// Wii: WallPostCollection, the posts at the ends of the lot's walls, inside ERLevel's bytes from
+// 0x2b14c on.
+class WallPostCollection : public WallPostStorage {
+public:
+    // Wii's names for the two; the values' names are ours.
+    enum PostHeight { kPostLow, kPostFull, kPostRoof };
+    enum PostStyle { kPostStyle0, kPostStyle1, kPostStyle2, kPostStyle3 };
+
+    u32 pad_0xc;
+    ERLevel *mLevel;    // 0x10  Wii too
+    u32 mModels[3][4];  // 0x14  by height and style. Name ours
+    bool mInitialized;  // 0x44  a byte on Wii. Name ours
+
+    void Initialize(); // Wii; inlined on PS2
+    void SetPost(const EVec3 &position, PostHeight height, PostStyle style, cXObject *object); // 0x18D198
+    static void FindWallBounds(cXObject *object, EBound3 &bounds); // 0x18D730
     void UpdateWallPosts(cXObject *object); // 0x18DA58
     void Update();                          // 0x1974C8
     static void FindRoofBounds(cXObject *object, EBound3 &bounds); // 0x18D5A0
@@ -56,6 +92,8 @@ public:
 
     void Invalidate() { mValid = 0; }
 };
+
+STATIC_ASSERT(WallPostCollection, sizeof(WallPostCollection) == 0x48);
 
 // Wii: ERLevel, the level's scene: every instance that is drawn, by room, by update order and by
 // ID. The offsets come from the functions in ERLevel.cpp; except where a

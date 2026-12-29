@@ -24,6 +24,7 @@ struct EAnimNote;
 struct NLIteratorPtrType;
 struct EOrderTableData;
 class ISimInstance;
+class cXObject;
 
 // Wii: MidLotObject, the placed object a mid-lot instance draws. Only what decompiled code
 // reads. EMidLotInstance::Init builds the matrix from the first three members.
@@ -35,7 +36,18 @@ struct MidLotObject {
     u32 mModelID;      // 0x28  Init copies it to the instance's mModelID. Name ours
     u32 mAnimID;       // 0x2c  SetupAnimation plays it on track 1. Name ours
     u32 mMagicCookie;  // 0x30  MagicCookieInit: type, subtype and a number in one word
-    u32 field_0x34[2]; // 0x34  SequenceManager's constructor clears them
+    u32 field_0x34;    // 0x34
+    u32 field_0x38;    // 0x38
+
+    MidLotObject()
+    {
+        mCharacterID = 0;
+        mModelID = 0;
+        mAnimID = 0;
+        mMagicCookie = 0;
+        field_0x34 = 0;
+        field_0x38 = 0;
+    }
 };
 
 // Wii: EMidLotInstance, the instance that draws a mid-distance lot. PS2 vtable 0x4B3318. The
@@ -81,6 +93,7 @@ public:
     int mAnimationFrozen;        // 0x3b4  Wii +0x3B0, a byte: FreezeAnimation. Name ours
     u8 pad_0x3b8[8];
 
+    void *operator new(u32 size) { return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0); }
     void operator delete(void *block) { MainHeap()->Free(block); }
 
     // Wii: eMidLotObjectType, what MidLotInstanceFactory picks a class by.
@@ -182,8 +195,19 @@ public:
 // Wii: WallPostInstance, a fence or wall post. PS2 vtable 0x4B28D0.
 class WallPostInstance : public EMidLotInstance {
 public:
+    MidLotObject mPost; // 0x3c0  the object it draws, its own. Names ours
+    cXObject *mOwner;   // 0x3fc  the wall, door or roof it stands for; 0 marks it for removal
+    int mHeight;        // 0x400  Wii: GetHeight, a WallPostCollection::PostHeight
+    int mStyle;         // 0x404  Wii: GetStyle and SetStyle, a PostStyle
+
     // Wii: PostHeight, PostStyle and the level.
-    WallPostInstance(int height, int style, ERLevel *level);
+    WallPostInstance(int height, int style, ERLevel *level)
+        : EMidLotInstance(&mPost, kMidLotObject0)
+    {
+        mHeight = height;
+        mStyle = style;
+        mLevel = level;
+    }
     virtual int VisibilityTest(E3DWindow &window); // 0x197540
     virtual ~WallPostInstance();                   // 0x1921E8
 };
