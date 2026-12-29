@@ -19,6 +19,13 @@ struct EVec2 {
         y = y_;
     }
     EVec2 operator*(f32 s) const { return EVec2(x * s, y * s); }
+    // Wii: __amu__5EVec2Ff.
+    EVec2 &operator*=(f32 s)
+    {
+        x *= s;
+        y *= s;
+        return *this;
+    }
     // Wii: __ami__5EVec2FRC5EVec2.
     EVec2 &operator-=(const EVec2 &v)
     {
@@ -37,8 +44,10 @@ public:
     // Wii: IsLocationGood(const EVec2 &, bool ghost, bool).
     static bool IsLocationGood(const EVec2 &location, bool ghost, bool a); // 0x3157A8
     // Whether a circle moved from one point to the other meets a wall; `hit` is where. Wii's name.
-    static bool DoesCollideEnvironment(const EVec2 &from, const EVec2 &to, f32 radius, bool a, bool b,
-                                       bool c, EVec2 &hit, RaycastLastHit *last); // 0x314D90
+    static bool DoesCollideEnvironment(const EVec2 &from, const EVec2 &to, f32 radius, bool slide, bool ghost,
+                                       bool checkMesh, EVec2 &hit, RaycastLastHit *last); // 0x314D90
+    static bool IsMoveBlocked(const struct EVec3 &pos, int row, int column, bool ghost, bool checkMesh,
+                              bool &unroutable, int segment); // 0x3161E0  Wii's name
     // The same against the objects. Wii's name.
     static bool DoesCollideObject(const EVec2 &from, const EVec2 &to, f32 radius, bool a,
                                   EVec2 &hit); // 0x316410
