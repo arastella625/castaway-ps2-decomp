@@ -2944,7 +2944,7 @@
 0x0049F5AC _8AptValue$sReferenceRegistrationCb
 0x0052AC08 gpObjRegistrationFunc
 0x0049F5CC gpGlobalGlobalObject
-0x0052AC18 _10StringPool$sStrings
+0x0052AC18 _10StringPool$saConstant
 0x003A8AC8 toString__C8AptValueR9EAStringC
 0x003A2478 _$_13AptNativeHash
 0x003A2580 DestroyGCPointers__13AptNativeHash
@@ -11324,3 +11324,7 @@
 0x00306D10 RepeatCheck__C9AptVieweri
 0x0049A768 _9AptViewer$repeatRate
 0x0049A778 _9AptViewer$repeatCount
+0x0049F638 _10StringPool$spPool
+0x0049F63C _10StringPool$spPoolSize
+0x003BA8F8 GetFromPool__10StringPoolPCc
+0x003BABF8 RemoveFromPool__10StringPoolP9AptString

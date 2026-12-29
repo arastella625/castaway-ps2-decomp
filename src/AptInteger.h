@@ -64,7 +64,7 @@ class AptLookup : public AptValueNoGC {
 public:
     int mIndex; // 0xC
 
-    AptLookup(int index) : AptValueNoGC((AptVirtualFunctionTable_Indices)5) { mIndex = index; }
+    AptLookup(int index) : AptValueNoGC((AptVirtualFunctionTable_Indices)8) { mIndex = index; }
     virtual ~AptLookup(); // 0x37B260
 };
 

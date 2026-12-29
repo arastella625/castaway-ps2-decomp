@@ -142,6 +142,8 @@ public:
     unsigned int getGCRoot() const { return mGCRoot; }
     void setGCMark(bool mark);                               // 0x3ACDC8
     void setGCRoot(unsigned int root);                       // 0x3ACDE8
+    void incGCRoot(); // Wii's names, both inlined on PS2
+    void decGCRoot();
     void SetMaxRefCountHit(bool hit);                        // 0x3ACD00
     void SetReleaseAtEnd();                                  // 0x3ACE18
     void ClearReleaseAtEnd();                                // 0x3ACE28

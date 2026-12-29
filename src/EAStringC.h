@@ -239,7 +239,7 @@ public:
     static int UTF8_GetCharacterSize(int c);
     static void UTF8_SetCharacter(char *text, int c);
     void UTF8_SetOneCharacter(int c);
-    static int CalculateHashValue(const char *text);
+    static u16 CalculateHashValue(const char *text);
 };
 
 #endif

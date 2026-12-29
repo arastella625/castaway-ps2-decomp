@@ -49,6 +49,18 @@ inline void AptValue::setGCRoot(unsigned int root)
     mGCRoot = root;
 }
 
+inline void AptValue::incGCRoot()
+{
+    if (mGCRoot < 0x3F)
+        mGCRoot++;
+}
+
+inline void AptValue::decGCRoot()
+{
+    if (mGCRoot)
+        mGCRoot--;
+}
+
 inline void AptValue::SetReleaseAtEnd()
 {
     mReleaseAtEnd = 1;

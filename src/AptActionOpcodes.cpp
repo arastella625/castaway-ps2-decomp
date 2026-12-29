@@ -6,6 +6,7 @@
 #include "AptScriptFunctionBase.h"
 #include "AptScriptFunction1.h"
 #include "AptScriptFunction2.h"
+#include "AptActions.h"
 #include "AptCIH.h"
 #include "_Apt.h"
 #include "AptArray.h"
@@ -28,36 +29,6 @@ extern "C" const char _ctype_[];
 #define isdigit(c) ((_ctype_ + 1)[(int)(c)] & 4)
 
 extern unsigned int AptRand(); // 0x3A38A0
-
-// Wii: AptAction_TryCatchFinallyBlock, the loaded form of an ActionTry record. The blocks
-// follow it. The field names are ours, the methods' are the Wii's.
-struct AptAction_TryCatchFinallyBlock {
-    int mTrySize;                 // 0x00
-    int mCatchSize;               // 0x04
-    int mFinallySize;             // 0x08
-    unsigned char mFlags;         // 0x0C: bit 0 has a catch block, bit 1 a finally block, bit 2
-                                  // the caught value goes to mRegister, not to mName
-    u8 pad_0xD[0x2];
-    unsigned char mRegister; // 0x0F
-    const char *mName;       // 0x10
-
-    const unsigned char *getTryBlockBase() const { return (const unsigned char *)(this + 1); }
-    const unsigned char *getCatchBlockBase() const { return (const unsigned char *)(this + 1) + mTrySize; }
-    const unsigned char *getFinallyBlockBase() const
-    {
-        return (const unsigned char *)(this + 1) + mTrySize + mCatchSize;
-    }
-    int hasCatchBlock() const { return mFlags & 1; }
-    int hasFinallyBlock() const { return (mFlags >> 1) & 1; }
-    int putCaughtObjectInRegister() const { return (mFlags >> 2) & 1; }
-};
-
-// An action's operands start at the next multiple of four, and the loader has turned them
-// into a struct (resolveStream).
-static inline const unsigned char *alignStream(const unsigned char *stream)
-{
-    return (const unsigned char *)(((unsigned int)stream + 3) & 0xFFFFFFFC);
-}
 
 // Values whose release waited are let go when a statement ends with an empty stack.
 static inline void releaseWaitingValues(AptActionInterpreter *interp)

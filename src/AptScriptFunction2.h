@@ -21,7 +21,7 @@ struct AptAction_DefineFunction2 {
     AptFunction2Argument *mArguments; // 0x0C
     int mByteCodeSize;             // 0x10
     AptConstantPool mConstantPool; // 0x14
-    unsigned char mByteCode[4];    // 0x1C: the body follows the record
+    unsigned char mByteCode[0];    // 0x1C: the body follows the record
 
     int getDF2Flag(int flag) const { return mFlags & (1 << flag); }
 };
