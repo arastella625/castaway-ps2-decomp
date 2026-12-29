@@ -309,6 +309,13 @@ public:
     int mMinY; // 0x08
     int mMinX; // 0x0c
 
+    // Wii: a constructor for each FInt. They do nothing, but cXObject's constructor keeps the
+    // address it worked out for them, which it doesn't when the body is empty.
+    FTileRect()
+    {
+        if (0)
+            mMaxY = 0;
+    }
     void SetWhole(int minX, int minY, int maxX, int maxY)
     {
         mMinX = minX;
@@ -647,7 +654,7 @@ public:
     int mTileX;                // 0xc4  an FTilePt, GetLocationRef: fixed point, four bits of fraction
     int mTileY;                // 0xc8
     f32 field_0xcc;            // 0xcc
-    u8 mRect[0x10];            // 0xd0  an FTileRect
+    FTileRect mRect;           // 0xd0
     int mLevel;                // 0xe0
     int mMiscFlags;            // 0xe4  Wii: SetMiscFlag; Error sets 0x100. Signed: HandleError's
                                //       mask is addiu -0x101

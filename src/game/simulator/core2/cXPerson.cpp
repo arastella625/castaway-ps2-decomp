@@ -1564,12 +1564,12 @@ XRoute *cXPerson::GetCurrentRoute()
 
 f32 cXPerson::GetMotive(int index)
 {
-    return mMotives[index];
+    return mMotives.mMotives[index];
 }
 
 f32 *cXPerson::GetMotiveRef(int index)
 {
-    return &mMotives[index];
+    return &mMotives.mMotives[index];
 }
 
 // A pending action is left out unless all is set.
@@ -1631,7 +1631,7 @@ void cXPerson::SetNeighbor(Neighbor *neighbor)
 // Motive 11 below -30.
 bool cXPerson::IsSleeping()
 {
-    return mMotives[11] < -30.0f;
+    return mMotives.mMotives[11] < -30.0f;
 }
 
 int cXPerson::GetSimType()
@@ -1756,11 +1756,11 @@ int cXPerson::ShouldInterrupt()
         }
     }
     if (!interrupt) {
-        if (mMotives[7] < -99.0f)
+        if (mMotives.mMotives[7] < -99.0f)
             interrupt = 1;
-        else if (mMotives[9] < -99.0f)
+        else if (mMotives.mMotives[9] < -99.0f)
             interrupt = 1;
-        else if (mMotives[5] < -99.0f)
+        else if (mMotives.mMotives[5] < -99.0f)
             interrupt = 1;
     }
     if (!interrupt) {
@@ -1824,7 +1824,7 @@ long cXPerson::TryGosubFoundAction(StackElem *elem)
 
 void cXPerson::SetMotive(int index, f32 value)
 {
-    mMotives[index] = value;
+    mMotives.mMotives[index] = value;
 }
 
 // Wii body: removes the queued actions from the back, stopping at the first that won't go.
@@ -2071,7 +2071,7 @@ void cXPerson::UpdateCurrentAction()
     mMotiveIncs.clear();
     if (GetPersonData(0x21)) {
         SetPersonData(0x21, 0);
-        ComputeRect(GetLocationRef(), (FTileRect *)mRect);
+        ComputeRect(GetLocationRef(), &mRect);
     }
     SetPersonData(0x20, 0);
     SetPersonData(0x1f, 0);

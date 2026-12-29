@@ -10,8 +10,8 @@ void cXPerson::ReconStream(ReconBuffer *buffer, int version, bool full)
 {
     cXObject::ReconStream(buffer, version, full);
     mAnimator->ReconStream(buffer, version);
-    buffer->ReconFloat(mMotives, 16);
-    buffer->ReconFloat((f32 *)pad_0x1c0, 16);
+    buffer->ReconFloat(mMotives.mMotives, 16);
+    buffer->ReconFloat(mMotives.mOldMotives, 16);
     if (version < 0x62) {
         s16 *data = (s16 *)MainHeap()->MallocWrapper(0x50 * sizeof(s16), 0);
         if (buffer->IsWriting())

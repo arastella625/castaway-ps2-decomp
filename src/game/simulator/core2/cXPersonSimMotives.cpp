@@ -5,7 +5,7 @@
 // Wii: SetMotive, inlined here on PS2.
 static inline void SetMotiveInline(cXPerson *person, int index, f32 value)
 {
-    person->mMotives[index] = value;
+    person->mMotives.mMotives[index] = value;
 }
 
 // One tick of the Sim's motives, unless the object is held still (variable 0x22) or out of the

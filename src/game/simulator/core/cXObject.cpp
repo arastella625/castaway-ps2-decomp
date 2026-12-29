@@ -661,10 +661,10 @@ f32 cXObject::CalcShortDistanceIn16thsOfTiles(cXObject *object)
 
 inline void cXObject::ReconHeader(ReconBuffer *buffer, int version)
 {
-    buffer->Recon32(&((FTileRect *)mRect)->mMinY, 1);
-    buffer->Recon32(&((FTileRect *)mRect)->mMinX, 1);
-    buffer->Recon32(&((FTileRect *)mRect)->mMaxY, 1);
-    buffer->Recon32(&((FTileRect *)mRect)->mMaxX, 1);
+    buffer->Recon32(&mRect.mMinY, 1);
+    buffer->Recon32(&mRect.mMinX, 1);
+    buffer->Recon32(&mRect.mMaxY, 1);
+    buffer->Recon32(&mRect.mMaxX, 1);
     buffer->Recon32(&mTileX, 1);
     buffer->Recon32(&mTileY, 1);
     if (version >= 0x19)
@@ -1068,7 +1068,7 @@ int cXObject::TestIntersection(FTilePt &tile, int level)
                 continue;
             if (object->RunTree(kObjEntryAllowIntersection, GetID(), 0))
                 continue;
-            if (((FTileRect *)object->mRect)->Sect(rect)) {
+            if (object->mRect.Sect(rect)) {
                 gPlacementError = 0xb;
                 gPlacementConflict = object;
                 return 0;

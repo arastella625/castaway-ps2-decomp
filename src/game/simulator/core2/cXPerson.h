@@ -1,6 +1,9 @@
 #ifndef GAME_SIMULATOR_CORE2_CXPERSON_H
 #define GAME_SIMULATOR_CORE2_CXPERSON_H
 
+// The vtable stays an external symbol, so the rebuild links to the game's copy.
+#pragma interface
+
 #include "game/simulator/core/Motives.h"
 #include "common/types.h"
 #include "common/EVec3.h"
@@ -49,6 +52,19 @@ public:
                 return true;
         }
         return false;
+    }
+    // Wii: Queue<cXPerson *, 24>::Remove. The first match and everything after it move up one.
+    void Remove(cXPerson *const &person)
+    {
+        bool found = false;
+        for (u32 i = mHead; i < mTail; i++) {
+            if (mItems[i % 24] == person)
+                found = true;
+            if (found && i < mTail - 1)
+                mItems[i % 24] = mItems[(i + 1) % 24];
+        }
+        if (found)
+            mTail--;
     }
 };
 
@@ -155,6 +171,13 @@ public:
                 shown = 0;
         }
         return shown;
+    }
+    // Wii: ActionQueue(), and Queue<Interaction, 12>() inside it.
+    ActionQueue()
+    {
+        mTail = 0;
+        mHead = 0;
+        mHudOff = 1;
     }
     u8 mHudOff;               // 0x308  cleared whenever the HUD exists
     u8 field_0x309;           // 0x309  0xff when the HUD goes; Wii the same
@@ -298,12 +321,11 @@ struct ScoredInteraction {
 class cXPerson : public cXObject {
 public:
     cXPerson(ObjSelector *selector, ObjectModule *module); // 0x1A7638, by ObjectModule::ConstructObject
+    virtual ~cXPerson(); // 0x1A77E0
 
     virtual int Simulate(int time); // 0x1AD8E0
 
-    u32 pad_0x13c[0x11];      // 0x13c
-    f32 mMotives[16];         // 0x180  scope 0xe, read through GetMotive
-    u32 pad_0x1c0[0x10];      // 0x1c0
+    Motives mMotives;         // 0x13c  scope 0xe is its mMotives at 0x180, read through GetMotive
     eastl::vector<MotiveInc, eastl::allocator> mMotiveIncs; // 0x200
     class MotiveCurveSet *mMotiveCurves; // 0x210  LoadMotiveEffects fills it; name ours
     int field_0x214;          // 0x214  Wii +0x210: when Simulate last ran the motives
@@ -314,10 +336,11 @@ public:
     eastl::list<ScoredInteraction, eastl::allocator> mScored; // 0x53c  what TryFindBestAction found. Name ours
     s16 mPersonData[0x24];    // 0x548  scopes 0x12, 0x13 and 0x30 to 0x33
     Neighbor *mNeighbor;      // 0x590
-    u32 pad_0x594;            // 0x594
+    s16 field_0x594;          // 0x594
+    u16 pad_0x596;            // 0x596
     int field_0x598;          // 0x598  Wii: a byte at +0x592; Simulate clears it when the animator lets it
     eastl::vector<FTilePt, eastl::allocator> mPath; // 0x59c  8-byte tile points
-    u32 pad_0x5ac[4];         // 0x5ac
+    eastl::vector<FTilePt, eastl::allocator> field_0x5ac; // 0x5ac  Wii: a second TileList at +0x5a4
     FTilePt mFollowPoint;     // 0x5bc  where whoever it follows was; FollowIsPathUpdated. Name ours
     u32 pad_0x5c4[3];         // 0x5c4
     eastl::vector<XRoute, eastl::allocator> mRoutes; // 0x5d0  the last is current
@@ -325,7 +348,7 @@ public:
     u16 mCurrentRoom;         // 0x5e4  Wii +0x5d8: UpdateCurrentRoom
     u16 pad_0x5e6;            // 0x5e6
     int mInRoutingQueue;      // 0x5e8  Wii: a byte at +0x5DA
-    u32 pad_0x5ec;            // 0x5ec
+    int field_0x5ec;          // 0x5ec  Wii: a byte at +0x5DB
     PersonAnimator *mAnimator; // 0x5f0
     s16 mIdleLoopCount;       // 0x5f4
     u16 pad_0x5f6;            // 0x5f6
@@ -399,6 +422,9 @@ public:
     TreeReturnCode InitRoute(XRoute *route);
     static bool PopFromRoutingQueue(cXPerson *person); // 0x1A9F08
     static RoutingQueue s_RoutingQueue;
+    static RoutingQueue s_TrappedQueue; // 0x510160  Wii's name
+    static void RemoveAllFromRoutingQueue(cXPerson *person); // 0x1A9C88  Wii's names, both
+    static void RemoveAllFromTrappedQueue(cXPerson *person); // 0x1A9DC8
     static int s_nNumRoutedThisFrame;
     static int s_nNumTrappedThisFrame; // 0x50A6DC
     static bool IsRoutingQueueEmpty() { return s_RoutingQueue.mTail == s_RoutingQueue.mHead; }
@@ -548,7 +574,7 @@ public:
     cXPerson *GetInteractionPerson();                                 // 0x1DCC30
     // Wii: InvalidateRoutes, called for each Sim by ObjectModule::InvalidateAllRoutes.
     void InvalidateRoutes(); // 0x1DD5E0
-    Motives *GetMotives() { return (Motives *)pad_0x13c; }
+    Motives *GetMotives() { return &mMotives; }
     void SetNeighbor(Neighbor *neighbor); // 0x1DD3D8
     bool IsSleeping();                    // 0x1DD3F8
     // Wii's names. Fewer interactions to pick from the worse the lowest motive is.

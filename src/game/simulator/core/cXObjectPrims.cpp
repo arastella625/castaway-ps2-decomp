@@ -2856,7 +2856,7 @@ long cXObject::TryGenericSimCall(StackElem *elem, XPrimParam *primParam)
         person->SetPersonData(0x20, mTemps[0]);
         person->SetPersonData(0x21, 0);
         if (mTemps[0] == 0)
-            person->ComputeRect(person->GetLocationRef(), (FTileRect *)person->mRect);
+            person->ComputeRect(person->GetLocationRef(), &person->mRect);
         break;
     }
     case 0x10: {

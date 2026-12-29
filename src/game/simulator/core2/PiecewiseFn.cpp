@@ -56,6 +56,11 @@ PiecewiseFn::PiecewiseFn()
     mReciprocals = 0;
 }
 
+PiecewiseFn::~PiecewiseFn()
+{
+    SetMaxPoints(0);
+}
+
 void PiecewiseFn::Reset()
 {
     mNumPoints = 0;

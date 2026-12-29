@@ -101,6 +101,9 @@ public:
     int mFlags;             // 0x34  bit 1 continuation, 5 push to head, 6 carry name over, 15 run as sub
     s16 field_0x38;         // 0x38
 
+#ifdef INTERACTION_CTOR_DECLARE_ONLY
+    Interaction(); // 0x24D338, for a file whose functions call it
+#else
     Interaction()
     {
         field_0x4 = 0;
@@ -120,6 +123,7 @@ public:
         field_0x18[2] = 0;
         field_0x18[3] = 0;
     }
+#endif
     Interaction(cXPerson *person, cXObject *object, int index, int priority);
     // Out of line; InteractionList::push_back calls both (core2/InteractionList.cpp).
     Interaction(const Interaction &other);         // 0x24D3B0

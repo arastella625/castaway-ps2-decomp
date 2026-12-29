@@ -10970,3 +10970,12 @@
 0x00245680 GetDataOutOfLine__8cXObjecti
 0x0019F968 AppendInteractionsForMenu__10ObjTestSimR15InteractionListib
 0x004922D8 _10ObjTestSim$sCheckTreeModEntry
+0x0021E318 CreatingInstance__12ObjectFolderP11ObjSelector
+0x001A9C88 RemoveAllFromRoutingQueue__8cXPersonP8cXPerson
+0x001A9DC8 RemoveAllFromTrappedQueue__8cXPersonP8cXPerson
+0x00510160 _8cXPerson$s_TrappedQueue
+0x001DDC30 _$_11PiecewiseFn
+0x0024D338 __11Interaction
+0x004B7620 _vt$8cXPerson
+0x004BC630 _vt$8cXObject
+0x001A77E0 _$_8cXPerson

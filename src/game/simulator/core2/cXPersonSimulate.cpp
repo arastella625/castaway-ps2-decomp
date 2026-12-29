@@ -18,7 +18,7 @@ int cXPerson::Simulate(int time)
         else
             SetPersonData(8, GetPersonData(8) + 1);
         for (MotiveInc *inc = mMotiveIncs.begin(); inc != mMotiveIncs.end(); ++inc) {
-            f32 *motive = &mMotives[inc->mMotive];
+            f32 *motive = &mMotives.mMotives[inc->mMotive];
             f32 delta = inc->mDelta;
             f32 limit = inc->mLimit;
             if (delta < 0.0f) {
