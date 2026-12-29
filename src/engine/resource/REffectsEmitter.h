@@ -18,13 +18,15 @@ struct EffectsEmitterData {
     f32 mRotationRateA;  // 0x3C  a second
     f32 mRotationRateB;  // 0x40
     s16 mMaxParticles;   // 0x44  negative for no limit (Stop)
-    u8 pad_0x46[0x2];
+    s16 mMaxAlive;       // 0x46  the most at one time (UpdateBurst). Name ours
     u32 mFlags;          // 0x48  bit 12 (AllocateParticlePackets), bit 29 (DieOnLastFrame_Lifetime)
     int mFlags2;         // 0x4C  bit 31 turns the emitter (RotateEmitter)
     u8 pad_0x50[0x10];
     s16 mBurstCount;     // 0x60  particles in a burst, plus up to mBurstRandom more
     s16 mBurstRandom;    // 0x62
-    u8 pad_0x64[0x3c];
+    u8 pad_0x64[0x28];
+    f32 mRateRandom;     // 0x8c  with bit 18, a burst's time is scaled by this plus up to 1. Name ours
+    u8 pad_0x90[0x10];
     f32 mCycleLength;    // 0xA0  seconds a texture cycle lasts
     f32 mCycleRate;      // 0xA4  cycles a second
     u8 pad_0xa8[0x10];

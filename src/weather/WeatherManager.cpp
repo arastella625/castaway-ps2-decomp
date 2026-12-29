@@ -68,15 +68,6 @@ void WeatherManager::DeallocateWindyPlantAssets()
     RELEASE_RESOURCE(mWindyPlantAnim);
 }
 
-// Effects::Rand2f as Init has it: the index is stored once wrapped and once stepped. Our name.
-static inline f32 InitRand2f()
-{
-    Effects::gPrecomputedTableIndex &= Effects::kPreComputedTableSize - 1;
-    u32 bits = Effects::gPrecomputedRand32Table[Effects::gPrecomputedTableIndex];
-    Effects::gPrecomputedTableIndex++;
-    return Effects::BitsToUnitFloat(bits);
-}
-
 // Finds the weather's tables, adds up each month's weights over the states, and loads what the
 // rain needs for every level, so that it is there when the level changes.
 void WeatherManager::Init()
@@ -108,8 +99,8 @@ void WeatherManager::Init()
                 mRainAnims[level] = _animman.AddRef(mRain->mAnimID, 0, 0);
         }
     }
-    f32 x = InitRand2f();
-    mWindDirection.Set(x, InitRand2f(), 0.0f);
+    f32 x = Effects::Rand2f();
+    mWindDirection.Set(x, Effects::Rand2f(), 0.0f);
 }
 
 // Saves or loads the weather. There are always 100 events in the file: the ones there are,
@@ -355,12 +346,6 @@ extern "C" float floorf(float x);
 // is at or after start, which is every stretch the one caller
 // (LotManager::ApplyDamageOverTimeOnLotLoad) passes, so no damage is ever added; and with
 // end before start the hours would be negative and still give none, save an earthquake's.
-// 52 of 250 words differ (dr.ps1 aligns 198): `this` and `event` take s3 and s2 where the
-// game has s2 and s3, which moves the loads around the second GetRow; and in the earthquake
-// loop the game draws the random number before it loads the rate and keeps 0x3F800000 in the
-// loop. The logic is complete. Tried: the early tests as one if, as four, the quickdata in a
-// local; the random as a local, with the scale as a local, written out, as rates[i] = rates[i] +.
-#ifdef NON_MATCHING
 void WeatherManager::GetDamageEvents(WeatherEvent *event, GameTime start, GameTime end,
     int house, eastl::vector<Weather::DamageEvent, eastl::allocator> &events)
 {
@@ -377,10 +362,10 @@ void WeatherManager::GetDamageEvents(WeatherEvent *event, GameTime start, GameTi
     case 1:
         if (!level->mFlags[9]) {
             hours = start.GetDeltaSeconds(end) / GameTime::SecondsInAnHour;
-            const Weather::WindLevelRef *wind = (const Weather::WindLevelRef *)mQuickdata->GetRow(
-                mWindLevelTable, ms_szWindLevelNames[event->mWind]);
-            const Weather::RainLevelRef *rain = (const Weather::RainLevelRef *)mQuickdata->GetRow(
-                mRainLevelTable, ms_szRainLevelNames[event->mRain]);
+            const Weather::WindLevelRef *wind;
+            GetRow(mQuickdata, mWindLevelTable, ms_szWindLevelNames[event->mWind], &wind);
+            const Weather::RainLevelRef *rain;
+            GetRow(mQuickdata, mRainLevelTable, ms_szRainLevelNames[event->mRain], &rain);
             for (int i = 0; i < 4; i++) {
                 f32 scale = 1.0f;
                 if (level)
@@ -406,13 +391,12 @@ void WeatherManager::GetDamageEvents(WeatherEvent *event, GameTime start, GameTi
     for (int hour = 0; hour < hours; hour++) {
         Weather::DamageEvent damage;
         bool any = false;
-        s16 *amounts = damage.amounts;
         for (int i = 0; i < 4; i++) {
             built[i] += rates[i];
             if (built[i] > 1.0f) {
                 any = true;
                 f32 whole = floorf(built[i]);
-                amounts[i] = (int)whole;
+                damage.amounts[i] = (int)whole;
                 built[i] -= whole;
             }
         }
@@ -420,7 +404,6 @@ void WeatherManager::GetDamageEvents(WeatherEvent *event, GameTime start, GameTi
             events.push_back(damage);
     }
 }
-#endif
 
 // Draws the rain, sets the fog, and lets the lightning fade in small random steps.
 void WeatherManager::Draw(ERC *erc)

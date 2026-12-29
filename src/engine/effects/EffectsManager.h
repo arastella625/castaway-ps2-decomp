@@ -196,7 +196,8 @@ public:
 
     void ComputeCombinedMatrix();              // 0x3E5AC8
     bool SharedInitPart2();                    // 0x3E4A18
-    f32 UpdateBurst(int a, f32 b, int *c, EVec3 &d); // 0x3E4D98
+    f32 UpdateBurst(int particles, f32 time, int *made, EVec3 &scale); // 0x3E4D98
+    int AddBurst(int count, f32 time, EVec3 &scale); // 0x3E4F78, Wii's name
     void FreeParticlePackets();                // 0x3E75C0
     bool PreRollParticles();                   // 0x3E7670
     bool AllocateParticlePackets(int count);   // 0x3E7880
@@ -246,18 +247,19 @@ union FloatBits {
 };
 
 // Wii keeps Rand2 and Rand2f as functions; PS2 inlines them (WeatherManager::GetDamageEvents).
+// The index is stored wrapped and then stepped; the compiler drops the first store in some copies.
 inline u32 Rand2()
 {
-    u32 index = gPrecomputedTableIndex & (kPreComputedTableSize - 1);
-    gPrecomputedTableIndex = index + 1;
-    return gPrecomputedRand32Table[index];
+    gPrecomputedTableIndex &= kPreComputedTableSize - 1;
+    return gPrecomputedRand32Table[gPrecomputedTableIndex++];
 }
 
 // 0 to 1: the random bits as a float's mantissa between 1 and 2, less 1. The game masks
 // with sll 9, srl 9 and subtracts 1.0 from the same 0x3F800000 it ORs in. Every copy uses $t0
-// and $f4 for that constant whatever is free around it, so this part was assembly. Our name.
-inline f32 BitsToUnitFloat(u32 bits)
+// and $f4 for that constant whatever is free around it, so this part was assembly.
+inline f32 Rand2f()
 {
+    u32 bits = Rand2();
     f32 value;
     asm volatile("sll %1,%1,9\n\t"
         "srl %1,%1,9\n\t"
@@ -271,8 +273,6 @@ inline f32 BitsToUnitFloat(u32 bits)
         : "$8", "$f4");
     return value;
 }
-
-inline f32 Rand2f() { return BitsToUnitFloat(Rand2()); }
 
 } // namespace Effects
 

@@ -45,12 +45,6 @@ void FastParticleEmitter::FreeParticlePackets()
 
 // Wii: runs the emitter ahead before its first frame. True when it stopped before the steps ran
 // out.
-//
-// Parked: 132 words, the game's size, and 98 of them line up. What differs is the registers of the
-// inlined Rand2f and of mData and mMaxParticles around it. Tried: Rand2 and Rand2f as macros and as
-// inline functions with do { } while (0) round the two halves (108 line up), the constant before and
-// after the value, the product in the same variable and in one expression.
-#ifdef NON_MATCHING
 bool FastParticleEmitter::PreRollParticles()
 {
     EVec3 scale(1.0f, 1.0f, 1.0f);
@@ -92,7 +86,32 @@ bool FastParticleEmitter::PreRollParticles()
     field_0x15c = 0.0f;
     return count != 0;
 }
-#endif
+
+// Wii: how long the next burst takes, at random around the emitter's rate, and how many particles
+// it made. 0 when there is none.
+f32 FastParticleEmitter::UpdateBurst(int particles, f32 time, int *made, EVec3 &scale)
+{
+    *made = 0;
+    if (field_0x180 < 0.0f && (mState & 0x10)) {
+    none:
+        return 0.0f;
+    }
+    f32 step;
+    if (mData->mFlags & 0x40000)
+        step = field_0x180 * (mData->mRateRandom + Rand2f());
+    else
+        step = field_0x180;
+    int count = (int)(mBurstScale * (mData->mBurstCount + Rand2f() * mData->mBurstRandom));
+    int room = mData->mMaxAlive - particles;
+    if (room < count)
+        count = room;
+    field_0x15c += step;
+    if (!count || (mData->mMaxParticles >= 0 && field_0x164 >= mData->mMaxParticles))
+        goto none;
+    if (!(mState & 0x800))
+        *made = AddBurst(count, time, scale);
+    return step;
+}
 
 // Wii: as many packets as the pool still has, up to count.
 bool FastParticleEmitter::AllocateParticlePackets(int count)
