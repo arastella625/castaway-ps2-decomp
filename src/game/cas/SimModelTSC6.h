@@ -41,6 +41,9 @@ public:
     void Create(const char *name, bool highRes); // 0x13F060
     void Deallocate();
     ERTexture *GetTexture() const { return mTexture; }
+    // Wii's names, inlined on PS2.
+    bool IsHighRes() const { return mHighRes; }
+    const char *GetBaseName() const { return field_0xc.c_str(); }
     ERTexture *SwapChangingData(ERTexture *texture);
 };
 

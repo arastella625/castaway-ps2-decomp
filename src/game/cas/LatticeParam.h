@@ -51,6 +51,16 @@ public:
     static MorphTargetParam *Instance();
     f32 GetMorphValStart(Character::eSpecies species, Sim::eMorphTargetRegion region) const;
     f32 GetMorphValNormal(Character::eSpecies species, Sim::eMorphTargetRegion region) const;
+    // Wii: a function, inlined on PS2: how many targets a face region has.
+    int GetNumTargetIndices(Character::eSpecies species, Sim::eMorphTargetRegion region) const
+    {
+        switch (species) {
+        case 0:
+        case 1:
+            return mInfo->morphTargetRange.size();
+        }
+        return 0;
+    }
     // GetMorphValNormal, inlined in SimModelPartHead::ApplyMorphTargets.
     f32 GetMorphValNormalInline(Character::eSpecies species) const
     {

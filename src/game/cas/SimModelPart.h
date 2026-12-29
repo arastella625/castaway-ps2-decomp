@@ -58,7 +58,7 @@ public:
     virtual void SetupPreMorphRegion(Sim::eMorphTargetRegion region);
     virtual void SetupPostMorphRegion(Sim::eMorphTargetRegion region);
     virtual void DeallocateMorphResources();
-    virtual void *GetModelPart(Character::eBodyPart part);
+    virtual EIStaticModel *GetModelPart(Character::eBodyPart part);
     virtual SimModelPart *GetSimModelPart(Character::eBodyPart part);
     virtual ERTexture *GetQuadrantTexture(Sim::eSimPartsMapLocation location);
     virtual void SwapChangingData(EIStaticModel *model, BitFlags<u32> flags);

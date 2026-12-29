@@ -97,6 +97,29 @@ int MorphUtilities::GetLatticeIndex(Character::eBodyPart part, LatticeParam::eMo
 }
 
 // A body slider has two keyframes, thin and wide, on the two sides of the normal value.
+// The face sliders have three targets: 0 below the normal value, 1 above it, and 2 at the far
+// end, which 1 fades into.
+void MorphUtilities::GetSimFacialMorphTargetIndicesAndWeights(f32 value, f32 &weightA, int &indexA,
+                                                              f32 &weightB, int &indexB)
+{
+    indexA = -1;
+    weightA = 0.0f;
+    indexB = -1;
+    weightB = 0.0f;
+    if (value >= mInfo->morphTargetRange[0] && value < mInfo->morphTargetNormal) {
+        indexA = 0;
+        weightA = mInfo->morphTargetNormal - value;
+    } else if (value >= mInfo->morphTargetNormal && value < mInfo->morphTargetRange[1]) {
+        indexA = 1;
+        weightA = value - mInfo->morphTargetNormal;
+    } else if (value >= mInfo->morphTargetRange[1] && value <= mInfo->morphTargetRange[2]) {
+        indexA = 1;
+        weightA = mInfo->morphTargetRange[2] - value;
+        indexB = 2;
+        weightB = value - mInfo->morphTargetRange[1];
+    }
+}
+
 void MorphUtilities::GetSimBodyLatticeKeyframeIndicesAndWeights(f32 value, Sim::eLatticeMorphRegion region,
                                                                 f32 &weightA, int &indexA, f32 &weightB,
                                                                 int &indexB)

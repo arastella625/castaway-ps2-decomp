@@ -28,6 +28,8 @@ public:
                                                     int &indexA, f32 &weightB, int &indexB); // 0x134AE8
     void GetSimHeadLatticeKeyframeIndicesAndWeights(f32 value, f32 &weightA, int &indexA, f32 &weightB,
                                                     int &indexB); // 0x134BD0
+    void GetSimFacialMorphTargetIndicesAndWeights(f32 value, f32 &weightA, int &indexA, f32 &weightB,
+                                                  int &indexB); // 0x1349D8
     inline int GetLatticeIndexInline(Character::eBodyPart part, LatticeParam::eMorphLattice lattice);
     int GetLatticeIndex(Character::eBodyPart part, LatticeParam::eMorphLattice lattice); // 0x146D58
 };

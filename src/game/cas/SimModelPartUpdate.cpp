@@ -96,7 +96,7 @@ SimModelPart *SimModelPart::GetSimModelPart(Character::eBodyPart part)
     return mModel->GetSimModelPartInline(part);
 }
 
-void *SimModelPart::GetModelPart(Character::eBodyPart part)
+EIStaticModel *SimModelPart::GetModelPart(Character::eBodyPart part)
 {
     if (!mModel)
         return 0;
