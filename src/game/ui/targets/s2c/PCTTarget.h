@@ -130,6 +130,8 @@ public:
     u32 mNoFloorShader;  // 0x344  Wii 0x358: taking up this floor pays nothing. Name ours.
     int mBBSCursorRef;   // 0x348  Wii 0x35C, the "Secondary PCT BBS" cursor reference. Name ours.
 
+    enum ePCTMode { }; // Wii's name
+    PCTTarget(ePCTMode mode);                                      // 0x2AE6E8
     virtual ~PCTTarget();                                          // 0x2AF9E8
     virtual void SetVariable(const char *name, const char *value); // 0x2AFDB0
     virtual int GetVariable(const char *name);                     // 0x2B0400, a char *
@@ -228,7 +230,7 @@ public:
     int get_interactor_state() const; // 0x2B4B90
     bool on_undo();        // 0x2B5010
     bool launch_bbs();     // 0x2C01F0
-    bool FlashScreenReady(); // 0x2C0290
+    static bool FlashScreenReady(); // 0x2C0290
 };
 
 // Orders for qsort over the cells. Wii's names; the cost ones put equal prices in name order.

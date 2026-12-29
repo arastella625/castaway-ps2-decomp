@@ -161,7 +161,8 @@ public:
     UIObjectBase *field_0x58; // 0x58  Wii +0x4C
     UIObjectBase *mMainMenuUI; // 0x5c Wii +0x50; TheSimsMainMenuState::Shutdown deletes it
     EALTarget *mEALTarget;    // 0x60  Wii +0x54; the EA logo movie
-    u32 pad_0x64[2];
+    UIObjectBase *field_0x64; // 0x64  Wii +0x58, the pause menu's screen
+    UIObjectBase *field_0x68; // 0x68  Wii +0x5C, a screen opened from it
     // Wii +0x60: the Create-a-Family slots, Neighbor::LoadFromCharacter's argument. Name ours.
     ENeighborhoodCustomChar *mCustomChars; // 0x6c
     u32 pad_0x70;

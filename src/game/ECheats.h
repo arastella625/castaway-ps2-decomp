@@ -164,6 +164,7 @@ public:
         mBuckets[hash & 63] = lookup;
     }
     void Init(const EGlobal &globals);  // 0x3119A8
+    void Update();                      // 0x3467F8, empty; name ours
 };
 STATIC_ASSERT(ECheats, sizeof(ECheats) == 0x10C);
 

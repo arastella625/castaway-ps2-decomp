@@ -72,6 +72,7 @@ public:
         if (mCurrent)
             SetState(EGameStateId(2));
     }
+    inline void Update(); // InLevelBaseStateUpdate.cpp, the one place that inlines it
     // Inlined on PS2 (InLevelBaseState::Draw).
     void Draw(ERC *erc) { mStates.GetValue(mCurrent)->Draw(erc); }
 };

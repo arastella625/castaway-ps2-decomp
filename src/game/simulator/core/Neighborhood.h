@@ -245,7 +245,8 @@ public:
     // Wii +0x188: which lots use which data set. ObjectModule::Save reaches it through
     // Neighborhood's ResetFlagsForLot and FlagDatasetForLot, both inlined on PS2.
     LotHelper mLotHelper;      // 0x180
-    u32 pad_0x2188[0x19];      // 0x2188
+    u32 pad_0x2188[0x18];      // 0x2188
+    int mLastTransitionTime;   // 0x21e8  Wii: SetLastTransitionSimulatorTime, a GameTime's seconds
 
     virtual ~Neighborhood(); // 0x203650, slot 0 of the vtable (0x4BC090)
     virtual s16 GetStackObjectValue(int id, s16 data, const s16 **ref);

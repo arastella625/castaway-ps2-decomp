@@ -49,6 +49,8 @@ public:
 // catalog; its tabs hold the family's InventoryItems.) As MSOTarget, a UIObjectBase with a
 // HelpDialogCallback second base at 0x88: the destructor (0x2CEA70, not matched yet) stores
 // vtables 0x4D35E0 at +0x84 and 0x4D38A8 at +0x88. Draw is UIObjectBase's.
+enum NV5_InventoryMode { }; // Wii's name, the constructor's argument
+
 class NV5Target : public UIObjectBase, public HelpDialogCallback {
 public:
     u32 pad_0x8c[0x31];
@@ -72,6 +74,7 @@ public:
     static s16 m_ReturnInventoryIndex;    // 0x499C40
     static s16 m_ReturnInventoryTokenId;  // 0x499C42
 
+    NV5Target(NV5_InventoryMode mode);                             // 0x2CDCF8
     virtual ~NV5Target();                                          // 0x2CEA70
     virtual void SetVariable(const char *name, const char *value); // 0x2CED30
     virtual int GetVariable(const char *name);                     // 0x2CF420, a char *
@@ -95,7 +98,7 @@ public:
     char *GetUnavailableList();                  // 0x2D02E8
     char *GetCountList();                        // 0x2D0448
     bool AddObject(cXObject *object);            // 0x2E50D0
-    bool FlashScreenReady();                     // 0x2E5140
+    static bool FlashScreenReady();                     // 0x2E5140
     void DoEatFromInventory(UIInventoryItem *item);  // 0x2E5188
     void DoPutInHand(UIInventoryItem *item);         // 0x2E5238
     bool DoWearFromInventory(UIInventoryItem *item); // 0x2E52E8, false with a sound when it failed
