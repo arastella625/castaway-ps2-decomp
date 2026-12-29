@@ -15,6 +15,25 @@ inline EIGameInstance::~EIGameInstance()
 {
 }
 
+// Out of line in EIGameInstance.cpp as well, but this constructor contains it.
+inline EIGameInstance::EIGameInstance()
+{
+}
+
+EIStaticModel::EIStaticModel()
+{
+    mData.mModelID = 0;
+    mData.mBoundSphere = 0.0f;
+    mData.mModel = 0;
+    mData.mDigests = 0;
+    mData.mNumDigests = 0;
+    mData.mModifiableColor = 0;
+    mData.field_0x30 = 0;
+    mMatrix.Id();
+    mOrient.Id();
+    mInstanceFlags |= 0x200;
+}
+
 // A virtual of EBaseInstance: slot 6 of EIStaticModel's vtable at 0x4B3028 holds it. The name
 // list's "Write" came from the Wii's neighbouring symbol.
 void EIStaticModel::GetBoundSphere(EBoundSphere &sphere)

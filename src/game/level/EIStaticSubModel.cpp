@@ -26,6 +26,18 @@ static inline EFile &operator>>(EFile &file, EBoundSphere &sphere)
     return file;
 }
 
+EIStaticSubModel::EIStaticSubModel()
+{
+    mData.mModelID = 0;
+    mSubModelIndex = 0;
+    mData.mModel = 0;
+    mData.mDigests = 0;
+    mData.mNumDigests = 0;
+    mData.mBoundSphere = 0.0f;
+    mData.mModifiableColor = 0;
+    mData.field_0x30 = 0;
+}
+
 EStorable *EIStaticSubModel::New()
 {
     return new EIStaticSubModel;
