@@ -3,6 +3,7 @@
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "engine/graphics/EDL.h"
 #include "engine/graphics/EDLEntry.h"
+#include "engine/graphics/EGEVert.h"
 #include "engine/graphics/EGraphics.h"
 #include "engine/graphics/ELights.h"
 
@@ -250,6 +251,65 @@ void ERC::TriStripRef(int count, const s16 *positions, const s16 *uvs, const u8 
                       const s8 *normals, const u8 *matrixIds, s16 **unused, bool twoUvs)
 {
     TriStrip(count, positions, uvs, colors, normals, matrixIds, unused, twoUvs);
+}
+
+// A box in the material and texture already set, half see-through: a strip around it, then one
+// for the right side and one for the left.
+void ERC::DrawBox(const EVec3 &min, const EVec3 &max)
+{
+    Texture(0, 0);
+    SetAlpha(0.25f);
+    ZTest(true, 2, 1, 0);
+
+    EGEVert *verts = (EGEVert *)Alloc(10 * sizeof(EGEVert), 16);
+    verts[0].mColor[0] = 128;
+    verts[0].mColor[1] = 128;
+    verts[0].mColor[2] = 128;
+    verts[0].mColor[3] = 128;
+    verts[0].mNormal[0] = 0;
+    verts[0].mNormal[1] = 0;
+    verts[0].mNormal[2] = 127;
+    verts[0].mNormal[3] = 0;
+    verts[0].SetUV(EVec2(1.0f));
+    verts[0].mPosition.Set(max.x, max.y, max.z, 1.0f);
+    verts[1] = verts[0];
+    verts[1].mPosition.Set(min.x, max.y, max.z, 1.0f);
+    verts[2] = verts[0];
+    verts[2].mPosition.Set(max.x, min.y, max.z, 1.0f);
+    verts[3] = verts[0];
+    verts[3].mPosition.Set(min.x, min.y, max.z, 1.0f);
+    verts[4] = verts[0];
+    verts[4].mPosition.Set(max.x, min.y, min.z, 1.0f);
+    verts[5] = verts[0];
+    verts[5].mPosition.Set(min.x, min.y, min.z, 1.0f);
+    verts[6] = verts[0];
+    verts[6].mPosition.Set(max.x, max.y, min.z, 1.0f);
+    verts[7] = verts[0];
+    verts[7].mPosition.Set(min.x, max.y, min.z, 1.0f);
+    verts[8] = verts[0];
+    verts[9] = verts[1];
+    TriStrip(verts, 10);
+
+    verts[0].mPosition.Set(max.x, max.y, max.z, 1.0f);
+    verts[1] = verts[0];
+    verts[1].mPosition.Set(max.x, min.y, max.z, 1.0f);
+    verts[2] = verts[0];
+    verts[2].mPosition.Set(max.x, max.y, min.z, 1.0f);
+    verts[3] = verts[0];
+    verts[3].mPosition.Set(max.x, min.y, min.z, 1.0f);
+    TriStrip(verts, 4);
+
+    verts[0].mPosition.Set(min.x, min.y, max.z, 1.0f);
+    verts[1] = verts[0];
+    verts[1].mPosition.Set(min.x, max.y, max.z, 1.0f);
+    verts[2] = verts[0];
+    verts[2].mPosition.Set(min.x, min.y, min.z, 1.0f);
+    verts[3] = verts[0];
+    verts[3].mPosition.Set(min.x, max.y, min.z, 1.0f);
+    TriStrip(verts, 4);
+
+    ZTest(true, 2, 0, 0);
+    SetAlpha(1.0f);
 }
 
 void ERC::TriFan(const EGEVert *verts, int count)

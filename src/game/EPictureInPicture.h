@@ -8,6 +8,7 @@
 #include "engine/graphics/E3DWindow.h"
 #include "game/level/EResource.h"
 
+class ERC;
 class ERFont;
 class ERShader;
 class cXObject;
@@ -40,6 +41,7 @@ public:
 
     // Wii's names.
     void Update();                 // 0x34DCF8
+    void Draw(ERC *erc);           // 0x339CE8
     f32 ClampToPixelX(f32 x);      // 0x34DE68
     f32 ClampToPixelY(f32 y);      // 0x34DEB8
     void resetPiP();               // 0x34DF10

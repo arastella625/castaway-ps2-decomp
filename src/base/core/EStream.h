@@ -42,7 +42,7 @@ public:
     virtual int Write(const void *buffer, int size) = 0;
 
     EStorable *ReadStructure(u32 count); // 0x3D1588
-    void WriteStructure(EStorable &root); // 0x3D0C68
+    int WriteStructure(EStorable &root);  // 0x3D0C68  returns how much it wrote
 };
 
 EStream &operator<<(EStream &stream, EStorable *object);

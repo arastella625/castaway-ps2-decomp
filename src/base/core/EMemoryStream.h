@@ -49,6 +49,7 @@ public:
         mPos = 0;
     }
     u8 GetByte(int i) const { return mBlocks[i / kBlockSize][i & (kBlockSize - 1)]; }
+    void SetByte(int i, u8 value) { mBlocks[i / kBlockSize][i & (kBlockSize - 1)] = value; }
     // Everything written so far, in one block from the main heap.
     u8 *CopyData() const
     {
