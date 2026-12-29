@@ -51,6 +51,9 @@ public:
     virtual void OrentSubObject();                   // 0x334B80
 
     // Wii's names.
+    class AnimRef *GetAnimRefByIndex(s16 index, bool a); // 0x334348
+    long PreloadAnimation(s16 index);                    // 0x332B30
+    long TryAnimateObject(s16 index, s16 *tag);          // 0x332840
     s16 GetAdjacentRoom(bool refresh); // 0x34C740
     void UpdateAnimController();       // 0x34C8C8
     void SetWallForPortal();           // 0x332560

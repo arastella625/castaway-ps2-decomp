@@ -105,7 +105,7 @@ public:
                                //        it for a frame in which the left stick moved
     // H2DTarget::ToggleHutObjectTransparency steps it 0, 1, 2, 0. Name ours.
     int mHutTransparency;      // 0x210
-    u8 field_0x214[0x4];       // 0x214
+    f32 mCameraAngle;          // 0x214  degrees (cXPerson::TryLookTowards). Name ours
     // Globs::pEORCheats points here (LoadPreGlobalRequirements; Wii +0x220). Also cheats
     // BOOT2, VER, VMODE, TEXT_TEST_STRING. Name ours.
     u8 mEORCheats[0x13c];      // 0x218
@@ -292,6 +292,7 @@ public:
     void GetCursorPosAsFtile(FTilePt &tile); // 0x32B438
     // Wii: ConvertSpriteIdToResId, the sprite table's row for a sprite id, or null.
     const struct SpriteIdToResIdNode *ConvertSpriteIdToResId(u32 spriteId); // 0x34AE88
+    void UpdateSpriteRenderer(class SpriteSlot *slot); // 0x34AE40  Wii's name
     // Wii: AllocSpriteRenderer, called for each sprite slot an object gets.
     class ESpriteRender *AllocSpriteRenderer(class cXObject *object); // 0x34AD90
     void FreeSpriteRenderer(class cXObject *object);  // 0x34AE00  Wii's name: marks its sprites

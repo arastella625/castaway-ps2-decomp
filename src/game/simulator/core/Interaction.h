@@ -162,6 +162,16 @@ public:
     void SetRunAsSub(bool on) { SetFlag(0x8000, on); }
     void SetCancelled(bool on) { SetFlag(0x100, on); } // Wii: SetCancelled, inlined on PS2
     // Wii: SetHidden and SetDisabled, inlined on PS2 (ObjTestSim::SetupInteractionColors).
+    // Wii's names, inlined on PS2 (ObjTestSim::TestInteraction).
+    void SetChecked(bool on) { SetFlag(4, on); }
+    void SetAvailable(bool on) { SetFlag(8, on); }
+    void SetDebugOverride(bool on)
+    {
+        mFlags &= ~0x200;
+        if (on)
+            mFlags |= 0x200;
+    }
+    bool GetDebugOverride() const { return (mFlags >> 9) & 1; }
     void SetHidden(bool on) { SetFlag(0x10, on); }
     void SetDisabled(bool on) { SetFlag(0x800, on); }
 #ifdef INTERACTION_DECLARE_ONLY

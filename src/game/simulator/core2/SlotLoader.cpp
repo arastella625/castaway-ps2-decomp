@@ -60,7 +60,7 @@ inline SpriteSlot::SpriteSlot(const SlotDescriptor *descriptor, cXObject *object
     field_0x24 = 0;
     field_0x28 = 0;
     field_0x30 = 0;
-    mSprite = 0;
+    mTicksLeft = 0;
     mPriority = 0;
     mShowOverInactivePeople = 0;
     mBalloonSprite = -1;

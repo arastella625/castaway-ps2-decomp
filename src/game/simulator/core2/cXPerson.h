@@ -421,10 +421,12 @@ public:
     RoutingState Routing_ObjectDeletedWhileWalking(bool &done, TreeReturnCode &code);
     // Wii: IsIdling, inlined on PS2.
     int GetIdleState() const { return mPersonData[0]; }
-    bool IsIdling() const
+    int IsIdling() const
     {
         int idle = 0;
-        if (GetIdleState() == 0 || GetIdleState() == 3)
+        long idling = GetIdleState();
+        int state = idling; // through 64 bits: see TryLookTowards
+        if (state == 0 || (s16)state == 3)
             idle = 1;
         return idle;
     }

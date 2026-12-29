@@ -109,6 +109,13 @@ public:
         mY -= other.mY;
         return *this;
     }
+    // Wii: operator*=(int).
+    FTilePt &operator*=(int scale)
+    {
+        mX *= scale;
+        mY *= scale;
+        return *this;
+    }
     bool operator==(const FTilePt &other) const; // 0x11D130
     bool operator!=(const FTilePt &other) const { return !(*this == other); }
     // Wii: FTilePt(int, int), whole tiles. Inline on PS2, and it calls Set's copy.
@@ -351,6 +358,11 @@ public:
         }
     }
 
+    // Wii's name.
+    bool ContainsPt(const FTilePt &point) const
+    {
+        return point.mX < mMaxX && point.mX >= mMinX && point.mY < mMaxY && point.mY >= mMinY;
+    }
     // Wii: Sect, whether two footprints overlap; touching edges do not count.
     int Sect(const FTileRect &other) const
     {
@@ -419,8 +431,8 @@ public:
     f32 mOffsetX;       // 0x04
     f32 mOffsetY;       // 0x08
     f32 mAltOffset;     // 0x0c  Wii: SetAltOffset
-    void *mSprite;      // 0x10
-    int field_0x14;     // 0x14
+    int mTicksLeft;     // 0x10  Tick counts it down: 0 is off, -1 for ever. Name ours
+    int mTicks;         // 0x14  how long it shows, or with -1 how long it has shown. Name ours
     int mSpriteID;      // 0x18  Wii: GetSpriteID
     int field_0x1c;     // 0x1c
     int field_0x20;     // 0x20  400 from the constructor
@@ -453,10 +465,11 @@ public:
     virtual ~SpriteSlot() {}
     virtual void WriteSlot(SlotDescriptor *descriptor) const;
 
-    bool IsActive() const { return mSprite != 0; }
+    bool IsActive() const { return mTicksLeft != 0; }
 
     void Reset(); // 0x1E1C00
-    void Tick(); // 0x1C0AD8
+    int Tick(); // 0x1C0AD8  1 when the animation moved to another frame
+    void ChangeToSprite(int sprite); // Wii's name, inlined on PS2 (SpriteSlot.cpp)
 };
 STATIC_ASSERT(SpriteSlot_size, sizeof(SpriteSlot) == 0x6c);
 
@@ -759,6 +772,8 @@ public:
     static void SetFreeWillClassic(bool on); // 0x253488
     // Wii: GetData, a variable by index through the out-of-line operator[].
     s16 GetData(int index) const { return mVars[index]; }
+    // Wii: IsBurning, bit 9 of variable 8.
+    bool IsBurning() const { return ((u16)mVars[8] >> 9) & 1; }
     // The game has this inlined and as a function (0x254090, which UserCanPickup calls).
     bool IsPersonInline() const { return GetType() == 2; }
     bool IsPerson() const;
@@ -872,6 +887,7 @@ public:
     cXObject *GetSyncObject() { return mSyncObject; }
     int WaitingForSync() { return mWaitingForSync; }
     void ClearSyncObject() { mSyncObject = 0; }
+    s16 GetDataOutOfLine(int index); // 0x245680  GetData's copy in the game, by a second name
     void SetSyncAnimStartFrame(int frame) { mSyncStartFrame = frame; }
     bool SyncObjectIsReady(f32 *elapsed);                 // 0x253F20
     int SyncObjectIsReady(s8 combo, f32 *elapsed);        // 0x214C50

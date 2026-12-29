@@ -63,15 +63,33 @@ public:
     u32 pad_0x70;
     int mSequenceIndex;               // 0x74
     GameTime mSequenceStart;          // 0x78  when the step began. Names ours
-    u32 pad_0x7c[0x13];
+    u32 pad_0x7c;
+    u32 mWindLevel; // 0x80  Wii: GetWindLevel
+    u32 pad_0x84[6];
+    u32 mRainLevel; // 0x9c  Wii: GetRainLevel
+    u32 pad_0xa0[10];
     int mCloudLevel; // 0xc8
-    u32 pad_0xcc[0xe9];
+    u32 pad_0xcc[0xf];
+    BitFlags<u32> mDisabled; // 0x108  bit 0 the wind, bit 4 the rain. Name ours
+    u32 pad_0x10c[0xd9];
     int mMoonPhase; // 0x470  Wii +0x46C
     u32 pad_0x474[0xc];
     EVec3 mSunMoonAdditionalOffset; // 0x4a4  SetSunMoonAdditionalOffset
 
     // Wii's names, inlined in MODTarget::GetTimeOfDayDisplayValue.
     bool IsSuspended() const { return mFlags[2]; }
+    bool IsSuspendedOutOfLine() const; // 0x123C70  the game's copy, by a second name
+    // Wii's names, the last three inlined on PS2 (Motives::Sim).
+    bool IsRaining() const; // 0x356908
+    u32 GetRainLevel() const { return mRainLevel; }
+    u32 GetWindLevel() const { return mWindLevel; }
+    bool IsWindDisabled() const
+    {
+        bool disabled = false;
+        if (IsSuspendedOutOfLine() || mDisabled[0])
+            disabled = true;
+        return disabled;
+    }
     bool IsForceRain() const { return mFlags[7]; }
     // Wii keeps it as a function in simulator/core; PS2 inlines it (MODTarget::GetIsCloudy).
     int GetCloudLevel() const { return mCloudLevel; }

@@ -63,6 +63,10 @@ public:
     virtual void Slot17();
     virtual void Slot18();
     virtual void *GetNthOrderedEntry(int n); // 19
+    virtual void Slot20();
+    virtual void Slot21();
+    virtual void Slot22();
+    virtual s16 GetPrefixCheckTreeID() const; // 23  Wii's name
 };
 
 class ObjectFolder;

@@ -96,7 +96,7 @@ public:
     // The tree ID is an int here where the Wii's is a short: cXObject::RunTree and the copy
     // ApplyDamage inlines pass HasFunction's int result without narrowing it, which this
     // compiler always does for a short parameter. The body still treats it as a short.
-    virtual int RunCheckTree(Behavior *behavior, s16 stackObject, int treeID, s16 *params);
+    virtual bool RunCheckTree(Behavior *behavior, s16 stackObject, int treeID, s16 *params);
     virtual void Initialize(int stackSize, s16 *defaultParams);
     virtual int Simulate(int a);
     virtual StackElem *GetHighLevelAction();
@@ -106,7 +106,7 @@ public:
     virtual s16 GetStackSize();
     virtual int GetCurrentPrimitive();
     virtual int GetIterations();
-    virtual int GetLastTransition();
+    virtual bool GetLastTransition();
     virtual int GetLastResult();
     virtual ISimInstance *GetISimInstance();
     virtual int HasMainTreeSim();
