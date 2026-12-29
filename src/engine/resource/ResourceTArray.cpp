@@ -84,6 +84,44 @@ template <> void TArray<BSplineVolume, TArrayERModelAllocator>::FreeAll()
     Deallocate();
 }
 
+// The graphics unit has these out of line (0x40C738, 0x40C750); this one inlines them.
+inline EAnimNodeDataPos::EAnimNodeDataPos()
+{
+    field_0x20 = 0;
+}
+inline EMorphWeightChannelNodeDataPos::EMorphWeightChannelNodeDataPos()
+{
+    mWeight = 0;
+}
+
+// These take a block aligned to 8, not the allocator's 16.
+template <> inline EMorphWeightChannelNodeDataPos *
+TArray<EMorphWeightChannelNodeDataPos, TArrayERAnimAllocator>::AllocateItems(int capacity)
+{
+    unsigned long size = capacity * sizeof(EMorphWeightChannelNodeDataPos);
+    return (EMorphWeightChannelNodeDataPos *)_animman.Alloc(size, 8);
+}
+
+template <> inline float *
+TArray<float, TArrayERAnimAllocator>::AllocateItems(int capacity)
+{
+    unsigned long size = capacity * sizeof(float);
+    return (float *)_animman.Alloc(size, 8);
+}
+
+template <> inline EAnimNote *
+TArray<EAnimNote, TArrayERAnimAllocator>::AllocateItems(int capacity)
+{
+    unsigned long size = capacity * sizeof(EAnimNote);
+    return (EAnimNote *)_animman.Alloc(size, 8);
+}
+
+TARRAY_SET_SIZE(EAnimNodeDataPos, TArrayERAnimAllocator)
+TARRAY_SET_SIZE(EMorphWeightChannelNodeDataPos, TArrayERAnimAllocator)
+TARRAY_SET_SIZE(float, TArrayERAnimAllocator)
+TARRAY_SET_SIZE(EAnimNote, TArrayERAnimAllocator)
+TARRAY_SET_SIZE(EAnimEvent, TArrayERAnimAllocator)
+
 TARRAY_INIT(ENLattice, TArrayERModelAllocator)
 TARRAY_DESTROY(ENLattice, TArrayERModelAllocator)
 TARRAY_INIT(ENDummy, TArrayERModelAllocator)

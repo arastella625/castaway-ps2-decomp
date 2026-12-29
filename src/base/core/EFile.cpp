@@ -6,10 +6,10 @@ EFile::EFile()
 {
     mInStructure = false;
     mObjects = 0;
-    mDevice = DeviceType_Any;
     mIOMode = IOMode_Any;
     mAccess = AccessMode_Any;
-    field_0x14 = 0;
+    mDevice = DeviceType_Any;
+    mFileSize = 0;
     mPath = 0;
     mName = 0;
     mDrive[0] = 0;

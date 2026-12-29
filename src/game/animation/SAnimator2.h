@@ -345,6 +345,7 @@ public:
     f32 GetTrackIntensity(eTrackFlags track);           // 0x3F2518
     void SetTrackFrame(eTrackFlags track, f32 frame, bool a); // 0x3F3120
     void SetTrackBlendFactors(eTrackFlags track, f32 *factors); // 0x3F32E8
+    void SetTrackBlendFactors(EACTrack *track, f32 *factors);   // 0x403E60
     int GetTrackFrameCount(eTrackFlags track);          // 0x3F3470
     f32 GetTrackFrame(eTrackFlags track);               // 0x3F3608
     EACTrack *GetTrackAnimDef(eTrackFlags track);       // 0x3F3CC0

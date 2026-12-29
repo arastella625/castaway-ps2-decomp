@@ -29,9 +29,11 @@ struct EAnimNote {
 
 // Wii name. ProcessEvents reads only when it happens.
 struct EAnimEvent {
-    u8 field_0x0[0x44];
-    int mFrame; // 0x44
-    u8 field_0x48[8];
+    EMat4 field_0x0; // 0x00
+    int field_0x40;  // 0x40
+    int mFrame;      // 0x44
+    int field_0x48;  // 0x48
+    int field_0x4c;  // 0x4C
 };
 
 // Wii: ERAnim, a resource. PS2 vtable 0x5058B0; its type-info object 0x5B9430 is named "ERAnim" by
@@ -75,6 +77,7 @@ public:
 
     void Load(EFile *file);                             // 0x43D3F0  Wii name and signature
     void LoadFromFile(EFile *file, u32 version);        // 0x43CFC8  Wii name and signature
+    void OldLoadFromFile(EFile *file, u32 version);     // 0x43D5A8  name ours
     void OldLoad(EFile *file);                          // 0x43D988  Wii name and signature
 };
 

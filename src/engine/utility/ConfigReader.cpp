@@ -12,7 +12,7 @@ bool ConfigReader::Init(const char *name, u32 device)
     FlushCache(0);
     if (!_eorFileSys.Create(file, name, "r", (EFile::DeviceType)device, EFile::AccessMode_Any, 0))
         return false;
-    u32 size = file->field_0x14;
+    u32 size = file->mFileSize;
     char *data = (char *)MainHeap()->MallocWrapper(size + 1, 0);
     if (!data) {
         _eorFileSys.Destroy(file);

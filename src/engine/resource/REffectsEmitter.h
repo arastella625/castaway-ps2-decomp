@@ -29,21 +29,56 @@ struct EffectsEmitterData {
     s16 mMaxAlive;       // 0x46  the most at one time (UpdateBurst). Name ours
     u32 mFlags;          // 0x48  bit 12 (AllocateParticlePackets), bit 29 (DieOnLastFrame_Lifetime)
     int mFlags2;         // 0x4C  bit 31 turns the emitter (RotateEmitter)
-    u8 pad_0x50[0x10];
+    u8 pad_0x50[0xc];
+    f32 field_0x5c;      // 0x5C
     s16 mBurstCount;     // 0x60  particles in a burst, plus up to mBurstRandom more
     s16 mBurstRandom;    // 0x62
-    u8 pad_0x64[0xc];
+    f32 field_0x64;      // 0x64
+    f32 field_0x68;      // 0x68
+    f32 field_0x6c;      // 0x6C
     EVec3 mOffset;       // 0x70  from the effect's position. Name ours
-    u8 pad_0x7c[0x10];
+    f32 field_0x7c;      // 0x7C
+    EVec3 field_0x80;    // 0x80
     f32 mRateRandom;     // 0x8c  with bit 18, a burst's time is scaled by this plus up to 1. Name ours
-    u8 pad_0x90[0x10];
+    EVec3 field_0x90;    // 0x90
+    u32 field_0x9c;      // 0x9C
     f32 mCycleLength;    // 0xA0  seconds a texture cycle lasts
     f32 mCycleRate;      // 0xA4  cycles a second
     f32 field_0xa8;      // 0xA8
-    u8 pad_0xac[0xc];
+    f32 field_0xac;      // 0xAC
+    f32 field_0xb0;      // 0xB0
+    u8 field_0xb4;       // 0xB4
+    u8 field_0xb5;       // 0xB5
     u32 mTextureID;      // 0xB8
     f32 mDelay;          // 0xBC  seconds before it starts (Update)
     f32 field_0xc0;      // 0xC0
+};
+
+// Wii: FastParticleEmitterInitDataV1, how version 1 files have it. The first 0x5C bytes are the
+// same; the names are the ones above.
+struct EffectsEmitterDataV1 {
+    u8 mSame[0x60];
+    f32 field_0x5c;    // 0x60
+    s16 mBurstCount;   // 0x64
+    s16 mBurstRandom;  // 0x66
+    f32 field_0x64;    // 0x68
+    f32 field_0x68;    // 0x6C
+    EVec3 mOffset;     // 0x70
+    f32 field_0x6c;    // 0x7C
+    EVec3 field_0x80;  // 0x80
+    f32 field_0x7c;    // 0x8C
+    EVec3 field_0x90;  // 0x90
+    f32 mRateRandom;   // 0x9C
+    u32 field_0x9c;    // 0xA0
+    f32 field_0xb0;    // 0xA4
+    u8 pad_0xa8[5];
+    u8 field_0xb4;     // 0xAD
+    u8 field_0xb5;     // 0xAE
+    f32 mCycleLength;  // 0xB0
+    f32 mCycleRate;    // 0xB4
+    f32 field_0xa8;    // 0xB8
+    f32 field_0xac;    // 0xBC
+    u32 mTextureID;    // 0xC0
 };
 
 class REffectsEmitter : public EResource {

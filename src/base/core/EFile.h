@@ -20,14 +20,16 @@ public:
     enum AccessMode { AccessMode_Any = 0x80000000 };
     // EFileSystem::ParseMode: bit 0 reads, bit 1 writes, bit 2 appends and bit 16 is set with "w".
     enum IOMode { IOMode_Any = 0x80000000 };
-    enum SeekType { SeekType_Unnamed };
+    // From the start, from here, from the end. The names are ours.
+    enum SeekType { SeekType_Unnamed, SeekType_Current, SeekType_End };
 
     int mInStructure;      // 0x00  as in EStream, for reading only
     EStorable **mObjects;  // 0x04
-    DeviceType mDevice;    // 0x08  these three start as 0x80000000, "any"
-    IOMode mIOMode;        // 0x0c
-    AccessMode mAccess;    // 0x10
-    int field_0x14;        // 0x14
+    // These three start as 0x80000000, "any". Opening a file on PS2 stores them in this order.
+    IOMode mIOMode;        // 0x08
+    AccessMode mAccess;    // 0x0c
+    DeviceType mDevice;    // 0x10
+    int mFileSize;         // 0x14
     char mDrive[4];        // 0x18
     char *mPath;           // 0x1c
     char *mName;           // 0x20
@@ -35,6 +37,7 @@ public:
     // vptr 0x28
 
     EFile();
+    void *operator new(unsigned int size) { return MainHeap()->MallocWrapper(size, 0); }
     void operator delete(void *block) { MainHeap()->Free(block); }
 
     EStorable *ReadStructure(u32 count); // 0x3C6340

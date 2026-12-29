@@ -1596,6 +1596,12 @@ void EAnimController::SetTrackBlendFactors(eTrackFlags track, f32 *factors)
         found->mBlendFactors = factors;
 }
 
+void EAnimController::SetTrackBlendFactors(EACTrack *track, f32 *factors)
+{
+    if (track && track->mActive == 1)
+        track->mBlendFactors = factors;
+}
+
 int EAnimController::GetTrackFrameCount(eTrackFlags track)
 {
     EACTrack *found = TrackFromFlags(this, track);

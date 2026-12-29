@@ -73,7 +73,7 @@ public:
     void CalcViewportStructures();                    // 0x3EA738
     void LookAtMatrixChanged();                       // 0x3EC258
     void TransformToWorld(const EVec2 &screen, EVec3 &world);  // 0x3EC570
-    void TransformToScreen(const EVec3 &world, EVec2 &screen); // 0x3EC348
+    int TransformToScreen(const EVec3 &world, EVec2 &screen); // 0x3EC348  0 behind the camera
     int Test(const EBoundSphere &sphere);             // 0x3EBB20
     int Test(const EBound3 &box);                     // 0x3EBC80
     // Wii's name: x and y only.

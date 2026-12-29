@@ -1,6 +1,8 @@
 #ifndef ENGINE_EFFECTS_FRAMEEFFECTSMANAGER_H
 #define ENGINE_EFFECTS_FRAMEEFFECTSMANAGER_H
 
+#pragma interface
+
 #include "common/types.h"
 #include "common/EVec3.h"
 
@@ -26,15 +28,19 @@ public:
         mState = 1;
     }
     // Wii's names, in the order of its MotionBlurNGC table.
-    virtual ~FrameEffect();
-    virtual void UpdateTargetParameters(f32 dt);
+    virtual ~FrameEffect() {} // 0x3E9FE8
+    virtual void UpdateTargetParameters(f32 time) = 0;
     virtual void Draw(class ERC *erc) = 0;
     // Enable calls it with the state it has set. Name ours; the Wii's is EffectStateChanged.
-    virtual void OnStateChange(int state);
-    virtual bool EffectIsFinishedFadingIn(f32 time) const;
-    virtual bool EffectIsFinishedFadingOut(f32 time) const;
+    virtual void OnStateChange(int state) = 0;
+    virtual bool EffectIsFinishedFadingIn(f32 time) const = 0;
+    virtual bool EffectIsFinishedFadingOut(f32 time) const = 0;
     int GetEffectState() const { return mState; }
     void Enable(bool enable); // 0x3E9798
+    void Update(f32 dt, ERC *erc);  // 0x3E97F8
+    bool IsEffectRamping() const;   // 0x3E9880  fading in or out
+    bool IsEffectRunning() const;   // 0x3E98A8
+    void UpdateEffectState();       // 0x3E98B8
 };
 
 // The three effects. The class and settings names are the Wii's (MotionBlurNGC there, ours for
@@ -73,10 +79,30 @@ public:
     virtual void Draw(ERC *erc);  // 0x3E9FD0
 };
 
+struct BloomSettings {
+    f32 field_0x0;
+    f32 field_0x4;
+    f32 field_0x8;
+    f32 mSamples[4][2]; // 0x0c
+
+    BloomSettings()
+    {
+        for (int i = 0; i < 4; i++) {
+            mSamples[i][0] = 0.5f;
+            mSamples[i][1] = 1.0f;
+        }
+        field_0x0 = 1.0f;
+        field_0x4 = 0.9f;
+        field_0x8 = 0.7f;
+    }
+};
+
 // PS2 vtable 0x4FFAE8.
 class Bloom : public FrameEffect {
 public:
-    u32 pad_0x14[0x21]; // 0x14  three BloomSettings of 0x2C bytes
+    BloomSettings field_0x14;
+    BloomSettings field_0x40;
+    BloomSettings field_0x6c;
 
     Bloom();                                             // 0x3E9558
     virtual ~Bloom();                                    // 0x3E96A8
@@ -129,6 +155,9 @@ public:
     FrameEffect *mDepthOfField; // 0x08
 
     void Init(); // 0x3E86E0
+    void Shutdown();                   // 0x3E9E08
+    MotionBlur *MotionBlurObject();    // 0x3E9E98
+    Bloom *BloomObject();              // 0x3E9EA0
     FrameEffect *DepthOfFieldObject(); // 0x3E9EA8
 };
 
