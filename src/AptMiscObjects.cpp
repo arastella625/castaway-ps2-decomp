@@ -602,10 +602,10 @@ AptValue *AptStage::objectMemberLookup(AptValue *context, const AptNativeString 
         switch (member->mCode) {
         case 1:
             return gpUndefinedValue;
-        case 2: // width
-            return AptFloat::Create(gAptFuncs.mGetStageWidth());
-        case 3: // height
+        case 2: // height
             return AptFloat::Create(gAptFuncs.mGetStageHeight());
+        case 3: // width
+            return AptFloat::Create(gAptFuncs.mGetStageWidth());
         case 4:
             return gpUndefinedValue;
         case 100:

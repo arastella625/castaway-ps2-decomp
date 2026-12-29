@@ -343,3 +343,8 @@ void EString::Format(const char *format, ...)
     Vsprintf(data, format, list);
 }
 #endif
+
+void EString::operator delete(void *string)
+{
+    MainHeap()->Free(string);
+}

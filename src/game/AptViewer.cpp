@@ -160,12 +160,35 @@ int AptViewer::AllowControllerReading(bool allow)
 // Name ours.
 extern UIObjectBase *gAptAuxUiObjects[1]; // 0x525C50
 
+int AptAuxPCEorGL_RemoveUiObject(UIObjectBase *object);
+
+// Wii: a function, before the one it calls, so the PS2 inlines this one but not that.
+inline UIObjectBase *AptAuxPCEorGL_SetUiObject(UIObjectBase *object)
+{
+    if (!object)
+        return 0;
+    AptAuxPCEorGL_RemoveUiObject(object);
+    int i = 0;
+    for (; i < 1; i++) {
+        if (!gAptAuxUiObjects[i]) {
+            gAptAuxUiObjects[i] = object;
+            break;
+        }
+    }
+    return i ? gAptAuxUiObjects[i - 1] : 0;
+}
+
+UIObjectBase *AptViewer::NewSetMessageHandler(UIObjectBase *object) const
+{
+    return AptAuxPCEorGL_SetUiObject(object);
+}
+
 #ifdef NON_MATCHING
 // 1 of 33 words differs: the game copies `found`'s register into i (move a2, a3) where ours
 // loads zero again. Tried: found as bool, int, u32, s8 and long, i started from found, both
 // set in one statement, a while loop and a do loop.
 // Wii's name; a real function there, inlined on PS2.
-static inline int AptAuxPCEorGL_RemoveUiObject(UIObjectBase *object)
+inline int AptAuxPCEorGL_RemoveUiObject(UIObjectBase *object)
 {
     bool found = false;
     int i = 0;
@@ -211,5 +234,36 @@ void AptViewer::NewCallFunction2(const char *a, char *b, const char *c, int d, c
     case 5:
         AptCallFunction(a, b, c, d, e[0], e[1], e[2], e[3], e[4]);
         break;
+    }
+}
+
+void AptViewer::PopAptButtonFilter(u32 id)
+{
+    if (mUseButtonFilters && id) {
+        EController *controller = GetPlayersController();
+        if (controller) {
+            int top = mButtonFilter;
+            if (top >= 0 && top < 10 && mButtonFilters[top].mId) {
+                if (mButtonFilters[top].mId != id) {
+                    int i = top;
+                    while (--i >= 0) {
+                        if (mButtonFilters[i].mId == id)
+                            break;
+                    }
+                    if (i < 0)
+                        return;
+                    for (; i != top; i++) {
+                        mButtonFilters[i].mId = mButtonFilters[i + 1].mId;
+                        mButtonFilters[i].mName = mButtonFilters[i + 1].mName;
+                    }
+                }
+                controller->RemoveFilter(id);
+                mButtonFilters[top].mId = 0;
+                mButtonFilters[top].mName = 0;
+                top--;
+                if (top >= 0)
+                    mButtonFilter = top;
+            }
+        }
     }
 }

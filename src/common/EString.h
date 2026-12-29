@@ -7,12 +7,18 @@
 // The inline bodies below are the Wii build's, which keeps each one as a small function
 // (__ct__7EStringFv, __ct__7EStringFPCc, __ct__7EStringFRC7EString, __dt__7EStringFv).
 // The PS2 build inlines them, so only the helpers they call have addresses.
+#include "base/core/engine/dependencies/EAHeap.h"
+
 template <class T, class Allocator> class TArray;
 class TArrayDefaultAllocator;
 
 class EString {
 public:
     char *data; // 0x00
+
+    // Wii: __nw__7EStringFUl; inline on PS2, while the delete has a copy that is called.
+    static void *operator new(unsigned int size) { return MainHeap()->MallocWrapper(size, 0); }
+    static void operator delete(void *string); // 0x342F28
 
     EString() { SetToNull(); }
     EString(const char *text) { MakeCopy(text); }

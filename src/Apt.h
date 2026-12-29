@@ -125,9 +125,9 @@ struct AptUserFunctions {
     int (*mGetBytesLoaded)(const char *file, int type);                  // 0x98
     // Told the name of a variable that is not found (getVariable).
     void (*mVariableNotFound)(const char *name);                 // 0x9C
-    // The Stage object's width and height.
-    float (*mGetStageWidth)();                                   // 0xA0
-    float (*mGetStageHeight)();                                  // 0xA4
+    // The Stage object's height and width.
+    float (*mGetStageHeight)();                                  // 0xA0
+    float (*mGetStageWidth)();                                   // 0xA4
 };
 
 extern AptUserFunctions gAptFuncs;  // 0x529820

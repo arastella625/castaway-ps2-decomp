@@ -5,6 +5,7 @@
 #include "game/simulator/core/Lot.h"
 #include "engine/graphics/E3DWindow.h"
 #include "base/core/EThreadMutex.h"
+#include "base/core/engine/dependencies/EAHeap.h"
 
 class EController;
 class EClock; // engine/core/EClockMan.h, which SoundPlayer.h users cannot include
@@ -24,7 +25,7 @@ public:
     EClock *mClock;              // 0x370  Wii +0x378: new EClock, started at construction
     f32 field_0x374;             // 0x374  Wii +0x37C, a float set to 0
     f32 field_0x378;             // 0x378  Wii +0x380
-    u8 pad_0x37c[0x20];
+    char mFile[0x20];            // 0x37C  the movie Load started
     int field_0x39c;             // 0x39c
     int mAllowControllerReading; // 0x3a0  AllowControllerReading stores it
     int mUseButtonFilters;       // 0x3a4  Wii: a byte at +0x3A4, // SetUseButtonFilters
@@ -45,6 +46,8 @@ public:
 
     // Wii's names.
     void UnLoad();                                           // 0x344C08
+    // Plays a movie; wait: until it says it is ready.
+    void Load(const char *file, bool wait);                  // 0x306BD8
     int NewReadController(int a, bool b, int c, bool d);     // 0x344C78
     void UpdateAll();                                        // 0x306690  Wii's name
     void OnePlayerReadController(int controller, int pad);   // 0x306DF8
@@ -53,6 +56,8 @@ public:
     // Wii: a function; inlined on PS2 as a word store (LiveModeInitState::Reset).
     void SetUseButtonFilters(bool use) { mUseButtonFilters = use; }
 
+    // Puts the object first in the list of those the movies talk to.
+    UIObjectBase *NewSetMessageHandler(UIObjectBase *object) const; // 0x344F68
     int NewRemoveMessageHandler(UIObjectBase *object) const; // 0x344FF8
     EController *GetPlayersController() const; // 0x344EC8
     // Stores the flag at +0x3A0 and returns the old one.
@@ -85,6 +90,7 @@ extern AptViewer *_gpAptViewer; // 0x52570C
 // size_t: unsigned long on Wii, but a 32-bit unsigned int here, where long is 64 bits (a size
 // computed with sizeof is not zero-extended in FCMTarget::GetLocalizable, and
 // MMUTarget::GetLotListItemName passes (length + 1) << 1 with no widening).
+FPHeap *AptHeap(); // 0x3BF960
 void *SimsAptMalloc(unsigned int size); // 0x344028
 void SimsAptFreeFunc(void *memory);      // 0x344060
 // Wii: UTF8ToUCS2, length bytes of text into 16-bit characters at out.

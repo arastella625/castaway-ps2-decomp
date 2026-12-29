@@ -5,9 +5,21 @@
 #include "game/ui/targets/s2c/M2MTarget.h"
 #include "game/ui/targets/tsc5/UICatalogItemBase.h"
 #include "game/AptParagraph.h"
+#include "game/AptViewer.h"
 
 UIObjectBase::~UIObjectBase()
 {
+}
+
+void *SimsAptMalloc(unsigned int size)
+{
+    return AptHeap()->Malloc(size, 0);
+}
+
+void SimsAptFreeFunc(void *memory)
+{
+    if (memory)
+        AptHeap()->Free(memory);
 }
 
 M2MOwnedObject::~M2MOwnedObject()

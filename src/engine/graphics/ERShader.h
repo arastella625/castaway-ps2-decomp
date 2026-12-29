@@ -77,9 +77,9 @@ struct EShaderDef {
     EShaderDef()
     {
         mProperties = 0;
-        mSortOffset = 0;
         field_0x8 = 8;
         mTextureCount = 1;
+        mSortOffset = 0;
         mPasses.SetSize(1, 0);
     }
 };
