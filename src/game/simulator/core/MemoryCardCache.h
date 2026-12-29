@@ -65,7 +65,9 @@ public:
     inline EMC_OpStatus GetSection(const NghLayout *layout, char *buffer, u32 offset, u32 size);
     int LoadCacheFromMemoryCard(const MemoryDevicePort_t &port, NghResFile *file); // 0x207090
     int SaveAllToMemoryCard(const MemoryDevicePort_t &port);                       // 0x207400
-    // The config file is 0x2000 bytes. PutConfig only copies it here.
+    // The config file is 0x2000 bytes. PutConfig only copies it here; GetConfig (Wii's name) reads
+    // it from the card the first time. The name list has the two the other way round.
+    int GetConfig(char *data, u32 size, const MemoryDevicePort_t &port);           // 0x207900
     int PutConfig(const char *data, u32 size);                                     // 0x2524F0
     // Four bytes in one word, the first the highest.
     static int GetCurrentBuildVerNum(int a, int b, int c, int d);                  // 0x252598

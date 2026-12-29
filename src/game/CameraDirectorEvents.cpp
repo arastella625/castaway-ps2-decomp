@@ -1,6 +1,7 @@
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
 #include "engine/resource/ERAnim.h"
+#include "engine/resource/ResourceTArray.h"
 #include "game/CameraDirector.h"
 #include "game/simulator/core/SoundPlayer.h"
 #include "game/statemachine/LoadingScreenStateMachine.h"
@@ -43,4 +44,28 @@ int CameraDirector::AnimEventHandler(const AnimRef *, const EAnimNote &note, int
         break;
     }
     return 0;
+}
+
+// Runs the events of an animation from one point for some ticks, all that follow when ticks is
+// below 0. Returns where it stopped: an event that asks for it stops the time there.
+int CameraDirector::ProcessAnimEvents(const AnimRef *anim, int from, int ticks)
+{
+    int count = 0;
+    ERAnim *resource = (ERAnim *)_animman.GetRef(*(u32 *)anim);
+    TArray<EAnimNote, TArrayERAnimAllocator> notes;
+    if (resource) {
+        count = resource->mNotes.GetCount();
+        notes = resource->mNotes;
+    }
+    int end = from + ticks;
+    int stop = end;
+    for (int i = 0; i < count; i++) {
+        if ((int)notes[i].field_0x0 >= from && (ticks < 0 || (int)notes[i].field_0x0 < end)) {
+            if (AnimEventHandler(anim, notes[i], i)) {
+                if ((int)notes[i].field_0x0 < stop)
+                    stop = notes[i].field_0x0;
+            }
+        }
+    }
+    return stop;
 }

@@ -211,3 +211,65 @@ FrameEffectsManager *CameraDirector::GetFrameEffectsManager()
 {
     return mFrameEffects;
 }
+
+// The Sims camera's shake goes too, with its zoom: the closest one.
+void CameraDirector::ReleaseCurrentCamera()
+{
+    Enable();
+    EnableControls();
+    if (mCamera) {
+        mCamera->mParams->mMaxFov = mSavedMaxFov;
+        mCamera->mParams->mMinFov = mSavedMinFov;
+        mCamera->mParams->field_0x6c = mSavedParam_0x6c;
+        mCamera->mParams->field_0x68 = mSavedParam_0x68;
+        mCamera->SetUp(EVec3(0.0f, 0.0f, 1.0f));
+        mCamera->SetActiveNoiseSetting((CameraNoiseSetting)-1);
+        mCamera->SetZoom(mCamera->mParams->GetMinZoom());
+    }
+    mState = 0;
+    field_0x2b4 = 0;
+    field_0x2b8 = 0;
+    mCamera = 0;
+    field_0x280 = 0.0f;
+    field_0x27c = 0.0f;
+    field_0x2c0 = 0;
+    field_0x294 = 0.0f;
+    field_0x2c8 = 1;
+    mAnim = 0;
+    mAnimTicks = 0.0f;
+    mAnimTime = 0.0f;
+    ((EMat4 *)field_0x80)->Id();
+    field_0x288 = 0.0f;
+    mDummyMat = 0;
+    mOffsetMat = 0;
+    ForceDisableHud(false);
+}
+
+// Wii: GetFov and ANGLE_DTOR, functions there.
+static inline f32 GetFovInline(ESimsCam *camera)
+{
+    f32 ratio = camera->GetCurZoomRatio();
+    return camera->mParams->mMaxFov * ratio + camera->mParams->mMinFov * (1.0f - ratio);
+}
+
+void CameraDirector::InitSimsCamera()
+{
+    EVec3 eye;
+    EVec3 target;
+    EVec3 up;
+    mCamera->GetPos(eye, target, up);
+    ((EMat4 *)field_0x0)->LookAtPos(eye, target, up);
+    mTarget = target;
+    mUp = up;
+    mCamera->field_0x754 = 0;
+    mCamera->field_0x758 = 0;
+    mFov = GetFovInline(mCamera) * 0.017453294f;
+    mSavedMaxFov = mCamera->mParams->mMaxFov;
+    mSavedMinFov = mCamera->mParams->mMinFov;
+    mSavedParam_0x6c = mCamera->mParams->field_0x6c;
+    mSavedParam_0x68 = mCamera->mParams->field_0x68;
+    mSavedTilt = mCamera->GetTilt();
+    field_0x278 = 0.5f;
+    mCamera->mParams->field_0x6c = 0.6f;
+    mCamera->mParams->field_0x68 = 0.5f;
+}

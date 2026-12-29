@@ -3,6 +3,7 @@
 #include "base/core/EThreadMutex.h"
 #include "base/ngc/ESemaphore.h"
 #include "game/simulator/utility/BString.h"
+#include "common/ERQuickdata.h"
 #include "common/ReconBuffer.h"
 #include "engine/manager/EDatasetManager.h"
 #include "engine/resource/EResourceLoader.h"
@@ -52,6 +53,47 @@ void collectResInfoForMultSel(ObjSelector *selector, ResIDs &ids, Selectors *sel
         collectResInfoForSel(selector, ids);
         if (selectors)
             selectors->push_back(selector);
+    }
+}
+
+// Wii: ERQuickdata::GetRowName<T>, a template there.
+static inline const char *GetRowName(ERQuickdata *data, const void *row)
+{
+    u32 index;
+    const ERQTable *table = data->findRow(row, &index);
+    if (table && table->field_0x8)
+        return table->field_0x8[index];
+    return 0;
+}
+
+// Wii: isResInList, a function there.
+static inline bool isResInList(ResIDs &ids, u32 id)
+{
+    bool found = false;
+    int count = ids.size();
+    for (int i = 0; i < count; i++) {
+        if (ids[i] == id) {
+            found = true;
+            break;
+        }
+    }
+    return found;
+}
+
+// The id of the resource named as the row of the object's file, once.
+void collectResInfoForSel(ObjSelector *selector, ResIDs &ids)
+{
+    ERQuickdata *data = (ERQuickdata *)_quickdataman.GetRef(0x0C33DB41);
+    if (data) {
+        const void *row = selector->mResFileData;
+        if (row) {
+            const char *name = GetRowName(data, row);
+            if (name) {
+                u32 id = EResourceManager::CalcId(name, true);
+                if (!isResInList(ids, id))
+                    ids.push_back(id);
+            }
+        }
     }
 }
 
