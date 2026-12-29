@@ -1,5 +1,9 @@
 #include "game/AptShaderWord.h"
 
+AptShaderWord::~AptShaderWord()
+{
+}
+
 static const u16 sSpace[] = { ' ', 0 };
 
 // Widens the picture by a space, measured with a word of its own.

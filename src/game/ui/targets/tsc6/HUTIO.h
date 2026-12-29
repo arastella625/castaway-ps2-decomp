@@ -35,7 +35,24 @@ public:
     int mGUID;     // 0x8
     // vptr  0xc
 
-    virtual ~HRObjectRecord();
+    // Wii: HRObjectRecord(const CTilePt &, int, int), a function; inlined on PS2.
+    HRObjectRecord(const CTilePt &tile, int rotation, int guid)
+    {
+        mTile = tile;
+        mRotation = rotation;
+        mGUID = guid;
+    }
+    virtual ~HRObjectRecord(); // 0x2F9CC8
+};
+
+// Wii: HRObjectFloorRecord, a tile that an object of the hut covers.
+class HRObjectFloorRecord {
+public:
+    CTilePt mTile; // 0x0
+    // vptr  0x4
+
+    HRObjectFloorRecord(const CTilePt &tile) { mTile = tile; }
+    virtual ~HRObjectFloorRecord(); // 0x2F9D20
 };
 
 // Wii: HUTIO, which reads a hut's recipe and puts the hut on the lot.
@@ -50,6 +67,7 @@ public:
 
     // Wii's name, a function there; inlined on PS2.
     int RotatePoint(CTilePt &in, CTilePt &out, int width, int height, u32 direction);
+    int ReadHutRecipe(HutRecipe *recipe, u32 id); // 0x2EE150, Wii's name
     int PlaceHut(HutRecipe *recipe, const CTilePt &tile, int direction);                     // 0x2EE940
     int AddObject(const CTilePt &tile, int rotation, int guid);                              // 0x2EEBB8
     int MakeHutPlacementObject(HutRecipe *recipe);                                           // 0x2EED18

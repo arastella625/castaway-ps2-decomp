@@ -12,7 +12,7 @@ public:
     int mShader;     // 0x34  SetShader's
 
     AptShaderWord() : mSpaceWidth(0.0f) {}
-    virtual ~AptShaderWord() {}
+    virtual ~AptShaderWord(); // 0x343AD8
     virtual void Draw(ERC *rc, EMat4 *matrix, const EVec4 *multiply, const EVec4 *add); // 0x304040
     virtual void InsertSpace();    // 0x3043B8
     virtual void Resize(f32 size); // 0x3446C8

@@ -2,6 +2,8 @@
 // copy goes to a link-once section, which the verifier doesn't read, so they are written out here.
 #define UI_DEFINES_INLINE_COPIES
 #include "game/statemachine/UIObjectBase.h"
+#include "game/ui/core/CURTarget.h"
+#include "game/AptWord.h"
 #include "game/ui/targets/s2c/M2MTarget.h"
 #include "game/ui/targets/tsc5/UICatalogItemBase.h"
 #include "game/AptParagraph.h"
@@ -35,4 +37,29 @@ AptParagraph::~AptParagraph()
     Clear();
     void *buffer = mBuffer;
     MainHeap()->Free(buffer);
+}
+
+AptWord::~AptWord()
+{
+    if (mText)
+        MainHeap()->Free(mText);
+    if (mFormat) {
+        delete mFormat;
+        if (mAfterFormat) {
+            delete mAfterFormat;
+            mAfterFormat = 0;
+        }
+    }
+}
+
+void CursorStackItem::Reset()
+{
+    Set(0, false, 0);
+}
+
+void CursorStackItem::Set(int id, bool visible, const char *name)
+{
+    mID = id;
+    mVisible = visible;
+    mName = name;
 }

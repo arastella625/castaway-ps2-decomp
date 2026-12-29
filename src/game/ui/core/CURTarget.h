@@ -17,6 +17,11 @@ struct CursorStackItem {
     // the bodies below it, so the constructor calls Reset out of line (0x27F270, from
     // CURTarget's constructor) and Reset calls Set out of line (0x27F298), while
     // CURTarget::DoAddRemoveFromStack inlines both and Reset's call to Set stays a call.
+#ifdef UI_DEFINES_INLINE_COPIES // UIInlineCopies.cpp has the out-of-line copies
+    CursorStackItem();
+    void Reset();                                       // 0x27F270
+    void Set(int id, bool visible, const char *name);   // 0x27F298
+#else
     CursorStackItem() { Reset(); }
     void Reset() { Set(0, false, 0); }
     void Set(int id, bool visible, const char *name)
@@ -25,6 +30,7 @@ struct CursorStackItem {
         mVisible = visible;
         mName = name;
     }
+#endif
 };
 
 // Wii: CURTarget, the on-screen cursor, a singleton UI target. PS2 vtable 0x4C5318: the
