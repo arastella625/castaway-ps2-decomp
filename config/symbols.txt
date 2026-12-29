@@ -11089,3 +11089,8 @@
 0x00515200 _defULTextureCoord
 0x00515208 _defLRTextureCoord
 0x003F72E0 DrawBox__3ERCRC5EVec3T1
+0x003E3650 StartUp__FiPPc
+0x003E4610 main
+0x0048B358 __main
+0x0057B158 _idleThread
+0x0049FDF8 _pExitFunc

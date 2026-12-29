@@ -27,7 +27,7 @@ public:
     int field_0x28;                // 0x28
     int mArgCount;                 // 0x2C
     const char **mArgs;            // 0x30  the command line's, the program's name first
-    u8 pad_0x34[0x134 - 0x34];
+    char mCommandLine[0x134 - 0x34]; // 0x34  Wii 0x348: the arguments in one line. Name ours
     int mMoviePlaying;             // 0x134 Wii 0x448: IsMoviePlaying tests for 1 or 2
     int mMovieStarting;            // 0x138 Wii 0x44C: PlayMovie sets 1, StopMovie clears it
     ERMovie *mMovie;               // 0x13C Wii 0x450
@@ -70,6 +70,7 @@ public:
     virtual int GetAppStackSize();                         // 0x3E3EC8
     virtual void Shutdown();                               // 0x3E3ED0
 
+    inline void SetArgs(int count, char **args); // Wii's name; in EPS2Main.cpp
     // Wii: the text after an argument's name in the command line, or 0.
     const char *GetArg(const char *name) const; // 0x3E40F8
 };
