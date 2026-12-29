@@ -155,6 +155,12 @@ void ESimsCam::UpdateStaticCamera(const EVec3 &a, const EVec3 &b)
     mStaticTarget = b;
 }
 
+int ESimsCam::SetControllerFilterId(u32 id)
+{
+    mControllerFilter = id;
+    return 1;
+}
+
 int ESimsCam::ClearControllerFilterId()
 {
     mControllerFilter = 0;

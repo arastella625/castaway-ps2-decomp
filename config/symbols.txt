@@ -11446,3 +11446,9 @@
 0x00514980 g_commandFile
 0x00515320 g_floors
 0x00357288 __fixsfdi
+0x00459870 Enable__8EVibrate
+0x00463978 Disable__8EVibrate
+0x00463A20 IsControllerReady__8EVibrateUc
+0x003499E8 HasFlags__C8GameData
+0x00338608 __14CLoadingScreenQ214CLoadingScreen18eLoadingScreenModePCc
+0x00202900 SaveToCharacter__8NeighborR23ENeighborhoodCustomChar

@@ -44,6 +44,7 @@ public:
         EMutexLock lock((EMutex *)this);
         mWorkQueued++;
     }
+    void FlushCommands();                              // 0x347498
     // How much of the load is done, 0 to 1, or -1 when there is none.
     f32 GetLoadProgress(); // 0x3473C0
 };

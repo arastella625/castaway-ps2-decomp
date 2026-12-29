@@ -19,6 +19,19 @@ template <class T> class TNodeList;
 // Wii's name: the shadow model for a wall model that needs one.
 u32 RemapWallShadowId(u32 modelId); // 0x324AD8
 
+// Wii's name: the wall models, a row for each kind of wall. The row's fields are ours: the models by
+// how the wall ends, and the portal type of a door or window in it.
+struct WallTableRow {
+    u32 mModels[9];
+    int mPortalType;
+};
+struct WallTable {
+    WallTableRow mPlain;       // 0x000
+    WallTableRow mDoors[4];    // 0x028  by the object definition's entry 0x51
+    WallTableRow mWindows[10]; // 0x0c8
+};
+extern WallTable g_wallTable; // 0x49AB00
+
 // Wii: EIWallPart, a piece of wall the level draws (game/unity on Wii). It is an
 // EIStaticModel: ChangeWallpaper calls EIStaticModel::ChangeShader on itself. PS2 vtables
 // 0x4DBC38 and 0x4DBBF0. PS2 offsets

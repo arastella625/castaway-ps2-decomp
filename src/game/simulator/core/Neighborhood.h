@@ -80,6 +80,7 @@ public:
 
     Family *GetFamily();
     void LoadFromCharacter(class ENeighborhoodCustomChar &character); // 0x202330  Wii's name
+    void SaveToCharacter(class ENeighborhoodCustomChar &character);   // 0x202900  Wii's name
     int GetGUID() const; // 0x250DE0, Wii's name (FamilyImpl::RemoveFamilyFromLot)
     int GetGUIDInline() const { return field_0x8; } // ObjectModule::SelectPlayerSims
     // Wii: GetSimType and the tests on it, in the Wii's order (0x2513A8 to 0x2513F0). Person

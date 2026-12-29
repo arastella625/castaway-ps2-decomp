@@ -4,6 +4,10 @@
 #include "engine/graphics/EGraphics.h"
 #include "engine/graphics/ERFont.h"
 #include "game/EMemoryMeterWin.h"
+#include "engine/manager/EControllerManager.h"
+#include "engine/utility/EController.h"
+#include "engine/utility/EVibrate.h"
+#include "game/AptViewer.h"
 #include "game/ESimsApp.h"
 #include "game/UIDB.h"
 #include "game/cas/CasSimDescription.h"
@@ -11,6 +15,7 @@
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/NghResFile.h"
+#include "game/simulator/core/NeighborhoodCustomChar.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/Plan.h"
 #include "game/simulator/core2/cXPerson.h"
@@ -319,4 +324,107 @@ int GameData::SetBuildBuyPlayer(int player)
         break;
     }
     return old;
+}
+
+// One font for every language here; a resource id.
+u32 EGlobal::GetGameFontID() const
+{
+    return 0x67F664FB;
+}
+
+// Every debug line's text is dropped.
+void SetUIStatusText(const char *format, ...)
+{
+}
+
+// Whether any bit is set.
+bool GameData::HasFlags() const
+{
+    return mFlags != 0;
+}
+
+void GameData::PlayerEnterHouse()
+{
+    GameData &gd = _gd;
+    int lot = 0;
+    _globals.mHouse = 0;
+    Family *family = GetNeighborhood()->GetFamily(gd.GetSelectedFamily());
+    if (family) {
+        if (_globals.mTransitionType == 5)
+            lot = _app.GetStartLot();
+        else
+            lot = family->GetHouseNumber();
+    }
+    if (lot < 1 || lot > (int)NghResFile::GetNumHouses())
+        lot = 1;
+    _globals.mTransitionLot = lot;
+    GetNeighborhood()->SetNeighborhoodVar(7, lot);
+
+    int id = 0;
+    if (_globals.mTransitionType == 4) {
+        id = (s16)_globals.GetTransitioningNeighborID();
+    } else {
+        Player *player = _gd.GetPlayer();
+        if (player) {
+            Neighbor *neighbor = player->GetPrimaryNeighbor();
+            if (neighbor)
+                id = neighbor->GetID();
+        }
+    }
+    _gd.SetInitialSimSelection(id);
+    _globals.field_0x494 = 1;
+}
+
+// Copies a neighbor into a Create-a-Family slot: the family's member number `slot` when there
+// is no neighbor id.
+void GameData::PrepareSimData(int neighborId, int slot)
+{
+    Neighbor *neighbor;
+    if (neighborId < 0) {
+        int number = _globals.field_0x470;
+        if (number == 0)
+            number = 1;
+        FamilyMember *member = GetNeighborhood()->GetFamily(number)->GetIndexedMember(slot);
+        neighbor = GetNeighborhood()->FindNeighborByGUID(member->GetGUID());
+    } else {
+        neighbor = GetNeighborhood()->FindNeighborByID(neighborId);
+    }
+    if (neighbor) {
+        mCustomChars[slot].field_0x20[2] = neighbor->GetID();
+        ENeighborhoodCustomChar *character = &mCustomChars[slot];
+        if (neighbor->GetSelector()) {
+            CasSimDescription *description = (CasSimDescription *)neighbor->GetSelector()->mSimDescription;
+            if (description) {
+                character->GetCustomSimDescription()->ClearSim(description->GetFlag(0), false, true);
+            }
+        }
+        neighbor->SaveToCharacter(mCustomChars[slot]);
+    }
+}
+
+// Returns whether the frame may go on: it stops while the player's controller is missing.
+bool GameData::SystemPreUpdate()
+{
+    if (_globals.mVibrate) {
+        _globals.mVibrate->IsControllerReady(0);
+        _globals.mVibrate->IsControllerReady(1);
+    }
+    field_0x34 = 0;
+    bool ready;
+    if (_pCtrlMan->GetPlayerMapped())
+        ready = (_pCtrlMan->GetController(0)->GetStatus() & 5) == 5;
+    else
+        ready = true;
+    if (mControllerMissing && ready) {
+        if (_globals.mVibrate) {
+            _globals.mVibrate->Disable();
+            _globals.mVibrate->Enable();
+        }
+        _gpAptViewer->mAllowControllerReading = 1;
+    }
+    mControllerMissing = !ready;
+    if (ready || HasFlags())
+        return true;
+    _gpAptViewer->mAllowControllerReading = 0;
+    return false;
 }

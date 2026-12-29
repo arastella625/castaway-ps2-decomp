@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "base/core/engine/dependencies/EAHeap.h"
 #include "game/statemachine/StateMachine.h"
 #include "game/ui/targets/tsc6/TIRTarget.h"
 
@@ -24,10 +25,12 @@ public:
         FROM_CAS = 8
     };
 
-    u8 pad_0x0[0x400];
+    u8 pad_0x0[0x400] __attribute__((aligned(16)));
     // vptr                                     0x400  IrisTransitionOutState::Update deletes
     //                                          the screen through it
 
+    void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 0x10, 0, 0); }
+    CLoadingScreen(eLoadingScreenMode mode, const char *name); // 0x338608
     virtual ~CLoadingScreen();
     void Update(float seconds);              // 0x338948
     void DrawTopmost(ERC *erc, float alpha); // 0x338AC8
@@ -48,7 +51,7 @@ void LssDummyPrintf(const char *format, float value); // 0x2721D8
 class LoadingScreenStateMachine : public StateMachine {
 public:
     CLoadingScreen *mLoadingScreen; // 0x78  Wii GetLoadingScreen
-    u32 pad_0x7c;
+    CLoadingScreen::eLoadingScreenMode mMode; // 0x7c  StartLoad stores it. Name ours
     TIRTarget *mIris;      // 0x80  the iris transition movie
     u32 mReadyToLoad;      // 0x84  Wii IsReadyToLoad
     u32 field_0x88;        // 0x88
@@ -111,6 +114,11 @@ public:
             delete mIris;
             mIris = 0;
         }
+    }
+    void CreateLoadingScreen(const char *name)
+    {
+        if (!mLoadingScreen)
+            mLoadingScreen = new CLoadingScreen(mMode, name);
     }
     void LoadStarted() { mReadyToLoad = 0; }
     void DeleteLoadingScreen()

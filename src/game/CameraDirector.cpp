@@ -206,3 +206,8 @@ bool CameraDirector::ReleaseToGameCamera()
     ReleaseCurrentCamera();
     return true;
 }
+
+FrameEffectsManager *CameraDirector::GetFrameEffectsManager()
+{
+    return mFrameEffects;
+}

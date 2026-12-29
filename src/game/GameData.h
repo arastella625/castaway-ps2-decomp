@@ -143,7 +143,12 @@ public:
     // PreGameState::Reset sets 3.
     int mGameState;           // 0x00
     void UnloadPlayerFamilyThumbnails(); // 0x326450, Wii's name
-    u32 pad_0x4[0xf];
+    u32 pad_0x4[0xc];
+    // Wii: bytes at +0x34 and +0x35. SystemPreUpdate clears the first and keeps in the second
+    // whether the player's controller is missing. Names ours.
+    int field_0x34;           // 0x34
+    bool mControllerMissing;  // 0x38
+    u32 pad_0x3c;
     int field_0x40;           // 0x40  TheSimsMainMenuState::Reset clears it (PS2 only)
     u32 pad_0x44;
     // The Create-a-Sim screen while it is up: Wii's CreateASimBaseState stores the new
@@ -203,6 +208,7 @@ public:
     // Wii: GetPlayerCamera, inlined on PS2 (PlaceManipulator::OnStart).
     FlashPiMenu *GetPlayerPiMenu() { return mPlayer.GetPiMenu(); } // Wii's name
     ESimsCam *GetPlayerCamera() { return mPlayer.GetCamera(); }
+    bool HasFlags() const;        // 0x3499E8  name ours
     int GetSelectedFamily() const { return mSelectedFamily; }
     int IsAuthorMode() const { return mAuthorMode; }
     // Wii: SetAuthorMode(bool), inlined on PS2 (TheSimsEnterMainMenuState::Reset).

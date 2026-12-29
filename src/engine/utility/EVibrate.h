@@ -26,6 +26,10 @@ public:
     static u8 s_u8SysAlign[6]; // 0x50A768
 
     EVibrate(); // 0x4638E0
+    // Wii's names.
+    bool Enable();                    // 0x459870
+    void Disable();                   // 0x463978
+    int IsControllerReady(u8 pad);    // 0x463A20
     // Wii's name; TheSimsEnterMainMenuState::Reset calls it where the Wii does.
     void StopAllVibration(); // 0x463AF0
     void UpdateVibration();  // 0x45A270  Wii's name

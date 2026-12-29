@@ -154,3 +154,28 @@ int AptViewer::AllowControllerReading(bool allow)
     mAllowControllerReading = allow;
     return old;
 }
+
+#ifdef NON_MATCHING
+// 3 of 44 words differ, in the one-byte case: the game masks the byte it has already loaded, this
+// version loads it again. Tried: char, u8, u16 and u32 for the byte, the mask written out, a test
+// against 0x7f, and the byte's variable reused for the wide character.
+// Up to three bytes a character. A byte that starts none stops the loop for good.
+// BUG: that hangs, and the end is not checked inside a character.
+void UTF8ToUCS2(char *text, int length, u16 *out)
+{
+    char *in = text;
+    while (in < text + length) {
+        u32 c = (u8)*in;
+        if (*in >= 0) {
+            *out++ = (u8)*in;
+            in++;
+        } else if ((c & 0xe0) == 0xc0) {
+            *out++ = (in[1] & 0x3f) | ((c & 0x1f) << 6);
+            in += 2;
+        } else if ((c & 0xf0) == 0xe0) {
+            *out++ = (in[2] & 0x3f) | (((c & 0xf) << 12) | ((in[1] & 0x3f) << 6));
+            in += 3;
+        }
+    }
+}
+#endif

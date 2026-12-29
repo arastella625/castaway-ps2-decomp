@@ -287,18 +287,6 @@ static inline int IsWindowStyle(int style)
     return style == 0x16;
 }
 
-// Wii's name: the wall models, a row for each kind of wall. The row's fields are ours: the models by
-// how the wall ends, and the portal type of a door or window in it.
-struct WallTableRow {
-    u32 mModels[9];
-    int mPortalType;
-};
-struct WallTable {
-    WallTableRow mPlain;       // 0x000
-    WallTableRow mDoors[4];    // 0x028  by the object definition's entry 0x51
-    WallTableRow mWindows[10]; // 0x0c8
-};
-extern WallTable g_wallTable;           // 0x49AB00
 extern WallTableRow g_diagonalWallTable; // 0x49AD58  on a tile with a diagonal wall. Name ours
 
 // Wii's name: how a wall ends, by the segment's bit; the last two are the diagonals.

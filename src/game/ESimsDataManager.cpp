@@ -5,6 +5,7 @@
 #include "game/simulator/utility/BString.h"
 #include "common/ReconBuffer.h"
 #include "engine/manager/EDatasetManager.h"
+#include "engine/resource/EResourceLoader.h"
 #include "game/animation/SAnimator2.h"
 #include "game/cas/CasSimRenderer.h"
 #include "game/simulator/core/Neighborhood.h"
@@ -191,4 +192,9 @@ void ESimsDataManager::decWorkQueued()
     EMutexLock lock((EMutex *)this);
     if (--mWorkQueued == 0)
         mLoading = kIdle;
+}
+
+void ESimsDataManager::FlushCommands()
+{
+    _pResLoader->FlushCommandQueue();
 }
