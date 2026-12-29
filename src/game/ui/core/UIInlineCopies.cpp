@@ -2,6 +2,9 @@
 // copy goes to a link-once section, which the verifier doesn't read, so they are written out here.
 #define UI_DEFINES_INLINE_COPIES
 #include "game/statemachine/UIObjectBase.h"
+#include "game/ui/targets/tsc6/TIRTarget.h"
+#include "game/ui/targets/tsc6/COLTarget.h"
+#include "game/ui/targets/tsc5/SVQTarget.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/AptWord.h"
 #include "game/ui/targets/s2c/M2MTarget.h"
@@ -62,4 +65,33 @@ void CursorStackItem::Set(int id, bool visible, const char *name)
     mID = id;
     mVisible = visible;
     mName = name;
+}
+
+// COLTarget.cpp and SVQTarget.cpp have these inline, with the comments on them.
+int COLTarget::GetNumberOfPiecesThisTab()
+{
+    if (mTab == 0)
+        return 9;
+    else
+        return 9;
+}
+
+void SVQTarget::SpawnDialogsBegin()
+{
+    switch (mMode) {
+    case 0:
+    default:
+        mDialogId = 0x36D8A044;
+        SpawnSaveQuitDialogBox(0);
+        break;
+    case 1:
+        mDialogId = 0x4C544D65;
+        SpawnSaveQuitDialogBox(2);
+        break;
+    }
+}
+
+int TIRTarget::IsLoaded()
+{
+    return mLoaded;
 }

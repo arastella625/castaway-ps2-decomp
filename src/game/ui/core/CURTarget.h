@@ -19,8 +19,8 @@ struct CursorStackItem {
     // CURTarget::DoAddRemoveFromStack inlines both and Reset's call to Set stays a call.
 #ifdef UI_DEFINES_INLINE_COPIES // UIInlineCopies.cpp has the out-of-line copies
     CursorStackItem();
-    void Reset();                                       // 0x27F270
-    void Set(int id, bool visible, const char *name);   // 0x27F298
+    void Reset(); // 0x27F270
+    void Set(int id, bool visible, const char *name); // 0x27F298
 #else
     CursorStackItem() { Reset(); }
     void Reset() { Set(0, false, 0); }
