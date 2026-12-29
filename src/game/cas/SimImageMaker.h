@@ -75,6 +75,7 @@ public:
     ETexture *CopyToFinalImage(ETexture *image, bool a);      // 0x1353F0
 
     static const u8 kClearPinkArray[4]; // 0x4AA680, Wii's name
+    static const u8 kCatalogBackgroundColorArray[4]; // 0x4AA688, Wii's name
 };
 
 // Wii: SimImageMaker, the one for Sims. PS2 vtable 0x4AB390.

@@ -11067,3 +11067,4 @@
 0x004A91E8 _12CasNpcEditor$s_buttonInfo
 0x00491EF4 _12CasNpcEditor$CAS_ICON_EDITOR_CONFIG_FILENAME
 0x00105040 SetMovingTurnRate__10SAnimator2if
+0x004AA688 _19CharacterImageMaker$kCatalogBackgroundColorArray
