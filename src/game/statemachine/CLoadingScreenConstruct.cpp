@@ -61,3 +61,40 @@ CLoadingScreen::CLoadingScreen(eLoadingScreenMode mode, const char *)
         m_messageNumber += 0x11;
     field_0x3b4 = 0;
 }
+
+#ifdef NON_MATCHING
+#include "common/EGlobal.h"
+#include "engine/effects/FrameEffectsManager.h"
+#include "game/CameraDirector.h"
+#include "game/level/EResource.h"
+
+// Parked: 2 of 83 words differ, the call at the end. The game inlines E3DWindow's destructor
+// there, a call of EWindow's with 0, so that destructor must be an implicit one. E3DWindow.h
+// declares it, which makes ours a call of 0x402A38 with 2. Without that declaration every word
+// is right.
+#define RELEASE_RESOURCE(resource) \
+    do {                           \
+        if (resource) {            \
+            (resource)->DelRef();  \
+            (resource) = 0;        \
+        }                          \
+    } while (0)
+
+CLoadingScreen::~CLoadingScreen()
+{
+    RELEASE_RESOURCE(mShader);
+    RELEASE_RESOURCE(mWindowShader);
+    RELEASE_RESOURCE(mLeafShader);
+    if (_globals.mCameraDirector && _globals.mCameraDirector->mFrameEffects) {
+        FrameEffect *effect = _globals.mCameraDirector->mFrameEffects->DepthOfFieldObject();
+        if (effect && effect->GetEffectState() != 1)
+            effect->Enable(false);
+    }
+    // Not used, but the check for a division by zero stays in the code.
+    u32 seconds = (timeGetTime() - mStartTime) / 1000;
+    u32 minutes = seconds / 60;
+    ((BString2 *)mText)->~BString2();
+    ((AptParagraph *)mParagraph)->AptParagraph::~AptParagraph();
+    ((E3DWindow *)this)->E3DWindow::~E3DWindow();
+}
+#endif

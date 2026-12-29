@@ -48,7 +48,8 @@ public:
 
     void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 0x10, 0, 0); }
     CLoadingScreen(eLoadingScreenMode mode, const char *name); // 0x338608
-    virtual ~CLoadingScreen();
+    virtual ~CLoadingScreen();                                 // 0x3387F8
+    void operator delete(void *block) { MainHeap()->Free(block); }
     void Update(float seconds);              // 0x338948
     void InitAsync();                        // Wii's name, inlined on PS2
     void DrawTopmost(ERC *erc, float alpha); // 0x338AC8

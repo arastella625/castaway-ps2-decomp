@@ -584,3 +584,33 @@ void SequenceManager::PositionCommonModelsForNewSlide()
         }
     }
 }
+
+#ifdef NON_MATCHING
+// Parked: every word is right, and so are the two thunks it makes (0x197E18 and 0x197E40). It
+// takes the address of DialogYesNoSelectionCallback, which is not virtual, and the rebuild links
+// such a function only under a line in rebuild/exceptions.txt.
+void SequenceManager::SpawnYesNoDialog(eDialogNavOptions nav, const u16 *text, const u16 *title,
+                                       int selected, CBFunctor1<int> *callback)
+{
+    mDialog.field_0xc = 0;
+    mDialog.mNumButtons = 2;
+    mDialog.field_0x34 = _globals.GetNewUIString("yes", 0);
+    mDialog.field_0x38 = _globals.GetNewUIString("no", 0);
+    mDialog.field_0x4 = selected;
+    mDialog.field_0x2c = text;
+    mDialog.field_0x30 = title;
+    mDialog.field_0x20 = 0;
+    mDialog.field_0x14 = 0;
+    if (callback)
+        mDialog.mSelectionFunctor = *callback;
+    else
+        mDialog.mSelectionFunctor = makeFunctor((CBFunctor1<int> *)0, *this,
+                                                &SequenceManager::DialogYesNoSelectionCallback);
+    mDialog.mZeroInputFunctor =
+        makeFunctor((CBFunctor0 *)0, mDialog, &UIDialog::ZeroInputCallback);
+    mDialog.mClosedFunctor =
+        makeFunctor((CBFunctor0 *)0, mDialog, &UIDialog::DialogClosedCallback);
+    field_0xe8 = nav;
+    mDialog.SpawnDialog();
+}
+#endif
