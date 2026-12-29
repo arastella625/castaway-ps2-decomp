@@ -62,12 +62,6 @@ void M2MTarget::PopButtonFilters()
     }
 }
 
-// Parked: 2 of 37 words. The device list's branch stores the device before the call to
-// HideWidget, and the game fills the call's delay slot with that store where ours fills it with
-// the argument move. Tried: the store as 0xff, as the slot's value, through a local, a pointer,
-// an inline Reset on the port, nested ifs and early returns; all leave the same 2 words. Wii
-// calls MemoryDevicePort_t::Reset there.
-#ifdef NON_MATCHING
 void M2MTarget::OnCancel()
 {
     int state = field_0x128;
@@ -80,11 +74,29 @@ void M2MTarget::OnCancel()
         HideWidget();
         field_0x1b4 = true;
     } else if (mPort.mSaveNum == 0xff) {
-        mPort.mDevice = (MemoryDevice_t)0xff;
+        mPort.Reset();
         HideWidget();
     }
 }
-#endif
+
+void M2MTarget::PrepareNewGame()
+{
+    field_0x1b4 = true;
+}
+
+// PS2: a memory card in either slot, or a hard disk that is ready. Wii always answers true.
+bool M2MTarget::DoesMemoryDeviceExist() const
+{
+    bool cards[2];
+    long disk = false;
+    cards[0] = false;
+    SimsMemCardWrap::IsCardInSlot((MemoryDevice_t)0, cards[0]);
+    cards[1] = false;
+    SimsMemCardWrap::IsCardInSlot((MemoryDevice_t)1, cards[1]);
+    if (_eorFileSys.HDDInitialized() && _eorFileSys.HDDReady())
+        disk = true;
+    return cards[0] || cards[1] || disk;
+}
 
 // Picks the device first, then the slot. Devices 0 and 1 have a slot list (0x14D), others none.
 void M2MTarget::OnSlotSelectItemSelected(int item, MemoryDevicePort_t &port) const

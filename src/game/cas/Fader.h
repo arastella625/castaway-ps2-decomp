@@ -23,6 +23,8 @@ public:
     }
 
     void FadeActivate() { mState = 0x10; }
+    void FadeDeactivate() { mState = 0; }
+    bool IsActive() { return (mState & 0x10) != 0; }
     // The state is read after the float stores, so it is written last.
     void FadeIn(f32 seconds)
     {
@@ -58,6 +60,7 @@ public:
     // (TheSimsMaxisLogoState::Update).
     bool IsFadingIn() { return (mState & 1) != 0; }
     bool IsFadingOut() { return (mState & 2) != 0; }
+    bool IsFadedIn() { return (mState & 4) != 0; }
     bool IsFadedOut() { return (mState & 8) != 0; }
     f32 GetFadeOpacity()
     {

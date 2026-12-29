@@ -2,7 +2,10 @@
 #define GAME_INTERACTOR_CAMERAMANAGER_H
 
 #include "common/types.h"
+#include "base/core/engine/dependencies/EAHeap.h"
 #include "common/EVec3.h"
+
+extern "C" void *memset(void *to, int value, unsigned int size);
 
 // EMat4's copy constructor, four quadwords (0x11D0B8). Not declared in EMat4 itself, where it
 // would change how every other file copies one.
@@ -93,7 +96,8 @@ public:
     // Wii keeps the vptr first and PS2 last, so PS2 = Wii - 4 throughout.
     SimsCameraParameters *mParams; // 0x00  Wii +0x04
     u8 pad_0x4[0x1fc];
-    u8 mWindow[0x350];             // 0x200  an E3DWindow first: GetWin
+    // 0x200  an E3DWindow first: GetWin. Its matrices make the camera 0x790 bytes, 16-aligned.
+    u8 mWindow[0x350] __attribute__((aligned(16)));
     u8 mNoiseAnimator[0x110];      // 0x550  an EAnimController, which plays the shakes
     EVec3 mEye;                    // 0x660  what CalcEyePosition fills
     EVec3 mUp;                     // 0x66c  Wii +0x670, GetUp and SetUp
@@ -119,6 +123,13 @@ public:
 
     static CameraParam s_defaultParams[]; // 0x525570  name ours
 
+    ESimsCam(); // 0x308038
+    static void *operator new(unsigned int size)
+    {
+        void *camera = MainHeap()->MallocAlignedWrapper(size, 16, 0, 0);
+        memset(camera, 0, size);
+        return camera;
+    }
     virtual ~ESimsCam(); // CHouseSelectMap's destructor calls it through the vptr
 
     // Wii: GetTarget, inlined on PS2 (PlaceManipulator::OnStart).
@@ -162,6 +173,7 @@ public:
     // Wii's names from here.
     float GetFarPlane() const;               // 0x3455C0
     float GetFov();                          // 0x3455D0
+    void SetFov(f32 fov);                    // 0x345618
     void ForceFullScreenViewport();          // 0x3456A8
     int IsSimOnWater(u16 a);                 // 0x345B00
     int PointOffScreen(const EVec3 &point);  // 0x345D20

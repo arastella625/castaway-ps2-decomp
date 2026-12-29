@@ -22,6 +22,15 @@ public:
     TNodeList<ISimInstance *> mSubModels; // 0x570  Wii +0x544: InsertSubModelsInHouse. Name ours
     EIWallPart *mWall;               // 0x57c  Wii +0x550: a portal's wall, found by
                                      //        SetWallForPortal. Name ours
+    u8 pad_0x580[0x70];
+
+    ISimsObjectModel(); // 0x330070
+    static void *operator new(unsigned int size)
+    {
+        void *model = MainHeap()->MallocAlignedWrapper(size, 16, 0, 0);
+        memset(model, 0, size);
+        return model;
+    }
 
     static ETypeInfo m_typeInfo; // 0x5B8CA8
 
@@ -54,6 +63,7 @@ public:
     s16 GetAdjacentRoom(bool refresh); // 0x34C740
     void UpdateAnimController();       // 0x34C8C8
     void SetWallForPortal();           // 0x332560
+    void UpdateAnim(const struct ObjAnimDef *def); // 0x34C4B8
 };
 
 #endif

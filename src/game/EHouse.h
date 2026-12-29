@@ -29,6 +29,8 @@ public:
     static bool FindOuterLotIntersectionDown(const EVec3 &pos, f32 distance, f32 &height,
                                              class RaycastLastHit *last); // 0x18C4E8
     void Draw(ERC *erc);                   // 0x1872E8
+    void Update();                         // 0x1870E0  Wii's name
+    void OutsideLightsUpdate(f32 hour, Level::LightingEntry &entry, bool a); // 0x18B488  Wii's name
     void InitializeLightingGrid();         // 0x196F38
     void SetRoomCount(int count);          // 0x18A4E8
     void RemoveLight(EILight *light);      // 0x196380

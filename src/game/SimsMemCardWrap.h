@@ -22,12 +22,17 @@ struct MemoryDevicePort_t {
         mSaveNum = saveNum;
     }
     // Wii's: 0xFF in either half means none chosen.
-    void Reset()
-    {
-        mDevice = (MemoryDevice_t)0xff;
-        mSaveNum = (MemorySaveNum_t)0xff;
-    }
+    void Reset();
 };
+
+#ifndef UI_DEFINES_INLINE_COPIES // UIInlineCopies.cpp has the out-of-line copy
+inline
+#endif
+void MemoryDevicePort_t::Reset()
+{
+    mDevice = (MemoryDevice_t)0xff;
+    mSaveNum = (MemorySaveNum_t)0xff;
+}
 
 // Wii: SimsMemCardWrap, the game's save and load calls (game/unity).
 class SimsMemCardWrap {

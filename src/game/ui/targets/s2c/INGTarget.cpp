@@ -3,6 +3,7 @@
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIScreenManager.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
+#include "game/simulator/core/ObjectModule.h"
 #include "game/simulator/core/cXObject.h"
 #include "game/simulator/utility/BString2.h"
 #include "game/statemachine/StateMachineFlow.h"
@@ -195,6 +196,78 @@ bool PlateManager::AddIngredient(RefrigeratorIngredient *item, int i)
         mItems[i]->MoveToFridge(mCost);
     mItems[i] = item;
     item->MoveToPlate(mCost);
+    return true;
+}
+
+// Wii: cXObject::GetAttr and SetAttr.
+static inline s16 get_attr(cXObject *object, int index)
+{
+    return object->mAttrs[index];
+}
+
+static inline void set_attr(cXObject *object, int index, s16 value)
+{
+    object->mAttrs[index] = value;
+}
+
+// Wii's name, which starts in lower case there too. Nothing for a zero.
+static inline void add_attr(cXObject *object, int index, int value)
+{
+    if (value)
+        set_attr(object, index, get_attr(object, index) + value);
+}
+
+// Finds the dish the four make and writes it into the meal object's attributes: the dish's ID in
+// 14, the sums of the ingredients' columns in 0 to 12 and the dish's own columns in 15 to 27.
+bool PlateManager::configure_object(s16 id, const IngredientToken *a, const IngredientToken *b,
+                                    const IngredientToken *c, const IngredientToken *d)
+{
+    IngredientManager *manager = GetIngredientManager();
+    if (!manager || !GetObjectModule())
+        return false;
+    cXObject *object = GetObjectModule()->GetObjectFromID(id);
+    if (!object)
+        return false;
+    const IngredientToken *tokens[4] = { a, b, c, d };
+    s16 types[4];
+    memset(types, 0, sizeof(types));
+    for (u32 i = 0; i < 4; i++) {
+        if (tokens[i] && tokens[i]->pad_0x4)
+            types[i] = *(const s16 *)tokens[i]->pad_0x4; // its IngredientType row's ID
+    }
+    const s16 *result = (const s16 *)manager->FindFoodResult(types[0], types[1], types[2], types[3]);
+    if (!result)
+        return false;
+    set_attr(object, 14, result[0]);
+    set_attr(object, 0, 0);
+    set_attr(object, 1, 0);
+    set_attr(object, 2, 0);
+    set_attr(object, 3, 0);
+    set_attr(object, 7, 0);
+    set_attr(object, 8, 0);
+    set_attr(object, 9, 0);
+    set_attr(object, 10, 0);
+    set_attr(object, 12, 0);
+    for (int i = 0; i < 4; i++) {
+        if (tokens[i]) {
+            add_attr(object, 0, ((const int *)tokens[i])[0xc / 4]);
+            add_attr(object, 1, ((const int *)tokens[i])[0x10 / 4]);
+            add_attr(object, 2, ((const int *)tokens[i])[0x14 / 4]);
+            add_attr(object, 3, ((const int *)tokens[i])[0x18 / 4]);
+            add_attr(object, 7, ((const int *)tokens[i])[0x2c / 4]);
+            add_attr(object, 8, ((const int *)tokens[i])[0x30 / 4]);
+            add_attr(object, 9, ((const int *)tokens[i])[0x20 / 4]);
+            add_attr(object, 10, ((const int *)tokens[i])[0x28 / 4]);
+            add_attr(object, 12, ((const int *)tokens[i])[0x24 / 4]);
+        }
+    }
+    set_attr(object, 15, result[10]);
+    set_attr(object, 17, result[11]);
+    set_attr(object, 19, result[12]);
+    set_attr(object, 21, result[13]);
+    set_attr(object, 23, result[14]);
+    set_attr(object, 25, result[15]);
+    set_attr(object, 27, result[16]);
     return true;
 }
 

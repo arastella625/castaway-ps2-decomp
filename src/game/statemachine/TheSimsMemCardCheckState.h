@@ -36,6 +36,9 @@ public:
     void SpawnNoFoldersDialog();   // 0x2E0B48
     void SpawnNoFilesDialog();     // 0x2E0C20
     void SpawnCheckingDialog();    // 0x2E0CF8
+    void SpawnCardsFullDialog();   // 0x2C3E80
+    void SpawnNoMemCardsDialog();  // 0x2C3FC0
+    bool HaveCardsChanged();       // 0x2E0D98
 };
 
 // Wii: TheSimsMemCardCheckState. PS2 vtable 0x4BF490; the slots it overrides are the virtuals declared here.
