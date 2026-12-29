@@ -205,3 +205,7 @@ void AptValueShutdown(int force)
     APT_FREE_GLOBAL(gpASSetPropFlags, 0x370);
     APT_FREE_GLOBAL(gpObjRegistrationFunc, 0x374);
 }
+
+AptExtern::~AptExtern()
+{
+}

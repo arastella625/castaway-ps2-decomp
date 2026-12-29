@@ -823,3 +823,7 @@ void AptCharacterInst::DestroyGCPointers()
         mNativeHash->DestroyGCPointers();
     field_0x10 = true;
 }
+
+AptNativeFunction::~AptNativeFunction()
+{
+}

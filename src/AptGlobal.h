@@ -14,6 +14,7 @@ public:
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const;
     virtual int objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value);
+    virtual ~AptGlobal(); // 0x3ADAE8
 };
 
 // Wii: AptGlobalExtensionObject, the functions and values the game adds to _global.
@@ -22,6 +23,7 @@ public:
     // Out of line on Wii; inlined on PS2 (AptValueInitialize).
     AptGlobalExtensionObject() : AptObject((AptVirtualFunctionTable_Indices)0x26, 8) { setGCRoot(1); }
     AptValue *Lookup(const EAStringC *name) const { return mHash.Lookup(name); }
+    virtual ~AptGlobalExtensionObject(); // 0x3ACAD8
 };
 
 extern AptGlobalExtensionObject *gpGlobalExtensionObject; // 0x49F5C8

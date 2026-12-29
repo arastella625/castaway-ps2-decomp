@@ -26,6 +26,7 @@ public:
     AptDate(); // not found yet
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x38FF38
+    virtual ~AptDate(); // 0x392458
 
     int dateIsYearLeap(int year);                                   // 0x38D618
     int dateGetNumDaysInMonth(int month, int year);                 // 0x38D668

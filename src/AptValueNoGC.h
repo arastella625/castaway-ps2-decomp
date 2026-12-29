@@ -48,6 +48,7 @@ public:
     virtual void AddRef(const char *function, const char *file, int line);
     virtual void Release(const char *function, const char *file, int line);
     virtual int objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value);
+    virtual ~AptExtern(); // 0x3ACA78
 };
 
 #endif

@@ -58,9 +58,9 @@ public:
     AptNativeHash *mNativeHash;  // 0x0C: Wii GetNativeHash (Wii +0x10)
     bool field_0x10;             // 0x10: a byte on Wii, a word here
 
-    // Both inline on Wii and here; the game's out-of-line copies are 0x389A00 and 0x389A08.
-    virtual void PreDestroy() {}
-    virtual ~AptCharacterInst() { delete mNativeHash; }
+    // Both inline on Wii and here; AptInlineCopies.cpp has the game's out-of-line copies.
+    virtual void PreDestroy();   // 0x389A00
+    virtual ~AptCharacterInst(); // 0x389A08
     virtual void DestroyGCPointers();
 
     AptCharacterInst()
@@ -138,6 +138,14 @@ public:
     static AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name); // 0x386160
     static int objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value); // 0x384FF0
 };
+
+#ifndef APT_DEFINES_INLINE_COPIES
+inline void AptCharacterInst::PreDestroy() {}
+inline AptCharacterInst::~AptCharacterInst()
+{
+    delete mNativeHash;
+}
+#endif
 
 // Wii: AptMovieclipInformation, how many instances of each kind a clip shows. Names ours.
 struct AptMovieclipInformation {
@@ -603,7 +611,8 @@ public:
     void _getBoundingRect(AptRenderingContext *context, AptRect *rect, AptMatrix *matrix); // 0x3819F8
 };
 
-// Wii: AptCharacterButtonInst, a button's instance: its state and what it shows in it.
+// Wii: AptCharacterButtonInst, a button's instance: its state and what it shows in it. Its
+// destructor (0x3BAEE8) is implicit.
 class AptCharacterButtonInst : public AptCharacterInst {
 public:
     int mState;                  // 0x18
@@ -611,7 +620,6 @@ public:
 
     AptCharacterButtonInst() { SetNativeHash(new AptNativeHash(4)); }
     virtual void PreDestroy();         // 0x3BAEC0
-    virtual ~AptCharacterButtonInst(); // 0x3BAEE8
 
     static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
     static void operator delete(void *block, unsigned int size)
@@ -630,6 +638,7 @@ public:
     {
         gpNonGCPoolManager->Deallocate(block, size);
     }
+    virtual ~AptCharacterMorphInst(); // 0x395880
 };
 
 // Wii: AptCharacterShapeInst, a shape's instance.
@@ -640,6 +649,7 @@ public:
     {
         gpNonGCPoolManager->Deallocate(block, size);
     }
+    virtual ~AptCharacterShapeInst(); // 0x3957B0
 };
 
 // Wii: AptCharacterStaticTextInst, a fixed text's instance.
@@ -650,6 +660,7 @@ public:
     {
         gpNonGCPoolManager->Deallocate(block, size);
     }
+    virtual ~AptCharacterStaticTextInst(); // 0x395818
 };
 
 // Wii: AptCharacterSpriteInst, a movie clip's instance.

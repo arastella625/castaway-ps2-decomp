@@ -520,3 +520,7 @@ AptValue *AptArray::objectMemberLookup(AptValue *context, const AptNativeString 
         return context->c_array()->get(index);
     return Lookup(name);
 }
+
+AptArray::~AptArray()
+{
+}

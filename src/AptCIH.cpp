@@ -698,3 +698,12 @@ void AptCIH::ensureStringAllocated(AptCIH *cih)
     }
     text->mTextFlags = 1;
 }
+
+AptCIH::~AptCIH()
+{
+    ClearCIH(false);
+    if (getZombieState() != 1)
+        AptDisplayListState::remove(this);
+    if (mRotation)
+        gpNonGCPoolManager->Deallocate(mRotation, sizeof(float));
+}

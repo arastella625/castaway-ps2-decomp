@@ -6,7 +6,7 @@
 #include "AptObject.h"
 
 // Wii: AptNativeFunction (type 9), a script function that is C++ code: a built-in class's
-// method. Its destructor (0x381748) is implicit, so it is not written here.
+// method.
 class AptNativeFunction : public AptObject {
 public:
     typedef AptValue *(*Method)(AptValue *self, int count);
@@ -14,6 +14,7 @@ public:
     Method mMethod; // 0x24
 
     AptNativeFunction(Method method) : AptObject((AptVirtualFunctionTable_Indices)9, 8) { mMethod = method; }
+    virtual ~AptNativeFunction(); // 0x381748
 };
 
 // In objectMemberLookup: returns a method's object, made the first time a script asks for it

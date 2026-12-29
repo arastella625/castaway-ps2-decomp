@@ -11192,3 +11192,16 @@
 0x003A7988 objectMemberLookup__C13AptTextFormatP8AptValuePC9EAStringC
 0x003A7FC8 objectMemberSet__13AptTextFormatP8AptValuePC9EAStringCT1
 0x003A8438 _$_13AptTextFormat
+0x0037B200 _$_11AptRegister
+0x0037B260 _$_9AptLookup
+0x0037F150 _$_8AptArray
+0x00381748 _$_17AptNativeFunction
+0x0039FB10 _$_11AptLoadVars
+0x003A1060 _$_8AptError
+0x003AC8F8 _$_16AptValueWithHash
+0x003AE2E0 _$_15AptScriptColour
+0x00392458 _$_7AptDate
+0x003A4640 _$_8AptSound
+0x004DF7B0 _vt$11AptRegister
+0x004DF728 _vt$9AptLookup
+0x004E9638 _vt$8AptError

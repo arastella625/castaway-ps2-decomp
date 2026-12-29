@@ -13,6 +13,7 @@ public:
     AptMathObj() : AptObject((AptVirtualFunctionTable_Indices)0x17, 8) { setGCRoot(1); }
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x39B778
+    virtual ~AptMathObj(); // 0x3A14B0
 
     static AptValue *sMethod_sin(AptValue *self, int count); // 0x39C5C8
     static AptValue *sMethod_cos(AptValue *self, int count); // 0x39C6C8
@@ -64,6 +65,7 @@ public:
     AptKey() : AptObject((AptVirtualFunctionTable_Indices)0x18, 8) { setGCRoot(1); }
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x39DB78
+    virtual ~AptKey(); // 0x3A1520
 
     static AptValue *sMethod_isDown(AptValue *self, int count);             // 0x39E3F0
     static AptValue *sMethod_isToggled(AptValue *self, int count);          // 0x39E5D0
@@ -94,6 +96,7 @@ public:
     AptStage() : AptObject((AptVirtualFunctionTable_Indices)0x27, 8) { setGCRoot(1); }
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x3A12D8
+    virtual ~AptStage(); // 0x3A1598
 };
 
 // Wii: AptLoadVars (AptMiscObjects.cpp), variables loaded from a file.
@@ -104,6 +107,7 @@ public:
     AptLoadVars(); // not found yet
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x39F468
+    virtual ~AptLoadVars(); // 0x39FB10
 
     static AptValue *sMethod_load(AptValue *self, int count);           // 0x39FCF0
     static AptValue *sMethod_send(AptValue *self, int count);           // 0x3A00A8
@@ -133,6 +137,7 @@ public:
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x3A0C98
     virtual int objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value); // 0x3A0F60
+    virtual ~AptError(); // 0x3A1060
 
     static AptValue *sMethod_toString(AptValue *self, int count); // 0x3A1138
 

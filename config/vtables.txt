@@ -522,3 +522,9 @@
 0x004E95B0 AptStage                   AptMiscObjects.h
 0x004F3990 AptGlobal                  AptGlobal.h
 0x004EFE70 AptTextFormat              AptTextFormat.h
+# Stored by the constructors inlined in _parseStream and by the destructors (0x37B200, 0x37B260).
+0x004DF7B0 AptRegister                AptInteger.h
+0x004DF728 AptLookup                  AptInteger.h
+# Stored by the destructors (0x389A08, 0x3AC8F8's subclasses).
+0x004E2750 AptCharacterInst           AptCharacterInst.h
+0x004F1340 AptValueWithHash           AptValueWithHash.h

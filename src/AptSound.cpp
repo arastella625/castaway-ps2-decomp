@@ -102,3 +102,7 @@ AptValue *AptSound::objectMemberLookup(AptValue *context, const AptNativeString 
     }
     return 0;
 }
+
+AptSound::~AptSound()
+{
+}

@@ -798,3 +798,15 @@ AptDisplayListState::~AptDisplayListState()
     mHead->mCharacterInst = 0;
     mHead->ForceDelete();
 }
+
+AptCharacterShapeInst::~AptCharacterShapeInst()
+{
+}
+
+AptCharacterStaticTextInst::~AptCharacterStaticTextInst()
+{
+}
+
+AptCharacterMorphInst::~AptCharacterMorphInst()
+{
+}

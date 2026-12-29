@@ -8,7 +8,7 @@
 class AptArray;
 
 // Wii: AptObject (AptObject.cpp), a script object. PS2 vtable 0x4F4438, stored by the
-// destructor (0x3AE0D8) and by AptArray's implicit one; 36 bytes. The word at +0x20 holds the
+// destructor (0x3AE0D8) and by its subclasses'; 36 bytes. The word at +0x20 holds the
 // number of interfaces it implements in its low byte (SetImplementedObjects stores a byte),
 // the has-class flag at bit 8 and the Wii's getInMainInst flag at bit 9.
 class AptObject : public AptValueWithHash {

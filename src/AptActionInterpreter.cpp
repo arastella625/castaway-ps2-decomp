@@ -1196,3 +1196,11 @@ void AptActionInterpreter::_doEnumerate(AptValue *scope, AptValue *context)
     }
     object->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0xa6b);
 }
+
+AptRegister::~AptRegister()
+{
+}
+
+AptLookup::~AptLookup()
+{
+}

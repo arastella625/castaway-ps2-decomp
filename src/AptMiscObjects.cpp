@@ -616,3 +616,23 @@ AptValue *AptStage::objectMemberLookup(AptValue *context, const AptNativeString 
     }
     return 0;
 }
+
+AptLoadVars::~AptLoadVars()
+{
+}
+
+AptError::~AptError()
+{
+}
+
+AptMathObj::~AptMathObj()
+{
+}
+
+AptKey::~AptKey()
+{
+}
+
+AptStage::~AptStage()
+{
+}
