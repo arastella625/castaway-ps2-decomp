@@ -355,20 +355,14 @@ void UIReflow::Reflow_Visibility(bool visible)
     AddToBlock(sTagVEnd);
 }
 
-#ifdef NON_MATCHING
-// 76 of 94 words, registers only: this build hoists the %hi of "%0.1f" into s0 at entry, so
-// this moves to s1 and every saved register after it shifts; the game sets a1 in each path.
-// The rotation goes to Sprintf in $f12 as a float (double is single precision here). Tried:
-// this, a (double) cast, the format in a local pointer, and `rotation + 0.0f`.
 void UIReflow::Reflow_Rotation(float rotation)
 {
     char number[0x80];
     AddToBlock(sTagR);
-    Sprintf(number, "%0.1f", rotation);
+    SPRINTF_FLOAT(number, "%0.1f", rotation);
     AddToBlock(number);
     AddToBlock(sTagREnd);
 }
-#endif
 
 void UIReflow::Reflow_Action(const char *action)
 {

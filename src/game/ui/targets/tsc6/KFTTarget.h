@@ -55,6 +55,17 @@ public:
     BString2 mMotiveValues[3]; // 0x44
     int mNew;             // 0x50  Wii a byte; "KFT_NewInv" lists the records with it set
 
+    KFTRecord()
+        : mPlanID(0), mPlanType(0), mGUID(0), mSmallShader(0), mLargeShader(0), mNew(0)
+    {
+        int i;
+        for (i = 0; i < 3; i++)
+            mMotives[i] = -1;
+        for (i = 0; i < 5; i++)
+            mResources[i] = 0;
+        for (i = 0; i < 3; i++)
+            mRequirements[i] = 0;
+    }
     virtual ~KFTRecord(); // 0x2F9268, vtable 0x4D6400
 };
 

@@ -1,4 +1,7 @@
 #include "engine/resource/ERModel.h"
+#include "engine/resource/EResourceCtorInline.h"
+#include "engine/resource/EResourceInline.h"
+#include "engine/resource/EResourceRefInline.h"
 
 // SafeDelete is the key function, so the vtable is emitted here.
 void ERModel::SafeDelete()
@@ -55,4 +58,387 @@ void ERModel::Construct(ERModel *object)
 void ERModel::Destruct(ERModel *object)
 {
     object->ERModel::~ERModel();
+}
+
+ERModel::~ERModel()
+{
+    DeallocateScaleMatrix();
+    if (field_0x100) {
+        _modelman.Free(field_0x100);
+        field_0x100 = 0;
+    }
+    field_0xf8 = 0;
+    field_0xfc = 0;
+    field_0xf9 = -1;
+    FreeMorphTargetArrays();
+}
+
+void ERModel::DelRefSubResources()
+{
+    for (int i = 0; i < mSubModels.GetCount(); i++)
+        mSubModels[i].DelRefSubResources();
+}
+
+void ERModel::AddRefSubResources()
+{
+    for (int i = 0; i < mSubModels.GetCount(); i++)
+        mSubModels[i].AddRefSubResources();
+}
+
+int ERModel::TryIncrementSubResources()
+{
+    for (int i = 0; i < mSubModels.GetCount(); i++) {
+        if (!mSubModels[i].TryIncrementSubResources()) {
+            for (i--; i >= 0; i--)
+                mSubModels[i].DelRefSubResources();
+            return 0;
+        }
+    }
+    return 1;
+}
+
+int ERModel::GetShaderCount()
+{
+    int count = 0;
+    for (int i = 0; i < mSubModels.mCount; i++)
+        count += mSubModels[i].mShaders.mCount;
+    return count;
+}
+
+EMat4 *ERModel::GetScaleMatrix()
+{
+    if (!mScaleMatrix) {
+        mScaleMatrix = (EMat4 *)_modelman.Alloc(sizeof(EMat4), 16);
+        if (mScale != 0.0f)
+            mScaleMatrix->Scale(EVec3(mScale));
+        else
+            mScaleMatrix->Id();
+    }
+    return mScaleMatrix;
+}
+
+void ERModel::DeallocateScaleMatrix()
+{
+    if (mScaleMatrix) {
+        _modelman.Free(mScaleMatrix);
+        mScaleMatrix = 0;
+    }
+}
+
+void ERModel::DrawGeometry(ERC *erc)
+{
+    for (int i = 0; i < mSubModels.GetCount(); i++)
+        mSubModels[i].DrawGeometry(erc);
+}
+
+void ERModel::DrawAsShadow(ERC *erc)
+{
+    for (int i = 0; i < mSubModels.GetCount(); i++)
+        mSubModels[i].DrawAsShadow(erc);
+}
+
+void ERModel::Draw(ERC *erc)
+{
+    for (int i = 0; i < mSubModels.GetCount(); i++)
+        mSubModels[i].Draw(erc);
+}
+
+void ERModel::RebuildAfterWelding()
+{
+    if (this && mMdf.field_0xc) {
+        for (int i = 0; i < mSubModels.GetCount(); i++)
+            mSubModels[i].BuildDisplayList(mMdf.field_0xc, "N/A", false, 0.0f, 0.0f);
+        mMorphDirty = true;
+    }
+}
+
+bool ERModel::RegisterCurrentBrowseMorphTarget(ERModel *target, int index)
+{
+    if (index < 0 || index > mNumBrowseTargets)
+        return false;
+    if (mSubModels.GetCount() != target->mSubModels.mCount)
+        return false;
+    if (mBrowseTargets[index] && mBrowseTargets[index] != target) {
+        UnregisterCurrentBrowseMorphTarget(mBrowseTargets[index]);
+        mBrowseTargets[index] = 0;
+        mBrowseWeights[index] = 0.0f;
+    }
+    if (!mBrowseTargets[index]) {
+        mBrowseTargets[index] = target;
+        for (int i = 0; i < mSubModels.GetCount(); i++)
+            mSubModels[i].RegisterCurrentBrowseMorphTarget(&target->mSubModels[i], index);
+        mBrowseWeights[index] = 0.0f;
+    }
+    return true;
+}
+
+ERModel *ERModel::RegisterCurrentBrowseMorphTarget(u32 id, int index)
+{
+    ERModel *target = (ERModel *)_modelman.AddRef(id, 0, 0);
+    if (target) {
+        if (RegisterCurrentBrowseMorphTarget(target, index))
+            return target;
+        target->DelRef();
+        return 0;
+    }
+    return 0;
+}
+
+void ERModel::UnregisterAllMorphTargets()
+{
+    for (int i = 0; i < mNumBrowseTargets; i++)
+        UnregisterCurrentBrowseMorphTarget(i);
+    for (int j = 0; j < mNumUserTargets; j++)
+        UnregisterUserSelectedMorphTarget(j);
+}
+
+void ERModel::UnregisterCurrentBrowseMorphTargets()
+{
+    if (mNumBrowseTargets) {
+        for (int i = 0; i < mNumBrowseTargets; i++) {
+            if (mBrowseTargets[i])
+                UnregisterCurrentBrowseMorphTarget(i);
+        }
+    }
+}
+
+void ERModel::UnregisterCurrentBrowseMorphTarget(int index)
+{
+    if (mNumBrowseTargets) {
+        if (mBrowseTargets[index] && mBrowseTargets[index]->GetRefCount() > 0) {
+            mBrowseTargets[index]->DelRef();
+            mBrowseTargets[index] = 0;
+            mBrowseWeights[index] = 0.0f;
+            for (int i = 0; i < mSubModels.GetCount(); i++)
+                mSubModels[i].UnregisterCurrentBrowseMorphTarget(index);
+        }
+    }
+}
+
+void ERModel::UnregisterCurrentBrowseMorphTarget(ERModel *target)
+{
+    if (target && mNumBrowseTargets) {
+        bool found = false;
+        int i;
+        for (i = 0; i < mNumBrowseTargets; i++) {
+            if (target == mBrowseTargets[i]) {
+                found = true;
+                break;
+            }
+        }
+        if (found)
+            UnregisterCurrentBrowseMorphTarget(i);
+    }
+}
+
+void ERModel::CopyWeightsFromUserSelectedToCurrentBrowse(int region)
+{
+    if (mNumUserTargets) {
+        for (int i = 0; i < 2; i++) {
+            int index = region * 2 + i;
+            ERModel *user = mUserTargets[index];
+            if (user) {
+                for (int j = 0; j < mNumBrowseTargets; j++) {
+                    ERModel *browse = mBrowseTargets[j];
+                    if (browse && user->field_0x8 == browse->field_0x8)
+                        mBrowseWeights[j] = mUserWeights[index];
+                }
+            }
+        }
+    }
+}
+
+void ERModel::UnregisterUserSelectedMorphTargetInRegion(int region)
+{
+    for (int i = 0; i < 2; i++)
+        UnregisterUserSelectedMorphTarget(region * 2 + i);
+}
+
+void ERModel::UnregisterUserSelectedMorphTarget(int index)
+{
+    if (mNumUserTargets) {
+        if (mUserTargets[index] && mUserTargets[index]->GetRefCount() > 0) {
+            mUserTargets[index]->DelRef();
+            mUserTargets[index] = 0;
+            mUserWeights[index] = 0.0f;
+            for (int i = 0; i < mSubModels.GetCount(); i++)
+                mSubModels[i].UnregisterUserSelectedMorphTarget(index);
+        }
+    }
+}
+
+#ifdef NON_MATCHING
+// 7 of 101 words differ: two registers swapped, the count of indices and the loop counter beside it.
+// Tried: both declared first, a pointer into indices, a separate index local, the count unsigned.
+// Moves the first two browse targets that have a weight to a region's free places.
+void ERModel::PromoteCurrentBrowseMorphTarget(int region)
+{
+    if (mNumBrowseTargets) {
+        int indices[2];
+        int i;
+        for (i = 0; i < 2; i++)
+            indices[i] = -1;
+        int count = 0;
+        for (int j = 0; j < mNumBrowseTargets; j++) {
+            if (mBrowseWeights[j] > 0.0f && count < 2) {
+                indices[count] = j;
+                count++;
+            }
+        }
+        if (count) {
+            for (i = 0; i < 2; i++) {
+                int index = indices[i];
+                if (index != -1 && mBrowseTargets[index] && !mUserTargets[region * 2 + i]) {
+                    mUserTargets[region * 2 + i] = mBrowseTargets[index];
+                    mUserWeights[region * 2 + i] = mBrowseWeights[index];
+                    mBrowseTargets[index] = 0;
+                    mBrowseWeights[index] = 0.0f;
+                }
+            }
+            for (i = 0; i < mSubModels.GetCount(); i++)
+                mSubModels[i].PromoteCurrentBrowseMorphTarget(indices, region);
+        }
+    }
+}
+#endif
+
+#ifdef NON_MATCHING
+// Not compared: asm_filter.py refuses the branch back to the first "return false", which it takes for a
+// short loop outside .set noreorder. The game pads it as one too.
+// BUG: lets index == mNumBrowseTargets through, as the check in RegisterCurrentBrowseMorphTarget does.
+bool ERModel::SetCurrentBrowseMorphTargetWeight(int index, f32 weight, f32 scale)
+{
+    if (mNumBrowseTargets == 0)
+        return false;
+    if (index < 0 || index > mNumBrowseTargets)
+        return false;
+    if (mBrowseTargets[index]) {
+        weight = scale * weight;
+        if (mBrowseWeights[index] != weight) {
+            mBrowseWeights[index] = weight;
+            mMorphDirty = true;
+        }
+    }
+    return true;
+}
+#endif
+
+void ERModel::ClearCurrentBrowseMorphTargetWeights()
+{
+    if (mNumBrowseTargets) {
+        for (int i = 0; i < mNumBrowseTargets; i++)
+            mBrowseWeights[i] = 0.0f;
+        mMorphDirty = true;
+    }
+}
+
+void ERModel::ResetStripsMorph()
+{
+    if (mMorphDirty) {
+        for (int i = 0; i < mSubModels.GetCount(); i++)
+            mSubModels[i].ResetStripsMorph();
+    }
+}
+
+int ERModel::ApplyMorphTargetsToStripsMorph()
+{
+    int applied = 1;
+    if (mMorphDirty && mBrowseWeights && mUserWeights) {
+        for (int i = 0; i < mSubModels.GetCount(); i++) {
+            bool ok = mSubModels[i].ApplyMorphTargetsToStripsMorph(mBrowseWeights, mUserWeights);
+            applied &= ok;
+            if (!applied)
+                return 0;
+        }
+    }
+    return applied;
+}
+
+void ERModel::ApplyLatticesToStripsMorph()
+{
+    if (mMorphDirty) {
+        for (int i = 0; i < mLattices.GetCount(); i++)
+            mLattices[i].BlendVolumes();
+        for (int j = 0; j < mSubModels.GetCount(); j++)
+            mSubModels[j].ApplyLatticesToStripsMorph();
+    }
+}
+
+void ERModel::BuildDisplayListStripsMorph()
+{
+    if (mMorphDirty) {
+        for (int i = 0; i < mSubModels.GetCount(); i++)
+            mSubModels[i].BuildDisplayListStripsMorph();
+        mMorphDirty = false;
+    }
+}
+
+void ERModel::CleanMorphTargets(bool keepStrips)
+{
+    CleanMorphTargetsInline(keepStrips);
+}
+
+void ERModel::FreeAllMorphTargetAndLatticeResource(bool keepStrips)
+{
+    CleanMorphTargetsInline(keepStrips);
+    mLattices.FreeAll();
+    FreeLatticeResource();
+}
+
+void ERModel::FreeStripResource()
+{
+    for (int i = 0; i < mSubModels.GetCount(); i++)
+        mSubModels[i].FreeStripResource();
+}
+
+void ERModel::FreeMorphStripResource()
+{
+    for (int i = 0; i < mSubModels.GetCount(); i++)
+        mSubModels[i].FreeMorphStripResource();
+}
+
+void ERModel::SetLatticeWeight(int lattice, int keyframe, f32 weight)
+{
+    if (mLattices[lattice].SetWeight(keyframe, weight))
+        mMorphDirty = true;
+}
+
+int ERModel::GetNumLatticeKeyframes(int lattice)
+{
+    return mLattices[lattice].GetNumKeyframes();
+}
+
+int ERModel::GetNumLattices()
+{
+    return mLattices.mCount;
+}
+
+void ERModel::CreateLatticeParameterVerts()
+{
+    for (int i = 0; i < mSubModels.GetCount(); i++)
+        mSubModels[i].CreateLatticeParameterVerts(&mLattices);
+}
+
+void ERModel::FreeLatticeResource()
+{
+    for (int i = 0; i < mSubModels.GetCount(); i++)
+        mSubModels[i].FreeLatticeResource();
+}
+
+bool ERModel::HasModifiableColor()
+{
+    for (int i = 0; i < mSubModels.GetCount(); i++) {
+        if (mSubModels[i].HasModifiableColor())
+            return true;
+    }
+    return false;
+}
+
+void ERModel::TransformModelUV(const EVec2 &a, const EVec2 &b, u32 c, const EVec2 &d, const EVec2 &e, bool f)
+{
+    if (!mUVTransformed) {
+        mUVTransformed = true;
+        for (int i = 0; i < mSubModels.GetCount(); i++)
+            mSubModels[i].TransformModelUV(a, b, c, d, e, mMdf.field_0xc, f);
+    }
 }

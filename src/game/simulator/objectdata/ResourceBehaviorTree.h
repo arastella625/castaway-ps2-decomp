@@ -16,6 +16,7 @@ public:
     EREdithTreeSet *mResource; // 0x60  Wii +0x5C; dropped with DelRef when the tree is unloaded
     s32 field_0x64;            // 0x64  the reference count
 
+    ResourceBehaviorTree(); // 0x25C018
     virtual int QueryInterface(u32 id, void **out);
     virtual int AddRef();
     virtual int Release();

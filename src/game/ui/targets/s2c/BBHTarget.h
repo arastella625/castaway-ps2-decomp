@@ -19,6 +19,28 @@
 // global with our name, so the rebuild can place it.
 extern int gBBHRecordOfDollars; // 0x4997D4
 
+// Wii: BBHPriceInfo, what SetCurrentPriceAndShaderID shows: the three numbers go to
+// SetCurrentPrice and the flag picks the second icon set. Field names ours.
+struct BBHPriceInfo {
+    int mPrice[3]; // 0x0
+    bool mToolSet; // 0xc
+
+    BBHPriceInfo()
+    {
+        mPrice[0] = 0;
+        mPrice[1] = 0;
+        mPrice[2] = -1;
+        mToolSet = false;
+    }
+    // What PCTTarget::PickedUpObject builds, without setting mPrice[2].
+    BBHPriceInfo(int price, int b, bool toolSet)
+    {
+        mToolSet = toolSet;
+        mPrice[0] = price;
+        mPrice[1] = b;
+    }
+};
+
 class BBHTarget : public UIObjectBase {
 public:
     bool mLoaded;          // 0x88  set by "BBH_loaded"; SetCurrentPrice does nothing before it
@@ -45,8 +67,15 @@ public:
     void SetCurrentPrice(int a, int b, int c); // 0x2B9570
     u32 IsBuildBuyHUDActive() const;
     u32 IsBuildBuyHUDActiveInline() const { return mHUDActive; }
+    // Wii's name. No price info hides the price.
+    void SetCurrentPriceAndShaderID(BBHPriceInfo *price, u32 shader); // 0x2974B8
     void ShowBuildBuyHUD();                    // 0x2B9740
     void HideBuildBuyHUD();                    // 0x2B9788
+    void ShowBuildBuyHUDInline()
+    {
+        AptViewer_CallFunction("hideBlackPoly", 0, 0, 0, 0);
+        mBlackPolyHidden = true;
+    }
     // Inline where PCTTarget calls it; the out-of-line copy calls this.
     void HideBuildBuyHUDInline()
     {
@@ -73,6 +102,17 @@ public:
             mFireCodeMeter->UpdateFireCodeMeter();
     }
     void SetSellingPig(bool sellingPig);       // 0x2B98B8
+    // Inline in PCTTarget's callbacks.
+    void SetSellingPigInline(bool sellingPig)
+    {
+        if (sellingPig != mSellingPig)
+            mSellingPig = sellingPig;
+    }
+    void SetBBHModeInline(u32 mode)
+    {
+        if (mode < 10)
+            mNextMode = mode;
+    }
     // The "BBH_item" icon's shader; 0, and modes 6 to 8, show the blank one.
     void SetCurrentShader(u32 shader);         // 0x2B9660
     void SetBBHMode(u32 mode);                 // 0x2B98D0, Wii's parameter is the enum eBBHMode
@@ -82,6 +122,7 @@ public:
     void UpdateCornerIcon();                   // 0x297B70
     bool ShowCloneToolCallout();               // 0x2B9AF0, false in modes 3 and 6
     // Wii: the size of text set at the given point size, within the given bounds.
+    void MakeBBHPriceInfoString(u16 *text); // 0x2978E0
     EVec2 GetOptionTextSize(u16 *text, EVec2 origin, EVec2 bounds, f32 size); // 0x297798
     void ReflowToolNameGadget(u16 *name);      // 0x2B95B8
     class ELocString GetCurrentToolName();     // 0x297A18

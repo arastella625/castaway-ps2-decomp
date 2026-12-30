@@ -26,6 +26,13 @@ public:
     void Insert(const T *items, int position, int count);
     void SetSize(int count, int capacity);
     void FreeAll();
+    void SafeDeleteAll(); // an array of EStorable pointers: each is deleted through the first slot
+
+    // Our names. PS2 takes the array's address before it reads the count
+    // (EFileSystem::RegisterFileCreator), the sign of an inlined member.
+    inline int GetCount() const { return mCount; }
+    inline T &operator[](int index) { return mData[index]; }
+    inline const T &operator[](int index) const { return mData[index]; }
 
     inline void Init()
     {
@@ -36,18 +43,14 @@ public:
 
     static inline void Construct(T *item, int count)
     {
-        while (count--) {
-            new ((void *)item) T;
-            item++;
-        }
+        while (count--)
+            new ((void *)item++) T;
     }
 
     static inline void Destruct(T *item, int count)
     {
-        while (count--) {
-            item->~T();
-            item++;
-        }
+        while (count--)
+            (item++)->~T();
     }
 
     static inline void Copy(T *to, const T *from, int count)
@@ -64,11 +67,25 @@ public:
             *to-- = *from--;
     }
 
-    inline void Deallocate()
+    inline void Deallocate() { DeallocateBody(); }
+
+    inline void DeallocateBody()
     {
         Destruct(mData, mCount);
         Allocator::Free(mData);
         Init();
+    }
+
+    static inline void SafeDelete(T *item, int count)
+    {
+        while (count--)
+            (*item++)->SafeDelete();
+    }
+
+    inline void SafeDeleteAllBody()
+    {
+        SafeDelete(mData, mCount);
+        DeallocateBody();
     }
 
     inline void SetSizeBody(int count, int capacity)

@@ -1,7 +1,7 @@
 #include "game/ui/targets/cas/CASGridTarget.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
-#include "game/ui/targets/cas/CasMediator.h"
+#include "game/cas/CasMediator.h"
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
 #include "game/UIDB.h"
@@ -60,7 +60,8 @@ void CASGridTarget::Initialize()
         mTotalItems = sim->GetValidClothingSetIndexes(part, mIndexes);
 }
 
-bool CASGridTarget::ConvertUiFocusToBodyPart(u32 focus, Character::eBodyPart &part)
+// GetCurrentUIFocusBodyPart contains the same body.
+inline bool CASGridTarget::ConvertUiFocusToBodyPartInline(u32 focus, Character::eBodyPart &part)
 {
     switch (focus) {
     case 0xc:
@@ -100,6 +101,21 @@ bool CASGridTarget::ConvertUiFocusToBodyPart(u32 focus, Character::eBodyPart &pa
     return true;
 }
 
+bool CASGridTarget::ConvertUiFocusToBodyPart(u32 focus, Character::eBodyPart &part)
+{
+    return ConvertUiFocusToBodyPartInline(focus, part);
+}
+
+inline bool CASGridTarget::ConvertUiFocusToBodyTextureTypeInline(u32 focus, Sim::eTattooLocation &location)
+{
+    switch (focus) {
+    case 0x21:
+        location = (Sim::eTattooLocation)3;
+        return true;
+    }
+    return false;
+}
+
 bool CASGridTarget::ConvertUiFocusToBodyTextureType(u32 focus, Sim::eTattooLocation &location)
 {
     switch (focus) {
@@ -108,4 +124,79 @@ bool CASGridTarget::ConvertUiFocusToBodyTextureType(u32 focus, Sim::eTattooLocat
         return true;
     }
     return false;
+}
+
+bool CASGridTarget::ConvertCurUIFocusToChangeEvent(int &change)
+{
+    bool converted = true;
+    switch (mFocus) {
+    case 12:
+    case 29:
+        change = 13;
+        break;
+    case 33:
+        change = 26;
+        break;
+    case 32:
+        {
+            bool male = false;
+            if (mMediator)
+                male = mMediator->GetEditSimDescription()->GetFlag(0);
+            if (male)
+                change = 19;
+            else
+                converted = false;
+            break;
+        }
+    case 30:
+        change = 27;
+        break;
+    case 31:
+        change = 30;
+        break;
+    case 35:
+        change = 0;
+        break;
+    case 37:
+        change = 6;
+        break;
+    case 38:
+        change = 10;
+        break;
+    case 40:
+        change = 32;
+        break;
+    case 41:
+        change = 37;
+        break;
+    case 42:
+        change = 35;
+        break;
+    default:
+        converted = false;
+        break;
+    }
+    return converted;
+}
+
+Character::eBodyPart CASGridTarget::GetCurrentUIFocusBodyPart()
+{
+    Character::eBodyPart part = (Character::eBodyPart)0x28;
+    ConvertUiFocusToBodyPartInline(mFocus, part);
+    return part;
+}
+
+// The highlighted button's current choice: a clothing set's place in the grid, or a tattoo.
+int CASGridTarget::ConvertCurUIFocusToCharDescriptionField(CasSimDescription *sim)
+{
+    Character::eBodyPart part;
+    Sim::eTattooLocation location;
+    int field;
+    if (ConvertUiFocusToBodyPartInline(mFocus, part))
+        field = sim->GetClothingSetUIIndex(part);
+    else if (ConvertUiFocusToBodyTextureTypeInline(mFocus, location))
+        field = sim->GetTattooIndex(location);
+    else
+        field = 0;
+    return field;
 }

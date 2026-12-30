@@ -1,4 +1,5 @@
 #include "game/interactor/BlueprintInteractor.h"
+#include "game/interactor/InteractorManager.h"
 #include "game/ui/core/CURTarget.h"
 
 namespace InteractorModule {
@@ -42,6 +43,42 @@ void BlueprintInteractor::ExitBlueprintMode()
     }
 }
 #endif
+
+// Looks straight down from far up. `keep` is set when the mode comes back after a tool change,
+// and leaves the camera settings that were saved when it started.
+void BlueprintInteractor::EnterBlueprintMode(bool keep)
+{
+    if (!mCamera)
+        mCamera = CameraManager::GetSingleton()->GetCamera();
+    if (mCamera) {
+        if (!keep)
+            m_lastCamMode = mCamera->GetMode();
+        mCamera->SetMode((ESimsCam::CameraMode)3);
+        if (!keep)
+            m_lastMaxZoom = mCamera->mParams->mMaxZoom;
+        mCamera->mParams->mMaxZoom = 40.0f;
+        if (!keep)
+            m_lastTilt = mCamera->GetTilt();
+        mCamera->SetTilt(90.0f);
+        if (!keep) {
+            m_lastZoom = mCamera->GetZoom();
+            mCamera->SetZoom(25.0f);
+        }
+        if (!keep)
+            m_lastRotAng = mCamera->GetRotAng();
+        if (!keep)
+            m_vUp = mCamera->GetUp();
+        mCamera->AlignCameraToWorld();
+        SnapPositionToTile(mPos, mPos, (IMSnapType)1);
+        m_blueprintMode = 1;
+        m_lastBlueprintMode = 1;
+        CURTarget::Instance()->DelVisibilityRef(mBlueprintVisRef, "BlueprintInteractor::EnterBlueprintMode");
+        g_heightFade.SetCeilingForceInvisible(true);
+        delete s_pBPG;
+        s_pBPG = 0;
+        s_pBPG = new BluePrintGrid;
+    }
+}
 
 void BlueprintInteractor::CheckAndReapplyBlueprintMode()
 {

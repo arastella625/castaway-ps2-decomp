@@ -124,3 +124,33 @@ unsigned int IntToWString(int value, u16 *to, unsigned int size, int width)
     }
     return CopyCharStrToWString(buffer, to, size);
 }
+
+// As strncpy: the rest of the buffer is cleared, and a full one gets no terminator. The Wii's
+// `unsigned long` is 32 bits; the decrements here are too, so the PS2 count is a u32.
+// common/EGlobal.h still declares it with the Wii's type, so symbols.txt has both names.
+u16 *ewcsncpy(u16 *to, const u16 *from, u32 count)
+{
+    u16 *start = to;
+    while (*from && count) {
+        *to++ = *from++;
+        count--;
+    }
+    while (count) {
+        *to++ = 0;
+        count--;
+    }
+    return start;
+}
+
+// Wii: StrLenC16 (the PS2 name list has the name at 0x3DEF50). 0 for no string.
+int StrLenC16(const u16 *text)
+{
+    if (!text)
+        return 0;
+    int length = 0;
+    while (*text) {
+        text++;
+        length++;
+    }
+    return length;
+}

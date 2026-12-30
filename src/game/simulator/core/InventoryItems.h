@@ -26,6 +26,7 @@ public:
     s16 mInstanceID; // 0x00  Wii: GetInstanceID, given by InventoryItems::SetInstanceID
     u16 pad_0x2;
 
+    InventoryItem() : mInstanceID(0) {}
     s16 GetInstanceID() const { return mInstanceID; }
     void SetInstanceID(s16 id) { mInstanceID = id; }
 
@@ -107,6 +108,7 @@ public:
     InventoryItem *GetItemByInstanceID(s16 id);
     void LoadItemInfo(int index, cXObject *object);
     s16 GetDyeTokenID(Sim::eDyeColor color);
+    void GetDyesInInventory(s16 *counts); // 0x1FA1F8, one count for each colour
     int AddOwnableItem(cXObject *object);
     int AddObjectItem(int guid);
     int AddObjectItem(cXObject *object);
@@ -131,6 +133,9 @@ public:
     void MergeInventories(InventoryItems *other); // 0x1FA4D0
     // Wii keeps these as functions; TryFamilyInventory inlines every one. Inventory.h has them.
     int CountItems();
+    // Wii's names: the collection screen's pieces, the tribe's.
+    int GetHieroglyphPieceCount();  // 0x1FA0F0
+    int GetTreasureMapPieceCount(); // 0x1F9FE8
     u8 GetNonTokenCount() const;
     InventoryItem *GetItem(int index);
     int GetObjectItemIndex(int guid);
@@ -139,11 +144,21 @@ public:
     int RemoveObjectItem(int guid);
     int RemoveOwnableItem(s16 owner, u32 guid);
     int RemoveTokenItem(s16 id, s16 count);
+    // The out-of-line copy, which the design screen calls.
+    int RemoveTokenItemOutOfLine(s16 id, s16 count); // 0x24E4B0
     int RemoveClothingItem(s16 id);
     int AddOwnableItem(u32 guid);
     // Wii: AddOwnableItem__14InventoryItemsFi. The out-of-line copy of the body above, which
     // UICatalogItemObject::AddToInventory calls.
     int AddOwnableItem(int guid); // 0x24E0D8
+    // The out-of-line copies of two of the bodies above.
+    int RemoveObjectItemOutOfLine(int guid);             // 0x24E400
+    // 0 when no item has that instance ID.
+    int RemoveItemByInstanceID(s16 id, s16 count);       // 0x24E5D8
+    int NotifyItemDestroyed(cXObject *object);           // 0x24E650, always 0
+    void GetAllClothingItems(eastl::vector<ClothingItem *, eastl::allocator> &items); // 0x24E858
+    // Wii's name: puts the item on that Sim; 0 when it could not.
+    int PutOnClothingItem(s16 neighborID, ClothingItem *item); // 0x1FAF88
     static const struct ClothingItemsRow *GetClothingItemsRow(s16 id);
     // The out-of-line copies of the two inline lookups (0x24DF50, 0x24DFE8) by second names.
     static const struct InventoryTokens *GetTokenFromIDOutOfLine(s16 id);

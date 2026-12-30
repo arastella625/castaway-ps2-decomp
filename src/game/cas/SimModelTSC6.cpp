@@ -1,6 +1,9 @@
 #include "game/cas/SimModelTSC6.h"
 #include "game/cas/SimModelPart.h"
+#include "game/cas/CasEvents.h"
+#include "game/cas/MorphUtilities.h"
 #include "engine/manager/ETextureManager.h"
+#include "engine/graphics/ETextureDef.h"
 #include "engine/resource/ERTexture.h"
 
 int SimModelTSC6::IsHighResolution()
@@ -160,4 +163,180 @@ ERTexture *SimTexturePart::SwapChangingData(ERTexture *texture)
     ERTexture *old = mTexture;
     mTexture = texture;
     return old;
+}
+
+void SimModelTSC6::Init(CasSimDescription *description, bool a)
+{
+    Reset();
+    description->Verify();
+    SetHighResolution(a);
+    SetSimDescription(description);
+}
+
+void SimModelTSC6::SetModelFlag(Character::eBodyPart part, int flag, bool value)
+{
+    mParts[GetSimDescriptionRef().GetBodyPartIndex(part)]->SetModelFlag(flag, value);
+}
+
+void SimModelTSC6::SetAllModels()
+{
+    for (u8 i = 0; i < 15; i++)
+        mParts[i]->Update(true, false, false);
+}
+
+// Whether any part's model is not the one its clothing asks for. The caller can have the list:
+// the wanted id for each part that differs, -1 for the rest.
+bool SimModelTSC6::GetChangedModels(int *changed)
+{
+    bool any = false;
+    if (changed)
+        memset(changed, -1, 15 * sizeof(int));
+    for (u8 i = 0; i < 15; i++) {
+        u32 current = mParts[i]->GetCurrentModelID();
+        u32 expected = mParts[i]->GetExpectedModelID();
+        if (current != expected) {
+            if (changed)
+                changed[i] = expected;
+            any = true;
+        }
+    }
+    return any;
+}
+
+void SimModelTSC6::DeallocateAllModels()
+{
+    for (u8 i = 0; i < 15; i++)
+        mParts[i]->DeallocateModel();
+}
+
+void SimModelTSC6::GetPortraitModels(Character::eBodyPart *parts, u32 max, u32 &count)
+{
+    count = 0;
+    for (u8 i = 0; i < 15; i++) {
+        if (mParts[i]->GetModelFlag(7) && count < max)
+            parts[count++] = (Character::eBodyPart)mParts[i]->GetType();
+    }
+}
+
+void SimModelTSC6::GetSimHeadModels(Character::eBodyPart *parts, u32 max, u32 &count)
+{
+    count = 0;
+    for (u8 i = 0; i < 15; i++) {
+        if (mParts[i]->GetModelFlag(6) && count < max)
+            parts[count++] = (Character::eBodyPart)mParts[i]->GetType();
+    }
+}
+
+void SimModelTSC6::ApplySkinToModels()
+{
+    for (u8 i = 0; i < 15; i++)
+        mParts[i]->ApplySkin();
+}
+
+bool SimModelTSC6::BodyPartCanBeMorphedByMorphTargets(Character::eBodyPart part)
+{
+    return mParts[GetSimDescriptionRef().GetBodyPartIndex(part)]->GetModelFlag(8);
+}
+
+bool SimModelTSC6::BodyPartContainsMorphTargets(Character::eBodyPart part)
+{
+    return mParts[GetSimDescriptionRef().GetBodyPartIndex(part)]->ClothingSetHasMorphTargets();
+}
+
+void SimModelTSC6::LoadCurrentBrowseMorphTargets(Character::eBodyPart part,
+                                                 Sim::eMorphTargetRegion region)
+{
+    mParts[GetSimDescriptionRef().GetBodyPartIndex(part)]->LoadCurrentBrowseMorphTargets(region);
+}
+
+void SimModelTSC6::CreateSkin(const char *name)
+{
+    for (u32 i = 0; i < 4; i++)
+        mSkinParts[i].Create(name, mHighResolution);
+}
+
+void SimModelTSC6::SetupPreMorphRegion(Sim::eMorphTargetRegion region)
+{
+    for (u8 i = 0; i < 15; i++) {
+        if (mParts[i]->GetModelFlag(8))
+            mParts[i]->SetupPreMorphRegion(region);
+    }
+}
+
+void SimModelTSC6::SetupPostMorphRegion(Sim::eMorphTargetRegion region)
+{
+    for (u8 i = 0; i < 15; i++) {
+        if (mParts[i]->GetModelFlag(8))
+            mParts[i]->SetupPostMorphRegion(region);
+    }
+}
+
+// Changes into what the description says: at once, or into the spare set that UseChangingModels
+// swaps in.
+void SimModelTSC6::ChangeClothing(bool now, bool b)
+{
+    GetChangedModels(0);
+    if (!mSkinParts[0].GetTexture())
+        CreateSkin(GetSimDescriptionRef().GetCompositeTextureBaseName().c_str());
+    if (now) {
+        SetAllModels();
+        VerifyRequiredModels();
+        ApplyAllLatticeMorphs();
+        ApplyAllMorphTargets(b);
+        UpdateReweld(b);
+        CompositeAllSkin();
+    } else {
+        if (PrepareChangingModels()) {
+            VerifyRequiredModels(mChangingParts);
+            ApplyAllLatticeMorphs(mChangingParts);
+            ApplyAllMorphTargets(b, mChangingParts);
+            UpdateReweld(b, mChangingParts);
+        }
+        CompositeAllSkin(mChangingSkinParts);
+    }
+}
+
+// The body's sliders bend every model through a lattice; the face's go to the parts that have
+// morph targets.
+void SimModelTSC6::HandleEventMorphCharacter(const CasEventMorphCharacter &event)
+{
+    switch (event.GetMorphRegion()) {
+    case 0:
+    case 1:
+    case 2:
+    case 3: {
+        EIStaticModel *models[15];
+        for (u8 i = 0; i < 15; i++)
+            models[i] = mParts[i]->GetModel();
+        MorphUtilities morph(models, mSimDescription->GetSpecies());
+        morph.ApplyLattice(event.GetMorphRegion(), event.GetMorphValue());
+        break;
+    }
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+        for (u8 i = 0; i < 15; i++) {
+            if (mParts[i]->GetModelFlag(8))
+                mParts[i]->HandleMorphTargetEvent(event);
+        }
+        break;
+    }
+}
+
+// The skin maps' sizes in units of 128 pixels, in play and in Create-a-Sim.
+extern u16 gSimPartsMapSizeMultiplier_Game;
+extern u16 gSimPartsMapSizeMultiplier_CAS;
+
+// What a skin map is made with: 8 bits a pixel and a palette of 256 32-bit colours.
+void SimTexturePart::GetSkinTextureDef(ETextureDef &def, bool highRes)
+{
+    def.mWidth = (highRes ? gSimPartsMapSizeMultiplier_CAS : gSimPartsMapSizeMultiplier_Game) << 7;
+    def.mHeight = (highRes ? gSimPartsMapSizeMultiplier_CAS : gSimPartsMapSizeMultiplier_Game) << 7;
+    def.mBitsPerPixel = 8;
+    def.field_0x14 = 0x100;
+    def.field_0x18 = 0;
+    def.mFlags |= 0x800;
+    def.field_0x19 = 2;
+    def.field_0x1b = 0x20;
 }

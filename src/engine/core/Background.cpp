@@ -96,7 +96,7 @@ void BackgroundImpl::Main()
             return;
         case 1: {
             ESemaphore *semaphore = (ESemaphore *)command->mRoutine;
-            if (semaphore->GetMaxCount() < semaphore->GetCount()) {
+            if (semaphore->GetCount() < semaphore->GetMaxCount()) {
                 semaphore->ESemaphore::Release();
             }
             delete command;

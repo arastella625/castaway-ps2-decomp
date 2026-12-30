@@ -164,3 +164,33 @@ int UIScreenManager::SuspendAllActiveScreens()
     }
     return result;
 }
+
+// As SuspendAllActiveScreens, for the screens in a list.
+int UIScreenManager::SuspendScreenList(const UIScreenID *screens)
+{
+    int result = 0;
+    m_groupNumber++;
+    for (int i = 0; i < 24; i++) {
+        if (mRecords[i].mState == 1) {
+            bool found = false;
+            bool end = false;
+            int j = 0;
+            do {
+                if (screens[j] >= UISCREEN_END)
+                    end = true;
+                if (screens[j] == mRecords[i].mID)
+                    found = true;
+                j++;
+            } while (!found && !end);
+            if (found) {
+                char name[32];
+                mRecords[i].mState = 2;
+                mRecords[i].mGroup = m_groupNumber;
+                GetScreenFlashName(name, mRecords[i].mID);
+                _gpAptViewer->NewCallFunction("cmdProc", 0, 0, 2, "SuspendScreen", name);
+                result = m_groupNumber;
+            }
+        }
+    }
+    return result;
+}

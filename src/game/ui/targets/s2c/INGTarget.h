@@ -50,6 +50,9 @@ struct RefrigeratorTab {
 struct RefrigeratorManager {
     RefrigeratorTab mTabs[9]; // 0x000
 
+    // Wii's names. The tab of an ingredient is its type's ID less one; -1 for anything else.
+    int GetTabFromIng(const IngredientToken *token); // 0x2BC158
+    int GetTabIndexFromIngID(int id);                // 0x2BC190
     RefrigeratorIngredient *GetItem(int tab, int i)
     {
         if (tab >= 9)
@@ -121,6 +124,7 @@ public:
     // Wii: ING_HelpBodyIDs, the body string of each help page.
     static const char *ING_HelpBodyIDs[2]; // 0x4CAFB8
     static void SetRefrigeratorLevel(int level) { s_RefrigeratorLevel = level; }
+    static void SetRefrigeratorLevelOutOfLine(int level); // 0x2BC1D0, GameData::GotoXamMode's
 };
 
 #endif

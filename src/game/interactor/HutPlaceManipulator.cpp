@@ -4,6 +4,7 @@
 #include "game/interactor/BlueprintInteractor.h"
 #include "game/interactor/CameraManager.h"
 #include "game/GameData.h"
+#include "game/ui/core/CURTarget.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 
 // Wii: ObjectManipulator::OnCreate (inlined on PS2), then the input session's name.
@@ -122,4 +123,40 @@ void InteractorModule::HutPlaceManipulator::OnCommandPressed(InteractorInputMana
         }
         break;
     }
+}
+
+// cXObject::IsWindow, as in PlaceManipulator.cpp.
+static inline bool IsWindow(cXObject *object)
+{
+    bool window = false;
+    if (object->GetTypeOutOfLine() == 8 && (s16)object->GetSelector()->GetFnTable()->HasFunction(kObjEntryPortal) == 0)
+        window = true;
+    return window;
+}
+
+// PlaceManipulator::CancelSession, and the hut's placement object and recipe go too.
+void InteractorModule::HutPlaceManipulator::CancelSession()
+{
+    CallbackData data;
+    NotifyClient(4, data, *(InteractorParams *)mParams);
+    cXObject *object = mPlacement.GetObjectInHandInline();
+    if (object) {
+        bool lights = false;
+        if (object->GetData(0x10) == 1 || IsWindow(object))
+            lights = true;
+        EVec2 arrow(0.0f);
+        if (object->GetISimInstance())
+            arrow = CalculateArrowPos(object->GetISimInstance()->GetCenter());
+        SetNewArrowPosition(arrow);
+        CURTarget::Instance()->AddVisibilityRef(field_0x64, "HutPlaceManipulator::CancelSession");
+    }
+    mPlacement.Destroy();
+    if (mHutIO)
+        mHutIO->DeleteHutPlacementObject();
+    if (mRecipe)
+        delete mRecipe;
+    mRecipe = 0;
+    mTrackOverlap = 1;
+    if (BlueprintInteractor::m_blueprintMode)
+        ExitBlueprintMode();
 }

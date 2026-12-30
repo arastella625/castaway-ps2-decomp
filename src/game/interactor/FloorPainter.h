@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "game/interactor/RayManipulator.h"
+#include "game/simulator/core/FixedWorld.h"
 
 class FloorTile;
 
@@ -43,10 +44,17 @@ public:
     u8 mState;               // 0x18c  Wii +0x1A1, flag bits: 0 anchor, 1 fill (Wii IsInAnchorState,
                              //        IsInFillState)
     EVec2 mAnchor;           // 0x190
-    u8 pad_0x198[0x14];
+    u8 pad_0x198[0x10];
+    int mBudget;             // 0x1a8  tiles left
     FloorPainterParams mParams; // 0x1ac  Wii +0x1C0; OnStart copies it
-    u8 pad_0x1d4[0x10];      // 0x1d4  the vector mStock points to when the params have none
+    eastl::vector<InvStock, eastl::allocator> mOwnStock; // 0x1d4  the params' mStock when they have none
     FloorTile **mTiles;      // 0x1e4  Wii +0x1F8; one per floor in the floor set, OnCreate
+    u32 pad_0x1e8;           // 0x1e8
+    UndoRedoCommand mUndo;   // 0x1ec  Wii +0x200
+
+    // Wii's names, inlined in PCTTarget::get_interactor_state.
+    bool IsInAnchorState() const { return mState & 1; }
+    bool IsInFillState() const { return (mState >> 1) & 1; }
 
     static int CalculateAvailableItemCount(int price); // 0x176768
     void SendBuildItemCountChangeEvent(int count); // 0x1769F8
@@ -56,8 +64,12 @@ public:
     void UpdateStockChanges(int *used, int count); // 0x176AA8
     void GetSelectedRectPoints(int &top, int &left, int &bottom, int &right); // 0x176CC8
     void SwapTools();      // 0x176E60
+    // Wii's names.
+    bool IsValidFloorPlacement(const CTilePt &tile, FloorPattern floor); // 0x14DEA0
+    int SetFloorTile(const CTilePt *tile, FloorPattern floor, int *used); // 0x14DF88
+    int OnUndoButton();    // 0x14EED0
 
-    virtual ~FloorPainter();  // 0x1767C8, not written yet
+    virtual ~FloorPainter();  // 0x1767C8
     virtual void OnCreate();
     virtual void OnDestroy();
     virtual void OnStart(const InteractorParams *params);

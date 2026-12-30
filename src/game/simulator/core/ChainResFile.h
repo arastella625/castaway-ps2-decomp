@@ -58,6 +58,10 @@ public:
     virtual void AddWithLanguage(Memory::HandleNode *node, int type, s16 id, const StringBuffer &name, char language, bool a); // 0x1ED2E0
 
     void RemoveFile(const iResFile *file);  // 0x247420
+    // Wii: AddProhibitedType and AddExclusiveType, a type the file does not take, or one of the
+    // only types it takes. Each does nothing once the file has a list of the other kind.
+    void AddProhibitedType(const iResFile *file, u32 type); // 0x248720
+    void AddExclusiveType(const iResFile *file, u32 type);  // 0x2487C8
     s16 CountFiles();                       // 0x2474F8
     void BuildTypeVector(eastl::vector<int, eastl::allocator> &types); // 0x1ECED0
     iResFile *GetFile(s16 index);           // 0x247538

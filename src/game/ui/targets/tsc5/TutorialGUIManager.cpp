@@ -1,4 +1,6 @@
 #include "game/ui/targets/tsc5/TutorialGUIManager.h"
+#include "common/EGlobal.h"
+#include "game/ui/core/UIScreenManager.h"
 #include "game/AptViewer.h"
 #include "game/statemachine/UIObjectBase.h"
 
@@ -21,4 +23,20 @@ int UISimulatorSupport::TutorialGUIManager::GetVariable(const char *name)
         strcpy(value, sLoaded);
     strlen(value);
     return (int)value;
+}
+
+void UISimulatorSupport::TutorialGUIManager::DialogSelectionCallback(int selection)
+{
+    if (mCallback)
+        mCallback(selection);
+    mDialogOpen = 0;
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x4e);
+}
+
+void UISimulatorSupport::TutorialGUIManager::DialogClosedCallback()
+{
+    if (mCallback)
+        mCallback(-1);
+    mDialogOpen = 0;
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x4e);
 }

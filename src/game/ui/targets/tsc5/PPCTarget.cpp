@@ -342,3 +342,8 @@ void PPCTarget::UpdateSelectionState(int selection)
         UpdateSwfArrowState((PPCArrowState)0, (PPCArrowState)0, false);
     mReflow.SubmitReflowBlock();
 }
+
+void PPCTarget::ShowPPCMenu()
+{
+    field_0xa8 = true;
+}

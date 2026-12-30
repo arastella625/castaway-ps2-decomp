@@ -1,4 +1,5 @@
 #include "game/ui/targets/tsc6/LSMTarget.h"
+#include "game/AptParagraph.h"
 #include "base/core/ewcs.h"
 #include "common/EGlobal.h"
 #include "game/AptViewer.h"
@@ -146,4 +147,31 @@ void LSMTarget::GetLotCenterPoint(int lot, int &x, int &y)
 {
     x = (m_LotRectTable[lot].mLeft + m_LotRectTable[lot].mRight) / 2;
     y = (m_LotRectTable[lot].mTop + m_LotRectTable[lot].mBottom) / 2;
+}
+
+// Shows the visible lots, and the icon of each whose kind is set.
+void LSMTarget::UpdateAllLotVisibility()
+{
+    mReflow.OpenReflowBlock();
+    for (int i = 0; i < 27; i++) {
+        LotRecord *lot = mLotData[i];
+        mReflow.Reflow_Id(field_0x110.GetString(i));
+        mReflow.Reflow_Visibility(lot->mVisible);
+        mReflow.Reflow_Id(field_0x118.GetString(i));
+        if (lot->mVisible && lot->mKind) {
+            mReflow.Reflow_Visibility(true);
+            if (lot->mKind == 2)
+                Install2DObject(field_0x118.GetString(i), 0x76C9D28C, 0);
+            else
+                Install2DObject(field_0x118.GetString(i), 0xEFC08336, 0);
+        } else {
+            mReflow.Reflow_Visibility(false);
+        }
+    }
+    mReflow.SubmitReflowBlock();
+}
+
+EVec2 LSMTarget::GetTextSize(u16 *text, EVec2 origin, EVec2 bounds, f32 fontSize)
+{
+    MEASURE_TEXT(text, origin, bounds, fontSize)
 }

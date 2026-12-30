@@ -1,0 +1,31 @@
+#ifndef GAME_SIMULATOR_CORE_NEIGHBORHOODCUSTOMCHAR_H
+#define GAME_SIMULATOR_CORE_NEIGHBORHOODCUSTOMCHAR_H
+
+// The vtable stays an external symbol, so the rebuild links to the game's copy at 0x4BC298.
+#pragma interface
+
+#include "common/eastl.h"
+#include "common/types.h"
+
+class CasSimDescription;
+class Neighbor;
+
+// Wii: ENeighborhoodCustomChar, a Sim on its own, apart from any neighbourhood: how it looks, and
+// the person data that Neighbor's LoadFromCharacter and SaveToCharacter move. 0x40 bytes.
+class ENeighborhoodCustomChar {
+public:
+    CasSimDescription *mSimDescription;                                        // 0x00  owned
+    eastl::map<int, s16, eastl::less<int>, eastl::allocator> mPersonData;      // 0x04  by index
+    u32 field_0x20[7]; // 0x20  the constructor zeroes them; Wii has the thumbnail's texture here
+
+    ENeighborhoodCustomChar();           // 0x250860
+    virtual ~ENeighborhoodCustomChar();  // 0x250928
+    // Takes the description over and deletes the one it had.
+    void SetCustomSimDescription(CasSimDescription *description); // 0x2509A8
+    CasSimDescription *GetCustomSimDescription();                 // 0x2509F8
+    // Both ends of the range are copied. Nothing is copied when `last` is past 0x30.
+    void CopyFromNeighborData(Neighbor *neighbor, int first, int last); // 0x250A00
+    void CopyToNeighborData(Neighbor *neighbor, int first, int last);   // 0x250B40
+};
+
+#endif

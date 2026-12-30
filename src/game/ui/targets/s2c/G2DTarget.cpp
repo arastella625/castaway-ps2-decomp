@@ -1,4 +1,5 @@
 #include "game/ui/targets/s2c/G2DTarget.h"
+#include "game/AptParagraph.h"
 #include "common/EGlobal.h"
 #include "game/simulator/core/UIDialog.h"
 #include "game/GameData.h"
@@ -241,4 +242,9 @@ void G2DTarget::PopAptButtonFilters()
             _globals.mAptViewer->PopAptButtonFilter(mFilter);
     }
     mFilter = (u32)-1;
+}
+
+EVec2 G2DTarget::GetOptionTextSize(u16 *text, f32 fontSize, EVec2 origin, EVec2 bounds)
+{
+    MEASURE_TEXT(text, origin, bounds, fontSize)
 }

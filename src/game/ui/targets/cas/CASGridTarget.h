@@ -26,6 +26,7 @@ public:
     bool mFemale;    // 0xf8  Wii 0x114: "CAS_gender" is 1 (Wii compares it with the female
                      // gender index)
 
+    CASGridTarget(CasMediator &mediator);                          // 0x28FCB8
     virtual ~CASGridTarget();                                      // 0x290598
     virtual void SetVariable(const char *name, const char *value); // 0x290918
     virtual int GetVariable(const char *name);                     // 0x295260, a char *
@@ -36,7 +37,13 @@ public:
     // Fills the grid from the edited Sim: the tattoo styles of a tattoo focus, otherwise the
     // clothing sets of the focused body part.
     void Initialize(); // 0x2907D8
+    // Each focus's CasEventChangeCharacter change; false when it has none.
+    bool ConvertCurUIFocusToChangeEvent(int &change); // 0x2910A0
+    Character::eBodyPart GetCurrentUIFocusBodyPart(); // 0x295450
+    void SubGetLocalizable(const char *name, u16 *text, int length); // 0x290B28
     bool ConvertUiFocusToBodyPart(u32 focus, Character::eBodyPart &part);             // 0x295380
+    inline bool ConvertUiFocusToBodyPartInline(u32 focus, Character::eBodyPart &part);
+    inline bool ConvertUiFocusToBodyTextureTypeInline(u32 focus, Sim::eTattooLocation &location);
     bool ConvertUiFocusToBodyTextureType(u32 focus, Sim::eTattooLocation &location); // 0x295430
 };
 

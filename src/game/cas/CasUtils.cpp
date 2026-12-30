@@ -100,3 +100,8 @@ u8 CasUtils::GetNumTattooTextures(bool male, Sim::eTattooLocation location)
         count = body->tattooTextures[(u8)location].size();
     return count;
 }
+
+bool CasUtils::UseArchetype()
+{
+    return UseArchetypeInline();
+}

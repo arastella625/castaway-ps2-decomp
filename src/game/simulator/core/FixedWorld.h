@@ -89,6 +89,10 @@ public:
 class ERoom {
 public:
     static void DeleteWallAtTile(const CTilePt &tile, TileWalls &walls, int segment); // 0x31F8C8
+    // The walls' render instance, which EHouse owns.
+    ~ERoom();                    // 0x31D178
+    void SetWallState(int mode); // 0x348658  an EWallUpDownStateType
+    void UpdateWallFade(int a);  // 0x31DF00
 };
 
 // The tile flag grid: row pointers by x, a byte for each y.
@@ -135,10 +139,14 @@ public:
     cArray<u16> *mRooms;  // 0x1c  Wii: GetRoom, SetRoom; null before the rooms are built
     TileFlagGrid *mFlags; // 0x20
     cArray<TileWallStorage> *mWalls; // 0x24  Wii: HasWalls, GetWallStorage
+    class InfluenceMap *mInfluenceMap; // 0x28  Wii: GetInfluenceMap
 
     void DeleteArrays();                                       // 0x1C4CB8
     void ComputeRooms(int a);                                  // 0x1C64E8
-    void SetSize(int x, int y, bool clear);                    // 0x1C4790
+    int SetSize(int x, int y, bool clear);                     // 0x1C4790  0 when it can't
+    static void CreateTheWorld();                              // 0x1E4C70
+    static void DestroyTheWorld();                             // 0x1E4D00
+    void Load(class iResFile *file, int version);              // 0x1C4E30
     int GetMaxSize() const;                                    // 0x1E4388  always 0x40
     FloorPattern SetFloor(const CTilePt &tile, FloorPattern floor); // 0x1E4480  returns the old one
     void SetRoom(const CTilePt &tile, u16 room);               // 0x1E4610
@@ -175,6 +183,10 @@ public:
     void SetFlags(const CTilePt &tile, s8 flags) { mFlags->mRows[tile.GetXOutOfLine()][tile.GetYOutOfLine()] = flags; }
     // Wii's name; WallManipulator::OnStop calls it with no walls.
     void DestroyWallUndoBuffer(class CWallArray *walls); // 0x1E4948
+    void PrepareWallUndoBuffer(class CWallArray *walls); // 0x1E4848  Wii's names, both
+    void UndoWallChanges();        // 0x1E49D8
+    void CommitFloorChanges();     // 0x1E4B50  Wii's names, both
+    void UndoFloorChanges();       // 0x1E4B90
     void DestroyFloorUndoBuffer(); // 0x1E4C38  Wii's name; FloorPainter::OnStop calls it
 };
 extern cFixedWorld *gFixedWorld;

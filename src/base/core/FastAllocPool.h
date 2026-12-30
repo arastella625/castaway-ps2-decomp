@@ -36,6 +36,10 @@ public:
         return block;
     }
     bool Contains(void *block) const { return block >= mBlock && block <= mEnd; }
+    // Our names: whether the whole buffer is below or above an address.
+    bool IsBelow(const void *block) const { return block > mEnd; }
+    bool IsAligned(u32 alignment) const { return mAlign >= alignment; }
+    bool IsAbove(const void *block) const { return block < mBlock; }
     void Free(void *block)
     {
         if (block) {

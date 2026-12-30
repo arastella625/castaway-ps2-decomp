@@ -1,5 +1,6 @@
 #include "game/ui/targets/tsc5/SVQTarget.h"
 #include "base/core/ewcs.h"
+#include "common/EGlobal.h"
 #include "game/AptViewer.h"
 #include "game/UIDB.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
@@ -131,3 +132,31 @@ int SVQTarget::GetLocalizable(const char *name)
     SimsAptFreeFunc(text);
     return (int)result;
 }
+
+// Both functions below compile to the game's words, but each reads a member function pointer
+// from .rodata, which rebuild.py links only for a function in rebuild/exceptions.txt. They stay
+// parked until the owner decides on those lines.
+#ifdef NON_MATCHING
+void SVQTarget::Setup_MainMenuPetPlazaDialog()
+{
+    mDialog.field_0x30 = _globals.GetNewUIString("pause_quit", 0);
+    mDialog.field_0x2c = _globals.GetMemCardString("xbox_yesno_nosavebeforequit_body");
+    mDialog.mNumButtons = 2;
+    mDialog.field_0x34 = _globals.GetNewUIString("no", 0);
+    mDialog.field_0x38 = _globals.GetNewUIString("yes", 0);
+    mDialog.mSelectionFunctor =
+        makeFunctor((CBFunctor1<int> *)0, *this, &SVQTarget::OnPetPlazaQuitDialogClose);
+}
+
+void SVQTarget::GetWantToSaveString()
+{
+    mDialog.field_0x30 = _globals.GetPDAString("header_options_savequit");
+    mDialog.field_0x2c = _globals.GetNewUIString("pause_save_quit_body", 0);
+    mDialog.mNumButtons = 3;
+    mDialog.field_0x34 = _globals.GetNewUIString("pause_save", 0);
+    mDialog.field_0x38 = _globals.GetNewUIString("pause_quit", 0);
+    mDialog.field_0x3c = _globals.GetNewUIString("pause_save_and_quit", 0);
+    mDialog.mSelectionFunctor =
+        makeFunctor((CBFunctor1<int> *)0, *this, &SVQTarget::OnSaveQuitDialogClose);
+}
+#endif

@@ -12,6 +12,11 @@
 #include "game/ui/targets/tsc5/ActionMenu.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 #include "common/EGlobal.h"
+#include "game/CameraDirector.h"
+#include "game/EHouse.h"
+#include "game/interactor/FlashPiMenu.h"
+#include "game/simulator/core/ObjectModule.h"
+#include "game/statemachine/StateMachineFlow.h"
 
 // FloorPainter's shape: both calls stay out of line.
 void InteractorModule::DirectInteractor::OnCreate()
@@ -109,16 +114,26 @@ void InteractorModule::DirectInteractor::SetExpandedMenuISim(cXObject *object)
         mExpandedMenuISim = object->GetISimInstance();
 }
 
-void InteractorModule::DirectInteractor::SetLeftArrow(bool on)
+inline void InteractorModule::DirectInteractor::SetLeftArrowInline(bool on)
 {
     if (_gd.mHud && _gd.mHud->mActionMenu)
         _gd.mHud->mActionMenu->mArrowLeft = on;
 }
 
-void InteractorModule::DirectInteractor::SetRightArrow(bool on)
+void InteractorModule::DirectInteractor::SetLeftArrow(bool on)
+{
+    SetLeftArrowInline(on);
+}
+
+inline void InteractorModule::DirectInteractor::SetRightArrowInline(bool on)
 {
     if (_gd.mHud && _gd.mHud->mActionMenu)
         _gd.mHud->mActionMenu->mArrowRight = on;
+}
+
+void InteractorModule::DirectInteractor::SetRightArrow(bool on)
+{
+    SetRightArrowInline(on);
 }
 
 // Wii: the simulator's speed multiplier is 0.
@@ -222,4 +237,121 @@ void InteractorModule::DirectInteractor::ResetIdleTime()
                 animator->SetDesiredAnimState(9);
         }
     }
+}
+
+InteractorModule::DirectInteractor::~DirectInteractor()
+{
+    if (mSimSwitcherOn && _gd.mHud && _gd.mHud->mSimSwitcher)
+        _gd.mHud->DeactivateSimSwitcher();
+    _gd.GetPlayerPiMenu()->InitDirectControlData();
+}
+
+// The arrows show that the menu has another object on that side of the current one.
+void InteractorModule::DirectInteractor::ResetDisplayArrows(TNodeList<IBaseSimInstance *> &objects,
+                                                            NLIteratorPtrType *&current)
+{
+    SetLeftArrowInline(objects.Head() != current);
+    SetRightArrowInline(objects.Tail() != current);
+}
+
+// The highlighted objects; what the Sim carries goes first, when it has a menu at all.
+void InteractorModule::DirectInteractor::GetInteractionMenuObjects(TNodeList<IBaseSimInstance *> &objects)
+{
+    _globals.mHouse->mObjects->GetObjectsWithCursorHighlight(8, objects);
+    ObjectSlot *slot = _globals.mPlayerPerson->GetObjectSlotOutOfLine(0);
+    if (slot && slot->mObjectID) {
+        cXObject *carried = GetObjectModule()->GetObjectFromID(slot->mObjectID);
+        IBaseSimInstance *instance = carried->GetISimInstance();
+        for (NLIteratorPtrType *node = objects.Head(); node; node = node->mNext) {
+            if (objects.GetValue(node) == instance) {
+                objects.Remove(node);
+                break;
+            }
+        }
+        IBaseSimInstance *first = carried->GetISimInstance();
+        if (first->Slot39())
+            objects.AddHead(first);
+    }
+}
+
+void InteractorModule::DirectInteractor::ExecuteObjectActionMenu(cXObject *object)
+{
+    if (!mAutonomous && _gd.mHudTarget && _gd.mHudTarget->IsMenuAvailable()) {
+        TNodeList<IBaseSimInstance *> objects(true);
+        objects.AddTail(object->GetISimInstance());
+        FlashPiMenu *menu = _gd.mPlayer.GetPiMenu();
+        if (menu && menu->CreateObjectMenuFromObjList(objects))
+            mInObjectMenu = 1;
+        objects.RemoveAll();
+        ResetInputState();
+    }
+}
+
+// CameraDirector::IsInControl, with its test in one piece.
+static inline bool IsInControl(const CameraDirector *director)
+{
+    bool inControl = false;
+    if (director->mState && director->mState != 8)
+        inControl = true;
+    return inControl;
+}
+
+// Command 0x12 held opens the Sim switcher, once a running camera sequence lets go.
+void InteractorModule::DirectInteractor::OnCommandRepeated(InteractorInputManager::InteractorCommand command, float value)
+{
+    if (!_globals.mPlayerPerson)
+        return;
+    if (StateMachineFlow::IsFlowRequestPending())
+        return;
+    if (command != 0x12)
+        return;
+    if (field_0x9c >= 10)
+        return;
+    field_0x9c = 10;
+    bool open = true;
+    CameraDirector *director = _globals.mCameraDirector;
+    if (director && IsInControl(director)) {
+        if (director->mMode)
+            director->ReleaseCurrentCamera();
+        else
+            open = false;
+    }
+    if (open && !mSimSwitcherOn && _globals.mPlayerPerson && !_gd.mG2DShown
+        && _gd.mHud->mSimSwitcher && _gd.mHud) {
+        _gd.mHud->ActivateSimSwitcher();
+        mSimSwitcherOn = 1;
+    }
+}
+
+// Takes the pad, the marker and the Sim the player has selected.
+void InteractorModule::DirectInteractor::OnStart(const InteractorParams *params)
+{
+    const InteractorInputManager::ButtonSemantic buttons[] = {
+        {5, (InteractorInputManager::InteractorCommand)0},
+        {0xd, (InteractorInputManager::InteractorCommand)0x12},
+        {0xa, (InteractorInputManager::InteractorCommand)0x1c},
+        {6, (InteractorInputManager::InteractorCommand)4},
+        {0x1c, (InteractorInputManager::InteractorCommand)0x17},
+    };
+    const InteractorInputManager::StickSemantic sticks[] = {
+        {0, 0, (InteractorInputManager::InteractorCommand)0x15},
+        {0, 1, (InteractorInputManager::InteractorCommand)0x16},
+        {1, 0, (InteractorInputManager::InteractorCommand)0xf},
+        {1, 1, (InteractorInputManager::InteractorCommand)0x10},
+    };
+    InteractorManager::GetInputManagerOutOfLine()->OpenSession(0, this, 5, buttons, 4, sticks,
+                                                               "DirectInteractor", 90);
+    SetupCamera();
+    field_0x74 = 0;
+    mPos = s_invalidPos;
+    mPerson = _globals.mPlayerPerson;
+    ResetInputState();
+    mPlumbBob = PlumbBob::GetPlumbob();
+    mPlumbBob->SetBobbing(true);
+    mPlumbBob->SetRotating(true);
+    ResetIdleTime();
+    field_0x78 = 0;
+    ClearCancelTimer();
+    if (mPerson)
+        SendNeutralFreeMoveInput();
 }

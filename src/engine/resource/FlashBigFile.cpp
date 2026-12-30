@@ -1,3 +1,5 @@
+#include "engine/resource/EResourceRefInline.h"
+#include "engine/manager/EFlashManager.h"
 #include "engine/resource/FlashBigFile.h"
 #include "engine/resource/ERTexture.h"
 #include "game/level/EResourceManager.h"
@@ -45,4 +47,32 @@ ERTexture *FlashBigFile::GetTexture(const char *name, int &width, int &height)
     width = entry->mWidth;
     height = entry->mHeight;
     return entry->mTexture;
+}
+
+inline FlashBigTexture::~FlashBigTexture()
+{
+    if (mTexture)
+        mTexture->DelRef();
+    mWidth = 0;
+    mHeight = 0;
+}
+
+FlashBigFile::FlashBigFile() : mBig(0), mEntries(0)
+{
+}
+
+FlashBigFile::~FlashBigFile()
+{
+    int count = BIG_count(mBig);
+    for (int i = 0; i < count; i++) {
+        if (IsTexture(i))
+            delete (FlashBigTexture *)mEntries[i];
+        else
+            _flashman.Free(mEntries[i]);
+        mEntries[i] = 0;
+    }
+    _flashman.Free(mEntries);
+    mEntries = 0;
+    _flashman.Free((void *)mBig);
+    mBig = 0;
 }

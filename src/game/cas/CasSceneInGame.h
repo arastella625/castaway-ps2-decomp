@@ -1,16 +1,27 @@
 #ifndef GAME_CAS_CASSCENEINGAME_H
 #define GAME_CAS_CASSCENEINGAME_H
 
+#pragma interface
+
 #include "common/types.h"
+#include "game/cas/CasScene.h"
 
 // Wii: CasSceneInGame, the create-a-sim scene opened from a running game (the changing hut).
-// Like CasSceneDefault, its base CasScene is not laid out, so only the getters at the end of
-// the vtable are declared. The PS2 vtable holds 0x149EE0, 0x149EE8, 0x149F88, 0x149EC0,
-// 0x149ED0 and 0x149F40 in the slots the Wii fills with GetRoomID, GetAmbientScoreName,
-// GetMirrorCorners, GetSceneName, GetRoomModelId and DoFirstUpdate. The slot before them is
-// DrawRoom, and 0x4AB320 holds the zero word that ends the table.
-class CasSceneInGame {
+// PS2 vtables 0x4AB250 and 0x4AB328 (CasListener's).
+class CasSceneInGame : public CasScene {
 public:
+    class EResource *field_0xb0;  // 0xb0
+    class EMirrorPortal *mMirror; // 0xb4  Wii +0xB0
+
+    static const EVec3 kMirrorClothingCorners[4]; // 0x50AB10  Wii's name
+
+    CasSceneInGame();                                     // 0x149EF8
+    virtual void Reload();                                // 0x140B70
+    virtual void DrawRoom(ERC *erc, const EMat4 &orient); // 0x141038
+    virtual int GetMirrorCorners(EVec3 *corners) const;   // 0x149F88
+    virtual void DoFirstUpdate();                         // 0x149F40
+    virtual ~CasSceneInGame();                          // 0x140A30
+
     // 0x4AB210. Wii: CAS_INGAME_ROOM_ID.
     static u32 CAS_INGAME_ROOM_ID;
 

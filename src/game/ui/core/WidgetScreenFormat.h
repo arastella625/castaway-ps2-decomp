@@ -26,6 +26,8 @@ public:
     char *mBuffer;            // 0x10  the string for Flash, from MainHeap
     char *mWrite;             // 0x14  where the copy pass writes
 
+    WidgetScreenFormat();  // 0x280DB0
+    ~WidgetScreenFormat(); // 0x280DC8
     void LaunchWidgetScreenLayout(const char **layout);              // 0x280E28
     bool IterateScreenLayout(const char **layout, IterationType type); // 0x280F08
     void IterateTags(IterationType type);                             // 0x279328

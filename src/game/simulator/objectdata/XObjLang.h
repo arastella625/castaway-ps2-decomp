@@ -52,7 +52,7 @@ public:
     virtual void Slot25();
     virtual void Slot26();
     virtual void Slot27();
-    virtual void Slot28();
+    virtual int LoadRes(u32 resFile, s16 id); // MotiveCurveSet::LoadFromFile; name from Wii's QuickStringSet
     virtual int Load(u32 namespaceID, s16 id);
 
     static StringSet *CreateInstance();
@@ -91,6 +91,11 @@ public:
     EREdithTreeSet *GetTreeSetResource();             // 0x250800
     void SetTreeSetResource(EREdithTreeSet *treeSet); // 0x250808
     ObjectDataBehaviorConstants *GetBehaviorConstants(s16 id);
+    // The same body where the game inlines it (GatherRelationshipLevelValues).
+    ObjectDataBehaviorConstants *GetBehaviorConstantsInline(s16 id)
+    {
+        return (ObjectDataBehaviorConstants *)GetCacheItem(id, (char *)this + 0x14, 0xebd8cab4, 3);
+    }
     void *GetCacheItem(s16 id, void *cache, u32 type, int kind);
     StringSet *GetStringSet(s16 id) { return (StringSet *)GetCacheItem(id, (char *)this + 8, 0x6bc37bc5, 2); }
     // Wii: GetSoundInfo, inlined on PS2 (TryPlaySound).
@@ -148,6 +153,22 @@ struct ObjectTypeAttrBlock {
 // Wii: ObjectFolder, reached through a global on PS2.
 class iResFile;
 
+// Wii: FileList, the open files by the data they read from, with a count of users each.
+class FileList {
+public:
+    iResFile *Find(const struct ResFileData *data); // 0x262368
+    void AddRef(iResFile *file);                    // 0x260080
+    bool ReleaseRef(iResFile *file);                // 0x2623D0, true when that was the last user
+};
+
+// Wii: FileAllocator<QuickResFile>, which opens a file the first time it is asked for.
+template <class T>
+class FileAllocator : public FileList {
+public:
+    inline T *Get(const struct ResFileData *data); // ObjectFolder.cpp
+    inline bool Release(T *file);
+};
+
 class ObjectFolder {
 public:
     // Wii: told when an object resource file opens and closes (ObjResFile::Open and its
@@ -157,12 +178,16 @@ public:
     void DeletingResFile(iResFile *file); // 0x254AF0
     // Wii: the open resource file with this namespace ID (IFFSlotDescList::SaveDataByID).
     iResFile *GetFileByID(u32 id);         // 0x21D8E8
-    u32 pad_0x0[0x15];          // 0x000
+    u32 pad_0x0[0x14];          // 0x000
+    FileAllocator<class QuickResFile> *mFiles; // 0x050  name ours
     SelectorHashList mSelectors; // 0x054
-    u32 pad_0x454[0x88];        // 0x454
+    iResFile *mGlobalFile;      // 0x454  the file with the global trees; name ours
+    u32 pad_0x458[0x87];        // 0x458
     eastl::vector<ObjectTypeAttrBlock *, eastl::allocator> mTypeAttrBlocks; // 0x674  Wii 0xC6C
     u32 pad_0x684[0x11];        // 0x684
     ERQuickdata *mDatabase;     // 0x6c8  Wii: GetObjectsDatabase()
+    u32 pad_0x6cc[0x13];        // 0x6cc
+    s16 mLastUserNumber;        // 0x718  CreateNewUserSelector counts it up; name ours
 
     // Wii: GetTreeTable, which loads a selector's tree table.
     void GetTreeTable(ObjSelector *selector);
@@ -173,12 +198,33 @@ public:
     // the item classes' MakeObject), so the inline body has its own name.
     ObjSelector *GetSelectorByGUIDInline(int guid) { return mSelectors.findItem(guid); }
     ObjSelector *GetSelectorByGUID(int guid);
+    // Wii's names, from UISimulatorSupport's two callers.
+    int CountSelectors();                               // 0x254538
+    ObjSelector *GetNextSelector(ObjSelector *selector); // 0x21B880, the first one for null
+    ObjSelector *GetNthSubSelector(ObjSelector *selector, int n); // 0x254638
 
     NamespaceSelector *GetNamespaceSelector(u32 namespaceID); // 0x21FD00
     ObjSelector *GetPlaceholder(); // 0x254AF8  Wii's name; PS2 by cXObject::PostLoad
+    void PrepareForModuleLoad(iResFile *file);              // 0x21E440
+    // Wii: GetNextSelector, the selector after this one in hash order; the first for 0.
     // Wii: FreeUnusedData and ForceDataPreload, the preload primitive's two operations.
     void FreeUnusedData();                                   // 0x21EC60
     int ForceDataPreload(ObjSelector *selector, bool a);     // 0x21E218
+
+    // Wii's names.
+    ObjSelector *CreateNewUserSelector(bool a);                   // 0x254948
+    ObjSelector *AddUserSelector(int guid, s16 number, bool a);   // 0x21C5A0
+    void RemoveSelector(ObjSelector *selector);                   // 0x21E058
+    void DeleteUserSelectors();                                   // 0x21EE60
+    void DeleteSelectorAnimLists();                               // 0x21F158
+    void DeletingInstance(ObjSelector *selector);                 // 0x254AB8
+    void forceDataPreload(ObjSelector *selector, bool a);         // 0x2549C0
+    // The nth part of the selector's multi-tile object, from 0 and without the master, or
+    // null. Name ours.
+    void UnloadData(ObjSelector *selector);                       // 0x21F340
+    u32 GetSemiGlobalID(u32 namespaceID);                         // 0x2547E0
+    int Save(iResFile *file);                                     // 0x254BD8
+    int Load(iResFile *file);                                     // 0x254C00
 };
 
 extern ObjectFolder *gObjectFolder;

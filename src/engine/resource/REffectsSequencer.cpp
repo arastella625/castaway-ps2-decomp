@@ -1,3 +1,7 @@
+#include "engine/resource/EResourceCtorInline.h"
+#include "engine/resource/EResourceInline.h"
+#include "base/core/EDataHeader.h"
+#include "base/core/EFile.h"
 #include "engine/resource/REffectsSequencer.h"
 
 // SafeDelete is the key function, so the vtable is emitted here.
@@ -51,4 +55,50 @@ void REffectsSequencer::Construct(REffectsSequencer *object)
 void REffectsSequencer::Destruct(REffectsSequencer *object)
 {
     object->REffectsSequencer::~REffectsSequencer();
+}
+
+REffectsSequencer::REffectsSequencer()
+{
+}
+
+REffectsSequencer::~REffectsSequencer()
+{
+    Deallocate();
+}
+
+inline void REffectsSequencer::DeallocateInline()
+{
+    DelRefSubResources();
+}
+
+void REffectsSequencer::Deallocate()
+{
+    DeallocateInline();
+}
+
+// 'ESEQ' version 1, a header with nothing behind it.
+inline void REffectsSequencer::LoadInline(EFile *file)
+{
+    DeallocateInline();
+    if (file) {
+        EDataHeader header;
+        if (!header.Read(*file, 0x45534551, 1, 1))
+            return;
+        header.GetName();
+        field_0x10_a = header.field_0x10;
+        AddRefSubResources();
+    }
+}
+
+void REffectsSequencer::Load(EFile *file)
+{
+    LoadInline(file);
+}
+
+void REffectsSequencer::Refresh(EFile *file)
+{
+    if (file) {
+        DeallocateInline();
+        LoadInline(file);
+    }
 }

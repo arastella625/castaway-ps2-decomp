@@ -13,21 +13,23 @@
 class ESemaphore : public ESyncObject {
 public:
     int mSemaId;    // 0x04  the kernel semaphore, -1 for none (Wii 4: the OSSemaphore's address)
-    int mCount;     // 0x08  Wii 8, the count Create was given
-    int field_0xc;  // 0x0C  0 from Create
-    int mMaxCount;  // 0x10  the count when Create is given -1
+    int mMaxCount;         // 0x08  Wii 8; Release stops here
+    volatile int mWaiting; // 0x0C  threads in WaitSema
+    volatile int mCount;   // 0x10  how many Acquires can still succeed
 
     ESemaphore();                         // 0x3E1D90
     virtual ~ESemaphore();                // 0x3E1DD8
     // Wii: waits up to timeout (~0 forever). PS2 counts in mCount with interrupts off.
     virtual bool Acquire(u32 timeout);    // 0x3E1ED0
     virtual bool Release();               // 0x3E1F98
-    bool Create(int count, int maxCount); // 0x3E1E38
+    // Wii: Create(count, initial). -1 starts it full.
+    bool Create(int maxCount, int count); // 0x3E1E38
     void Destroy();                       // 0x3E1EA0
     // PS2 only (the Wii has no such members): out-of-line reads of the two counts, which
     // BackgroundImpl::Main compares before releasing Flush's semaphore. The names are ours.
-    int GetMaxCount(); // 0x3E2080
-    int GetCount();    // 0x3E2090
+    int GetCount();    // 0x3E2080
+    void ReleaseFromInterrupt(); // 0x3E2020  Release for a handler; our name
+    int GetMaxCount(); // 0x3E2090
 };
 
 #endif

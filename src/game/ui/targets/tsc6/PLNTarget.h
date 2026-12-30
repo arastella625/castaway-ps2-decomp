@@ -29,6 +29,7 @@ public:
     static int m_object; // 0x49A6E4, Wii's name: the station AutolaunchCrafting was asked about
     static PLNIconData PLNIconDataTable[]; // 0x4D5CC8
 
+    bool FlashScreenReady(); // 0x2FB8E0
     virtual ~PLNTarget(); // 0x2F6B08
     virtual void SetVariable(const char *name, const char *value); // 0x2F6C78
     virtual int GetVariable(const char *name);    // 0x2F6FA8, a char *

@@ -1,0 +1,97 @@
+#include "game/animation/SmoothRoute.h"
+
+#include "game/animation/SAnimator2.h"
+#include "game/simulator/core2/cXPerson.h"
+
+SmoothRouteInterpolator::SmoothRouteInterpolator(SAnimator2 *animator)
+    : mAnimator(animator), mTester(0), mUnsmoothed(eastl::allocator("EASTL vector"))
+{
+    mTester = new SmoothRouteTester(mAnimator);
+}
+
+SmoothRouteInterpolator::~SmoothRouteInterpolator()
+{
+    if (mTester) {
+        delete mTester;
+        mTester = 0;
+    }
+}
+
+inline bool SmoothRouteInterpolator::CanPlace(EVec2 &point)
+{
+    return !cXPerson::GetStaticCollisionGrid()->PointIsWithinImpassableRect(
+        SmoothRouteTester::GetFTilePt(point));
+}
+
+// Eleven samples over a fifth of the way, from a tenth before `start`.
+static inline EVec2 AddEVec2(const EVec2 &a, const EVec2 &b)
+{
+    return EVec2(a.x + b.x, a.y + b.y);
+}
+
+bool SmoothRouteInterpolator::ClearPathBetweenEndPoints(EVec2 &from, EVec2 &to, f32 start)
+{
+    EVec2 delta(to.x - from.x, to.y - from.y);
+    f32 begin = (start >? 0.1f) - 0.1f;
+    for (int i = 0; i <= 10; i++) {
+        f32 t = begin + i * 0.02f;
+        EVec2 point = AddEVec2(from, EVec2(t * delta.x, t * delta.y));
+        if (!CanPlace(point))
+            return false;
+    }
+    return true;
+}
+
+void SmoothRouteInterpolator::SmoothRouteList(TileList *route)
+{
+    SmoothRouteList(route, mUnsmoothed, mAnimator->GetMinMovementIndex());
+}
+
+// A route point is in sixteenths of a tile.
+EVec2 SmoothRouteInterpolator::ConvertFTilePtToEVec2(FTilePt &tile)
+{
+    return EVec2(tile.mX * 0.0625f, tile.mY * 0.0625f);
+}
+
+bool SmoothRouteInterpolator::SmoothThisSegment(int index)
+{
+    int count = mUnsmoothed.size();
+    for (int i = 0; i < count; i++) {
+        if (mUnsmoothed[i] == index)
+            return false;
+    }
+    return true;
+}
+
+SmoothRouteTester::SmoothRouteTester(SAnimator2 *animator) : mAnimator(animator)
+{
+}
+
+SmoothRouteTester::~SmoothRouteTester()
+{
+    mAnimator = 0;
+}
+
+FTilePt SmoothRouteTester::GetFTilePt(EVec2 &point)
+{
+    FTilePt tile;
+    int x = (int)(point.x * 16.0f);
+    int y = (int)(point.y * 16.0f);
+    tile.mX = x;
+    tile.mY = y;
+    return tile;
+}
+
+EVec2 SmoothRouteTester::ConvertFTilePtToEVec2(FTilePt &tile)
+{
+    return EVec2(tile.mX * 0.0625f, tile.mY * 0.0625f);
+}
+
+// To more than -pi, up to pi.
+void SmoothRouteTester::FixAngle(f32 &angle)
+{
+    while (angle > 3.141592741f)
+        angle -= 6.283185482f;
+    while (angle <= -3.141592741f)
+        angle += 6.283185482f;
+}

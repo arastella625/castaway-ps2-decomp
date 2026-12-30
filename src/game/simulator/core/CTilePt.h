@@ -21,6 +21,9 @@
 #define CTILEPT_INLINE_PLUS inline
 #endif
 
+// A file where the game calls the copies defines CTILEPT_DECLARE_ONLY and gets no bodies
+// (KFTTarget.cpp, whose hut placement copies and destroys one out of line).
+
 #include "common/EVec3.h"
 #include "common/types.h"
 #include "game/simulator/core/cXObject.h"
@@ -87,6 +90,7 @@ public:
     int GetLevel() const;
 };
 
+#ifndef CTILEPT_DECLARE_ONLY
 CTILEPT_INLINE CTilePt::CTilePt(const EVec3 &v)
 {
     mX = (int)v.x;
@@ -199,5 +203,6 @@ CTILEPT_INLINE void CTilePt::Set(f32 x, f32 y, int level)
     mLevel = level;
 }
 CTILEPT_INLINE void CTilePt::SetLevel(int level) { mLevel = level; }
+#endif
 
 #endif

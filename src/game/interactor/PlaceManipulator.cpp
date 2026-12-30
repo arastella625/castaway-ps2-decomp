@@ -100,7 +100,7 @@ void InteractorModule::PlaceManipulator::OnCommandPressed(InteractorInputManager
         }
         break;
     case 4:
-        if (mPlacement.mObject && field_0x21c)
+        if (mPlacement.mObject && mParams.mCanCancel)
             CancelSession();
         break;
     case 5:
@@ -120,7 +120,7 @@ void InteractorModule::PlaceManipulator::OnCommandPressed(InteractorInputManager
         break;
     case 23: {
         CallbackData data;
-        NotifyClient(7, data, *(InteractorParams *)mParams);
+        NotifyClient(7, data, mParams);
         break;
     }
     case 24:
@@ -129,8 +129,69 @@ void InteractorModule::PlaceManipulator::OnCommandPressed(InteractorInputManager
         } else {
             m_UndoRedoCommand.EraseInline();
             CallbackData data;
-            NotifyClient(8, data, *(InteractorParams *)mParams);
+            NotifyClient(8, data, mParams);
         }
         break;
+    }
+}
+
+InteractorModule::PlaceManipulator::PlaceManipulatorParams::PlaceManipulatorParams()
+    : mGUID(0), field_0x20(0), field_0x24(0), field_0x28(0), mCanCancel(1)
+{
+    field_0x0 = 7;
+}
+
+// cXObject::IsWindow, whose inline is in cXObject.cpp.
+static inline bool IsWindow(cXObject *object)
+{
+    bool window = false;
+    if (object->GetTypeOutOfLine() == 8 && (s16)object->GetSelector()->GetFnTable()->HasFunction(kObjEntryPortal) == 0)
+        window = true;
+    return window;
+}
+
+// Gives the object up. The cursor goes back to where the object was on the screen.
+// The lighting the Wii recomputes for a lamp or a window isn't here, but the two tests are.
+void InteractorModule::PlaceManipulator::CancelSession()
+{
+    CallbackData data;
+    NotifyClient(4, data, mParams);
+    cXObject *object = mPlacement.GetObjectInHandInline();
+    if (object) {
+        bool lights = false;
+        if (object->GetData(0x10) == 1 || IsWindow(object))
+            lights = true;
+        EVec2 arrow(0.0f);
+        if (object->GetISimInstance())
+            arrow = CalculateArrowPos(object->GetISimInstance()->GetCenter());
+        SetNewArrowPosition(arrow);
+        if (field_0x64)
+            CURTarget::Instance()->AddVisibilityRef(field_0x64, "PlaceManipulator::CancelSession");
+    }
+    mPlacement.Destroy();
+    mTrackOverlap = 1;
+    if (BlueprintInteractor::m_blueprintMode)
+        ExitBlueprintMode();
+}
+
+// Creates the object to place, turned the way the params ask, and puts it in hand.
+void InteractorModule::PlaceManipulator::StartPlacement(const PlaceManipulatorParams *params)
+{
+    if (params) {
+        mParams = *params;
+        if (mPlacement.CreateNewPlacementObjectFromGuid(mParams.mGUID, mParams.field_0x20)) {
+            if (mParams.field_0x24) {
+                cXObject *object = mPlacement.GetObjectInHandInline();
+                if (object) {
+                    for (u32 i = 0; i < 4; i++) {
+                        if (object->GetData(1) == mParams.field_0x28)
+                            break;
+                        mPlacement.Rotate(0);
+                    }
+                }
+            }
+            mTrackOverlap = 0;
+            mMoved = 1;
+        }
     }
 }

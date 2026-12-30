@@ -2,7 +2,7 @@
 
 #include "game/simulator/core2/StackElem.h"
 #include "game/simulator/core2/cXPerson.h"
-#include "game/animation/EAnimManager.h"
+#include "engine/manager/EAnimManager.h"
 #include "engine/manager/EModelManager.h"
 #include "game/animation/AwarenessManager.h"
 #include "game/simulator/core/SoundPlayer.h"
@@ -73,7 +73,7 @@ long SAnimator2::PreloadOnly(bool &preloaded, const AnimateNewParam *param, cons
         }
         PreloadEvents(ref);
         result = 0;
-        int loaded = _animman.PreloadResource(*(const u32 *)ref);
+        int loaded = _animman.PreloadResource(ref->mId);
         preloaded = true;
         if (loaded)
             result = 1;
@@ -117,7 +117,7 @@ const char *SAnimator2::GetCostumeName(SAnimator::OutfitS2C outfit)
 }
 
 // Slots 38, 19, 20, 34 and 28: small accessors and empty hooks.
-void *SAnimator2::GetCurDestNode()
+int SAnimator2::GetCurDestNode()
 {
     return mCurDestNode;
 }
@@ -351,11 +351,11 @@ bool SAnimator2::IsSmoothRouteEnabled()
 {
     if (mAnimFlags & 0x80000000)
         return false;
-    if (field_0x1b4 == 2) {
+    if (mWalkRunStyle == 2) {
         DisableSmoothRoute();
         return false;
     }
-    if (field_0x7b4 == 1) {
+    if (mLocomotionState == 1) {
         DisableSmoothRoute();
         return false;
     }

@@ -39,6 +39,25 @@ public:
     virtual int DoCommand(s16 command, int arg);
 };
 
+// The constructor and destructor are out of line once (Commander.cpp, 0x248888 and 0x2488C8).
+// The game's core files inline them in the derived classes (House, ObjectModule), and its core2
+// files call them (cSimulator). A core file defines COMMANDER_INLINE as inline before any
+// include, Commander.cpp defines it empty, and everyone else sees the declarations only.
+#ifdef COMMANDER_INLINE
+COMMANDER_INLINE Commander::Commander()
+{
+    field_0x4 = 0;
+    mNext = sList;
+    mID = sId++;
+    sList = this;
+}
+
+COMMANDER_INLINE Commander::~Commander()
+{
+    RemoveFromList(sList, this);
+}
+#endif
+
 // Wii: GlobalDispatch(short, int). Nonzero when any commander handled the command; every
 // commander is asked, even after one has.
 int GlobalDispatch(s16 command, int arg);

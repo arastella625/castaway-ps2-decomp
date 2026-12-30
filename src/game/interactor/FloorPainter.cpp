@@ -1,4 +1,6 @@
 #include "game/interactor/FloorPainter.h"
+#include "game/simulator/core/ObjectIterator.h"
+#include "game/simulator/core/cXObject.h"
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/interactor/InteractorManager.h"
 #include "game/interactor/BlueprintInteractor.h"
@@ -194,4 +196,159 @@ void InteractorModule::FloorPainter::OnCommandReleased(InteractorInputManager::I
         }
         break;
     }
+}
+
+InteractorModule::FloorPainter::~FloorPainter()
+{
+    if (GetFixedWorld())
+        GetFixedWorld()->DestroyFloorUndoBuffer();
+}
+
+void InteractorModule::FloorPainter::OnStart(const InteractorParams *params)
+{
+    mUndo.Erase();
+    mParams = *(const FloorPainterParams *)params;
+    if (!mParams.mStock)
+        mParams.mStock = &mOwnStock;
+    const InteractorInputManager::ButtonSemantic buttons[] = {
+        {5, (InteractorInputManager::InteractorCommand)0},
+        {6, (InteractorInputManager::InteractorCommand)4},
+        {0x12, (InteractorInputManager::InteractorCommand)0x19},
+        {0x13, (InteractorInputManager::InteractorCommand)0x1b},
+        {0x18, (InteractorInputManager::InteractorCommand)5},
+        {0x19, (InteractorInputManager::InteractorCommand)6},
+        {0x1c, (InteractorInputManager::InteractorCommand)3},
+        {0xa, (InteractorInputManager::InteractorCommand)2},
+        {0x2f, (InteractorInputManager::InteractorCommand)9},
+        {0x30, (InteractorInputManager::InteractorCommand)0xa},
+        {0x31, (InteractorInputManager::InteractorCommand)0xb},
+        {0x32, (InteractorInputManager::InteractorCommand)0xc},
+    };
+    const InteractorInputManager::StickSemantic sticks[] = {
+        {0, 0, (InteractorInputManager::InteractorCommand)7},
+        {0, 1, (InteractorInputManager::InteractorCommand)8},
+        {1, 0, (InteractorInputManager::InteractorCommand)0xf},
+        {1, 1, (InteractorInputManager::InteractorCommand)0x10},
+    };
+    mPlayer = mParams.mPlayer;
+    InteractorManager::GetInputManagerOutOfLine()->OpenSession(mPlayer, this, 12, buttons, 4, sticks,
+                                                               "FloorPainter", 100);
+    SetCameraFilter(mPlayer);
+    ESimsCam *camera = CameraManager::GetSingleton()->GetCamera();
+    mPos = *camera->GetTarget();
+    ClampPosToWorld(mPos);
+    camera->SetMode((ESimsCam::CameraMode)2);
+    mAxis[0] = EVec2(0.0f);
+    mAxis[1] = EVec2(0.0f);
+    mCamera = 0;
+    mBudget = mParams.mCount;
+    InteractorResourceSet *set = InteractorManager::GetVisualizerOutOfLine()->GetInteractorResourceSet(this);
+    if (set) {
+        set->AddShader(mParams.mShader->mShaderId);
+        mState = 0;
+        CURTarget::Instance()->AddVisibilityRef(field_0x64, "FloorPainter::OnStart");
+        if (BlueprintInteractor::m_blueprintMode)
+            CheckAndReapplyBlueprintMode();
+        SetBaseCursorStateOutOfLine(6);
+        _gd.mHud->TryCreateTutorialDialog((UISimulatorSupport::TutorialGUIManager::TutorialUnlockIndex)0x29,
+                                          "intro_tool_floors_title", "intro_tool_floors", true, true, 0);
+    }
+}
+
+#ifdef NON_MATCHING
+// 2 of 57 words differ: the loop's test loads into v1 and the game's into v0. Tried: finished()
+// and `*it` loops, the value as int, s16 and unsigned, and int and bool returns.
+// A tile takes a floor when its flags have bit 0 and not bit 5 and every object on it has bit 0
+// of data 0x2A. Taking the floor up is always allowed.
+bool InteractorModule::FloorPainter::IsValidFloorPlacement(const CTilePt &tile, FloorPattern floor)
+{
+    bool blocked = (GetFixedWorld()->GetFlags(tile) & 0x21) != 1;
+    if (blocked)
+        return 0;
+    if (floor) {
+        for (ObjectIterator it(tile, ObjectIterator::kAll); *it; ++it) {
+            int data = (*it)->GetData(0x2a);
+            bool blocked = !(data & 1);
+            if (blocked)
+                return 0;
+        }
+    }
+    return 1;
+}
+#endif
+
+// Lays one tile and counts the pattern it replaces. A tile with a diagonal wall has a floor on
+// each side of it, kept with the wall.
+int InteractorModule::FloorPainter::SetFloorTile(const CTilePt *tile, FloorPattern floor, int *used)
+{
+    int changed = 0;
+    if (IsValidFloorPlacement(*tile, floor)) {
+        cFixedWorld *world = GetFixedWorld();
+        TileWalls walls = world->GetWall(*tile);
+        if (!walls.HasDiagonal()) {
+            FloorPattern old = world->SetFloor(*tile, floor);
+            if (old != floor) {
+                if (old)
+                    used[old]++;
+                changed = 1;
+            }
+        } else {
+            int first;
+            int second;
+            if (walls.HasWall(0x20)) {
+                second = 1;
+                first = 3;
+            } else {
+                walls.HasWall(0x10);
+                first = 4;
+                second = 2;
+            }
+            int old = walls.SetFloorValue(floor, first);
+            if (old != floor) {
+                if (old)
+                    used[old]++;
+                changed = 1;
+            }
+            old = walls.SetFloorValue(floor, second);
+            if (old != floor) {
+                if (old)
+                    used[old]++;
+                changed = 1;
+            }
+            world->SetWall(*tile, walls);
+            world->SetFloor(*tile, (FloorPattern)0xff);
+        }
+    }
+    return changed;
+}
+
+// Undoes the last stroke, or redoes it: the world keeps the other floor, and the money moves.
+int InteractorModule::FloorPainter::OnUndoButton()
+{
+    if (!mUndo.mType)
+        return 0;
+    UndoRedoCommand command = mUndo;
+    mUndo.Erase();
+    switch (command.mType) {
+    case 0xc9:
+        mUndo.mType = 0xc8;
+        mUndo.mFunds = command.mFunds;
+        GetFixedWorld()->UndoFloorChanges();
+        GetFixedWorld()->CommitFloorChanges();
+        SetSimulatorFunds(GetSimulatorFunds() + command.mFunds);
+        UISimulatorSupport::play_sound(0x590D3A50);
+        break;
+    case 0xc8:
+        mUndo.mType = 0xc9;
+        mUndo.mFunds = command.mFunds;
+        GetFixedWorld()->UndoFloorChanges();
+        GetFixedWorld()->CommitFloorChanges();
+        SetSimulatorFunds(GetSimulatorFunds() - command.mFunds);
+        UISimulatorSupport::play_sound(0xF0FF6936);
+        break;
+    }
+    UISimulatorSupport::play_sound(0x2AAFF358);
+    CallbackData data;
+    NotifyClient(10, data, mParams);
+    return 1;
 }

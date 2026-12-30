@@ -21,6 +21,7 @@ struct UIDBData {
 // The table holds 49 entries, filled by UIDBInit; every function does nothing before it ran.
 class UIDB {
 public:
+    static void UIDBShutdown(); // 0x27BC98
     static int UIDBGetInt(const char *name);                    // 0x27BD20
     static u16 *UIDBGetString(const char *name);                // 0x27BD60
     // 1 when the value was set, 0 when there is no such entry.

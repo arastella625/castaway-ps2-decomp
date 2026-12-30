@@ -69,3 +69,19 @@ int ITBTarget::GetLocalizable(const char *name)
     SimsAptFreeFunc(text);
     return (int)result;
 }
+
+// Counts the reading time down by a thirtieth a call; at 0 the balloon goes, unless its text is
+// still being typed.
+void ITBTarget::UpdateIntroThoughtBalloon()
+{
+    if (mReadTime > -60.0f) {
+        mReadTime -= 0.033333335f;
+        if (mShown && !mTyping && mReadTime < 0.0f)
+            mHideRequested = false;
+    }
+}
+
+f32 ITBTarget::GetUserReadTime()
+{
+    return mReadTime;
+}

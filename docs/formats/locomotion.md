@@ -63,7 +63,7 @@ run (1, 2):      rate = GetMovementVelocityFromStyle(style) / clipSpeed[+0x144] 
 ```
 
 - `speedRatio` is the current speed ÷ the style's full speed, which `moveTowardsDestination` writes while the Sim is in route state 3.
-- `timeMultiplier` is `+0x1A8 × +0x1B0`. Both are 1.0 from the animator's constructor (`0x11D3D0`). **Likely** they're the game-speed setting (Wii's `UpdateSetTimeMultiplier` reads `cSimulator::GetSpeedMultiplier`).
+- `timeMultiplier` is `+0x1A8 × +0x1B0`. Both are 1.0 from the animator's constructor (`0x11D3D0`). `UpdateSetTimeMultiplier` (`0x1032D0`, **matched**) sets the first to the simulator's speed (`cSimulator::GetSpeedMultiplier`), or to 0 while the game is paused, stopped or stalled, or while a clip is loading and the follow mode isn't 1. What sets the second is open.
 - **Nothing in the move or rate path reads motives, mood or terrain.** The speed depends only on the style.
 - The style comes from the Sim's object data 0x11 (see 4), which trees can set.
 
@@ -108,7 +108,7 @@ Whether the Port's 2.233 s for `af_walk_base` is that length depends on its N an
 ## 5. Doorways: portal mode (proven)
 
 **Proven by `SAnimator2::UpdatePortalMode` (`0x1054F0`), matched in round 10.** It runs once,
-then sets a done word (animator `0x66C`) that something else clears. It keeps a small state
+then sets a done word (animator `0x66C`) that `EndFollow` (`0x1046E0`) clears. It keeps a small state
 in the signed byte at animator `0x664`:
 
 - When the Sim has at least two routes stacked (`cXPerson::mRoutes`, 168-byte `XRoute`s) and
@@ -118,13 +118,168 @@ in the signed byte at animator `0x664`:
   nothing changes.
 - Tile outside the room: state 1 (the path leaves through a door).
 - Tile inside the room, or no qualifying path: state 1 becomes 2, and unless bit 0 of the
-  animator's flags (`0x6AC`) is set it calls `UpdateNPCAutoRun` (`0x11EEE8`, not read yet).
+  animator's flags (`0x6AC`) is set it calls `UpdateNPCAutoRun` (`0x11EEE8`, section 6).
   Any other state, 2 included, resets to 0, so state 2 lasts one run.
 
 For the port: the Sim is "in a doorway" from the moment its path's last leg leaves the room
 until it is back inside, and that is when a non-player Sim may start running.
 
-**Likely, from Wii:** `UpdateNPCAutoRun` asks `UpdateNPCAutoRunState`; when that returns 1 it
-picks the walk or run clip again (`getWalkRunSkillID`) and swaps it onto track 2 over
-`BlendingTweakTool::kWalkRunBlendTime`, keeping the old track's position, so the gait changes
-in step instead of restarting the clip.
+## 6. Auto-run and low-motive walks (proven)
+
+**A non-player Sim runs outdoors and walks indoors.** `UpdateNPCAutoRun` (`0x11EEE8`, **matched**)
+acts only while the auto-run word (animator `0x670`) is set and the Sim has no low-motive walk
+(`0x665` is 0). Its test, the Wii's `UpdateNPCAutoRunState`, is inlined:
+
+- Room 0 is outdoors: the style becomes 1, run, unless it is already 1 or 2.
+- Any other room: the style becomes 0, walk.
+
+When the style changed, it measures the clip speeds again, picks the clip and swaps it onto
+track 2 over `BlendingTweakTool::kWalkRunBlendTime` (0.1 s). The new clip starts at the old
+one's position, so the gait changes in step instead of restarting.
+
+**The clip** (`getWalkRunSkillID`, `0x11ECF0`, **matched**) is an index into the Sim's standard clips:
+
+| Case | Index |
+|---|---|
+| Ghost, styles 1, 2 and 9 | `0x49` |
+| Ghost, other styles | `0x4A` |
+| Styles 1, 2 and 9 | `0x15`, run |
+| Style 3 | `0x12` |
+| Style 4 | `0x3B` |
+| Otherwise, low motive 5 | `0x12` |
+| Otherwise, low motive 9 | `0x3B` |
+| Otherwise | `0x14`, walk |
+
+`0x12` and `0x3B` fall back to `0x14` while their clip isn't loaded.
+
+A clip marked as scaled plays at `MiscTweakTool::kTrackScale`, 0.485.
+
+**The low-motive walk** (`shouldUseLowMotiveWalk`, `0x120A60`, **matched**): the lower of motives 5
+and 9, if it is under `kLowMotiveValue` (−85). Never for a Sim that wades or carries something
+under direct control, a chimp or a boar. The clips load only when wanted, for a route
+(`LoadSMOptionalMotionAnims`, `0x11F518`) or for direct control (`LoadDCOptionalMotionAnims`,
+`0x11F618`); loading one set drops the other.
+
+## 7. Turning (proven)
+
+`GetTurnRate` (`0x1063A0`, **matched**), in radians a second, first match wins:
+
+| Case | Rate |
+|---|---|
+| Follow stage 3, or portal state 2 | `0x6C0` with smooth routes on, else 2π |
+| Animation state 12, direct control standing | `0x4A78DC` (a tuning value) |
+| States 13 and 14, direct control moving | `0x4A78E0` (a tuning value) |
+| Pet | 3.770; 11.310 in follow stage 1 with smooth routes off |
+| Chimp | 3.016 |
+| Boar | 3.770 |
+| Anyone else | 6.912 |
+
+**The clip for a turn on the spot** (`getTurnSkillID`, `0x11EB50`, **matched**), by the turn's size,
+1 to 5. A negative size is the same clip with a flip flag set:
+
+| Size | Follow stages 1 and 8, and animation states 9 to 14 (direct control) | Otherwise |
+|---|---|---|
+| 1 | `0x1D` | `0x0E` |
+| 2 | `0x1D` | `0x08` |
+| 3 | `0x1F` | `0x06` |
+| 4 | `0x21` | `0x11` |
+| 5 | `0x23` | `0x04` |
+
+Wading swaps these as section 8 says. **Open:** the angle each size stands for, which the caller
+(`handleTurnAnimation`, `0x10AE38`) decides.
+
+`UpdateSimDirection` has three bodies. The boar's and chimp's store the facing, wrapped into
+(−π, π]. The base one (`0x11F7E8`, **matched**) does that only while the Sim wades.
+
+## 8. Wading (proven)
+
+`GetLocomotionAnimIndex` (`0x1210E8`, **matched**) swaps the standard clips while the locomotion
+state (`0x7B4`) is 1:
+
+| Asked for | Plays |
+|---|---|
+| `0x0E` | `0x4F` |
+| `0x08`, `0x1D` | `0x50` |
+| `0x06`, `0x1F` | `0x51` |
+| `0x11`, `0x21` | `0x52` |
+| `0x04`, `0x23` | `0x53` |
+| `0x31`, `0x32` | `0x57` |
+| `0x12`, `0x14`, `0x3B` (the walks) | `0x55` |
+| `0x15` (run) | `0x56` |
+| Anything else | `0x54` |
+
+`GetCurrentLocomotionState` (`0x102F98`, **matched**) sets the state from the Sim's height (`ESim` `0x484`),
+when `enable_uneven_terrain` is on:
+
+- Below −1.75 the Sim starts to wade, and the "isWaterWake" particle starts.
+- Above −1.55 it stops. The gap keeps a Sim at the water's edge from flickering.
+- A chimp, a boar, and a Sim still at the origin never change.
+
+## 9. Smoothing a route
+
+**Proven, read on PS2, not matched.** `SmoothRouteInterpolator::SmoothRouteList` (`0x1232E0`) edits
+the route in place, from the node being walked to onwards. Distances here are in tiles.
+
+1. **`TrimNearPoints`** (`0x114A68`): two neighbouring points less than 0.1875 apart become one,
+   halfway between. Away from the two ends of the route, that point is then moved as in step 2.
+2. **`TrimNearLinearSegments`** (`0x114D48`), for each middle point of three:
+   - It is dropped when the bend is under 6° and a quick test says the straight line is clear.
+   - Otherwise it is dropped when the line is clear at every 0.25 of a tile.
+   - Otherwise, if the bend is over 45°, it moves 0.1 of a tile along the bend's intermediate
+     direction, provided the points half a tile that way and one tile further along the first leg are
+     clear, and a simulated walk from there reaches the next point.
+3. **`MomentumSmooth`** (`0x1154F0`) walks the rest of the route in simulation with a limited turn
+   rate, and lists the nodes where that walk fails. Those legs aren't smoothed.
+
+**Proven, matched:** `ClearPathBetweenEndPoints` (`0x123120`), the quick test of a straight line. It
+tests 11 points, 0.02 of the line's length apart, so it covers a fifth of the line, starting a tenth
+before the fraction it is given (never before 0). The name list has this name and
+`ClearPathBetweenEndPointsApproximateTest` (`0x1153A8`) the other way round.
+
+A point is clear when the static collision grid (`cXPerson::GetStaticCollisionGrid`, `0x1DDAC0`)
+doesn't answer 1 for it. Smooth routes are off while wading, for style 2, and while bit 31
+of the animator's flags is set (`DisableSmoothRoute`).
+
+## 10. Follow modes and animation events (proven)
+
+- `FollowOneStep` (`0x104568`) returns 2 while the route goes on, 1 once the Sim stands on its
+  tile, and 0 if it couldn't be placed there; then it snaps to the grid.
+- `EndFollow` (`0x1046E0`) returns 0 if the route was still being followed. It also ends auto-run:
+  it clears object data 0x11 and the auto-run word.
+- `DequeueAnimEvent` (`0x11D9A0`, **matched**) hands over the oldest clip event. The queue is a plain
+  vector, so events are never dropped or reordered.
+- `FollowOneStep` and `EndFollow` are **matched** too.
+
+**A clip's events**, by type (`eventHandler`, `0x10B530`; proven by reading, not matched: 42 of 111
+words differ, though the logic is complete):
+
+| Type | Does |
+|---|---|
+| 1 | A footstep |
+| 5 | Plays the named sound from the Sim |
+| 6 | Queues a number for the tree that started the clip (`DequeueAnimEvent` hands it over) |
+| 7 | Rumble, from a row of the `RumbleDataElement` table |
+| 10, 16, 17, 18 | Particles, from a named effects attachment |
+| 13, 14, 15 | Nothing on PS2. **Likely** camera effects: the Wii's `HandleEffectNote` runs them |
+| 19 to 22 | Inverse kinematics switches |
+
+Type 0 does nothing, and type 9 only looks up the stack object and drops it.
+
+## 11. Stopping from a run
+
+**Proven, read on PS2, not matched** (`handleRunStopAnimation`, `0x1094C0`; 5 of 103 words differ,
+all in the order of four stores).
+
+- The clip is `0x32` while the main track's position is in [0.25, 0.75), and `0x31` otherwise (the
+  left foot is up); the Wii names that test `getIsLeftFootUp`. A wading Sim asks for `0x54` instead.
+- It starts at its first frame and blends in over `BlendingTweakTool::kDefaultBlendTime`
+  (`0x4A78A4`), 0.2 s. It plays at the time multiplier, with no scaling to the route speed.
+- Bit 23 of the animator's flags (`0x6AC`) is set when it starts and stops a second start.
+
+## 12. Ground height and awareness (proven)
+
+- `GetSimTerrainOffset` (`0x10EA28`, **matched**): how far the ground lifts or lowers the Sim. In a social
+  interaction it is the lower of the two Sims' offsets, so both stand at one height.
+- `AwarenessManager::AwarenessCheck` (`0x121C38`, **matched**) turns a Sim towards what it notices.
+  It runs only while the Sim is in the world with its model loaded, and never for the chimp or the
+  boar. In a paused game it only goes on turning the head.

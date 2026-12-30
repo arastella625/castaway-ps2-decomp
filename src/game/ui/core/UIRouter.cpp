@@ -1,4 +1,6 @@
 #include "game/ui/core/UIRouter.h"
+#include "common/EGlobal.h"
+#include "game/AptViewer.h"
 #include "common/StringFunctions.h"
 
 // String arrays, not literals: strcpy from a literal is expanded inline, and the game calls it.
@@ -42,3 +44,12 @@ void UIRouter::SetVariable(const char *name, const char *value)
         strcpy(key, sAudio);
     mSetCommands->ExecuteCommand(key, name, value);
 }
+
+// Not matched: 3 of 25 words, all the register of UIObjectBase's vtable address (v1 in the game,
+// v0 here). Tried: the viewer through _globals and through _gpAptViewer, and in a local.
+#ifdef NON_MATCHING
+UIRouter::~UIRouter()
+{
+    _globals.mAptViewer->NewRemoveMessageHandler(this);
+}
+#endif

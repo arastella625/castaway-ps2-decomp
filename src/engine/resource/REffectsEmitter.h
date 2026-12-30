@@ -6,10 +6,21 @@
 #include "game/level/EResource.h"
 
 // Wii: REffectsEmitter, a resource. PS2 vtable 0x504DB0; its type-info object 0x5B9660 is named "REffectsEmitter" by
-// the static initializer (0x3DF330 is called with the name string). Fields not laid out yet.
+// the static initializer (0x3DF330 is called with the name string).
+class ERTexture;
+
+// Stand-in for the emitter description; only the texture is known.
+struct EffectsEmitterData {
+    u8 pad_0x0[0xb8];
+    u32 mTextureID; // 0xB8
+};
+
 class REffectsEmitter : public EResource {
 public:
-    u8 pad_0x14[0x10]; // 0x14  New allocates 0x24 bytes
+    EffectsEmitterData *mData; // 0x14
+    void *mBlock;              // 0x18  the block read from the file
+    ERTexture *mTexture;       // 0x1C
+    u32 mFlags;                // 0x20  2: mData is a block of its own
 
     static ETypeInfo m_typeInfo; // 0x5B9660
 
@@ -31,6 +42,9 @@ public:
     static void Construct(REffectsEmitter *object);     // 0x456778
     static void Destruct(REffectsEmitter *object);      // 0x456798
 
+    void Deallocate();                                  // 0x456950
+    // Deallocate's body, which the functions after it inline on PS2 (the destructor calls it).
+    void DeallocateInline();
     void Load(EFile *file);                             // 0x44A888  Wii name and signature
 };
 

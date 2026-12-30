@@ -502,3 +502,29 @@ void ChainResFile::AddWithLanguage(Memory::HandleNode *node, int type, s16 id, c
         }
     }
 }
+
+void ChainResFile::AddProhibitedType(const iResFile *file, u32 type)
+{
+    for (int i = 0; i < 8; i++) {
+        if (mFiles[i].mFile == file) {
+            if (mFiles[i].mTypes.size() == 0 || mFiles[i].mTypesExcluded) {
+                mFiles[i].mTypesExcluded = true;
+                mFiles[i].mTypes.push_back(type);
+            }
+            return;
+        }
+    }
+}
+
+void ChainResFile::AddExclusiveType(const iResFile *file, u32 type)
+{
+    for (int i = 0; i < 8; i++) {
+        if (mFiles[i].mFile == file) {
+            if (mFiles[i].mTypes.size() == 0 || !mFiles[i].mTypesExcluded) {
+                mFiles[i].mTypesExcluded = false;
+                mFiles[i].mTypes.push_back(type);
+            }
+            return;
+        }
+    }
+}

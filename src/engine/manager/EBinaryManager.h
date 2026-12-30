@@ -13,4 +13,6 @@ public:
     virtual EResource *AllocateAndLoadResource(EFile *file, u32 id, u32 flags);
 };
 
+extern EBinaryManager _binaryman; // 0x586FD0
+
 #endif

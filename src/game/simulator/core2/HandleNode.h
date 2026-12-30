@@ -42,6 +42,19 @@ inline HandleNode *HAlloc(int size)
     return node;
 }
 
+// Wii: Memory::HSetSize_nodbg, a new block with as much of the old one as fits.
+inline int HSetSize(HandleNode *node, u32 size)
+{
+    void *data = size ? MainHeap()->MallocWrapper(size, 0) : 0;
+    memcpy(data, node->mData, size < (u32)node->mSize ? size : (u32)node->mSize);
+    if (node->mOwnsData)
+        MainHeap()->Free(node->mData);
+    node->mData = data;
+    node->mSize = size;
+    node->mOwnsData = 1;
+    return 0;
+}
+
 } // namespace Memory
 
 #endif

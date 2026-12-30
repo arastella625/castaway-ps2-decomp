@@ -1,0 +1,199 @@
+#include "engine/graphics/ESubModel.h"
+#include "engine/graphics/ERC.h"
+
+ESubModel::ESubModel()
+{
+    field_0x10 = 0;
+}
+
+ESubModel::~ESubModel()
+{
+    field_0x10 = 0;
+    ERedBlackTree *trees = &mQuadTrees;
+    ERedBlackTreeNode *node = mQuadTrees.mList.Head();
+    while (node) {
+        ESubModelQuadTree *tree = (ESubModelQuadTree *)node->mValue;
+        ERedBlackTreeNode *next = node->mNext;
+        delete tree;
+        node = next;
+    }
+    trees->RemoveAll();
+}
+
+void ESubModel::DelRefSubResources()
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].DelRefSubResources();
+}
+
+void ESubModel::AddRefSubResources()
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].AddRefSubResources();
+}
+
+int ESubModel::TryIncrementSubResources()
+{
+    for (int i = 0; i < mShaders.GetCount(); i++) {
+        if (!mShaders[i].TryIncrementSubResources()) {
+            for (int j = i - 1; j >= 0; j--)
+                mShaders[j].DelRefSubResources();
+            return 0;
+        }
+    }
+    return 1;
+}
+
+void ESubModel::Draw(ERC *erc)
+{
+    for (int i = 0; i < mShaders.GetCount(); i++) {
+        ESubModelShader &shader = mShaders[i];
+        shader.mShader->Select(erc, 0);
+        erc->SetMipMap(shader.mMipMapBias, 0);
+        erc->DisplayList(shader.mDL);
+    }
+}
+
+void ESubModel::DrawGeometry(ERC *erc)
+{
+    for (int i = 0; i < mShaders.GetCount(); i++) {
+        ESubModelShader &shader = mShaders[i];
+        erc->SetMipMap(shader.mMipMapBias, 0);
+        erc->DisplayList(shader.mDL);
+    }
+}
+
+void ESubModel::DrawAsShadow(ERC *erc)
+{
+    for (int i = 0; i < mShaders.GetCount(); i++) {
+        ESubModelShader &shader = mShaders[i];
+        shader.mShader->GetShader()->SelectForShadowMask(erc);
+        erc->SetMipMap(shader.mMipMapBias, 0);
+        erc->DisplayList(shader.mDL);
+    }
+}
+
+void ESubModel::DrawWireFrame(ERC *erc)
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].DrawWireFrame(erc);
+}
+
+void ESubModel::BuildDisplayList(bool a, const char *name, bool b, f32 c, f32 d)
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].BuildDisplayList(a, name, b, c, d);
+}
+
+void ESubModel::BuildDisplayList(ESMBuildDisplayListData *data)
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].BuildDisplayList(data);
+}
+
+void ESubModel::GetMinMaxX(f32 *min, f32 *max)
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].GetMinMaxX(min, max);
+}
+
+bool ESubModel::BuildDisplayListStripsMorph()
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].BuildDisplayListStripsMorph();
+    return true;
+}
+
+void ESubModel::ResetStripsMorph()
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].ResetStripsMorph();
+}
+
+int ESubModel::ApplyMorphTargetsToStripsMorph(f32 *browseWeights, f32 *userWeights)
+{
+    int applied = 1;
+    for (int i = 0; i < mShaders.GetCount(); i++) {
+        bool ok = mShaders[i].ApplyMorphTargetsToStripsMorph(browseWeights, userWeights);
+        applied &= ok;
+    }
+    return applied;
+}
+
+void ESubModel::ApplyLatticesToStripsMorph()
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].ApplyLatticesToStripsMorph();
+}
+
+void ESubModel::AllocateMorphTargetArray(u32 browseCount, u32 regionCount)
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].AllocateMorphTargetArray(browseCount, regionCount);
+}
+
+bool ESubModel::RegisterCurrentBrowseMorphTarget(ESubModel *target, int index)
+{
+    bool registered = false;
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        registered = mShaders[i].RegisterCurrentBrowseMorphTarget(&target->mShaders[i], index);
+    return registered;
+}
+
+void ESubModel::UnregisterCurrentBrowseMorphTarget(int index)
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].UnregisterCurrentBrowseMorphTarget(index);
+}
+
+void ESubModel::UnregisterUserSelectedMorphTarget(int index)
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].UnregisterUserSelectedMorphTarget(index);
+}
+
+void ESubModel::PromoteCurrentBrowseMorphTarget(int *indices, int region)
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].PromoteCurrentBrowseMorphTarget(indices, region);
+}
+
+void ESubModel::CreateLatticeParameterVerts(TArray<BSplineVolume, TArrayERModelAllocator> *lattices)
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].CreateLatticeParameterVerts(lattices);
+}
+
+void ESubModel::FreeLatticeResource()
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].FreeLatticeResource();
+}
+
+void ESubModel::FreeStripResource()
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].FreeStripResource(false);
+}
+
+void ESubModel::FreeMorphStripResource()
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].FreeMorphStripResource();
+}
+
+bool ESubModel::HasModifiableColor()
+{
+    for (int i = 0; i < mShaders.GetCount(); i++) {
+        if (mShaders[i].CanColorBeModified())
+            return true;
+    }
+    return false;
+}
+
+void ESubModel::TransformModelUV(const EVec2 &a, const EVec2 &b, u32 c, const EVec2 &d, const EVec2 &e,
+                                 bool f, bool g)
+{
+    for (int i = 0; i < mShaders.GetCount(); i++)
+        mShaders[i].TransformModelUV(a, b, c, d, e, f, g);
+}

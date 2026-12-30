@@ -8,6 +8,7 @@
 #include "game/ui/core/UIQDTarget.h"
 #include "game/ui/core/UIScreenManager.h"
 #include "game/AptViewer.h"
+#include "game/statemachine/StateMachineFlow.h"
 #include "game/simulator/core/SoundPlayer.h"
 
 // The options screen (0x28) goes with it. Wii also turns off analog-only navigation, and
@@ -148,4 +149,61 @@ void O2TTarget::ShowHelp()
         _globals.mG2D->IsG2DActiveInline() || _globals.mG2D->IsG2DSpawnedInline())
         return;
     mHelpDialog.SpawnHelpDialog("option_help", 0, true, 0);
+}
+
+// Flash's command; the second argument is the tab.
+void O2TTarget::SetTopLevelState(const char *a, const char *b)
+{
+    int tab = AtoI(b);
+    mPreviousTab = mTab;
+    mTab = tab;
+}
+
+// Back to flow state 0x1A, unless a dialog is up.
+void O2TTarget::Shutdown(const char *a, const char *b)
+{
+    if (!field_0x94 && !mHelpDialog.mOpen && !_globals.mG2D->IsG2DActiveInline() &&
+        !_globals.mG2D->IsG2DSpawnedInline()) {
+        field_0x278 = true;
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x1a);
+    }
+}
+
+f32 O2TTarget::GetScreenXLocal(s8 x)
+{
+    if (x < 0)
+        return (x + 25) * 0.02f;
+    return x * 0.02f + 0.5f;
+}
+
+s8 O2TTarget::GetScreenXGlobal(f32 x)
+{
+    if (x < 0.5f)
+        return (s8)(int)((1.0f - x * 2.0f) * -25.0f);
+    return (s8)(int)((x - 0.5f) * 2.0f * 25.0f + 0.5f);
+}
+
+f32 O2TTarget::GetScreenYLocal(s8 y)
+{
+    if (y < 0)
+        return (y + 25) * 0.02f;
+    return y * 0.02f + 0.5f;
+}
+
+s8 O2TTarget::GetScreenYGlobal(f32 y)
+{
+    if (y < 0.5f)
+        return (s8)(int)((1.0f - y * 2.0f) * -25.0f);
+    return (s8)(int)((y - 0.5f) * 2.0f * 25.0f + 0.5f);
+}
+
+void O2TTarget::OnSaveGameComplete(bool a)
+{
+    AptViewer_CallFunction("O2T_GameSaveDone", 0, 0, 0, 0);
+    field_0x94 = false;
+}
+
+bool O2TTarget::FlashScreenReady()
+{
+    return _globals.mScreenManager->IsScreenManaged((UIScreenID)0x28) == false;
 }

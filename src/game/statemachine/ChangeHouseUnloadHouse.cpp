@@ -59,7 +59,7 @@ void ChangeHouseUnloadHouse::Reset()
     if (GetWeatherManager())
         GetWeatherManager()->Suspend();
     _globals.ClearCurHouse();
-    _globals.field_0x180 = 0;
+    _globals.mCam = 0;
     _gd.field_0x88 = 1;
     UnloadLevelGlobalData();
     GetRoomManager()->ResetRoomManager();

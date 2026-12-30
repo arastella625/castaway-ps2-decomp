@@ -1,0 +1,62 @@
+#ifndef GAME_APTPARAGRAPH_H
+#define GAME_APTPARAGRAPH_H
+
+#pragma interface
+
+#include "base/core/engine/dependencies/EAHeap.h"
+#include "common/EVec2.h"
+#include "common/EVec4.h"
+#include "common/types.h"
+
+class AptStringItem;
+
+// Wii: AptParagraph, a laid out text of an APT movie. Read from its constructor and destructor
+// as the UI targets inline them to measure a text; names without a Wii one are ours.
+class AptParagraph {
+public:
+    // Wii's name; 0 is what the measuring functions pass.
+    enum AptStringAlignment { kAlignment0 = 0 };
+
+    AptStringItem *mItems; // 0x00  a list, which Clear deletes
+    EVec2 field_0x4;       // 0x04  0.5, 0.5
+    void *mBuffer;         // 0x0c  16 bytes, 16-aligned
+    u32 pad_0x10[5];
+    f32 mPrintWidth;       // 0x24
+    u32 pad_0x28;
+    EVec2 field_0x2c;      // 0x2c
+    u32 mCount;            // 0x34  cleared with the list
+    // vptr                   0x38
+
+    f32 GetPrintWidth() const { return mPrintWidth; }
+    f32 GetParagraphHeight() const { return field_0x2c.y; }
+
+    AptParagraph() : mItems(0)
+    {
+        field_0x4 = EVec2(0.5f, 0.5f);
+        field_0x2c = EVec2(0.0f, 0.0f);
+        mBuffer = MainHeap()->MallocAlignedWrapper(0x10, 0x10, 0, 0);
+        mPrintWidth = 0.0f;
+    }
+    virtual ~AptParagraph()
+    {
+        Clear();
+        void *buffer = mBuffer;
+        MainHeap()->Free(buffer);
+    }
+
+    void Clear(); // 0x3448A8, name ours
+    void Build(EVec2 &origin, EVec2 &bounds, f32 size, EVec4 &colour, AptStringAlignment alignment,
+               u16 *text); // 0x3045D8
+};
+
+// The size a text takes when laid out. The same body is a member of three targets.
+#define MEASURE_TEXT(text, origin, bounds, fontSize)                                           \
+    AptParagraph paragraph;                                                                    \
+    EVec4 colour(1.0f, 1.0f, 1.0f, 1.0f);                                                      \
+    paragraph.Build(origin, bounds, fontSize, colour, AptParagraph::kAlignment0, text);        \
+    EVec2 size;                                                                                \
+    size.x = paragraph.GetPrintWidth();                                                        \
+    size.y = paragraph.GetParagraphHeight();                                                   \
+    return size;
+
+#endif

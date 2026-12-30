@@ -18,6 +18,7 @@ public:
     u32 field_0x4;
     // vptr 0x08
     virtual ~M2MOwnedObject();
+    virtual int Poll(); // Name ours: PollLoadSaveTarget acts on what it returns
 };
 
 // Wii: M2MTarget, the memory card save and load screen in s2c ("M2M"). PS2 vtable 0x4CE3F8:
@@ -75,6 +76,13 @@ public:
     void HideWidget();               // 0x2BD978
     void UnloadDialog();             // 0x2BDB98
     void PopButtonFilters();         // 0x2BDC80
+    void PushButtonFilters();        // 0x2BDC50
+    void PollLoadSaveTarget();       // 0x2BD508
+    void OnSaveLoadSucceed();        // 0x2A7CB0
+    void StartLoadedGame();          // 0x2BD888
+    void CalcNumItems();             // 0x2BDAF8
+    // Wii's name, inlined on PS2.
+    inline int OnGetNumItems(const MemoryDevicePort_t &port) const;
 };
 
 #endif

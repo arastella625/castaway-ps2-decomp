@@ -14,6 +14,14 @@ public:
     // 4 active.
     u32 mState;
 
+    Fader()
+    {
+        field_0x0 = 0.0f;
+        field_0x4 = 0.0f;
+        field_0x8 = 0.0f;
+        mState = 0;
+    }
+
     void FadeActivate() { mState = 0x10; }
     // The state is read after the float stores, so it is written last.
     void FadeIn(f32 seconds)

@@ -6,16 +6,30 @@
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/UIDialog.h"
 
+class InventoryItems;
 class ObjectDefinition;
+struct FenceData;
+class cXObject;
 
 // Wii: the free functions of namespace UISimulatorSupport that the catalog entries use. The Wii
 // keeps the small ones as functions; PS2 inlines them, so their bodies are here.
+class IBaseSimInstance;
+class cXObject;
+template <class T> class TNodeList;
+
 namespace UISimulatorSupport {
 
 // Plays a UI sound through UIAUDIO's instance, made on first use; 1 when it had one.
 int play_sound(u32 sound); // 0x2E90C0
+// Wii's names for the simulator queries below.
+int IsMotiveUnlocked(int motive);      // 0x2E9248
+void CreateGrabObjectMenu(TNodeList<class IBaseSimInstance *> &objects); // 0x2DBD78, Wii's name
+bool IsG2DSpawned(); // 0x2E8BD8, name ours: asks _globals.mG2D when there is one
 bool ClearActionMenu();        // 0x2E92C8, returns 0 or 1 (PCTTarget::exit_build_buy)
-void set_interactor_to_null(); // 0x2E8CD0 (PCTTarget::exit_build_buy)
+int SellObjectInHand();        // 0x2DB608, Wii's name
+// Wii's name: the family inventory of the selected Sim, or null with no Sim.
+InventoryItems *GetInventoryFromCurrentFamily(); // 0x2E8E60
+bool set_interactor_to_null(); // 0x2E8CD0 (PCTTarget::exit_build_buy)
 
 // Wii: FireMarshall, the fire code's limits and warnings while a screen places things
 // (KFTTarget +0x2EC, PCTTarget +0x254). The fire value runs from 0 to 1 and is the larger of how
@@ -72,20 +86,28 @@ struct SelectorFilterFunctor {
     SelectorFilterFunctor();
 };
 
-inline s16 *get_definition(ObjSelector *selector)
+// Wii's names. The game has these both as functions and inlined into their callers, so the
+// inline bodies have names of their own.
+int get_name(ObjSelector *selector, u16 *name);   // 0x2E8998
+int get_desc(ObjSelector *selector, u16 *desc);   // 0x2E8A18
+s16 *get_definition(ObjSelector *selector);       // 0x2E8AC8
+ObjSelector *get_obj_selector(int guid);          // 0x2E8A90
+int get_price(ObjSelector *selector);             // 0x2E8AE0, 0 without a definition
+
+inline s16 *get_definitionInline(ObjSelector *selector)
 {
     return selector ? selector->GetDefinition() : 0;
 }
 
 // The selector's catalog name copied into name, or an empty string; 1 when there was one.
-inline int get_name(ObjSelector *selector, u16 *name)
+inline int get_nameInline(ObjSelector *selector, u16 *name)
 {
     if (name == 0 || selector == 0)
         return 0;
-    ObjSelector *master = selector->GetMasterSelector();
-    if (master == 0)
+    selector = selector->GetMasterSelector();
+    if (selector == 0)
         return 0;
-    ELocString string = master->GetSelectorCatalogName();
+    ELocString string = selector->GetSelectorCatalogName();
     const u16 *characters = string;
     if (characters)
         ewcscpy(name, characters);
@@ -94,14 +116,14 @@ inline int get_name(ObjSelector *selector, u16 *name)
     return characters != 0;
 }
 
-inline int get_desc(ObjSelector *selector, u16 *desc)
+inline int get_descInline(ObjSelector *selector, u16 *desc)
 {
     if (desc == 0 || selector == 0)
         return 0;
-    ObjSelector *master = selector->GetMasterSelector();
-    if (master == 0)
+    selector = selector->GetMasterSelector();
+    if (selector == 0)
         return 0;
-    ELocString string = master->GetSelectorCatalogDescription();
+    ELocString string = selector->GetSelectorCatalogDescription();
     const u16 *characters = string;
     if (characters)
         ewcscpy(desc, characters);
@@ -109,6 +131,39 @@ inline int get_desc(ObjSelector *selector, u16 *desc)
         *desc = 0;
     return 1;
 }
+
+// Wii's names. Each starts the text with the colour tag when asked to; the two price ones
+// put "label_price" before the amount and turn the spaces into underscores.
+void MakeCatalogMoneyString(u16 *text, int amount, bool colour);         // 0x2E8758
+void MakeCatalogPriceMoneyString(u16 *text, int amount, bool colour);    // 0x2E87C0
+void MakeCatalogPricePetpointString(u16 *text, int amount, bool colour); // 0x2E88A0
+void ConvertSpacesToUnderscores(u16 *text);                              // 0x2E8940
+
+// What the object sells for: half its value for something from a plaza shop.
+int GetObjectValue(cXObject *object); // 0x2E8C28
+void DeleteObjectInHand();            // 0x2E8D60
+void NotifyInventoryOfObjectDeletion(cXObject *object); // 0x2E8DA0
+bool PlaceObjectInHandToCurrentFamilyInventory();       // 0x2DB760
+void RecordPetPointsSpent(s16 points); // 0x2E8DE0, into the family's statistic 21
+
+FenceData *GetFenceDataFromWallStyle(int style); // 0x2DB510, 0 for a style that is not there
+
+// The resource data an object type's definition points to (+0xC0). Name ours.
+struct ObjectResData {
+    u32 pad_0x0[7];
+    u32 mIconShader; // 0x1c  the catalog icon. Name ours.
+};
+ObjectResData *GetResDataFromSelector(ObjSelector *selector); // 0x2E8EB8
+u32 GetObjectIconFromObject(cXObject *object);                // 0x2DB9E8, 0 without one
+// Every selector in the object folder, in an array the caller frees.
+void CreateObjectFolderSelectorArray(ObjSelector ***selectors, u32 *count); // 0x2E8FD8
+
+// The goal book. -1 for the page or the goal asks about the book or the page itself.
+bool IsBookUnlocked(int book);                    // 0x2E9120
+bool IsPageUnlocked(int book, int page);          // 0x2E9160
+int GetGoalState(int book, int page, int goal);   // 0x2E91A0: -1 unused, 0 open, 1 completed
+// True when a motive is at -98 or less, or with no Sim outside author mode.
+bool IsDeathImminentOrNoSim();                    // 0x2E9280
 
 bool IsSkillCatalogRating(int rating);              // 0x2E8B20
 bool IsPlazaShopObject(u16 type, u16 category);    // 0x2E8B60
@@ -125,6 +180,7 @@ int GetObjSelector3dDisplayInfo(ObjSelector *selector, ObjectDefinition *definit
 
 // "<COLOR_FFFF0000>-missing-name-" and "-missing-description-" as 16-bit characters: what a
 // catalog entry shows when its token has no string. The names are ours.
+extern const u16 gCatalogColourTag[];          // 0x4D2B20, a "<COLOR_..." tag. Name ours.
 extern const u16 gCatalogMissingName[];        // 0x4D2DD0
 extern const u16 gCatalogMissingDescription[]; // 0x4D2E10
 

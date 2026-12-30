@@ -5,13 +5,18 @@
 
 #include "common/types.h"
 #include "game/cas/CasEvent.h"
+#include "game/cas/CasSimDescription.h"
 
-// Wii: CasEventResetCharacter, a Create-a-Sim undo event. PS2 vtable 0x4C7EE8 (the copy beside
-// CasEventResetCharacter's; the game has a second one from game/cas), slots: destructor, Log.
+// Wii: CasEventResetCharacter, the edited Sim goes back to the stored one. Category 1, which CasListener::HandleEvent sends
+// to the handler of the same name; CASTargetTSC6 posts it with PS2 vtable 0x4C7C90.
+// Slots: destructor, Log.
 class CasEventResetCharacter : public CasEvent {
 public:
-    virtual ~CasEventResetCharacter(); // 0x292998
-    virtual void Log() const; // 0x2929C0, empty on PS2
+    Character::eSpecies mSpecies; // 0x08  Wii: GetSpecies
+
+    CasEventResetCharacter(Character::eSpecies species) : CasEvent(1), mSpecies(species) {}
+    virtual ~CasEventResetCharacter(); // 0x2937B0
+    virtual void Log() const; // 0x2937D8, empty on PS2
 };
 
 #endif

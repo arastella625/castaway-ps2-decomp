@@ -19,8 +19,8 @@ template <> ProviderMap::value_type *ProviderIterator::operator->() const;
 template <> ProviderConstIterator::rbtree_iterator(const ProviderConstIterator::node_type *node);
 template <> ProviderConstIterator::rbtree_iterator(const ProviderIterator &other);
 template <> const ProviderMap::value_type *ProviderConstIterator::operator->() const;
-template <> ProviderIterator ProviderMap::find(const eastl::pair<u32, ObjectDataID> &key);
-template <> eastl::pair<ProviderIterator, bool> ProviderMap::DoInsertValue(const ProviderMap::value_type &value, eastl::true_type);
+template <> ProviderIterator ProviderMap::base_type::find(const eastl::pair<u32, ObjectDataID> &key);
+template <> ProviderMap::base_type::insert_result ProviderMap::base_type::DoInsertValue(const ProviderMap::value_type &value, eastl::true_type);
 
 static const u32 kResourceFile = 0x0BCF7843; // our name: the kind a whole file's provider is under
 

@@ -6,10 +6,11 @@
 #include "game/level/EResource.h"
 
 // Wii: ERBinary, a resource. PS2 vtable 0x505700; its type-info object 0x5B9458 is named "ERBinary" by
-// the static initializer (0x3DF330 is called with the name string). Fields not laid out yet.
+// the static initializer (0x3DF330 is called with the name string).
 class ERBinary : public EResource {
 public:
-    u8 pad_0x14[0x8]; // 0x14  New allocates 0x1C bytes
+    void *mData; // 0x14  from _binaryman
+    u32 mSize;   // 0x18
 
     static ETypeInfo m_typeInfo; // 0x5B9458
 
@@ -27,6 +28,9 @@ public:
     static void Construct(ERBinary *object);            // 0x4507E8
     static void Destruct(ERBinary *object);             // 0x450808
 
+    void Deallocate();                                  // 0x450970
+    // Deallocate's body, which the functions after it inline on PS2 (the destructor calls it).
+    void DeallocateInline();
     void Load(EFile *file, u32 id);                     // 0x4509A8  Wii name and signature
 };
 

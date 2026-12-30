@@ -33,18 +33,42 @@ EAHeap *ModelHeap();     // 0x3BD7F0
 // Wii: EResourceMap, the manager's id-to-resource table. Only RemoveAll is declared.
 class EResourceMap {
 public:
-    void *mData;    // 0x00  heap block; RemoveAll frees it
-    int field_0x4;  // 0x04
+    struct Entry {
+        u32 mID;              // 0x0
+        EResource *mResource; // 0x4
+    };
+    Entry *mData;   // 0x00  heap block, sorted by id; RemoveAll frees it
+    int field_0x4;  // 0x04  the number of entries
     int field_0x8;  // 0x08
     int field_0xc;  // 0x0C
     int field_0x10; // 0x10
 
+    EResourceMap();   // 0x413298
     ~EResourceMap();  // 0x4132B8
+    // Wii: makes room for `capacity` resources; the name is for the log.
+    void SetCapacity(int capacity, const char *name); // 0x4133A0
     void RemoveAll(); // 0x413438
     bool Find(u32 id, EResource **resource); // 0x413300
     // Wii: false when the id is already in the table.
     bool Insert(EResourceManager *manager, u32 id, EResource *resource, const char *name); // 0x40E0D8
-    void Remove(u32 id); // 0x40E328
+    bool Remove(u32 id); // 0x40E328
+
+    // The entry with this id, or where it would go.
+    int FindIndex(u32 id) const
+    {
+        int low = 0;
+        int high = field_0x4;
+        while (low < high) {
+            int middle = (low + high) >> 1;
+            if (mData[middle].mID < id)
+                low = middle + 1;
+            else if (id < mData[middle].mID)
+                high = middle;
+            else
+                return middle;
+        }
+        return low;
+    }
 };
 
 // PS2 vtable 0x501E98: the destructor (0x4121D8) stores it, and EDatasetManager's destructor
@@ -61,6 +85,14 @@ public:
         int field_0x8; // 0x8
     };
 
+    // An archive's index. The ids come first, sorted, then an offset and a size for each. A
+    // count of 0 means the longer header: the count is in the next word, the ids start at 0x14.
+    // LookupId reads both forms. Our name.
+    struct ResourceIndex {
+        int mCount;     // 0x0
+        int mLongCount; // 0x4
+    };
+
     EThreadMutex mMutex;       // 0x00  Wii 4 (after Wii's vptr); 0x38 bytes here, 0x40 on Wii
     // Init stores its argument here first, on both builds (PS2 0x40CDE0, Wii +0x44), and
     // CalcPath builds the path from it.
@@ -72,16 +104,17 @@ public:
     // body is the same). Shutdown empties it.
     EString mPath;             // 0x40  Wii 0x4C
     int field_0x44;            // 0x44  Wii 0x50 (a byte there); Shutdown clears it
-    int field_0x48;            // 0x48
+    ResourceIndex *field_0x48; // 0x48
     EFile *mArchive;           // 0x4C  Wii 0x58; CloseArchiveFile destroys it
     int field_0x50;            // 0x50
     FreeResourceManager mFree; // 0x54  Wii 0x60
-    u8 pad_0xcf4[0x10];
+    u8 pad_0xcf8[0xc];
     EResourceMap mMap;         // 0xD04  Wii 0xD14
     // Wii: an eastl::map<u32, u32> (its find is 0x4142B0); the destructor frees its tree.
     eastl::map<u32, u32, eastl::less<u32>, eastl::allocator> mIdMap; // 0xD18  Wii 0xD28
     // vptr                       0xD34
 
+    EResourceManager(); // 0x412130
     virtual ~EResourceManager();
     virtual void Init(const char *name);                       // 0x40CDE0
     virtual void Shutdown();                                   // 0x412288
@@ -128,8 +161,21 @@ public:
     EResource *AddRef(const char *name, EFile *file, int a);  // 0x4127F8
     // Wii: the id of a resource name (a checksum; 0 for none).
     static u32 CalcId(const char *name, bool a);  // 0x412B08
-    // Wii: IsValid(id), GetSize(id) != 0.
-    bool IsValid(u32 id); // 0x412A50
+    // Wii: the resource's size in the archive, 0 for one it doesn't hold. (The name list has
+    // this address as IsValid, which the Wii builds as a call to GetSize and a test.)
+    u32 GetSize(u32 id);                               // 0x412A50
+    bool IsValid(u32 id) { return GetSize(id) != 0; }
+    u32 GetOffset(u32 id);                             // 0x412A20  our name
+    // Wii: where a resource is in the archive; false for one it doesn't hold.
+    bool LookupId(u32 id, u32 &offset, u32 &size);     // 0x40D4C8
+    int GetIdIndex(u32 id);                            // 0x412368  our name; -1 for none
+    int GetIdCount();                                  // 0x412350  our name
+    void DelRefAll();                                  // 0x412400
+    EResource *GetRef(const char *name);               // 0x4124A0
+    u32 ReadData(void *buffer, u32 offset, u32 size);  // 0x4124D8
+    void DelRefAsync(const char *name, DelRefMode mode); // 0x412980
+    void Detach(EResource *resource);                  // 0x4129C8
+    void AddDelRefAll(); // 0x40D7D0
     bool FreeOverFlowUnreferencedResources();
     bool FreeUnreferencedResources();
     u32 GetUnreferencedResourceCount();

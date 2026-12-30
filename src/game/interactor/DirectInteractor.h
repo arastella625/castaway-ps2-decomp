@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "base/core/EContainerStream.h"
 #include "game/interactor/Interactor.h"
 
 class PlumbBob;
@@ -17,7 +18,9 @@ namespace InteractorModule {
 // game/simulator/core/cXObjectPrims.cpp and core2/cXPerson.cpp have their own views of it.
 class DirectInteractor : public Interactor {
 public:
-    u32 pad_0x6c[4];
+    u32 pad_0x6c[2];
+    int field_0x74;           // 0x74  Wii byte +0x70; OnStart clears it and the next
+    int field_0x78;           // 0x78  Wii byte +0x71
     cXPerson *mPerson;        // 0x7c  the Sim the player drives
     u32 pad_0x80;
     PlumbBob *mPlumbBob;      // 0x84  OnStop stores PlumbBob::GetPlumbob()
@@ -29,7 +32,8 @@ public:
     int field_0x9c;           // 0x9c  Wii +0x8C
     u32 pad_0xa0;
     int field_0xa4;           // 0xa4  Wii byte +0x94; set when the left stick moves
-    u32 pad_0xa8[5];
+    u32 pad_0xa8[2];
+    TNodeList<IBaseSimInstance *> mMenuObjects; // 0xb0  name ours
     IBaseSimInstance *mAdvanceRightISim; // 0xbc  Wii's names for the three, by their setters
     IBaseSimInstance *mAdvanceLeftISim;  // 0xc0
     IBaseSimInstance *mExpandedMenuISim; // 0xc4
@@ -63,6 +67,11 @@ public:
     void SetExpandedMenuISim(cXObject *object); // 0x1760E8
     void SetLeftArrow(bool on);                 // 0x176128
     void SetRightArrow(bool on);                // 0x176150
+    // The two with their bodies: ResetDisplayArrows contains them.
+    inline void SetLeftArrowInline(bool on);
+    inline void SetRightArrowInline(bool on);
+    void ResetDisplayArrows(TNodeList<IBaseSimInstance *> &objects, NLIteratorPtrType *&current); // 0x176178
+    void GetInteractionMenuObjects(TNodeList<IBaseSimInstance *> &objects); // 0x14B7D0
     bool IsSimulatorPaused();                   // 0x1761D8
     void StartCancelTimer();                    // 0x176240
     void ClearCancelTimer();                    // 0x176250
@@ -70,6 +79,9 @@ public:
     bool CheckCancelTimer();                    // 0x1762C0
     void SetupCamera();                         // 0x176578
     void SetAutonomous();
+    void SendNeutralFreeMoveInput();            // 0x175F28
+
+    static EVec3 s_invalidPos;                  // 0x50ABC0
     // Wii's name. Declared for ActionMenu::CloseMenu.
     void ClearUsingEdithMenu(); // 0x176698
 };

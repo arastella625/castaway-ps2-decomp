@@ -5,6 +5,7 @@
 #include "game/interactor/CameraManager.h"
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/simulator/core/Interaction.h"
+#include "game/simulator/core/Lot.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "game/GameData.h"
 #include "game/PlumbBob.h"
@@ -208,4 +209,75 @@ void InteractorModule::SimInteractor::UpdateOverlapIntersection(OverlapData *dat
         mOverlapPos.z = 0.0f;
         mOverlapDistSq = kSimOverlapFar;
     }
+}
+
+void FadeSquare::StopDraw()
+{
+    StopDrawInline();
+}
+
+bool FadeSquare::ShouldDraw()
+{
+    return mFade > 0.0f;
+}
+
+bool InteractorModule::SimInteractor::IsSimulatorPaused()
+{
+    return GetSimulator()->GetSpeedMultiplier() == 0.0f;
+}
+
+void InteractorModule::SimInteractor::SetupCamera()
+{
+    ESimsCam *camera = CameraManager::GetSingleton()->GetCamera();
+    if (camera)
+        camera->SetMode((ESimsCam::CameraMode)0);
+}
+
+InteractorModule::SimInteractor::~SimInteractor()
+{
+    if (mSimSwitcherOpen && _gd.mHud)
+        _gd.mHud->DeactivateSimSwitcher();
+}
+
+void InteractorModule::SimInteractor::OnStart(const InteractorParams *params)
+{
+    const InteractorInputManager::ButtonSemantic buttons[] = {
+        {5, (InteractorInputManager::InteractorCommand)0},
+        {0x39, (InteractorInputManager::InteractorCommand)0x14},
+        {0xd, (InteractorInputManager::InteractorCommand)0x12},
+    };
+    const InteractorInputManager::StickSemantic sticks[] = {
+        {0, 0, (InteractorInputManager::InteractorCommand)7},
+        {0, 1, (InteractorInputManager::InteractorCommand)8},
+        {1, 0, (InteractorInputManager::InteractorCommand)0xf},
+        {1, 1, (InteractorInputManager::InteractorCommand)0x10},
+    };
+    mPlayer = params->mPlayer;
+    InteractorManager::GetInputManager()->OpenSessionInline(mPlayer, this, 3, buttons, 4, sticks,
+                                                            "SimInteractor", 100);
+    SetupCamera();
+    mPos = s_invalidPos;
+    ResetInputState();
+    mPlumbBob = PlumbBob::GetPlumbob();
+    mCamera = 0;
+    field_0x224 = EVec3(0.0f);
+    field_0x194 = 0;
+    mSnapped = 0;
+    field_0x1a0 = 0;
+    mOverlapObject = 0;
+    field_0x234 = 0;
+    mActive = 0;
+    for (int i = 0; i < 10; i++)
+        mSquares[i].StopDrawInline();
+    field_0x188 = 0;
+    mBeamTime = 0.0f;
+}
+
+// Last in the file so that zeros follow its float in .rodata, as in the game: the rebuild
+// compares a literal up to the first zero byte.
+InteractorModule::SimInteractor::SimInteractor()
+    : field_0x188(0), mBeamTime(0.0f), mSnapTimer(0.0f), field_0x194(0), field_0x198(0), field_0x19c(0xffffffff),
+      mPlumbBob(0), mOverlapPos(0.0f), mOverlapDistSq(3.4e38f), mLastOverlapPos(0.0f), field_0x210(0.0f),
+      mOverlapObject(0), field_0x234(0), mSimSwitcherOpen(0), mRepeatDelay(0)
+{
 }

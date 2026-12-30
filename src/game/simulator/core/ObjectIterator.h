@@ -3,7 +3,8 @@
 
 #include "common/types.h"
 
-class CTilePt;
+#include "game/simulator/core/CTilePt.h"
+
 class cXObject;
 
 // Wii: ObjectIterator. Walks the objects on a tile (SetToNext) or the parts of an object
@@ -22,5 +23,13 @@ public:
     cXObject *operator*() const { return mObject; }
     bool finished() const { return mObject == 0 ? true : false; }
 };
+
+// Wii: ObjectsAtTile, every object on the tile at that level.
+inline ObjectIterator ObjectsAtTile(const FTilePt &tile, int level)
+{
+    CTilePt where = CTilePt(tile, level);
+    ObjectIterator it(where, ObjectIterator::kAll);
+    return it;
+}
 
 #endif

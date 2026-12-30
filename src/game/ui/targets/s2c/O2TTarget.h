@@ -17,7 +17,7 @@ class O2TTarget : public UIObjectBase {
 public:
     u32 pad_0x88;
     int mTab;            // 0x8c  the options tab: 0 audio, 1 music, 2 other
-    u32 pad_0x90;
+    int mPreviousTab;    // 0x90  the tab before SetTopLevelState
     bool field_0x94;     // 0x94  Wii 0xB0: ShowHelp does nothing while it is set
     u8 pad_0x98[0x10];
     UIDialog field_0xa8;       // 0xa8   Wii 0xC4
@@ -63,6 +63,16 @@ public:
     void StartScreenWizard(const char *a, const char *b); // 0x2BF2E0
     void ExitScreenWizard(const char *a, const char *b);  // 0x2BF370
     void ShowHelp();                                      // 0x2BF240
+    void SetTopLevelState(const char *a, const char *b);  // 0x2BECF0
+    void Shutdown(const char *a, const char *b);          // 0x2BED28
+    void OnSaveGameComplete(bool a);                      // 0x2BF3B8
+    bool FlashScreenReady();                              // 0x2BF3F8
+    // The picture's position is kept as -25 to 25; Local turns it into the movie's 0 to 1 and
+    // Global turns it back.
+    f32 GetScreenXLocal(s8 x);                            // 0x2BF090
+    s8 GetScreenXGlobal(f32 x);                           // 0x2BF0F0
+    f32 GetScreenYLocal(s8 y);                            // 0x2BF168
+    s8 GetScreenYGlobal(f32 y);                           // 0x2BF1C8
 };
 
 #endif

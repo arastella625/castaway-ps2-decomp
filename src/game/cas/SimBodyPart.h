@@ -93,6 +93,7 @@ public:
     BitFlags<u16> characterFlags;                     // 0x1e  used when description is null
     // vtable pointer                                 // 0x20  GCC 2.95 puts it after the data
 
+    SimBodyPart(); // 0x147620
     virtual ~SimBodyPart();
     virtual void DoStream(ReconBuffer *buffer, int version);
     virtual void CopyFrom(const SimBodyPart *other);
@@ -168,10 +169,12 @@ public:
     virtual u8 GetClothingSetUIIndex() const;
     virtual u8 GetDegradationModelCodeIndex() const;
 
-    // Not virtual. The PS2 build inlines these five; the Wii build keeps them as functions.
+    // Not virtual. The PS2 build inlines these; the Wii build keeps them as functions.
     u8 GetClothingSetIndex() { return clothingSetIndex; }
     void SetClothingItem(ClothingItem *item) { clothingItem = item; }
+    ClothingItem *GetClothingItem() { return clothingItem; }
     u8 &ModelCodeIndex() { return modelCodeIndex; }
+    u8 &ModelIndex() { return modelIndex; }
     u8 &StyleIndex() { return styleIndex; }
     u8 &TextureIndex() { return textureIndex; }
     u8 &DegradationState() { return degradationState; }
@@ -179,6 +182,7 @@ public:
     BodyPartTypeInfo *GetBodyPartTypeInfo() const;
     const char *GetCharacterType() const;
     void Init(CasSimDescription *description);
+    void Init(bool male); // 0x136F80
     static SimBodyPart *CreateInstance(Character::eBodyPart part, bool male);
     void CopyFromClothingItem(ClothingItem *item); // 0x137118
     // Inlined wherever the degradation state is clamped. The name is ours.

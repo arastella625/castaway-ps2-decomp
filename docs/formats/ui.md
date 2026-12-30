@@ -313,15 +313,17 @@ A locked motive is held at 0 by `SimMotives`. If it were drawn, it would be a ha
 
 | Function | Value |
 |---|---|
-| `hudTod(n)` | **The time of day in 5-minute steps**, 0 to 287: (hour × 60 + minute) / 5, modulo 288 (`0x2F5CB0`). The hour and minute come from the clock object's `+0x38` and `+0x42`, or the lot's start time plus an offset table when that object is absent. The arithmetic is proven; the two fields are likely |
+| `hudTod(n)` | **The time of day in 5-minute steps**, 0 to 287: (hour × 60 + minute) / 5, modulo 288 (`0x2F5CB0`). On a lot the hour and minute are the simulator's globals 0 and 5. Without one they are the weather manager's own clock plus `GameTime`'s epoch (`0x4B672A`, `0x4B672C`), but only while it forces rain and isn't suspended; otherwise 0. Matched |
 | `hudMeter(n)` | `MODTarget +0xA8`, which `0x2FB390` sets from (the selected Sim's motive 3 + 100) × 0.5, so the mood as 0 to 100. Also stored as the UIDB int `MoodMeter`. What `0x2FB390` does on the way (rounding, smoothing) isn't read |
 | `hudMoon(n)` | The word at `+0x470` of the object at `0x50A6A4`. What it counts isn't read |
 
 The movie reads `HUD_meter`, `HUD_tod`, `HUD_moon`, `HUD_cloudy`, `HUD_warning_icon` and `HUD_warning_text` too. `MODTarget::SetWarning` is called from `MOTTarget::Update`, so the warning is likely a low motive.
 
-### Game speed (`H2DTarget::UpdateSpeedControls`, `0x2A0408`)
+### Game speed (`0x2A0408`, called by `H2DTarget::UpdateSpeedControls`, `0x2A0578`)
 
-**Proven on PS2.** It hides the previous state's movie and shows the new one:
+**Proven on PS2, and matched** (`H2DTarget::ShowSpeedIcon`, our name; Wii has no such function by
+name). It hides the previous state's movie and shows the new one. It does nothing while a modal
+dialog has been asked for but isn't up yet:
 - 1 `H2D_fastforward_swf`;
 - 2 `H2D_veryfastforward_swf`;
 - 3 `H2D_pause_swf`;
@@ -494,10 +496,14 @@ The short version for a port:
 - **Which plans** (`PopulateRecordsForMode`, `0x2F1D90`, matched): every plan
   `PlanManager::GetPlan(mode, after, bench)` returns that `IsPlanUnlocked` accepts. A bench's mode
   asks with mode 0 and the bench. Locked plans aren't shown at all, not even greyed.
-- **Each record** (`AddRecord`, `0x2F1EA8`, read): up to **5 resources**, up to **3
+- **Each record** (`AddRecord`, `0x2F1EA8`, matched): up to **5 resources**, up to **3
   requirements** (a place, a tool, a skill) and up to **3 motives**, with the name, description and icons.
   - A resource has how many the plan needs, and how many the **tribe's** inventory holds, not the
     Sim's. With the ignore-requirements cheat or author mode on, the held count is set to the needed one.
+    A resource that needs 0 is left out.
+  - A resource's icon is its small picture, else its large one, else the blank `0xD59C7BB5`.
+  - A requirement with a level above 0 has it after the name, as `<name>: <level>`.
+  - A motive shows the number the plan's catalog entry gives. Unused motive rows are −1.
 - **Can it be made** (`IsCraftingRequirementsMet`, `0x2FA2F8`, matched): every resource has held ≥
   needed, **and** every requirement is met. The cheat skips the resources, not the requirements.
 
@@ -551,18 +557,26 @@ removes them. It's free with the ignore-requirements cheat.
 
 ### Placing it
 
-Mostly matched (`KFTInteractorManager`; the two functions that start the interactor are only read).
+Matched (`KFTInteractorManager`).
 
 1. The movie hides (`kftHide`), then sets `KFT_HideCallback`. GameData's build/buy flag goes to 1,
    the build/buy HUD shows and the screen's browse sound is off.
 2. A plan in the 39-row hut table at `0x499DD0` uses the hut placer, any other the object placer.
-3. The hut placer's events (`HutPlaceModeCallback`, `0x2FA648`, matched):
+   - **The object placer** (`EnterPlaceMode`, `0x2F2668`) gets the plan's GUID.
+   - **The hut placer** (`EnterHutPlacementMode`, `0x2F2848`) gets the table row's blueprint and GUID.
+     With no row it gets blueprint `0x57F67D7A` and GUID `0xB54AF253`.
+   - The build/buy HUD shows the plan's small icon with a price of 0.
+3. The placers' events (`PlaceModeCallback`, `0x2F2AB8`, and `HutPlaceModeCallback`, `0x2FA648`):
 
    | Event | What happens |
    |---|---|
    | 0, placed | the sound `0x3A8DE294`, the fire code is worked out again, a **1-second** timer starts |
    | 4 or 8, cancelled | back to the screen, nothing charged |
    | 7 | steps the hut's see-through setting 0, 1, 2, 0 |
+
+   The object placer also tells the plan manager the object was placed
+   (`PlanManager::ObjectPlanPlaced`). In author mode, a part of a hut (the hut, a door, window,
+   structure, roof or gate) runs its own tree `0x1FC` too.
 
 4. When the timer ends, `ExitInteractionMode(true)` (`0x2F2560`, matched) **charges the plan's
    resources**, rebuilds the list, and shows the screen again (`kftShow`, sound `0x76D81C2A`).
@@ -590,6 +604,136 @@ A PC port has no such memory limit, so it can leave this out.
 - What sets a record's "new" flag for `KFT_NewInv`.
 - The hut table's last three numbers, beyond being what `TestPlacementCostOK` is asked about.
 - What kinds of plan there are besides 1, 5 and the clothing ones.
+
+## The build and buy catalog (`PCTTarget`)
+
+Matched unless a line says otherwise. The catalog movie's functions are `catShow` and `catHide`.
+
+### What's in it
+
+- **Tabs** are 20-byte rows: type, category, subcategory mask (0 takes all) and icon. The types are
+  1 objects, 2 fences, 3 wallpapers, 4 floors and 5 huts. The tools tab at `0x4CF078` has 10 rows.
+- **The grid** is six cells to a row. A cell holds its type, a GUID or number, its icon, whether
+  it's disabled, and what it sells (`cCellInfo`, 24 bytes).
+- **Changing tab** (`on_tab_changed`, `0x2BFC08`) empties the grid and fills it for the tab's type.
+- **Names** sort without a leading quotation mark (`0x2BF420`). Equal prices sort by name.
+- **The preview** turns an object or hut in 3D (`CAT_ObjDisp3D`). The rest show their icon
+  (`CAT_ObjDisp2D`).
+- **Affording it** (`can_afford_selection`, `0x2B2288`): funds at or above the price, and the cell
+  not disabled. The `enable_free_items` cheat affords anything, a disabled cell included.
+- **Placing** (`on_PCT_EnterPlaceMode`, `0x2B1C88`) needs the fire code's leave as well as the funds.
+- **The last places used** are kept in four statics at `0x499850` (tool, object tab, wallpaper tab,
+  floor tab) and cleared by `InitializeStaticData` (`0x2BF940`).
+
+### The tools
+
+`enter_tool_mode` (`0x2B2380`) starts a type's removing tool with nothing in hand. For objects
+that's the hand, which can start where the place tool's cursor was.
+
+| Tool | Building, HUD mode | Removing, HUD mode | With nothing chosen |
+|---|---|---|---|
+| Fence (`0x2B3658`) | 3 | 6 | style 1, the plain wall |
+| Wallpaper (`0x2B3FA0`) | 5 | 8 | the first in the set |
+| Floor (`0x2B4590`) | 4 | 7 | the first in the set |
+| Hut (`0x2B3DB8`) | 1 | 1 | |
+| Hand | | 2 | |
+
+Each tool is told how many the family can pay for: funds divided by the price, rounded down. A
+price of 0, or the free-items cheat, gives `0x7FFFFFFF` (`0x176768` matched for floors; the other
+two read).
+
+**What a tool reports.** Every tool calls back with a state:
+
+| State | Fence, wallpaper, floor | Object, hut |
+|---|---|---|
+| 0 | built or removed: the funds change | placed: the funds drop by the price |
+| 4 | done: back to the catalog | the same |
+| 5 | the next removing tool: fence, then wallpaper, then floor, then fence | |
+| 6 | the price moved: the HUD is updated | |
+| 7 | opens the catalog again, for a fence at its first tab | opens the catalog again |
+| 8 | backed out: the catalog when that building mode is on, else the tools tab | the same; always the catalog for a hut |
+| 9 | picked a style up from the lot: the HUD changes to building, with its price and icon | |
+| 10 | undo | undo |
+
+- **After placing an object or hut** the hand takes over where the cursor was. The code for staying
+  in the place tool to place another is there, but its flag is always false.
+- **Undo** (`on_undo`, `0x2B5010`) works the fire code and the lot's figures out again and refreshes
+  the HUD. The tools undo their own work.
+- **Sounds:** object or hut placed `0x80E1A9CD`; fence built `0xADC9A334`, wallpaper `0x37E66560`,
+  floor `0xF0FF6936`; anything removed `0x590D3A50`; leaving a tool `0x048AE94F`.
+
+### What it costs
+
+Matched: `calc_wall_value` (`0x2B3C58`), `calc_wallpaper_value` (`0x2B41C0`),
+`calc_floor_tile_value` (`0x2B4A30`).
+
+- **Building:** count × the price of one. A fence count can be negative, and its size is used.
+- **Removing pays back the whole price** of each piece, by its own style's price. The code multiplies
+  by 1.0 there, so a lower rate was possible but isn't used.
+- **The plain wall** (style 1) costs 1 a section. A style that isn't in the fence set costs 0.
+- **Floors:** taking up the floor whose shader is at `PCTTarget +0x344` pays nothing. Likely the bare
+  ground. What sets that field isn't read.
+
+### The price on the HUD (`BBHTarget`)
+
+Matched (`MakeBBHPriceInfoString`, `0x2978E0`), by the HUD's mode:
+
+| Mode | Text |
+|---|---|
+| 3, 4, 5 | `<each> x <count> = <total>`, the total coloured when the funds don't cover it |
+| 6, 7, 8 | the total |
+| 0, 1, 2, 9 | the total, and only when the price given says there's a thing to price |
+
+The same modes name the tool (`GetCurrentToolName`, `0x297A18`, matched), from the PDA string table:
+
+| Mode | String | Mode | String |
+|---|---|---|---|
+| 0 | `cat_mode_place` | 5 | `cat_tool_wallpaper` |
+| 1 | `cat_mode_place_hut` | 6 | `cat_tool_wall_remove` |
+| 2 | `cat_mode_grab` | 7 | `cat_tool_floor_remove` |
+| 3 | `cat_tool_wall` | 8 | `cat_tool_wallpaper_remove` |
+| 4 | `cat_tool_floor` | 9 | `cat_tool_object_clone` |
+
+- **The box behind the price** (`ReflowPriceWidgets`, `0x297630`, matched) is stretched to the text,
+  measured at size 14. With h half the text's width plus 8, the middle is 2h wide at x = h + 94, and
+  the end cap is at 2h + 102.
+- **When the HUD changes** between having a price to show and not (`SetCurrentPriceAndShaderID`, `0x2974B8`,
+  matched), the icons whose state differs play `close`. Going back to nothing also plays the sound
+  `0x80E1A9CD`.
+
+### Selling and deleting
+
+- **What an object sells for** (`GetObjectValue`, `0x2E8C28`): its current value, or **half** for
+  something from a plaza shop.
+- **Picking one up** (`PickedUpObject`, `0x2C0060`): an object the player didn't place, that isn't
+  being sold, shows a value of 0 and no piggy bank.
+- **The sell dialog:** button 0 sells. Button 1 stores it in the family's inventory, with the sound
+  `0x7CE9A7A3`, or shows `inv_full_dlg_text_shp` when that's full. Anything else does nothing.
+- **The delete dialog:** button 0 deletes, with the same sound.
+
+### What the hands are doing
+
+`get_interactor_state` (`0x2B4B90`): 0 no tool, 1 the hand, 2 holding an object, 3 and 4 fence,
+5 and 6 floor, 7 and 8 wallpaper. The even ones are halfway through something: an object in hand, a
+corner set, or a whole room previewed.
+
+## The inventory screen (`NV5Target`)
+
+Matched, the placing and grabbing part (`NV5InteractorManager`).
+
+- **Placing an item** (`EnterPlaceMode`, `0x2CD2C8`) uses the place tool at a price of 0.
+- **Once placed** (`PlaceModeCallback`, `0x2CD4C0`) the object takes the item's saved state and the
+  item leaves the inventory. Grabbing then goes on, unless something blocks build and buy mode.
+- **Grabbing** (`GrabModeCallback`, `0x2CD778`): an object picked up shows its value and icon.
+  Giving it up opens the sell dialog, where button 0 sells and button 2 puts it in the inventory.
+- **Eating and taking in hand** both run the Sim's own tree `0x20A0` with the item's ID as the second
+  parameter. The first is 1 to eat and 0 to hold.
+
+## The sticks, as a movie sees them (`UIAnalog`)
+
+Matched (`GetVariable`, `0x2783D8`). A movie reads `LeftAnalog_X`, `LeftAnalog_Y`, `RightAnalog_X`
+and `RightAnalog_Y`. Each is a float as text (`%f`) through the movie's current button filter.
+`UIAnalog_exists` is `loaded`.
 
 ## Not read
 

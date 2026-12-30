@@ -26,6 +26,9 @@ public:
     virtual void SetVariable(const char *a, const char *b);
     virtual void Update();
 
+    // Wii's names; GetWantToSaveString fills the first dialog.
+    void Setup_MainMenuPetPlazaDialog(); // 0x2DAE18
+    void GetWantToSaveString();          // 0x2DAF70
     // Wii's SQVDialogState is an int here.
     void SpawnSaveQuitDialogBox(int state); // 0x2DAC28
 

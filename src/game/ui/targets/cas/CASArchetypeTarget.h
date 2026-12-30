@@ -25,6 +25,8 @@ public:
     virtual int GetLocalizable(const char *name);                  // 0x291F70, a u16 *
     virtual void Update();                                         // 0x295888
 
+    // Wii: IsCharacterMale, inlined on PS2.
+    inline bool IsCharacterMale() const;
     // The archetype's name and description, written into text.
     void ParseDescriptionText(Sim::eArchetype archetype, u16 *text); // 0x2920A0
     void ParseNameText(Sim::eArchetype archetype, u16 *text);        // 0x292188
