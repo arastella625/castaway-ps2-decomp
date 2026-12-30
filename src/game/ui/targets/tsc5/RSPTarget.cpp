@@ -1,7 +1,11 @@
 #include "game/ui/targets/tsc5/RSPTarget.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
+#include "base/core/ewcs.h"
 #include "common/EGlobal.h"
+#include "game/simulator/core/Family.h"
+#include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core2/cXPerson.h"
 #include "game/simulator/core/ObjectModule.h"
 #include "game/ui/core/UIQDTarget.h"
 #include "game/ui/core/UIScreenManager.h"
@@ -171,4 +175,35 @@ int sort_records_by_relationship(const void *a, const void *b)
     if (a == b)
         return 0;
     return ((const RSPEntry *)b)->field_0xc - ((const RSPEntry *)a)->field_0xc;
+}
+
+int sort_records_by_distance(const void *a, const void *b)
+{
+    const RSPEntry *first = (const RSPEntry *)a;
+    const RSPEntry *second = (const RSPEntry *)b;
+    if (first == second)
+        return 0;
+    int member1 = _globals.mPlayerPerson->GetNeighbor()->GetFamily()->TestMember(first->mNeighbor->GetGUID());
+    int member2 = _globals.mPlayerPerson->GetNeighbor()->GetFamily()->TestMember(second->mNeighbor->GetGUID());
+    bool person1 = first->mNeighbor->mPerson != 0;
+    bool person2 = second->mNeighbor->mPerson != 0;
+    if (person1 && person2)
+        return first->mDistance - second->mDistance;
+    if (person1 && !person2)
+        return -1;
+    if (person2 && !person1)
+        return 1;
+    if (member1 && !member2)
+        return -1;
+    if (member2 && !member1)
+        return 1;
+    int order;
+    if (member1 && member2) {
+        order = first->mNeighbor->GetID() - second->mNeighbor->GetID();
+    } else {
+        order = ewcscmp(first->field_0x18.c_str(), second->field_0x18.c_str());
+        if (order == 0)
+            order = ewcscmp(first->field_0x1c.c_str(), second->field_0x1c.c_str());
+    }
+    return order;
 }

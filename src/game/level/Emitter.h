@@ -1,6 +1,8 @@
 #ifndef GAME_LEVEL_EMITTER_H
 #define GAME_LEVEL_EMITTER_H
 
+#pragma interface
+
 #include "common/types.h"
 #include "engine/graphics/EInstance.h"
 
@@ -13,13 +15,16 @@ struct EmitterSource {
     EResource *mResource;    // 0x80
 };
 
-// Wii: Emitter, a particle emitter instance. Only what GetInstName reads is declared.
-class Emitter {
+// Wii: Emitter, a particle emitter instance. PS2 vtables 0x4B2098 and 0x4B2050 (0x1970E0, the
+// destructor, stores them). The first five slots are EInstance's own.
+class Emitter : public EInstance {
 public:
-    u8 pad_0x0[0x80];
     EmitterSource *mSource;  // 0x80  Wii +0x78
 
-    const char *GetInstName(EInstance::InstType &type); // 0x1971F0
+    virtual ~Emitter();                              // 0x1970E0
+    virtual int VisibilityTest(E3DWindow &window);
+    virtual void Draw(ELevelDrawData &data);
+    virtual const char *GetInstName(InstType &type); // 0x1971F0
 };
 
 #endif

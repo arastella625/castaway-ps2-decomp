@@ -212,6 +212,7 @@ public:
     void KillSourceEvent(int source); // 0x1EEF38
     int GetGameMode();   // 0x24A008
     void QuietAll();     // 0x24A078
+    void EnableSound(bool enable); // 0x24A028  Wii's name
     void PauseMusic();   // 0x24A3C0
     void NotifyViewChange(); // 0x24A570
     int GetSFXVolume();  // 0x24A5C8

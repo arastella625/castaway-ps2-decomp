@@ -78,7 +78,7 @@ bool IFFSlotDescList::LoadFromDataID(const ObjectDataID &id)
     Memory::HandleNode *node = file->GetByID(0x534c4f54, id.GetResourceID(), 0);
     if (node == 0)
         return 0;
-    file->GetName(node, *(StringBuffer *)mResourceName);
+    file->GetName(node, mResourceName);
     return ReconLoadVector(mSlots, file, 0x534c4f54, id.GetResourceID(), 0) == 0;
 }
 
@@ -90,7 +90,7 @@ int IFFSlotDescList::LoadFromIndex(u32 file, int index)
     Memory::HandleNode *node = resFile->GetByIndex(0x534c4f54, index, 0);
     if (node == 0)
         return 0;
-    resFile->GetName(node, *(StringBuffer *)mResourceName);
+    resFile->GetName(node, mResourceName);
     s16 id;
     resFile->GetID(node, &id);
     mDataID.SetNamespaceID(file);

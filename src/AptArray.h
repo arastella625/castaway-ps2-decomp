@@ -16,11 +16,12 @@ public:
 
     AptArray(); // 0x37F0D8
 
-    virtual AptValue *objectMemberLookup(AptValue *context, const EAStringC *name) const;
-    virtual int objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value);
+    virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const;
+    virtual int objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value);
     virtual void DestroyGCPointers();
     virtual void RegisterReferences() const;
 
+    int length() { return mCount; }
     AptValue *GetAt(int index) const { return mItems[index]; }
     // Inline in _Apt.h (the game keeps that file name in its AddRef and Release arguments).
     void SetAt(int index, AptValue *value)
@@ -50,6 +51,24 @@ public:
     static AptValue *psMethod_reverse; // 0x49E3E8
     static AptValue *psMethod_splice;  // 0x49E3EC
     static AptValue *psMethod_slice;   // 0x49E3F0
+
+    static AptValue *sMethod_concat(AptValue *self, int count);  // 0x3804E0
+    static AptValue *sMethod_join(AptValue *self, int count);    // 0x380690
+    static AptValue *sMethod_pop(AptValue *self, int count);     // 0x3808A0
+    static AptValue *sMethod_push(AptValue *self, int count);    // 0x380928
+    static AptValue *sMethod_shift(AptValue *self, int count);   // 0x380A88
+    static AptValue *sMethod_unshift(AptValue *self, int count); // 0x380B30
+    static AptValue *sMethod_sort(AptValue *self, int count);    // 0x380F40
+    static AptValue *sMethod_sortOn(AptValue *self, int count);  // 0x381150
+    static AptValue *sMethod_reverse(AptValue *self, int count); // 0x381230
+    static AptValue *sMethod_splice(AptValue *self, int count);  // 0x3812E8
+    static AptValue *sMethod_slice(AptValue *self, int count);   // 0x381568
+
+    // qsort's comparisons: as text, by a script function, and by the member named in
+    // strFieldName. An empty element counts as undefined on Wii; the PS2 build has no test.
+    static int defaultSortCompareFunc(const void *a, const void *b);   // 0x380CD8
+    static int scriptFunctionSortFunc(const void *a, const void *b);   // 0x380DA0
+    static int defaultSortOnCompareFunc(const void *a, const void *b); // 0x380FF0
 };
 
 // Does a member name look like an array index: a non-zero number, or starting with '0'?

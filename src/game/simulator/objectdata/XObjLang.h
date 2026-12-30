@@ -6,6 +6,7 @@
 #include "common/types.h"
 #include "game/simulator/core/Behavior.h"
 #include "game/simulator/core/ObjSelector.h"
+#include "game/simulator/utility/StringSet.h"
 
 // A tree constant table. Wii: ObjectDataBehaviorConstants; slots run in Wii vtable order.
 class ObjectDataBehaviorConstants : public IConsoleUnknown {
@@ -22,41 +23,6 @@ public:
     virtual s16 GetValue(int index) const;
 
     int CountValues() const;
-};
-
-// Wii: StringSet, an STR# resource.
-class StringSet : public IConsoleUnknown {
-public:
-    virtual void Slot3();
-    virtual void Slot4();
-    virtual void Slot5();
-    virtual void Slot6();
-    virtual void Slot7();
-    virtual void Slot8();
-    virtual void Slot9();
-    virtual void Slot10();
-    virtual void Slot11();
-    virtual void Slot12();
-    virtual int GetStringCount(int language);
-    virtual void Slot14();
-    virtual const char *GetString(int index, int language);
-    virtual ELocString GetLocString(int index);
-    virtual void Slot17();
-    virtual void Slot18();
-    virtual void Slot19();
-    virtual void Slot20();
-    virtual void Slot21();
-    virtual void Slot22();
-    virtual void Slot23();
-    virtual void Slot24();
-    virtual void Slot25();
-    virtual void Slot26();
-    virtual void Slot27();
-    virtual int LoadRes(u32 resFile, s16 id); // MotiveCurveSet::LoadFromFile; name from Wii's QuickStringSet
-    virtual int Load(u32 namespaceID, s16 id);
-
-    static StringSet *CreateInstance();
-    static void DestroyInstance(StringSet *strings);
 };
 
 // Wii: AUTOPTR, owning a thing made by its class's CreateInstance.
@@ -337,9 +303,23 @@ inline ObjectDataBehaviorConstants *Behavior::GetConstants(s16 id, ObjectDataBeh
     return *constants;
 }
 
-// Wii: GetConstantsID picks the table and index out of a packed operand.
-class XObjLang {
+// Wii: XObjLang, the Language of an object's trees. The names it was meant to give are all empty
+// on both builds. Slots in the Wii vtable's order (0x4B7178).
+class XObjLang : public Language {
 public:
+    ObjSelector *mSelector; // 0x04
+
+    XObjLang(ObjSelector *selector);                                            // 0x1E4D78
+    virtual ~XObjLang();                                                        // 0x1DC498
+    virtual void GetTreeTypeName(int type, StringBuffer &name);                 // 0x1E4D48
+    virtual void GetNodeText(Behavior *behavior, s16 treeID, const BehaviorNode *node,
+                             StringBuffer &text);                               // 0x1E4D50
+    virtual void GetPrimName(s16 primitive, StringBuffer &name);                // 0x1E4D58
+    virtual int CountPrimitives();                                              // 0x1E4D68
+    virtual int IsSingleExit(const BehaviorNode *node);                         // 0x1E4D60
+    virtual int GetSwizzler();                                                  // 0x1E4D70
+
+    // Wii: GetConstantsID picks the table and index out of a packed operand.
     static int GetConstantsID(s16 packed, s16 *tableID, int *index);
 };
 

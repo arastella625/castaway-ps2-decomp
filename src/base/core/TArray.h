@@ -24,6 +24,12 @@ public:
     ~TArray();
     // Wii: __as__, out of line (EShader::Create copies the passes with it, 0x40C970).
     TArray &operator=(const TArray &other);
+    inline TArray &AssignBody(const TArray &other)
+    {
+        SetSize(other.mCount, 0);
+        Copy(mData, other.mData, other.mCount);
+        return *this;
+    }
     void Add(const T &item);
     void Insert(const T *items, int position, int count);
     void SetSize(int count, int capacity);
@@ -42,6 +48,9 @@ public:
         mCapacity = 0;
         mCount = 0;
     }
+
+    // Our name. EShaderRenderPassDef's copy asks for a block aligned to 16 (TArray.cpp).
+    static inline T *AllocateItems(int capacity) { return (T *)Allocator::Allocate(capacity * sizeof(T)); }
 
     static inline void Construct(T *item, int count)
     {
@@ -103,7 +112,7 @@ public:
         } else if (mCapacity == capacity) {
             mCount = count;
         } else {
-            T *data = (T *)Allocator::Allocate(capacity * sizeof(T));
+            T *data = AllocateItems(capacity);
             if (data) {
                 if (mData) {
                     int kept = mCount < count ? mCount : count;

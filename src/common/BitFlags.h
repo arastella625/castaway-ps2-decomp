@@ -18,6 +18,7 @@ struct BitFlags {
     // Wii: __opUi__12BitFlags<Ui>CFv and setMask__12BitFlags<Ui>FUi.
     operator T() const { return bits; }
     void setMask(T mask) { bits |= mask; }
+    void clear() { bits = 0; } // Wii: clear__12BitFlags<Ui>Fv
     // Wii: setFlag__12BitFlags<Ui>Fib. Inlined everywhere in the PS2 game.
     void setFlag(int index, bool value)
     {

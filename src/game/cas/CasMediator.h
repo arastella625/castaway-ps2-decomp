@@ -46,6 +46,7 @@ public:
     void SetNavTarget(CASTargetTSC6 *target) { mNavTarget = target; }
     inline CasSimDescription *GetEditSimDescriptionInline(); // in CasMediatorInline.h
     CasSimDescription *GetEditSimDescription(); // 0x142EE8, 0 when no Sim is being edited
+    CasSimState *GetSimState() { return mEditSimState; } // Wii's name
     // Wii: SetSimState and SetSimRenderer, inlined on PS2 (CAFTarget::UpdateSelectorMode).
     void SetSimState(CasSimState *state) { mEditSimState = state; }
     void SetSimRenderer(CasSimRenderer *renderer) { mSimRenderer = renderer; }

@@ -105,6 +105,11 @@ void Neighborhood::RemoveNeighborRelationships(Neighbor *neighbor)
     RemoveNeighborRelationshipsInline(neighbor);
 }
 
+Family *Neighbor::GetFamily()
+{
+    return GetFamilyInline();
+}
+
 int Neighbor::GetGUID() const
 {
     return field_0x8;
@@ -696,6 +701,14 @@ s16 Neighborhood::GetNextNeighborID(s16 id)
 }
 
 // 0x2517A8
+// Nothing if the number is taken.
+Family *Neighborhood::MakeNewFreePlayFamilyOutOfLine(int number)
+{
+    if (GetFamilyInline(number))
+        return 0;
+    return MakeNewFamily(true, number);
+}
+
 Family *Neighborhood::GetFamily(int number)
 {
     for (Family **it = mFamilies.begin(); it != mFamilies.end(); ++it) {

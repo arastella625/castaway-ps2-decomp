@@ -2,8 +2,25 @@
 
 #include "common/EGlobal.h"
 #include "game/animation/SAnimator2.h"
+#include "game/simulator/core/_c2DArray.h"
 
 // cFixedWorld: the lot's tile grids. In the Wii order, from OutOfGrid to GetWallStorage.
+
+cFixedWorld::~cFixedWorld()
+{
+    DeleteArrays();
+}
+
+// The grids are _c2DArrays, of which cArray and TileFlagGrid show only the fields. The type is 'Arry'. A failed floor
+// write stops the rest; a failed wall write doesn't.
+int cFixedWorld::Save(iResFile *file, int version)
+{
+    int error = ((_c2DArray *)mFloors)->WriteToDisk(file, 0x41727279, kExtFloorRsrcID, true);
+    if (error)
+        return error;
+    ((_c2DArray *)mWalls)->WriteToDisk(file, 0x41727279, kExtWallRsrcID, true);
+    return ((_c2DArray *)mFlags)->WriteToDisk(file, 0x41727279, kFlagLayrerRsrcID, true);
+}
 
 // Wii: OutOfGrid. Unlike OutOfBounds, the edge row and column are in.
 int cFixedWorld::OutOfGrid(const CTilePt &tile) const
@@ -17,7 +34,8 @@ int cFixedWorld::OutOfGrid(const CTilePt &tile) const
 // NON_MATCHING: 4 of 20 words. The game loads both sizes first and subtracts y's 2 into a new
 // register before the first test, x's in place in its delay slot; ours does x first. Tried:
 // the subtractions in the condition, both limits as locals in either order, in-place
-// subtraction in either order, a local copy of x, a constant border.
+// subtraction in either order, a local copy of x, a constant border; and in round 14 the sizes
+// through getters or an array, the tile's coordinates as ints and split ifs, all further off.
 #ifdef NON_MATCHING
 int cFixedWorld::OutOfBuildingBounds(const CTilePt &tile, bool) const
 {
@@ -94,15 +112,6 @@ int cFixedWorld::MayEditTile(const CTilePt &tile) const
     if (Globs::pEORGlobals->field_0x414)
         return 1;
     return !((GetFlags(tile) >> 5) & 1);
-}
-
-// Wii: CommitWallChanges. The Wii keeps GetHouse and SetWallArrayDirty as calls.
-void cFixedWorld::CommitWallChanges()
-{
-    ComputeRooms(0);
-    _globals.RecalcHouse();
-    GetHouse()->ComputeAndStoreLotData();
-    SAnimator2::SetWallArrayDirty();
 }
 
 int TileWalls::RotateDiagonal(DiagonalSideSelector side, int rotation)

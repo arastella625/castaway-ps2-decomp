@@ -3,8 +3,35 @@
 #include "AptNativeHash.h"
 #include "_Apt.h"
 #include "StringPool.h"
+#include "AptAnimation.h"
+#include "AptActionInterpreter.h"
+#include "AptLinker.h"
 
 #define APTCIH_CPP APT_SOURCE_DIR "AptCIH.cpp"
+// First in the file: how many strings come before it decides which register holds which of its
+// two string addresses.
+// Takes the instance out of the movie: its load, its focus, its queued actions and its place
+// among the buttons.
+void AptCIH::Remove()
+{
+    gpLinker->CancelLoad(this);
+    if (gpPool->mFocusButton == this) {
+        gpPool->mFocusButton->Release(__PRETTY_FUNCTION__, APTCIH_CPP, 0x7a);
+        gpPool->mFocusButton = 0;
+    }
+    if (gAptActionInterpreter.mShuttingDown)
+        ClearCIH(false);
+    else
+        ClearCIH(true);
+    gpPool->GetActionPool()->RemoveActionFor(this);
+    gpPool->removeFromBIL(this);
+    if (getRefCount() > 1) {
+        AptDisplayListState::remove(this);
+        if (getZombieState() == 0)
+            setIsDefined(false);
+    }
+    Release(__PRETTY_FUNCTION__, APTCIH_CPP, 0x97);
+}
 
 void AptCIH::PreDestroy()
 {
@@ -44,12 +71,12 @@ int AptCIH::ContainsNativeHashVirtual() const
     return getNativeHash() != 0;
 }
 
-AptValue *AptCIH::objectMemberLookup(AptValue *context, const EAStringC *name) const
+AptValue *AptCIH::objectMemberLookup(AptValue *context, const AptNativeString *name) const
 {
     return AptCharacterInst::objectMemberLookup(context, name);
 }
 
-int AptCIH::objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value)
+int AptCIH::objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value)
 {
     return AptCharacterInst::objectMemberSet(context, name, value);
 }
@@ -95,7 +122,7 @@ void AptCIH::RegisterReferences() const
     if (hash)
         hash->RegisterReferences(this);
     if (isSpriteInstBase(false)) {
-        AptSpriteInstBase *sprite = getSpriteInstBase();
+        AptCharacterSpriteInstBase *sprite = getSpriteInstBase();
         if (sprite)
             sprite->mDisplayList.getState()->RegisterReferences(this);
     }
@@ -159,12 +186,12 @@ float AptCIH::GetVectorLength(const AptMatrix *matrix)
 // in the new state, with the record's index as its depth.
 void AptCIH::gotoState(int state)
 {
-    AptButtonInst *button = getButtonInst();
+    AptCharacterButtonInst *button = getButtonInst();
     if (state != button->mState) {
         button->mState = state;
         button->mDisplayList.clear(0);
-        for (int i = 0; i < button->mCharacter->mButtonRecordCount; i++) {
-            AptButtonRecord *records = button->mCharacter->mButtonRecords;
+        for (int i = 0; i < button->mCharacter->mButton.mRecordCount; i++) {
+            AptButtonRecord *records = button->mCharacter->mButton.mRecords;
             if (records[i].mStates & button->mState)
                 button->mDisplayList.placeObject(0, i, records[i].mCharacter, 0, this, 0, -1,
                                                  &records[i].mCXForm, &records[i].mMatrix, 0, 0.0f, 0);
@@ -187,4 +214,90 @@ int AptCIH::FindAndSetEvents()
         }
     }
     return found;
+}
+
+
+void AptCIH::_getBoundingRect(AptRenderingContext *context, AptRect *rect)
+{
+    if (isLevelInst())
+        return;
+    AptCharacterInst *inst = getCharacterInst();
+    context->pushVertexMatrix();
+    context->appendVertexMatrix(&mMatrix);
+    if (isSpriteInstBase(false))
+        getSpriteInstBase()->mDisplayList._getBoundingRect(context, rect);
+    else if (isButtonInst(false))
+        getButtonInst()->mDisplayList._getBoundingRect(context, rect);
+    else if (isTextInst())
+        context->expandBoundingRect(rect, (AptRect *)&getTextInst()->mX1);
+    else if (!isMorphInst())
+        inst->mCharacter->_getBoundingRect(context, rect, 0);
+    context->popVertexMatrix();
+}
+
+// One frame on runs that frame's controls. Anything else works out what the frames between
+// would have placed (from the start, when going back) and merges that into the display list.
+void AptCIH::jumpToFrame(int frame)
+{
+    AptCharacterSpriteInstBase *inst = getSpriteInstBase();
+    if (frame < 0 || frame >= inst->mCharacter->mMovie.mFrameCount)
+        return;
+    if (frame == inst->mCurrentFrame)
+        return;
+    if (frame == inst->mCurrentFrame + 1) {
+        inst->mCurrentFrame = frame;
+        inst->mCharacter->mMovie.doFrameControls(&inst->mDisplayList, this, frame);
+    } else {
+        AptNativeHash *hash = inst->mNativeHash;
+        AptPseudoDisplayList *list = new AptPseudoDisplayList(this);
+        bool forward = inst->mCurrentFrame < frame;
+        inst->mCurrentFrame = forward ? inst->mCurrentFrame : 0;
+        for (; inst->mCurrentFrame <= frame && inst->mCurrentFrame < inst->mCharacter->mMovie.mFrameCount; inst->mCurrentFrame++)
+            inst->mCharacter->mMovie.DoTemporaryFrameControls(list, inst->mCurrentFrame);
+        inst->mCurrentFrame = frame;
+        inst->mDisplayList.mergeState(list, hash, forward);
+        delete list;
+    }
+    inst->field_0x28 = inst->mCurrentFrame;
+    inst->mCharacter->mMovie.queueFrameActions(this, inst->mCurrentFrame);
+}
+
+// Moves the clip on by a frame, then its children. The clip's first tick also runs its load
+// handlers (event 1), later ones enterFrame (2); a whole movie runs both.
+void AptCIH::tick()
+{
+    if (isSpriteInstBase(false)) {
+        AptCharacterSpriteInstBase *inst = getSpriteInstBase();
+        inst->field_0x28 = 0;
+        if (inst->mPlaying) {
+            if (inst->mOwnsCharacter == 1)
+                inst->mCurrentFrame = 0;
+            else
+                inst->mCurrentFrame++;
+            if (inst->mCurrentFrame == 1 && inst->mCharacter->mMovie.mFrameCount == 1) {
+                inst->mCurrentFrame = 0;
+            } else if (inst->mCurrentFrame == inst->mCharacter->mMovie.mFrameCount) {
+                jumpToFrame(0);
+            } else {
+                if (inst->mPlaying)
+                    inst->mCharacter->mMovie.doFrameControls(&inst->mDisplayList, this, inst->mCurrentFrame);
+                if (inst->mPlaying) {
+                    inst->field_0x28 = -inst->mCurrentFrame;
+                    inst->mCharacter->mMovie.queueFrameActions(this, inst->mCurrentFrame);
+                    inst->field_0x28 = inst->mCurrentFrame;
+                }
+            }
+        }
+        if (!inst->mFlag24 || isAnimationInst(false)) {
+            if (HasEvent(2))
+                queueClipEvents(2, gNullInput, 1);
+        }
+        if (inst->mFlag24) {
+            queueClipEvents(1, gNullInput, 1);
+            inst->mFlag24 = 0;
+        }
+        inst->mDisplayList.tick();
+    } else if (isButtonInst(false)) {
+        getButtonInst()->mDisplayList.tick();
+    }
 }

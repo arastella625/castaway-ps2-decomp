@@ -100,7 +100,8 @@ public:
     // Wii: GetTransitionID and SetTransitionID, the way between lots the Sims are taking (0 for
     // none). LotManager::PerformLotToLotTransition clears it.
     int mTransitionID;         // 0x208
-    u8 field_0x20c[0x4];       // 0x20c
+    int mFastForwardEnable;    // 0x20c  Wii: SetFastForwardEnable. DirectInteractor::Update clears
+                               //        it for a frame in which the left stick moved
     // H2DTarget::ToggleHutObjectTransparency steps it 0, 1, 2, 0. Name ours.
     int mHutTransparency;      // 0x210
     u8 field_0x214[0x4];       // 0x214
@@ -205,7 +206,8 @@ public:
     int field_0x488;           // 0x488
     int field_0x48c;           // 0x48c  every type but 2 and 3
     int mTransitionLot;        // 0x490  the lot for type 5, 1 otherwise
-    u8 field_0x494[0x10];      // 0x494
+    int field_0x494;           // 0x494  Wii +0x3DC, a byte: LiveModeInitState::Update pauses for it
+    u8 field_0x498[0xc];       // 0x498
     // Wii: SetListenFlag(bool), a byte at +0x3E5 there; TheSimsStartScreenStateMachine::Reset sets it.
     int mListenFlag;           // 0x4a4
     u8 field_0x4a8[0x10];      // 0x4a8
@@ -230,6 +232,7 @@ public:
     u32 GetGameFontID() const;       // 0x34A280  Wii's name
     void LoadPreGlobalRequirements(); // 0x34A290  Wii's name
     void SetCurHouse(int lot);      // 0x34A300  Wii's name
+    void Reset();                   // 0x32A098  Wii's name
     void DestroyInstance(class IBaseSimInstance **instance); // 0x34AC28  Wii's name
     void AllocInstance(class cXObject *object);              // 0x34ACE8  Wii's name
     void ClearCurHouse();            // 0x34A3B8  Wii's name
@@ -352,6 +355,6 @@ int GetSimulatorFunds();           // 0x34B3F8
 bool SetSimulatorFunds(int funds); // 0x34B430, bool is a guess (1 or 0)
 int GetSimPetPoints();             // 0x34B468, always 0 on PS2
 // Wii: LoadHousePreloadDataset__FiPc. Starts loading the dataset "lot_<lot><suffix>".
-void LoadHousePreloadDataset(int lot, char *suffix); // 0x34B488
+u32 LoadHousePreloadDataset(int lot, char *suffix); // 0x34B488, the dataset's id
 
 #endif

@@ -12,6 +12,7 @@ class ERedBlackTree;
 class NLIteratorPtrType;
 struct EVec3;
 struct EBound3;
+struct EMat4;
 struct EBoundSphere;
 
 // Wii: EStream, the base of the engine's streams. PS2 keeps the vptr after the fields, at
@@ -51,6 +52,8 @@ EStream &operator<<(EStream &stream, const EBound3 &box);
 EStream &operator>>(EStream &stream, EBound3 &box);
 EStream &operator<<(EStream &stream, const EBoundSphere &sphere);
 EStream &operator>>(EStream &stream, EBoundSphere &sphere);
+EStream &operator<<(EStream &stream, const EMat4 &mat); // 0x3DB3F8
+EStream &operator>>(EStream &stream, EMat4 &mat);       // 0x3DB4A0
 
 // Wii names, inlined on PS2. The argument's own copy is what gets written.
 inline EStream &operator<<(EStream &stream, f32 value)

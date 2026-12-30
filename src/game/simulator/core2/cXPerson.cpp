@@ -1,8 +1,10 @@
 #include "game/simulator/core2/cXPerson.h"
+#include "game/ui/targets/tsc5/ActionMenu.h"
 #include "engine/graphics/ERShader.h"
 
 #include "game/GameData.h"
 #include "game/simulator/core/Behavior.h"
+#include "game/simulator/core/CCollisionGrid.h"
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core2/ObjTestSim.h"
 
@@ -1917,6 +1919,41 @@ cXPerson *cXPerson::GetInteractionPerson()
     return 0;
 }
 
+CCollisionGrid *cXPerson::GetStaticCollisionGrid()
+{
+    if (m_sCollisionGrid == 0)
+        m_sCollisionGrid = new CCollisionGrid;
+    return m_sCollisionGrid;
+}
+
+void cXPerson::DeleteCollisionGrid()
+{
+    delete m_sCollisionGrid;
+    m_sCollisionGrid = 0;
+}
+
+// Wii: DisableHUDAccess, inlined on PS2.
+inline void ActionQueue::DisableHUDAccess()
+{
+    if (!mHudOff) {
+        if (_gd.mHud)
+            _gd.mHud->RemoveAllActions();
+        mHudOff = 1;
+        field_0x309 = 0xff;
+    }
+}
+
+// Only the player's Sim can have its actions on the HUD.
+void cXPerson::AttachToHUD(bool attach)
+{
+    if (this != _globals.mPlayerPerson)
+        attach = false;
+    if (attach)
+        mActionQueue.EnableHUDAccess();
+    else
+        mActionQueue.DisableHUDAccess();
+}
+
 void cXPerson::UpdatetoNewPersonData(s16 *data, bool toPerson)
 {
     int i;
@@ -1942,4 +1979,83 @@ int cXPerson::TranslasteToNewPersonDataIndex(int index, bool toNew)
 int GetIndividualMemory(int memories, int index)
 {
     return (memories >> (index * 3)) & 7;
+}
+
+// During play in a family's house, a Sim of the player's family; otherwise a resident.
+bool cXPerson::IsSelectableByPlayer()
+{
+    if (!IsInWorldOutOfLine())
+        return false;
+    if (GetPersonData(0x22) & 1) {
+        if (_globals.mPlayerPerson) {
+            if (_globals.mPlayerPerson->mNeighbor->GetFamily()) {
+                int number = _globals.mPlayerPerson->mNeighbor->GetFamily()->GetNumber();
+                if (mNeighbor->GetFamily()->GetNumber() == number)
+                    return true;
+            }
+        } else if (GetHouse()->IsResident(this)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Whether whoever this Sim follows has moved off the path: another room, or further from where
+// the path ends than the distance to them allows.
+int cXPerson::FollowIsPathUpdated(cXObject *object)
+{
+    if (GetFixedWorld()->ResolveRoomID(mFollowPoint, 1) != (u16)object->GetData(0x1d))
+        return 1;
+    int distance = object->GetLocationRef().SquareDist(GetLocationRef());
+    int moved = mFollowPoint.SquareDist(object->GetLocationRef());
+    if (distance > 0x4000 && moved > 0x900)
+        return 1;
+    if (distance > 0x2400 && moved > 0x400)
+        return 1;
+    if (distance > 0x1000 && moved > 0x100)
+        return 1;
+    if (distance > 0x400 && moved > 0x80)
+        return 1;
+    if (distance > 0x100 && moved > 0)
+        return 1;
+    return 0;
+}
+
+// The ID of the first action from this one on that the HUD shows, 0 when none is.
+u32 ActionQueue::FindVisualInsertGUID(u32 index) const
+{
+    ActionQueue *self = (ActionQueue *)this;
+    for (; index < Count(); index++) {
+        Interaction *action = self->At(index);
+        if (self->IsVisibleInline(*action))
+            return action->GetID();
+    }
+    return 0;
+}
+
+// Person data 0x13, 0x14, 0x1f, 0x20 and 0x21 start again for the new action.
+void cXPerson::UpdateCurrentAction()
+{
+    ActionMenu::MenuInteraction storage;
+    Interaction &current = (Interaction &)storage;
+    if (field_0x538) {
+        if (mActionQueue.Count() == 0)
+            current = current;
+        else
+            current = *mActionQueue.At(0);
+    } else {
+        current = current;
+    }
+    if (current.GetStackObjectOutOfLine()) {
+        SetPersonData(0x13, 0);
+        SetPersonData(0x14, 0);
+    }
+    SetPersonData(0xe, current.GetPriority());
+    mMotiveIncs.clear();
+    if (GetPersonData(0x21)) {
+        SetPersonData(0x21, 0);
+        ComputeRect(GetLocationRef(), (FTileRect *)mRect);
+    }
+    SetPersonData(0x20, 0);
+    SetPersonData(0x1f, 0);
 }

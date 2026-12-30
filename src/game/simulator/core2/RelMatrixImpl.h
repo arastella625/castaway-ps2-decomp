@@ -27,11 +27,17 @@ struct RelArray {
 
     // Wii: __ct__8RelArrayFi, inlined on PS2. The allocator temporary leaves the empty 16 bytes
     // at the bottom of CreateNewArray's frame.
+    RelArray() : mValues(eastl::allocator()), mKey(0) {}
     RelArray(int key) : mValues(eastl::allocator()), mKey(key) {}
 
     // The key from version 1 on, then the values.
     void DoStream(ReconBuffer *buffer, int version); // 0x1DF7C8
+    inline void DoStreamInline(ReconBuffer *buffer, int version); // RelMatrixStream.cpp
 };
+
+// Wii's name: streams a vector of pointers, any of which can be null. 0x1D4720 for RelArray.
+template <class T>
+void DoPtrVectorStream(eastl::vector<T *, eastl::allocator> &items, ReconBuffer *buffer, int version);
 
 // Wii: RelMatrixImpl. Its vtable is 0x4B6EF0; the virtuals are RelMatrix's.
 class RelMatrixImpl : public RelMatrix {

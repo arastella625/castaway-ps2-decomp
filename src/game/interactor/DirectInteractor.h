@@ -18,13 +18,16 @@ namespace InteractorModule {
 // game/simulator/core/cXObjectPrims.cpp and core2/cXPerson.cpp have their own views of it.
 class DirectInteractor : public Interactor {
 public:
-    u32 pad_0x6c[2];
-    int field_0x74;           // 0x74  Wii byte +0x70; OnStart clears it and the next
+    // Wii: UpdateControlStatus sets it: 0 the animation has the Sim, 1 the stick has, 2 a snap is
+    // pending, 3 the camera director is in control.
+    u32 pad_0x6c;
+    int mControlStatus;       // 0x70
+    int field_0x74;           // 0x74  Wii byte +0x70; InitPlayerPos sets it, OnStart clears it
     int field_0x78;           // 0x78  Wii byte +0x71
     cXPerson *mPerson;        // 0x7c  the Sim the player drives
-    u32 pad_0x80;
+    f32 mReach;               // 0x80  Wii +0x78: ShouldHighlightObject's arc. Name ours
     PlumbBob *mPlumbBob;      // 0x84  OnStop stores PlumbBob::GetPlumbob()
-    u32 pad_0x88;
+    int field_0x88;           // 0x88  InitPlayerPos sets it once the Sim is on the lot
     int mAutonomous;          // 0x8c  Wii byte +0x81, IsAutonomous; SetAutonomous sets it
     int mCancelTimerOn;       // 0x90  Wii byte +0x82; StartCancelTimer, ClearCancelTimer
     f32 mCancelTimer;         // 0x94  seconds since it started
@@ -32,12 +35,13 @@ public:
     int field_0x9c;           // 0x9c  Wii +0x8C
     u32 pad_0xa0;
     int field_0xa4;           // 0xa4  Wii byte +0x94; set when the left stick moves
-    u32 pad_0xa8[2];
+    bool mMoved;              // 0xa8  Wii byte +0x95: the Sim moved since the last frame. Name ours
+    int mNumHighlighted;      // 0xac  Wii +0x98: UpdateObjectHighlights counts them. Name ours
     TNodeList<IBaseSimInstance *> mMenuObjects; // 0xb0  name ours
     IBaseSimInstance *mAdvanceRightISim; // 0xbc  Wii's names for the three, by their setters
     IBaseSimInstance *mAdvanceLeftISim;  // 0xc0
     IBaseSimInstance *mExpandedMenuISim; // 0xc4
-    u32 pad_0xc8;
+    int field_0xc8;           // 0xc8  Wii byte +0xB4; set when the menu closes for other objects
     int mInObjectMenu;        // 0xcc  Wii byte +0xB5; StopInObjectMenu and ChooseAction clear it
 
     virtual ~DirectInteractor();
@@ -61,10 +65,24 @@ public:
     virtual void PreDraw(InteractorVisualizer &visualizer);
     virtual void Draw(InteractorVisualizer &visualizer);
 
+    // Wii's names. All but InitPlayerPos and InterpretFreeMoveInput are inlined on PS2.
+    bool InitPlayerPos();                       // 0x14A2E8
+    void InterpretFreeMoveInput();              // 0x14A4D8
+    void ExecuteActionMenu();                   // 0x14BF60
+    inline void ParseControls();
+    inline bool CameraDirectorPermitsDirectControl();
+    inline void UpdateControlStatus();
+    inline void UpdateInteractorPos();
+    inline void SetVelocityModifiers();
+    inline void UpdatePlumbBob();
+    inline void SendNeutralFreeMoveInputInline();
+    inline bool ShouldCloseSimSwitcher();       // name ours
+
     // Wii's names, in the Wii's order.
     void SetAdvanceRightISim(cXObject *object); // 0x176068
     void SetAdvanceLeftISim(cXObject *object);  // 0x1760A8
     void SetExpandedMenuISim(cXObject *object); // 0x1760E8
+    bool ShouldHighlightObject(cXObject *object, f32 radius); // 0x14B8B8
     void SetLeftArrow(bool on);                 // 0x176128
     void SetRightArrow(bool on);                // 0x176150
     // The two with their bodies: ResetDisplayArrows contains them.
@@ -85,6 +103,9 @@ public:
     void SendNeutralFreeMoveInput();            // 0x175F28
 
     static EVec3 s_invalidPos;                  // 0x50ABC0
+    // Update's local static last_pos and its guard on the Wii, as members so that they have names.
+    static EVec3 s_lastPos;                     // 0x50AB78
+    static int s_lastPosReady;                  // 0x50AB84
     // Wii's name. Declared for ActionMenu::CloseMenu.
     void ClearUsingEdithMenu(); // 0x176698
 };

@@ -242,3 +242,47 @@ void MOTTarget::ResetRealMotiveValues()
         }
     }
 }
+
+// Sizes the panel for the unlocked motives and stacks their icons and bars, 38 pixels each,
+// so that the last one is always at the same height.
+void MOTTarget::ShowMotives()
+{
+    mWantShown = true;
+    int y = 0x130;
+    int height = 0x72;
+    for (int i = 0; i < 8; i++) {
+        if (UISimulatorSupport::IsMotiveUnlocked(MapMotiveIDFromBar(i))) {
+            y -= 38;
+            height += 38;
+        }
+    }
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("MOT_bkg");
+    mReflow.Reflow_H(height);
+    mReflow.Reflow_Y(y - 25);
+    mReflow.SubmitReflowBlock();
+    for (int bar = 0; bar < 8; bar++) {
+        char name[256];
+        int motive = MapMotiveIDFromBar(bar);
+        mReflow.OpenReflowBlock();
+        if (UISimulatorSupport::IsMotiveUnlocked(motive)) {
+            Sprintf(name, "MOT_icon%d", bar);
+            mReflow.Reflow_Id(name);
+            mReflow.Reflow_Y(y);
+            mReflow.Reflow_Visibility(true);
+            Sprintf(name, "MOT_bar%d", bar);
+            mReflow.Reflow_Id(name);
+            mReflow.Reflow_Y(y - 15);
+            mReflow.Reflow_Visibility(true);
+            y += 38;
+        } else {
+            Sprintf(name, "MOT_icon%d", bar);
+            mReflow.Reflow_Id(name);
+            mReflow.Reflow_Visibility(false);
+            Sprintf(name, "MOT_bar%d", bar);
+            mReflow.Reflow_Id(name);
+            mReflow.Reflow_Visibility(false);
+        }
+        mReflow.SubmitReflowBlock();
+    }
+}

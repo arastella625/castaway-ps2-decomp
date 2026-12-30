@@ -39,6 +39,8 @@ public:
     inline void AppendInline(const char *text, int count); // StringBuffer.cpp
 };
 
+// Wii's name: a path's last part without its extension.
+void ExtractFileName(const StringBuffer &path, StringBuffer &name); // 0x2601E8
 // Wii's name; the path without its extension, then the extension (SeqResFile::GetFileName).
 void ExtractExtension(const StringBuffer &path, StringBuffer &name, StringBuffer &extension); // 0x260350
 

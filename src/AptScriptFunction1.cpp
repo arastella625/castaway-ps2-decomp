@@ -1,4 +1,7 @@
+// SetArgument calls the out-of-line copies of EAStringC's functions.
+#define EASTRINGC_DEFER_INLINES
 #include "AptScriptFunction1.h"
+#include "AptScriptFunctionInlines.h"
 
 AptScriptFunction1::AptScriptFunction1(AptScriptFunctionBase *parent, const AptAction_DefineFunction *definition, AptCIH *cih)
     : AptScriptFunctionBase((AptVirtualFunctionTable_Indices)0x2b, parent, cih, true)
@@ -51,4 +54,12 @@ AptConstantPool AptScriptFunction1::GetConstantPool()
 AptScriptFunctionBase *AptScriptFunction1::Duplicate(AptCIH *cih)
 {
     return new AptScriptFunction1(this, cih);
+}
+
+void AptScriptFunction1::SetArgument(AptValue *value, int index)
+{
+    if (!spFrameStack)
+        CreateFrameStack();
+    EAStringC name(mDefinition->mArguments[index]);
+    spFrameStack->SetInLocalScope(&name, value);
 }

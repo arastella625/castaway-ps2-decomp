@@ -149,3 +149,33 @@ void RelMatrixImpl::SetValue(int key, int index, int value)
     if (it && *it && index < (int)(*it)->mValues.size() && (*it)->mValues[index] != value)
         (*it)->mValues[index] = value;
 }
+
+// A count of -1 stands for the later format, a vector of pointers.
+void RelMatrixImpl::DoStream(ReconBuffer *buffer, int version)
+{
+    numMatricies++;
+    numKeys += CountKeys();
+    for (int i = 0; i < CountKeys(); i++)
+        numEntries += GetArraySize(GetNthKey(i));
+    int count = -1;
+    buffer->Recon32(&count, 1);
+    if (!buffer->IsReading() && version < 0x54) {
+        int zero = 0;
+        buffer->Recon32(&zero, 1);
+    }
+    if (count < 0) {
+        if (buffer->IsReading() && version > 0x4e && version < 0x54) {
+            int unused;
+            buffer->Recon32(&unused, 1);
+        }
+        DoPtrVectorStream(mArrays, buffer, version);
+    } else {
+        Clear();
+        int number = count;
+        for (int i = 0; i < number; i++) {
+            RelArray *array = new RelArray;
+            array->DoStream(buffer, version);
+            mArrays.push_back(array);
+        }
+    }
+}

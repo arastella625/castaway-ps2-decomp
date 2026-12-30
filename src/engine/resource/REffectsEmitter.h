@@ -9,10 +9,27 @@
 // the static initializer (0x3DF330 is called with the name string).
 class ERTexture;
 
-// Stand-in for the emitter description; only the texture is known.
+// The emitter's description (Wii: Effects::FastParticleEmitterInitData). The fields are named from
+// what FastParticleEmitter does with them; the names are ours.
 struct EffectsEmitterData {
-    u8 pad_0x0[0xb8];
-    u32 mTextureID; // 0xB8
+    f32 mLifetime;       // 0x00  0 or less: every particle at once (PreRollParticles)
+    u8 pad_0x4[0x34];
+    f32 mRotation;       // 0x38  RotateEmitter's first angle, negated
+    f32 mRotationRateA;  // 0x3C  a second
+    f32 mRotationRateB;  // 0x40
+    s16 mMaxParticles;   // 0x44  negative for no limit (Stop)
+    u8 pad_0x46[0x2];
+    u32 mFlags;          // 0x48  bit 12 (AllocateParticlePackets), bit 29 (DieOnLastFrame_Lifetime)
+    int mFlags2;         // 0x4C  bit 31 turns the emitter (RotateEmitter)
+    u8 pad_0x50[0x10];
+    s16 mBurstCount;     // 0x60  particles in a burst, plus up to mBurstRandom more
+    s16 mBurstRandom;    // 0x62
+    u8 pad_0x64[0x3c];
+    f32 mCycleLength;    // 0xA0  seconds a texture cycle lasts
+    f32 mCycleRate;      // 0xA4  cycles a second
+    u8 pad_0xa8[0x10];
+    u32 mTextureID;      // 0xB8
+    f32 mDelay;          // 0xBC  seconds before it starts (Update)
 };
 
 class REffectsEmitter : public EResource {

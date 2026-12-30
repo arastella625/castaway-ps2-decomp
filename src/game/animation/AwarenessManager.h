@@ -17,6 +17,8 @@ class cXPerson;
 // vtable 0x4A8AC8, last in the object; the Wii's comes first, so its offsets are 4 more.
 class AwarenessManager {
 public:
+    void handleAwarenessAnimations(u32 state); // 0x121D38
+
     // Bit 0 the player controls the Sim, 3 set when the object is cleared, 5 while there is
     // one, 9 an auto-carry runs, 11 the object was killed, 12 a carry clip is loading.
     u32 mFlags;           // 0x00

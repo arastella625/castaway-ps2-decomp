@@ -15,6 +15,8 @@ public:
     virtual void Reset();
     virtual void Update(float seconds);
     virtual void Draw(ERC *erc);
+
+    void LeavingMainMenuCleanup() const; // 0x271F38  Wii's name
 };
 
 #endif

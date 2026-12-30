@@ -26,7 +26,7 @@ public:
     virtual f32 GetWalkToRunDistance();
     virtual f32 GetRunToWalkDistance();
     virtual void setMovementVelocityFromAnimation();
-    virtual void selectRandomIdle();
+    virtual StdAnimIdx selectRandomIdle();
     virtual long CarryBehavior(const AnimateNewParam *param, s16 anim, const AnimRef *&ref, StackElem *elem);
     virtual bool IsPlayingSittingAnim();
     virtual bool IsSmoothRouteEnabled();

@@ -479,3 +479,77 @@ int InventoryItems::PutOnClothingItem(s16 neighborID, ClothingItem *item)
     item->SetNeighborID(neighborID);
     return neighbor->UpdateSimModel(BitFlags<u32>(1));
 }
+
+InventoryItems *InventoryItems::GetInventoryByNeighborID(s16 id)
+{
+    Neighborhood *neighborhood = GetNeighborhood();
+    if (neighborhood == 0)
+        return 0;
+    Neighbor *neighbor = neighborhood->FindNeighborByID(id);
+    if (neighbor == 0)
+        return 0;
+    Family *family = neighbor->GetFamily();
+    if (family == 0)
+        return 0;
+    return family->GetInventory();
+}
+
+int InventoryItems::GetTokenItemCount(s16 id) const
+{
+    for (InventoryItem *const *i = mItems.begin(); i != mItems.end(); ++i) {
+        InventoryItem *item = *i;
+        if (item->GetCategory() == 2 && item->GetID() == id)
+            return item->GetCount();
+    }
+    return 0;
+}
+
+int InventoryItems::AddOwnableItem(int guid)
+{
+    if (CanHoldMoreNonTokens()) {
+        mNonTokenCount++;
+        OwnableItem *item = new OwnableItem(guid);
+        SetInstanceID(item);
+        mItems.push_back(item);
+        return 1;
+    }
+    return 0;
+}
+
+void InventoryItems::GetChooseableClothingItems(eastl::vector<ClothingItem *, eastl::allocator> &items,
+                                                Character::eBodyPart part, bool male, s16 neighborID)
+{
+    items.clear();
+    for (InventoryItem **it = mItems.begin(); it != mItems.end(); ++it) {
+        InventoryItem *item = *it;
+        if (item->GetCategory() == 3) {
+            ClothingItem *clothing = (ClothingItem *)item;
+            if (clothing->GetBodyPart() == part && clothing->IsMale() == male
+                && (clothing->field_0xc == 0 || clothing->field_0xc == neighborID))
+                items.push_back(clothing);
+        }
+    }
+}
+
+// Wii's name. The other inventory's items move here, and what doesn't fit goes out on the lot.
+void InventoryItems::MergeInventories(InventoryItems *other)
+{
+    eastl::stack<int, eastl::vector<int, eastl::allocator> > moved;
+    u32 spare[4]; // unused; the game's frame has room for it
+    int index = 0;
+    for (InventoryItem **it = other->mItems.begin(); it != other->mItems.end(); ++it) {
+        InventoryItem *item = *it;
+        if (item->GetCategory() == 2 && !item->IsTool()) {
+            s16 id = item->GetID();
+            AddTokenItem(id, item->GetCount());
+        } else if (AddItem(*it)) {
+            moved.push(index);
+        }
+        index++;
+    }
+    while (!moved.empty()) {
+        other->mItems.erase(&other->mItems[moved.top()]);
+        moved.pop();
+    }
+    other->PlaceAllItemsOnLot();
+}

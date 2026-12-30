@@ -1,6 +1,8 @@
 #ifndef EASTRINGC_H
 #define EASTRINGC_H
 
+#include "AptNativeString.h"
+
 #pragma interface
 
 #include "common/types.h"
@@ -24,6 +26,9 @@ public:
     };
 
     StringData *mData; // 0x0
+
+    static void *sAptCallbacks; // 0x49F634: Wii type AptUserFunctions
+    static void MemUninitialize() { sAptCallbacks = 0; }
 
     // The shared empty string, 0x49F628 (Wii s_EmptyInternalData).
     static StringData s_EmptyInternalData;
@@ -62,12 +67,7 @@ public:
         SetInternalRefCount(1);
         SetInternalMaxSize(bytes - 9);
     }
-    void Clear()
-    {
-        DecreaseInternalRefCount(mData);
-        mData = &s_EmptyInternalData;
-        s_EmptyInternalData.mRefCount++;
-    }
+    void Clear(); // 0x3A77B0, inlined in most places
 
     EAStringC();
     EAStringC(const EAStringC &other);
@@ -91,9 +91,18 @@ public:
     unsigned int Size() const { return mData->mSize; }
     const char *GetBuffer() const { return mData->mText; }
     const char *c_str() const { return mData->mText; }
-    int operator==(const char *text) const { return strcmp(GetBuffer(), text) == 0; }
+    char operator[](int index) const { return mData->mText[index]; }
+    int operator==(const char *text) const;
+    int operator!=(const char *text) const;
     // The same test, which the game calls out of line (AptPrototype::objectMemberLookup).
     int Equal(const char *text) const; // 0x3AE148
+    // Negative, zero or positive, as stricmp.
+    int CompareNoCase(const EAStringC &other) const
+    {
+        if (mData == other.mData)
+            return 0;
+        return stricmp(GetBuffer(), other.GetBuffer());
+    }
     int operator==(const EAStringC &other) const;
     // The same body inlined, where the game inlines it (AptDisplayListState::findInst); the
     // out-of-line copy is in EAStringC.cpp.
@@ -155,6 +164,19 @@ public:
             return 1;
         return stricmp(mData->mText, other.mData->mText) == 0;
     }
+    // The same with the result set from 0 (StrictEquals), as EqualInline has it.
+    int EqualNoCaseInline(const EAStringC &other) const
+    {
+        if (mData->mSize != other.mData->mSize)
+            return 0;
+        if (mData == other.mData)
+            return 1;
+        int result = 0;
+        if (stricmp(mData->mText, other.mData->mText) == 0)
+            result = 1;
+        return result;
+    }
+    int EqualNoCase(const char *text) const { return stricmp(mData->mText, text) == 0; }
     // The buffers first, then the hashes, then stricmp (AptNativeHash::HashFindKey).
     int EqualNoCaseHash(const EAStringC &other) const
     {
@@ -200,6 +222,7 @@ public:
 
     // Inline on PS2, defined in EAString.cpp (see there for why the order matters).
     static const char *UTF8_GetBuffer(const char *text, int index);
+    static int UTF8_GetCharacter(const char *text);
     static const char *UTF8_ReadCharacter(const char *text, int *character); // copy at 0x3B5298
     static int UTF8_GetCharacterSize(const char *text);
     static int UTF8_GetCharacterSize(int c);
@@ -218,6 +241,14 @@ public:
 // this header again for the bodies.
 #if !defined(EASTRINGC_OUT_OF_LINE) && !defined(EASTRINGC_DEFER_INLINES) && !defined(EASTRINGC_INLINES)
 #define EASTRINGC_INLINES
+inline int EAStringC::operator==(const char *text) const
+{
+    return strcmp(GetBuffer(), text) == 0;
+}
+inline int EAStringC::operator!=(const char *text) const
+{
+    return strcmp(GetBuffer(), text) != 0;
+}
 inline EAStringC::EAStringC()
 {
     mData = &s_EmptyInternalData;
@@ -247,6 +278,13 @@ inline EAStringC &EAStringC::operator=(const EAStringC &other)
     DecreaseInternalRefCount(mData);
     mData = other.mData;
     return *this;
+}
+
+inline void EAStringC::Clear()
+{
+    DecreaseInternalRefCount(mData);
+    mData = &s_EmptyInternalData;
+    s_EmptyInternalData.mRefCount++;
 }
 
 inline int EAStringC::IsEmpty() const

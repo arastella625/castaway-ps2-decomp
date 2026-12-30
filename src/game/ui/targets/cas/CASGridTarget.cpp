@@ -10,10 +10,42 @@
 #include "game/cas/CasUtils.h"
 #include "common/EGlobal.h"
 #include "engine/manager/EShaderManager.h"
+#include "engine/manager/ETextureManager.h"
+#include "engine/graphics/ERShader.h"
+#include "engine/resource/ERTexture.h"
 #include "engine/manager/EControllerManager.h"
 #include "game/level/EResource.h"
 #include "game/cas/ReleaseMacros.h"
 #include "game/ui/targets/cas/CASTargetTSC6.h"
+
+// "CGR_Hi" moves the highlight. "CGR_ShadToItem" is "cell,item": the cell shows the item's
+// texture, the empty shader when it has none, or the last selection shader for item -1.
+void CASGridTarget::SetVariable(const char *name, const char *value)
+{
+    if (strcmp("CGR_Hi", name) == 0) {
+        mHighlighted = AtoI(value);
+    } else if (strcmp("CGR_ScrollCB", name) == 0) {
+    } else if (strcmp("CGR_ShadMax", name) == 0) {
+    } else if (strcmp("CGR_ShadToItem", name) == 0) {
+        int cell = -1;
+        int item = -1;
+        if (Sscanf(value, "%d,%d", &cell, &item) == 2 && cell >= 0) {
+            if (item == -1) {
+                Install2DObject(GridGadgetShaderTable[cell], (ERShader *)mLastSelectionShader, 0);
+            } else if (mIndexes[item].iconTextureID != 0) {
+                ERTexture *texture = (ERTexture *)_textureman.AddRef(mIndexes[item].iconTextureID, 0, 0);
+                if (texture) {
+                    ((ERShader *)mSelectionShaders[cell])->SwapTexture(texture, 0);
+                    Install2DObject(GridGadgetShaderTable[cell], (ERShader *)mSelectionShaders[cell], 0);
+                } else {
+                    Install2DObject(GridGadgetShaderTable[cell], 0xd2205195, 0);
+                }
+            } else {
+                Install2DObject(GridGadgetShaderTable[cell], 0xd2205195, 0);
+            }
+        }
+    }
+}
 
 // The buffer has three bytes per grid item, at least three. "CGR_showKissCode", "CGR_NewInv"
 // and "CGR_UnavInv" are recognised and answered with an empty string.

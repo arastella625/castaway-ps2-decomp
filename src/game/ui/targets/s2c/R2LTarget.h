@@ -12,10 +12,12 @@
 
 // Wii: R2LRecord, one entry of R2LTarget's list, 0x28 bytes. The destructor frees the array
 // with delete[] and the strings at +0x10 and +0xC of each entry, last first. Only those two
-// members are known.
+// members and the neighbour are known.
 class R2LRecord {
 public:
-    u8 pad_0x0[0xc];
+    u32 pad_0x0;
+    class Neighbor *mNeighbor; // 0x04  name ours
+    u32 pad_0x8;
     BString2 field_0xc;  // 0x0c
     BString2 field_0x10; // 0x10
     u8 pad_0x14[0x14];
@@ -45,5 +47,8 @@ public:
 
     virtual void onHelpDialogSelection(int selection); // 0x2C0BA8, empty (Wii's too)
 };
+
+// For qsort over the records: people here first, then the family by ID, then by name.
+int sort_records_by_name(const void *a, const void *b); // 0x2B72E8
 
 #endif

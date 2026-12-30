@@ -15,6 +15,12 @@ class EAnimController;
 class ERC;
 class ERCharacter;
 class ERLevel;
+class REffectsAttachment;
+struct EAnimNote;
+struct NLIteratorPtrType;
+namespace Effects {
+class EParticleObj;
+}
 class InstanceData;
 class ISimInstance;
 
@@ -113,6 +119,13 @@ public:
     void SetupAnimation();            // 0x1957C0
     void BuildDigests();              // 0x182340
     void ProcessAnimationNotes();     // 0x182540
+    // Wii's names. ProcessAnimationNotes passes a time of 0, and nothing uses it but as a volume.
+    void HandleAnimationEvent(const EAnimNote &note, u32 volume); // 0x1958A8
+    void HandleSoundEvent(const char *name, u32 volume);          // 0x195918
+    void HandleEffectsEvent(const EAnimNote &note);               // 0x182710
+    // Wii's name: the next particle effect made from `effect`, from `position` on.
+    Effects::EParticleObj *FindMidLotParticleEffect(const REffectsAttachment *effect,
+                                                    NLIteratorPtrType *&position); // 0x195948
     void LightingCalculation();       // 0x1831B8
 };
 

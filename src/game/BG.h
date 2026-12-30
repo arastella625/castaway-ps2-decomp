@@ -18,13 +18,24 @@ public:
     // Wii: End, a const member of _bg; inlined on PS2 (BGExec_SetDefaults). Marks the
     // background call finished.
     static void End() { s_bBGComplete = true; }
+    static void Start() { s_bBGComplete = false; } // Wii's name; before a job is handed over
 };
 
 // Wii: BGCall_IsComplete, inlined on PS2, and BGCall_LoadDefaultNeighborhood.
 inline bool BGCall_IsComplete() { return BG::IsComplete(); }
 void BGCall_LoadDefaultNeighborhood(); // 0x345090
+void BGCall_LoadHouse();                  // 0x3450D0
+void BGCall_CurHouseInit();               // 0x345110
+void BGCall_SetCurHouse();                // 0x345190
+void BGCall_FlushResQueue();              // 0x345150
+void BGCall_SetGameModeAndResumeSounds(); // 0x3451D0
 
 // Wii: the background thread's side of each BGCall; it runs the work, then BG::End.
 void BGExec_SetDefaults(); // 0x271DB0
+void BGExec_LoadDefaultNeighborhood(); // 0x3512C0
+void BGExec_LoadHouse();     // 0x3512F0
+void BGExec_CurHouseInit();  // 0x351338
+void BGExec_FlushResQueue(); // 0x351368
+void BGExec_SetCurHouse();   // 0x3513A8
 
 #endif

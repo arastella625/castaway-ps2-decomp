@@ -86,6 +86,7 @@ public:
     bool Shutdown();       // 0x244E88
     bool Load(const char *name); // 0x1E67C0
     bool SoundRangeCoversCurTime(const ERAmbientSound *sound) const; // 0x244F48
+    int SoundAllowedByWeatherState(const ERAmbientSound *sound) const; // 0x1E6B58  Wii's name
     bool SoundAlreadyPlaying(const ERAmbientSound *sound);           // 0x245000
     AmbientSoundPlayer *AddSoundBasedOnProbability(
         eastl::vector<const ERAmbientSound *, eastl::allocator> &sounds, int total, bool always); // 0x245090

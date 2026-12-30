@@ -190,3 +190,27 @@ bool AmbientSoundPlayer::IsValid() const
 {
     return mScorePlayer && mSound;
 }
+
+// 0x1E67C0. Wii: Load. The old score goes, and the new one says how many players it needs.
+bool AmbientScorePlayer::Load(const char *name)
+{
+    if (!KillAllAmbientSounds())
+        return false;
+    if (mScore) {
+        g_ambientscoreman.DelRef(mScore->field_0x8, (EResourceManager::DelRefMode)1);
+        mScore = 0;
+    }
+    mScore = (ERAmbientScore *)g_ambientscoreman.AddRef(name, 0, 0);
+    if (mPlayers) {
+        delete[] mPlayers;
+        mPlayers = 0;
+    }
+    if (mScore) {
+        field_0x18 = mScore->field_0x28;
+        mPlayerCount = mScore->field_0x29;
+        mPlayers = new AmbientSoundPlayer[mPlayerCount];
+        for (int i = 0; i < mPlayerCount; ++i)
+            mPlayers[i].SetScorePlayer(this);
+    }
+    return true;
+}

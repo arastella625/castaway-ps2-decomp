@@ -48,6 +48,7 @@ public:
     void LoadFont();                 // 0x453758
     inline void LoadFontInline();
     EVec2 DoGetStringSize(void *text, bool wide, bool normalize, EWindow *window); // 0x453510
+    f32 GetLineSpacing(EWindow *window, bool normalize); // 0x4538A0
     void DoDraw(void *text, bool wide, bool a, bool b, const EVec2 &pos, ERC *erc, EVec2 *size, EWindow *window,
                 EMat4 *matrix, EVec2 *c, EFontMatrixType type, fontFXcommand *command); // 0x440810
     void DoDrawNormalize(void *text, bool wide, bool a, bool b, const EVec2 &pos, ERC *erc, EVec2 *size,

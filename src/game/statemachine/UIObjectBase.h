@@ -10,6 +10,7 @@
 #include "game/ui/core/UITables.h"
 
 class ERC;
+class ERShader;
 
 // Wii: UIObjectBase, the base of the UI wrappers the states own (Wrapper, the HUD targets).
 // No base class, so the vptr is last: 0x84 on PS2, and the object is 0x88 bytes. Every state
@@ -73,6 +74,20 @@ public:
     {
         if (mEnabled && m2D)
             return m2D->InstallEntry(name, shader, mBankName, a);
+        return 0;
+    }
+    // Wii: the overload taking a shader (CASGridTarget::SetVariable).
+    int Install2DObject(const char *name, ERShader *shader, int a)
+    {
+        if (mEnabled && m2D)
+            return m2D->InstallEntry(name, shader, mBankName, a);
+        return 0;
+    }
+    // PCTTarget::on_selection_changed
+    int UnInstall2DObject(const char *name)
+    {
+        if (mEnabled && m2D)
+            return m2D->UnInstallEntry(name);
         return 0;
     }
     int InstallAudio(const char *name, u32 sound)

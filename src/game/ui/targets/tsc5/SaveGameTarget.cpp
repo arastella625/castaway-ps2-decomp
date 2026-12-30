@@ -267,3 +267,47 @@ void SaveGameTarget::BGExec_SaveGame(void *target)
     }
     BG::End();
 }
+
+// On a memory card the player may go on without saving; on the hard disk there is only "ok".
+void SaveGameTarget::SpawnNoSpaceDialog(NoSpaceType type)
+{
+    bool canContinue = false;
+    HideDialog();
+    int device = mM2M->GetDevice();
+    switch (device) {
+    case 0:
+    case 1:
+        field_0x2c = _globals.GetMemCardString("ps2_ok_nospace_body");
+        canContinue = true;
+        break;
+    case 2:
+        switch (type) {
+        case NoSpaceType_Space:
+            field_0x2c = _globals.GetMemCardString("ps2_ok_nospace_hdd_body");
+            break;
+        case NoSpaceType_Folders:
+            field_0x2c = _globals.GetMemCardString("ps2_boot_nofolders_hdd_body");
+            break;
+        case NoSpaceType_Files:
+            field_0x2c = _globals.GetMemCardString("ps2_boot_nofiles_hdd_body");
+            break;
+        }
+        break;
+    }
+    if (canContinue) {
+        field_0x34 = _globals.GetMemCardString("yes");
+        field_0x38 = _globals.GetMemCardString("no");
+        field_0x3c = (const u16 *)"\0";
+        mNumButtons = 2;
+        UIDialog::field_0x4 = 1;
+    } else {
+        field_0x34 = _globals.GetMemCardString("ok");
+        field_0x38 = (const u16 *)"\0";
+        field_0x3c = (const u16 *)"\0";
+        mNumButtons = 1;
+        UIDialog::field_0x4 = 0;
+    }
+    field_0x1c = 1;
+    field_0xc = 0;
+    SpawnDialog();
+}

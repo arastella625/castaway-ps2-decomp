@@ -21,6 +21,7 @@ public:
     // UIObjectBase::makeMoneyString copies the result with ewcscpy.
     const u16 *c_str() const;
     void copy(const u16 *text);              // 0x263318
+    void assignDebug(const char *text);      // 0x2608F8
     void append(const u16 *text, int count); // 0x263210, -1 for the whole text
     void appendNum(int value);               // 0x263578
     int length() const;                      // 0x2631E0

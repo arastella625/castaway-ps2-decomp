@@ -1,6 +1,9 @@
 #include "game/animation/WindTree.h"
 
+#include "game/ISimInstance.h"
 #include "game/level/EMidLotInstance.h"
+
+extern "C" int rand(); // 0x47DC18
 
 // The C library's sqrtf, called as a function: GCC's builtin would put a sqrt.s and a NaN test
 // before the call, so the declaration has a name the compiler does not know.
@@ -168,6 +171,93 @@ void TreeBranchManager::DoAnimation()
         for (u32 i = 0; i < 36; i++)
             mBranches[style][i]->DoAnimation();
 }
+
+// Gives a tree sixteen of the 36 branches: each quarter of the turn has nine, three for each of
+// three directions. In one direction it takes the outer two, in the others one at random.
+void TreeBranchManager::AssignRandomBranches(TreeInstance *instance)
+{
+    int branches[8];
+    u32 direction = rand() % 3;
+    for (u32 i = 0; i < 8; i++)
+        branches[i] = rand() % 3;
+    int lower;
+    int upper;
+    switch (direction) {
+    case 0:
+        lower = 3;
+        upper = 6;
+        break;
+    case 1:
+        lower = 0;
+        upper = 6;
+        break;
+    case 2:
+        lower = 0;
+        upper = 3;
+        break;
+    default:
+        lower = 0;
+        upper = 3;
+        break;
+    }
+    for (u32 i = 0; i < 4; i++)
+        branches[i] += lower + i * 9;
+    for (u32 i = 4; i < 8; i++)
+        branches[i] += upper + (i - 4) * 9;
+    int controller = GetBranchControllerForStyle((WindTree::eBranchStyle)instance->mBranchStyle);
+    for (u32 i = 0; i < 8; i++)
+        mTreeInfo[controller][branches[i]].Add(instance);
+    for (u32 i = 0; i < 4; i++) {
+        mTreeInfo[controller][i * 9 + direction * 3].Add(instance);
+        mTreeInfo[controller][i * 9 + direction * 3 + 2].Add(instance);
+    }
+}
+
+#ifdef NON_MATCHING
+// The same for a tree that is an object on the lot. 9 of 175 words differ: direction and the
+// controller's table trade s3 and s5. The TreeInstance one matches with the same body. Tried:
+// direction as int and as an enum (which gives the right registers, but the switch then tests
+// direction < 2 and is four words longer), the style in a local, both orders of the index sums,
+// direction * 3 and the table in locals, and running offsets in the two loops that add 9.
+void TreeBranchManager::AssignRandomBranches(ISimInstance *instance)
+{
+    int branches[8];
+    u32 direction = rand() % 3;
+    for (u32 i = 0; i < 8; i++)
+        branches[i] = rand() % 3;
+    int lower;
+    int upper;
+    switch (direction) {
+    case 0:
+        lower = 3;
+        upper = 6;
+        break;
+    case 1:
+        lower = 0;
+        upper = 6;
+        break;
+    case 2:
+        lower = 0;
+        upper = 3;
+        break;
+    default:
+        lower = 0;
+        upper = 3;
+        break;
+    }
+    for (u32 i = 0; i < 4; i++)
+        branches[i] += lower + i * 9;
+    for (u32 i = 4; i < 8; i++)
+        branches[i] += upper + (i - 4) * 9;
+    int controller = GetBranchControllerForStyle((WindTree::eBranchStyle)instance->GetTreeType());
+    for (u32 i = 0; i < 8; i++)
+        mTreeInfo[controller][branches[i]].Add(instance);
+    for (u32 i = 0; i < 4; i++) {
+        mTreeInfo[controller][i * 9 + direction * 3].Add(instance);
+        mTreeInfo[controller][i * 9 + direction * 3 + 2].Add(instance);
+    }
+}
+#endif
 
 void TreeBranchManager::RemoveEdithObjectInstance(ISimInstance *instance)
 {

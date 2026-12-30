@@ -197,3 +197,23 @@ void ESubModel::TransformModelUV(const EVec2 &a, const EVec2 &b, u32 c, const EV
     for (int i = 0; i < mShaders.GetCount(); i++)
         mShaders[i].TransformModelUV(a, b, c, d, e, f, g);
 }
+
+#ifdef NON_MATCHING
+// Not compared: asm_filter.py refuses the last loop, a short one whose branch GCC leaves outside
+// .set noreorder. The game pads it with a nop before the branch.
+void ESubModel::CreateQuadTrees()
+{
+    u32 count = mShaders.GetCount();
+    if (count && (mShaders[0].field_0x6c < 0 || mQuadTrees.GetSize() == 0))
+        return;
+    for (u32 i = 0; i < count; i++) {
+        ESubModelShader *shader = &mShaders[i];
+        EQuadTree *tree = 0;
+        mQuadTrees.Find(shader->mShaderId, (u32 *)&tree);
+        tree->SetQuadTreeSMS(shader);
+        shader->mIndex = i;
+    }
+    for (ERedBlackTreeNode *node = mQuadTrees.Head(); node; node = ERedBlackTree::Next(node))
+        ((EQuadTree *)ERedBlackTree::GetValue(node))->UpdateActualBoundingBox();
+}
+#endif

@@ -37,7 +37,7 @@ public:
     f32 field_0xdc;          // 0xdc
     f32 field_0xe0;          // 0xe0
     f32 field_0xe4;          // 0xe4  OnStop sets -1
-    int field_0xe8;          // 0xe8  command 2's release clears it
+    bool field_0xe8;         // 0xe8  command 2's release clears it; the tracker's raw mode
     int mMovingToSim;        // 0xec  MoveToNewSim sets it, ResetCursor clears it
     int field_0xf0;          // 0xf0
     eastl::vector<ISimInstance *, eastl::allocator> field_0xf4;  // 0xf4
@@ -51,6 +51,8 @@ public:
     u32 pad_0x158;           // 0x158
     EVec3 mCameraRotationPoint; // 0x15c
     CursorMovementTracker mTracker; // 0x168
+    EVec2 mCursor;           // 0x19c  the tracker's two answers: the cursor on the screen,
+    EVec2 mCursorMove;       // 0x1a4  and the stick, which UpdateCameraPosition pans by
 
     virtual ~RayInteractor();
     virtual void OnCreate();
@@ -72,6 +74,11 @@ public:
     virtual void ResetSnapTimer();
 
     // Wii's names.
+    void CastRay();                      // 0x160B50
+    inline void ParseControls();
+    inline bool ShouldCloseSimSwitcher();
+    void ExecuteActionMenu();            // 0x160978
+    void ReturnPlumbobToSim(PlumbBob *bob, EVec3 &pos); // 0x17A368
     void ResetCursor();                  // 0x17A238
     int IsSimulatorPaused();             // 0x17A370
     void SetupCamera();                  // 0x17A3C0
@@ -79,6 +86,7 @@ public:
     void MoveToNewSim(const EVec3 &pos); // 0x17A470
     f32 GetCameraSpeedScaledByZoom();    // 0x17A4F8
     void CalculateCameraRotationPoint(); // 0x17A548
+    void UpdateCameraPosition();         // 0x161A98
     void ClampPosToLot(EVec3 &pos, f32 *scale); // 0x161DB0
     EVec3 GetPositionAlongCamZ(f32 distance);   // 0x161C90
     void RaySceneObjectsIntersectTest(EIObjectMan *man); // 0x160F00
@@ -88,6 +96,7 @@ public:
     static f32 m_CameraSpeedScaleFactor;   // 0x492068
     static f32 m_ScreenWidth;              // 0x49206C
     static f32 m_ScreenHeight;             // 0x492070
+    static f32 m_sCameraPanningSpeed;      // 0x492074
     static f32 m_LotScaleFactor;           // 0x492078
     static f32 m_sMinimumCameraTurnRadius; // 0x49207C
 };

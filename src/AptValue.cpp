@@ -164,7 +164,69 @@ AptValue::~AptValue()
 {
 }
 
-void AptValue::setGCRoot(unsigned int root)
+void AptValue::toString(char *out) const
 {
-    mGCRoot = root;
+    EAStringC text;
+    toString(text);
+    strcpy(out, text.c_str());
+}
+
+void AptValueShutdownRemaining()
+{
+    gpUndefinedValue->ForceDelete();
+    gpExternValue->ForceDelete();
+}
+
+// "name=value&name=value" from the members, without the two the runtime keeps for itself.
+EAStringC AptValue::urlEncode()
+{
+    EAStringC result;
+    if (!getIsDefined())
+        return result;
+    AptNativeHash *hash = GetNativeHashVirtual();
+    if (!hash)
+        return result;
+    EAStringC value;
+    for (AptHashItem *item = hash->GetFirstItem(); item; item = hash->GetNextItem(item)) {
+        if (!item->mKey.EqualNoCaseInline(*StringPool::GetString(0)) && !item->mKey.EqualNoCaseInline(*StringPool::GetString(0x78))) {
+            item->mValue->toString(value);
+            result += item->mKey;
+            result += "=";
+            result += value;
+            result += "&";
+        }
+    }
+    result.EndWithRemove("&");
+    return result;
+}
+
+EAStringC AptValue::urlEncodeCustomRender()
+{
+    EAStringC result;
+    if (!getIsDefined())
+        return result;
+    AptNativeHash *hash = GetNativeHashVirtual();
+    if (!hash)
+        return result;
+    EAStringC value;
+    for (AptHashItem *item = hash->GetFirstItem(); item; item = hash->GetNextItem(item)) {
+        EAStringC name(item->mKey);
+        if (name[0] == '_') {
+            const char *rest = name.c_str() + 1;
+            if (strcmp(rest, "_proto__") == 0)
+                continue;
+            if (strcmp(rest, "type") == 0)
+                continue;
+            AptValue *member = item->mValue;
+            if (!member->isNativeFunction()) {
+                member->toString(value);
+                result += name;
+                result += "=";
+                result += value;
+                result += "&";
+            }
+        }
+    }
+    result.EndWithRemove("&");
+    return result;
 }

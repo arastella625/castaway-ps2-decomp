@@ -459,6 +459,11 @@ int cXObject::UserCanPickup()
 }
 
 // 0x255968. Nothing but an invalid spec; Pickup tests it anyway.
+PlacementSpec::PlacementSpec(cXObject *object)
+{
+    object->GetPlacementSpec(this);
+}
+
 PlacementSpec::PlacementSpec(bool)
 {
     mValid = 0;

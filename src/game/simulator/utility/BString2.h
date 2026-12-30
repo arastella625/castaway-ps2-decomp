@@ -59,7 +59,8 @@ public:
     inline int compare_str(u32 position, const u16 *text, u32 textCount, u32 count) const;
     inline u32 find_str(u32 position, const u16 *text, u32 count) const;
 
-    // Strings are freed to the main heap.
+    // Strings are allocated from the main heap and freed to it.
+    static void *operator new(unsigned int size);
     static void operator delete(void *string);
 };
 

@@ -56,7 +56,7 @@ void MotiveCurveSet::LoadFromFile(u32 resFile, s16 id)
     AUTOPTR<StringSet> strings;
     strings.CreateInstance();
     strings->LoadRes(resFile, id);
-    strings->GetStringCount(-1);
+    strings->Count(-1);
     for (int i = 1; i <= size(); i++) {
         MotiveCurve &curve = mCurves[i - 1];
         curve.Reset();

@@ -131,3 +131,15 @@ int StringBuffer2::find(const u16 *text, int start) const
     return -1;
 }
 #endif
+
+// Wii's name. Plain characters, widened on the heap first.
+void StringBuffer2::assignDebug(const char *text)
+{
+    int size = strlen(text) + 1;
+    u16 *wide = new u16[size];
+    CopyCharStrToWString(text, wide, size);
+    EraseInline();
+    if (wide)
+        AppendInline(wide, -1);
+    delete[] wide;
+}

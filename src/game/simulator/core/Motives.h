@@ -45,6 +45,7 @@ public:
     }
     void SetPerson(cXPerson *person); // 0x250040
     void Cleanup();                   // 0x250048
+    void Sim();                       // 0x1FEA60  Wii's name
 };
 
 // Wii: MotiveCurve, what a motive's value is worth to the Sim.

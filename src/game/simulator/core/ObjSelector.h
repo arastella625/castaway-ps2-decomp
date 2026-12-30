@@ -49,8 +49,9 @@ public:
     virtual void Slot10();
     virtual void Slot11();
     virtual void Slot12();
-    virtual void Slot13();
-    virtual void Slot14();
+    // TreeTableQuickData's names.
+    virtual int CountEntries();
+    virtual void *GetNthEntry(int n);
     virtual void Slot15();
     virtual void *GetEntry(int index);
 };
@@ -63,7 +64,9 @@ public:
     u32 mNamespaceID;      // 0x04
     u32 mSemiNamespaceID;  // 0x08
     class Behavior *mBehavior; // 0x0c
-    u8 pad_0x10[0x28];     // 0x10
+    u8 pad_0x10[8];        // 0x10
+    const char *mFilename; // 0x18  the object file's path (GetShortFilename)
+    u8 pad_0x1c[0x1c];     // 0x1c
     s16 *mDefinition;      // 0x38
     TreeTab *mTreeTab;     // 0x3c  Wii: a ConsoleAutoRefCount<ITreeTable>
     class AnimTable *mAnimTables[8]; // 0x40  ObjectFolder::DeleteSelectorAnimLists
@@ -72,7 +75,7 @@ public:
 
     u32 GetNamespaceID() const { return mNamespaceID; }
     // Wii: GetIsPerson, whether the definition is a Sim's.
-    int GetIsPerson(); // 0x1DA268
+    bool GetIsPerson(); // 0x1DA268
     int GetIsMultiTileSubObject(); // 0x1DA240
     int GetInitTreeVersion();      // 0x1DA288
     int GetMainTreeVersion();      // 0x1DA2F0
@@ -92,10 +95,12 @@ public:
     int mMainTreeVersion;  // 0xa8  Wii: GetMainTreeVersion, -1 until asked
     int mFlags;            // 0xac  bit 1: GetNeedsReset; the high half is GetDefID
     class CatalogResource *mCachedCatalogResource; // 0xb0  Wii: GetCachedSelectorCatalogResource
-    u8 pad_0xb4[8];        // 0xb4
-    void *mSimDescription; // 0xbc
+    class BString2 *mUserName;     // 0xb4  made by SetUserName the first time
+    class BString2 *mUserLastName; // 0xb8
+    class CasSimDescription *mSimDescription; // 0xbc
     struct ServiceNPCData *mServiceNPC; // 0xc0  Wii: GetServiceNPC, read when there is no description
-    u32 pad_0xc4[2];       // 0xc4
+    class EResource *mThumbnail; // 0xc4  Wii: DestroyThumbnail
+    u32 pad_0xc8;          // 0xc8
     // EGlobal::LoadSelectorData sets the first to 1; ForceDataPreload counts a type as ready
     // when the second is 1. Names ours.
     int mDataRequested;    // 0xcc
@@ -110,10 +115,16 @@ public:
     // Wii: GetSimDescription, out of line on PS2 too (0x2455B8).
     void *GetSimDescription() const;
     void DestroyThumbnail(); // 0x1DA1E0  Wii's name
+    void SetThumbnail(class ETexture *texture); // 0x19E910  Wii's name
+    void SetThumbnail(class ERShader *shader);  // 0x19EA60  Wii's name
+    int GetCatalogRating(int which);            // 0x19EBA8  Wii's name
     // Wii's name; PS2's address in the name list (GameData::SaveSimDescriptionToNeighbor).
     void SetSimDescription(class CasSimDescription *description); // 0x1DA480
     // Wii: FromUserObject, a selector with a Sim description: a character, not an object.
     bool FromUserObject() { return GetSimDescription() != 0; }
+    // Wii: GetName, the string at +0x14.
+    const char *GetName() const { return *(const char *const *)&pad_0x10[4]; }
+    const class BString2 &GetUserName() const;        // 0x1D9F78, Wii's name
     const class BString2 &GetUserLastName() const;    // 0x1DA068
     void SetUserName(const class BString2 &name);     // 0x1D9FD8
     void SetUserLastName(const class BString2 &name); // 0x1DA0C8

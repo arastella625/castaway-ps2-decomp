@@ -19,3 +19,17 @@ int EAudioSampleManager::MakeSpace()
     }
     return 0;
 }
+
+EAudioSampleManager::~EAudioSampleManager()
+{
+}
+
+bool EAudioSampleManager::CanCache(EResource *resource)
+{
+    return true;
+}
+
+int EAudioSampleManager::EstimateSampleLength(u32 id)
+{
+    return -1;
+}

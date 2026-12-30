@@ -164,3 +164,16 @@ void ERFont::Draw(ERC *erc, const char *text, const EVec2 &pos, EFontAlignX alig
     DecodeUtf8(text, wide, sizeof(wide));
     DoDrawAlign(erc, wide, true, pos, alignX, alignY, size, matrix, type, command, a);
 }
+
+f32 ERFont::GetLineSpacing(EWindow *window, bool normalize)
+{
+    EVec2 size;
+    if (normalize)
+        DoDrawNormalize((void *)"", false, false, false, EVec2(0.0f), 0, &size, window, 0, 0, (EFontMatrixType)0, 0);
+    else
+        DoDraw((void *)"", false, false, false, EVec2(0.0f), 0, &size, window, 0, 0, (EFontMatrixType)0, 0);
+    f32 scale = 1.0f;
+    if ((f32)mData.field_0x1c > 0.0f)
+        scale = mData.field_0x1c;
+    return size.y * scale / (mData.field_0x10 - mData.field_0x14);
+}

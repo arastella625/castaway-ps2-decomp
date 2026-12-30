@@ -316,12 +316,6 @@ void CAFTarget::SetupSimsForCAF()
 // saves the Sim (new, or over the slot's copy) and closes Create-a-Sim, 6 waits until no Sim
 // is still changing clothes, and 7 brings the family screen back. Wii also runs the TRC
 // monitor at most steps; PS2 has none.
-#ifdef NON_MATCHING
-// 2 of 451 words differ: in step 0's second event (mode 1) the game stores the vtable before the
-// category, we store the category first; the first event's stores are in the game's order.
-// Tried: the event as a named local, `else { if (mode == 1) }`, an int cast and an enum cast on
-// the test, a CasMediator pointer, the focus fields copied to locals (all 2), and a switch on
-// the mode (414).
 void CAFTarget::HandleCAS()
 {
     switch (mTargetState) {
@@ -423,7 +417,6 @@ void CAFTarget::HandleCAS()
         break;
     }
 }
-#endif
 
 // Opens Create-a-Sim over this screen for the first free slot.
 void CAFTarget::EnterCAS()

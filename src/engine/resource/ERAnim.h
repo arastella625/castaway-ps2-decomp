@@ -54,7 +54,7 @@ struct EAnimSettings {
 class ERAnim : public EResource {
 public:
     u32 field_0x14;       // 0x14
-    u32 field_0x18;       // 0x18
+    int field_0x18;       // 0x18  how many frames (EAnimController::GetTrackFrameCount)
     EVec3 field_0x1c;     // 0x1C
     EVec3 field_0x28;     // 0x28
     TArray<EAnimNodeDataPos, TArrayERAnimAllocator> mNodes;                       // 0x34

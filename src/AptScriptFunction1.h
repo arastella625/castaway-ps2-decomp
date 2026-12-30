@@ -10,7 +10,7 @@
 struct AptAction_DefineFunction {
     const char *mName;             // 0x00
     int mNumArguments;             // 0x04
-    u8 pad_0x8[0x4];
+    const char **mArguments;       // 0x08: their names
     int mByteCodeSize;             // 0x0C
     AptConstantPool mConstantPool; // 0x10
     unsigned char mByteCode[4];    // 0x18: the body follows the record

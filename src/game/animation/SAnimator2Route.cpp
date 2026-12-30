@@ -1,8 +1,9 @@
 #include "game/animation/SAnimator2.h"
 
 #include "common/EGlobal.h"
+#include "game/EHouse.h"
 #include "game/animation/AwarenessManager.h"
-#include "game/animation/TweakTools.h"
+#include "game/animation/SAnimator2Inlines.h"
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core2/cXPerson.h"
@@ -126,7 +127,7 @@ void SAnimator2::endMoveAnimation()
 }
 
 // The height of the slot the Sim sits in.
-f32 SAnimator2::getPersonZ()
+inline f32 SAnimator2::getPersonZInline()
 {
     f32 z = 0.0f;
     cXObject *container = mPerson->GetContainer();
@@ -135,6 +136,11 @@ f32 SAnimator2::getPersonZ()
         z = slot->field_0x20;
     }
     return z;
+}
+
+f32 SAnimator2::getPersonZ()
+{
+    return getPersonZInline();
 }
 
 // How far to turn, the short way round; 0 within a ten-thousandth.
@@ -162,16 +168,22 @@ void SAnimator2::setPersonDirection(f32 direction)
 }
 
 // Takes the direction back from the object's variable.
-void SAnimator2::SetIdleInitialized(bool initialized)
+// Wii: getPersonDirection. The object's eighth of a turn, variable 1, in radians.
+inline f32 SAnimator2::getPersonDirectionInline()
 {
-    mIdleInitialized = initialized;
     f32 direction = (f32)mPerson->mVars[1] - 2.0f;
     direction *= -0.7853982f;
     if (direction < -3.1415927f)
         direction += 6.2831855f;
     if (direction > 3.1415927f)
         direction -= 6.2831855f;
-    mRealDir = direction;
+    return direction;
+}
+
+void SAnimator2::SetIdleInitialized(bool initialized)
+{
+    mIdleInitialized = initialized;
+    mRealDir = getPersonDirectionInline();
 }
 
 inline void SAnimator2::determineWalkRunStyleInline(f32 distance)
@@ -469,4 +481,159 @@ f32 SAnimator2::GetSimTerrainOffset()
     if (GetOffSetForSocialMode(other))
         return offset <? other;
     return offset;
+}
+
+// Picks the animation state: from the stage of a follow, or from what the person is doing.
+inline void SAnimator2::setAnimationStateInline()
+{
+    int state = mAnimState;
+    if (mFollowStage >= 6) {
+        switch (mFollowStage) {
+        case 6:
+            state = 15;
+            break;
+        case 7:
+            state = 16;
+            break;
+        case 8:
+            state = 17;
+            break;
+        }
+    } else if (mFollowMode == 1) {
+        if (mPerson->IsChimp() && IsPlayingSittingAnim()) {
+            mDesiredAnimState = 18;
+            state = 18;
+        } else if (mFollowStage == 3) {
+            state = 1;
+        } else if (mFollowStage == 1) {
+            state = 2;
+        } else if (mFollowStage == 2) {
+            state = 4;
+        } else if (mFollowStage == 4 || (mFollowStage == 5 && mRealDir != getPersonDirectionInline())) {
+            state = 3;
+        }
+    } else if (state == 10) {
+        int idle = mPerson->GetIdleState();
+        if (idle == 1 || idle == 2) {
+            mDesiredAnimState = 9;
+            mAnimState = 9;
+            mPerson->SetIdlePlayerSimAutonomous();
+        }
+    } else if (!IsSimulatorControlled()) {
+        if (mPerson->mVars[2] == 0) {
+            if (state < 9)
+                state = 9;
+        } else {
+            state = 8;
+        }
+    } else if (!(mESim->mAnimController.ExecutingFlags() & 0x20000) ||
+               (mESim->mAnimController.ExecutingFlags() & 1)) {
+        state = 0;
+    } else if (mESim->mAnimController.ExecutingFlags() & 0x20) {
+        state = 7;
+    } else {
+        state = 5;
+    }
+    if (mAnimState != state) {
+        CheckOptionalMotionAnimStatusOnStateChange((eAnimState)state);
+        mAnimState = state;
+    }
+}
+
+void SAnimator2::setAnimationState()
+{
+    setAnimationStateInline();
+}
+
+// Runs the handler of the animation state the Sim is in, then puts the Sim where it stands: on
+// the ground under it, or on the surface of the water.
+void SAnimator2::updateRenderAnimation()
+{
+    setAnimationStateInline();
+    switch (mAnimState) {
+    case 18:
+        handleSitToIdleAnimation();
+        break;
+    case 1:
+        stopIdleOverlay();
+        handleWalkRunAnimation();
+        break;
+    case 4:
+        stopIdleOverlay();
+        handleSidestepAnimation();
+        break;
+    case 5:
+    case 6:
+        stopIdleOverlay();
+        break;
+    case 7:
+        handleSkillIdleAnimation();
+        break;
+    case 0:
+    case 8:
+    case 9:
+        handleIdleAnimation();
+        break;
+    case 10:
+        stopIdleOverlay();
+        handleImpatientIdleAnimation();
+        break;
+    case 11:
+        stopIdleOverlay();
+        handleRunStopAnimation();
+        break;
+    case 2:
+    case 3:
+    case 12:
+    case 15:
+    case 17:
+        stopIdleOverlay();
+        handleTurnAnimation();
+        break;
+    case 13:
+    case 14:
+        stopIdleOverlay();
+        handleFreeMoveWalkRunAnimation();
+        break;
+    case 16:
+        stopIdleOverlay();
+        break;
+    }
+    handleMoodAnimations();
+    if (mPendingAnimID)
+        return;
+    if (mSnapToGrid) {
+        mSnapToGrid = 0;
+        int x = mPerson->mTileX;
+        int y = mPerson->mTileY;
+        f32 z = getPersonZInline();
+        mPos.x = x;
+        mPos.z = z;
+        mPos.y = y;
+    }
+    f32 elevation = 0.0f;
+    if (_globals.mEnableUnevenTerrain) {
+        UpdateRaycastElevations();
+        EVec3 pos;
+        f32 ground;
+        convertAnimationFormatToEngineFormat(mPos, pos);
+        pos.z = mRenderPos.z * 0.0625f;
+        if (ERLevel::FindOuterLotIntersectionDown(pos, 1000.0f, ground, mESim->GetLastHit())) {
+            if (!_globals.mDisableAdditionalRaycasting && _globals.mEnableIK)
+                elevation = GetSimTerrainOffset();
+            else
+                elevation = 16.0f * ground;
+            mESim->GetXOb()->SetElevation(elevation);
+        }
+    }
+    mRenderPos.x = mPos.x;
+    mRenderPos.y = mPos.y;
+    mRenderPos.z = mPos.z + elevation;
+    cXObject *container = mPerson->GetContainer();
+    if (container && container->WaterSurfacePlacement())
+        mRenderPos.z = 0.0f;
+    mAwareness->handleAwarenessAnimations(mAnimState);
+    if (mESim->mModelLoaded)
+        positionCharacter(0);
+    updateParticles();
 }

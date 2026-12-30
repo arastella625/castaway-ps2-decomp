@@ -247,6 +247,11 @@
 0x004FF5D8 EApp                       engine/core/EApp.h
 # AptStringObject's destructor (0x37B2C0) stores its vtable.
 0x004DF6A0 AptStringObject            AptString.h
+# Round 14: the value classes' destructors store theirs (0x3A4C18, 0x3B31D8, 0x3B3330, 0x3B3488).
+0x004EF230 AptString                  AptString.h
+0x004F81C0 AptBoolean                 AptBoolean.h
+0x004F8B98 AptFloat                   AptFloat.h
+0x004F9570 AptInteger                 AptInteger.h
 # EMutex and EThreadMutex: their destructors (0x3DC908, 0x3DC4C0) store them.
 0x004FE500 EMutex                     base/core/EThreadMutex.h
 0x004FE4C0 EThreadMutex               base/core/EThreadMutex.h
@@ -447,6 +452,46 @@
 0x004FF8E0 Effects::Effect            engine/effects/EffectsManager.h
 0x004FF8A8 Effects::FastParticleEmitter engine/effects/EffectsManager.h
 0x004FDB68 ERTQuantize4D              base/core/engine/dependencies/ERTQuantize4D.h
+0x004FDBB8 ERTQuantize                base/core/engine/dependencies/ERTQuantize.h
 0x00505318 EResPrefetchFile           engine/resource/EResPrefetchFile.h
+0x005052E0 EResPrefetch               engine/resource/EResPrefetch.h
+0x00505CF8 EScratchBuffUser           engine/resource/EResPrefetch.h
 # cXPortal's constructor (0x1DE5D0) stores this address.
 0x004B71C0 cXPortal                   game/simulator/core2/cXPortal.h
+# area sim (round 14).
+0x004B74D0 cFixedWorld                game/simulator/core/FixedWorld.h
+0x004BDB88 QuickStringSet             game/simulator/utility/StringSet.h
+0x004BDCC0 StringSet                  game/simulator/utility/StringSet.h
+0x004B7178 XObjLang                   game/simulator/objectdata/XObjLang.h
+0x004BCE00 Language                   game/simulator/core/Behavior.h
+0x004B73A8 cTrack                     game/simulator/core2/HitMan.h
+
+# The level's instances. Each constructor or destructor stores its class's address; the second base's
+# table is not checked.
+0x004B3548 EInstance                  engine/graphics/EInstance.h
+0x004B33B0 EIGameInstance             engine/graphics/EInstance.h
+0x004B3070 EIStaticModel              game/level/EIStaticModel.h
+0x004B2230 EIStaticSubModel           game/level/EIStaticModel.h
+0x004B2098 Emitter                    game/level/Emitter.h
+0x004DA398 EIFloor                    game/EIFloor.h
+0x004DBC38 EIWallPart                 game/EIWallPart.h
+0x004DB5C8 ISimInstance               game/ISimInstance.h
+0x004DAE50 ISimsObjectModel           game/ISimsObjectModel.h
+0x004B2EA0 EILight                    game/level/EILight.h
+# Round 14: each class's objectMemberLookup is in slot 8 and names the class in its own
+# __PRETTY_FUNCTION__ string.
+0x004E1548 AptArray                   AptArray.h
+0x004E4418 AptDate                    AptDate.h
+0x004E9638 AptError                   AptMiscObjects.h
+0x004E96C0 AptLoadVars                AptMiscObjects.h
+0x004E9748 AptKey                     AptMiscObjects.h
+0x004E97D0 AptMathObj                 AptMiscObjects.h
+0x004ECB28 AptSound                   AptSound.h
+0x004F5000 AptScriptColour            AptScriptColour.h
+# Every method object they make stores this one.
+0x004E15D0 AptNativeFunction          AptNativeFunction.h
+# The XML classes: each constructor stores its own.
+0x004F6C30 AptXml                     AptXml.h
+0x004F77E8 AptXmlNode                 AptXml.h
+0x004FD9D0 AptXmlAttributes           AptXml.h
+0x004E08B8 AptCharacterAnimationInst  AptCharacterInst.h

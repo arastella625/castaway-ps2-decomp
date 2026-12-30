@@ -3,18 +3,11 @@
 
 #include "common/types.h"
 #include "game/simulator/core/FloatConstants.h"
+#include "game/simulator/utility/StringSet.h"
 
 class ITreeTable;
 class ObjFnTable;
 class StringSet;
-
-// The quick-data makers each kind's factory calls (Wii names, PS2 addresses from those calls in
-// ObjectDataFactoryQuickData<T>::operator()). Each is `return new X;`; the classes are not laid
-// out yet, except ObjFnTableQuickData (core2/ObjFnTable.h).
-class QuickStringSet {
-public:
-    static StringSet *CreateInstance();
-};
 
 // Wii: the smart-data factory's three makers of one kind of data: from the game database, from
 // an IFF file and from quick data. Only the source type is written; the values match the

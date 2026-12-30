@@ -32,7 +32,10 @@ public:
                                       //       (the Switch functions pass it on)
 
     void InitDirectControlData() { mDirectControl.Init(); }
+    // Wii's name, inlined on PS2 (DirectInteractor::Update).
+    bool IsExpandedMenuLocked() const { return mDirectControl.field_0x8; }
     bool CreateObjectMenuFromObjList(TNodeList<IBaseSimInstance *> &objects); // 0x324CB8
+    void DirectControlCreateObjectMenuFromObjList(TNodeList<IBaseSimInstance *> &objects, bool a, bool b, bool c); // 0x349418
     // Wii's names (game/unity), in src/game/FlashPiMenu.cpp.
     void SwitchToNextObject();     // 0x3492F8
     void SwitchToPreviousObject(); // 0x349358

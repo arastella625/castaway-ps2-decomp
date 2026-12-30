@@ -27,3 +27,11 @@ PassiveInfluenceObject::~PassiveInfluenceObject()
     empty.swap(mTileVector);
 }
 #endif
+
+PassiveInfluenceObject::~PassiveInfluenceObject()
+{
+    do {
+        PassiveInfluenceTileVector empty = PassiveInfluenceTileVector(eastl::allocator());
+        empty.swap(mTileVector);
+    } while (0);
+}

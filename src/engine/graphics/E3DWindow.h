@@ -20,7 +20,7 @@ public:
     EMat4 mCamera;              // 0x0E0  its inverse
     EMat4 mLookAtProjection;    // 0x120  CalcLookAtDotProjection
     EMat4 mProjection;          // 0x160
-    EMat4 mTransposed;          // 0x1A0  ProjectionMatrixChanged: the projection, transposed
+    EMat4 mInverseProjection;   // 0x1A0  ProjectionMatrixChanged: the projection, inverted
     EMat4 mUnitProjection;      // 0x1E0  the projection into 0..1 (SetOrthoProjection)
     TRect<f32> mViewportRect;   // 0x220  SetViewport, in the window's own coordinates
     TRect<f32> mOutputViewport; // 0x230  the same through the window matrix
@@ -54,6 +54,8 @@ public:
     void SetLookAt(const EMat4 &lookAt);              // 0x402DE8
     void SetLookAt(const EVec3 &eye, const EVec3 &at, const EVec3 &up); // 0x402E40
     void SetViewport(const TRect<f32> &rect);         // 0x402E88
+    // Wii's name. The field of view in degrees, the aspect, and the near and far distances.
+    void SetProjection(f32 fieldOfView, f32 aspect, f32 nearPlane, f32 farPlane); // 0x402D30
     void ProjectionMatrixChanged();                   // 0x402EE0
     void CalcLookAtDotProjection();                   // 0x402F58
     void SetFrustumType(int type);                    // 0x4030D0

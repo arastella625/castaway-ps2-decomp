@@ -46,7 +46,7 @@ public:
     static const int kMineBit;   // 0x4B9AD0
     static const int kPackBit;   // 0x4B9AD4
 
-    u32 pad_0x0;            // 0x00
+    int mPersDataVersion;   // 0x00  Wii: GetLatestPersDataVersion's 9 goes here when it is saved
     s16 mID;                // 0x04
     int field_0x8;          // 0x08  the argument of Family's membership test
     ObjSelector *mSelector; // 0x0c
@@ -243,6 +243,7 @@ public:
     Neighbor *FindNeighborByGUID(int guid); // 0x2515B8
     inline Neighbor *FindNeighborByGUIDInline(int guid); // Neighborhood.cpp
     Neighbor *FindNeighborByType(const ObjSelector *selector); // 0x251608
+    inline Neighbor *FindNeighborByTypeInline(const ObjSelector *selector); // NeighborhoodPersistentData.cpp
     void RemoveNeighborRelationships(Neighbor *neighbor);       // 0x251648
     inline void RemoveNeighborRelationshipsInline(Neighbor *neighbor); // Neighborhood.cpp
     ObjSelector *GetNeighborSelector(int id);                   // 0x2516E8

@@ -23,6 +23,14 @@ public:
     void push_back(cXPerson *person, cXPerson *other);                          // 0x1DAA68
     void clear();       // 0x1DAAD8
 
+    // Wii's name.
+    struct iterator {
+        Interaction *mAction; // 0x00
+        iterator(Interaction *action) : mAction(action) {}
+        operator Interaction *() const { return mAction; }
+    };
+    void remove(const iterator &position); // 0x19FFB0
+
     static Interaction *Next(const Interaction *action) { return (Interaction *)action->field_0x4; }
     // Wii: push_back(Interaction *), inlined into the three push_backs.
     void push_back(Interaction *action)

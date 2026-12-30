@@ -11,7 +11,7 @@
 // Slots: destructor, Log.
 class CasEventStoreCharacter : public CasEvent {
 public:
-    CasEventStoreCharacter() : CasEvent(3) {}
+    CasEventStoreCharacter() { SetCategory(CATEGORY_STORE_CHARACTER); }
     virtual ~CasEventStoreCharacter(); // 0x2937E0
     virtual void Log() const; // 0x293808, empty on PS2
 };

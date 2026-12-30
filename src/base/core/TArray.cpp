@@ -55,6 +55,14 @@ class EILight;
         SetSizeBody(count, capacity);                                                          \
     }
 
+template <> inline EShaderRenderPassDef *
+TArray<EShaderRenderPassDef, TArrayDefaultAllocator>::AllocateItems(int capacity)
+{
+    unsigned long size = capacity * sizeof(EShaderRenderPassDef);
+    return (EShaderRenderPassDef *)MainHeap()->MallocAlignedWrapper(size, 16, 0, 0);
+}
+
+TARRAY_SET_SIZE(EShaderRenderPassDef)
 TARRAY_SET_SIZE(u8 *)
 TARRAY_SET_SIZE(int)
 TARRAY_SET_SIZE(u32)
@@ -109,3 +117,10 @@ TARRAY_DESTROY(EACTrackMorphWeightChannelStreams)
 TARRAY_DESTROY(ESubModelShader *)
 TARRAY_DESTROY(EShaderRenderPassDef)
 TARRAY_DESTROY(EILight *)
+
+template <> TArray<EShaderRenderPassDef, TArrayDefaultAllocator> &
+TArray<EShaderRenderPassDef, TArrayDefaultAllocator>::operator=(
+    const TArray<EShaderRenderPassDef, TArrayDefaultAllocator> &other)
+{
+    return AssignBody(other);
+}

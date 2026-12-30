@@ -6,7 +6,7 @@
 
 int ObjectDataBehaviorTree::GetResourceName(StringBuffer &name) const
 {
-    const StringBuffer &mine = *(const StringBuffer *)mResourceName;
+    const StringBuffer &mine = mResourceName;
     if (mine.length() == 0)
         return 0;
     name.copy(mine);
@@ -15,6 +15,6 @@ int ObjectDataBehaviorTree::GetResourceName(StringBuffer &name) const
 
 int ObjectDataBehaviorTree::SetResourceName(const StringBuffer &name)
 {
-    ((StringBuffer *)mResourceName)->copy(name);
+    mResourceName.copy(name);
     return 1;
 }

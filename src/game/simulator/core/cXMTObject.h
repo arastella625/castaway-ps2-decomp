@@ -9,6 +9,8 @@ class ObjDefinition {
 public:
     u8 pad_0x0[0xbc];
     s16 mResourceID; // 0xbc  ObjectDataObjDefinition takes it as its resource ID
+    u8 pad_0xbe[0x2];
+    u32 pad_0xc0;   // 0xc0  0xC4 bytes, from what SaveToIFFFile allocates
 
     void GetMultiTileOffsets(int *x, int *y) const; // 0x253278
 };
@@ -79,9 +81,11 @@ public:
     virtual void GetNumTiles(int &width, int &height);
     // Wii: IsDynamic, whether the object has entry point 8.
     int IsDynamic();
-    // Its body, for KillQueueFlush, which inlines it. Defined in ObjectModule.cpp.
+    // Its body, for KillQueueFlush, which inlines it. Defined in ObjectModule.cpp
+    // and cXMTObject.cpp.
     inline int IsDynamicInline();
     void RemoveFromChain();   // 0x2501E8, Wii order and body
+    inline void RemoveFromChainInline(); // its body, in cXMTObject.cpp
     void RemoveFromDynamic(); // 0x200818
     void MergeInPlace();      // 0x200B20
     // The other object's parts join this one's.

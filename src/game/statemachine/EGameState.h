@@ -3,10 +3,28 @@
 
 #pragma interface
 
+#include "base/core/EContainerStream.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "common/types.h"
 
 class ERC;
+class EGameStateMan;
+
+// Wii: EGameStateId. Its constructor, destructor and conversion are out of line there.
+class EGameStateId {
+public:
+    u32 mID; // 0x00
+
+    EGameStateId() : mID(0) {}
+    EGameStateId(u32 id) : mID(id) {}
+    EGameStateId(const EGameStateId &other) : mID(other.mID) {}
+    operator u32() const { return mID; }
+    EGameStateId &operator=(const EGameStateId &other)
+    {
+        mID = other.mID;
+        return *this;
+    }
+};
 
 // Wii: EGameState, the base of the engine-level game modes (DummyMode). PS2 vtable 0x4BF640:
 // its destructor (0x26F880) stores it, and slots 1 to 4 are __pure_virtual (0x357458). The
@@ -16,8 +34,11 @@ class ERC;
 // at +4.
 class EGameState {
 public:
-    u32 pad_0x0[2];
+    EGameStateId mState;     // 0x00  GetState
+    EGameStateMan *mManager; // 0x04  AddState stores itself. Name ours
     // vptr                   0x08
+
+    EGameStateId GetState() { return mState; } // Wii's name
 
     // Wii: __dl__10EGameStateFPv, MainHeap()->Free(p). Inlined into both destructors on PS2.
     void operator delete(void *p) { MainHeap()->Free(p); }
@@ -31,28 +52,21 @@ public:
     virtual void PauseAllSounds();
 };
 
-// Wii: TNodeList<EGameState *>'s node; GetData returns the state.
-struct EGameStateNode {
-    EGameState *mData; // 0x00
-};
-
-// Wii: EGameStateId. Its constructor and destructor are out of line there.
-class EGameStateId {
-public:
-    u32 mID; // 0x00
-
-    EGameStateId(u32 id) : mID(id) {}
-    EGameStateId(const EGameStateId &other) : mID(other.mID) {}
-};
-
 // Wii: EGameStateMan, at _app+0x46C there. PS2 reaches it through the pointer at 0x511A34.
 class EGameStateMan {
 public:
-    EGameStateNode *mCurrent; // 0x00  Wii: the TNodeList's current node
+    NLIteratorPtrType *mCurrent;      // 0x00
+    TNodeList<EGameState *> mStates;  // 0x04
+    EGameStateId mNextState;          // 0x10  Wii too; only the constructor's store is seen. Name ours
 
+    // The name list called the first two TNodeList<EGameState *>'s constructor and DeleteAll.
+    EGameStateMan();                   // 0x26F8C8
+    ~EGameStateMan();                  // 0x26F8F0
+    void AddState(EGameState *state);  // 0x26F938  Wii's name
     void SetState(EGameStateId state); // 0x264FE0, by GameData::GotoLiveMode
+    void DeleteAllStates();            // 0x2650A0  Wii's name
     // Inlined on PS2 (InLevelBaseState::Draw).
-    void Draw(ERC *erc) { mCurrent->mData->Draw(erc); }
+    void Draw(ERC *erc) { mStates.GetValue(mCurrent)->Draw(erc); }
 };
 
 extern EGameStateMan *g_pGameStateMan; // 0x511A34, name ours

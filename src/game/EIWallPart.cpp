@@ -1,8 +1,11 @@
+#define CTILEPT_DECLARE_ONLY
 #include "game/EIWallPart.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "common/eastl.h"
+#include "engine/graphics/E3DWindow.h"
 #include "engine/manager/EModelManager.h"
 #include "engine/manager/EShaderManager.h"
+#include "game/EHouse.h"
 #include "game/level/EResource.h"
 
 // Wii: two wall types (0x15 and 0x1F) and any faded part let the view through.
@@ -58,4 +61,71 @@ void EIWallPart::GetShadowModel()
     }
     if (id)
         mShadowModel = _modelman.AddRef(id, 0, 0);
+}
+
+void EIWallPart::SafeDelete()
+{
+    delete this;
+}
+
+const ETypeInfo *EIWallPart::GetTypeInfo() const
+{
+    return &m_typeInfo;
+}
+
+const char *EIWallPart::GetTypeName() const
+{
+    return m_typeInfo.mName;
+}
+
+u32 EIWallPart::GetTypeKey() const
+{
+    return m_typeInfo.mKey;
+}
+
+u16 EIWallPart::GetTypeVersion() const
+{
+    return m_typeInfo.mVersion;
+}
+
+void EIWallPart::RealizeShaderTuning()
+{
+}
+
+// A wall seen from behind is not hidden from the level, only marked as not visible.
+int EIWallPart::VisibilityTest(E3DWindow &window)
+{
+    const EVec3 &look = window.mPosition;
+    if (look.x * mNormal.x + look.y * mNormal.y - mDistance < 0.0f) {
+        SetVisible(false);
+        return 1;
+    }
+    int visible = window.Test(*GetBounds());
+    SetVisible(visible != 1);
+    return visible;
+}
+
+void EIWallPart::Draw(ELevelDrawData &data)
+{
+}
+
+EIWallPart::~EIWallPart()
+{
+    if (mShadowModel) {
+        mShadowModel->DelRef();
+        mShadowModel = 0;
+    }
+    if (mLevel)
+        mLevel->RemoveWall(this);
+    RESOURCE_DELREF(mWallpaper);
+}
+
+void EIWallPart::SetVisible(bool visible)
+{
+    u32 flags = mInstanceFlags;
+    if (visible)
+        flags |= 1;
+    else
+        flags &= ~1;
+    mInstanceFlags = flags;
 }

@@ -1,4 +1,5 @@
 #include "game/ui/targets/tsc5/MSOTarget.h"
+#include "common/EGlobal.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 #include "game/simulator/core/Inventory.h"
@@ -6,6 +7,7 @@
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/cXObject.h"
 #include "game/statemachine/StateMachineFlow.h"
+#include "game/ui/core/UIAudio.h"
 
 // An empty string strcpy copies through a call.
 static const char sEmpty[] = "";
@@ -99,4 +101,41 @@ bool MSOItemManager::TokenItemAllowable(const UISimulatorSupport::SelectorFilter
 UISimulatorSupport::UICatalogItemBase *MSOTarget::get_current_item()
 {
     return mItemManager.GetItem(mCurrentItem);
+}
+
+// Buys the highlighted item into the family's inventory. The amount spent is added to
+// m_ReturnPoints; a full inventory shows a message instead.
+bool MSOTarget::PurchaseSelectedItem()
+{
+    if (get_current_item() == 0)
+        return false;
+    mBought = get_current_item();
+    int points = GetSimPetPoints();
+    InventoryItems *inventory = UISimulatorSupport::GetInventoryFromCurrentFamily();
+    if (inventory == 0)
+        return false;
+    int price = mBought->GetPrice();
+    if (points < price) {
+        mBought = 0;
+        return false;
+    }
+    if (!mBought->CanAddToInventory(inventory)) {
+        mBought = 0;
+        mHelp.mConfig = true;
+        mHelp.SpawnHelpDialog("inv_full_dlg_title_shp", "inv_full_dlg_text_shp", 0, true, "ok");
+        return false;
+    }
+    if (mBought->GetIngredient()) {
+        if (field_0x158)
+            mBought->AddToInventory(inventory, field_0x160);
+    } else {
+        mBought->AddToInventory(inventory);
+    }
+    m_ReturnPoints += price;
+    UISimulatorSupport::RecordPetPointsSpent(price);
+    mPurchased = true;
+    UIAUDIO::Instance()->PlaySound(0x374BDCEA);
+    if (!field_0x158)
+        end_dialog(false);
+    return true;
 }

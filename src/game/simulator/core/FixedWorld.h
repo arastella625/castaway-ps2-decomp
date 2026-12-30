@@ -1,7 +1,10 @@
 #ifndef GAME_SIMULATOR_CORE_FIXEDWORLD_H
 #define GAME_SIMULATOR_CORE_FIXEDWORLD_H
 
+#pragma interface
+
 #include "common/types.h"
+#include "game/simulator/core/Commander.h"
 #include "game/simulator/core/cXObject.h"
 
 #include "game/simulator/core/CTilePt.h"
@@ -35,7 +38,16 @@ inline int CTilePt::GetLevel() const { return mLevel; }
 class TileWalls {
 public:
     u32 mSegments;        // 0x00  one bit per segment that has a wall or fence; 0x30 the diagonals
-    u32 pad_0x4[0xf];     // 0x04  styles from +8, a u16 per segment index (Wii GetStyle)
+    u32 pad_0x4;          // 0x04
+    u16 mStyles[6];       // 0x08  by segment index (Wii: GetStyle)
+    u16 mPatterns[8];     // 0x14  by segment index and side (Wii: SetPattern)
+    // Names ours, from CanAdd.
+    int mRotation;        // 0x24  quarter turns; Wii too
+    bool mBlocked8;       // 0x28  the sides no wall can go on, by segment bit
+    bool mBlocked4;       // 0x2c
+    bool mBlocked1;       // 0x30
+    bool mBlocked2;       // 0x34
+    u32 pad_0x38[2];      // 0x38
 
     // Wii core2; these bodies are in core2/TileWallsCore2.cpp and its neighbours. The
     // constructors and assignment move 0x38 bytes (the Wii's 0x2C).
@@ -54,6 +66,8 @@ public:
             return 1;
         return 0;
     }
+    // Wii's name: fills the tables Rotate and RotateDiagonal read.
+    static void GenerateRotationLookups();                // 0x1C1928
     int CanAdd(int segment) const;                        // 0x1C1E78
     void RemoveWall(int segment);                         // 0x1E2F80
     void RemoveAllWalls();                                // 0x1E2FC0
@@ -79,6 +93,30 @@ public:
     bool HasFenceNotWall(int segment) const;              // 0x1E2C08
     // Wii: GetStyle(TileWallsSegment), a WallStyle.
     int GetStyle(int segment) const;                      // 0x1E2E40
+    // Wii: GetPattern(TileWallsSegment, DiagonalSideSelector), a WallPattern.
+    int GetPattern(int segment, int side) const;          // 0x1E2C90
+    // Wii: SegmentToIndex(TileWallsSegment, DiagonalSideSelector), inlined on PS2.
+    static int SegmentToIndex(int segment, int side)
+    {
+        int index = 0;
+        for (int bits = 0xff; !(segment & 1) && bits; bits >>= 1) {
+            segment >>= 1;
+            index++;
+        }
+        switch (side) {
+        case 0:
+        case 2:
+            break;
+        case 1:
+        case 4:
+            index++;
+            break;
+        case 3:
+            index += 2;
+            break;
+        }
+        return index;
+    }
     // Wii: HasDiagonal, bits 0x30 of the first word.
     int HasDiagonal() const;                              // 0x1E2C70
     void Rotate(int quarterTurns);                        // 0x1C1B50
@@ -87,7 +125,7 @@ public:
     // Both return the segment.
     int AddWall(int segment);                             // 0x1E2EF0
     int SetStyle(int style, int segment);                 // 0x1E2EB8
-    void SetPattern(int pattern, int segment, int side);  // 0x1E2D60
+    int SetPattern(int pattern, int segment, int side);  // 0x1E2D60
     static int GetWallSegsBetweenTiles(CTilePt *a, CTilePt *b, int &segmentA, int &segmentB); // 0x1C1F98
 };
 
@@ -137,9 +175,11 @@ struct TileWallStorage {
 // the parameter without masking it.
 enum FloorPattern { kFloorNone = 0 };
 
-class cFixedWorld {
+// A Commander: the destructor stores vtable 0x4B74D0 over Commander's, at 0x0c, and ends in
+// ~Commander. The vtable has the destructor and DoCommand. The interface pragma keeps it
+// external, so the rebuild links the game's.
+class cFixedWorld : public Commander {
 public:
-    u8 pad_0x0[0x10];
     int mXSize;           // 0x10  GetXSize
     int mYSize;           // 0x14  GetYSize
     cArray<u8> *mFloors;  // 0x18  Wii: GetFloor, SetFloor
@@ -147,7 +187,19 @@ public:
     TileFlagGrid *mFlags; // 0x20
     cArray<TileWallStorage> *mWalls; // 0x24  Wii: HasWalls, GetWallStorage
     class InfluenceMap *mInfluenceMap; // 0x28  Wii: GetInfluenceMap
+    class PassiveInfluenceMap *mPassiveInfluenceMap; // 0x2c
+    class CWallArray *mWallUndo;     // 0x30  the walls before an edit; null outside one
+    class CFloorArray *mFloorUndo;   // 0x34  the same for the floors
 
+    // Wii keeps the constructor; PS2 inlines it in CreateTheWorld. Its size is 0x38 bytes.
+    inline cFixedWorld(int xSize, int ySize);
+
+    virtual ~cFixedWorld();                                    // 0x1E4160
+    // Two commands: 0x86 recomputes the rooms, 0x98 moves the world by a packed tile offset.
+    virtual int DoCommand(s16 command, int arg);               // 0x1E4248
+    // Wii: Save, the floors, walls and flags as 'Arry' resources. The version is not used.
+    int Save(class iResFile *file, int version);               // 0x1E41A8
+    void OffsetWorld(const CTilePt &offset);                   // 0x1C8420  Wii's name
     void DeleteArrays();                                       // 0x1C4CB8
     void ComputeRooms(int a);                                  // 0x1C64E8
     int SetSize(int x, int y, bool clear);                     // 0x1C4790  0 when it can't
@@ -155,6 +207,7 @@ public:
     static void DestroyTheWorld();                             // 0x1E4D00
     void Load(class iResFile *file, int version);              // 0x1C4E30
     int GetMaxSize() const;                                    // 0x1E4388  always 0x40
+    inline void ClampToGrid(CTilePt &tile) const; // Wii's name; FixedWorldGetFloor.cpp
     FloorPattern GetFloor(const CTilePt &tile);                     // 0x1E4390  Wii's name
     FloorPattern SetFloor(const CTilePt &tile, FloorPattern floor); // 0x1E4480  returns the old one
     void SetRoom(const CTilePt &tile, u16 room);               // 0x1E4610
@@ -177,12 +230,14 @@ public:
     TileWalls GetWall(const CTilePt &tile);              // 0x1C5470
     void SetWall(const CTilePt &tile, TileWalls walls);  // 0x1C5910
     void CommitWallChanges();                            // 0x1E4998
+    inline void CommitWallChangesInline();               // UndoWallChanges has it inlined
     int GetXSize() const; // 0x1E4378, +0x10
     int GetYSize() const; // 0x1E4380, +0x14
     // Wii: GetRoom, the room a tile is in.
     u16 GetRoom(const CTilePt &tile); // 0x1E4540
     // Wii: IsGrassAt and IsOutside.
     int IsGrassAt(const CTilePt &tile); // 0x1C9560
+    int ResolveRoomID(const FTilePt &tile, int a); // 0x1CA2F8  Wii's name
     int IsOutside(const CTilePt &tile); // 0x1E4680
     int MayEditTile(const CTilePt &tile) const; // 0x1E47C0  Wii's name; PS2 by cXObject::UserCanPickup
     // Wii: GetFlags and SetFlags, inlined in GenericSimCall 0x33.
@@ -193,6 +248,7 @@ public:
     void SetFlags(const CTilePt &tile, s8 flags) { mFlags->mRows[tile.GetXOutOfLine()][tile.GetYOutOfLine()] = flags; }
     // Wii's name; WallManipulator::OnStop calls it with no walls.
     void DestroyWallUndoBuffer(class CWallArray *walls); // 0x1E4948
+    class CWallArray *CreateWallUndoBuffer();            // 0x1E48B0
     void PrepareWallUndoBuffer(class CWallArray *walls); // 0x1E4848  Wii's names, both
     void UndoWallChanges();        // 0x1E49D8
     void PrepareFloorUndoBuffer(); // 0x1E4AB0  Wii's name
@@ -201,6 +257,10 @@ public:
     void DestroyFloorUndoBuffer(); // 0x1E4C38  Wii's name; FloorPainter::OnStop calls it
 };
 extern cFixedWorld *gFixedWorld;
+// Wii's names (the Wii's spelling too): the resource IDs cFixedWorld::Save writes its grids under.
+extern const s16 kFlagLayrerRsrcID; // 0x49244C
+extern const s16 kExtFloorRsrcID;   // 0x49244E
+extern const s16 kExtWallRsrcID;    // 0x492450
 // Wii: CheckWallFlags, whether the walls at a tile suit an object's facing and wall flags.
 int CheckWallFlags(const FTilePt &tile, int level, int facing, int flags); // 0x1C3CC8
 // Wii: GetFixedWorld, a function. On PS2 the inline's return-value copy is what orders the

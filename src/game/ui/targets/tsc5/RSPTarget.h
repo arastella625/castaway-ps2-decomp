@@ -9,9 +9,12 @@
 
 // One entry of RSPTarget's list, 0x20 bytes, ending in two strings. Names ours.
 struct RSPEntry {
-    u32 field_0x0[3];
+    u32 field_0x0;
+    class Neighbor *mNeighbor; // 0x4
+    u32 field_0x8;
     int field_0xc;       // 0xc  printed as RSP_rel<n>
-    u32 field_0x10[2];
+    u32 field_0x10;
+    int mDistance;       // 0x14 sort_records_by_distance's key
     BString2 field_0x18; // 0x18
     BString2 field_0x1c; // 0x1c
 };
@@ -48,5 +51,8 @@ public:
     int HideRelationshipSidePanel();       // 0x2E6FA8, whether it was shown
     void RelationshipChangeOccured();      // 0x2E6FE8  sic, Wii's spelling
 };
+
+// For qsort over the entries: people here first by distance, then the family by ID, then by name.
+int sort_records_by_distance(const void *a, const void *b); // 0x2D5740
 
 #endif

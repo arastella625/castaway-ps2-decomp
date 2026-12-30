@@ -1,0 +1,208 @@
+#include "engine/effects/EffectsManager.h"
+#include "engine/resource/REffectsEmitter.h"
+#include "engine/manager/ETextureManager.h"
+#include "base/core/FastAllocPool.h"
+
+// Wii: FastParticleEmitter (engine/effects2). Its constructors are in EffectsManager.cpp.
+
+namespace Effects {
+
+// Effect.cpp has the out-of-line copy.
+inline Effect::~Effect()
+{
+}
+
+// The description and the block it came from are the resource's when there is one.
+FastParticleEmitter::~FastParticleEmitter()
+{
+    if (mData && !mEmitter) {
+        if (mData->mTextureID)
+            _textureman.DelRef(mData->mTextureID, 1);
+        MainHeap()->Free(mData);
+        mData = 0;
+    }
+    FreeParticlePackets();
+    if (mBlock && !mEmitter) {
+        MainHeap()->Free(mBlock);
+        mBlock = 0;
+    }
+    if (mEmitter)
+        mEmitter->DelRef();
+}
+
+void FastParticleEmitter::FreeParticlePackets()
+{
+    if (mPackets) {
+        for (int i = 0; i < mPacketCount; i++)
+            gFastParticlePacketsPool->Free(mPackets[i]);
+        MainHeap()->Free(mPackets);
+        mPackets = 0;
+    }
+    mPacketCount = 0;
+    field_0x19c = 0;
+    field_0x19e = 0;
+}
+
+// Wii: runs the emitter ahead before its first frame. True when it stopped before the steps ran
+// out.
+//
+// Parked: 132 words, the game's size, and 98 of them line up. What differs is the registers of the
+// inlined Rand2f and of mData and mMaxParticles around it. Tried: Rand2 and Rand2f as macros and as
+// inline functions with do { } while (0) round the two halves (108 line up), the constant before and
+// after the value, the product in the same variable and in one expression.
+#ifdef NON_MATCHING
+bool FastParticleEmitter::PreRollParticles()
+{
+    EVec3 scale(1.0f, 1.0f, 1.0f);
+    int zero = 0;
+    int count;
+    bool fixedStep = true;
+    f32 step = 0.0f;
+    f32 time = 0.0f;
+
+    field_0x19e = 0;
+    field_0x19c = 0;
+    ComputeCombinedMatrix();
+    if (mData->mDelay > 0.0f) {
+        count = 0;
+    } else if (field_0x180 <= 0.0f) {
+        count = 1;
+    } else if (mData->mLifetime <= 0.0f) {
+        if (mData->mMaxParticles <= 0) {
+            count = 0;
+        } else {
+            f32 random = Rand2f() * mData->mBurstRandom;
+            int burst = (int)(mBurstScale * (mData->mBurstCount + random));
+            count = (mData->mMaxParticles + burst - 1) / burst;
+        }
+    } else {
+        time = mData->mLifetime;
+        count = 1000;
+        fixedStep = false;
+    }
+    for (; count > 0 && (mData->mLifetime <= 0.0f || time > 0.001f); count--) {
+        step = UpdateBurst(field_0x19c, time, &zero, scale);
+        field_0x15c = 0.0f;
+        if (step <= 0.0f)
+            break;
+        if (!fixedStep)
+            time -= step;
+    }
+    field_0x158 = 0.0f;
+    field_0x15c = 0.0f;
+    return count != 0;
+}
+#endif
+
+// Wii: as many packets as the pool still has, up to count.
+bool FastParticleEmitter::AllocateParticlePackets(int count)
+{
+    for (int i = 0; i < count; i++) {
+        mPackets[i] = (FastParticlePacket *)gFastParticlePacketsPool->Alloc();
+        if (!mPackets[i]) {
+            count = i;
+            break;
+        }
+    }
+    if (!count) {
+        mParticleCapacity = 0;
+        mPacketCount = 0;
+        return false;
+    }
+    if (mData->mFlags & 0x1000) {
+        for (int i = 0; i < count; i++) {
+            FastParticlePacket *packet = mPackets[i];
+            for (int j = 0; j < 16; j++)
+                packet->mParticles[j].field_0xc = 1024.0f;
+        }
+    }
+    mPacketCount = count;
+    mParticleCapacity = count * 16;
+    return true;
+}
+
+bool FastParticleEmitter::Init(REffectsEmitter &emitter)
+{
+    mEmitter = &emitter;
+    emitter.AddRef();
+    mLocal.Id();
+    mCombined.Id();
+    mState = 0;
+    field_0x154 = 1.0f;
+    ComputeCombinedMatrix();
+    mData = emitter.mData;
+    if (!mData)
+        return false;
+    mTexture = emitter.mTexture;
+    mBlock = emitter.mBlock;
+    if (!mBlock)
+        return false;
+    return SharedInitPart2();
+}
+
+// Turns the emitter by its two rates, or squares it up when it doesn't turn.
+void FastParticleEmitter::RotateEmitter(f32 dt)
+{
+    EMat4 &matrix = mLocal;
+    if (mData->mFlags2 < 0) {
+        mRotationA += mData->mRotationRateA * dt;
+        mRotationB += mData->mRotationRateB * dt;
+        Mat4SetEulerAngles34(-mData->mRotation, mRotationB, mRotationA, matrix);
+    } else {
+        matrix.m[0][3] = 0.0f;
+        matrix.m[0][2] = 0.0f;
+        matrix.m[0][1] = 0.0f;
+        matrix.m[1][3] = 0.0f;
+        matrix.m[1][2] = 0.0f;
+        matrix.m[1][0] = 0.0f;
+        matrix.m[2][3] = 0.0f;
+        matrix.m[2][1] = 0.0f;
+        matrix.m[2][0] = 0.0f;
+        matrix.m[2][2] = 1.0f;
+        matrix.m[1][1] = 1.0f;
+        matrix.m[0][0] = 1.0f;
+    }
+}
+
+void FastParticleEmitter::InitParticlePool()
+{
+    gsNumberFastParticlePacketsInPool = 666;
+    gFastParticlePoolBuffer = MainHeap()->MallocAlignedWrapper(666 * sizeof(FastParticlePacket), 64, 0, 0);
+    gFastParticlePacketsPool = new FastAllocPool("Fast Particle Packets", gFastParticlePoolBuffer,
+                                                 sizeof(FastParticlePacket), gsNumberFastParticlePacketsInPool);
+}
+
+void FastParticleEmitter::Stop()
+{
+    mState |= 0x804;
+    mFlags &= ~2;
+    mFlags |= 0x200;
+    if (mData->mMaxParticles >= 0)
+        field_0x164 = mData->mMaxParticles;
+}
+
+// Wii: how long a particle lives when it must die on the last frame of a texture cycle.
+f32 FastParticleEmitter::DieOnLastFrame_Lifetime(FastParticlePacket *packet, u32 index)
+{
+    FastParticlePacket::Particle *particle = &packet->mParticles[index];
+    f32 lifetime = mData->mLifetime;
+    lifetime = mData->mCycleLength * ((int)(lifetime * mData->mCycleRate) + 1.0f);
+    if (mData->mFlags & 0x20000000) {
+        f32 start = (particle->mTime & 0xFFF) * (1.0f / 4095.0f);
+        lifetime -= start - mData->mCycleLength * (int)(start * mData->mCycleRate);
+    }
+    lifetime = lifetime >? 0.0f;
+    return lifetime;
+}
+
+void FastParticleEmitter::Render(ERC *rc)
+{
+    DoSimulationAndRender(rc);
+}
+
+bool FastParticleEmitter::Accept(EffectsVisitor &visitor)
+{
+    return visitor.Visit(*this);
+}
+
+} // namespace Effects

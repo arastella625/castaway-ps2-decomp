@@ -1,36 +1,8 @@
 #include "game/PlumbBob.h"
 #include "engine/graphics/ERC.h"
-#include "engine/graphics/ERShader.h"
 #include "engine/manager/EModelManager.h"
 #include "engine/resource/ERModel.h"
-
-// Wii: ELevelDrawData, what drawing the level passes around. The Dirty functions forget what
-// was last sent, so the next draw sends it again.
-class ELevelDrawData {
-public:
-    u8 pad_0x0[0x98];
-    ERC *mRC;          // 0x98
-    u32 pad_0x9c[3];
-    int field_0xa8;    // 0xa8  the Wii's offsets too
-    int field_0xac;    // 0xac
-    int field_0xb0;    // 0xb0
-    int field_0xb4;    // 0xb4
-    int field_0xb8;    // 0xb8
-
-    // Wii's names; inlined on PS2.
-    void DirtyShader()
-    {
-        EShader::m_gLastShaderSet = 0;
-        field_0xa8 = 0;
-    }
-    void DirtyModelMatrix()
-    {
-        field_0xac = 0;
-        field_0xb4 = 0;
-    }
-    void DirtyViewMatrix() { field_0xb0 = 0; }
-    void DirtyLights() { field_0xb8 = 0; }
-};
+#include "game/level/ELevelDrawData.h"
 
 // Physics' constructor, inlined below as its destructor is; the interactors call it out of
 // line (0x34DC18). The last word has no name yet.

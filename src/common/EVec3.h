@@ -32,11 +32,13 @@ struct EVec3 {
     void ToS8s(s8 *out) const;  // 0x3DF508
     void FromS8s(const s8 *in); // 0x3DF568
     void Set(f32 v) { x = y = z = v; } // Wii: Set__5EVec3Ff
+    f32 MagSq() const { return x * x + y * y + z * z; } // Wii: MagSq__5EVec3CFv
 };
 
 inline EVec3 operator+(const EVec3 &a, const EVec3 &b) { return EVec3(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline EVec3 operator-(const EVec3 &a, const EVec3 &b) { return EVec3(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline bool operator!=(const EVec3 &a, const EVec3 &b) { return !(a.x == b.x && a.y == b.y && a.z == b.z); }
+inline bool operator==(const EVec3 &a, const EVec3 &b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 inline EVec3 operator*(f32 s, const EVec3 &v) { return EVec3(s * v.x, s * v.y, s * v.z); }
 // Wii: __ml__5EVec3CFf.
 inline EVec3 operator*(const EVec3 &v, f32 s) { return EVec3(v.x * s, v.y * s, v.z * s); }
@@ -71,6 +73,8 @@ struct EMat4 {
     EMat4 &BlendQuat(f32 amount, const EMat4 &from, const EMat4 &to); // 0x3C8320
     f32 ExtractAxisRotation(const EVec3 &axis) const; // 0x3DBF58
     void Mult4x4(const EMat4 &a, const EMat4 &b); // 0x3DB2C8
+    // Wii: the angle in degrees, the aspect, and the near and far distances. Return type unproven.
+    void Projection(f32 fieldOfView, f32 aspect, f32 nearPlane, f32 farPlane); // 0x3DBFD0
     EMat4 &Invert(const EMat4 &source);       // 0x3C7878
     EMat4 &LookAtPos(const EVec3 &eye, const EVec3 &at, const EVec3 &up); // 0x3C7F50
     f32 GetMaxScale() const;                  // 0x3DBE18

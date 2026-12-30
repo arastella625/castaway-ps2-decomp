@@ -2,6 +2,7 @@
 #define GAME_LEVEL_SEQUENCEMANAGER_H
 
 #include "common/types.h"
+#include "game/ui/core/CommandTable.h"
 #include "game/cas/Fader.h"
 #include "game/SimCache.h"
 #include "game/level/EMidLotInstance.h"
@@ -22,6 +23,8 @@ public:
     enum eAssetIndex { kAssetCharacter, kAssetModel, kAssetAnim };
     // Wii: eCommonModels, the props every slide shares.
     enum eCommonModels { kNumCommonModels = 7 };
+    // Wii: eDialogNavOptions, what a yes does. DialogYesNoSelectionCallback acts only on 1.
+    enum eDialogNavOptions { kDialogNavSequenceOver = 1 }; // name ours
 
     eSequenceType mSequenceType; // 0x00  StartSequence does nothing unless it is 0
     f32 mSlideTime;              // 0x04  UpdateSequence adds the frame's seconds. Name ours
@@ -103,6 +106,9 @@ public:
     void ReleaseCommonModel(eCommonModels model);         // 0x18FD58
     void SetCommonModelShaderState(eCommonModels model);  // 0x198698
     void PositionCommonModelsForNewSlide();               // 0x1986D8
+    // Asks a yes/no question; without a callback the answer goes to DialogYesNoSelectionCallback.
+    void SpawnYesNoDialog(eDialogNavOptions nav, const u16 *text, const u16 *title, int selected,
+                          CBFunctor1<int> *callback);     // 0x18F048
     // Wii keeps it as a function; PS2 inlines it.
     const EVec3 &GetCurrentOffset()
     {
@@ -148,6 +154,9 @@ public:
     static const EVec3 kRadioCameraPos[kNumSlides];                 // 0x50C058
     static const char *kCatSequenceSimAnimations[kNumSlides][kNumSims];   // 0x492150
     static const char *kRadioSequenceSimAnimations[kNumSlides][kNumSims]; // 0x4921F8
+    static const u32 kCatSamples[kNumSlides];   // 0x4B1E50  Wii's names: a slide's sound
+    static const u32 kRadioSamples[kNumSlides]; // 0x4B1F10
+    static const u16 kNoTitle[];                // 0x4B1B00  empty. Name ours
     // Resource ids by slide (or prop) and eAssetIndex, three words each, 16 bytes apart on PS2.
     // Names ours; the Wii has them unnamed, 12 bytes apart.
     static const u32 kCatBackground0[];        // 0x4B1DE0

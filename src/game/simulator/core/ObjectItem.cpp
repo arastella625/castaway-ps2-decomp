@@ -185,3 +185,19 @@ ObjectItem::ObjectItem()
       mAttributes(eastl::allocator())
 {
 }
+
+ObjectItem::ObjectItem(int guid)
+    : field_0x8(guid), field_0xc(-1), field_0xe(0), field_0x10(0), field_0x12(0),
+      mAttributes(eastl::allocator())
+{
+    if (GetObjectFolder() && GetObjectFolder()->GetSelectorByGUID(guid)
+        && GetObjectFolder()->GetSelectorByGUID(guid)->GetDefinition())
+        field_0xe = GetObjectFolder()->GetSelectorByGUID(guid)->GetDefinition()[0x12];
+}
+
+ObjectItem::ObjectItem(cXObject *object)
+    : field_0x8(*(u32 *)&object->mDef[0xe]), field_0xc(-1), field_0xe(object->GetData(0x29)),
+      field_0x10(object->GetData(0xf)), field_0x12(object->GetData(0x27)),
+      mAttributes(eastl::allocator())
+{
+}

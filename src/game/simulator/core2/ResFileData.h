@@ -49,9 +49,10 @@ struct ObjFnData {
     s16 mCheckTrees[35];  // 0x4a
 };
 
-// Wii: WStringSet, the wide-character string set's table entry, 12 bytes. Only its ID is known.
+// Wii: WStringSet, one set of localised strings, 12 bytes.
 struct WStringSet {
-    u8 pad_0x0[0x8];
+    VECTOR<ELocString> mStrings; // 0x00  QuickStringSet::GetLocString, 1-based
+    u8 pad_0x4[0x4];
     s16 mID;        // 0x08  what FindRes looks for
     u8 pad_0xa[0x2];
 };
@@ -87,7 +88,7 @@ struct ResFileData {
     // The id of the file's EREdithTreeSet resource (ResourceBehaviorTree::GetFromDataID).
     u32 mTreeSetID;                   // 0x0c
     VECTOR<AStringSet> mStringSets;   // 0x10  QuickResFile::GetString
-    u8 pad_0x14[0x4];
+    VECTOR<WStringSet> mLocStringSets; // 0x14  QuickStringSet::SetLocInfo
     VECTOR<SndInfo> mSounds;          // 0x18
     VECTOR<CatalogData> mCatalog;      // 0x1c  CatalogResourceImpl::Load
     u8 pad_0x20[0x8];

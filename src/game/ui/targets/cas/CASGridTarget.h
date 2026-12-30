@@ -32,6 +32,9 @@ public:
     bool mFemale;    // 0xf8  Wii 0x114: "CAS_gender" is 1 (Wii compares it with the female
                      // gender index)
 
+    // Wii: the sixteen cells' names in the Flash screen, "CGR_item00" on.
+    static const char *GridGadgetShaderTable[]; // 0x4C7670
+
     CASGridTarget(CasMediator &mediator);                          // 0x28FCB8
     virtual ~CASGridTarget();                                      // 0x290598
     virtual void SetVariable(const char *name, const char *value); // 0x290918

@@ -22,8 +22,12 @@ public:
     int field_0x14;  // 0x14
 
     CasEventChangeFocus(int newFocus, int uiFocus, int a, int b)
-        : CasEvent(2), mNewFocus(newFocus), mUIFocus(uiFocus), field_0x10(a), field_0x14(b)
     {
+        SetCategory(CATEGORY_CHANGE_FOCUS);
+        mNewFocus = newFocus;
+        mUIFocus = uiFocus;
+        field_0x10 = a;
+        field_0x14 = b;
     }
     virtual ~CasEventChangeFocus(); // 0x292998
     virtual void Log() const;       // 0x2929C0, empty on PS2
@@ -57,9 +61,12 @@ public:
 
     // Wii's argument order (CAFTarget::HandleCAS).
     CasEventResetCharacterDraw(bool speciesChanged, bool render, int charID, bool blockOnLoad)
-        : CasEvent(6), mSpeciesChanged(speciesChanged), mRenderCharacter(render),
-          mBlockOnLoad(blockOnLoad), mCharID(charID)
     {
+        SetCategory(CATEGORY_RESET_CHARACTER_DRAW);
+        mSpeciesChanged = speciesChanged;
+        mRenderCharacter = render;
+        mCharID = charID;
+        mBlockOnLoad = blockOnLoad;
     }
     virtual ~CasEventResetCharacterDraw(); // 0x144AA0
     virtual void Log() const;              // 0x144AD0, empty on PS2
@@ -89,7 +96,11 @@ public:
     f32 mMorphValue;           // 0x0c
 
     CasEventMorphCharacter(eMorphRegion region, f32 value)
-        : CasEvent(5), mMorphRegion(region), mMorphValue(value) {}
+    {
+        SetCategory(CATEGORY_MORPH_CHARACTER);
+        mMorphRegion = region;
+        mMorphValue = value;
+    }
     virtual ~CasEventMorphCharacter();
     virtual void Log() const;
     eMorphRegion GetMorphRegion() const { return mMorphRegion; }

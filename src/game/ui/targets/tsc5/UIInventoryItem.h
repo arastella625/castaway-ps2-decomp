@@ -34,6 +34,8 @@ public:
         return -1;
     }
     InventoryItem *GetInventoryItem() { return mItem; }
+    // Wii's name. The int return makes NV5Target::end_dialog read the whole word.
+    int GetSimulatorIndex() { return mIndex; }
     UISimulatorSupport::UICatalogItemBase *GetItem() { return mCatalogItem; }
 
     // Wii's names. The inventory tabs' filters, which UIInventoryManager's constructor gives

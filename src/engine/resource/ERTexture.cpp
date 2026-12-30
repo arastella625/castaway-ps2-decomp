@@ -113,3 +113,8 @@ void ERTexture::Destruct(ERTexture *object)
 ERTexture::ERTexture() : mTexture(0)
 {
 }
+
+void ERTexture::Load(u8 *data)
+{
+    LoadFromMemory(data + 4);
+}

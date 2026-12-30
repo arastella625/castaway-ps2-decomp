@@ -29,6 +29,7 @@ public:
     int mEventHandlers;   // 0x10: a mask of the clip events with handlers
 
     // The table and the hash itself come from the non-GC pool (Wii __dl).
+    void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
     void operator delete(void *block, unsigned int size)
     {
         gpNonGCPoolManager->Deallocate(block, size);

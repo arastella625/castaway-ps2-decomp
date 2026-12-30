@@ -2,6 +2,7 @@
 #define CTILEPT_DECLARE_ONLY
 #include "game/ui/targets/s2c/PCTTarget.h"
 #include "engine/utility/EController.h"
+#include "game/AptViewer.h"
 #include "game/statemachine/StateMachineFlow.h"
 #include "base/core/ewcs.h"
 #include "common/EGlobal.h"
@@ -1253,4 +1254,85 @@ int PCTTarget::get_interactor_state() const
     }
     }
     return state;
+}
+
+// Out of sight, build/buy either leaves (field_0xa0), goes back to placing, or opens the
+// catalog; seen again, it takes the catalog's button filter off.
+bool PCTTarget::on_PCT_SetVisible(bool visible)
+{
+    field_0xf8 = visible;
+    if (visible) {
+        mBBH->HideBuildBuyHUDInline();
+        if (mBBSFilter) {
+            popAptButtonFilter(mBBSFilter);
+            mBBSFilter = 0;
+        }
+    } else if (field_0xa0) {
+        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x1a);
+        return true;
+    } else if (mPlacing) {
+        mBBH->ShowBuildBuyHUDInline();
+        u32 cell = mRow * 6 + mSelection;
+        cCellInfo *info;
+        if (cell >= mCellCount)
+            info = 0;
+        else
+            info = &mCells[cell];
+        return enter_place_mode(info);
+    } else if (mTabCount == 1) {
+        mMode = 0x258;
+        mToolCell = m_SavedToolIndex;
+        mTabs = (PCTTabInfo *)BB5TabInfoForTools;
+        mTabCount = 10;
+        launch_bbs();
+    } else {
+        mBBSFilter = pushAptButtonFilterALL("BBS");
+        _globals.mScreenManager->LoadUIScreen((UIScreenID)0x30);
+        if (mBBSCursorRef)
+            CURTarget::Instance()->AddVisibilityRef(mBBSCursorRef, "Secondary PCT BBS add");
+        CURTarget::Instance()->DelVisibilityRef(mCursorRef, "PCT - Push To Top");
+    }
+    return true;
+}
+
+// Wii: kUserDefined, the selector name of every Sim the player made.
+#define USER_DEFINED "UserDefined"
+
+// Wii's name: "last,first" in UTF-8.
+static inline void get_person_selector_name(ObjSelector *selector, char *name)
+{
+    name[0] = 0;
+    if (selector) {
+        const BString2 &last = selector->GetUserLastName();
+        UCS2ToUTF8((u16 *)last.c_str(), last.length(), name);
+        name[last.length()] = ',';
+        const BString2 &first = selector->GetUserName();
+        u16 *text = (u16 *)first.c_str();
+        int length = first.length();
+        char *end = name + last.length();
+        UCS2ToUTF8(text, length + 1, end + 1);
+    }
+}
+
+int sort_selectors_by_selector_name(const void *a, const void *b)
+{
+    const PCTTarget::cCellInfo *first = (const PCTTarget::cCellInfo *)a;
+    const PCTTarget::cCellInfo *second = (const PCTTarget::cCellInfo *)b;
+    if (first == second)
+        return 0;
+    ObjSelector *selector1 = ((ObjSelector *)first->mData)->GetMasterSelector();
+    ObjSelector *selector2 = ((ObjSelector *)second->mData)->GetMasterSelector();
+    const char *name1 = selector1->GetName();
+    const char *name2 = selector2->GetName();
+    char person1[0x400];
+    char person2[0x400];
+    if (selector1->GetIsPerson() && strcmp(name1, USER_DEFINED) == 0) {
+        get_person_selector_name(selector1, person1);
+        name1 = person1;
+    }
+    if (selector2->GetIsPerson() && strcmp(name2, USER_DEFINED) == 0) {
+        get_person_selector_name(selector2, person2);
+        name2 = person2;
+    }
+    return stricmp(name1, name2);
 }

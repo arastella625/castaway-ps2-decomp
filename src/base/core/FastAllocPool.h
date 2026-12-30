@@ -11,6 +11,14 @@
 // constructor (0x3DF7A0) and destructor (0x3DF810) store it.
 class FastAllocPool {
 public:
+    // The head of every block. A struct, not two casts: with it GCC knows that Free's stores can't
+    // change a pointer variable (FastParticleEmitter::FreeParticlePackets keeps the pool in a
+    // register). Name ours.
+    struct Block {
+        u32 mMark;   // 0x0
+        void *mNext; // 0x4  while it is free
+    };
+
     void *mBlock;   // 0x00
     void *mEnd;     // 0x04  the last byte of the buffer
     void *mFree;    // 0x08  the free list's head
@@ -28,10 +36,10 @@ public:
     // delete). A block in use is marked 'USED' (0x44455355), a free one 'EERF'.
     void *Alloc()
     {
-        void *block = mFree;
+        Block *block = (Block *)mFree;
         if (block) {
-            mFree = ((void **)block)[1];
-            *(u32 *)block = 0x44455355;
+            mFree = block->mNext;
+            block->mMark = 0x44455355;
         }
         return block;
     }
@@ -43,8 +51,8 @@ public:
     void Free(void *block)
     {
         if (block) {
-            *(u32 *)block = 0x45455246;
-            ((void **)block)[1] = mFree;
+            ((Block *)block)->mMark = 0x45455246;
+            ((Block *)block)->mNext = mFree;
             mFree = block;
         }
     }

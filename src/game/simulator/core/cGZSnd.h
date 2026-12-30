@@ -58,6 +58,14 @@ public:
     bool field_0x0;  // 0x00  the bool argument of cGZSndSys's Create functions
     f32 field_0x4;   // 0x04  its float argument
 
+    // Wii's names. A time of -1 changes nothing.
+    f32 GetTimeToPlayAt() const { return field_0x4; }
+    void SetTimeToPlayAt(f32 time)
+    {
+        if (time != -1.0f)
+            field_0x4 = time;
+    }
+
     virtual u32 Init() = 0;
     virtual u32 AddRef() = 0;
     virtual u32 Release() = 0;

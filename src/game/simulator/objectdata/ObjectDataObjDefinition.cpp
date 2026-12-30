@@ -1,8 +1,19 @@
 #include "game/simulator/objectdata/ObjectDataObjDefinition.h"
 #include "game/simulator/utility/StackString.h"
+#include "game/simulator/core2/HandleNode.h"
 #include "game/simulator/core2/iResFile.h"
 #include "game/simulator/core2/ResFileData.h"
 #include "game/simulator/objectdata/XObjLang.h"
+
+ObjectDataObjDefinition::ObjectDataObjDefinition()
+{
+    mRefCount = 0;
+    mResID = 0;
+    mOwnsDefinition = 0;
+    field_0x1b = 0;
+    mDefinition = 0;
+    mName = "";
+}
 
 ObjectDataObjDefinition::~ObjectDataObjDefinition()
 {
@@ -145,4 +156,35 @@ int ObjectDataObjDefinition::Release()
         return mRefCount;
     delete this;
     return 0;
+}
+
+int ObjectDataObjDefinition::LoadFromIFFByID(u32 namespaceID, s16 id)
+{
+    ResetInline();
+    iResFile *file = GetObjectFolder()->GetFileByID(namespaceID);
+    Memory::HandleNode *node = file->GetByID(0x4F424A44, id, 0);
+    if (node == 0)
+        return 0;
+    AssignDefinition(this, *(const ObjDefinition *)node->mData);
+    StackString<64> name;
+    file->GetName(node, name);
+    mName = name.c_str();
+    s16 resID = 0;
+    file->GetID(node, &resID);
+    SetResID(resID);
+    return 1;
+}
+
+int ObjectDataObjDefinition::SaveToIFFFile(u32 namespaceID, s16 id, StringBuffer &name)
+{
+    iResFile *file = GetObjectFolder()->GetFileByID(namespaceID);
+    Memory::HandleNode *node = Memory::HAlloc(sizeof(ObjDefinition));
+    *(ObjDefinition *)node->mData = *mDefinition;
+    file->Add(node, 0x4F424A44, id, name, true);
+    if (file->GetError() == 0) {
+        file->Write(node);
+        file->GetError();
+        file->Update();
+    }
+    return 1;
 }

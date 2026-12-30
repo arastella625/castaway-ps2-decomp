@@ -71,6 +71,7 @@ public:
     void DeallocateScaleMatrix();                                         // 0x453C10
     void CalcOrientedBoundSphere(const EMat4 &matrix, EBoundSphere &out); // 0x453C50
     void DrawGeometry(ERC *erc); // 0x453D48
+    void DrawHierarchical(ERC *erc, EMat4 *matrices, struct EACNodeState *states, int count); // 0x4437E0
     void DrawAsShadow(ERC *erc); // 0x453DC0
     void Draw(ERC *erc);         // 0x453E38
     void RebuildAfterWelding();  // 0x453EC0

@@ -6,6 +6,7 @@
 #include "common/types.h"
 #include "base/ngc/EThread.h"
 #include "base/core/EMsgQueue.h"
+#include "base/core/EThreadMutex.h"
 
 // Wii: BackgroundCmd, one request for the background thread: 2 stop, 3 run a routine, 4 run
 // a routine with an argument; Flush sends type 1 with a semaphore to wait on.
@@ -23,7 +24,7 @@ struct BackgroundCmd {
 // virtual calls follow; each PS2 slot holds the function matched under that name.
 class Background {
 public:
-    virtual ~Background();
+    virtual ~Background() {} // inlined into ~BackgroundImpl
     virtual void Init() = 0;
     virtual void Shutdown() = 0;
     virtual void TerminateThread() = 0;
@@ -42,7 +43,7 @@ public:
 class BackgroundImpl : public Background, public EThread {
 public:
     bool mInitialized;    // 0x28  Wii 0x344: set once the thread is started
-    u8 pad_0x2c[0x18];
+    EMutex mMutex;        // 0x2c
     EMsgQueue mCommands;  // 0x44  Wii 0x364
 
     virtual ~BackgroundImpl();                                         // 0x3E3B30

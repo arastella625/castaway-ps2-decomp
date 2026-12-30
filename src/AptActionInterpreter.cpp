@@ -4,6 +4,7 @@
 #define EASTRINGC_DEFER_INLINES
 #include "AptActionInterpreter.h"
 #include "AptScriptFunctionBase.h"
+#include "AptAnimation.h"
 #include "AptCIH.h"
 // After AptCIH.h, whose in-class inlines call getVtblIndex and isUndefined out of line as the
 // game does, and before AptString.h, whose c_string inlines getVtblIndex (valueToObject).
@@ -71,7 +72,7 @@ void AptStringObject::setString(AptString *string)
 }
 
 // A String object has its string's members first, then its own.
-AptValue *AptStringObject::objectMemberLookup(AptValue *context, const EAStringC *name) const
+AptValue *AptStringObject::objectMemberLookup(AptValue *context, const AptNativeString *name) const
 {
     AptValue *member = mString->objectMemberLookup(context, name);
     if (member)
@@ -482,7 +483,7 @@ void AptActionInterpreter::_FunctionAptActionSetTarget2(AptActionInterpreter *in
         context->mContext = 0;
     } else {
         AptValue *target = getObject(context->mScope, context->mContext, &name);
-        context->field_0xC = 0;
+        context->mWithEnd = 0;
         context->mContext = target;
         target->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x10ed);
     }
@@ -716,27 +717,21 @@ void AptActionInterpreter::_FunctionAptActionDefineLocal(AptActionInterpreter *i
     interp->stackPop(2);
 }
 
-// Wii: var name: declared undefined unless it already exists.
-// NON_MATCHING: 80 of 100 words align (dd.py). The logic is complete. The game loads the high
-// half of gpUndefinedValue's address once at the top, keeps a copy in s5, and reuses s4 for
-// spFrameStack's; we load both inside the arms. Tried: no local for mFunction (65), the
-// getVariable result in a local (80), gpUndefinedValue in a local first (96 of 102, but it
-// loads the value early), and ExistsInLocalScope reading spFrameStack once, picking
-// mParentScope into the same local, or as a ?: (80, 70, 70).
-#ifdef NON_MATCHING
+// Wii: var name: declared undefined unless it already exists. The reference is needed to match:
+// it takes gpUndefinedValue's address at the top.
 void AptActionInterpreter::_FunctionAptActionDefineLocal2(AptActionInterpreter *interp, LocalContextT *context)
 {
     EAStringC *name = interp->stackAt(0)->c_string()->GetInternalString();
     AptScriptFunctionBase *function = interp->mFunction;
+    AptValue *&undefined = gpUndefinedValue;
     if (function) {
         if (!function->ExistsInLocalScope(name))
             function->SetInLocalScope(name, gpUndefinedValue);
     } else if (interp->getVariable(context->mScope, context->mContext, name, 0, 1, 0)->isUndefined()) {
-        interp->setVariable(context->mScope, context->mContext, name, gpUndefinedValue, 0, 1, 0);
+        interp->setVariable(context->mScope, context->mContext, name, undefined, 0, 1, 0);
     }
     interp->stackPop();
 }
-#endif
 
 // Wii: substring(text, start, count), start counted from 1 in UTF-8 characters; a negative
 // count takes the rest.
@@ -874,4 +869,112 @@ void AptActionInterpreter::_FunctionAptActionSetMember(AptActionInterpreter *int
     interp->stackPop(3);
     if (gpValuesToRelease->GetNumValues() && !interp->mStack.GetSize())
         gpValuesToRelease->ReleaseValues();
+}
+
+// Wii: startDrag: the target (a clip or its path), whether to lock its centre to the mouse, and
+// whether it stays within a rectangle, whose four corners then follow on the stack.
+void AptActionInterpreter::_FunctionAptActionStartDragMovie(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *target = interp->stackAt(0);
+    if (target->isString()) {
+        AptValue *object = 0;
+        EAStringC name;
+        getContext(context->mScope, context->mContext, target->c_string()->GetInternalString(), &object, name);
+        target = interp->getVariable(object, context->mContext, &name, 1, 1, 0);
+    }
+    target->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x121e);
+    int count = 3;
+    gpPool->mDragged = target;
+    gpPool->mDragOffsetX = 0.0f;
+    gpPool->mDragOffsetY = 0.0f;
+    gpPool->mDragLimits.x1 = -9999.0f;
+    gpPool->mDragLimits.y1 = -9999.0f;
+    gpPool->mDragLimits.x2 = -9999.0f;
+    gpPool->mDragLimits.y2 = -9999.0f;
+    if (!interp->stackAt(1)->isInteger()) {
+        gpPool->mDragOffsetX = gpPool->mMouseX - target->c_cih(false)->mMatrix.tx;
+        gpPool->mDragOffsetY = gpPool->mMouseY - target->c_cih(false)->mMatrix.ty;
+    }
+    if (interp->stackAt(2)->isInteger()) {
+        count = 7;
+        gpPool->mDragLimits.y2 = interp->stackAt(3)->toFloat();
+        gpPool->mDragLimits.x2 = interp->stackAt(4)->toFloat();
+        gpPool->mDragLimits.y1 = interp->stackAt(5)->toFloat();
+        gpPool->mDragLimits.x1 = interp->stackAt(6)->toFloat();
+    }
+    interp->stackPop(count);
+}
+
+void AptActionInterpreter::unresolveStream(unsigned char *stream, unsigned char *data, int *count)
+{
+    _parseStream(stream, data, 0, count);
+}
+
+void AptActionInterpreter::resolveStream(unsigned char *stream, unsigned char *data, AptConstFile *constants, int *count)
+{
+    _parseStream(stream, data, constants, count);
+}
+
+void AptActionInterpreter::initialize(const AptInitParmsT &parms)
+{
+    mStack.Init(parms.mStackSize);
+    mThisStack.init(parms.mObjectStackSize);
+    mStack18.init(parms.mObjectStackSize);
+    mContexts.init(parms.mObjectStackSize);
+    mShuttingDown = 0;
+    mStackFloor = 0;
+    AptScriptFunctionBase::InitializeStaticData(parms);
+}
+
+void AptActionInterpreter::shutdown()
+{
+    mStack.Shutdown();
+    mThisStack.shutdown();
+    mStack18.shutdown();
+    mContexts.shutdown();
+    AptScriptFunctionBase::ShutdownStaticData();
+}
+
+// The object a path names, if it can hold members; no path is the scope itself.
+AptValue *AptActionInterpreter::getObject(AptValue *scope, AptValue *context, const EAStringC *path)
+{
+    EAStringC name;
+    if (path->Size() == 0)
+        return scope;
+    AptValue *object;
+    getContext(scope, context, path, &object, name);
+    if (object) {
+        AptValue *child = object->findChild(&name, context);
+        if (child && child->ContainsNativeHashVirtual())
+            return child;
+    }
+    return 0;
+}
+
+// Writes the clip's path from its level. A clip without a name is given one, instance and its
+// depth, which its parent then knows it by.
+void _getNameString(AptCIH *cih, EAStringC &name, NameStringType type)
+{
+    const char *separator = type == NameStringType_Slash ? "/" : ".";
+    AptCIH *parent = cih->mParent;
+    if (!parent) {
+        if ((type == NameStringType_Slash && cih->mDepth != 0) || type == NameStringType_Dot) {
+            char text[16];
+            sprintf(text, "_level%d", cih->mDepth);
+            name = EAStringC(text);
+        }
+    } else {
+        _getNameString(parent, name, type);
+        if (!cih->mName.IsEmpty()) {
+            name += separator + cih->mName;
+        } else {
+            int depth = cih->mDepth;
+            EAStringC instance;
+            name += separator;
+            instance.Format("instance%ld", depth);
+            name += instance;
+            cih->mName = instance;
+            parent->getCharacterInst()->mNativeHash->Set(&instance, cih);
+        }
+    }
 }

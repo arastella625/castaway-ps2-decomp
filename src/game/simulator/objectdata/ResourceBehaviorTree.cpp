@@ -7,6 +7,12 @@
 #include "game/simulator/objectdata/EdithTreeSet.h"
 #include "game/simulator/objectdata/XObjLang.h"
 
+ResourceBehaviorTree::ResourceBehaviorTree()
+{
+    field_0x64 = 0;
+    mResource = 0;
+}
+
 int ResourceBehaviorTree::GetDataSourceType() const
 {
     return 8;

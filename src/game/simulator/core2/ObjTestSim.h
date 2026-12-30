@@ -101,12 +101,28 @@ public:
         }
     }
     void SetStackObject(cXObject *object); // 0x1DA640
+    // Its body, for cXPerson::GatherInteractions, which has it inlined.
+    void SetStackObjectInline(cXObject *object)
+    {
+        if (object)
+            object = object->GetInteractionLeader();
+        mStackObject = object;
+    }
+    void AppendInteractionsForAuto(class InteractionList &list); // 0x19FCC0  Wii's name
     void TestInteraction(Interaction *action, bool a, bool b, bool c, TTabScratchEntry **entry); // 0x19F548
     static int IsMenuInProgress();
+    // Its body, for MakeNewMenuItem, which has it inlined.
+    static int IsMenuInProgressInline() { return sMenuBuilder && sMenu && sInteraction; }
     // Wii's name. A colour of 1 hides the interaction; 2 shows it greyed out.
     static void SetupInteractionColors(Interaction *action, s16 color); // 0x1DA678
     static void MakeNewMenuItem(const u16 *text, const s16 *object, StackElem *elem, s16 a);
     static CheckTreeAds *sCheckTreeModEntry;
+    // Wii's names: the test whose menu tree is running, the menu it fills and the interaction
+    // it was asked about.
+    static ObjTestSim *sMenuBuilder;       // 0x4922DC
+    static class InteractionList *sMenu;   // 0x50A6D8
+    static Interaction *sInteraction;      // 0x50A6E0
+    int RunMenuCheckTree(InteractionList &menu, Interaction &action); // 0x1DA6D0  Wii's name
 };
 
 #endif

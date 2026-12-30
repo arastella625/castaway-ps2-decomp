@@ -38,6 +38,7 @@ public:
 
     // Wii's name: remembers in _globals whether player 0 has an interactor of type 1.
     void SavePlayerInteractorState() const; // 0x26FB30
+    void HandleFlowToIngameDialog();        // 0x26FA70  Wii's name
 };
 
 #endif

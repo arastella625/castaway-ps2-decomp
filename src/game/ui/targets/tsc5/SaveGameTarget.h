@@ -30,6 +30,9 @@ public:
     void SpawnFormatCancelDialog();   // 0x2D74D8
     void SpawnFormatFailDialog();     // 0x2D75D8
     void SpawnFormatSuccessDialog();  // 0x2D76B8
+    // Wii: NoSpaceType, what the hard disk ran out of.
+    enum NoSpaceType { NoSpaceType_Space, NoSpaceType_Folders, NoSpaceType_Files };
+    void SpawnNoSpaceDialog(NoSpaceType type); // 0x2D7798
     void SpawnOverwriteDialog();      // 0x2D79B8
     void SpawnSaveConfirmDialog();    // 0x2D7AF8
     void SpawnSavingDialog();         // 0x2D7C38

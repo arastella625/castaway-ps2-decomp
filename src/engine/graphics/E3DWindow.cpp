@@ -4,6 +4,9 @@
 
 #pragma implementation "engine/graphics/E3DWindow.h"
 
+// Wii: inverts a square matrix in place, given its rows and their count.
+void MatrixInvert(f32 *const *rows, int size); // 0x3C8710
+
 inline void EWindow::operator delete(void *block)
 {
     MainHeap()->Free(block);
@@ -102,4 +105,31 @@ void E3DWindow::SetFrustumType(int type)
         mFrustumType = type;
         CalcViewportStructures();
     }
+}
+
+void E3DWindow::SetProjection(f32 fieldOfView, f32 aspect, f32 nearPlane, f32 farPlane)
+{
+    EMat4 projection;
+    projection.Projection(fieldOfView, aspect, nearPlane, farPlane);
+    mFieldOfView = fieldOfView;
+    mAspect = aspect;
+    mNear = nearPlane;
+    field_0x2f4 = 3.2f;
+    if (nearPlane < 3.2f)
+        field_0x2f4 = nearPlane;
+    mFar = farPlane;
+    mProjection = projection;
+    ProjectionMatrixChanged();
+}
+
+void E3DWindow::ProjectionMatrixChanged()
+{
+    mInverseProjection = mProjection;
+    f32 *rows[4];
+    rows[0] = mInverseProjection.m[0];
+    rows[1] = mInverseProjection.m[1];
+    rows[2] = mInverseProjection.m[2];
+    rows[3] = mInverseProjection.m[3];
+    MatrixInvert(rows, 4);
+    CalcLookAtDotProjection();
 }

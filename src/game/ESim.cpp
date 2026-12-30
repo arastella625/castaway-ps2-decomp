@@ -1,4 +1,7 @@
 #include "game/animation/SAnimator2.h"
+#include "game/cas/CasSimDescription.h"
+#include "game/cas/SimModelTSC6.h"
+#include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "engine/manager/EDatasetManager.h"
@@ -70,4 +73,15 @@ void ESim::UpdateQueuedOperation()
     _pApp->IsCallingThread();
     if (mQueuedOperation && field_0x76c <= 0)
         mQueuedOperation = 0;
+}
+
+// Builds the model with its new clothes, then keeps the skin colour in the neighbour's data.
+void ESim::ChangeClothing()
+{
+    ((SimModelTSC6 *)pad_0x728[0])->ChangeClothing(false, false); // Wii +0x6F0
+    CasSimDescription *description = (CasSimDescription *)mPerson->GetSelector()->mSimDescription;
+    if (description) {
+        Neighbor *neighbor = mPerson->mNeighbor;
+        neighbor->SetNeighborPersonData(0x26, description->GetSkinColor());
+    }
 }

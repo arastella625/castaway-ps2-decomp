@@ -1,3 +1,4 @@
+#define APTOBJECT_DEFINES_DESTRUCTOR
 #include "AptObject.h"
 #include "AptArray.h"
 
@@ -20,7 +21,7 @@ void AptPrototype::RegisterReferences() const
 }
 
 // A script's Object.registerClass.
-AptValue *AptObject::objectMemberLookup(AptValue *context, const EAStringC *name) const
+AptValue *AptObject::objectMemberLookup(AptValue *context, const AptNativeString *name) const
 {
     if (*name == "registerClass")
         return gpObjRegistrationFunc;
@@ -87,14 +88,14 @@ int AptObject::DoesImplementObject(AptValue *object) const
 
 // "__constructor__" reads and writes the super constructor; anything else falls through to
 // AptValue, whose lookup and set return 0 and are inlined here.
-AptValue *AptPrototype::objectMemberLookup(AptValue *context, const EAStringC *name) const
+AptValue *AptPrototype::objectMemberLookup(AptValue *context, const AptNativeString *name) const
 {
     if (name->Equal("__constructor__"))
         return GetSuperConstructor();
     return 0;
 }
 
-int AptPrototype::objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value)
+int AptPrototype::objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value)
 {
     if (name->Equal("__constructor__")) {
         SetSuperConstructor(value);

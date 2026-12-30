@@ -260,6 +260,7 @@ public:
 
     list() {}
     list(const Allocator &allocator) : mNode(), mAllocator(allocator) { DoInit(); }
+    ~list() { DoClear(); }
 
     ListNode<T> *DoAllocateNode()
     {
@@ -436,6 +437,8 @@ public:
     const T &operator[](unsigned int index) const { return mpBegin[index]; }
     T *begin() { return mpBegin; }
     T *end() { return mpEnd; }
+    const T *begin() const { return mpBegin; }
+    const T *end() const { return mpEnd; }
 
     void reserve(unsigned int count);
     // EASTL 1.03's insert(position, value): at the end with room it constructs in place,
@@ -536,6 +539,7 @@ public:
     void push(const T &value) { c.push_back(value); }
     void pop() { c.pop_back(); }
     T &top() { return c.mpEnd[-1]; }
+    bool empty() const; // 0x2564C8 for int, InventoryItems::MergeInventories
 };
 
 // EASTL 1.03's vector::erase(position) for a class type: the rest move down one at a time
@@ -555,6 +559,9 @@ inline T *erase_by_copy(vector<T, Allocator> &v, T *position)
 // EASTL 1.03's basic_string, so far only its layout and assignment from a C string
 // (ObjectDataObjDefinition's resource name). The length loop is inlined; assign(first, last)
 // stays out of line (0x25D9E0 for basic_string<char>).
+// EASTL's gEmptyString, what every empty string points at.
+extern char gEmptyString[]; // 0x4A49C0
+
 template <class T, class Allocator>
 class basic_string {
 public:
@@ -569,6 +576,19 @@ public:
         while (*current)
             ++current;
         return current - p;
+    }
+    // EASTL 1.03: the three pointers cleared, then AllocateSelf (ObjectDataObjDefinition's
+    // constructor, whose frame has room for the temporary allocator).
+    basic_string(const Allocator &allocator = Allocator())
+        : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(allocator)
+    {
+        AllocateSelf();
+    }
+    void AllocateSelf()
+    {
+        mpBegin = (T *)gEmptyString;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
     }
     basic_string &assign(const T *first, const T *last);
     basic_string &operator=(const T *p) { return assign(p, p + CharStrlen(p)); }
@@ -738,6 +758,7 @@ public:
         DoReset();
     }
     ~rbtree() { DoNukeSubtree((node_type *)mAnchor.mpNodeParent); }
+    void swap(rbtree &other); // the RoomManager's: 0x1D4E98
     void DoReset()
     {
         mAnchor.mpNodeRight = &mAnchor;
@@ -763,6 +784,8 @@ public:
         mAllocator.deallocate(erased.mpNode);
         return position;
     }
+
+    iterator erase(iterator first, iterator last);
 
     // EASTL picks the kind of insert by an empty object, which is passed as a zero.
     insert_result insert(const Value &value) { return DoInsertValue(value, true_type()); }

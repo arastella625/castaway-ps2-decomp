@@ -7,6 +7,7 @@
 #include "common/types.h"
 #include "game/simulator/core2/PassiveInfluenceItem.h"
 #include "game/simulator/core2/PassiveInfluenceTileVector.h"
+#include "game/simulator/core2/TypedMotiveInc.h"
 
 // Wii: PassiveInfluencePerson, a Sim's own influence with its own tiles. The Wii build has
 // GetObject in game/animation, but the PS2 bodies (0x1DAEC8 to 0x1DAED8) sit between
@@ -16,11 +17,19 @@ class PassiveInfluencePerson : public PassiveInfluenceItem {
 public:
     cXObject *mObject;                      // 0x04
     PassiveInfluenceTileVector mTileVector; // 0x08
+    u8 pad_0x18[3];                         // 0x18
+    u8 mFlags;                              // 0x1b  bit 0 not its holder, 1 nobody while it is held
+    const class AnimRef *mSkillName;        // 0x1c  PassiveInfluenceSystem::SetSkillNameID; name ours
+    // What it does to its Sim's motives (PassiveInfluenceSystem::SetInfluenceMotiveDelta).
+    eastl::vector<TypedMotiveInc, eastl::allocator> mMotives; // 0x20  name ours
 
+    // Wii's names, inlined on PS2.
+    int NoEffectToHolder() const { return mFlags & 1; }
+    int NoEffectWhenHeld() const { return (mFlags >> 1) & 1; }
     cXObject *GetObject();
     int GetType();
     PassiveInfluenceTileVector *GetTileVector();
-    ~PassiveInfluencePerson(); // not matched yet
+    ~PassiveInfluencePerson(); // 0x1DAD08
 };
 
 #endif
