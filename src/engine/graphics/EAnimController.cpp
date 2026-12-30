@@ -479,10 +479,6 @@ void EAnimController::AllocateNodeMatrices()
         mNodeMatrices = 0;
 }
 
-// 88 of 93 words line up: EBound3::operator+= keeps a pointer to the lower corner in the game, to
-// the upper one in ours. Tried: an index, one pointer, the pointers in either order, the point
-// walked by pointer, the comparisons the other way round.
-#ifdef NON_MATCHING
 void EAnimController::CalcTightBoundBox(const EMat4 &mat, EBound3 &box, bool *nodes)
 {
     Compute(mat, _framecount);
@@ -500,7 +496,6 @@ void EAnimController::CalcTightBoundBox(const EMat4 &mat, EBound3 &box, bool *no
         }
     }
 }
-#endif
 
 // The stack slots show that these two store their answer themselves. Names ours.
 static inline void Lerp(EVec3 &result, const EVec3 &a, const EVec3 &b, f32 amount)

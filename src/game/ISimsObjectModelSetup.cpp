@@ -219,7 +219,6 @@ void ISimsObjectModel::OrentSubObject()
     Init();
 }
 
-#ifdef NON_MATCHING
 #include "common/EGlobal.h"
 #include "common/ERQuickdata.h"
 #include "game/simulator/core/ObjectIterator.h"
@@ -256,10 +255,8 @@ static inline const ObjAnimDef &GetObjAnimDef(cXObject *object, int graphic)
     return (**(VECTOR<ObjAnimDef> **)&object->GetDef()[0x60])[graphic];
 }
 
-// 2 of 314 words differ: the loop's first test loads the object into $v1, the game into $v0.
 // TileObjects is needed: with the iterator built in place its address stays in a register (9
-// words). Tried: an iterator class of its own, the test on mObject and on *it, == false, break
-// from the inside, `other` and the iterator declared outside, inline setters for the sink.
+// words).
 // Turns the object to its direction, and puts a sink standing on the same tile into the counter:
 // the counter takes a model with a hole, and the sink's model becomes a sub-model.
 void ISimsCounterTopObject::SetObjOrient()
@@ -274,7 +271,7 @@ void ISimsCounterTopObject::SetObjOrient()
         graphic = 0;
     u32 model = GetObjAnimDef(object, graphic).mModelID;
     const VECTOR<ECntrMdlLkupNode> table =
-        *(const VECTOR<ECntrMdlLkupNode> *)_globals.mSpriteQuickdata->GetTable("ECntrMdlLkupTabl")->rows;
+        *(const VECTOR<ECntrMdlLkupNode> *)_globals.mSpriteQuickdata->GetTable("ECntrMdlLkupTable")->rows;
     const ECntrMdlLkupNode *node = 0;
     u32 counterModel = GetObjAnimDef(object, 0).mModelID;
     for (int i = 0; i < table.size(); i++) {
@@ -314,4 +311,3 @@ void ISimsCounterTopObject::SetObjOrient()
     SetBaseObjOrient(this);
     Init();
 }
-#endif

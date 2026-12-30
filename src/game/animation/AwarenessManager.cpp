@@ -167,9 +167,6 @@ void AwarenessManager::SetPlayerControl(bool control)
         mFlags &= ~1;
 }
 
-#ifdef NON_MATCHING
-// Every word lines up, but the Wii's StopTrack is 0x3F12D0 here, and that name still sits on
-// 0x3EDAE0 in symbols.txt. For the round that owns EAnimController.
 // Starts or stops the procedural track that turns the head: bit 1 while there is a target, bit 2
 // to start the track and bit 3 to stop it.
 void AwarenessManager::handleAwarenessTurningAnimation()
@@ -187,7 +184,6 @@ void AwarenessManager::handleAwarenessTurningAnimation()
         mFlags &= ~8;
     }
 }
-#endif
 
 // 0 when the player's Sim is in the same room, near and in front, otherwise -1.
 int AwarenessManager::CanSeePlayer()
@@ -281,9 +277,6 @@ void AwarenessManager::StopPassiveInfluenceAnimation()
     }
 }
 
-#ifdef NON_MATCHING
-// Every word matches, but it needs EAnimController's SetTrackBlendFactors(EACTrack *, f32 *),
-// 0x403E60, which the class doesn't declare yet.
 int AwarenessManager::StartPassiveInfluenceAnimation(const AnimRef *ref)
 {
     int started = 0;
@@ -306,7 +299,6 @@ int AwarenessManager::StartPassiveInfluenceAnimation(const AnimRef *ref)
     }
     return started;
 }
-#endif
 
 inline bool AwarenessManager::ShouldAwarenessBeActive(u32 state)
 {

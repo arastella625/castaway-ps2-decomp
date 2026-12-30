@@ -2,6 +2,7 @@
 #include "base/core/EDataHeader.h"
 #include "base/core/EFile.h"
 #include "engine/graphics/EGraphics.h"
+#include "engine/graphics/ETexture.h"
 #include "engine/resource/ERTexture.h"
 #include "engine/resource/EResourceCtorInline.h"
 #include "engine/resource/EResourceInline.h"

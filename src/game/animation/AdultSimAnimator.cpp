@@ -85,10 +85,6 @@ void AdultSimAnimator::lockHandsUpCarryNodes()
     GetAnimController()->SetTrackBlendFactors((eTrackFlags)0x800, s_DualArmCarryIndexArray);
 }
 
-#ifdef NON_MATCHING
-// Every word of these three matches, but they need EAnimController's
-// SetTrackBlendFactors(EACTrack *, f32 *), 0x403E60, which the class doesn't declare yet. The
-// third also needs StopTrack at 0x3F12D0; symbols.txt still has that name on 0x3EDAE0.
 void AdultSimAnimator::lockCarryArmNodes(f32 *weights, EACTrack *track)
 {
     CountBlendNodes();
@@ -124,7 +120,6 @@ void AdultSimAnimator::handleMoodAnimations()
     if (mESim->mAnimController.IsTrackValid((eTrackFlags)0x2000))
         mESim->mAnimController.SetTrackIntensity((eTrackFlags)0x2000, mood);
 }
-#endif
 
 AdultSimAnimator::~AdultSimAnimator()
 {
@@ -195,9 +190,6 @@ long AdultSimAnimator::CarryBehavior(const AnimateNewParam *param, s16 anim, con
     return 1;
 }
 
-#ifdef NON_MATCHING
-// Every word matches, but it needs EAnimController's SetTrackBlendFactors(EACTrack *, f32 *),
-// 0x403E60, which the class doesn't declare yet.
 // Now and then lays one of five idle clips over the upper body of a Sim that stands about. The
 // chances are the tweak values' and add up; with full hands the second clip is left out.
 void AdultSimAnimator::selectIdleOverlay()
@@ -280,7 +272,6 @@ void AdultSimAnimator::selectIdleOverlay()
         track->field_0x11 = 1;
     }
 }
-#endif
 
 // Wii: LoadCarryAsync and CheckPendingCarryAnimation. Clip 0x26 is the arm that holds something.
 inline void AdultSimAnimator::LoadCarryAsync()
@@ -306,9 +297,7 @@ inline bool AdultSimAnimator::CheckPendingCarryAnimation(const AnimRef *&ref, bo
     return false;
 }
 
-#ifdef NON_MATCHING
-// Every word matches, but it needs EAnimController's SuspendTrack(EACTrack *), 0x403448, which
-// the class doesn't declare yet. Wii: ObjectSlot::GetObjectID; through it the id is read twice.
+// Wii: ObjectSlot::GetObjectID; through it the id is read twice.
 static inline s16 GetSlotID(const ObjectSlot *slot)
 {
     return slot->mObjectID;
@@ -341,4 +330,3 @@ void AdultSimAnimator::startCarry()
         }
     }
 }
-#endif

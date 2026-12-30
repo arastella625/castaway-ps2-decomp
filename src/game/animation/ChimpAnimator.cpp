@@ -112,15 +112,11 @@ void ChimpAnimator::lockCarryArmNodes(f32 *weights, int a)
     GetAnimController()->SetTrackBlendFactors((eTrackFlags)a, weights);
 }
 
-#ifdef NON_MATCHING
-// Every word matches, but it needs EAnimController's SetTrackBlendFactors(EACTrack *, f32 *),
-// 0x403E60, which the class doesn't declare yet.
 void ChimpAnimator::lockCarryArmNodes(f32 *weights, EACTrack *track)
 {
     CountBlendNodes();
     GetAnimController()->SetTrackBlendFactors(track, weights);
 }
-#endif
 
 ChimpAnimator::~ChimpAnimator()
 {

@@ -124,12 +124,7 @@ u32 CasSceneDefault::MapSimIndexToCrewPosition(u32 index)
     return kCASToCAFPositionMap[shot][index];
 }
 
-#ifdef NON_MATCHING
 // The six Sims stand on bones of the boat's model. 13 of 39 words differ: the same
-// instructions, but the first read of the bone is in $5 (the game: $3), which moves three
-// copies by one register and swaps four pairs of neighbours. Tried: a local, an inline getter
-// and a direct read for the bone, the early return, the && form, a local for the lot, and
-// three shapes of GetNodeCount.
 void CasSceneDefault::GetSimOrient(u32 index, EMat4 &orient)
 {
     orient.Id();
@@ -139,7 +134,6 @@ void CasSceneDefault::GetSimOrient(u32 index, EMat4 &orient)
             mMidLot->GetAnimController()->CalcNodeOrient(kSimBoatLocatorBones[index], orient);
     }
 }
-#endif
 
 int CasSceneDefault::IsClosingSequenceStarted()
 {

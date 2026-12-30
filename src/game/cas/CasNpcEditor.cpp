@@ -112,15 +112,12 @@ void CasNpcEditor::DoInitialLoad()
     mLoadDelay = 0.01f;
 }
 
-#ifdef NON_MATCHING
 #include "base/core/ewcs.h"
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
 #include "game/simulator/core/UserDataSaveLoad.h"
 #include "game/ui/core/UIAUDIO.h"
 
-// All 402 words match once UserDataSaveLoad has its inline constructor and its virtual destructor
-// (vtable 0x4AC908 at 8), which this header does not declare yet.
 // Wii: GetBtnPressed and GetBtnDown, inlined on PS2.
 static inline bool GetBtnPressed(EController *controller, u32 mask)
 {
@@ -242,7 +239,6 @@ void CasNpcEditor::Update(f32 dt)
         }
     }
 }
-#endif
 
 #ifdef NON_MATCHING
 // 47 of 617 words differ, 600 align. Left: which register holds the address of the button names in

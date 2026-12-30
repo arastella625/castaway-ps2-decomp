@@ -133,7 +133,7 @@ void CachedSimRenderManager::Update()
             EVec3 rotation(0.0f, 0.0f, sim->mRotation);
             EAnimController::CalcOrientMatrix(sim->mPosition, rotation, scale, mat);
         }
-        EAnimController *controller = sim->mAnim.Controller();
+        EAnimController *controller = &sim->mAnim;
         controller->Update(0, 0, EVec3(1.0f));
         controller->Compute(mat, _framecount);
     }

@@ -270,11 +270,6 @@ void cXMTObject::ReconStream(ReconBuffer *buffer, int version, bool b)
 }
 // Each part tests its own tile, found from the first part's: the tile and level given are
 // this part's, so the offset of this part comes off first.
-// NON_MATCHING: 6 of 68 words (dr.ps1): the -= loads the tile's x into v1 and y into v0, the
-// game the other way round; everything else matches. Tried: operator-= as -=, as x = x - y,
-// returning void, through locals, y first (8); the offset as a named FTilePt, subtracted field by
-// field, the level first (12), level = level - offset (6 each).
-#ifdef NON_MATCHING
 int cXMTObject::UserCanPlace(const FTilePt &tile, int level, cXObject *object, int slot)
 {
     FTilePt where = tile;
@@ -290,7 +285,6 @@ int cXMTObject::UserCanPlace(const FTilePt &tile, int level, cXObject *object, i
     }
     return 1;
 }
-#endif
 
 // The part with the Sim instance, when the object's own has none. A static object (not
 // dynamic, not GUID 0x437 or 0x439, no shared-instance flag) takes the first part's that has

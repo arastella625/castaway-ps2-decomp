@@ -58,7 +58,7 @@ public:
     int ChooseAction(cXObject *object, class Interaction *action, bool close); // 0x325F18
     void Die();                    // 0x325B60
     void AddObjectInteractionsToMenu(cXObject *object, bool a, bool b); // 0x324D78
-    void CreateInteractionMenu(cXObject *object, class InteractionList &list); // 0x3250B0
+    int CreateInteractionMenu(cXObject *object, class InteractionList &list); // 0x3250B0
     bool CreateMenuForGoHere(bool a); // 0x324B90
 };
 

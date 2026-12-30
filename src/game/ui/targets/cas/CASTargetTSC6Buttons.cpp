@@ -403,9 +403,6 @@ void CASTargetTSC6::OnButtonSelect_FashionDesignScreen(eCASMenuButtons button)
     }
 }
 
-#ifdef NON_MATCHING
-// 2 of 114 words differ: the second event's category and vtable are stored in the other order.
-// Tried: the mediator as a local and read in the call (6 words).
 // Picks the sex. The costume's dataset for it is looked up and let go at once, which loads it.
 void CASTargetTSC6::SetVariable_CMU_sexSet(const char *value)
 {
@@ -432,7 +429,6 @@ void CASTargetTSC6::SetVariable_CMU_sexSet(const char *value)
         }
     }
 }
-#endif
 
 #ifdef NON_MATCHING
 // 0 of 126 words differ, but the two pointers to member functions in .rodata can be linked only

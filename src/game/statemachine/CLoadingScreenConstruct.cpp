@@ -62,7 +62,6 @@ CLoadingScreen::CLoadingScreen(eLoadingScreenMode mode, const char *)
     field_0x3b4 = 0;
 }
 
-#ifdef NON_MATCHING
 #include "common/EGlobal.h"
 #include "engine/effects/FrameEffectsManager.h"
 #include "game/CameraDirector.h"
@@ -97,4 +96,3 @@ CLoadingScreen::~CLoadingScreen()
     ((AptParagraph *)mParagraph)->AptParagraph::~AptParagraph();
     ((E3DWindow *)this)->E3DWindow::~E3DWindow();
 }
-#endif

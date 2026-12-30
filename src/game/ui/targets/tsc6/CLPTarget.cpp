@@ -23,69 +23,6 @@ static const char sLoaded[] = "loaded";
 static const char sTrue[] = "1";
 static const char sFalse[] = "0";
 
-#ifdef NON_MATCHING
-// 5 of 147 words differ: the table's address plus the index. The game adds the index to the
-// address and keeps the result in its register; ours adds the other way round, and the shift
-// and the address of CLPLastIndex swap registers. Tried 25 spellings: index, pointer, reference,
-// struct copy, a pointer that is added to, helpers taking the table or the index.
-// A click opens the crafting screen on that kind of clothing.
-void CLPTarget::SetVariable(const char *name, const char *value)
-{
-    if (varcmp("BBS_Hit", name)) {
-        if (!mChild) {
-            CLPLastIndex = mSelection;
-            u32 kind = (CLPIconDataTable + mSelection)->field_0xc;
-            mClosing = 0;
-            switch (kind) {
-            case 0:
-                mChild = new KFTTarget(0x12, this);
-                break;
-            case 1:
-                mChild = new KFTTarget(0x14, this);
-                break;
-            case 2:
-                mChild = new KFTTarget(0x15, this);
-                break;
-            case 3:
-                mChild = new KFTTarget(0x16, this);
-                break;
-            case 4:
-                mChild = new KFTTarget(0x17, this);
-                break;
-            case 5:
-                mChild = new KFTTarget(0x18, this);
-                break;
-            case 6:
-                mChild = new KFTTarget(0x19, this);
-                break;
-            case 7:
-            default:
-                UIAUDIO::Instance()->PlaySound(0x3804219F);
-                break;
-            }
-        }
-    } else if (varcmp("BBS_Cancel", name)) {
-        if ((u32)_gd.field_0xbc > 1) {
-            cXObject::overrideDialogReturnCode = 0;
-            H2DTarget::ReleasePause(false);
-            StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)10);
-        } else {
-            StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x2c);
-        }
-    } else if (varcmp("tsc5_catalog_sections_re", name)) {
-    } else if (varcmp("BBS_Hilite", name)) {
-        int section = 0;
-        int item = 0;
-        Sscanf(value, "%d_%d", &section, &item);
-        mSelection = item;
-        CLPLastIndex = item;
-    } else if (varcmp("KFTNotifyComplete", name)) {
-        Sscanf(value, "%d", &mClosing);
-        mClosing = mClosing + 1;
-    }
-}
-#endif
-
 // The grid's layout for the movie. PS2 drops the Wii's grid reset after BBS_iniSelect.
 int CLPTarget::GetVariable(const char *name)
 {

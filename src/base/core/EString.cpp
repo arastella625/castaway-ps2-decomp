@@ -318,7 +318,7 @@ EString &EString::MakeLegalSymbolName()
 // before or after the first VA_START, for one or both calls; the new size as a local.
 // Measures the text first, then makes room for it. An empty result leaves the shared empty
 // string, but the text is still written.
-void EString::Format(const char *format, ...)
+const char *EString::Format(const char *format, ...)
 {
     VaList args;
     VaList *list = &args;
@@ -341,6 +341,7 @@ void EString::Format(const char *format, ...)
     }
     VA_START(*list, format);
     Vsprintf(data, format, list);
+    return data;
 }
 #endif
 

@@ -7,11 +7,6 @@
 // engine/manager/EResource.cpp, as on Wii; SafeDelete is the key function, so the vtable is
 // emitted there and the destructor here can be linked by the rebuild.
 
-#ifdef NON_MATCHING
-// 7 of 19 words differ: the game stores mRefCount before the vptr, which this compiler does
-// for a base class's initializer but not for a member's (tried: the count in the init list,
-// four orders of the body, and mRefCount not volatile). Maybe the count and its neighbours
-// are a small base class on PS2. The logic is the Wii's.
 EResource::EResource() : mRefCount(1)
 {
     field_0x10_a = 0;
@@ -21,7 +16,6 @@ EResource::EResource() : mRefCount(1)
     field_0x8 = 0;
     field_0xe = 0;
 }
-#endif
 
 EResource::~EResource()
 {

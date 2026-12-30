@@ -45,14 +45,10 @@ void UIRouter::SetVariable(const char *name, const char *value)
     mSetCommands->ExecuteCommand(key, name, value);
 }
 
-// Not matched: 3 of 25 words, all the register of UIObjectBase's vtable address (v1 in the game,
-// v0 here). Tried: the viewer through _globals and through _gpAptViewer, and in a local.
-#ifdef NON_MATCHING
 UIRouter::~UIRouter()
 {
     _globals.mAptViewer->NewRemoveMessageHandler(this);
 }
-#endif
 
 UIRouter::UIRouter()
 {

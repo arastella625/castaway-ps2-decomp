@@ -348,9 +348,6 @@ inline void closeFunc()
     AptShutdown(0);
 }
 
-#ifdef NON_MATCHING
-// 2 of 82 words differ: the game inlines ~E3DWindow into a call of ~EWindow, which needs
-// E3DWindow.h not to declare its destructor.
 AptViewer::~AptViewer()
 {
     UnLoad();
@@ -360,7 +357,6 @@ AptViewer::~AptViewer()
         mClock = 0;
     }
 }
-#endif
 
 inline f32 QTimer::RealTime()
 {

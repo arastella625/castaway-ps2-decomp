@@ -383,9 +383,6 @@ void SequenceManager::UpdateBackgroundObjectForCurrentSlide()
 
 // Asks whether the given cache is loaded, then moves the current one. Both callers pass a
 // cache that is, or is about to be, the current one.
-// 6 of 49 words differ: v0 and v1 are swapped in the first row of the last matrix copy. Tried:
-// the copy through references, an index local, the member itself, four bodies of operator=.
-#ifdef NON_MATCHING
 void SequenceManager::PositionBackgroundModel(u32 cache)
 {
     if (IsBackgroundModelLoaded(cache)) {
@@ -395,7 +392,6 @@ void SequenceManager::PositionBackgroundModel(u32 cache)
         mBackgrounds[mBackgroundCache]->SetDrawMatrix(*mat);
     }
 }
-#endif
 
 // Starts the fade three quarters of a second before the slide ends.
 void SequenceManager::CheckStartFade(f32 seconds)
@@ -585,10 +581,6 @@ void SequenceManager::PositionCommonModelsForNewSlide()
     }
 }
 
-#ifdef NON_MATCHING
-// Parked: every word is right, and so are the two thunks it makes (0x197E18 and 0x197E40). It
-// takes the address of DialogYesNoSelectionCallback, which is not virtual, and the rebuild links
-// such a function only under a line in rebuild/exceptions.txt.
 void SequenceManager::SpawnYesNoDialog(eDialogNavOptions nav, const u16 *text, const u16 *title,
                                        int selected, CBFunctor1<int> *callback)
 {
@@ -613,4 +605,3 @@ void SequenceManager::SpawnYesNoDialog(eDialogNavOptions nav, const u16 *text, c
     field_0xe8 = nav;
     mDialog.SpawnDialog();
 }
-#endif

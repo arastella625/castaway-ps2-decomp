@@ -121,25 +121,6 @@ void TokenItem::DecrementCount(s16 count)
     IncrementCount(-count);
 }
 
-// Not matched: 1 word of 21, a branch distance. Every instruction is the game's, but the game's
-// null test (a beql with the 0 in its delay slot) jumps straight to the return, and this one to
-// the flag test after it, which then takes the same exit. The flag computed into a local first
-// came from decomp-permuter and fixed the reload of mToken after the call and the jump around
-// the epilogue. Tried as well: bool, char, s32 and u32 flags, HasFlag against the raw mask, if
-// and else assignments, an early return on the flag, one result variable.
-#ifdef NON_MATCHING
-// The ingredient row of a food token, or null.
-const IngredientToken *TokenItem::GetIngredientToken()
-{
-    int isFood = mToken ? mToken->mFlags & 4 : 0;
-    if (isFood) {
-        IngredientManager *manager = GetIngredientManager();
-        return manager->FindIngredientToken(mToken->field_0xe);
-    }
-    return 0;
-}
-#endif
-
 // Streams the ID and the count, then finds the token's row again.
 void TokenItem::DoStream(ReconBuffer *buffer, int a)
 {

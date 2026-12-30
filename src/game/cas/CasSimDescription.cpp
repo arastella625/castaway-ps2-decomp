@@ -725,10 +725,6 @@ int CasSimDescription::GetValidTattooIndexes(
     return count;
 }
 
-#ifdef NON_MATCHING
-// 218 words, the game has 224; 186 line up. All the differences are in the last loop: the game
-// builds Rand2f's 0x3F800000 inside the loop, ours keeps it in a saved register, which needs one
-// more. Tried: Rand2f with 1.0f, with two unions, with one, and through pointer casts.
 // `keepNames` keeps the Sim's names, `clothes` also picks random clothes.
 void CasSimDescription::Randomize(Character::eSpecies species, bool keepNames, bool clothes)
 {
@@ -786,7 +782,6 @@ void CasSimDescription::Randomize(Character::eSpecies species, bool keepNames, b
     ChoosePersonalityTraits();
     Verify();
 }
-#endif
 
 void CasSimDescription::SwitchToFirstAvailableStyle(Character::eBodyPart part)
 {

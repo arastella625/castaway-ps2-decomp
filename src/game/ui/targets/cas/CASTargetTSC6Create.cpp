@@ -33,10 +33,6 @@ CASTargetTSC6::CASTargetTSC6(bool a)
     Init(a);
 }
 
-#ifdef NON_MATCHING
-// CASTargetTSC6::ChangeToSelectedArchetype, 5 of 288 words: the order of Format's arguments and one register after it. EString::Format
-// returns its text (it ends with lw $v0, 0($s2)), and EString.h declares it void; with
-// `const char *Format(...)` there, this matches and so do the other callers.
 #include "engine/manager/EDatasetManager.h"
 #include "game/cas/CasEvents.h"
 #include "game/cas/CasSimDescription.h"
@@ -96,4 +92,3 @@ void CASTargetTSC6::ChangeToSelectedArchetype()
         RefreshCurrentScreen();
     }
 }
-#endif

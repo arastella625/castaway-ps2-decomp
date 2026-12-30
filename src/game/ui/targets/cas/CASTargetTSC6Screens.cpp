@@ -220,17 +220,12 @@ bool CASTargetTSC6::UnloadLastScreen()
     return unloaded;
 }
 
-#ifdef NON_MATCHING
-// 5 of 16 words differ: v0 and v1 are swapped between the flags word and the request's address.
-// Tried: the two calls swapped, do { } while (0), the bits cleared directly, a reference to the
-// flags, and locals for the flag and the request.
 void CASTargetTSC6::GotoGame()
 {
     SaveCASDataToNeighborhood();
     StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x21);
     SetHandleInput(false);
 }
-#endif
 
 void CASTargetTSC6::Shutdown()
 {

@@ -111,12 +111,10 @@ VECTOR_RESERVE(InteractorModule::InteractorInputManager::CommandMapping, InlineA
 VECTOR_RESERVE(MotiveInc, InlineAllocate, ElementCopy)
 VECTOR_RESERVE(EResourceManager::ResourceIndexRecord, InlineAllocate, ElementCopy)
 VECTOR_RESERVE(ERDataset::ResourceInfo, AlignedAllocate, ElementCopy)
-#ifdef NON_MATCHING
+VECTOR_INSERT_N(InteractorModule::InteractorInfo, InlineAllocate, ElementCopy)
 
+#ifdef NON_MATCHING
 // 33 of 367 words differ (355 in line): the game keeps the address of the copied value's name in
 // a register, and this works it out twice.
 VECTOR_INSERT_N(IFFResNode, AlignedAllocate, ElementCopy)
-
-// 18 of 247 words differ: the game copies the value's extents through a pointer.
-VECTOR_INSERT_N(InteractorModule::InteractorInfo, InlineAllocate, ElementCopy)
 #endif

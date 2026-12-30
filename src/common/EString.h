@@ -65,7 +65,7 @@ public:
     operator const char *() const;
     const char *c_str() const { return data; }
 
-    void Format(const char *format, ...);
+    const char *Format(const char *format, ...); // 0x3D1FB8  returns the text
     EString &MakeLegalSymbolName(); // 0x3DED30
     EString &Convert(int number); // 0x3DE9E8: the number as decimal text
 

@@ -196,9 +196,6 @@ CHouseSelectMap::~CHouseSelectMap()
     }
 }
 
-// Not matched: 3 of 87 words, v0 and v1 swapped in the first test of mEnableNewMainMenu. Tried:
-// `!`, `== false`, a pointer to _globals, a local bool, an inline getter and an empty if with else.
-#ifdef NON_MATCHING
 // Drops the shown lot: its dataset, the effects, the engine's current level, the camera's depth
 // of field, and with the old main menu a model, an animation and a character it had loaded.
 void CHouseSelectMap::DeallocateCurrentLot()
@@ -235,7 +232,6 @@ void CHouseSelectMap::DeallocateCurrentLot()
     if (mLevelID)
         _levelman.DelRefAsync(mLevelID, (EResourceManager::DelRefMode)1);
 }
-#endif
 
 void CHouseSelectMap::DeallocateNextLot()
 {

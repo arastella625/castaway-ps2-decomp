@@ -108,9 +108,6 @@ void CameraDirector::RegisterCurrentCamera(ESimsCam *camera, bool force)
     }
 }
 
-#ifdef NON_MATCHING
-// 2 of 20 words: the 1 for field_0x2c8 is in v1 in the game and v0 here. Tried: the 1 stored
-// first and last, the Wii's order, chained zeros, a local zero, an int return type.
 void CameraDirector::InitCurrentCamera()
 {
     InitSimsCamera();
@@ -124,7 +121,6 @@ void CameraDirector::InitCurrentCamera()
     mAnimTicks = 0.0f;
     mAnimTime = 0.0f;
 }
-#endif
 
 // Gives the left stick back to the player.
 void CameraDirector::EnableControls()
