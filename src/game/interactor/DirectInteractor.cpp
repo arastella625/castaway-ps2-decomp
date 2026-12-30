@@ -428,3 +428,12 @@ void InteractorModule::DirectInteractor::OnStart(const InteractorParams *params)
     if (mPerson)
         SendNeutralFreeMoveInput();
 }
+
+// Wii: GetPlayerPiMenu()->ResetDirectControlData(), inlined on PS2.
+void InteractorModule::DirectInteractor::ClearUsingEdithMenu()
+{
+    mInObjectMenu = 0;
+    FlashPiMenu *menu = _gd.GetPlayerPiMenu();
+    if (menu)
+        menu->InitDirectControlData();
+}

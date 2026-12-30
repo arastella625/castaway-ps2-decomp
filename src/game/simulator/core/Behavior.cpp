@@ -188,3 +188,8 @@ ObjectDataID ObjectDataBehaviorTree::GetDataID() const
 {
     return mID;
 }
+
+u8 ObjectDataBehaviorTree::GetTreeVersion() const
+{
+    return mHeader->field_0x8;
+}

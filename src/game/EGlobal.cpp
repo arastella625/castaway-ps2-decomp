@@ -70,10 +70,6 @@ struct GenderStrings {
 extern "C" const char _ctype_[];
 #define CTYPE_ISDIGIT(c) ((_ctype_ + 1)[(int)(c)] & 4)
 
-struct RelationshipTable {
-    u32 mId;             // 0x00
-    u8 pad_0x4[0x14];    // 0x04
-};
 STATIC_ASSERT(RelationshipTable, sizeof(RelationshipTable) == 0x18);
 
 void EGlobal::SetCam(ESimsCam *cam)

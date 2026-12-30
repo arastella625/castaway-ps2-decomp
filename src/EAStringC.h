@@ -95,6 +95,33 @@ public:
     // The same test, which the game calls out of line (AptPrototype::objectMemberLookup).
     int Equal(const char *text) const; // 0x3AE148
     int operator==(const EAStringC &other) const;
+    // The same body inlined, where the game inlines it (AptDisplayListState::findInst); the
+    // out-of-line copy is in EAStringC.cpp.
+    int EqualInline(const EAStringC &other) const
+    {
+        unsigned int len = mData->mSize;
+        if (len != other.mData->mSize)
+            return 0;
+        if (mData == other.mData)
+            return 1;
+        // A result set from 0, not the comparison's value: the game keeps the 1 in a saved
+        // register for a movz.
+        int result = 0;
+        if (memcmp(mData->mText, other.mData->mText, len) == 0)
+            result = 1;
+        return result;
+    }
+    // operator=='s own body inlined, where the game inlines it (SetMember): unlike
+    // EqualInline, the result is the comparison's value.
+    int EqualsInline(const EAStringC &other) const
+    {
+        unsigned int len = mData->mSize;
+        if (len != other.mData->mSize)
+            return 0;
+        if (mData == other.mData)
+            return 1;
+        return memcmp(mData->mText, other.mData->mText, len) == 0;
+    }
     int IsEmpty() const;
 
     // A hash table's slot keys are strings with no buffer at all (mData 0) until first used.
@@ -142,6 +169,7 @@ public:
     friend EAStringC operator+(const char *text, const EAStringC &string); // 0x3B39D0
     EAStringC &Duplicate(const EAStringC &other);  // 0x3B3B08: a private copy
     void ReserveSize(unsigned int size);           // 0x3B3B98
+    void Reserve(int size) { ReserveSize(size); }
     bool IsEnoughSize(unsigned int size) const;    // 0x3B3BD8
     EAStringC &Append(const char *text, unsigned int count); // 0x3B3BE8: at most count characters
     void Format(const char *format, ...);          // 0x3B3CA0
@@ -180,10 +208,16 @@ public:
     static int CalculateHashValue(const char *text);
 };
 
+#endif
+
 // The bodies the game inlines in most places. The game also has an out-of-line copy of each
 // (0x364250 to 0x3643B8, called from all over Apt); EAStringC.cpp defines those, so it sets
 // EASTRINGC_OUT_OF_LINE to compile them once without the inline twins.
-#ifndef EASTRINGC_OUT_OF_LINE
+// A file sets EASTRINGC_DEFER_INLINES around headers whose inlines the game compiled before
+// these bodies, so that they call the out-of-line copies (AptString::Create), then includes
+// this header again for the bodies.
+#if !defined(EASTRINGC_OUT_OF_LINE) && !defined(EASTRINGC_DEFER_INLINES) && !defined(EASTRINGC_INLINES)
+#define EASTRINGC_INLINES
 inline EAStringC::EAStringC()
 {
     mData = &s_EmptyInternalData;
@@ -219,6 +253,4 @@ inline int EAStringC::IsEmpty() const
 {
     return mData == &s_EmptyInternalData;
 }
-#endif
-
 #endif

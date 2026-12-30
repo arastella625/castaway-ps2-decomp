@@ -21,6 +21,7 @@ class CasSimRenderer;
 class CasSimState;
 class EResource;
 class K2YTarget;
+class StringBuffer2;
 
 // Wii: CASTargetTSC6, the Create-a-Sim main UI target ("cmu" in its Flash calls). PS2 vtable
 // 0x4C8038, which the destructor (0x285F10) stores at +0x84; its CasListener vtable
@@ -68,7 +69,11 @@ public:
     int mSlot;                   // 0xc8  the Sim being edited
     CasScene *mScene;            // 0xcc  Wii 0xE8
     u32 mButtonFilter;           // 0xd0  Wii 0xEC
-    u8 mDialog[0x2a0];           // 0xd4  a UIDialog first (DialogOKSelectionCallback hides it)
+    u8 mDialog[0x94];            // 0xd4  a UIDialog (DialogOKSelectionCallback hides it)
+    int field_0x168;             // 0x168
+    // Wii 0x194, CAFTarget's mFamilyName: a StackString2<256>, kept as bytes so the matched
+    // constructor and destructor don't change. Name ours.
+    u8 mFamilyName[0x208];       // 0x16c
     int mShutdownStep;           // 0x374  Wii 0x39C
     CasNpcEditor *mNpcEditor;    // 0x378
     eastl::vector<CASUIScreenState, eastl::allocator> mPreviousStates; // 0x37c  Wii 0x3A4, a stack
@@ -76,10 +81,13 @@ public:
     CASPersonalTarget *mPersonalTarget; // 0x390
     CASArchetypeTarget *field_0x394; // 0x394  Wii 0x3BC: the archetype grid's target
     CASGridTarget *mGridTarget;  // 0x398  Wii 0x3C0
-    u8 pad_0x39c[0x24];
+    f32 mLastMorphScale;         // 0x39c  our name: the last slider value posted (Wii 0x3C4)
+    u8 pad_0x3a0[0x20];
     s16 mDyeCounts[10];          // 0x3c0  the dyes held when the design screen opened, by colour
     CASUIScreenState mCurrentState; // 0x3d4  Wii 0x3FC
-    u8 pad_0x410[8];                // to 0x418, the size EnterCAS allocates
+    u32 pad_0x410;
+    int mLastMorphRegion;           // 0x414  our name: the region it was posted for (Wii 0x440)
+                                    // 0x418 is the size EnterCAS allocates
 
     CASTargetTSC6(bool a);                                         // 0x285850
     virtual ~CASTargetTSC6();                                      // 0x285F10
@@ -132,7 +140,10 @@ public:
     void DialogNoSelectionCallback();                      // 0x294CE0
     void SpawnOKDialog(const u16 *text, const u16 *title); // 0x28D5C8
     void SetVariable_CMU_sexSet(const char *value);        // 0x287438
-    void SaveCASDataToNeighborhood();                      // 0x28DB48
+    void SetVariable_CMU_morphVal(const char *name, const char *value); // 0x287228
+    void SetVariable_CGR_Delete(const char *value);        // 0x286FF0
+    bool SaveCASDataToNeighborhood();                      // 0x28DB48  0 when no slot holds a Sim
+    void SaveSimToFamilySlot(int slot);                    // 0x28DD18  Wii's name
     void ChangeToSelectedArchetype();                      // 0x28D148
     void BackoutAndShutdown(bool a);                       // 0x28CA80
     void SpawnYesNoDialog(int options, const u16 *text, const u16 *title, int a,
@@ -180,6 +191,13 @@ public:
 
     // Wii: a function, inlined on PS2.
     bool IsTargetReady() const { return mFlags[15]; } // Wii: isTargetReady
+    // Wii: HasCharacterInSlot; six slots here where CAFTarget asks NghResFile.
+    bool HasCharacterInSlot(int slot) const { return mFlags[slot % 6]; }
+    StringBuffer2 &GetFamilyName() { return *(StringBuffer2 *)mFamilyName; }
+    // Wii: isTargetDone, IsShuttingdown and ShouldSaveCharacter (CAFTarget::HandleCAS).
+    bool IsTargetDone() const { return mFlags[13]; }
+    bool IsShuttingDown() const { return mFlags[12]; }
+    bool ShouldSaveCharacter() const { return mFlags[14]; }
     void SetHandleInput(bool handle) { mFlags.setFlag(10, handle); }
 };
 

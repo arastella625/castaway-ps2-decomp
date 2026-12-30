@@ -37,3 +37,34 @@ f32 AdultSimAnimator::GetMovementVelocityFromStyle(SAnimator2::eWalkRunStyle sty
     }
     return velocity;
 }
+
+// Three bone indices per IK chain (0 to 3). The Wii calls SAnimator2's version first, which
+// clears them; PS2 has the three stores inline.
+void AdultSimAnimator::GetAllIKBoneIndices(SAnimator2::eIKBones bones, u32 &a, u32 &b, u32 &c)
+{
+    a = 0;
+    b = 0;
+    c = 0;
+    switch (bones) {
+    case 0:
+        a = 0x28;
+        b = 0x29;
+        c = 0x2a;
+        break;
+    case 1:
+        a = 0x4;
+        b = 0x5;
+        c = 0x6;
+        break;
+    case 2:
+        a = 0x30;
+        b = 0x31;
+        c = 0x32;
+        break;
+    case 3:
+        a = 0x8;
+        b = 0x9;
+        c = 0xa;
+        break;
+    }
+}

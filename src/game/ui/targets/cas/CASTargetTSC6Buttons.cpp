@@ -17,6 +17,8 @@
 #include "game/ui/targets/cas/CasEventResetCharacter.h"
 #include "game/ui/targets/cas/CasEventSetMorphRegion.h"
 #include "game/ui/targets/cas/CasEventStoreCharacter.h"
+#include "game/ui/targets/cas/CASGridTarget.h"
+#include "game/simulator/core/ClothingItem.h"
 
 // What each screen does with the button that was pressed. The event classes' files have the
 // destructors; these callers contain them.
@@ -448,3 +450,34 @@ void CASTargetTSC6::SpawnOKDialog(const u16 *text, const u16 *title)
     ((UIDialog *)mDialog)->SpawnDialog();
 }
 #endif
+
+// The grid's delete button: with a value, ask before deleting the highlighted clothing item
+// (only one nobody wears); without one, close the grid and show the screen again.
+void CASTargetTSC6::SetVariable_CGR_Delete(const char *value)
+{
+    if (!mFlags[10])
+        return;
+    if (AtoI(value)) {
+        if (mGridTarget->GetHighlightedOption() == -1)
+            return;
+        s16 id = mGridTarget->GetHighlightedClothingItemInstanceID();
+        InventoryItems *inventory = CasUtils::GetCASInventory();
+        if (!inventory || !id)
+            return;
+        InventoryItem *item = inventory->GetItemByInstanceID(id);
+        if (!item)
+            return;
+        ClothingItem *clothing = 0;
+        if (item->IsClothing())
+            clothing = (ClothingItem *)item;
+        // Wii: IsWorn, the owner's neighbour ID.
+        if (clothing && !clothing->field_0xc)
+            SpawnYesNoDialog(5, _globals.GetNewUIString("cas_delete_clothing_item_prompt", 0), (const u16 *)"", 1, 0);
+    } else {
+        mFlags.setFlag(17, false);
+        if (mGridTarget)
+            delete mGridTarget;
+        mGridTarget = 0;
+        RefreshFlashUIScreen(mCurrentState);
+    }
+}

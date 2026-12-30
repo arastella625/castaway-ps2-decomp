@@ -153,7 +153,7 @@ int IFFBehaviorTree::SaveDataByID(const ObjectDataID &id)
     out->mNumParams = SavedNumParams(mHeader);
     out->mSignature = GetStructVersion();
     // Written as a word, read back as a byte.
-    *(u32 *)&out->field_0x8 = GetTreeVersion();
+    *(u32 *)&out->field_0x8 = GetTreeVersionInline();
     out->mType = GetTypeInline();
     out->field_0x7 = 0;
     for (int i = 0; i < GetNumNodesInline(); i++)

@@ -14,9 +14,17 @@ inline unsigned int AptValue::getVtblIndex() const
     return mVtblIndex;
 }
 
+inline bool AptValue::getIsDefined() const
+{
+    return mIsDefined;
+}
+
+// Through the bool, as on the Wii: the game reads the bit with sra 4, andi 1 and then flips it
+// with xori 1. Reading the field straight (!mIsDefined) flips before masking
+// (AptDisplayList::removeObject).
 inline int AptValue::isUndefined() const
 {
-    return !mIsDefined;
+    return !getIsDefined();
 }
 
 // Types 0xC to 0x13 are the character instances.
@@ -40,6 +48,51 @@ inline int AptValue::isString() const
     int result = 0;
     unsigned int type = getVtblIndex();
     if ((type == 1 || type == 0x2a) && !isUndefined())
+        result = 1;
+    return result;
+}
+
+// A defined integer (7).
+inline int AptValue::isInteger() const
+{
+    int result = 0;
+    if (getVtblIndex() == 7 && !isUndefined())
+        result = 1;
+    return result;
+}
+
+// A defined float (6).
+inline int AptValue::isFloat() const
+{
+    int result = 0;
+    if (getVtblIndex() == 6 && !isUndefined())
+        result = 1;
+    return result;
+}
+
+// A defined extern object (0xB), whose members the game answers.
+inline int AptValue::isExtern() const
+{
+    int result = 0;
+    if (getVtblIndex() == 0xb && !isUndefined())
+        result = 1;
+    return result;
+}
+
+// A defined Object (0x1B).
+inline int AptValue::isObject() const
+{
+    int result = 0;
+    if (getVtblIndex() == 0x1b && !isUndefined())
+        result = 1;
+    return result;
+}
+
+// A defined array (0x16).
+inline int AptValue::isArray() const
+{
+    int result = 0;
+    if (getVtblIndex() == 0x16 && !isUndefined())
         result = 1;
     return result;
 }

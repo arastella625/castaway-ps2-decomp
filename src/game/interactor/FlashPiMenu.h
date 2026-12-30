@@ -4,6 +4,7 @@
 #include "base/core/EContainerStream.h"
 
 class IBaseSimInstance;
+class cXObject;
 
 // Wii: FlashPiMenu, the pie menu. Only what DirectInteractor uses is declared; ActionMenu.cpp
 // has its own view.
@@ -25,11 +26,18 @@ public:
         }
     };
 
-    u32 pad_0x0[2];
-    DirectControlData mDirectControl; // 0x08
+    cXObject *mGoHereObject;          // 0x00  Wii +0x04: CleanupGoHereObject kills it. Name ours
+    u32 pad_0x4;
+    DirectControlData mDirectControl; // 0x08  field_0x0 is the object direct control points at
+                                      //       (the Switch functions pass it on)
 
     void InitDirectControlData() { mDirectControl.Init(); }
     bool CreateObjectMenuFromObjList(TNodeList<IBaseSimInstance *> &objects); // 0x324CB8
+    // Wii's names (game/unity), in src/game/FlashPiMenu.cpp.
+    void SwitchToNextObject();     // 0x3492F8
+    void SwitchToPreviousObject(); // 0x349358
+    void SwitchToExpandedMenu();   // 0x3493B8
+    void CleanupGoHereObject();    // 0x349500
 };
 
 #endif

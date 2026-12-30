@@ -22,6 +22,8 @@ public:
 
     TArray();
     ~TArray();
+    // Wii: __as__, out of line (EShader::Create copies the passes with it, 0x40C970).
+    TArray &operator=(const TArray &other);
     void Add(const T &item);
     void Insert(const T *items, int position, int count);
     void SetSize(int count, int capacity);

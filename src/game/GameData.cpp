@@ -138,7 +138,7 @@ void GameData::LoadDefaultNeighborhood() const
     _gd.LoadPlayerFamilyThumbnails(true);
     PlanManager::GetInstance()->Reset();
     LotManager::InstanceOutOfLine()->Reset();
-    GetNeighborhood()->GetGoalAndUnlockData()->Slot0(); // Wii: ClearGoalsAndUnlocks
+    GetNeighborhood()->GetGoalAndUnlockData()->ClearGoalsAndUnlocks();
     GetNeighborhood()->mVars[1] = 0;
     GetNeighborhood()->mVars[2] = 0;
     GetWeatherManager()->Reset();

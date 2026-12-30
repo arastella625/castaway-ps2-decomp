@@ -8,6 +8,7 @@
 
 class AptArray;
 class AptCIH;
+class AptInteger;
 class AptNativeHash;
 class AptString;
 class AptValue;
@@ -62,14 +63,24 @@ public:
     // Bodies in _Apt.h, after the class headers: AptCIH's in-class inlines call the
     // out-of-line copies, as in the game.
     unsigned int getVtblIndex() const; // 0x3ACD28
+    bool getIsDefined() const;
     int isUndefined() const;           // 0x3ACE70
     // Out of line on Wii, inlined on PS2; bodies in _Apt.h.
     int isCIH(bool evenIfUndefined) const;
     // Wii: the value as a character instance, with no test (an empty function on Wii).
     AptCIH *c_cih(bool evenIfUndefined) const;
     int isString() const;
+    int isInteger() const;
+    int isFloat() const;  // Wii, inlined on PS2
+    int isExtern() const; // Wii, inlined on PS2
+    int isArray() const;  // Wii, inlined on PS2
+    int isObject() const; // Wii, inlined on PS2
+    // Wii: the value as an integer, unchecked.
+    AptInteger *c_integer() const { return (AptInteger *)this; }
     AptString *c_string() const;
     void setGCRoot(unsigned int root);
+    // The same body inlined (AptDisplayList::clear); setGCRoot is the out-of-line copy.
+    void setGCRootInline(unsigned int root) { mGCRoot = root; }
     unsigned int getRefCount() const { return mRefCount; }
     void SetMaxRefCountHit(bool hit) { mMaxRefCountHit = hit; }
     bool GetMaxRefCountHit() { return mMaxRefCountHit; }
@@ -90,6 +101,8 @@ public:
     AptArray *c_array() const { return (AptArray *)this; }
 
     void toString(EAStringC &out) const; // 0x3A8AC8
+    int toInteger() const;               // 0x3A8700
+    float toFloat() const;               // 0x3A8808
     int isMCInParentChain() const;
     // Wii: the child of this movie clip with that name, searching from start (0: the first).
     AptValue *findChild(const EAStringC *name, AptValue *start); // 0x3ABD48

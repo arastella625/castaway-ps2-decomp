@@ -93,7 +93,9 @@ public:
     void SetResID(s16 id) { mResID = id; }
     // Wii: GetStructVersion and GetTreeVersion, the header's signature and its byte at +8.
     s16 GetStructVersion() const { return mHeader->mSignature; }
-    u8 GetTreeVersion() const { return mHeader->field_0x8; }
+    // GetTreeVersion is also a function (0x25BFF0); SaveDataByID inlines this twin.
+    u8 GetTreeVersionInline() const { return mHeader->field_0x8; }
+    u8 GetTreeVersion() const; // 0x25BFF0
     // Inline copies of the out-of-line bodies in Behavior.cpp, for IFFBehaviorTree::SaveDataByID.
     s16 GetNumNodesInline() const { return mHeader->mNumNodes; }
     u8 GetTypeInline() const { return mHeader->mType; }

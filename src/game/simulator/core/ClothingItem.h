@@ -66,7 +66,9 @@ public:
     bool IsDyable();
     // Wii keeps these two as functions; PS2 inlines them into IsDyable. In ClothingItem.cpp.
     inline class BodyPartTypeInfo *GetBodyPartTypeInfo() const;
-    inline Sim::BodyPartGeometryTSC6 *GetClothingSetData() const;
+    // Two names for one body: IsDyable inlines the first; 0x24EB18 is the function.
+    inline Sim::BodyPartGeometryTSC6 *GetClothingSetDataInline() const;
+    Sim::BodyPartGeometryTSC6 *GetClothingSetData() const; // 0x24EB18
 
     ClothingItem(s16 id, bool male);
     static s16 FindClothingItemID(const char *bodyPartName, const char *clothingSetName);

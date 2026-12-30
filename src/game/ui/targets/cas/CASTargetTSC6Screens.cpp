@@ -20,6 +20,8 @@
 #include "game/cas/LatticeParam.h"
 #include "game/cas/ReleaseMacros.h"
 #include "game/simulator/core/NghResFile.h"
+#include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/utility/StringBuffer2.h"
 #include "game/simulator/core/UIDialog.h"
 #include "game/statemachine/LoadingScreenStateMachine.h"
 #include "game/statemachine/StateMachineFlow.h"
@@ -576,6 +578,68 @@ f32 CASTargetTSC6::GetVariable_CMU_iniMorph(const char *name)
     return scale;
 }
 
+#ifdef NON_MATCHING
+// 2 of 132 words differ: building the event, the game stores the category (5) before the vtable
+// and we store the vtable first; HandleCAS in CAFTargetUpdate.cpp has the mirror image of this.
+// Tried: constructor with an init list, with body assignments, CasEvent(int) with a body
+// assignment, the region as int, a named local event (4).
+
+// Emitted here so the event built below is destroyed inline, as in the game.
+inline CasEventMorphCharacter::~CasEventMorphCharacter() {}
+
+// "CMU_morphVal" and the button's number: a slider moved to value (0 to 100). Posts the region's
+// new morph value when it differs from the last one posted. Wii: SetVariable_CMU_morphVal.
+void CASTargetTSC6::SetVariable_CMU_morphVal(const char *name, const char *value)
+{
+    if (!mFlags[10])
+        return;
+    char number[3];
+    number[0] = name[13];
+    number[1] = name[14];
+    number[2] = 0;
+    Character::eSpecies species = (Character::eSpecies)0;
+    int region = ConvertIndexToMorphRegion((eScreenName)mCurrentState.mScreenID, AtoI(number));
+    CasSimDescription *sim = mMediator->GetEditSimDescription();
+    if (sim)
+        species = sim->GetSpecies();
+    f32 morph = 0.0f;
+    f32 scale;
+    if (AtoF(value) * 0.01f >= 0.0f) {
+        if (AtoF(value) * 0.01f <= 1.0f)
+            scale = AtoF(value) * 0.01f;
+        else
+            scale = 1.0f;
+    } else {
+        scale = 0.0f;
+    }
+    switch (region) {
+    case 4:
+    case 5:
+    case 6:
+    case 7: {
+        Sim::eMorphTargetRegion target = MorphTargetParam::Instance()->ConvertEventRegionToMorphTargetParamRegion(
+            (CasEventMorphCharacter::eMorphRegion)region);
+        morph = MorphTargetParam::Instance()->ConvertScaleToMorphVal(scale, species, target);
+        break;
+    }
+    case 0:
+    case 1:
+    case 2:
+    case 3: {
+        Sim::eLatticeMorphRegion lattice = LatticeParam::Instance()->ConvertEventRegionToLatticeParamRegion(
+            (CasEventMorphCharacter::eMorphRegion)region);
+        morph = LatticeParam::Instance()->ConvertScaleToMorphVal(scale, species, lattice);
+        break;
+    }
+    }
+    if (mLastMorphRegion != region || mLastMorphScale != morph) {
+        mMediator->PostEvent(CasEventMorphCharacter((CasEventMorphCharacter::eMorphRegion)region, morph));
+        mLastMorphRegion = region;
+        mLastMorphScale = morph;
+    }
+}
+#endif
+
 // The first screen: its title and the gender, randomize, customize and exit buttons.
 bool CASTargetTSC6::GetLocalizable_GenderScreen(const char *name, u16 *text)
 {
@@ -853,4 +917,43 @@ int CASTargetTSC6::GetLocalizable(const char *name)
     ewcscpy(result, text);
     SimsAptFreeFunc(text);
     return (int)result;
+}
+
+// CAFTarget::SaveCASDataToNeighborhood's twin, for Create-a-Sim opened by itself. In the family
+// modes (3 and 10) each filled slot's Sim is saved and the family named; otherwise only slot 0
+// is saved. "MEM_source" 5 skips all of it.
+bool CASTargetTSC6::SaveCASDataToNeighborhood()
+{
+    bool result = true;
+    if (UIDB::UIDBGetInt("MEM_source") != 5) {
+        if (field_0xb8->GetCasMode() == 3 || field_0xb8->GetCasMode() == 10) {
+            int first = NghResFile::GetNumSimsPerFamily();
+            for (int i = 0; i < (int)NghResFile::GetNumSimsPerFamily(); i++) {
+                if (HasCharacterInSlot(i)) {
+                    if (i < first)
+                        first = i;
+                    SaveSimToFamilySlot(i);
+                } else {
+                    _gd.mCustomChars[i].mInSlot = 0;
+                }
+            }
+            if (first < (int)NghResFile::GetNumSimsPerFamily()) {
+                StringBuffer2 *name = *(StringBuffer2 **)&_gd.mCustomChars[6];
+                if (name) {
+                    if (GetFamilyName().length() > 0)
+                        name->copy(GetFamilyName());
+                    else
+                        name->copy(_gd.mCustomChars[first].GetCustomSimDescription()->lastName);
+                }
+                if (_gd.SaveCreateAFamily(false, 0))
+                    GetNeighborhood()->Save(Globs::pNghResFile, GetSaveFileVersion());
+            } else {
+                result = false;
+            }
+        } else {
+            SaveSimToFamilySlot(0);
+            GetNeighborhood()->Save(Globs::pNghResFile, GetSaveFileVersion());
+        }
+    }
+    return result;
 }

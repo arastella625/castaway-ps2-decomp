@@ -256,7 +256,9 @@ public:
 // Wii: ESim, what draws a Sim. Only what the decompiled code reads.
 class ESim {
 public:
-    u32 pad_0x0[0x5f];        // 0x000
+    u32 pad_0x0[0x44];        // 0x000
+    EMat4 mOrient;            // 0x110  EIStaticModel's (Wii +0x100, GetOrient): DoAnimation
+    u32 pad_0x150[0xb];       // 0x150
     EResource *mNPCModel;     // 0x17c  Wii +0x16C; InitServiceNPC swaps it for the NPC's model
     u32 pad_0x180[0x87];      // 0x180
     EAnimController mAnimController; // 0x39c
@@ -267,16 +269,26 @@ public:
     u32 pad_0x488[0xa7];      // 0x488
     cXPerson *mPerson;        // 0x724  Wii GetPerson
     u32 pad_0x728[0x10];      // 0x728
-    int mPendingAnim;         // 0x768
-    u32 pad_0x76c;            // 0x76c
+    int mPendingAnim;         // 0x768  Wii +0x730: CreateSkinAsync starts only at -1
+    int field_0x76c;          // 0x76c  Wii +0x734: UpdateQueuedOperation waits for it to reach 0
     int mChangingSuit;        // 0x770  Wii +0x738, a byte: TryChangeSuit sets it while it waits
     u32 pad_0x774;            // 0x774
     int mDrawCurtain;         // 0x778  Wii +0x73a, a byte
-    u32 pad_0x77c[8];         // 0x77c
+    u32 pad_0x77c[3];         // 0x77c
+    int mQueuedOperation;     // 0x788  Wii +0x73E, a byte: UpdateQueuedOperation clears it. Name ours
+    u32 pad_0x78c[4];         // 0x78c
     int mModelLoaded;         // 0x79c
     int mUpdateModel;         // 0x7a0  Wii: a byte at 0x744, set by UpdateSimModel
 
     int HasQueuedOperation() const;
+    // Wii's names (game/unity), in src/game/ESim.cpp.
+    bool IsPet();                    // 0x348978
+    void DoAnimation();              // 0x348B68
+    bool CreateSkinAsync();          // 0x348CA0
+    void tProcessCommand(u32 cmd);   // 0x348CE8
+    void UpdateQueuedOperation();    // 0x348D50
+    void InitModel();                // 0x320230
+    void ChangeClothing();           // 0x348EE8
     void DrawSim(bool draw);
     void UpdateSimModel() { mUpdateModel = 1; } // Wii: a function, inlined on PS2
     void InitServiceNPC(const Sim::NPC *npc);

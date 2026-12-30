@@ -5,6 +5,20 @@
 #include "game/ui/core/UIQDTarget.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
+#include "game/GameData.h"
+#include "game/cas/CasEvents.h"
+
+inline CasEventInitCharacter::~CasEventInitCharacter()
+{
+}
+
+// The event keeps its own copy of the Sim (as in CASTargetTSC6Buttons.cpp).
+inline CasEventInitCharacter::CasEventInitCharacter(CasSimDescription &description, bool render, int id, bool block)
+    : mSimDescription(0), mRenderCharacter(render), mId(id), mBlockOnLoad(block)
+{
+    field_0x0 = 0;
+    mSimDescription = new CasSimDescription(description);
+}
 
 int CAFTarget::CountFamilyMembers()
 {
@@ -182,6 +196,25 @@ void CAFTarget::onButtonSelect()
 
 // "CAF_exists" also marks the screen as loaded and shown (flags 12 and 14); input is allowed
 // once flags 12 and 13 are both set.
+// A new Sim for the slot: its state and renderer join this screen's mediator, the slot is marked
+// filled (and, in the save, as new when `isNew`), and the Sim is built from a copy of `desc`.
+void CAFTarget::SaveNewCharacter(CasSimDescription &desc, int slot, bool isNew)
+{
+    CasMediator *mediator = &mCasMediator;
+    mSimStates[slot] = new CasSimState(desc, slot);
+    mSimStates[slot]->SetMediator(mediator);
+    mediator->SetSimState(mSimStates[slot]);
+    mediator->AddListener(mSimStates[slot]);
+    mRenderers[slot] = new CasSimRenderer(slot, true);
+    mRenderers[slot]->SetPositionNum(PickFreeSimPositionNum(mRenderers[slot]));
+    mRenderers[slot]->SetMediator(mediator);
+    mediator->SetSimRenderer(mRenderers[slot]);
+    mediator->AddListener(mRenderers[slot]);
+    SetHasCharacterInSlot(slot, true);
+    _gd.mCustomChars[slot].mNewSimInSlot = isNew;
+    mediator->PostEvent(CasEventInitCharacter(*mSimStates[slot]->GetSimDescription(), true, slot, false));
+}
+
 int CAFTarget::GetVariable(const char *name)
 {
     char *result = (char *)SimsAptMalloc(0x20);
@@ -283,4 +316,51 @@ void CAFTarget::SetTargetState(Character::eSpecies species, eCharacterTargetMode
     mTargetState = state;
     mTargetMode = mode;
     mTargetParam = a;
+}
+
+// Flash's commands to the Create-a-Family screen. The Wii's SetVariable also takes the Wii
+// remote's grid keys after "CAF_ShowCallout"; PS2 has none of those. The second test of
+// "CAF_RefreshCallout" can never be reached, and "CAF_ShowCallout" does nothing; both are the
+// Wii's too.
+void CAFTarget::SetVariable(const char *name, const char *value)
+{
+    if (strcmp("CAF_RefreshCallout", name) == 0) {
+        if (mCAFMode != CAF_MODE_FIDGET) {
+            SetCAFMode((eCAFMode)0);
+            SetupSimsForCAF();
+        }
+        if (mCAFMode == 0)
+            mFlags.setFlag(14, true);
+    } else if (strcmp("CAF_SelectorModeLoaded", name) == 0) {
+        SetHandleInput(true);
+    } else if (mCAFMode == 0) {
+        if (strcmp("CAF_Cancel", name) == 0) {
+            SpawnYesNoDialog((eCAFDialogNavOptions)1, _globals.GetNewUIString("car_exit_prompt", 0),
+                             (const u16 *)"", 1);
+        } else if (strcmp("CAF_Highlight", name) == 0) {
+            if (strcmp("Add", value) == 0) {
+                mSelection = 1;
+            } else if (strcmp("Edit", value) == 0) {
+                mSelection = 2;
+            } else if (strcmp("Delete", value) == 0) {
+                mSelection = 3;
+            } else if (strcmp("Sim", value) == 0) {
+                mSelection = 4;
+            } else if (strcmp("Done", value) == 0) {
+                mSelection = 7;
+                DeleteAllClothingItemsInInventoryForAllSims();
+            } else if (strcmp("Cancel", value) == 0) {
+                mSelection = 5;
+            } else {
+                mSelection = 0;
+            }
+        } else if (strcmp("CAF_Accept", name) == 0) {
+            onButtonSelect();
+        } else if (strcmp("CAF_HideCallout", name) == 0) {
+            if (mSelection != 6)
+                SetCAFMode((eCAFMode)1);
+        } else if (strcmp("CAF_RefreshCallout", name) == 0) {
+        } else if (strcmp("CAF_ShowCallout", name) == 0) {
+        }
+    }
 }

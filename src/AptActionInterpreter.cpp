@@ -1,10 +1,22 @@
+// The Apt headers come before EAStringC's inline bodies: AptString::Create and cpy call the
+// out-of-line string copies, as the game's do (_FunctionAptActionToString), while the
+// functions of this file inline them.
+#define EASTRINGC_DEFER_INLINES
 #include "AptActionInterpreter.h"
 #include "AptScriptFunctionBase.h"
-#include "AptString.h"
 #include "AptCIH.h"
+// After AptCIH.h, whose in-class inlines call getVtblIndex and isUndefined out of line as the
+// game does, and before AptString.h, whose c_string inlines getVtblIndex (valueToObject).
+#include "_Apt.h"
+#include "AptArray.h"
+#include "AptString.h"
+#undef EASTRINGC_DEFER_INLINES
+#include "EAStringC.h"
+#include "AptInteger.h"
+#include "AptFloat.h"
+#include "StringPool.h"
 #include "Apt.h"
 #include "common/StringFunctions.h"
-#include "_Apt.h"
 
 // Wii: the url prefix of a command to the game, "FSCommand:".
 extern const char *FSCOMMAND; // 0x49DF98
@@ -42,13 +54,6 @@ void AptActionInterpreter::getName(AptCIH *cih, EAStringC &name)
     _getNameString(cih, name, (NameStringType)1);
 }
 
-#ifdef NON_MATCHING
-// 15 of 61 words differ (aligned; the verifier counts 34). With mIsDefined unsigned (round
-// 12) the isCIH test now reads the bit as the game does; what is left is isString's: the game
-// starts the result at 0 and sets it with movn from the bit, this build starts at 1 and clears
-// it from isUndefined's xori. Tried: isCIH and isString as the Wii writes them, with the bit as
-// (bool), as !!, or-ed in with |, taken into a bool local first; isString nested, as an
-// assignment of !isUndefined(), and of the bit itself. The logic is the Wii's.
 void AptActionInterpreter::valueToObject(AptValue *scope, AptValue *context, AptValue *value, AptValue **object)
 {
     if (value->isCIH(false) || value->ContainsNativeHashVirtual()) {
@@ -57,7 +62,6 @@ void AptActionInterpreter::valueToObject(AptValue *scope, AptValue *context, Apt
         *object = getObject(scope, context, value->c_string()->GetInternalString());
     }
 }
-#endif
 
 // Wii: these two are in _Apt.h.
 void AptStringObject::setString(AptString *string)
@@ -111,11 +115,6 @@ void AptActionInterpreter::_FunctionAptActionPop(AptActionInterpreter *interp, L
         gpValuesToRelease->ReleaseValues();
 }
 
-#ifdef NON_MATCHING
-// 58 of 59 words: the inlined isUndefined gives sra, andi, xori in the game (as its own
-// out-of-line copy at 0x3ACE70 does) and sra, xori, andi here. Tried: !, == 0, != 1, a bool
-// cast and an int local at the call; isUndefined as !, == 0, & 1 == 0, ^ 1 and through the
-// Wii's getIsDefined.
 // BUG: object is read uninitialised when the target is neither a clip, an object nor a
 // string (valueToObject leaves it alone then).
 void AptActionInterpreter::_FunctionAptActionRemoveSprite(AptActionInterpreter *interp, LocalContextT *context)
@@ -131,7 +130,6 @@ void AptActionInterpreter::_FunctionAptActionRemoveSprite(AptActionInterpreter *
     }
     interp->stackPop();
 }
-#endif
 
 void AptActionInterpreter::_FunctionAptActionStackSwap(AptActionInterpreter *interp, LocalContextT *context)
 {
@@ -156,4 +154,724 @@ void AptActionInterpreter::_FunctionAptActionReturn(AptActionInterpreter *interp
 void AptActionInterpreter::_FunctionAptActionEnumerate(AptActionInterpreter *interp, LocalContextT *context)
 {
     interp->_doEnumerate(context->mScope, context->mContext);
+}
+
+extern "C" const char _ctype_[];
+extern "C" unsigned long strtoul(const char *s, char **end, int base); // 0x47DE58
+
+// Wii: the character a %XY escape stands for; a pair that is not hex stays the second
+// character. Wii calls isxdigit; PS2 inlines its table test (0x44 is hex digit or digit).
+char _escape2Char(char high, char low)
+{
+    char result;
+    if ((_ctype_ + 1)[(int)high] & 0x44) {
+        char digits[3];
+        digits[0] = high;
+        digits[1] = low;
+        digits[2] = 0;
+        result = (unsigned char)strtoul(digits, 0, 16);
+    } else {
+        result = low;
+    }
+    return result;
+}
+
+void AptActionInterpreter::_FunctionAptActionCloneSprite(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *depth = interp->stackAt(0);
+    AptValue *name = interp->stackAt(1);
+    AptValue *source = interp->stackAt(2);
+    interp->_doCloneSprite((AptCIH *)context->mScope, context->mContext, source, name, depth->toInteger(), 0);
+    interp->stackPop(3);
+}
+
+// Wii: an undefined value stays undefined from Flash 7 on; before that it becomes 0.
+void AptActionInterpreter::_FunctionAptActionToInteger(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && value->isUndefined())
+        result = gpUndefinedValue;
+    if (!result)
+        result = AptInteger::Create(value->toInteger());
+    interp->stackPop();
+    interp->stackPush(result);
+}
+
+void AptActionInterpreter::_FunctionAptActionGetVariable(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *nameValue = interp->stackAt(0);
+    if (!nameValue->isUndefined()) {
+        EAStringC name;
+        nameValue->toString(name);
+        AptValue *value = interp->getVariable(context->mScope, context->mContext, &name, 1, 1, 0);
+        interp->stackPop();
+        interp->stackPush(value);
+    }
+}
+
+void AptActionInterpreter::_FunctionAptActionSetVariable(AptActionInterpreter *interp, LocalContextT *context)
+{
+    EAStringC name;
+    AptValue *value = interp->stackAt(0);
+    interp->stackAt(1)->toString(name);
+    interp->setVariable(context->mScope, context->mContext, &name, value, 1, 1, 0);
+    interp->stackPop(2);
+    if (gpValuesToRelease->GetNumValues() && interp->mStack.GetSize() == 0)
+        gpValuesToRelease->ReleaseValues();
+}
+
+// Wii: delete of a name in the current scope: setVariable with no value; always pushes 1.
+void AptActionInterpreter::_FunctionAptActionDelete2(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *nameValue = interp->stackAt(0);
+    EAStringC name;
+    nameValue->toString(name);
+    interp->setVariable(context->mScope, context->mContext, &name, 0, 1, 1, 0);
+    interp->stackPop();
+    interp->stackPush(AptInteger::Create(1));
+}
+
+void AptActionInterpreter::_FunctionAptActionIncrement(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && value->isUndefined())
+        result = gpUndefinedValue;
+    if (!result) {
+        if (value->isInteger())
+            result = AptInteger::Create(value->toInteger() + 1);
+        else
+            result = AptFloat::Create(value->toFloat() + 1.0f);
+    }
+    interp->stackPop();
+    interp->stackPush(result);
+}
+
+void AptActionInterpreter::_FunctionAptActionDecrement(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && value->isUndefined())
+        result = gpUndefinedValue;
+    if (!result) {
+        if (value->isInteger())
+            result = AptInteger::Create(value->toInteger() - 1);
+        else
+            result = AptFloat::Create(value->toFloat() - 1.0f);
+    }
+    interp->stackPop();
+    interp->stackPush(result);
+}
+
+// Wii: the clip property numbered index of target; undefined when there is no such clip.
+void AptActionInterpreter::_FunctionAptActionGetProperty(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *index = interp->stackAt(0);
+    AptValue *object;
+    valueToObject(context->mScope, context->mContext, interp->stackAt(1), &object);
+    if (object) {
+        int property = index->toInteger();
+        AptValue *value = interp->getVariable(object, context->mContext,
+                                              StringPool::GetString(gaszPropertyNames[property]), 1, 1, 0);
+        interp->stackPop(2);
+        interp->stackPush(value);
+    } else {
+        interp->stackPop(2);
+        interp->stackPush(gpUndefinedValue);
+    }
+}
+
+void AptActionInterpreter::_FunctionAptActionSetProperty(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    AptValue *index = interp->stackAt(1);
+    AptValue *object;
+    valueToObject(context->mScope, context->mContext, interp->stackAt(2), &object);
+    int property = index->toInteger();
+    if (object)
+        interp->setVariable(object, context->mContext, StringPool::GetString(gaszPropertyNames[property]), value, 1,
+                            1, 0);
+    interp->stackPop(3);
+}
+
+// Wii: delete of a member of an object: only an object with members is touched; always
+// pushes 1.
+void AptActionInterpreter::_FunctionAptActionDelete(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *nameValue = interp->stackAt(0);
+    AptValue *object = interp->stackAt(1);
+    if (object->ContainsNativeHashVirtual()) {
+        EAStringC name;
+        nameValue->toString(name);
+        interp->setVariable(object, context->mContext, &name, 0, 1, 1, 0);
+    }
+    interp->stackPop(2);
+    interp->stackPush(AptInteger::Create(1));
+}
+
+// Wii: a string stays; from Flash 7 on undefined becomes "undefined" (StringPool code 0xA9).
+void AptActionInterpreter::_FunctionAptActionToString(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    if (!value->isString()) {
+        if (AptGetSwfVersion() == 7 && value->isUndefined()) {
+            AptString *string = AptString::Create();
+            string->cpy(StringPool::GetString(0xa9)->c_str());
+            interp->stackPop();
+            interp->stackPush(string);
+        } else {
+            EAStringC text;
+            value->toString(text);
+            interp->stackPop();
+            AptString *string = AptString::Create();
+            string->mString = text;
+            interp->stackPush(string);
+        }
+    }
+}
+
+// Wii: from Flash 7 on an undefined operand reads "undefined".
+void AptActionInterpreter::_FunctionAptActionStringAdd(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *second = interp->stackAt(0);
+    AptValue *first = interp->stackAt(1);
+    if (AptGetSwfVersion() == 7) {
+        AptString *undefinedText = AptString::Create();
+        undefinedText->cpy(StringPool::GetString(0xa9)->c_str());
+        if (second->isUndefined())
+            second = undefinedText;
+        if (first->isUndefined())
+            first = undefinedText;
+    }
+    AptValue *result = _concatAsStrings(second, first);
+    interp->stackPop(2);
+    interp->stackPush(result);
+}
+
+AptValue *AptActionInterpreter::cbCallMethod_unescape(AptValue *object, int argCount)
+{
+    AptString *result = AptString::Create();
+    AptValue *argument = gAptActionInterpreter.stackAt(0);
+    if (argument->isString()) {
+        EAStringC text;
+        argument->toString(text);
+        _unEscape(text);
+        result->mString = text;
+    }
+    return result;
+}
+
+AptValue *AptActionInterpreter::cbCallMethod_escape(AptValue *object, int argCount)
+{
+    AptString *result = AptString::Create();
+    if (argCount == 0)
+        return result;
+    AptValue *argument = gAptActionInterpreter.stackAt(0);
+    if (argument->isString()) {
+        EAStringC text;
+        argument->toString(text);
+        _escape(text);
+        result->mString += text;
+    }
+    return result;
+}
+
+AptValue *_concatAsStrings(AptValue *second, AptValue *first)
+{
+    AptString *result = AptString::Create();
+    if (first->isString())
+        result->mString = first->c_string()->mString;
+    else
+        first->toString(result->mString);
+    if (second->isString()) {
+        result->mString += second->c_string()->mString;
+    } else {
+        EAStringC text;
+        second->toString(text);
+        result->mString += text;
+    }
+    return result;
+}
+
+// Wii: '+' reads as a space and %XY as the character it codes; the text is rebuilt one
+// character at a time.
+void _unEscape(EAStringC &text)
+{
+    char out[2] = "*";
+    EAStringC result;
+    result.Reserve(text.Size());
+    const char *in = text.c_str();
+    unsigned char c;
+    while ((c = *in++) != 0) {
+        if (c == '+') {
+            out[0] = ' ';
+        } else if (c == '%' && in[0]) {
+            out[0] = _escape2Char(in[0], in[1]);
+            in += 2;
+        } else {
+            out[0] = c;
+        }
+        result += out;
+    }
+    text = result;
+}
+
+// Wii: isascii(int), a C++ inline there; PS2 tests the byte's sign.
+inline int isascii(int c)
+{
+    return (signed char)c >= 0;
+}
+
+// Wii: letters and digits stay; every other character becomes %X.
+void _escape(EAStringC &text)
+{
+    char hex[6] = "";
+    char one[2] = "";
+    EAStringC result;
+    result.Reserve(text.Size() * 3);
+    const char *in = text.c_str();
+    one[1] = 0;
+    unsigned char c;
+    while ((c = *in++) != 0) {
+        if (!isascii(c) || !((_ctype_ + 1)[c] & 7)) {
+            sprintf(hex, "%%%X", c);
+            result += hex;
+        } else {
+            one[0] = c;
+            result += one;
+        }
+    }
+    text = result;
+}
+
+const char *AptActionInterpreter::urlDecode(const char *text, EAStringC &name, EAStringC &value)
+{
+    const char *equals = 0;
+    const char *end = text;
+    name.Clear();
+    value.Clear();
+    while (end && *end && *end != '&') {
+        if (*end == '=')
+            equals = end;
+        end++;
+    }
+    if (equals) {
+        name.Append(text, equals - text);
+        _unEscape(name);
+        equals++;
+        value.Append(equals, end - equals);
+        _unEscape(value);
+        if (*end == '&')
+            end++;
+    } else {
+        end = 0;
+    }
+    return end;
+}
+
+// Wii: tellTarget by name: an empty name goes back to no target.
+void AptActionInterpreter::_FunctionAptActionSetTarget2(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *nameValue = interp->stackAt(0);
+    EAStringC name;
+    nameValue->toString(name);
+    if (name.Size() == 0) {
+        if (context->mContext)
+            context->mContext->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x10e3);
+        context->mContext = 0;
+    } else {
+        AptValue *target = getObject(context->mScope, context->mContext, &name);
+        context->field_0xC = 0;
+        context->mContext = target;
+        target->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x10ed);
+    }
+    interp->stackPop();
+}
+
+// Wii: a new array of the count values under the count, the top one first.
+void AptActionInterpreter::_FunctionAptActionInitArray(AptActionInterpreter *interp, LocalContextT *context)
+{
+    int count = interp->stackAt(0)->toInteger();
+    interp->stackPop();
+    AptArray *array = new AptArray;
+    array->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x14fc);
+    for (int i = 0; i < count; i++)
+        array->set(i, interp->stackAt(i));
+    interp->stackSafePop(count);
+    interp->stackPushNoInc(array);
+}
+
+// Wii: the new object, or undefined when no constructor made one. The stack keeps its own
+// reference; _createObject's is dropped.
+void AptActionInterpreter::_FunctionAptActionNewObject(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *nameValue = interp->stackAt(0);
+    AptValue *countValue = interp->stackAt(1);
+    EAStringC name;
+    nameValue->toString(name);
+    int count = countValue->toInteger();
+    interp->stackPop(2);
+    AptValue *object = interp->_createObject(context->mScope, context->mContext, &name, count, true);
+    if (object) {
+        interp->stackPush(object);
+        object->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x14a7);
+    } else {
+        interp->stackPush(gpUndefinedValue);
+    }
+}
+
+// Wii: the clip's path name; an object that is not a clip gives "", a missing one undefined.
+void AptActionInterpreter::_FunctionAptActionTargetPath(AptActionInterpreter *interp, LocalContextT *context)
+{
+    EAStringC path;
+    AptValue *object;
+    valueToObject(context->mScope, context->mContext, interp->stackAt(0), &object);
+    if (object) {
+        if (object->isCIH(false))
+            getName(object->c_cih(false), path);
+        else
+            path = EAStringC("");
+        AptString *string = AptString::Create();
+        string->mString = path;
+        interp->stackPop();
+        interp->stackPush(string);
+    } else {
+        interp->stackPop();
+        interp->stackPush(gpUndefinedValue);
+    }
+}
+
+// Wii: second - top; integers stay integers. From Flash 7 on an undefined operand gives
+// undefined.
+void AptActionInterpreter::_FunctionAptActionSubtract(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && (top->isUndefined() || second->isUndefined()))
+        result = gpUndefinedValue;
+    if (!result) {
+        if (top->isInteger() && second->isInteger()) {
+            int subtrahend = top->c_integer()->GetInt();
+            result = AptInteger::Create(second->c_integer()->GetInt() - subtrahend);
+        } else {
+            float subtrahend = top->toFloat();
+            result = AptFloat::Create(second->toFloat() - subtrahend);
+        }
+    }
+    interp->stackPop(2);
+    interp->stackPush(result);
+}
+
+// Wii: the C library's fmodf, named by the Wii call in _FunctionAptActionModulo.
+extern "C" float fmodf(float x, float y); // 0x35DC08
+
+// Wii: second % top, always a float; a zero divisor gives undefined.
+// NON_MATCHING: 1 word. The logic is complete; our build has a nop between mtc1 $zero, $f0
+// and the c.eq.s that reads $f0, and the game has none. SN's assembler adds that nop after
+// every mtc1, and the game has it everywhere below 0x35C000, but in the Apt library and libc
+// (0x360000 to 0x3AFFFF, 0x47xxxx) 120 mtc1s are followed at once by an FPU op that reads the
+// register. Apt looks assembled without that rule; a question for asm_filter.py's owner.
+// The compare spelled ==, !=, ! and 0 == all keep the nop.
+#ifdef NON_MATCHING
+void AptActionInterpreter::_FunctionAptActionModulo(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *top = interp->stackAt(0);
+    AptValue *second = interp->stackAt(1);
+    AptValue *result = 0;
+    if (AptGetSwfVersion() == 7 && (top->isUndefined() || second->isUndefined()))
+        result = gpUndefinedValue;
+    if (!result) {
+        float divisor = top->toFloat();
+        if (divisor == 0.0f)
+            result = gpUndefinedValue;
+        else
+            result = AptFloat::Create(fmodf(second->toFloat(), divisor));
+    }
+    interp->stackPop(2);
+    interp->stackPush(result);
+}
+#endif
+
+// Wii: follows a target path ("/a.b.c:name" or "a..b") from scope; puts the object holding
+// the last part in *object and the part after it in name. Returns whether the path started at
+// the root. The PS2 body differs from the Wii's: it sets *object as it goes.
+// NON_MATCHING: 2 of 132 words differ (dd.py: 130 aligned): the game keeps path's text in a1
+// for the root test and we use a0. Tried: in++ on one variable (126), in = text first (126),
+// *object stored before the if (126), the buffer pointer set before it (31 differ), name
+// cleared first (122), the text read first, through a char local or GetBuffer (130), and
+// in chosen by ?: after the if (119).
+#ifdef NON_MATCHING
+int AptActionInterpreter::getContext(AptValue *scope, AptValue *context, const EAStringC *path,
+                                     AptValue **object, char *name)
+{
+    int absolute = 0;
+    const char *text = path->c_str();
+    const char *in;
+    *name = 0;
+    if (*text == '/') {
+        in = text + 1;
+        absolute = 1;
+        scope = gpPool->mDisplayList.mState->mHead->mNext;
+        *object = scope;
+    } else {
+        *object = scope;
+        in = text;
+    }
+    char buffer[256];
+    char *out = buffer;
+    for (;;) {
+        switch (*in) {
+        case '.':
+            if (in[1] == '.') {
+                *out++ = *in++;
+                *out++ = *in++;
+                continue;
+            }
+            if (in[1] == 0) {
+                *object = 0;
+                return absolute;
+            }
+            *out = 0;
+            {
+                EAStringC part(buffer);
+                scope = scope->findChild(&part, context);
+            }
+            context = 0;
+            if (!scope) {
+                *object = 0;
+                return absolute;
+            }
+            in++;
+            out = buffer;
+            continue;
+        case ':': {
+            *out = 0;
+            AptValue *target;
+            {
+                EAStringC part(buffer);
+                target = scope->findChild(&part, context);
+            }
+            context = 0;
+            if (target) {
+                *object = target;
+                strcpy(name, in + 1);
+                return absolute;
+            }
+            in++;
+            out = buffer;
+            continue;
+        }
+        case 0:
+            *out = 0;
+            if (context)
+                scope = context;
+            *object = scope;
+            strcpy(name, buffer);
+            return absolute;
+        }
+        *out++ = *in++;
+    }
+}
+#endif
+
+int AptActionInterpreter::getContext(AptValue *scope, AptValue *context, const EAStringC *path,
+                                     AptValue **object, EAStringC &name)
+{
+    int plain = 1;
+    const char *in = path->c_str();
+    char c;
+    while ((c = *in++) != 0) {
+        if (c < '0') {
+            plain = 0;
+            break;
+        }
+        if (c == ':') {
+            plain = 0;
+            break;
+        }
+    }
+    if (plain && !context) {
+        name = *path;
+        *object = scope;
+        return 0;
+    }
+    char buffer[256];
+    int result = getContext(scope, context, path, object, buffer);
+    name = EAStringC(buffer);
+    return result;
+}
+
+// Wii: var name = value: a local inside a function, else a variable of the scope.
+void AptActionInterpreter::_FunctionAptActionDefineLocal(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    AptValue *name = interp->stackAt(1);
+    if (interp->mFunction)
+        interp->mFunction->SetInLocalScope(name->c_string()->GetInternalString(), value);
+    else
+        interp->setVariable(context->mScope, context->mContext, name->c_string()->GetInternalString(), value, 0,
+                            1, 0);
+    interp->stackPop(2);
+}
+
+// Wii: var name: declared undefined unless it already exists.
+// NON_MATCHING: 80 of 100 words align (dd.py). The logic is complete. The game loads the high
+// half of gpUndefinedValue's address once at the top, keeps a copy in s5, and reuses s4 for
+// spFrameStack's; we load both inside the arms. Tried: no local for mFunction (65), the
+// getVariable result in a local (80), gpUndefinedValue in a local first (96 of 102, but it
+// loads the value early), and ExistsInLocalScope reading spFrameStack once, picking
+// mParentScope into the same local, or as a ?: (80, 70, 70).
+#ifdef NON_MATCHING
+void AptActionInterpreter::_FunctionAptActionDefineLocal2(AptActionInterpreter *interp, LocalContextT *context)
+{
+    EAStringC *name = interp->stackAt(0)->c_string()->GetInternalString();
+    AptScriptFunctionBase *function = interp->mFunction;
+    if (function) {
+        if (!function->ExistsInLocalScope(name))
+            function->SetInLocalScope(name, gpUndefinedValue);
+    } else if (interp->getVariable(context->mScope, context->mContext, name, 0, 1, 0)->isUndefined()) {
+        interp->setVariable(context->mScope, context->mContext, name, gpUndefinedValue, 0, 1, 0);
+    }
+    interp->stackPop();
+}
+#endif
+
+// Wii: substring(text, start, count), start counted from 1 in UTF-8 characters; a negative
+// count takes the rest.
+void AptActionInterpreter::_FunctionAptActionSubString(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *countValue = interp->stackAt(0);
+    AptValue *startValue = interp->stackAt(1);
+    AptValue *textValue = interp->stackAt(2);
+    int count = countValue->toInteger();
+    int start = startValue->toInteger() - 1;
+    if (start < 0)
+        start = 0;
+    EAStringC text;
+    textValue->toString(text);
+    AptString *result = AptString::Create();
+    if (count == 0)
+        result->mString.Clear();
+    else if (count < 0)
+        result->mString = text.UTF8_Mid(start);
+    else
+        result->mString = text.UTF8_Mid(start, count);
+    interp->stackPop(3);
+    interp->stackPush(result);
+}
+
+// Wii: trace(value): "AptTrace: " and the value's text, to the game's trace callback.
+void AptActionInterpreter::_FunctionAptActionTrace(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    EAStringC text;
+    AptString *undefinedText = 0;
+    if (AptGetSwfVersion() == 7 && value->isUndefined()) {
+        undefinedText = AptString::Create();
+        undefinedText->cpy(StringPool::GetString(0xa9)->c_str());
+        undefinedText->toString(text);
+    }
+    if (!undefinedText)
+        value->toString(text);
+    EAStringC line("AptTrace: ");
+    line += text;
+    line += "\n";
+    gAptFuncs.mTrace("%s", line.c_str());
+    interp->stackPop();
+}
+
+// Wii: an Object (StringPool code 0x64) from count name/value pairs, each value above its
+// name on the stack.
+void AptActionInterpreter::_FunctionAptActionInitObject(AptActionInterpreter *interp, LocalContextT *context)
+{
+    int count = interp->stackAt(0)->toInteger();
+    interp->stackPop();
+    AptValue *object =
+        interp->_createObject(context->mScope, context->mContext, StringPool::GetString(0x64), 0, true);
+    if (object) {
+        for (int i = 0, slot = 0; i < count; i++, slot += 2) {
+            AptValue *value = interp->stackAt(slot);
+            AptValue *nameValue = interp->stackAt(slot + 1);
+            EAStringC name;
+            nameValue->toString(name);
+            ((AptObject *)object)->Set(&name, value);
+        }
+        interp->stackPop(count * 2);
+        interp->stackPush(object);
+        object->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x1543);
+    } else {
+        interp->stackSafePop(count * 2);
+        interp->stackPush(gpUndefinedValue);
+    }
+}
+
+// Wii: object[member]: an array's element by number, an extern's member from the game, or
+// a member by name.
+void AptActionInterpreter::_FunctionAptActionGetMember(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *member = interp->stackAt(0);
+    AptValue *object = interp->stackAt(1);
+    if (object->isUndefined() || member->isUndefined()) {
+        interp->stackPop(2);
+        interp->stackPush(gpUndefinedValue);
+    } else if (object->isArray() && (member->isInteger() || member->isFloat())) {
+        interp->stackPopAndPush(2, object->c_array()->get(member->toInteger()));
+    } else if (object->isExtern()) {
+        interp->stackPopAndPush(2, gAptFuncs.mGetExternMember(member->c_string()->GetInternalString()->c_str()));
+    } else {
+        EAStringC name;
+        member->toString(name);
+        interp->stackPopAndPush(2, interp->getVariable(object, 0, &name, 1, 0, 1));
+    }
+}
+
+// Wii: name(arguments): the function by name (a path finds its object), or the first
+// element of an array.
+void AptActionInterpreter::_FunctionAptActionCallFunction(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    AptValue *countValue = interp->stackAt(1);
+    EAStringC name;
+    int count = countValue->toInteger();
+    AptValue *object = 0;
+    if (value->isArray())
+        value = value->c_array()->get(0);
+    AptValue *function;
+    if (value->isString()) {
+        getContext(context->mScope, context->mContext, value->c_string()->GetInternalString(), &object, name);
+        function = interp->getVariable(object, context->mContext, &name, 1, 1, 0);
+    } else
+        function = value;
+    function->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x13fc);
+    interp->stackPop(2);
+    interp->callFunction(object ? object : context->mScope, function, count);
+    function->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x1418);
+}
+
+// Wii: object[member] = value: an array's element by number, a member by name (setting the
+// member named by StringPool code 0 marks an object as having a class), or an extern's member
+// through the game.
+void AptActionInterpreter::_FunctionAptActionSetMember(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *value = interp->stackAt(0);
+    AptValue *member = interp->stackAt(1);
+    AptValue *object = interp->stackAt(2);
+    if (object->isArray() && (member->isInteger() || member->isFloat())) {
+        object->c_array()->set(member->toInteger(), value);
+    } else if (object->ContainsNativeHashVirtual() || object->isCIH(false)) {
+        EAStringC name;
+        member->toString(name);
+        interp->setVariable(object, context->mContext, &name, value, 1, 0, 1);
+        if (name.EqualsInline(*StringPool::GetString(0)) && (object->isObject() || object->isCIH(false)))
+            object->setHasClass(1);
+    } else if (object->isExtern()) {
+        EAStringC text;
+        value->toString(text);
+        gAptFuncs.mSetExternMember(member->c_string()->GetInternalString()->c_str(), text.c_str());
+    }
+    interp->stackPop(3);
+    if (gpValuesToRelease->GetNumValues() && !interp->mStack.GetSize())
+        gpValuesToRelease->ReleaseValues();
 }

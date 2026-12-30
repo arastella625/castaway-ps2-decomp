@@ -5,6 +5,7 @@
 #include "engine/manager/EModelManager.h"
 #include "game/level/EResource.h"
 #include "common/StringFunctions.h"
+#include "engine/core/EApp.h"
 
 // Wii: a service NPC's Sim drops its own dataset (named from the person's GUID) and takes
 // the NPC's model instead.
@@ -25,4 +26,48 @@ void ESim::InitServiceNPC(const Sim::NPC *npc)
         mNPCModel = 0;
     }
     mNPCModel = _modelman.AddRef(npc->mModelId, 0, 0);
+}
+
+extern u32 _framecount; // 0x49FDB8
+
+bool ESim::IsPet()
+{
+    return mPerson->IsPet();
+}
+
+void ESim::DoAnimation()
+{
+    if (mModelLoaded && mPerson->IsInWorldOutOfLine())
+        mAnimController.Compute(mOrient, _framecount);
+}
+
+// Starts building the skin only when nothing else waits and no animation is pending.
+bool ESim::CreateSkinAsync()
+{
+    if (HasQueuedOperation())
+        return false;
+    if (mPendingAnim != -1)
+        return false;
+    mPendingAnim = 0;
+    mChangingSuit = 1;
+    return true;
+}
+
+void ESim::tProcessCommand(u32 cmd)
+{
+    switch (cmd) {
+    case 0:
+        InitModel();
+        break;
+    case 1:
+        ChangeClothing();
+        break;
+    }
+}
+
+void ESim::UpdateQueuedOperation()
+{
+    _pApp->IsCallingThread();
+    if (mQueuedOperation && field_0x76c <= 0)
+        mQueuedOperation = 0;
 }

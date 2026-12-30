@@ -88,6 +88,9 @@ public:
     void FreezeSimAnimations(); // 0x1451C0
     void SetCharacterRotation(f32 rotation) { mRotation = rotation; }
     void SetUseFidgetAnimations(bool use) { mFlags.setFlag(2, use); }
+    // Wii: a function, inlined on PS2 (CAFTarget::HandleCAS): clothes wanted, queued or a model
+    // still to build.
+    bool IsChangingClothes() const { return mFlags[14] || mFlags[13] || mFlags[11]; }
 };
 
 #endif

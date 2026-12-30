@@ -35,6 +35,9 @@ public:
     virtual void Reset();
     virtual void Update(float seconds); // 0x265150, 5,668 bytes, not written yet
     virtual void Draw(ERC *erc);        // 0x26FAE8, not written yet
+
+    // Wii's name: remembers in _globals whether player 0 has an interactor of type 1.
+    void SavePlayerInteractorState() const; // 0x26FB30
 };
 
 #endif

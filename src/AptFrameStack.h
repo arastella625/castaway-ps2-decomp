@@ -22,6 +22,10 @@ public:
     virtual void DestroyGCPointers();
     virtual void RegisterReferences() const;
     virtual ~AptFrameStack();
+
+    // Out of line on Wii; inlined on PS2 (_FunctionAptActionDefineLocal2).
+    int ExistsInLocalScope(const EAStringC *name) { return mHash.Lookup(name) != 0; }
+    void SetInLocalScope(const EAStringC *name, AptValue *value) { mHash.Set(name, value); }
 };
 
 #endif

@@ -3,10 +3,10 @@
 #include "base/core/ENDummy.h"
 #include "common/EVec3.h"
 #include "common/types.h"
+#include "engine/graphics/EShaderRenderPassDef.h"
 
 // The game's out-of-line copies of TArray. Stand-ins for the element types: these copies use no
 // more than their size.
-struct EShaderRenderPassDef {};
 struct EACTrackMorphWeightChannelStreams {
     void *field_0x0;
 };
@@ -93,6 +93,7 @@ TARRAY_INIT(EFontPage *)
 TARRAY_INIT(EACTrackMorphWeightChannelStreams)
 TARRAY_INIT(ESubModelShader *)
 TARRAY_INIT(EILight *)
+TARRAY_INIT(EShaderRenderPassDef)
 TARRAY_DESTROY(u8 *)
 TARRAY_DESTROY(int)
 TARRAY_DESTROY(EFileSystem::FileCreator)

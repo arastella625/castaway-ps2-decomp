@@ -1,4 +1,5 @@
 #include "game/simulator/core/Lot.h"
+#include "common/EGlobal.h"
 
 // Only what the listener filter calls. The names are Wii's.
 class EController {
@@ -180,4 +181,35 @@ void cSimulator::RemoveAllListeners()
     mListeners.clear();
     mListenSimID = 0;
     StopListenerFilter();
+}
+
+// Wii: GetPlayerCheatsValue. The high half goes to global 0x20 through an s16, so only its
+// sign survives.
+int cSimulator::GetPlayerCheatsValue()
+{
+    int cheats = _globals.GetPlayerCheats();
+    mGlobals[0x2e] = cheats;
+    mGlobals[0x20] = (s16)cheats >> 16;
+    return cheats;
+}
+
+void cSimulator::RestoreTrueDt()
+{
+    _dt = mTrueDt;
+    mTrueDt = -1.0f;
+}
+
+f32 cSimulator::TranslateSpeedToFloat(SimSpeed speed)
+{
+    switch (speed) {
+    case kSpeedNormal:
+        return 1.0f;
+    case kSpeedHalf:
+        return 0.5f;
+    case kSpeedFive:
+        return 5.0f;
+    case kSpeedThirty:
+        return 30.0f;
+    }
+    return 1.0f;
 }

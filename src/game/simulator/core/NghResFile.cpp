@@ -4,6 +4,10 @@
 #include "game/simulator/core/Neighborhood.h"
 #include "common/EGlobal.h"
 #include "engine/manager/EControllerManager.h"
+#include "base/core/EFile.h"
+#include "base/core/EFileSystem.h"
+#include "base/core/engine/dependencies/EAHeap.h"
+#include "engine/resource/EResourceLoader.h"
 
 inline int NghResFile::GetNghIndex(u32 type)
 {
@@ -398,8 +402,125 @@ int NghResFile::LoadFromMemoryCardCache()
 // The test is the third list, the Arry resources.
 bool NghResFile::AreHouseContentsLoaded(u32 house) const
 {
-    return mHouseLists[house - 1][2] != 0;
+    return AreHouseContentsLoadedInline(house);
 }
+
+inline EMC_OpStatus MemoryCardCache::GetSection(const NghLayout *layout, char *buffer, u32 offset, u32 size)
+{
+    if (!field_0x14) {
+        mError = 1;
+        return kEMC_Failed;
+    }
+    int index = layout->GetSubSectionNumberForOffset(offset);
+    if (mSubsections) {
+        NghResFileSectionHeader *header = (NghResFileSectionHeader *)mSubsections[index];
+        if (header) {
+            u32 count = size;
+            if (offset != 0 && offset != layout->GetSectionOffset(1) && size > header->GetSize()) {
+                count = header->GetSize();
+                memset(buffer, 0, size);
+            }
+            memcpy(buffer, mSubsections[index], count);
+            return kEMC_Ok;
+        }
+    }
+    mError = 3;
+    return kEMC_Failed;
+}
+
+// Wii: ReadSection. The block is freed again unless the read worked.
+char *NghResFile::ReadSection(u32 offset, u32 size, bool &cached, EMC_OpStatus &status)
+{
+    char *buffer = (char *)MainHeap()->MallocAlignedWrapper(size, 0x40, 0, 0);
+    status = kEMC_Failed;
+    if (field_0x10 == 1) {
+        EFile *file = 0;
+        _eorFileSys.Create(file, mFileName.c_str(), "rb", EFile::DeviceType_Any, EFile::AccessMode_Any, 0);
+        if (!file) {
+            MainHeap()->Free(buffer);
+            status = kEMC_Failed;
+            return 0;
+        }
+        if (_pResLoader->ReadData(file, buffer, offset, size, true, 0) == size)
+            status = kEMC_Ok;
+        _eorFileSys.Destroy(file);
+        cached = false;
+    } else {
+        status = GetMemoryCardCache()->GetSection(mLayout, buffer, offset, size);
+        cached = true;
+    }
+    if (status != kEMC_Ok) {
+        MainHeap()->Free(buffer);
+        buffer = 0;
+    }
+    return buffer;
+}
+
+inline int NghResFile::WriteThumbSectionInline(void *buffer)
+{
+    int result = 0;
+    u32 size = mLayout->GetSubSectionSize(4);
+    s16 count = s_nNumThumbnails;
+    for (int i = 0; i < count; i++) {
+        void *at = 0;
+        if (buffer)
+            at = (u8 *)buffer + i * size;
+        u32 a = 0;
+        u32 b = 0;
+        result = WriteThumbSubSection(at, i, a, b);
+        if (result != 1)
+            break;
+    }
+    return result;
+}
+
+// Not matched: 17 of 118 words differ (aligned), all register choice. GCC keeps the address of
+// Globs::pEORGlobals in fp from BeginSaveGame to EndSaveGame, where the game loads it afresh and
+// spends the register on the constant 1 that both loops compare with (s4, s5), so the house
+// loop's registers rotate. Tried: the house loop as a while, the result tested in the
+// assignment, a named constant, i set to the house; mHouse and the name copy inside the do,
+// which the game's block order needs, fixed the size and the order.
+#ifdef NON_MATCHING
+// Wii: SaveToMemoryCardCache. The host, both and thumbnail sections are written in turn, then
+// every house whose contents are loaded; the first that doesn't return 1 ends it, and the file
+// name goes back to what it was. Houses other than the current one are flushed once written.
+int NghResFile::SaveToMemoryCardCache()
+{
+    Globs::pEORGlobals->BeginSaveGame();
+    StackString<260> name(mFileName);
+    int result;
+    do {
+        u32 current = GetCurrentHouse();
+        mFileName.copy(s_saveFileName);
+        result = WriteHostSection(0);
+        if (result != 1)
+            break;
+        result = WriteBothSection(0);
+        if (result != 1)
+            break;
+        result = WriteThumbSectionInline(0);
+        if (result != 1)
+            break;
+        u32 i;
+        for (i = 0; i < GetNumHouses(); i++) {
+            u32 house = i + 1;
+            if (AreHouseContentsLoadedInline(house)) {
+                result = SaveHouseContents(house, 0);
+                if (result != 1)
+                    break;
+                if (house != current)
+                    FlushHouseContents(house);
+            }
+        }
+        if (i == GetNumHouses())
+            field_0x10 = 0;
+    } while (0);
+    Globs::pEORGlobals->EndSaveGame();
+    if (result != 1)
+        mFileName.copy(name);
+    return result;
+}
+#endif
 
 void NghResFile::GetDefaultNghPath(const char *name, StackString<260> &path) const
 {

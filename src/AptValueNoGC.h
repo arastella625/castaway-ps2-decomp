@@ -9,6 +9,7 @@
 // Wii: AptValueNoGC, a value the collector never sees, allocated from the non-GC pool.
 class AptValueNoGC : public AptValue {
 public:
+    AptValueNoGC(AptVirtualFunctionTable_Indices type); // 0x3ACB48
     virtual bool IsGarbageCollected() const;  // 0x37B1F0
     virtual void RegisterReferences() const;  // 0x37B1F8
 
@@ -22,6 +23,8 @@ public:
 // nothing. PS2 vtable 0x4F1230, stored by the destructor (0x3AC988); 12 bytes.
 class AptNone : public AptValueNoGC {
 public:
+    // Wii: type 3, undefined, the count pinned. Not yet found on PS2.
+    AptNone();
     virtual void AddRef(const char *function, const char *file, int line);
     virtual void Release(const char *function, const char *file, int line);
     virtual ~AptNone();

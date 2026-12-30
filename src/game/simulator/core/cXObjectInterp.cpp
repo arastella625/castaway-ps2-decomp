@@ -532,9 +532,9 @@ long cXObject::InterpValue(s16 scope, s16 data, const s16 **ref, f32 **floatRef,
         value = LotManager::Instance()->HasLotBeenVisited(data) != 0;
         break;
     case 0x29: {
-        GoalAndUnlockData *goals = GetNeighborhood()->GetGoalAndUnlockData();
-        OBJECT_CHECK(data >= 0 && data < goals->Count(4), 0x3c);
-        value = goals->Get(4, data) != 0;
+        IGoalUnlock *goals = GetNeighborhood()->GetGoalAndUnlockData();
+        OBJECT_CHECK(data >= 0 && data < goals->GetUnlockCount(IGoalUnlock::kMotive), 0x3c);
+        value = goals->IsUnlocked(IGoalUnlock::kMotive, data) != 0;
         break;
     }
     case 0x26: {

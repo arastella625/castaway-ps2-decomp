@@ -132,7 +132,7 @@ void EHouse::UpdateRoomAmbient(const Level::LightingEntry &entry) const
         EILight *light = mRoomLights[i];
         if (light) {
             light->SetIntensity(entry.mAmbientIntensity
-                * GetRoomManager()->GetRoom(i)->GetAmbientLight());
+                * GetRoomManager()->GetRoom(i)->GetAmbientLightMultiplier());
             light->SetColor(*entry.mAmbientColor);
         }
     }

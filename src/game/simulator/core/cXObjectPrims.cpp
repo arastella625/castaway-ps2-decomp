@@ -1820,7 +1820,7 @@ long cXObject::TryCompleteGoal(StackElem *elem, CompleteGoalParam &param)
 {
     if (param.IsOldPrim())
         return 1;
-    GoalAndUnlockData *goals = GetNeighborhood()->GetGoalAndUnlockData();
+    IGoalUnlock *goals = GetNeighborhood()->GetGoalAndUnlockData();
     u8 type = param.mType;
     OBJECT_ERROR_CHECK(type == 4 || type == 0 || type == 1 || type == 2, 0x6E);
     if (!goals)
@@ -1830,38 +1830,38 @@ long cXObject::TryCompleteGoal(StackElem *elem, CompleteGoalParam &param)
     if (InterpValue(param.mOwner, param.mData, 0, 0, &value, 0) == -1)
         return -1;
     s16 operation = param.mOperation;
-    s16 status = goals->GetStatus(type, value);
+    s16 status = goals->GetStatus((IGoalUnlock::UnlockType)type, value);
     if (status == -1)
         return 0;
 
     if (operation == 1) {
         if (type == 2) {
         } else if (type <= 1 && status == 0) {
-            goals->SetStatus(type, value, 1);
-            status = goals->GetStatus(type, value);
+            goals->SetStatus((IGoalUnlock::UnlockType)type, value, 1);
+            status = goals->GetStatus((IGoalUnlock::UnlockType)type, value);
         }
     } else if (operation == 2) {
         if (status <= 1 && type == 2) {
-            goals->SetStatus(type, value, 2);
-            status = goals->GetStatus(type, value);
+            goals->SetStatus((IGoalUnlock::UnlockType)type, value, 2);
+            status = goals->GetStatus((IGoalUnlock::UnlockType)type, value);
         } else if (type == 4) {
-            goals->Unlock(type, value);
-            status = goals->GetStatus(type, value);
+            goals->GrantUnlock((IGoalUnlock::UnlockType)type, value);
+            status = goals->GetStatus((IGoalUnlock::UnlockType)type, value);
         }
     } else if (operation == 3) {
         if (type == 2) {
             if ((u16)(status - 1) <= 1) {
-                goals->SetStatus(type, value, 3);
-                status = goals->GetStatus(type, value);
+                goals->SetStatus((IGoalUnlock::UnlockType)type, value, 3);
+                status = goals->GetStatus((IGoalUnlock::UnlockType)type, value);
             }
         } else if (type <= 1) {
             if (status == 1) {
-                goals->SetStatus(type, value, 3);
-                status = goals->GetStatus(type, value);
+                goals->SetStatus((IGoalUnlock::UnlockType)type, value, 3);
+                status = goals->GetStatus((IGoalUnlock::UnlockType)type, value);
             }
         } else {
-            goals->Unlock(type, value);
-            status = goals->GetStatus(type, value);
+            goals->GrantUnlock((IGoalUnlock::UnlockType)type, value);
+            status = goals->GetStatus((IGoalUnlock::UnlockType)type, value);
         }
     }
 
@@ -3329,9 +3329,9 @@ long cXObject::TryGenericSimCall(StackElem *elem, XPrimParam *primParam)
             _gd.mHud->mActionMenu->SetupHarvestCount(mTemps[0]);
         break;
     case 0x07: {
-        GoalAndUnlockData *goals = GetNeighborhood()->GetGoalAndUnlockData();
+        IGoalUnlock *goals = GetNeighborhood()->GetGoalAndUnlockData();
         if (goals)
-            goals->Slot20();
+            goals->OpenAllBooksAndPages();
         break;
     }
     case 0x13: {

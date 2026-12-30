@@ -166,6 +166,7 @@ public:
     void CalcEyePosition(EVec3 &eye, const EVec3 &target); // 0x30A1B0
     void ForcePosition(const EVec3 &eye, const EVec3 &target, const EVec3 &up); // 0x30CF40
     float CalcTiltFromZoom(f32 zoom) const;  // 0x3099D0
+    int SetControllerFilterId(u32 id);  // 0x3460D0  stores it at +0x6E4, returns 1
     int ClearControllerFilterId();      // 0x3460E0  clears the word at +0x6E4, returns 1
 
     static ESimsCamControlParms s_newControlParms;

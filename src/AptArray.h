@@ -14,7 +14,7 @@ public:
     int mCapacity;     // 0x28: a power of two, at least 8
     int mCount;        // 0x2C
 
-    AptArray();
+    AptArray(); // 0x37F0D8
 
     virtual AptValue *objectMemberLookup(AptValue *context, const EAStringC *name) const;
     virtual int objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value);

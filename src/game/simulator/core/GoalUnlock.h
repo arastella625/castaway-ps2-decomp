@@ -6,9 +6,9 @@
 class ReconBuffer;
 
 // Wii: IGoalUnlock, the interface GoalUnlock implements. The slot order is GoalUnlock's vtable
-// at 0x4BC0B0; the Wii mangled names give the parameter types. Neighborhood.h's
-// GoalAndUnlockData is the same vtable as its callers see it. Return types of slots with no
-// decompiled body are guesses.
+// at 0x4BC0B0; the Wii mangled names give the parameter types. Neighborhood::GetGoalAndUnlockData
+// returns the GoalUnlock at Neighborhood +0xC4 as one. Return types of slots with no decompiled
+// body are guesses.
 class IGoalUnlock {
 public:
     // The enumerator names are ours, from GetUnlockCount and GetUnlockIndex: 6 books, each

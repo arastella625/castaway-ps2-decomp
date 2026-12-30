@@ -13,6 +13,9 @@ struct TRect {
     TRect() {}
     TRect(int left_, int top_, int right_, int bottom_)
         : left(left_), top(top_), right(right_), bottom(bottom_) {}
+    // Wii: __ct__9TRect<Us>FRC9TRect<Us>, which calls operator=. A copy through it goes field
+    // by field: EPictureInPicture::GetPIPRect returns its rectangle that way.
+    TRect(const TRect &other) { *this = other; }
     // Wii: __as__9TRect<Us>FRC9TRect<Us>. The PS2 build inlines it as four separate copies,
     // where the compiler's own assignment would move all eight bytes at once.
     TRect &operator=(const TRect &other)

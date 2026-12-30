@@ -159,6 +159,9 @@ public:
     void SetPushToHead(bool on) { SetFlag(0x20, on); }
     void SetRunAsSub(bool on) { SetFlag(0x8000, on); }
     void SetCancelled(bool on) { SetFlag(0x100, on); } // Wii: SetCancelled, inlined on PS2
+    // Wii: SetHidden and SetDisabled, inlined on PS2 (ObjTestSim::SetupInteractionColors).
+    void SetHidden(bool on) { SetFlag(0x10, on); }
+    void SetDisabled(bool on) { SetFlag(0x800, on); }
     virtual ~Interaction()
     {
         if (mExtra)

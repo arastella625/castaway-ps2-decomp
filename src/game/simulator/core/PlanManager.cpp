@@ -263,15 +263,15 @@ void PlanManager::SendNotification(s8 notification, s16 value, cXPerson *person)
         kind = 6;
         LotManager::InstanceOutOfLine()->EventHappened(value);
         if (value == 3)
-            GetNeighborhood()->GetGoalAndUnlockData()->Unlock(2, 0xDD);
+            GetNeighborhood()->GetGoalAndUnlockData()->GrantUnlock(IGoalUnlock::kGoal, 0xDD);
         else if (value == 0xE)
-            GetNeighborhood()->GetGoalAndUnlockData()->Unlock(2, 0x83);
+            GetNeighborhood()->GetGoalAndUnlockData()->GrantUnlock(IGoalUnlock::kGoal, 0x83);
         else if (value == 5)
-            GetNeighborhood()->GetGoalAndUnlockData()->Unlock(2, 0xE7);
+            GetNeighborhood()->GetGoalAndUnlockData()->GrantUnlock(IGoalUnlock::kGoal, 0xE7);
         else if (value == 7)
-            GetNeighborhood()->GetGoalAndUnlockData()->Unlock(2, 0x1A5);
+            GetNeighborhood()->GetGoalAndUnlockData()->GrantUnlock(IGoalUnlock::kGoal, 0x1A5);
         else if (value == 0xD)
-            GetNeighborhood()->GetGoalAndUnlockData()->Unlock(2, 0x85);
+            GetNeighborhood()->GetGoalAndUnlockData()->GrantUnlock(IGoalUnlock::kGoal, 0x85);
         break;
     case 7:
         kind = 7;

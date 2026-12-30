@@ -58,6 +58,11 @@ public:
     void RemoveWall(int segment);                         // 0x1E2F80
     void RemoveAllWalls();                                // 0x1E2FC0
     int First() const;                                    // 0x1E2FC8
+    // Wii: DiagonalSideSelector, an int-sized enum.
+    enum DiagonalSideSelector { kDiagonalNone = 0 };
+    // Wii's names. The table is bss: filled in at run time, five sides per rotation.
+    static int sRotateDiagonalLookup[][5];                // 0x5B8548
+    static int RotateDiagonal(DiagonalSideSelector side, int rotation); // 0x1E3100
     int Next(int segment) const;                          // 0x1E3030
     // Wii: Get/SetFloorValue(DiagonalSideSelector): sides 1 and 2 use the first style word,
     // the rest the one at 0x14.
@@ -158,6 +163,8 @@ public:
 
     void UpdateRoomStyles(); // 0x1C96A0  Wii's name
     int OutOfGrid(const CTilePt &tile) const;
+    // Wii's name. Two rows and columns in from each edge; the flag is unused.
+    int OutOfBuildingBounds(const CTilePt &tile, bool a) const; // 0x1E42D8
     // Wii keeps it as a function; PS2 inlines it in UserCanPlace. The edge row and column
     // of the grid count as out of bounds here.
     // One if with ||: written as four ifs, the last is if-converted to movn.
