@@ -4,7 +4,8 @@ These rules keep the decompilation trustworthy and the repo safe to publish. Fou
 enforce the parts a machine can check:
 
 - `tools/verify.py` builds `src/` with the game's compiler and fails unless every function
-  is byte-identical to the game.
+  is byte-identical to the game. A full run also warns about functions that matched in this
+  checkout before and that nothing in `src/` compiles any more.
 - `rebuild/rebuild.py` links `src/` into a complete executable and fails unless its SHA-1
   is the game's. It catches what `verify.py` can't: a wrong address in `config/symbols.txt`,
   a function whose size or neighbours are wrong, or a string literal that differs from the
