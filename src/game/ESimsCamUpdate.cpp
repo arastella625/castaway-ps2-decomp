@@ -138,7 +138,7 @@ bool ESimsCam::IsManipulatorOnIllegalSpot()
 }
 
 // Between the two functions with a jump table: the rebuild reads a table up to the first word that
-// isn't an entry, and Reset's constant up to the next zero byte.
+// isn't an entry.
 void ESimsCam::Reset()
 {
     SimsCameraParameters params;

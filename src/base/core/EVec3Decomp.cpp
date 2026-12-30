@@ -50,9 +50,6 @@ void EVec3Decomp::LastSegment(f32 time)
     GetVPoint(mSegment, mPoint0, mFlag0);
 }
 
-// Matches, but the rebuild keeps it as assembly: it compares a constant in .rodata up to the first
-// zero byte, and FLT_MAX has none. The game's word is the same (0x4FDED4).
-#ifdef NON_MATCHING
 void EVec3Decomp::Reset()
 {
     mSegment = 0;
@@ -61,11 +58,7 @@ void EVec3Decomp::Reset()
     mSegmentEnd = GetLength(this, 1) + 1;
     ReadAllVs();
 }
-#endif
 
-// Matches, but the rebuild keeps it as assembly: it compares a constant in .rodata up to the first
-// zero byte, and FLT_MAX has none. The game's word is the same (0x4FDED8).
-#ifdef NON_MATCHING
 void EVec3Decomp::ResetEnd()
 {
     mSegment = mNumKeys - 2;
@@ -76,7 +69,6 @@ void EVec3Decomp::ResetEnd()
     mSegmentStart = start - length;
     ReadAllVs();
 }
-#endif
 
 // Both ends of the current segment.
 void EVec3Decomp::ReadAllVs()

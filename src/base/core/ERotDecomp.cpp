@@ -127,9 +127,6 @@ void ERotDecomp::LastSegment(f32 time)
     mPoint0 = GetPoint(mSegment, mFlag0);
 }
 
-// Matches, but the rebuild keeps it as assembly: it compares a constant in .rodata up to the first
-// zero byte, and FLT_MAX has none. The game's word is the same (0x4FDEBC).
-#ifdef NON_MATCHING
 void ERotDecomp::Reset()
 {
     mSegment = 0;
@@ -142,11 +139,7 @@ void ERotDecomp::Reset()
     mCacheIndex = -1;
     ReadAllQs();
 }
-#endif
 
-// Matches, but the rebuild keeps it as assembly: it compares a constant in .rodata up to the first
-// zero byte, and FLT_MAX has none. The game's word is the same (0x4FDEC0).
-#ifdef NON_MATCHING
 void ERotDecomp::ResetEnd()
 {
     mSegment = mNumKeys - 2;
@@ -157,7 +150,6 @@ void ERotDecomp::ResetEnd()
     mSegmentStart = start - length;
     ReadAllQs();
 }
-#endif
 
 void ERotDecomp::ReadAllQs()
 {
@@ -216,9 +208,6 @@ void ERotDecomp1Dof::LastSegment(f32 time)
     mAngle0 = GetPoint(mSegment);
 }
 
-// Matches, but the rebuild keeps it as assembly: it compares a constant in .rodata up to the first
-// zero byte, and FLT_MAX has none. The game's word is the same (0x4FDEC4).
-#ifdef NON_MATCHING
 void ERotDecomp1Dof::Reset()
 {
     mSegment = 0;
@@ -227,11 +216,7 @@ void ERotDecomp1Dof::Reset()
     mSegmentEnd = GetLength(this, 1) + 1;
     ReadAllAngles();
 }
-#endif
 
-// Matches, but the rebuild keeps it as assembly: it compares a constant in .rodata up to the first
-// zero byte, and FLT_MAX has none. The game's word is the same (0x4FDEC8).
-#ifdef NON_MATCHING
 void ERotDecomp1Dof::ResetEnd()
 {
     mSegment = mNumKeys - 2;
@@ -242,7 +227,6 @@ void ERotDecomp1Dof::ResetEnd()
     mSegmentStart = start - length;
     ReadAllAngles();
 }
-#endif
 
 void ERotDecomp1Dof::ReadAllAngles()
 {

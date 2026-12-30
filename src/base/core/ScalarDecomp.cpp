@@ -53,9 +53,6 @@ void ScalarDecomp::LastSegment(f32 time)
     GetVPoint(mSegment, mPoint0);
 }
 
-// Matches, but the rebuild keeps it as assembly: it compares a constant in .rodata up to the first
-// zero byte, and FLT_MAX has none. The game's word is the same (0x4FDEDC).
-#ifdef NON_MATCHING
 void ScalarDecomp::Reset()
 {
     mSegment = 0;
@@ -64,11 +61,7 @@ void ScalarDecomp::Reset()
     mSegmentEnd = GetLength(this, 1) + 1;
     ReadAllVs();
 }
-#endif
 
-// Matches, but the rebuild keeps it as assembly: it compares a constant in .rodata up to the first
-// zero byte, and FLT_MAX has none. The game's word is the same (0x4FDEE0).
-#ifdef NON_MATCHING
 void ScalarDecomp::ResetEnd()
 {
     mSegment = mNumKeys - 2;
@@ -79,7 +72,6 @@ void ScalarDecomp::ResetEnd()
     mSegmentStart = start - length;
     ReadAllVs();
 }
-#endif
 
 void ScalarDecomp::ReadAllVs()
 {

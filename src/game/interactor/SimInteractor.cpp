@@ -606,8 +606,7 @@ void InteractorModule::SimInteractor::UpdateObjectHighlights(EIObjectMan *man)
     }
 }
 
-// Last in the file so that zeros follow its float in .rodata, as in the game: the rebuild
-// compares a literal up to the first zero byte.
+// Last in the file so that zeros follow its float in .rodata, as in the game.
 InteractorModule::SimInteractor::SimInteractor()
     : field_0x188(0), mBeamTime(0.0f), mSnapTimer(0.0f), field_0x194(0), field_0x198(0), field_0x19c(0xffffffff),
       mPlumbBob(0), mOverlapPos(0.0f), mOverlapDistSq(3.4e38f), mLastOverlapPos(0.0f), field_0x210(0.0f),
