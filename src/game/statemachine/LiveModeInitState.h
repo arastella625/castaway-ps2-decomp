@@ -12,6 +12,9 @@ class LiveModeInitState : public StateMachineState {
 public:
     int field_0x1c; // 0x1c  Wii +0x1c, the first word after the base; Reset clears it
 
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    LiveModeInitState(int id) : StateMachineState(id, -1) { field_0x1c = 0; }
+
     virtual ~LiveModeInitState();
     // Wii: drops the dataset reference in +0x1c, asynchronously, and clears it.
     void DatasetFinishAddRefAsync();

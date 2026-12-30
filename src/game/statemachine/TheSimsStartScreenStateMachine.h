@@ -16,6 +16,8 @@ public:
     // Makes the window and sets its clip from the screen height (a float division).
     void Startup(); // 0x270D00
 
+    void DrawPressStart(class ERC *erc) const; // Wii's name; inlined on PS2
+
     f32 mTime;           // 0x00
     f32 field_0x4;       // 0x04  Reset sets 15
     f32 mBlinkTime;      // 0x08
@@ -69,6 +71,9 @@ extern StartScreenVars *s_pVars; // 0x511318
 // Wii: TheSimsStartScreenStateMachine. PS2 vtable 0x4BEC30.
 class TheSimsStartScreenStateMachine : public StateMachine {
 public:
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    TheSimsStartScreenStateMachine(int id, int machineId) : StateMachine(id, machineId) {}
+
     virtual ~TheSimsStartScreenStateMachine();
     virtual void Startup();
     virtual void Shutdown();

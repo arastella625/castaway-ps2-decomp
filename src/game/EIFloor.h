@@ -35,6 +35,7 @@ public:
     static ETypeInfo m_typeInfo; // 0x5B9070
 
     void operator delete(void *block); // 0x34BC78
+    static int m_nAlloced; // 0x49AD8C  Wii's name: how many are in use
 
     virtual void SafeDelete();                       // 0x347530
     virtual const ETypeInfo *GetTypeInfo() const;    // 0x347568
@@ -55,6 +56,8 @@ public:
     static void LoadCeilingShader();   // 0x34BD80
     static void UnloadCeilingShader(); // 0x34BDD0
     static void DestroyFloors();       // 0x32E858
+    static void CreateFloors(class EHouse *house); // 0x34BCC8  Wii's name
+    static bool m_bRebuildFloors;      // 0x49ADA4  Wii's name
     // Wii's name. Whether the changed floors can be built; FloorPainter::PaintFloor undoes
     // them when not.
     static bool TestCreateFloors();    // 0x34BEB0

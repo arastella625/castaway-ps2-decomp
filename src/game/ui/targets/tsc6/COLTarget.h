@@ -12,6 +12,8 @@ public:
     u32 pad_0x88[2];
     int mTab; // 0x90  Wii +0xAC: 0 the hieroglyphs, 1 the treasure map. Name ours.
 
+    COLTarget(); // 0x2EC128
+
     // Nine for either tab. Wii's name and switch; inlined on PS2.
     int GetNumberOfPiecesThisTab()
     {

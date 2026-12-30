@@ -1324,7 +1324,7 @@ bool ESubModelShader::RaycastIntersectionStrip(ESMSStrip *strip, const EVec3 &fr
                                         distance, hit, true)) {
                     found = true;
                     if (last) {
-                        last->mFlags = flags;
+                        last->mSurface = flags;
                         last->mVertex = i;
                     }
                     if (any)
@@ -1396,13 +1396,13 @@ static inline void ReadCorners(EVec3 *corners, const s16 (*position)[4])
 void RaycastLastHit::ExtractVertexData(RaycastLastHit a, RaycastLastHit b, EVec3 *aCorners,
                                        EVec3 *bCorners, ERLevel *level)
 {
-    if (a.field_0x4 == -1 || b.field_0x4 == -1)
+    if (a.mInstance == -1 || b.mInstance == -1)
         return;
     EInstance *instance = GetHitInstance(level);
     if (!GetInstanceModel(instance))
         return;
-    ESubModelShader &aShader = GetInstanceModel(instance)->mSubModels[a.field_0x8].mShaders[a.field_0xc];
-    ESubModelShader &bShader = GetInstanceModel(instance)->mSubModels[b.field_0x8].mShaders[b.field_0xc];
+    ESubModelShader &aShader = GetInstanceModel(instance)->mSubModels[a.mSubModel].mShaders[a.mShader];
+    ESubModelShader &bShader = GetInstanceModel(instance)->mSubModels[b.mSubModel].mShaders[b.mShader];
     {
         const s16 (*positions)[4] = (const s16 (*)[4])aShader.mStrips[a.mStrip].mPositions;
         int first = a.mVertex - 2;

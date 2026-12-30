@@ -40,6 +40,7 @@ public:
     int GetSize() const;
     NLIteratorPtrType *Search(u32 data) const;
     void MoveContents(ENodeList &other);
+    bool IsEmpty() const { return mList.IsEmpty(); }
     NLIteratorPtrType *Head() const { return (NLIteratorPtrType *)mList.mHead; }
     NLIteratorPtrType *Tail() const { return (NLIteratorPtrType *)mList.mTail; }
 };

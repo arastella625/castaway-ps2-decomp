@@ -1,6 +1,7 @@
 #ifndef ENGINE_GRAPHICS_ESUBMODEL_H
 #define ENGINE_GRAPHICS_ESUBMODEL_H
 
+#include "engine/graphics/RaycastLastHit.h"
 #include "base/core/ERedBlackTree.h"
 #include "common/EVec2.h"
 #include "common/EVec3.h"
@@ -82,29 +83,6 @@ struct ESMLattice {
     BSplineVolume *mVolume;          // 0x0
     int mNumVerts;                   // 0x4
     ESMLatticeVert *mParameterVerts; // 0x8
-};
-
-// Wii: RaycastLastHit, where the last ray cast hit; the next one tries that place first. The field
-// names are ours.
-class RaycastLastHit {
-public:
-    int field_0x0;
-    int field_0x4;
-    int field_0x8;
-    int field_0xc;
-    int mStrip;  // 0x10  -1 for none
-    int mVertex; // 0x14  the triangle's last
-    int field_0x18;
-    int mFlags;  // 0x1C  that vertex's
-    EVec3 field_0x20;
-    int mValid;  // 0x2C
-
-    // Wii's names. The corners of the two triangles hit, and the corners they share: how many,
-    // copied to `shared`.
-    static void ExtractVertexData(RaycastLastHit a, RaycastLastHit b, EVec3 *aCorners,
-                                  EVec3 *bCorners, ERLevel *level); // 0x3F8F38
-    static int CoincidenceTest(RaycastLastHit a, RaycastLastHit b, EVec3 *shared,
-                               ERLevel *level); // 0x3F9260
 };
 
 // Wii: ESubModelShader, the strips of a model that share a shader. The field names are ours.

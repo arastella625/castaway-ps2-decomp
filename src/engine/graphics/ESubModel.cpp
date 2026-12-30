@@ -224,8 +224,8 @@ bool ESubModel::RaycastIntersection(const EVec3 &from, const EVec3 &ray, const E
                                     f32 &distance, bool any, bool notLast, RaycastLastHit *last)
 {
     bool result = false;
-    if (last && last->field_0xc != -1 && !notLast) {
-        if (mShaders[last->field_0xc].RaycastIntersection(ray, dir, hit, distance, any, false, last))
+    if (last && last->mShader != -1 && !notLast) {
+        if (mShaders[last->mShader].RaycastIntersection(ray, dir, hit, distance, any, false, last))
             return true;
     }
     for (ERedBlackTreeNode *node = mQuadTrees.Head(); node; node = ERedBlackTree::Next(node)) {
@@ -238,7 +238,7 @@ bool ESubModel::RaycastIntersection(const EVec3 &from, const EVec3 &ray, const E
             if (shader->RaycastIntersection(ray, dir, hit, distance, any, true, last)) {
                 result = true;
                 if (last)
-                    last->field_0xc = shader->mIndex;
+                    last->mShader = shader->mIndex;
                 if (any)
                     return true;
                 break;

@@ -24,6 +24,12 @@ class ERShader;
 // gives no call to name them by.
 class UIObjectBase {
 public:
+    // Wii's names: the part of the screen that text keeps to, from 0 to 1.
+    static const f32 SAFE_LEFT;   // 0x4BF96C
+    static const f32 SAFE_TOP;    // 0x4BF970
+    static const f32 SAFE_RIGHT;  // 0x4BF974
+    static const f32 SAFE_BOTTOM; // 0x4BF978
+
     int mEnabled;                              // 0x00  Wii +4, a byte; Clean does nothing while 0
     GetVariableCommandTable *mGetVariableTable;       // 0x04  Wii +8
     SetVariableCommandTable *mSetVariableTable;       // 0x08  Wii +0xC

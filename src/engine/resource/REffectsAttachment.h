@@ -15,6 +15,7 @@ struct AttachmentNode {
     u16 field_0x2; // 0x2  0 for a version 1 file
     u32 mEffect;   // 0x4  the effect's resource id
 
+    static const u8 kUseEmitterPosForAlphaSort;  // 0x504C53
     static const u8 kSendEmitterPosToForeground; // 0x504C54
     s8 GetBoneId() const { return mBoneId; }
 };

@@ -13,6 +13,9 @@ public:
     UIObjectBase *field_0x78; // 0x78  Shutdown deletes it
     int field_0x7c;           // 0x7c  Wii byte; Startup sets it
 
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    NeighborhoodState(int id) : StateMachineFlow(id, 0x4E424844) { field_0x78 = 0; }
+
     virtual void Startup();
     virtual void Shutdown();
     virtual void Reset();

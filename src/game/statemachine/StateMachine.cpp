@@ -187,6 +187,13 @@ void StateMachineManager::Startup()
     s_pStateMachineManager = new StateMachineManager;
 }
 
+void StateMachineManager::Shutdown()
+{
+    if (s_pStateMachineManager)
+        s_pStateMachineManager->RemoveAllMachines();
+    s_pStateMachineManager = 0;
+}
+
 // Wii: UpdateMachines calls UpdateMachine on the instance; PS2 inlines it. Draw and
 // DrawTopmost the same.
 void StateMachineManager::UpdateMachines(float seconds)
@@ -213,5 +220,46 @@ void StateMachineManager::DrawTopmostMachines(ERC *erc)
     if (manager) {
         for (StateMachine **it = manager->mMachines.begin(); it != manager->mMachines.end(); ++it)
             (*it)->DrawTopmost(erc);
+    }
+}
+
+// Pushes a called state, pops one that returned, then enters the next. A state entered here
+// updates in this frame only when its mUpdateOnEnter is set.
+void StateMachine::Update(float seconds)
+{
+    if (IsEnabled() && !mPausedUpdate) {
+        mFrameDeltaTime = seconds;
+        mStatus.AddToSecondsInCurState(seconds);
+        int entered = 0;
+        while (mCallState) {
+            StateMachineState *next = mCallState;
+            mCallState = 0;
+            StateMachineState *caller = mStatus.mCurState;
+            PushStatus();
+            mStatus.StatusReset();
+            mStatus.SetCallingState(caller);
+            SetState(next);
+            mReturnVal = 0;
+            entered = 1;
+        }
+        if (mReturning) {
+            StateMachineState *last = mStatus.mCurState;
+            mStatus.ShutdownCurState();
+            PopStatus();
+            mStatus.mLastState = last;
+            mReturnVal = mReturnValuePending;
+            mReturning = 0;
+        }
+        mStatus.AddToSecondsBeforeNextState(seconds);
+        while (mStatus.mNextState && mStatus.mSecondsBeforeNextState == 0.0f) {
+            StateMachineState *next = mStatus.mNextState;
+            entered = 1;
+            mStatus.mNextState = 0;
+            mStatus.SetState(next);
+        }
+        if (entered)
+            mStatus.mCurState->Reset();
+        if (!entered || mStatus.mCurState->mUpdateOnEnter)
+            mStatus.UpdateCurState(seconds);
     }
 }

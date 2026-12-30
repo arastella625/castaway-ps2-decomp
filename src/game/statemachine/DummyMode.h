@@ -9,6 +9,7 @@
 // below in this order; PauseAllSounds is EGameState's.
 class DummyMode : public EGameState {
 public:
+    DummyMode(); // 0x2720D0
     virtual ~DummyMode();
     virtual void Init(int a);
     virtual void Update();

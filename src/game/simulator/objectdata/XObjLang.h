@@ -1,11 +1,13 @@
 #ifndef GAME_SIMULATOR_OBJECTDATA_XOBJLANG_H
 #define GAME_SIMULATOR_OBJECTDATA_XOBJLANG_H
 
+#include "game/simulator/core2/BehaviorFinder.h"
 #include "game/simulator/utility/StackString.h"
 #include "common/EGlobal.h"
 #include "common/ERQuickdata.h"
 #include "common/types.h"
 #include "game/simulator/core/Behavior.h"
+#include "game/simulator/core/Commander.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/utility/StringSet.h"
 
@@ -311,8 +313,9 @@ public:
     inline bool Release(T *file);
 };
 
-class ObjectFolder {
+class ObjectFolder : public BehaviorFinder, public Commander {
 public:
+    virtual ~ObjectFolder(); // the Commander part's slot (Globs::Shutdown), not written yet
     void Init(const char *path, bool a);  // 0x21BB20  Wii's name
     void Destroy();                       // 0x21BE50  Wii's name
     void LoadDatabase();                  // 0x21CD50  Wii's name
@@ -330,7 +333,7 @@ public:
     void DeletingResFile(iResFile *file); // 0x254AF0
     // Wii: the open resource file with this namespace ID (IFFSlotDescList::SaveDataByID).
     iResFile *GetFileByID(u32 id);         // 0x21D8E8
-    u32 pad_0x0[0x13];          // 0x000
+    u32 pad_0x14[0xe];          // 0x014
     int mInitialized;           // 0x04c  name ours
     FileAllocator<class QuickResFile> *mFiles; // 0x050  name ours
     SelectorHashList mSelectors; // 0x054

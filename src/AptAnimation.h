@@ -149,8 +149,14 @@ struct AptInitParmsT {
     int mMaxInputs;         // 0x1C
     int mStackSize;         // 0x20: the interpreter's operand stack
     int mObjectStackSize;   // 0x24: and its three others
-    u8 pad_0x28[0x8];
+    int field_0x28;         // 0x28
+    int field_0x2c;         // 0x2C
     int mRegisterBlockSize; // 0x30
+    int field_0x34;         // 0x34
+    int field_0x38;         // 0x38  Wii: a byte
+    int field_0x3c;         // 0x3C  Wii: a byte at 0x39
+
+    AptInitParmsT(); // Wii's constructor sets the defaults; inlined in StartItAll
 };
 
 // Wii: AptInputType, AptInputState and AptInputController, the parts of one input event.

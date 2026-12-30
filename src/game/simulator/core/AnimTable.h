@@ -13,6 +13,8 @@ public:
     virtual void Slot2();
     // Our name: the clip at an index, null for none (GetStdAnimRef).
     virtual const class AnimRef *GetEntry(int index);
+    virtual void Slot4();
+    virtual int GetCount(); // how many clips (GetAnimRefByIndex). Name ours
 
     // Wii: DestroyInstance, inlined on PS2 (ObjectFolder::DeleteSelectorAnimLists).
     static AnimTable *CreateInstance(); // 0x245F08  Wii's name

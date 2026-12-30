@@ -20,6 +20,8 @@ public:
     u32 mDialogId; // 0x98  Wii +0xB4, a hash SpawnDialogsBegin stores per mode. Name ours.
     UIDialog mDialog; // 0x9c  Wii +0xB8
 
+    enum SVQMode { }; // Wii's name
+    SVQTarget(SVQMode mode); // 0x2DA520
     virtual ~SVQTarget(); // 0x2DAAC8
     virtual int GetVariable(const char *name); // a char *
     virtual int GetLocalizable(const char *name); // 0x2E7F38

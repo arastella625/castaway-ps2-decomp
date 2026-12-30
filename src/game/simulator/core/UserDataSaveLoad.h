@@ -1,9 +1,11 @@
 #ifndef GAME_SIMULATOR_CORE_USERDATASAVELOAD_H
 #define GAME_SIMULATOR_CORE_USERDATASAVELOAD_H
 
-#include "common/types.h"
+#pragma interface
 
-class CasSimDescription;
+#include "common/types.h"
+#include "game/cas/CasSimDescription.h"
+
 class ReconBuffer;
 
 // Wii: UserDataSaveLoad, a Sim's look kept with a relationship id (game/simulator/core). The
@@ -17,8 +19,17 @@ public:
     int mRelationshipId;                // 0x00  a RelationshipTable row
     CasSimDescription *mSimDescription; // 0x04  Wii: GetSimDescription
 
-    UserDataSaveLoad();          // inlined on PS2 (ObjectFolder::LoadUserData)
-    virtual ~UserDataSaveLoad(); // 0x142FA0
+    // Inlined where one is built (ResetToPristine).
+    UserDataSaveLoad()
+    {
+        mRelationshipId = 0;
+        mSimDescription = new CasSimDescription(false);
+    }
+    virtual ~UserDataSaveLoad() // 0x142FA0
+    {
+        delete mSimDescription;
+        mSimDescription = 0;
+    }
 
     // Streams the id and the description. On a read it then takes the Sim's first and last
     // name from the RelationshipTable row, when there is one.

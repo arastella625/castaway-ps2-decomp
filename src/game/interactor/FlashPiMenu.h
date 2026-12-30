@@ -17,6 +17,7 @@ public:
         int field_0x8; // 0x8
         int field_0xc; // 0xc
 
+        void InitOutOfLine(); // 0x351558  Wii: the constructor; the same code. Name ours
         void Init()
         {
             field_0x0 = 0;
@@ -27,9 +28,19 @@ public:
     };
 
     cXObject *mGoHereObject;          // 0x00  Wii +0x04: CleanupGoHereObject kills it. Name ours
-    u32 pad_0x4;
+    int field_0x4;                    // 0x04  ChooseAction sets it before it closes the menu
     DirectControlData mDirectControl; // 0x08  field_0x0 is the object direct control points at
                                       //       (the Switch functions pass it on)
+
+    // vptr                              0x18
+
+    // Wii: a function, inlined on PS2 (Player::Reset).
+    FlashPiMenu() : mGoHereObject(0)
+    {
+        field_0x4 = 0;
+        mDirectControl.InitOutOfLine();
+    }
+    virtual ~FlashPiMenu();
 
     void InitDirectControlData() { mDirectControl.Init(); }
     // Wii's name, inlined on PS2 (DirectInteractor::Update).
@@ -41,6 +52,7 @@ public:
     void SwitchToPreviousObject(); // 0x349358
     void SwitchToExpandedMenu();   // 0x3493B8
     void CleanupGoHereObject();    // 0x349500
+    int CreateInteractionMenu(cXObject *object, class InteractionList &list); // 0x3250B0, returns 1
 };
 
 #endif

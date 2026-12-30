@@ -36,6 +36,7 @@ public:
     BookTab *mTabs[6];            // 0xa4  Wii 0xC0
     u32 mFilter;                  // 0xbc  a button filter id the destructor pops
 
+    GOLTarget();                                                   // 0x2ECF70
     virtual ~GOLTarget();                                          // 0x2ED948
     virtual void SetVariable(const char *name, const char *value); // 0x2F9B88
     virtual int GetVariable(const char *name);                     // 0x2EDAC8, a char *

@@ -29,6 +29,10 @@ void BGCall_CurHouseInit();               // 0x345110
 void BGCall_SetCurHouse();                // 0x345190
 void BGCall_FlushResQueue();              // 0x345150
 void BGCall_SetGameModeAndResumeSounds(); // 0x3451D0
+void BGCall_CASTargetInit(bool skipUI);   // 0x345208
+void BGExec_CASTargetInit();              // 0x3513F0
+
+extern bool s_casTargetSkipUI; // 0x49A78C  Wii's name: what the job passes to the target
 
 // Wii: the background thread's side of each BGCall; it runs the work, then BG::End.
 void BGExec_SetDefaults(); // 0x271DB0

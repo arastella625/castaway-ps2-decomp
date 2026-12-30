@@ -69,6 +69,12 @@ public:
     virtual void Update();                                         // 0x2830B8
     virtual void Draw(ERC *rc);                                    // 0x292F98
 
+    CAFTarget(bool a);                // 0x281268
+    // Wii's names: CreateASimBaseState::Update calls these four where the Wii does.
+    void PlayClosingSequence();       // 0x292D48
+    bool IsClosingSequenceComplete(); // 0x292D80
+    void ResetToCAFMainMode();        // 0x292EC8
+    void LoadInitialScreen();         // 0x292EE8
     CasScene *GetScene() { return mScene; }
     bool SaveCASDataToNeighborhood(); // 0x2844D0  0 when no slot holds a Sim
     void SaveCharToFamilySlot(int slot); // 0x284668  Wii's name, from SaveCASDataToNeighborhood

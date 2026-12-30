@@ -412,9 +412,9 @@ int SimModelPartHat::GetAltBodyPart() const
 // The resource id of the model loaded now (Wii: GetModel()->GetResId()), or 0.
 u32 SimModelPart::GetCurrentModelID() const
 {
-    if (mStaticModel == 0 || mStaticModel->mModel == 0)
+    if (mStaticModel == 0 || mStaticModel->mData.mModel == 0)
         return 0;
-    return mStaticModel->mModel->field_0x8;
+    return mStaticModel->mData.mModel->field_0x8;
 }
 
 // The body part this model shows: the description's part of this model's type.

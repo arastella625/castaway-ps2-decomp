@@ -81,7 +81,7 @@ int ISimInstance::GetTreeType()
 
 EVec3 ISimInstance::GetObCenter()
 {
-    return mBoundSphere.mCenter;
+    return mData.mBoundSphere.mCenter;
 }
 
 bool ISimInstance::IsMultiTilePart()

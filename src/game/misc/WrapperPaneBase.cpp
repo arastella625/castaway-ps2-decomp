@@ -1,5 +1,6 @@
 #include "game/misc/WrapperPaneBase.h"
 #include "game/misc/PaneItem.h"
+#include "game/misc/TextItem.h"
 #include "engine/manager/EShaderManager.h"
 #include "game/level/EResource.h"
 
@@ -14,10 +15,7 @@ void WrapperPaneBase::Reset()
 
 void WrapperPaneBase::Startup()
 {
-    mItems.clear();
-    for (int i = 6; i >= 0; i--) {
-        mButtons[i] = 0;
-    }
+    StartupInline();
 }
 
 // Wii: items flagged to draw before the movie draw in the first pass, the rest after it.
@@ -64,3 +62,23 @@ void WrapperPaneBase::ReleaseBackgroundShader()
 {
     RESOURCE_DELREF(mBackgroundShader);
 }
+
+#ifdef NON_MATCHING
+// 2 of 149 words differ: the address of mItems, kept for the two AddItem calls, is computed one
+// instruction later than the game's, after the loop's first value. Tried: the loop in the call,
+// as a while and through a count; the list by pointer and by reference (worse).
+// The dialog's title and its text, in style 5.
+void DialogPaneBase::Startup()
+{
+    WrapperPaneBase *base = this;
+    base->StartupInline();
+    TextItem *title = new TextItem;
+    mTitle = title;
+    title->SetStyle(5);
+    AddItem(mTitle);
+    TextItem *text = new TextItem;
+    mBody = text;
+    text->SetStyle(5);
+    AddItem(mBody);
+}
+#endif

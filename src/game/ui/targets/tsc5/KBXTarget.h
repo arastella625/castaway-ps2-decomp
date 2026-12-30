@@ -25,6 +25,7 @@ public:
     static Neighbor *m_spNeighbor; // 0x499D70
 
     static void SetNeighborToBeNamed(Neighbor *neighbor); // 0x2EB268
+    KBXTarget();          // 0x2DE1B8
     virtual ~KBXTarget(); // 0x2DE790
     virtual void SetVariable(const char *name, const char *value); // 0x2EB0C8
     void EndDialog(bool accepted);                         // 0x2EB278

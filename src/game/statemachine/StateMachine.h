@@ -44,6 +44,7 @@ public:
         mNextState = state;
         mSecondsBeforeNextState = seconds;
     }
+    void SetCallingState(StateMachineState *state) { mCallingState = state; }
     StateMachineState *GetCurState() const { return mCurState; }
     float GetSecondsInCurState() const { return mSecondsInCurState; }
 };
@@ -68,13 +69,27 @@ public:
     int mReturnVal;                    // 0x70  Wii GetReturnVal, ResetReturnVal
     int mEnabled;                      // 0x74  Wii IsEnabled, Enable, Disable
 
+    // Declared only, for the subclasses with no constructor written yet.
+    StateMachine();
+    // Inlined on PS2, in StateMachineFlow's and the other machines' constructors.
+    StateMachine(int id, int machineId)
+        : StateMachineState(id, -1), mMachineId(machineId), mManager(0), mPausedUpdate(0), mFrameDeltaTime(0.0f),
+          mStates(eastl::allocator()), mStatusStack(eastl::allocator())
+    {
+        mCallState = 0;
+        mReturning = 0;
+        mReturnValuePending = 0;
+        mReturnVal = 0;
+        mEnabled = 1;
+    }
+
     // Inline: the destructors of StateMachineFlow (0x26B728), MUStateMachine and the others
     // repeat this body (the two vectors) instead of calling it. Its own copy is 0x26EB40.
     virtual ~StateMachine() {}
     virtual void Startup();
     virtual void Shutdown();
     virtual void Reset();
-    virtual void Update(float seconds);  // 0x264268, not written yet
+    virtual void Update(float seconds);  // 0x264268
     virtual void Draw(ERC *a);
     virtual void DrawTopmost(ERC *a);
 
@@ -142,7 +157,13 @@ public:
         }
         return 0;
     }
+    // Wii: a function; inlined on PS2 (Shutdown). The machines themselves stay.
+    void RemoveAllMachines()
+    {
+        (eastl::vector<StateMachine *, eastl::allocator>(eastl::allocator(""))).swap(mMachines);
+    }
     static void Startup();
+    static void Shutdown(); // 0x264500
     static void UpdateMachines(float seconds);
     static void DrawMachines(ERC *erc);
     static void DrawTopmostMachines(ERC *erc);

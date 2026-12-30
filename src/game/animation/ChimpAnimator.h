@@ -9,6 +9,10 @@
 // are the Wii's; the PS2 table replaces the same slots.
 class ChimpAnimator : public SAnimator2 {
 public:
+    // Wii's names: the animations ESim::InitAnimation loads.
+    static const u32 s_lRequiredAnimations[];  // 0x4A7958
+    static const u32 s_nNumRequiredAnimations; // 0x4A79A8
+
     virtual ~ChimpAnimator();
     virtual void Initialize(cXPerson *person);
     virtual void Update();

@@ -11,6 +11,9 @@
 // ~StateMachineFlow.
 class InLevelCreateASimState : public CreateASimBaseState {
 public:
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    InLevelCreateASimState(int id) : CreateASimBaseState(id) {}
+
     virtual void Reset();
     virtual void Update(float seconds);  // 0x26AF28, not written yet
 };

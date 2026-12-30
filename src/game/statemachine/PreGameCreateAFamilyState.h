@@ -10,6 +10,9 @@
 // Reset with CreateASimBaseState::Reset inlined. The destructor (0x270998) is implicit.
 class PreGameCreateAFamilyState : public CreateASimBaseState {
 public:
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    PreGameCreateAFamilyState(int id) : CreateASimBaseState(id) {}
+
     virtual void Reset();
     virtual void Update(float seconds);  // 0x26AC58, not written yet
 };

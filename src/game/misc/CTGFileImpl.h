@@ -50,6 +50,9 @@ public:
     StackString<260> mName; // 0x004
     EFILE *mFile;           // 0x110
 
+    // Wii: the same two arguments; inlined on PS2 (CTGFileManager::OpenFile).
+    inline CTGFileImpl(EFILE *file, const StringBuffer &name);
+
     virtual ~CTGFileImpl();
     virtual int Read(void *buffer, int size);
     virtual int Write(void *buffer, int size);

@@ -14,6 +14,10 @@ inline void SimCache::CacheSim(u32 guid, SimModelTSC6 *model)
     mSims.push_back(sim);
 }
 
+SimCache::SimCache() : mSims(eastl::allocator())
+{
+}
+
 SimCache::~SimCache()
 {
     ClearSimCache();
@@ -150,4 +154,15 @@ void CachedSimRenderManager::TurnOffBoneRendering()
         if (mSims[i])
             mSims[i]->mBoneRendering = false;
     }
+}
+
+SimModelTSC6 *SimCache::GetModelFromCacheByGUIDOutOfLine(u32 guid)
+{
+    CachedSimData *sim = GetCachedSimFromGUID(guid);
+    SimModelTSC6 *model;
+    if (sim)
+        model = sim->GetSimModel();
+    else
+        model = 0;
+    return model;
 }

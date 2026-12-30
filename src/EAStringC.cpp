@@ -58,3 +58,10 @@ int EAStringC::operator!=(const char *text) const
 {
     return strcmp(GetBuffer(), text) != 0;
 }
+
+void EAStringC::Clear()
+{
+    DecreaseInternalRefCount(mData);
+    mData = &s_EmptyInternalData;
+    s_EmptyInternalData.mRefCount++;
+}

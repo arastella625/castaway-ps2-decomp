@@ -406,6 +406,10 @@ public:
 template <class RandomAccessIterator, class Compare>
 void sort(RandomAccessIterator first, RandomAccessIterator last, Compare compare);
 
+// ESimsDataManager's instantiation for u32 * is 0x3402F8.
+template <class RandomAccessIterator, class Compare>
+void quick_sort(RandomAccessIterator first, RandomAccessIterator last, Compare compare);
+
 template <class T>
 inline void swap(T &a, T &b)
 {
@@ -551,6 +555,12 @@ template <class T, class Container>
 class stack {
 public:
     Container c; // 0x00
+
+    stack() {}
+    // The container made with a temporary allocator, whose room shows in the caller's frame
+    // (StateMachine's constructor).
+    template <class Allocator>
+    explicit stack(const Allocator &allocator) : c(allocator) {}
 
     void push(const T &value) { c.push_back(value); }
     void pop() { c.pop_back(); }

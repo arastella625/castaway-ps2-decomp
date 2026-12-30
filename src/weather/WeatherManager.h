@@ -161,6 +161,7 @@ public:
     // Pitch in x, yaw in y; the two fields read as one vector.
     const EVec2 &GetLightningPitchYaw() const { return *(const EVec2 *)&mLightningPitch; }
     int GetMoonPhase() const { return mMoonPhase; }
+    ~WeatherManager(); // 0x352578
     // Wii's name; CreateASimBaseState::Reset calls it at the same place.
     void Suspend(); // 0x353140
     void Reset();   // 0x356578, Wii's name
@@ -183,6 +184,7 @@ public:
     void UpdateWindyPlantAssetLoad();      // 0x354F00
     void SetToDefaultWeather(); // 0x3566A0
     int GetNumWeatherEvents() const { return mNumWeatherEvents; } // Wii's name, inlined on PS2
+    void Update(const class GameTime &time); // 0x353C48  Wii's name
     // Wii: a function in game/cas, inlined on PS2 (CasSceneInGame::DoFirstUpdate). Bit 7 keeps
     // the rain on.
     void SetForceRain(bool force) { mFlags.setFlag(7, force); }

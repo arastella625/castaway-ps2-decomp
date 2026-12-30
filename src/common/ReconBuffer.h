@@ -3,6 +3,8 @@
 
 #include "common/types.h"
 
+namespace Memory { class HandleNode; }
+
 // Wii: Scheme, how ReconCmprInt packs a value. Only its address is used here.
 struct Scheme;
 namespace Memory { class HandleNode; }

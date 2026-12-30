@@ -65,6 +65,8 @@ public:
     f32 CalcAlpha(const EBound3 &box);   // 0x45B5D8
 };
 
+extern TrapezoidFade g_interestFade; // 0x5A8790  Wii: _interestFade
+
 // The setter is a one-store inline on the Wii but a call on PS2
 // (BlueprintInteractor::SetBlueprintModeInteractorChanging).
 class HeightFade {
@@ -75,6 +77,7 @@ public:
 
     void Setup(const EVec3& pos); // 0x464170
     void SetCeilingForceInvisible(bool on); // 0x4641E0
+    f32 GetWallAlpha(f32 alpha);            // 0x4641E8  Wii's name
 };
 
 extern HeightFade g_heightFade; // 0x5A89A0

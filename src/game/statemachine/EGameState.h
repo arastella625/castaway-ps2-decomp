@@ -38,6 +38,7 @@ public:
     EGameStateMan *mManager; // 0x04  AddState stores itself. Name ours
     // vptr                   0x08
 
+    EGameState() { mState = EGameStateId(); }
     EGameStateId GetState() { return mState; } // Wii's name
 
     // Wii: __dl__10EGameStateFPv, MainHeap()->Free(p). Inlined into both destructors on PS2.
@@ -65,6 +66,13 @@ public:
     void AddState(EGameState *state);  // 0x26F938  Wii's name
     void SetState(EGameStateId state); // 0x264FE0, by GameData::GotoLiveMode
     void DeleteAllStates();            // 0x2650A0  Wii's name
+    // Wii: KillState, inlined on PS2 (ELiveMode::QuitToMainMenu).
+    void KillState()
+    {
+        if (mCurrent)
+            SetState(EGameStateId(2));
+    }
+    inline void Update(); // InLevelBaseStateUpdate.cpp, the one place that inlines it
     // Inlined on PS2 (InLevelBaseState::Draw).
     void Draw(ERC *erc) { mStates.GetValue(mCurrent)->Draw(erc); }
 };

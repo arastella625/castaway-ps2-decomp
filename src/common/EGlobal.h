@@ -45,7 +45,10 @@ public:
     void LoadSelectorData(class ObjSelector *selector, bool a) const; // 0x34AED8
     void UnloadSelectorData(class ObjSelector *selector) const;       // 0x34AFB8
 
-    u8 field_0x0[0x154];       // 0x000
+    // InitPlayerCheats fills these three. Names ours.
+    u16 mAllCheatButtons;      // 0x000
+    u16 mCheatButtons[24][6];  // 0x002
+    u16 mCheatMasks[24];       // 0x122
     int mPlayerCheats;         // 0x154  Wii ClearPlayerCheats
     int mGameStateId;          // 0x158  Wii too, a GameStateId; BeginSaveGame tests it for 1
     f32 field_0x15c;           // 0x15c  two floats SetCurHouse gives EHouse's constructor
@@ -57,7 +60,7 @@ public:
     u8 field_0x170[0x4];       // 0x170
     class cXPerson *mPlayerPerson; // 0x174  Wii: the Sim InventoryItems::GetTribeInventory asks
     class EHouse *mHouse;      // 0x178
-    u8 field_0x17c[0x4];       // 0x17c
+    int field_0x17c;           // 0x17c  Wii too: ISimsObjectModel::Draw draws no highlight while set
     class ESimsCam *mCam;      // 0x180  Wii too: SetCam; ChangeHouseUnloadHouse::Reset clears it
     // Wii: GetFloorSet, the floor tiles FloorPainter offers (FloorPainter::OnCreate).
     VECTOR<class FloorTile *> *mFloorSet; // 0x184
@@ -81,7 +84,7 @@ public:
     class ERFont *mFont;       // 0x1b8
     u8 field_0x1bc[0x4];       // 0x1bc
     class ESpriteRenderMan *mSpriteRenderMan; // 0x1c0  ObjectModule::KillAllObjects, Wii +0x1C0 too
-    u8 field_0x1c4[0x4];       // 0x1c4
+    class EPictureInPicture *mPictureInPicture; // 0x1c4  ELiveMode::Update. Name ours
     // Wii +0x1C8 too: TheSimsEnterMainMenuState::Reset stops its rumble when it is set.
     class EVibrate *mVibrate;  // 0x1c8
     class ECheats *mCheats;    // 0x1cc  LoadPreGlobalRequirements makes it. Name ours
@@ -208,7 +211,8 @@ public:
     int field_0x48c;           // 0x48c  every type but 2 and 3
     int mTransitionLot;        // 0x490  the lot for type 5, 1 otherwise
     int field_0x494;           // 0x494  Wii +0x3DC, a byte: LiveModeInitState::Update pauses for it
-    u8 field_0x498[0xc];       // 0x498
+    u8 field_0x498[8];         // 0x498
+    int field_0x4a0;           // 0x4a0  Wii +0x3E4, a byte; CreateASimBaseState::Update clears it
     // Wii: SetListenFlag(bool), a byte at +0x3E5 there; TheSimsStartScreenStateMachine::Reset sets it.
     int mListenFlag;           // 0x4a4
     u8 field_0x4a8[0x10];      // 0x4a8
@@ -216,7 +220,8 @@ public:
     // reset and the main menu's set-up. M2MTarget::ReturnFailureDestination sets it
     // when a failed save or load came from MEM_source 8 or 10. Meaning open.
     int field_0x4b8;           // 0x4b8
-    u8 field_0x4bc[0x8];       // 0x4bc
+    u32 pad_0x4bc;
+    int field_0x4c0;           // 0x4c0  Wii +0x3FA, a byte: ELiveMode skips the intro camera while set
     int field_0x4c4;           // 0x4c4  GenericSimCall 0x25 sets it to t0 != 0
     s16 mTransitioningNeighbor; // 0x4c8
 
@@ -225,11 +230,14 @@ public:
     void SetTransitionID(int way) { mTransitionID = way; }
     // Wii: ClearPlayerCheats, SetUIUpdateEnable and SetUIDrawEnable, inlined on PS2. The two
     // flags are globals, words on PS2 (bytes on Wii).
+    EGlobal(); // 0x328EC0
+    void InitPlayerCheats(); // 0x32BB60
     void ClearPlayerCheats() { mPlayerCheats = 0; }
     void SetListenFlag(bool on) { mListenFlag = on; }
     // Wii: InNPCEditorBasedToolMode, inlined on PS2 (PreGameSetupState::Startup).
     bool InNPCEditorBasedToolMode() const { return mEnableSimNpcEditing || mEnableCasIconEditing; }
     void SetAuthorModeCheats();      // 0x34A268  Wii's name
+    static void SetupSubstitutionStrings(); // 0x329C38  Wii's name; the caller passes no object
     u32 GetGameFontID() const;       // 0x34A280  Wii's name
     void LoadPreGlobalRequirements(); // 0x34A290  Wii's name
     void SetCurHouse(int lot);      // 0x34A300  Wii's name

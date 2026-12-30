@@ -45,6 +45,7 @@ public:
     static bool m_bFreeWillClassic;    // 0x499848
     static u8 m_DelayInitiateFreeWill; // 0x49984C
 
+    O2TTarget(int flowRequest);                                    // 0x2AC000
     virtual ~O2TTarget();                                          // 0x2ACEB0
     virtual void SetVariable(const char *name, const char *value); // 0x2AD0F8
     virtual int GetVariable(const char *name);                     // 0x2AD6F8, a char *
@@ -66,7 +67,7 @@ public:
     void SetTopLevelState(const char *a, const char *b);  // 0x2BECF0
     void Shutdown(const char *a, const char *b);          // 0x2BED28
     void OnSaveGameComplete(bool a);                      // 0x2BF3B8
-    bool FlashScreenReady();                              // 0x2BF3F8
+    static bool FlashScreenReady();                              // 0x2BF3F8
     // The picture's position is kept as -25 to 25; Local turns it into the movie's 0 to 1 and
     // Global turns it back.
     f32 GetScreenXLocal(s8 x);                            // 0x2BF090

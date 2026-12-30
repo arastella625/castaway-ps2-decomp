@@ -36,6 +36,13 @@ struct EBoundSphere {
         mRadius = other.mRadius;
         return *this;
     }
+    // Every member the same (EIStaticModel's constructor).
+    EBoundSphere &operator=(f32 v)
+    {
+        mCenter = EVec3(v);
+        mRadius = v;
+        return *this;
+    }
 };
 STATIC_ASSERT(EBoundSphere_size, sizeof(EBoundSphere) == 0x10);
 

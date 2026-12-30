@@ -3,12 +3,18 @@
 #include "engine/resource/EResourceLoader.h"
 #include "game/EHouse.h"
 #include "game/GameData.h"
+#include "game/simulator/core/Neighborhood.h"
 
-// BGExec_LoadHouse (0x3512F0) is not here: Neighborhood::LoadHouse (0x205D20), which it calls, takes a
-// Globs::TransitionType, and Neighborhood.h declares Globs after Neighborhood.
 void BGExec_LoadDefaultNeighborhood()
 {
     _gd.LoadDefaultNeighborhood();
+    BG::End();
+}
+
+void BGExec_LoadHouse()
+{
+    GetNeighborhood()->LoadHouse(Globs::pNghResFile, _globals.mHouse->GetLotNum(),
+                                 (Globs::TransitionType)_globals.mTransitionType);
     BG::End();
 }
 

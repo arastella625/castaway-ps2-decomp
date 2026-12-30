@@ -415,6 +415,8 @@ public:
     bool IsChimp(); // 0x1DD520
     bool IsBoar();  // 0x1DD478
     bool IsGhost() { return mPersonData[0xc] ? ((u16)mNeighbor->mPersonData[0x2a] >> 2) & 1 : 0; }
+    // Wii: IsInvisible; the bit test is Neighbor::IsInvisible there.
+    bool IsInvisible() { return mPersonData[0xc] ? (u16)mNeighbor->mPersonData[0x2a] & 1 : 0; }
     // Wii: GetPersonData. ComputeRect reads 0x21, the Sim's footprint offsets.
     s16 GetPersonData(int index) const { return mPersonData[index]; }
     RoutingState Routing_Succeeded(bool &done, TreeReturnCode &code);
@@ -583,6 +585,8 @@ public:
     void SimMotives();                      // 0x1ADD48
     void CalcHappy();                       // 0x1ADF30
     static int sUseScalingInteractionRange; // 0x492328
+    static int sDumpTFBA;                   // 0x49232C  Wii's names, two of the debug cheats
+    static u8 sDumpTFBACount;               // 0x492330
     int CalcInteractionRandCount();         // 0x1B0238
     void GatherInteractions(cXObject *object, class InteractionList &list, class ObjTestSim &sim, bool force); // 0x1AFB60
     typedef eastl::list<ScoredInteraction, eastl::allocator> ScoredList;

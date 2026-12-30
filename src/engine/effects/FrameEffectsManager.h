@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "common/EVec3.h"
 #include "common/types.h"
 #include "common/EVec3.h"
 
@@ -124,16 +125,17 @@ struct DepthOfFieldSettings {
     EVec3 field_0x4;
     f32 field_0x10;
 
-    DepthOfFieldSettings() : field_0x0(0), field_0x4(0.7f, 0.7f, 0.7f), field_0x10(1.0f) {}
+    DepthOfFieldSettings(f32 value = 1.0f) : field_0x0(0), field_0x4(0.7f, 0.7f, 0.7f), field_0x10(value) {}
 };
 
 // PS2 vtable 0x4FFAA8.
 class DepthOfField : public FrameEffect {
 public:
-    DepthOfFieldSettings field_0x14;
+    DepthOfFieldSettings mTarget; // 0x14  Wii too
     DepthOfFieldSettings field_0x28;
     DepthOfFieldSettings field_0x3c;
 
+    void SetTargetSettings(const DepthOfFieldSettings &settings) { mTarget = settings; }
     virtual ~DepthOfField();                             // 0x3E96D8
     virtual void UpdateTargetParameters(f32 dt);         // 0x3E9C68
     virtual void OnStateChange(int state);               // 0x3E9D80

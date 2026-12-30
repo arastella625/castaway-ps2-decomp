@@ -226,7 +226,12 @@ public:
 
         ISimInstanceHandleGenerator() { mNext = 0; }
         ~ISimInstanceHandleGenerator() { mNext = 0; }
-        u32 GetNewHandle() { return mNext++; }
+        u32 GetNewHandle()
+        {
+            u32 handle = mNext;
+            mNext = handle + 1;
+            return handle;
+        }
     };
 
     ISimInstanceHandleGenerator mHandleGenerator; // 0x00
@@ -240,7 +245,9 @@ public:
     void GetObjects(ENodeList &list);                  // 0x34D128
     ISimInstance *AddObject(cXObject *object, ERLevel *level); // 0x337538
     u32 GetHandle(const ISimInstance *instance);       // inlined on PS2
+    ISimInstance *AllocSimsObjectInstance(cXObject *object); // 0x3377E0
     void FreeSimsObjectInstance(ISimInstance *instance); // 0x34D178
+    void Init();                                       // 0x34D080  Wii's name; empty
     void PostLoad();                                   // 0x34D230
     void ReOrientHouse(bool a);                        // 0x34D250
     void GetObjectsWithCursorHighlight(u32 flags, TNodeList<ISimInstance *> &objects); // 0x337308

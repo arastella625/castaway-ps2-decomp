@@ -689,6 +689,8 @@ public:
     virtual void Error(s16 code);
     virtual int HandleBreakpoint(StackElem *elem, BehaviorNode *node);
     virtual int Simulate(int a);
+    static void SetFreeWill(bool on);        // 0x253460  Wii's names
+    static void SetFreeWillClassic(bool on); // 0x253488
     virtual SpriteSlot *GetSpriteSlot();
     virtual SpriteSlot *GetSpriteSlot(u32 index);
     virtual void TransitionToNewHouse(s16 a, s16 b, s16 c);
@@ -786,10 +788,9 @@ public:
     static bool sFreeWill;        // 0x492818
     static bool sFreeWillClassic; // 0x49281C
     static bool GetFreeWill() { return sFreeWill; } // Wii's name, inlined on PS2 (cSimulator::DoStream)
-    static void SetFreeWill(bool on);        // 0x253460
-    static void SetFreeWillClassic(bool on); // 0x253488
     // Wii: GetData, a variable by index through the out-of-line operator[].
     s16 GetData(int index) const { return mVars[index]; }
+    s16 GetDataOutOfLine(int index); // 0x245680, the same as a call (ISimsObjectModel). Name ours
     // Wii: IsBurning, bit 9 of variable 8.
     bool IsBurning() const { return ((u16)mVars[8] >> 9) & 1; }
     // The game has this inlined and as a function (0x254090, which UserCanPickup calls).
@@ -905,7 +906,6 @@ public:
     cXObject *GetSyncObject() { return mSyncObject; }
     int WaitingForSync() { return mWaitingForSync; }
     void ClearSyncObject() { mSyncObject = 0; }
-    s16 GetDataOutOfLine(int index); // 0x245680  GetData's copy in the game, by a second name
     void SetSyncAnimStartFrame(int frame) { mSyncStartFrame = frame; }
     bool SyncObjectIsReady(f32 *elapsed);                 // 0x253F20
     int SyncObjectIsReady(s8 combo, f32 *elapsed);        // 0x214C50

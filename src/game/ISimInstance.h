@@ -51,12 +51,14 @@ public:
     u32 mFlags;              // 0x394  Wii +0x370, GetCursFlags: the highlight bits among others
     u8 pad_0x398[0x4];
     EAnimController mAnimController; // 0x39c  Wii +0x378
-    u8 pad_0x44c[0x8];
+    int mInteractionsFrame;  // 0x44c  HasInteractions asks again after it. Name ours
+    bool mHasInteractions;   // 0x450  its last answer (Wii: a byte). Name ours
     class EILight *mLights[2]; // 0x454  Wii +0x42C: the destructor takes both out of the level. Name ours
     u8 pad_0x45c[0x90];      // 0x45c  Wii: three RaycastLastHits
 
     void SetHighlight(u32 mask, bool on); // 0x34D498  Wii's name: sets or clears bits of mFlags
     int GetIsPerson(); // 0x34D4C0, Wii's name
+    class ObjSelector *GetSelector(); // 0x34D4F0  Wii's name
 };
 STATIC_ASSERT(ISimInstance_size, sizeof(ISimInstance) == 0x4f0);
 

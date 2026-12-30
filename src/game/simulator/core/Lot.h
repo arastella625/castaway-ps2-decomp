@@ -102,6 +102,7 @@ struct RoomMapConstIterator {
     RoomMapConstIterator(const RoomMapIterator &other); // 0x1E5640
     const RoomMapEntry &operator*() const;   // 0x17BEC0
     RoomMapConstIterator &operator++();      // 0x1E5650
+    RoomMapConstIterator operator++(int);    // 0x17BF78
     bool operator!=(const RoomMapConstIterator &other) const { return mpNode != other.mpNode; }
     bool operator!=(const RoomMapIterator &other) const { return mpNode != other.mpNode; }
 };
@@ -175,6 +176,16 @@ public:
     // Wii's name, inlined on PS2.
     static Room *GetRoom(RoomMapConstIterator it) { return (*it).second; }
     inline Room *GetRoomInline(u16 id);  // GetRoom's body, in RoomTiles.cpp
+    int GetNumRooms() const
+    {
+        int count = 0;
+        for (RoomMapConstIterator it = mRooms.begin(); it != mRooms.end(); it++) {
+            Room *room = GetRoom(it);
+            if (room->mUsed && !room->IsOutside())
+                count++;
+        }
+        return count;
+    }
     void ChangeLightingGroup(u16 id, u16 group); // 0x1B9AD8
     void AllRoomsLightingChanged();      // 0x1DFD78
     void AllRoomsScoreChanged();         // 0x1DFE08
@@ -337,6 +348,7 @@ public:
     cSimulator();          // 0x1E0738
     virtual ~cSimulator(); // 0x1E07E8
     void Init();           // 0x1BEAB8
+    void Simulate();       // 0x1BF008  Wii's name
     bool SimulateOneTick(); // 0x1BEF10  Wii's names, all three
     bool TickAllObjects();  // 0x1BF1B8
     void ListenForInputs(); // 0x1BFB40  Wii's name

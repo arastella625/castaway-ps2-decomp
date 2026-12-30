@@ -19,6 +19,11 @@ public:
     TextBlock mText;  // 0x20
     ItemStyle mStyle; // 0x6C  SetStyle
 
+    TextBaseItem(ItemType type = 0) : PaneItem(type), mStyle(0)
+    {
+        Startup();
+        Reset();
+    }
     // Inline: TextItem, MenuItem and ButtonItem's Startups repeat this body.
     virtual void Startup()
     {

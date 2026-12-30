@@ -28,7 +28,12 @@ public:
         Interaction *mAction; // 0x00
         iterator(Interaction *action) : mAction(action) {}
         operator Interaction *() const { return mAction; }
+        iterator(const iterator &other) : mAction(other.mAction) {}
+        Interaction *operator++(); // 0x1DAB50, returns the one it leaves
     };
+    // Wii's names, inlined on PS2 (FlashPiMenu).
+    iterator begin() const { return iterator(mHead); }
+    iterator end() const { return iterator(0); }
     void remove(const iterator &position); // 0x19FFB0
 
     static Interaction *Next(const Interaction *action) { return (Interaction *)action->field_0x4; }

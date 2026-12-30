@@ -163,6 +163,7 @@ public:
     // Every button the filters above this one hide; handle 0xFFFFFFFF is never hidden.
     u32 GetFilterMask(u32 handle);                        // 0x463140
     inline u32 GetFilterMaskInline(u32 handle); // its body, which other functions inline
+    bool StickMoved(int stick, f32 distance, u32 filter); // 0x4593E8  Wii's name
     bool GetBtnResult(u32 buttons, bool consume, u32 mask); // 0x462B08  all of the buttons
     int GetBtnResultAny(u32 buttons, bool a, u32 mask);   // 0x462B48
     int GetCmdResult(u32 cmd, u32 a, u32 b, bool c);      // 0x462BB8

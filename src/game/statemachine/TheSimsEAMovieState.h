@@ -12,6 +12,9 @@ class TheSimsEAMovieState : public StateMachineState {
 public:
     int mUIDisabled;             // 0x1c  Shutdown turns UI update and draw back on when set
 
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    TheSimsEAMovieState() : StateMachineState(4, -1) { mUIDisabled = 0; }
+
     virtual ~TheSimsEAMovieState();
     virtual void Startup();
     virtual void Shutdown();

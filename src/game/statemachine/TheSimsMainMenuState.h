@@ -9,6 +9,9 @@
 // The destructor is written out: its only code is the base vtable store and the delete.
 class TheSimsMainMenuState : public StateMachineFlow {
 public:
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    TheSimsMainMenuState(int id) : StateMachineFlow(id, 0x464D4149) {}
+
     virtual ~TheSimsMainMenuState();
     virtual void Startup();
     virtual void Shutdown();

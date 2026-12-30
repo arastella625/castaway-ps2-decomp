@@ -9,7 +9,7 @@
 struct EOrderTableData {
     typedef void (*Callback)(class ELevelDrawData &data, EOrderTableData *entry);
 
-    int field_0x0;       // 0x00
+    EOrderTableData *mNext; // 0x00  the next of its list
     int field_0x4;       // 0x04  0x2000 at the start
     int field_0x8[3];    // 0x08
     const EVec3 *mPos;   // 0x14
@@ -23,7 +23,7 @@ struct EOrderTableData {
 
     EOrderTableData()
     {
-        field_0x0 = 0;
+        mNext = 0;
         field_0x4 = 0x2000;
         field_0x8[0] = 0;
         field_0x8[1] = 0;

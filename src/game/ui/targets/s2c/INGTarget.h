@@ -140,6 +140,7 @@ public:
     u32 pad_0x1cd4;
     bool mLoadScreens;  // 0x1cd8  Wii 0x1CFC: Update loads screens 0x47 and 0x4D once
 
+    INGTarget();                                                   // 0x2A11E8
     virtual ~INGTarget();                                          // 0x2A23A0
     virtual void SetVariable(const char *name, const char *value); // 0x2A2580
     virtual int GetVariable(const char *name);                     // 0x2A2AC0, a char *

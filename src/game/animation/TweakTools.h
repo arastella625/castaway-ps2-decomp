@@ -6,6 +6,29 @@
 // Wii: the debug tweak tools' tuning values, static members that the game reads where they are.
 // On PS2 they are initialised data in the same order as the Wii's (PS2 = Wii's address mapped
 // by the neighbours that match). Only what decompiled code reads is declared.
+// Wii's names, by SimsCameraParameters' constructor and ESimsCam::Reset. The PS2 constructor reads
+// 0x49AF38 and 0x49AF3C where the Wii has the two for the pet plaza.
+class TerrainCameraTweakTool {
+public:
+    static f32 kHomeLotSimCamMinZoom; // 0x49AF30  5.0
+    static f32 kHomeLotSimCamMaxZoom; // 0x49AF34  20.0
+    static f32 kPetPlazaLotPetCamMinZoom; // 0x49AF38
+    static f32 kPetPlazaLotPetCamMaxZoom; // 0x49AF3C
+    static f32 kHomeLotPetCamMinZoom; // 0x49AF40
+    static f32 kHomeLotPetCamMaxZoom; // 0x49AF44
+    static f32 kTiltForLandStiffness;    // 0x49AF50
+    static f32 kMinimumInterpStiffness;  // 0x49AF54
+    static f32 kMinimumCameraHeight;     // 0x49AF58
+    static f32 kMinimumTilt;             // 0x49AF60  degrees
+    static f32 kMaximumTilt;             // 0x49AF64
+};
+
+class WaterCameraTweakTool {
+public:
+    static f32 s_minShallowWaterTilt; // 0x49AF10
+    static f32 s_heightWaterOffset; // 0x49AF1C  Wii's name, by IsSimOnWater
+};
+
 class DirectControlTweakTool {
 public:
     static f32 kFreeMoveRunVelocity;     // 0x4A78D4  60.8

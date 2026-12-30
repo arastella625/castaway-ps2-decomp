@@ -58,6 +58,7 @@
 0x004BF490 TheSimsMemCardCheckState   game/statemachine/TheSimsMemCardCheckState.h
 0x004BF448 TheSimsEAMovieState        game/statemachine/TheSimsEAMovieState.h
 0x004BF400 TheSimsMaxisLogoState      game/statemachine/TheSimsMaxisLogoState.h
+0x004BF520 TheSimsNGCLicenseState     game/statemachine/TheSimsNGCLicenseState.h
 0x004BF3B8 TheSimsSimsIntroMovieState game/statemachine/TheSimsSimsIntroMovieState.h
 0x004BF370 TheSimsEnterMainMenuState  game/statemachine/TheSimsEnterMainMenuState.h
 0x004BF258 LoadingScreenWaitingForLoadState game/statemachine/LoadingScreenWaitingForLoadState.h
@@ -478,6 +479,14 @@
 0x004DB5C8 ISimInstance               game/ISimInstance.h
 0x004DAE50 ISimsObjectModel           game/ISimsObjectModel.h
 0x004B2EA0 EILight                    game/level/EILight.h
+0x004DBA00 ERoomWall                  game/ERoomWall.h
+0x004DB9C8 EFenceWall                 game/ERoomWall.h
+0x004B2D18 EIPointLight               game/level/EIPointLight.h
+0x004B26B0 EIPortalPointLight         game/level/EIPointLight.h
+0x004B2528 EIPointAmbLight            game/level/EIPointLight.h
+0x004B2B90 EIDirLight                 game/level/EIDirLight.h
+0x004B2A00 EIAmbLight                 game/level/EIDirLight.h
+0x004B23A0 EISpotLight                game/level/EISpotLight.h
 # Round 14: each class's objectMemberLookup is in slot 8 and names the class in its own
 # __PRETTY_FUNCTION__ string.
 0x004E1548 AptArray                   AptArray.h
@@ -500,3 +509,15 @@
 0x00503450 EPS2ControllerManager      engine/manager/EPS2ControllerManager.h
 0x00503498 EPS2Controller             engine/manager/EPS2ControllerManager.h
 0x00500960 EQuadTree                  engine/graphics/EQuadTree.h
+0x004DA338 ESpriteRender              game/ESpriteRender.h
+0x004DB038 ESims3DHead                game/ESims3DHead.h
+0x004DB830 SimsCameraParameters       game/interactor/CameraManager.h
+0x004DA2B8 CUnlockDisplayObject       game/ui/core/CUnlockDisplay.h
+0x004DA288 CUnlockDisplayObjectSim    game/ui/core/CUnlockDisplay.h
+0x004DB160 ScrollingTextBox           game/ScrollingTextBox.h
+0x004BEBA0 UrbzModeNewGameState       game/statemachine/UrbzModeNewGameState.h
+0x004BF0F0 InLevelStoryState          game/statemachine/InLevelStoryState.h
+0x004DB818 NewControlParms            game/NewControlParms.h
+0x004DB870 ESimsDataManager           game/ESimsDataManager.h
+0x004DB060 ECheatDMI                  game/ECheatDMI.h
+0x004B2998 ELevelManager              game/level/ELevelManager.h

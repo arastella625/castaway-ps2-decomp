@@ -518,17 +518,34 @@ public:
     f32 field_0x484;          // 0x484  below -1.75 puts the Sim in the water, above -1.55 out of it
     u32 pad_0x488[0xa7];      // 0x488
     cXPerson *mPerson;        // 0x724  Wii GetPerson
-    u32 pad_0x728[0x10];      // 0x728
+    class SimModelTSC6 *mSimModel; // 0x728  Wii +0x6F0. Name ours
+    class EIStaticModel *mShadow; // 0x72c  Wii +0x6F4: InitShadow. Name ours
+    EResource *field_0x730; // 0x730  InitModel loads it for an ordinary Sim
+    int mPlumbBobState;       // 0x734  Wii +0x6FC: GetPlumbBobState
+    u32 pad_0x738;            // 0x738
+    f32 mPlumbBobTime;        // 0x73c  Wii +0x704: SetPlumbBobState clears it. Name ours
+    EResource *field_0x740; // 0x740  InitModel loads it, and the one below
+    u32 pad_0x744[3];         // 0x744
+    EResource *field_0x750; // 0x750
+    u32 pad_0x754;            // 0x754
+    class ESpriteRender *mSkillMeterRenderer; // 0x758  Wii: SetSkillMeterRenderer
+    class ESims3DHead *mHead; // 0x75c  Wii +0x724, made by InitNormalSim. Name ours
+    u32 pad_0x760[2];         // 0x760
     int mPendingAnim;         // 0x768  Wii +0x730: CreateSkinAsync starts only at -1
     int field_0x76c;          // 0x76c  Wii +0x734: UpdateQueuedOperation waits for it to reach 0
     int mChangingSuit;        // 0x770  Wii +0x738, a byte: TryChangeSuit sets it while it waits
     u32 pad_0x774;            // 0x774
     int mDrawCurtain;         // 0x778  Wii +0x73a, a byte
-    u32 pad_0x77c[3];         // 0x77c
+    int mDrawSim;             // 0x77c  Wii +0x73b, a byte: DrawSim sets it. Name ours
+    u32 pad_0x780[2];         // 0x780
     int mQueuedOperation;     // 0x788  Wii +0x73E, a byte: UpdateQueuedOperation clears it. Name ours
-    u32 pad_0x78c[4];         // 0x78c
+    int field_0x78c;          // 0x78c  Wii +0x73F, a byte: ServiceNpcOrderTableCallback draws the model when set
+    int field_0x790;          // 0x790  Wii +0x740, a byte: InitNormalSim sets it
+    int field_0x794;          // 0x794  Wii +0x741, a byte
+    int field_0x798;          // 0x798  Wii +0x742, a byte
     int mModelLoaded;         // 0x79c
     int mUpdateModel;         // 0x7a0  Wii: a byte at 0x744, set by UpdateSimModel
+    int field_0x7a4;          // 0x7a4  Wii +0x745, a byte
 
     int HasQueuedOperation() const;
     void CreateThumbnail(); // 0x322268  Wii's name
@@ -540,9 +557,24 @@ public:
     bool CreateSkinAsync();          // 0x348CA0
     void tProcessCommand(u32 cmd);   // 0x348CE8
     void UpdateQueuedOperation();    // 0x348D50
+    // Their bodies as CUnlockDisplayObjectSim inlines them (game/CUnlockDisplayObject.cpp).
+    inline void UpdateQueuedOperationInline();
+    inline int HasQueuedOperationInline() const;
     void InitModel();                // 0x320230
+    void InitShadow();               // 0x3203A0  these four too
+    void InitAnimation();            // 0x3204C8
+    void InitNormalSim();            // 0x320880
+    bool TryCacheModel(bool a);      // 0x320B80
+    bool ReadModelFromCache();       // 0x320AA0
+    void UnloadRequiredAnimations(); // 0x320720
+    bool IsMale();                   // 0x348950
+    bool IsChimp();                  // 0x348998
+    bool IsBoar();                   // 0x3489B8
     void ChangeClothing();           // 0x348EE8
     void DrawSim(bool draw);
+    // Wii's names.
+    static void ServiceNpcOrderTableCallback(class ELevelDrawData &data, struct EOrderTableData *entry); // 0x348A98
+    void DrawSimAndNpcCommonItems(ERC *erc); // 0x3210D0
     void UpdateSimModel() { mUpdateModel = 1; } // Wii: a function, inlined on PS2
     void InitServiceNPC(const Sim::NPC *npc);
 };

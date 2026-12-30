@@ -13,7 +13,7 @@ int EBaseInstance::GetInstanceFlags()
     return 0;
 }
 
-void *EBaseInstance::GetInstanceData()
+InstanceData *EBaseInstance::GetInstanceData()
 {
     return 0;
 }

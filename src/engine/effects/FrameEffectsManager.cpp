@@ -124,9 +124,9 @@ bool Bloom::EffectIsFinishedFadingOut(f32 time) const
 void DepthOfField::UpdateTargetParameters(f32 time)
 {
     if (mState == 2) {
-        field_0x28.field_0x0 = field_0x14.field_0x0;
-        field_0x28.field_0x4 = InterpolateLinear(field_0x3c.field_0x4, field_0x14.field_0x4, 0.0f, field_0x0, time);
-        field_0x28.field_0x10 = InterpolateLinear(field_0x3c.field_0x10, field_0x14.field_0x10, 0.0f, field_0x0, time);
+        field_0x28.field_0x0 = mTarget.field_0x0;
+        field_0x28.field_0x4 = InterpolateLinear(field_0x3c.field_0x4, mTarget.field_0x4, 0.0f, field_0x0, time);
+        field_0x28.field_0x10 = InterpolateLinear(field_0x3c.field_0x10, mTarget.field_0x10, 0.0f, field_0x0, time);
     } else if (mState == 8) {
         field_0x28.field_0x4 = InterpolateLinear(field_0x3c.field_0x4, EVec3(1.0f, 1.0f, 1.0f), 0.0f, field_0x4, time);
         field_0x28.field_0x10 = InterpolateLinear(field_0x3c.field_0x10, 0.0f, 0.0f, field_0x4, time);

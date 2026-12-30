@@ -12,6 +12,9 @@ class PreGameState : public StateMachineState {
 public:
     int field_0x1c; // 0x1c  Wii +0x1c, the first word after the base; Reset clears it
 
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    PreGameState(int id) : StateMachineState(id, -1) {}
+
     virtual ~PreGameState();
     virtual void Reset();
     virtual void Update(float seconds);

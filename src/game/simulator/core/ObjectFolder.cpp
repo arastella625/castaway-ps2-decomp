@@ -614,17 +614,6 @@ void ObjectFolder::ReconSelector(ObjSelector **selector, ReconBuffer *buffer, bo
         *selector = GetSelectorByGUIDInline(guid);
 }
 
-inline UserDataSaveLoad::UserDataSaveLoad() : mRelationshipId(0), mSimDescription(new CasSimDescription(false))
-{
-}
-
-inline UserDataSaveLoad::~UserDataSaveLoad()
-{
-    if (mSimDescription)
-        delete mSimDescription;
-    mSimDescription = 0;
-}
-
 static inline const RelationshipTable *GetRelationshipRow(EGlobal &globals, u32 id)
 {
     return globals.GetRelationshipTableRow(id);

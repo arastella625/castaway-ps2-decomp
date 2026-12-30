@@ -15,17 +15,36 @@ inline EIGameInstance::~EIGameInstance()
 {
 }
 
+// Out of line in EIGameInstance.cpp as well, but this constructor contains it.
+inline EIGameInstance::EIGameInstance()
+{
+}
+
+EIStaticModel::EIStaticModel()
+{
+    mData.mModelID = 0;
+    mData.mBoundSphere = 0.0f;
+    mData.mModel = 0;
+    mData.mDigests = 0;
+    mData.mNumDigests = 0;
+    mData.mModifiableColor = 0;
+    mData.field_0x30 = 0;
+    mMatrix.Id();
+    mOrient.Id();
+    mInstanceFlags |= 0x200;
+}
+
 // A virtual of EBaseInstance: slot 6 of EIStaticModel's vtable at 0x4B3028 holds it. The name
 // list's "Write" came from the Wii's neighbouring symbol.
 void EIStaticModel::GetBoundSphere(EBoundSphere &sphere)
 {
-    sphere = mBoundSphere;
+    sphere = mData.mBoundSphere;
 }
 
 void EIStaticModel::SetModel(u32 id, bool b, EInstance *parent, EAnimController *anim)
 {
-    mModelID = id;
-    field_0x180 = b;
+    mData.mModelID = id;
+    mData.field_0x30 = b;
     SetPortalType(0);
     Setup(parent, anim);
 }
@@ -36,7 +55,7 @@ void EIStaticModel::SetOrient(const EMat4 &orient)
 {
     mOrient = orient;
     mMatrix = orient;
-    f32 scale = mModel ? mModel->mScale : 1.0f;
+    f32 scale = mData.mModel ? mData.mModel->mScale : 1.0f;
     if (scale != 1.0f)
         mMatrix.PreScale(scale);
     SetupBounds();
@@ -44,22 +63,22 @@ void EIStaticModel::SetOrient(const EMat4 &orient)
 
 bool EIStaticModel::HasModifiableColor()
 {
-    if (mModel)
-        return mModel->HasModifiableColor();
+    if (mData.mModel)
+        return mData.mModel->HasModifiableColor();
     return false;
 }
 
 // Wii: ChangeShader. Every sub-model shader with the old id gets the new shader in its digest.
 void EIStaticModel::ChangeShader(u32 oldShader, u32 newShader)
 {
-    if (mModel) {
-        Digest *digest = mDigests;
-        for (int i = 0; i < mModel->mSubModels.GetCount(); i++) {
-            ESubModel &sub = mModel->mSubModels[i];
+    if (mData.mModel) {
+        Digest *digest = mData.mDigests;
+        for (int i = 0; i < mData.mModel->mSubModels.GetCount(); i++) {
+            ESubModel &sub = mData.mModel->mSubModels[i];
             for (int j = 0; j < sub.mShaders.GetCount(); j++) {
                 if (sub.mShaders[j].mShaderId == oldShader) {
                     digest->mShader->DelRef();
-                    digest->mShader = _shaderman.AddRef(newShader, 0, 0);
+                    digest->mShader = (ERShader *)_shaderman.AddRef(newShader, 0, 0);
                 }
                 digest++;
             }
@@ -69,26 +88,26 @@ void EIStaticModel::ChangeShader(u32 oldShader, u32 newShader)
 
 void EIStaticModel::DeallocateModel()
 {
-    if (mModel) {
-        mModel->DelRef();
-        mModel = 0;
+    if (mData.mModel) {
+        mData.mModel->DelRef();
+        mData.mModel = 0;
     }
-    for (int i = 0; i < mNumDigests; i++)
-        mDigests[i].mShader->DelRef();
-    mNumDigests = 0;
-    MainHeap()->Free(mDigests);
-    mDigests = 0;
-    mModifiableColor = 0;
+    for (int i = 0; i < mData.mNumDigests; i++)
+        mData.mDigests[i].mShader->DelRef();
+    mData.mNumDigests = 0;
+    MainHeap()->Free(mData.mDigests);
+    mData.mDigests = 0;
+    mData.mModifiableColor = 0;
 }
 
 void EIStaticModel::RebuildShaders()
 {
-    if (mModel) {
-        for (int i = 0; i < mNumDigests; i++)
-            mDigests[i].mShader->DelRef();
-        mNumDigests = 0;
-        MainHeap()->Free(mDigests);
-        mDigests = 0;
+    if (mData.mModel) {
+        for (int i = 0; i < mData.mNumDigests; i++)
+            mData.mDigests[i].mShader->DelRef();
+        mData.mNumDigests = 0;
+        MainHeap()->Free(mData.mDigests);
+        mData.mDigests = 0;
         BuildDigests();
     }
 }
@@ -98,7 +117,7 @@ void EIStaticModel::RebuildShaders()
 void EIStaticSubModel::SetupModel()
 {
     DeallocateModelInline();
-    mModel = (ERModel *)_modelman.AddRef(mModelID, 0, 0);
+    mData.mModel = (ERModel *)_modelman.AddRef(mData.mModelID, 0, 0);
     BuildDigests();
 }
 
@@ -106,12 +125,12 @@ void EIStaticSubModel::SetupModel()
 // sub-model past the end.
 void EIStaticSubModel::RebuildShaders()
 {
-    for (int i = 0; i < mNumDigests; i++)
-        mDigests[i].mShader->DelRef();
-    mNumDigests = 0;
-    MainHeap()->Free(mDigests);
-    mDigests = 0;
-    if (mModel && mSubModelIndex <= mModel->mSubModels.GetCount())
+    for (int i = 0; i < mData.mNumDigests; i++)
+        mData.mDigests[i].mShader->DelRef();
+    mData.mNumDigests = 0;
+    MainHeap()->Free(mData.mDigests);
+    mData.mDigests = 0;
+    if (mData.mModel && mSubModelIndex <= mData.mModel->mSubModels.GetCount())
         BuildDigests();
 }
 
@@ -170,9 +189,9 @@ void EIStaticModel::GetPos(EVec3 &pos)
     pos = *(const EVec3 *)&mOrient.m[3];
 }
 
-void *EIStaticModel::GetInstanceData()
+InstanceData *EIStaticModel::GetInstanceData()
 {
-    return &mBoundSphere;
+    return &mData;
 }
 
 void EIStaticModel::GetAnchorPos(EMat4 &mat, int index)
@@ -188,14 +207,14 @@ EIStaticModel::~EIStaticModel()
 void EIStaticModel::Write(EStream &stream)
 {
     stream << mInstanceID << mLevel << mBoundNode << mInstanceFlags << mBounds;
-    stream << mModelID << mMatrix;
+    stream << mData.mModelID << mMatrix;
 }
 
 void EIStaticModel::Read(EStream &stream)
 {
     EInstance::Read(stream);
     if (m_typeInfo.mNoName == 0)
-        stream >> mModelID >> mMatrix;
+        stream >> mData.mModelID >> mMatrix;
     Setup(0, 0);
 }
 
@@ -220,12 +239,51 @@ void EIStaticModel::RealizeShaderTuning()
 
 void EIStaticModel::ModifyColor(u32 color)
 {
-    mModifiableColor = color;
+    mData.mModifiableColor = color;
 }
 
 u32 EIStaticModel::GetModifiableColor()
 {
-    return mModifiableColor;
+    return mData.mModifiableColor;
+}
+
+// A shader with bit 11 in its properties gets no digest: RegisterFloor puts it in the level's floor
+// table instead, and instance flag 0x8000 says there is one.
+void EIStaticModel::BuildDigests()
+{
+    mData.mNumDigests = mData.mModel->GetShaderCount();
+    mInstanceFlags &= ~0x8000;
+    if (mData.mNumDigests) {
+        mData.mDigests = (Digest *)MainHeap()->MallocWrapper(mData.mNumDigests * sizeof(Digest), 0);
+        Digest *digest = mData.mDigests;
+        mMatsInDLs = mData.mModel->field_0x9c != 0;
+        for (int i = 0; i < mData.mModel->mSubModels.GetCount(); i++) {
+            ESubModel &sub = mData.mModel->mSubModels[i];
+            for (int j = 0; j < sub.mShaders.GetCount(); j++) {
+                ESubModelShader &shader = sub.mShaders[j];
+                sub.mShaders[j].field_0x20 = (EResource *)&sub;
+                digest->mShader = (ERShader *)_shaderman.AddRef(shader.mShaderId, 0, 0);
+                digest->UpdateShaderFlags();
+                if (digest->mFlags & 0x800) {
+                    _shaderman.DelRef(shader.mShaderId, 1);
+                    mData.mNumDigests--;
+                    mInstanceFlags |= 0x8000;
+                } else {
+                    digest->mSortKey = sub.field_0xc;
+                    digest->field_0x2 = 0;
+                    digest->mDL = shader.mDL;
+                    digest++;
+                }
+            }
+        }
+    }
+    // Wii: DontFrontPlaneFade, DontInterestFade and DontCull of the model.
+    if (mData.mModel->mMdf.field_0x10)
+        mFrontPlaneFade = 0;
+    if (mData.mModel->mMdf.field_0x14)
+        mInterestFade = 0;
+    if (mData.mModel->mMdf.field_0x18)
+        field_0x10 = 0;
 }
 
 #ifdef NON_MATCHING
@@ -235,16 +293,16 @@ u32 EIStaticModel::GetModifiableColor()
 // reference to the shader list, and a second GetCount call.
 void EIStaticModel::RegisterFloor()
 {
-    if (mModel) {
-        int count = mModel->mSubModels.GetCount();
-        ESubModel *sub = count ? &mModel->mSubModels[0] : 0;
+    if (mData.mModel) {
+        int count = mData.mModel->mSubModels.GetCount();
+        ESubModel *sub = count ? &mData.mModel->mSubModels[0] : 0;
         EOrderTableData data;
         data.SetDefaults();
         data.mOwner = this;
         data.mCallback = AnimOrderTableCallback;
         data.field_0x1c = (int)((u8 *)this + 0x184);
         if (mAnimController && mAnimController->GetNodeCount()) {
-            u32 flags = (u32)mAnimController | (mModel->field_0x9c != 0);
+            u32 flags = (u32)mAnimController | (mData.mModel->field_0x9c != 0);
             data.field_0x30[0] = flags;
             data.field_0x18 = flags;
         } else {
@@ -270,6 +328,61 @@ void EIStaticModel::RegisterFloor()
             count--;
             sub++;
         }
+    }
+}
+#endif
+
+// Wii: in the unnamed namespace. Half a tile more on each side.
+static inline void ExpandBoundingBox(EBound3 &bounds)
+{
+    EVec3 points[2];
+    points[0] = EVec3(bounds.mMin.x - 0.5f, bounds.mMin.y - 0.5f, bounds.mMin.z);
+    points[1] = EVec3(bounds.mMax.x + 0.5f, bounds.mMax.y + 0.5f, bounds.mMax.z);
+    bounds.Add(points, 2);
+}
+
+#ifdef NON_MATCHING
+// The logic is complete. 167 of the game's 177 words are the same once the two are aligned (130
+// differ in place). The game keeps the wider of width and height in a register of its own (f1, a
+// copy of f5) and copies it back to f5 for the test against the depth; ours has one register for
+// both. Tried: an inline Max by value with one and two results, nested and in two statements, the
+// ?: form both ways round, plain locals with a copy between the two tests, and Max for the first
+// test only.
+static inline f32 Max(f32 a, f32 b)
+{
+    f32 max = a;
+    if (a <= b)
+        max = b;
+    return max;
+}
+
+void EIStaticModel::SetupBounds()
+{
+    if (mData.mModel) {
+        mData.mModel->CalcOrientedBoundSphere(mMatrix, mData.mBoundSphere);
+        EBound3 bounds(0.0f);
+        bounds.Transform(mData.mModel->mBound, mMatrix);
+        if (mIsShadow) {
+            EVec3 center = bounds.Center();
+            EVec3 size;
+            center.z = 0.0f;
+            f32 widest = Max(bounds.mMax.x - bounds.mMin.x, bounds.mMax.y - bounds.mMin.y);
+            f32 width = widest;
+            f32 depth = bounds.mMax.z - bounds.mMin.z;
+            if (width <= depth)
+                widest = depth;
+            size.x = widest * 5.0f;
+            size.y = widest * 5.0f;
+            size.z = 1.0f;
+            bounds.mMin = center - size;
+            bounds.mMax = center + size;
+        }
+        if (!mIsWall)
+            ExpandBoundingBox(bounds);
+        if (mLevel)
+            mLevel->SetBounds(this, bounds);
+        else
+            mBounds = bounds;
     }
 }
 #endif

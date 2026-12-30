@@ -9,9 +9,14 @@
 // matched is declared.
 class ESimsApp : public EApp {
 public:
+    class EGameStateMan *mGameStateMan; // 0x15c  Wii +0x46C. Name ours
+    u32 pad_0x160;
+    class EWindow *mWindow;             // 0x164  Wii +0x474. Name ours
+
     virtual ~ESimsApp();
     virtual const char *GetBuildVersion(); // 0x343E08
     virtual const char *GetAppName();      // 0x343368, "The Sims Castaway"
+    virtual void Shutdown();               // 0x343D30
     // Wii's name. Keeps a neighbourhood file name ending in .ngh, and sets _globals+0x164 by
     // which island it is.
     void SetNghName(const char *name) const; // 0x343C38

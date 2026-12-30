@@ -18,7 +18,8 @@ public:
     u32 mFilter;        // 0x90  Wii +0xAC, the Apt button filter
     int mSelectedItem;  // 0x94  Wii +0xB0, name ours
 
-    bool FlashScreenReady(); // 0x2E6C60
+    static bool FlashScreenReady(); // 0x2E6C60
+    PAZTarget(bool fromLiveMode);                                  // 0x2D34F8
     virtual ~PAZTarget();                                          // 0x2D3DF0
     virtual void SetVariable(const char *name, const char *value); // 0x2D3F70
     virtual int GetVariable(const char *name);                     // 0x2D4448, a char *

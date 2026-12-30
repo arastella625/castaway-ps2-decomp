@@ -160,6 +160,7 @@ public:
 };
 
 extern cBoxX *g_pBoxX; // 0x5108F0
+extern class cIGZSndSys *g_pSndSys; // 0x5108F4
 
 // Wii: the sound event resource manager. AddRefAsync is a virtual that PS2 calls directly
 // on this object.
@@ -214,6 +215,9 @@ public:
 
     bool IsPaused() const { return mPaused; }
     void Initialize();   // 0x1EEDE8
+    // Wii's names; both inlined on PS2 (Globs::Shutdown).
+    inline void Shutdown();
+    inline ~cSoundPlayer();
     void Update();       // 0x1EF118
     void KillSourceEvent(int source); // 0x1EEF38
     int GetGameMode();   // 0x24A008

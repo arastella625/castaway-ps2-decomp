@@ -1,4 +1,5 @@
 #include "game/misc/IconItem.h"
+#include "engine/graphics/ERC.h"
 #include "engine/graphics/ERShader.h"
 
 void IconItem::Startup()
@@ -39,4 +40,18 @@ EVec4 IconItem::GetColor()
 void IconItem::ReleaseShader()
 {
     RESOURCE_DELREF(mShader);
+}
+
+// The icon is centred on pos; anything but an opaque one is blended.
+void DrawIcon(ERC *rc, EVec2 &pos, EVec2 &size, EVec4 &color, ERShader *shader)
+{
+    EVec2 corner(pos);
+    corner.x -= size.x * 0.5f;
+    corner.y -= size.y * 0.5f;
+    shader->Select(rc, 0);
+    if (color.w != 1.0f)
+        rc->EnableRasterModes(0x40, 0);
+    rc->Rect(corner, EVec2(corner.x + size.x, corner.y + size.y), EVec2(0.0f, 1.0f), EVec2(1.0f, 0.0f), color, 0.0f);
+    if (color.w != 1.0f)
+        rc->DisableRasterModes(0x40, 0);
 }
