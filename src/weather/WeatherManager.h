@@ -84,7 +84,8 @@ public:
     u32 pad_0x54;
     s16 mCurrentHour;                 // 0x58
     s16 mCurrentMinute;               // 0x5a
-    u32 pad_0x5c[3];
+    f32 mShaderDT;                    // 0x5c
+    u32 pad_0x60[2];
     const WeatherState *mState;       // 0x68
     const WeatherSequence *mSequence; // 0x6c
     const WeatherSequence *mLastSequence; // 0x70  the step before. Name ours
@@ -157,6 +158,11 @@ public:
     bool IsForceRain() const { return mFlags[7]; }
     // Wii keeps it as a function in simulator/core; PS2 inlines it (MODTarget::GetIsCloudy).
     int GetCloudLevel() const { return mCloudLevel; }
+    // Wii: GetWeather, a byte, and SetShaderDT and GetShaderDT; inlined on PS2
+    // (ESimsApp::UpdateShaders, CHouseSelectMap::Update).
+    u8 GetWeather() const { return *(const u8 *)&mCloudLevel; }
+    void SetShaderDT(f32 seconds) { mShaderDT = seconds; }
+    f32 GetShaderDT() const { return mShaderDT; }
     // Wii keeps it as a function in tsc6; PS2 inlines it (MODTarget::UpdateMood).
     // Pitch in x, yaw in y; the two fields read as one vector.
     const EVec2 &GetLightningPitchYaw() const { return *(const EVec2 *)&mLightningPitch; }
@@ -164,6 +170,7 @@ public:
     ~WeatherManager(); // 0x352578
     // Wii's name; CreateASimBaseState::Reset calls it at the same place.
     void Suspend(); // 0x353140
+    void Update(const class GameTime &time); // 0x353C48  Wii's name
     void Reset();   // 0x356578, Wii's name
     // Wii's names, by LotManager::PerformLotToLotTransition's calls in the Wii's order.
     void Resume(class GameTime time);               // 0x353288
@@ -184,7 +191,6 @@ public:
     void UpdateWindyPlantAssetLoad();      // 0x354F00
     void SetToDefaultWeather(); // 0x3566A0
     int GetNumWeatherEvents() const { return mNumWeatherEvents; } // Wii's name, inlined on PS2
-    void Update(const class GameTime &time); // 0x353C48  Wii's name
     // Wii: a function in game/cas, inlined on PS2 (CasSceneInGame::DoFirstUpdate). Bit 7 keeps
     // the rain on.
     void SetForceRain(bool force) { mFlags.setFlag(7, force); }

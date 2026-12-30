@@ -3,18 +3,24 @@
 
 #include "common/types.h"
 
-// Wii: QTimer, two floats its constructor clears. Names ours.
+// Wii: QTimer, a stopwatch on the system clock. Field names ours.
 class QTimer {
 public:
-    f32 field_0x0; // 0x0
-    f32 field_0x4; // 0x4
+    f32 mStart; // 0x0
+    f32 mLast;  // 0x4  when SetLastTime was called
 
     QTimer()
     {
-        field_0x0 = 0.0f;
-        field_0x4 = 0.0f;
+        mStart = 0.0f;
+        mLast = 0.0f;
     }
     ~QTimer() {}
+
+    // Wii's names; a file that calls one includes engine/core/EClockMan.h.
+    inline static f32 RealTime();
+    inline f32 SetLastTime();
+    f32 GetLastTime() { return mLast - mStart; }
+    inline f32 LastTime();
 };
 
 #endif

@@ -66,8 +66,22 @@ public:
     void Compact();
     void Clear();
 
+protected:
+    // For FPHeap, whose constructor sets the fields itself.
+    EAHeap() : EA::Allocator::GeneralAllocator(0, 0, true, false, 0, 0) {}
+
+public:
     static u8 s_nNextHeapID;                                        // 0x49F8CC
     static AllocPoolManager<ProtectedAllocPool> *s_protectedPoolManager; // 0x50A754
+};
+
+// Wii: FPHeap, the kind of heap Apt's is (AptHeap). The same as EAHeap here, except that its
+// Malloc always looks in the small-block pools first.
+class FPHeap : public EAHeap {
+public:
+    FPHeap(const char *name, void *core, u32 size, EAHeap *nextHeap, EAHeap *nextHeap2); // 0x3C0170
+    void *Malloc(u32 size, int flags); // 0x3C0230
+    void Free(void *block);            // 0x3C02F0
 };
 
 // Wii: MainHeap, the heap everything allocates from by default (0x3BD250).

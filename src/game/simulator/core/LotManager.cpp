@@ -160,7 +160,7 @@ LotManager::LotManager()
     LotToLotTransition::Initialize();
 }
 
-int LotManager::HasLotBeenVisitedOutOfLine(s16 lot) const
+bool LotManager::HasLotBeenVisitedOutOfLine(s16 lot) const
 {
     if (lot <= 0 || lot > 0x1b)
         return 0;

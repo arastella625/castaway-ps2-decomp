@@ -88,8 +88,8 @@ void ESim::UnloadRequiredAnimations()
 void ESim::InitNormalSim()
 {
     QTimer timer;
-    timer.field_0x4 = _pClockMan->GetSec(&_sysclock);
-    timer.field_0x4 = _pClockMan->GetSec(&_sysclock);
+    timer.mLast = _pClockMan->GetSec(&_sysclock);
+    timer.mLast = _pClockMan->GetSec(&_sysclock);
     field_0x790 = 1;
     mChangingSuit = 0;
     if (!ReadModelFromCache()) {

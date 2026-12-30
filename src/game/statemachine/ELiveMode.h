@@ -33,6 +33,7 @@ public:
     void SetInitialized(bool initialized) { mInitialized = initialized; }
     int GetIntroCameraState() const { return field_0xc; }
 
+    ELiveMode();                        // 0x26FBC0
     virtual ~ELiveMode();
     virtual void Init(int a);           // 0x26FC70
     virtual void Update();              // 0x268F80

@@ -31,6 +31,32 @@ int SVQTarget::GetVariable(const char *name)
     return (int)value;
 }
 
+SVQTarget::SVQTarget(SVQMode mode) : mExists(0), mMode(mode), mDialogState(4), mFilter(0)
+{
+    UI_OBJECT_FUNCTORS(SVQTarget);
+    mBankName = "SVQTarget";
+    UIObjectBaseInit();
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    InstallGetVariableCommand("SVQ_exists");
+    mFilter = pushAptButtonFilterALL("SVQTarget");
+    SpawnDialogsBegin();
+}
+
+inline void SVQTarget::SpawnDialogsBegin()
+{
+    switch (mMode) {
+    case 0:
+    default:
+        mDialogId = 0x36D8A044;
+        SpawnSaveQuitDialogBox(0);
+        break;
+    case 1:
+        mDialogId = 0x4C544D65;
+        SpawnSaveQuitDialogBox(2);
+        break;
+    }
+}
+
 // Copies the first eight characters of the name and never uses them; the text is empty.
 SVQTarget::~SVQTarget()
 {

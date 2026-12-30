@@ -3,6 +3,15 @@
 #include "game/AptViewer.h"
 #include "game/ui/core/UIAUDIO.h"
 
+UIAUDIOTarget::UIAUDIOTarget()
+{
+    UI_OBJECT_FUNCTORS(UIAUDIOTarget);
+    mBankName = "UIAUDIOTarget";
+    UIObjectBaseInit();
+    InstallSetVariableCommand("audio:");
+    InstallGetVariableCommand("ALP_async_pending");
+}
+
 UIAUDIOTarget::~UIAUDIOTarget()
 {
     UIObjectBaseClean();

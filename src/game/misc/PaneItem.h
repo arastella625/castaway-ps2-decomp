@@ -56,6 +56,18 @@ public:
     // Wii's names.
     bool IsEnabled() const { return mFlags & 1; }
     bool IsSelected() const { return ((int)mFlags >> 2) & 1; }
+    // Wii's names, inlined on PS2 (WrapperPaneBase::DrawBackground), with the same signed shift.
+    bool IsWaitingToReset() { return ((int)mFlags >> 23) & 1; }
+    bool IsGotAptPosX() { return ((int)mFlags >> 24) & 1; }
+    bool IsGotAptPosY() { return ((int)mFlags >> 25) & 1; }
+    void SetWaitingToReset(bool on)
+    {
+        if (on) {
+            mFlags |= 0x800000;
+        } else {
+            mFlags &= ~0x800000;
+        }
+    }
     // Wii: SetDirtySize(bool), inline on PS2.
     void SetDirtySize() { mFlags |= 2; }
     void ClearDirtySize() { mFlags &= ~2; }

@@ -60,14 +60,12 @@ public:
     void SetTextItemStyle(int index, int style) { SetItemStyle(0, index, style); }
     void SetTextItemPos(int index, EVec2 &pos) { SetItemPos(0, index, pos); }
     void DeleteItemList();
-    // Wii: a function; PS2 inlines it.
-    void AddItem(PaneItem *item) { mItems.push_back(item); }
-    void StartupInline()
+    inline void StartupInline(); // Startup's body, for DialogPaneBase::Startup's copy
+    // Wii's name; inlined on PS2.
+    void AddItem(PaneItem *item)
     {
-        mItems.clear();
-        for (int i = 6; i >= 0; i--) {
-            mButtons[i] = 0;
-        }
+        eastl::vector<PaneItem *, eastl::allocator> &items = mItems;
+        items.push_back(item);
     }
 };
 
@@ -75,8 +73,8 @@ public:
 // adds nothing, so it stores only WrapperPaneBase's vtable. PS2 vtable 0x4B4240.
 class DialogPaneBase : public WrapperPaneBase {
 public:
-    class TextItem *mTitle; // 0x60  Startup makes both. Names ours
-    class TextItem *mBody;  // 0x64
+    class TextItem *mTitle;   // 0x60  names ours
+    class TextItem *mMessage; // 0x64
 
     virtual void Startup();                           // 0x19A338
     virtual void Shutdown();

@@ -388,6 +388,79 @@ AptValue *AptKey::sMethod_getAnalogStickInfo(AptValue *self, int count)
     return info;
 }
 
+// load(url): forgets the members and starts loading new ones.
+AptValue *AptLoadVars::sMethod_load(AptValue *self, int count)
+{
+    ((AptLoadVars *)self)->mLoaded = 0;
+    if (count <= 0 || count > 1)
+        return AptBoolean::Create(false);
+    AptValue *first = gAptActionInterpreter.stackAt(0);
+    EAStringC url;
+    first->toString(url);
+    AptNativeHash *hash = self->GetNativeHashVirtual();
+    if (!hash)
+        return AptBoolean::Create(false);
+    for (AptHashItem *item = hash->GetFirstItem(); item; item = hash->GetNextItem(item)) {
+        if (!item->mKey.EqualInline(*StringPool::GetString(0)) &&
+            !item->mKey.EqualInline(*StringPool::GetString(0x78)))
+            hash->Unset(&item->mKey);
+    }
+    gAptActionInterpreter.loadVariables(self, 0, &url);
+    ((AptLoadVars *)self)->mLoaded = 1;
+    return AptBoolean::Create(true);
+}
+
+// send(url, target, method)
+AptValue *AptLoadVars::sMethod_send(AptValue *self, int count)
+{
+    if (count <= 0 || count > 3)
+        return AptBoolean::Create(false);
+    AptValue *first = gAptActionInterpreter.stackAt(0);
+    EAStringC url;
+    first->toString(url);
+    EAStringC target;
+    if (count > 1)
+        gAptActionInterpreter.stackAt(1)->toString(target);
+    EAStringC method;
+    if (count > 2)
+        gAptActionInterpreter.stackAt(2)->toString(method);
+    EAStringC members = self->urlEncode();
+    gAptFuncs.mSendVariables(url.c_str(), target.c_str(), method.c_str(), members.c_str(), 0);
+    return AptBoolean::Create(true);
+}
+
+// sendAndLoad(url, target, method): the answer goes to the object target. The members cleared
+// are this object's, not the target's.
+AptValue *AptLoadVars::sMethod_sendAndLoad(AptValue *self, int count)
+{
+    ((AptLoadVars *)self)->mLoaded = 0;
+    if (count <= 0 || count > 3)
+        return AptBoolean::Create(false);
+    AptValue *first = gAptActionInterpreter.stackAt(0);
+    EAStringC url;
+    first->toString(url);
+    AptValue *target = 0;
+    EAStringC targetName;
+    if (count > 1)
+        target = gAptActionInterpreter.stackAt(1);
+    EAStringC method;
+    if (count > 2)
+        gAptActionInterpreter.stackAt(2)->toString(method);
+    EAStringC members = self->urlEncode();
+    gAptFuncs.mSendVariables(url.c_str(), targetName.c_str(), method.c_str(), members.c_str(), 1);
+    AptNativeHash *hash = self->GetNativeHashVirtual();
+    if (!hash)
+        return AptBoolean::Create(false);
+    for (AptHashItem *item = hash->GetFirstItem(); item; item = hash->GetNextItem(item)) {
+        if (!item->mKey.EqualInline(*StringPool::GetString(0)) &&
+            !item->mKey.EqualInline(*StringPool::GetString(0x78)))
+            hash->Unset(&item->mKey);
+    }
+    gAptActionInterpreter.loadVariables(target, 0, 0);
+    ((AptLoadVars *)self)->mLoaded = 1;
+    return AptBoolean::Create(true);
+}
+
 AptValue *AptLoadVars::sMethod_getBytesTotal(AptValue *self, int count)
 {
     return AptFloat::Create(gAptFuncs.mGetBytesTotal(0, 3));
@@ -520,4 +593,50 @@ AptValue *AptError::sMethod_toString(AptValue *self, int count)
 void AptError::CleanNativeFunctions()
 {
     APT_RELEASE_NATIVE_METHOD(toString, APTMISCOBJECTS_CPP, 0x52d)
+}
+
+AptValue *AptStage::objectMemberLookup(AptValue *context, const AptNativeString *name) const
+{
+    const AptMemberName *member = context ? StageMembersIndex::in_word_set(name->c_str(), name->Size()) : 0;
+    if (member) {
+        switch (member->mCode) {
+        case 1:
+            return gpUndefinedValue;
+        case 2: // height
+            return AptFloat::Create(gAptFuncs.mGetStageHeight());
+        case 3: // width
+            return AptFloat::Create(gAptFuncs.mGetStageWidth());
+        case 4:
+            return gpUndefinedValue;
+        case 100:
+            return 0;
+        case 101:
+            break;
+        }
+    }
+    return 0;
+}
+
+AptLoadVars::~AptLoadVars()
+{
+}
+
+AptError::~AptError()
+{
+}
+
+AptMathObj::~AptMathObj()
+{
+}
+
+AptKey::~AptKey()
+{
+}
+
+AptStage::~AptStage()
+{
+}
+
+AptMovieClip::~AptMovieClip()
+{
 }

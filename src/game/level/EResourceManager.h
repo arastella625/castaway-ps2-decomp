@@ -112,13 +112,16 @@ public:
     EFile *mArchive;           // 0x4C  Wii 0x58; CloseArchiveFile destroys it
     int field_0x50;            // 0x50
     FreeResourceManager mFree; // 0x54  Wii 0x60
-    u8 pad_0xcf8[0xc];
+    u32 mDiscOffset;           // 0xCF8  Wii: SetDiscOffset, the archive's place on the disc
+    u32 pad_0xcfc[2];
     EResourceMap mMap;         // 0xD04  Wii 0xD14
     // Wii: an eastl::map<u32, u32> (its find is 0x4142B0); the destructor frees its tree.
     eastl::map<u32, u32, eastl::less<u32>, eastl::allocator> mIdMap; // 0xD18  Wii 0xD28
     // vptr                       0xD34
 
     EResourceManager(); // 0x412130
+    // Wii: a function; inlined on PS2 (ESimsApp::InitManagerArcOffsets1).
+    void SetDiscOffset(u32 offset) { mDiscOffset = offset; }
     virtual ~EResourceManager();
     virtual void Init(const char *name);                       // 0x40CDE0
     virtual void Shutdown();                                   // 0x412288
@@ -148,6 +151,7 @@ public:
     // Wii: addRef(id, file, size, sync), what the AddRef and AddRefAsync forms call.
     EResource *addRef(u32 id, EFile *file, u32 size, bool sync); // 0x40DA70
     EResource *GetRef(u32 id);                    // 0x40D9C0
+    void AddRefAll();                                  // 0x40D5F8  Wii's name
     void AddRef(EResource *resource);             // 0x4128D0
     // Wii: AddRef(id, file, a). symbols.txt also names 0x4127D8 EQuickdataManager::AddRef,
     // the same function reached through the quickdata manager.
@@ -177,7 +181,6 @@ public:
     inline int GetIdIndexInline(u32 id);
     inline int GetIdCountInline();
     int GetIdCount();                                  // 0x412350  our name
-    void AddRefAll();                                  // 0x40D5F8  Wii's name
     void DelRefAll();                                  // 0x412400
     EResource *GetRef(const char *name);               // 0x4124A0
     u32 ReadData(void *buffer, u32 offset, u32 size);  // 0x4124D8

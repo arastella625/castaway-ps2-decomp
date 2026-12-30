@@ -26,6 +26,13 @@ UIReflow::~UIReflow()
 // The reflow commands are XML that Flash's "cmdProc" reads with the method "Reflow". The tags
 // are arrays, not literals: the game calls strcpy for the first one, which this compiler
 // expands inline from a literal. Names ours.
+static const char sTagTw[] = "<tw>";
+static const char sTagD[] = "<d>";
+static const char sTagDEnd[] = "</d>";
+static const char sTagM[] = "<m>";
+static const char sTagMEnd[] = "</m>";
+static const char sTagCb[] = "<cb>";
+static const char sTagCbEnd[] = "</cb>";
 static const char sTagRe[] = "<re>";
 static const char sTagId[] = "<id>";
 static const char sTagIdEnd[] = "</id>";
@@ -312,6 +319,35 @@ void UIReflow::Reflow_W(u32 value)
     Sprintf(number, "%d", value);
     AddToBlock(number);
     AddToBlock(sTagWEnd);
+}
+
+void UIReflow::OpenTweenBlock(const char *name, u32 duration, u32 delay, const char *callback)
+{
+    char number[0x80];
+    if (!mBuffer) {
+        mBlockCount = 1;
+        mCapacity = 0x1000;
+        mBuffer = (char *)MainHeap()->MallocWrapper(mCapacity, 0);
+        mCursor = mBuffer;
+        mLength = 0;
+        if (mBuffer) {
+            AddToBlock(sTagTw);
+            AddToBlock(sTagId);
+            AddToBlock(name);
+            AddToBlock(sTagIdEnd);
+            AddToBlock(sTagD);
+            Sprintf(number, "%d", duration);
+            AddToBlock(number);
+            AddToBlock(sTagDEnd);
+            AddToBlock(sTagM);
+            Sprintf(number, "%d", delay);
+            AddToBlock(number);
+            AddToBlock(sTagMEnd);
+            AddToBlock(sTagCb);
+            AddToBlock(callback);
+            AddToBlock(sTagCbEnd);
+        }
+    }
 }
 
 // Flash takes the alpha as a percentage.

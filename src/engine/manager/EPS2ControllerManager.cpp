@@ -173,7 +173,7 @@ struct EPS2Renderer {
 };
 extern EPS2Renderer g_ps2Renderer; // 0x596D50
 extern volatile bool g_powerButtonPressed; // 0x4A0720
-extern volatile bool g_powerOffBlocked;    // 0x49FDF0  set around a save
+extern volatile bool g_backgroundSaveInProgress;    // 0x49FDF0  set around a save
 void PowerOff();                   // 0x433470  unmounts the hard disk and never returns
 void func_0035C488(int, int);
 
@@ -287,7 +287,7 @@ void EPS2ControllerManager::Main()
 {
     while (true) {
         g_ps2Renderer.WaitForFrame();
-        if (g_powerButtonPressed && !g_powerOffBlocked)
+        if (g_powerButtonPressed && !g_backgroundSaveInProgress)
             PowerOff();
         CheckModes();
         ReadPads();

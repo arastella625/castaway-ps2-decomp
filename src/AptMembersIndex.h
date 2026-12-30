@@ -95,6 +95,16 @@ public:
     static const AptMemberName sNames[];        // 0x49EB28
 };
 
+// A movie clip's member names; the codes from 200 are the clip events.
+class SpriteMembersIndex {
+public:
+    static const AptMemberName *in_word_set(const char *text, unsigned int length); // 0x3A46B0
+    static unsigned int hash(const char *text, unsigned int length);
+
+    static const AptLetterValues sLetterValues; // 0x4ED590
+    static const AptMemberName sNames[];        // 0x49EB98
+};
+
 class StageMembersIndex {
 public:
     static const AptMemberName *in_word_set(const char *text, unsigned int length); // 0x3A4830

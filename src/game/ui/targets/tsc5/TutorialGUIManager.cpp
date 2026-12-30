@@ -40,3 +40,13 @@ void UISimulatorSupport::TutorialGUIManager::DialogClosedCallback()
     mDialogOpen = 0;
     _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x4e);
 }
+
+UISimulatorSupport::TutorialGUIManager::TutorialGUIManager()
+{
+    mDialogOpen = 0;
+    mCallback = 0;
+    UI_OBJECT_FUNCTORS(TutorialGUIManager);
+    mBankName = "TUH";
+    UIObjectBaseInit();
+    InstallGetVariableCommand("TUH_exists");
+}

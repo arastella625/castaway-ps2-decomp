@@ -6,8 +6,8 @@
 #include "AptObject.h"
 
 // Wii: AptArray (AptArray.cpp), a script array. 48 bytes: the element pointers live in a
-// buffer from the non-GC pool. Its destructor (0x37F150) is implicit: it stores AptObject's
-// vtable, from the inlined ~AptObject, so it is not written here.
+// buffer from the non-GC pool. Its destructor shows only AptObject's
+// vtable, from the inlined ~AptObject: the store of its own before that is dead.
 class AptArray : public AptObject {
 public:
     AptValue **mItems; // 0x24
@@ -20,6 +20,7 @@ public:
     virtual int objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value);
     virtual void DestroyGCPointers();
     virtual void RegisterReferences() const;
+    virtual ~AptArray(); // 0x37F150
 
     int length() { return mCount; }
     AptValue *GetAt(int index) const { return mItems[index]; }

@@ -13,6 +13,7 @@ public:
     static const u32 s_lRequiredAnimations[];  // 0x4A79C0
     static const u32 s_nNumRequiredAnimations; // 0x4A79F0
 
+    static void InitStaticAnimationElements(); // 0x123A50
     virtual ~BoarAnimator();
     virtual void Initialize(cXPerson *person);
     virtual void Update();

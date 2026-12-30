@@ -1,6 +1,7 @@
 #ifndef GAME_SIMULATOR_CORE_HOODMANAGER_H
 #define GAME_SIMULATOR_CORE_HOODMANAGER_H
 
+class cXPerson;
 class Family;
 
 // Wii: HoodManager, who lives in which house. Only what the decompiled code calls is declared.

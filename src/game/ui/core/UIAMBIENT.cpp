@@ -1,11 +1,11 @@
 #include "game/ui/core/UIAMBIENT.h"
+#include "game/ui/core/OptionsRecon.h"
+#include "game/simulator/core/cGZSnd.h"
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
 #include "engine/core/EAudio.h"
+#include "engine/manager/EAudioSampleManager.h"
 #include "game/level/EResourceManager.h"
-
-// Wii: _pAudiosampleman, the resource manager for sound samples.
-extern EResourceManager *_pAudiosampleman; // 0x596FF0
 
 UIAMBIENT::UIAMBIENT()
 {
@@ -125,4 +125,33 @@ void UIAMBIENT::Update()
             field_0x50 += (rand() >> 2) % 500 * 0.01f;
         }
     }
+}
+
+// UIAUDIO::UpdateAudioLoad with one side, picked at random, up to a quarter as loud or louder.
+void UIAMBIENT::UpdateAmbientAudioLoad(int voice)
+{
+    if (mSampleIds[voice] == 0 || mSamples[voice] != 0)
+        return;
+    mSamples[voice] = _pAudiosampleman->GetRef(mSampleIds[voice]);
+    if (mSamples[voice] == 0 || mPlaying[voice] != 0)
+        return;
+    field_0x28[voice] = 1.0f;
+    field_0x34[voice] = 1.0f;
+    field_0x28[voice] = field_0x28[voice] * 0.1f * _globals.mOptionsRecon->GetSFXVolume();
+    field_0x34[voice] = field_0x34[voice] * 0.1f * _globals.mOptionsRecon->GetSFXVolume();
+    int random = rand() >> 2;
+    f32 scale = random % 751 * 0.001f;
+    scale += 0.25f;
+    if (random & 1)
+        field_0x34[voice] *= scale;
+    else
+        field_0x28[voice] *= scale;
+    _pActualAudio->AudioBindVoice(mVoices[voice], mSampleIds[voice]);
+    mPlaying[voice] = 1;
+    EVoiceDesc desc;
+    desc.SetPlaying(true);
+    desc.SetLeftVolume(field_0x28[voice]);
+    desc.SetRightVolume(field_0x34[voice]);
+    desc.SetPitch(1.0f);
+    _pActualAudio->SetVoiceState(mVoices[voice], desc);
 }

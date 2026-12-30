@@ -4,9 +4,11 @@
 #pragma interface
 
 #include "common/types.h"
+#include "game/simulator/core/UIDialog.h"
 #include "game/statemachine/UIObjectBase.h"
 
 class CRDTarget;
+class ERFont;
 class MMSTarget;
 
 // Wii: MMUTarget, the main menu. PS2 vtable 0x4D38C0: the destructor (0x2C9488) stores it, and
@@ -16,13 +18,17 @@ class MMUTarget : public UIObjectBase {
 public:
     int mExists;            // 0x88  Wii +0xA4, a byte; set when the movie asks MMU_exists. Name ours.
     int mListMode;          // 0x8c  Wii +0xA8: 1 lists neighbourhood files, 2 houses. Name ours.
-    u32 pad_0x90[3];
+    int field_0x90;         // 0x90
+    int field_0x94;         // 0x94
+    int field_0x98;         // 0x98
     int mChoice;            // 0x9c  Wii +0xB8, the highlighted button (GetCurrentMainScreenChoice)
     int mPreviousChoice;    // 0xa0  Wii +0xBC
     CRDTarget *mCredits;    // 0xa4  Wii +0xC0, the credits screen button 1 opens. Name ours.
-    u32 pad_0xa8[0x27];
+    UIDialog mDialog;       // 0xa8  Wii +0xC4
+    ERFont *mFont;          // 0x13c Wii +0x164
+    int field_0x140;        // 0x140
     UIObjectBase *mKeyboard; // 0x144 Wii +0x16C, deleted by RemoveKeyboard. Name ours.
-    u32 pad_0x148[3];
+    bool field_0x148[3];    // 0x148 Wii +0x170, three coin flips the constructor makes
     MMSTarget *mSlideshow;  // 0x154  Wii +0x174, the island map behind the menu. Name ours.
 
     MMUTarget();                                                   // 0x2C8660

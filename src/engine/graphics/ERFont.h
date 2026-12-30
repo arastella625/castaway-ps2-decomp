@@ -49,6 +49,13 @@ public:
     inline void LoadFontInline();
     EVec2 DoGetStringSize(void *text, bool wide, bool normalize, EWindow *window); // 0x453510
     inline EVec2 DoGetStringSizeInline(void *text, bool wide, bool normalize, EWindow *window);
+    // Wii's names for the 16-bit text; both inlined on PS2 (TextBlock::DrawWrappedText).
+    EVec2 GetStringSize(const u16 *text, EWindow *window, bool normalize)
+    {
+        return DoGetStringSize((void *)text, true, normalize, window);
+    }
+    inline void Draw(ERC *erc, const u16 *text, const EVec2 &pos, EFontAlignX alignX, EFontAlignY alignY,
+                     EVec2 *size, EMat4 *matrix, EFontMatrixType type, fontFXcommand *command, bool a);
     f32 GetLineSpacing(EWindow *window, bool normalize); // 0x4538A0
     void DoDraw(void *text, bool wide, bool a, bool b, const EVec2 &pos, ERC *erc, EVec2 *size, EWindow *window,
                 EMat4 *matrix, EVec2 *c, EFontMatrixType type, fontFXcommand *command); // 0x440810
@@ -79,6 +86,19 @@ public:
     static void Destruct(ERFont *object);               // 0x453288
 };
 
+inline void ERFont::Draw(ERC *erc, const u16 *text, const EVec2 &pos, EFontAlignX alignX, EFontAlignY alignY,
+                         EVec2 *size, EMat4 *matrix, EFontMatrixType type, fontFXcommand *command, bool a)
+{
+    DoDrawAlign(erc, (void *)text, true, pos, alignX, alignY, size, matrix, type, command, a);
+}
+
 extern const EVec4 _WHITE; // 0x515230
+// Wii's names (TextBaseItem::SetStyle).
+extern const EVec4 _BLUEBLACK; // 0x515220
+extern const EVec4 _YELLOW;    // 0x515250
+extern const EVec4 _BLUE;      // 0x515260
+extern const EVec4 _LT_GREAY;  // 0x5152C0
+extern const EVec4 _DK_GREAY;  // 0x5152D0
+extern const EVec4 _ORANGE;    // 0x5152E0
 
 #endif

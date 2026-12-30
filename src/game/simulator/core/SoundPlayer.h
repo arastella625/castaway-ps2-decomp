@@ -4,6 +4,7 @@
 // The vtables stay external symbols, so the rebuild links the game's copies.
 #pragma interface
 
+#include "engine/core/EClockMan.h"
 #include "engine/manager/ESoundEventManager.h"
 #include "common/EASTLTree.h"
 #include "common/eastl.h"
@@ -165,30 +166,6 @@ extern class cIGZSndSys *g_pSndSys; // 0x5108F4
 // Wii: the sound event resource manager. AddRefAsync is a virtual that PS2 calls directly
 // on this object.
 extern ESoundEventManager g_soundeventman; // 0x590180
-
-class EClock;
-
-// Wii: _pClockMan, the clock manager. Only the slot EClock::GetSec calls is declared.
-class EClockManager {
-public:
-    virtual void Slot0();
-    virtual void Slot1();
-    virtual void Slot2();
-    virtual void Slot3();
-    virtual f32 GetSec(EClock *clock); // PS2 +0x28, Wii +0x18
-};
-
-extern EClockManager *_pClockMan; // 0x4A0678
-
-// Wii: EClock (16 bytes).
-class EClock {
-public:
-    u32 pad_0x0[4];
-
-    f32 GetSec() { return _pClockMan->GetSec(this); }
-};
-
-extern EClock _sysclock; // 0x57B2E8
 
 // Wii: SoundEventInfo, one queued play (0x14 bytes on PS2).
 struct SoundEventInfo {

@@ -40,8 +40,8 @@ struct EVoiceDesc {
     }
     void SetPitch(f32 pitch)
     {
-        mFlags |= 4;
         mPitch = pitch;
+        mFlags |= 4;
     }
     void SetPlaying(bool playing)
     {

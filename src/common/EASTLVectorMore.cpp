@@ -4,11 +4,9 @@
 #include "game/simulator/core2/RelMatrixImpl.h"
 
 class EIWallPart;
-class KFTRecord;
 
 // More of the game's vector copies, for the units that have no file of their own for them.
 VECTOR_INSERT(f32, InlineAllocate, TrivialCopy)
-VECTOR_INSERT(KFTRecord *, InlineAllocate, TrivialCopy)
 VECTOR_INSERT(EVec3, InlineAllocate, ElementCopy)
 VECTOR_RESERVE(EIWallPart *, AlignedAllocate, TrivialCopy)
 VECTOR_INSERT_N(RelInt, InlineAllocate, ElementCopy)

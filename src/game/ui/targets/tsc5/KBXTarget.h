@@ -17,7 +17,7 @@ class KBXTarget : public UIObjectBase, public HelpDialogCallback {
 public:
     UIDialog mDialog;       // 0x8c  Wii 0xA8
     u32 mFilter;            // 0x120 a button filter id the destructor pops
-    u32 pad_0x124;
+    int field_0x124;        // 0x124 Wii a byte
     UIObjectBase *mChild;   // 0x128 a target the destructor deletes
     u16 mText[1];  // 0x12c  Wii +0x154, the typed name; its length is not known yet
 

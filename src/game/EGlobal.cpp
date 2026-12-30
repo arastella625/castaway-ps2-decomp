@@ -1,6 +1,25 @@
 // EGlobal's members and the free helpers beside them in the Wii's game/unity. The class is
 // declared in common/EGlobal.h.
 #include "common/EGlobal.h"
+#include "game/ui/targets/s2c/G2DTarget.h"
+#include "game/ui/core/UITables.h"
+#include "game/ui/core/UIButtonImages.h"
+#include "game/ui/core/UIScreenManager.h"
+#include "game/ui/core/UIRouter.h"
+#include "game/ui/core/UIQDTarget.h"
+#include "game/ui/core/UIDBTarget.h"
+#include "game/ui/core/UIAnalog.h"
+#include "game/ui/core/UIAUDIOTarget.h"
+#include "game/ui/core/UIAMBIENT.h"
+#include "game/ui/core/UI2D.h"
+#include "game/simulator/core/SyncAudio.h"
+#include "game/simulator/core/EdithDialogPrimitive.h"
+#include "game/UIDB.h"
+#include "game/AptViewer.h"
+#include "engine/manager/EShaderManager.h"
+#include "engine/graphics/ERShader.h"
+#include "engine/manager/EFontManager.h"
+#include "engine/graphics/ERFont.h"
 #include "base/core/ENodeList.h"
 #include "common/ERQuickdata.h"
 #include "game/ESpriteRender.h"
@@ -806,6 +825,96 @@ cXPerson *EGlobal::FindNextSelectablePerson(cXPerson *person, bool anywhere)
 
 // Wii: deletes the house first and stores 0, so nothing finds the old one while the new one
 // is built.
+// Wii: CreateAptViewer, a function there.
+static inline AptViewer *CreateAptViewer()
+{
+    _gpAptViewer = new AptViewer;
+    return _gpAptViewer;
+}
+
+// What the intro movies and the main menu need: the default shader, the font, three quickdata
+// tables, the Flash player, the UI's tables and targets, and the shaders the movies share.
+void EGlobal::LoadIntroRequirements()
+{
+    if (!mDefaultShader)
+        mDefaultShader = (ERShader *)_shaderman.AddRef(0x1A18CA65, 0, 0);
+    if (!mFont) {
+        mFont = (ERFont *)_fontman.AddRef(0x67F664FB, 0, 0);
+        if (mFont)
+            mFont->LoadFont();
+    }
+    if (!field_0x194)
+        field_0x194 = (ERQuickdata *)_quickdataman.AddRef(0xA173A1EE, 0, 0);
+    if (!mGameQuickdata)
+        mGameQuickdata = (ERQuickdata *)_quickdataman.AddRef(0x37A8CFB9, 0, 0);
+    if (!casQuickdata)
+        casQuickdata = (ERQuickdata *)_quickdataman.AddRef(0x2A2AF469, 0, 0);
+    if (!mOptionsRecon)
+        mOptionsRecon = new OptionsRecon;
+    LoadPreGlobalRequirements();
+    if (!mAptViewer) {
+        mAptViewer = CreateAptViewer();
+        if (mAptViewer) {
+            mAptViewer->Init();
+            _globals.mAptViewer->SetUseButtonFilters(false);
+            GetVariableCommandTable::Instance();
+            SetVariableCommandTable::Instance();
+            GetLocalizableCommandTable::Instance();
+            UIUpdateTable::Instance();
+            UIDrawTable::Instance();
+            UI2D::Instance();
+            UI3D::Instance();
+            UIAUDIO::Instance();
+            UIAMBIENT::Instance();
+            SyncAudio::Instance();
+            UIUserDrawCBTable::Instance();
+            UIDB::UIDBInit();
+            if (!mRouter)
+                mRouter = new UIRouter;
+            if (!mQuickdataTarget)
+                mQuickdataTarget = new UIQDTarget;
+            if (!mDatabaseTarget)
+                mDatabaseTarget = new UIDBTarget;
+            if (!mAudioTarget)
+                mAudioTarget = new UIAUDIOTarget;
+            if (!mAnalog)
+                mAnalog = new UIAnalog;
+            if (!mScreenManager)
+                mScreenManager = new UIScreenManager;
+            if (!mG2D)
+                mG2D = new G2DTarget;
+            if (!mEdithDialog)
+                mEdithDialog = new EdithDialogPrimitive;
+            UIButtonImages::Startup();
+            mAptViewer->Load("s2c_root", true);
+            SetUIDrawEnable(0);
+            SetUIUpdateEnable(0);
+            UI2D *ui = UI2D::Instance();
+            if (ui) {
+                ui->InstallEntry("tile_pane_decor_titleboxcap", 0x0E5C4BEA, "GlobalShaders", 0);
+                ui->InstallEntry("tile_fx_tintsquare", 0xAC11814A, "GlobalShaders", 0);
+                ui->InstallEntry("ui-tab_back", 0x1CF6E154, "GlobalShaders", 0);
+                ui->InstallEntry("ui-tab_front", 0x115F4AFC, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel00_corner", 0xA5B12BED, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel00_side", 0x2FFC53ED, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel00_fill", 0xF93EC6EC, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel01_corner", 0x691B2B73, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel01_side", 0xE4A08048, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel01_fill", 0x32621549, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel02_corner", 0xE7942C90, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel02_side", 0x6234F2E6, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel02_fill", 0xB4F667E7, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel03_corner", 0x2B3E2C0E, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel03_side", 0xA9682143, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel03_fill", 0x7FAAB442, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel04_corner", 0x21FB2517, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel04_side", 0xB46D11FB, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel04_fill", 0x62AF84FA, "GlobalShaders", 0);
+            }
+        }
+    }
+}
+
 // Points the end-of-run cheats at their block and makes the debug cheat lookup.
 void EGlobal::LoadPreGlobalRequirements()
 {

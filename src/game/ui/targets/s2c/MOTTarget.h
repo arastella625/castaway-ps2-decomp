@@ -20,9 +20,12 @@ public:
     bool mTextTweening;  // 0x94  Wii 0xA7
     bool mWantTextShown; // 0x98  Wii 0xA8: Update tweens the short text to match it
     bool mTextShown;     // 0x9c  Wii 0xA9
-    u8 pad_0xa0[0x3c];
-    int mAlarmLevel;     // 0xdc  Wii 0xE8: the alarm icon shows below 2
-    u8 pad_0xe0[0x40];
+    // Eight bars. The constructor sets the first two arrays to what ReadMotiveBar says, the
+    // third to 0x16 and the rest to 0. Names ours.
+    int mTargetLevels[8]; // 0xa0
+    int mBarLevels[8];    // 0xc0  Wii 0xCC; the alarm icon shows while the last is below 2
+    int mBarColours[8];   // 0xe0
+    int field_0x100[8];   // 0x100
     int mBarValues[8];   // 0x120 Wii 0x12C: the motive each bar last showed, -100 to 100
     int mBarTrends[8];   // 0x140 Wii 0x14C: 0 steady, 1 rising, 2 falling
     bool mTweening;      // 0x160 Wii 0x16C
@@ -30,7 +33,10 @@ public:
     cXPerson *mPerson;   // 0x168 Wii 0x170: the Sim whose motives are shown
     bool mPersonChanged; // 0x16c
     UIReflow mReflow;    // 0x170 Wii 0x178
+    int mNumUnlocked;    // 0x188 what CountUnlockedMotives said. Name ours.
+    bool field_0x18c;    // 0x18c
 
+    MOTTarget();                                                   // 0x2AAD38
     virtual ~MOTTarget();                                          // 0x2AB528
     virtual void SetVariable(const char *name, const char *value); // 0x2BE570
     virtual int GetVariable(const char *name);                     // 0x2BE660, a char *

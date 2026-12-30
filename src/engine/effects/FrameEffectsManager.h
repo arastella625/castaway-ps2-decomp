@@ -15,16 +15,16 @@
 class ERC;
 class FrameEffect {
 public:
-    f32 field_0x0; // 0x00
-    f32 field_0x4; // 0x04
+    f32 mFadeInTime; // 0x00
+    f32 mFadeOutTime; // 0x04
     f32 field_0x8; // 0x08  -1 to start with; Enable clears it
     int mState;    // 0x0c  Wii: GetEffectState. 1 is off already. Name ours.
     // vptr           0x10
 
     FrameEffect()
     {
-        field_0x0 = 0.0f;
-        field_0x4 = 0.0f;
+        mFadeInTime = 0.0f;
+        mFadeOutTime = 0.0f;
         field_0x8 = -1.0f;
         mState = 1;
     }
@@ -36,6 +36,9 @@ public:
     virtual void OnStateChange(int state) = 0;
     virtual bool EffectIsFinishedFadingIn(f32 time) const = 0;
     virtual bool EffectIsFinishedFadingOut(f32 time) const = 0;
+    // Wii's names, in seconds; inlined on PS2.
+    void SetFadeInTime(f32 seconds) { mFadeInTime = seconds; }
+    void SetFadeOutTime(f32 seconds) { mFadeOutTime = seconds; }
     int GetEffectState() const { return mState; }
     void Enable(bool enable); // 0x3E9798
     void Update(f32 dt, ERC *erc);  // 0x3E97F8
@@ -45,27 +48,29 @@ public:
 };
 
 // The three effects. The class and settings names are the Wii's (MotionBlurNGC there, ours for
-// PS2); the fields' are ours. Each has its settings three times.
+// PS2); the settings' fields are named by the keys the
+// animation events use (FrameEffectEvents.cpp). Each has its settings three times.
 struct MotionBlurSettings {
-    f32 field_0x0;
-    f32 field_0x4;
-    int field_0x8;
+    f32 mColorOffset;
+    f32 mPreviousFrameBlendAmount;
+    int mDownSampleLevel;
 
     MotionBlurSettings()
     {
-        field_0x0 = 0.12f;
-        field_0x4 = 0.7f;
-        field_0x8 = 0;
+        mColorOffset = 0.12f;
+        mPreviousFrameBlendAmount = 0.7f;
+        mDownSampleLevel = 0;
     }
 };
 
 // PS2 vtable 0x4FFB28.
 class MotionBlur : public FrameEffect {
 public:
-    MotionBlurSettings field_0x14;
+    MotionBlurSettings mTarget;
     MotionBlurSettings field_0x20;
     MotionBlurSettings field_0x2c;
 
+    void SetTargetSettings(const MotionBlurSettings &settings) { mTarget = settings; }
     virtual ~MotionBlur();                               // 0x3E9528
     virtual void UpdateTargetParameters(f32 dt);         // 0x3E9978
     virtual void OnStateChange(int state);               // 0x3E9A58
@@ -81,31 +86,32 @@ public:
 };
 
 struct BloomSettings {
-    f32 field_0x0;
-    f32 field_0x4;
-    f32 field_0x8;
-    f32 mSamples[4][2]; // 0x0c
+    f32 mFrameAmp;
+    f32 mBloomThreshold;
+    f32 mBloomAmp;
+    f32 mFrameBlends[4][2]; // 0x0c
 
     BloomSettings()
     {
         for (int i = 0; i < 4; i++) {
-            mSamples[i][0] = 0.5f;
-            mSamples[i][1] = 1.0f;
+            mFrameBlends[i][0] = 0.5f;
+            mFrameBlends[i][1] = 1.0f;
         }
-        field_0x0 = 1.0f;
-        field_0x4 = 0.9f;
-        field_0x8 = 0.7f;
+        mFrameAmp = 1.0f;
+        mBloomThreshold = 0.9f;
+        mBloomAmp = 0.7f;
     }
 };
 
 // PS2 vtable 0x4FFAE8.
 class Bloom : public FrameEffect {
 public:
-    BloomSettings field_0x14;
+    BloomSettings mTarget;
     BloomSettings field_0x40;
     BloomSettings field_0x6c;
 
     Bloom();                                             // 0x3E9558
+    void SetTargetSettings(const BloomSettings &settings) { mTarget = settings; }
     virtual ~Bloom();                                    // 0x3E96A8
     virtual void UpdateTargetParameters(f32 dt);         // 0x3E9AD0
     virtual void OnStateChange(int state);               // 0x3E9BB0
@@ -121,11 +127,11 @@ public:
 };
 
 struct DepthOfFieldSettings {
-    int field_0x0;
-    EVec3 field_0x4;
-    f32 field_0x10;
+    int mDownSampleLevel;
+    EVec3 mTint;
+    f32 mBlurFactor;
 
-    DepthOfFieldSettings(f32 value = 1.0f) : field_0x0(0), field_0x4(0.7f, 0.7f, 0.7f), field_0x10(value) {}
+    DepthOfFieldSettings(f32 value = 1.0f) : mDownSampleLevel(0), mTint(0.7f, 0.7f, 0.7f), mBlurFactor(value) {}
 };
 
 // PS2 vtable 0x4FFAA8.

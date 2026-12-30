@@ -3,14 +3,22 @@
 // functions of this file inline them.
 #define EASTRINGC_DEFER_INLINES
 #include "AptActionInterpreter.h"
+#include "AptNativeFunction.h"
 #include "AptScriptFunctionBase.h"
 #include "AptAnimation.h"
 #include "AptCIH.h"
+#include "AptTextFormat.h"
 // After AptCIH.h, whose in-class inlines call getVtblIndex and isUndefined out of line as the
 // game does, and before AptString.h, whose c_string inlines getVtblIndex (valueToObject).
 #include "_Apt.h"
 #include "AptArray.h"
 #include "AptString.h"
+#include "AptGlobal.h"
+#include "AptDate.h"
+#include "AptMiscObjects.h"
+#include "AptScriptColour.h"
+#include "AptSound.h"
+#include "AptXml.h"
 #undef EASTRINGC_DEFER_INLINES
 #include "EAStringC.h"
 #include "AptInteger.h"
@@ -21,6 +29,8 @@
 
 // Wii: the url prefix of a command to the game, "FSCommand:".
 extern const char *FSCOMMAND; // 0x49DF98
+
+extern "C" double fmod(double x, double y); // 0x47AAA8
 
 void *AptActionInterpreter::PrepareForExecution(AptActionSetup *setup)
 {
@@ -55,6 +65,37 @@ void AptActionInterpreter::getName(AptCIH *cih, EAStringC &name)
     _getNameString(cih, name, (NameStringType)1);
 }
 
+AptValue *AptActionInterpreter::_doCloneSprite(AptCIH *scope, AptValue *context, AptValue *source, AptValue *name,
+                                               int depth, AptValue *initObject)
+{
+    AptCIH *copy = 0;
+    AptValue *object = 0;
+    valueToObject(scope, context, source, &object);
+    EAStringC string;
+    name->toString(string);
+    if (object) {
+        AptCIH *cih = object->c_cih(false);
+        if (!cih->mParent)
+            return gpUndefinedValue;
+        copy = cih->mParent->getSpriteInstBase()->mDisplayList.placeObject(
+            0, depth, cih->getSpriteInstBase()->mCharacter, &string, cih->mParent, 1, -1,
+            &cih->mColorTransform, &cih->mMatrix,
+            cih->isSpriteInstBase(false) ? cih->getSpriteInstBase()->mActions : 0,
+            cih->isMorphInst() ? cih->getMorphInst()->mRatio : 0.0f, initObject);
+        if (cih->getSpriteInstBase()->mOwnsCharacter == 1) {
+            AptCIH *clone = 0;
+            AptCIH *before = 0;
+            cih->mParent->getSpriteInstBase()->mDisplayList.mState->findInst(depth, &string, &before, &clone);
+            if (clone->isCIH(false))
+                clone->getSpriteInstBase()->mOwnsCharacter = 1;
+        }
+        gpPool->_tickNewInsts();
+    }
+    if (copy)
+        return copy;
+    return gpUndefinedValue;
+}
+
 void AptActionInterpreter::valueToObject(AptValue *scope, AptValue *context, AptValue *value, AptValue **object)
 {
     if (value->isCIH(false) || value->ContainsNativeHashVirtual()) {
@@ -64,7 +105,14 @@ void AptActionInterpreter::valueToObject(AptValue *scope, AptValue *context, Apt
     }
 }
 
-// Wii: these two are in _Apt.h.
+// Wii: these three are in _Apt.h.
+AptStringObject::~AptStringObject()
+{
+    if (mString)
+        mString->Release(__PRETTY_FUNCTION__, APT_SOURCE_DIR "_Apt.h", 0x149);
+    mString = 0;
+}
+
 void AptStringObject::setString(AptString *string)
 {
     string->AddRef(__PRETTY_FUNCTION__, APT_SOURCE_DIR "_Apt.h", 0x14f);
@@ -568,14 +616,40 @@ void AptActionInterpreter::_FunctionAptActionModulo(AptActionInterpreter *interp
     interp->stackPush(result);
 }
 
+// BUG: a value that is not a string is converted into a null string, which is then read.
+void AptActionInterpreter::loadVariables(AptValue *target, AptValue *context, const EAStringC *url)
+{
+    AptValue *value;
+    if (!url)
+        value = gAptFuncs.mLoadVariablesNULL();
+    else
+        value = gAptFuncs.mLoadVariables(url->c_str());
+    EAStringC *text = 0;
+    if (value->isString())
+        text = &value->c_string()->mString;
+    else
+        value->toString(*text);
+    const char *pair = text->c_str();
+    EAStringC name;
+    EAStringC setting;
+    while ((pair = urlDecode(pair, name, setting)) != 0) {
+        if (!name.IsEmpty()) {
+            AptString *string = AptString::Create();
+            string->mString = setting;
+            setVariable(target, context, &name, string, 1, 1, 0);
+        }
+    }
+}
+
 // Wii: follows a target path ("/a.b.c:name" or "a..b") from scope; puts the object holding
 // the last part in *object and the part after it in name. Returns whether the path started at
 // the root. The PS2 body differs from the Wii's: it sets *object as it goes.
-// NON_MATCHING: 2 of 132 words differ (dd.py: 130 aligned): the game keeps path's text in a1
-// for the root test and we use a0. Tried: in++ on one variable (126), in = text first (126),
-// *object stored before the if (126), the buffer pointer set before it (31 differ), name
-// cleared first (122), the text read first, through a char local or GetBuffer (130), and
-// in chosen by ?: after the if (119).
+// NON_MATCHING: 2 of 132 words differ: the game keeps path's text in a1 for the root test and
+// we use a0. Tried: in++ on one variable (126), in = text first (126), *object stored before the
+// if (126), the buffer pointer set before it (31 differ), name cleared first (122), the text read
+// first, through a char local or c_str() twice (29 differ), in chosen by ?: after the if (119),
+// and, all still 2: the root branch's statements in any order, absolute declared after the text,
+// the buffer declared first, the operands of the test swapped.
 #ifdef NON_MATCHING
 int AptActionInterpreter::getContext(AptValue *scope, AptValue *context, const EAStringC *path,
                                      AptValue **object, char *name)
@@ -951,3 +1025,296 @@ void _getNameString(AptCIH *cih, EAStringC &name, NameStringType type)
         }
     }
 }
+
+AptValue *AptActionInterpreter::getVariable(AptValue *scope, AptValue *context, const EAStringC *name, int unused,
+                                            int useScopeChain, int isMember)
+{
+    EAStringC part;
+    if (name->c_str()[0] == '$') {
+        AptString *string = AptString::Create();
+        string->cpy(name);
+        return string;
+    }
+    AptValue *object;
+    int absolute = 0;
+    if (!isMember) {
+        absolute = getContext(scope, context, name, &object, part);
+    } else {
+        object = scope;
+        part = *name;
+    }
+    if (part.IsEmpty()) {
+        if (object)
+            return object;
+        return gpUndefinedValue;
+    }
+    if (absolute == 1 && object) {
+        AptValue *value = object->findChild(&part, context);
+        if (value)
+            return value;
+    }
+    if (useScopeChain && mFunction) {
+        AptValue *value = mFunction->GetInScopeChain(&part);
+        if (value)
+            return value;
+    }
+    if (!object || object->isUndefined()) {
+        if (context)
+            return getVariable(scope, 0, name, unused, 1, 0);
+        return gpUndefinedValue;
+    }
+    AptValue *value = object->objectMemberLookup(object, &part);
+    if (value)
+        return value;
+    value = object->findChild(&part, context);
+    if (value)
+        return value;
+    if (context)
+        return getVariable(scope, 0, name, unused, 1, 0);
+    if (!object->isCIH(false) && mFunction && !isMember) {
+        AptNativeHash *hash = mFunction->mParentAnim->GetNativeHashVirtual();
+        if (hash) {
+            value = hash->Lookup(&part);
+            if (value)
+                return value;
+        }
+    }
+    if (gAptFuncs.mVariableNotFound)
+        gAptFuncs.mVariableNotFound(name->c_str());
+    return gpUndefinedValue;
+}
+
+int AptActionInterpreter::setVariable(AptValue *scope, AptValue *context, const EAStringC *name, AptValue *value,
+                                      int useScopeChain, int useParentScopes, int isMember)
+{
+    EAStringC part;
+    AptValue *object;
+    if (!isMember) {
+        getContext(scope, context, name, &object, part);
+    } else {
+        object = scope;
+        part = *name;
+    }
+    if (!object)
+        return 0;
+    if (object->isCIH(false) && object->c_cih(false)->isShapeInst())
+        return 0;
+    if (!object->isUndefined() && object->objectMemberSet(object, &part, value))
+        return 1;
+    if (useScopeChain) {
+        if (useParentScopes && mFunction && mFunction->SetWhereExistsInScopeChain(&part, value))
+            return 1;
+        AptNativeHash *hash = object->GetNativeHashVirtual();
+        if (hash) {
+            hash->Set(&part, value);
+            hash->UpdateObjectMethods(object, &part, (!value || value->isUndefined()) ? 1 : 0);
+            if (object == gpGlobalObjectPrototype && value->isScriptFunction())
+                value->GetNativeHashVirtual()->GetPrototype()->GetNativeHashVirtual()->Set__Proto__(0);
+        } else if (!object->isCIH(false) && mFunction && !isMember) {
+            AptNativeHash *parentHash = mFunction->mParentAnim->GetNativeHashVirtual();
+            if (parentHash)
+                parentHash->Set(&part, value);
+        } else if (object->isCIH(false) && object->c_cih(false)->isButtonInst(false)) {
+            AptNativeHash *parentHash = object->c_cih(false)->mParent->getNativeHash();
+            if (parentHash)
+                parentHash->Set(&part, value);
+        }
+    } else if (mFunction) {
+        mFunction->SetInLocalScope(&part, value);
+    } else {
+        AptNativeHash *hash = object->GetNativeHashVirtual();
+        if (hash) {
+            hash->Set(&part, value);
+            hash->UpdateObjectMethods(object, &part, (!value || value->isUndefined()) ? 1 : 0);
+        }
+    }
+    return 1;
+}
+
+void AptActionInterpreter::callFunction(AptValue *thisValue, AptValue *function, int count)
+{
+    int size = mStack.GetSize() - count;
+    if (function && function->isNativeFunction()) {
+        AptConstantPool constants = mConstants;
+        AptValue *result = ((AptNativeFunction *)function)->mMethod(thisValue, count);
+        stackPopAndPush(count, result);
+        mConstants = constants;
+    } else if (function && function->isScriptFunction()) {
+        AptConstantPool constants = mConstants;
+        AptScriptFunctionBase *caller = mFunction;
+        mFunction = function->c_scriptfunction();
+        mConstants = mFunction->GetConstantPool();
+        if (mFunction->mCIH->isUndefined()
+            || (mFunction->mCIH->isLevelInst() && mFunction->mCIH->getZombieState() == 0)
+            || (mFunction->mCIH->isLevelInst() && mFunction->mCIH->getZombieState() == 2)) {
+            stackPop(count);
+            stackPushNoInc(gpUndefinedValue);
+            mFunction->mCIH = (AptCIH *)gpUndefinedValue;
+        } else {
+            mContexts.push(thisValue);
+            mFunction->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x859);
+            AptScriptFunctionState state;
+            mFunction->SetupBeforeExecution(&state, thisValue);
+            int numArguments = mFunction->GetNumArguments();
+            int given = numArguments < count ? numArguments : count;
+            int i;
+            for (i = 0; i < given; i++)
+                mFunction->SetArgument(stackAt(i), i);
+            for (; i < numArguments; i++)
+                mFunction->SetArgument(gpUndefinedValue, i);
+            stackPop(count);
+            AptCIH *root = mFunction->mParentAnim->getRootAnimation();
+            AptCharacterInst *animation = root ? root->getAnimationInst() : 0;
+            runStream(mFunction->GetByteCodeBase(), mFunction->mCIH, mFunction->GetByteCodeSize(), animation);
+            mFunction->CleanupAfterExecution(&state);
+            mFunction->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x87b);
+            mContexts.pop();
+        }
+        mFunction = caller;
+        mConstants = constants;
+    } else {
+        stackPop(count);
+        stackPushNoInc(gpUndefinedValue);
+    }
+    int newSize = mStack.GetSize();
+    if (doUnwindStack() && newSize > size)
+        stackPop(newSize - size);
+}
+
+// The names of an object's members and of its prototypes', pushed for a for..in loop with the
+// undefined value below them. __proto__ (string 0) and constructor (0x78) are left out.
+void AptActionInterpreter::_doEnumerate(AptValue *scope, AptValue *context)
+{
+    AptValue *object = stackAt(0);
+    if (object->isString())
+        object = getVariable(scope, context, object->c_string()->GetInternalString(), 1, 1, 0);
+    stackPopNoDec();
+    stackPushNoInc(gpUndefinedValue);
+    AptNativeHash *hash = object->GetNativeHashVirtual();
+    while (hash) {
+        for (AptHashItem *item = hash->GetFirstItem(); item; item = hash->GetNextItem(item)) {
+            if (!item->mKey.EqualNoCaseInline(*StringPool::GetString(0)) &&
+                !item->mKey.EqualNoCaseInline(*StringPool::GetString(0x78))) {
+                AptString *string = AptString::Create();
+                string->cpy(&item->mKey);
+                stackPush(string);
+            }
+        }
+        AptValue *proto = hash->Get__Proto__();
+        hash = proto ? proto->GetNativeHashVirtual() : 0;
+    }
+    object->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0xa6b);
+}
+
+AptRegister::~AptRegister()
+{
+}
+
+AptLookup::~AptLookup()
+{
+}
+
+// Makes an object of the class a script names, gives it the prototype of the constructor, and
+// runs the constructor with count arguments from the stack. Returns 0, dropping the arguments,
+// if the name is not a constructor's.
+// Its place in this file matters: the compiler picks the registers of two string addresses by a
+// hash of their labels, whose numbers count up through the file.
+AptObject *AptActionInterpreter::_createObject(AptValue *scope, AptValue *context, const AptNativeString *name,
+                                               int count, bool construct)
+{
+    AptObject *object = 0;
+    AptValue *constructor = getVariable(scope, context, name, 1, 1, 0);
+    if (!constructor->isUndefined() && constructor->CanCreateScriptObject()) {
+        if (name->EqualNoCase("Sound")) {
+            object = new AptSound(scope->c_cih(false));
+        } else if (name->EqualNoCase("Array")) {
+            AptArray *array = new AptArray;
+            if (count == 1 && ((stackAt(0)->isInteger() && stackAt(0)->toInteger() >= 0) ||
+                               (stackAt(0)->isFloat() && fmod(stackAt(0)->toFloat(), 1.0) == 0.0f))) {
+                array->set(stackAt(0)->toInteger() - 1, gpUndefinedValue);
+            } else {
+                for (int i = 0; i < count; i++)
+                    array->set(i, stackAt(i));
+            }
+            object = array;
+        } else if (name->EqualNoCase("String")) {
+            EAStringC text;
+            AptString *string = AptString::Create();
+            if (count == 1)
+                stackAt(0)->toString(text);
+            string->mString = text;
+            constructor = gpGlobalGlobalObject->Lookup(StringPool::GetString(0x9D));
+            object = new AptStringObject(string);
+        } else if (name->EqualNoCase("Date")) {
+            object = new AptDate(count > 0 ? stackAt(0)->toInteger() : -1, count > 1 ? stackAt(1)->toInteger() : -1,
+                                 count > 2 ? stackAt(2)->toInteger() : -1, count > 3 ? stackAt(3)->toInteger() : -1,
+                                 count > 4 ? stackAt(4)->toInteger() : -1, count > 5 ? stackAt(5)->toInteger() : -1,
+                                 count > 6 ? stackAt(6)->toInteger() : -1);
+        } else if (name->EqualNoCase("TextFormat")) {
+            object = new AptTextFormat(
+                count > 0 ? stackAt(0) : gpUndefinedValue, count > 1 ? stackAt(1)->toFloat() : -1.0f,
+                count > 2 ? stackAt(2)->toInteger() : -1, count > 3 ? stackAt(3)->toInteger() : -1,
+                count > 4 ? stackAt(4)->toInteger() : -1, count > 5 ? stackAt(5)->toInteger() : -1,
+                count > 6 ? stackAt(6)->toInteger() : 0, count > 7 ? stackAt(7)->toInteger() : 0,
+                count > 8 ? stackAt(8) : gpUndefinedValue, count > 9 ? stackAt(9)->toInteger() : -1,
+                count > 10 ? stackAt(10)->toInteger() : -1, count > 11 ? stackAt(11)->toInteger() : -1,
+                count > 12 ? stackAt(12)->toInteger() : -1);
+        } else if (name->EqualNoCase("Color")) {
+            AptValue *clip = stackAt(0);
+            if (clip->isString()) {
+                clip = getObject(scope, 0, clip->c_string()->GetInternalString());
+                object = new AptScriptColour(clip);
+            } else {
+                object = new AptScriptColour(clip);
+            }
+        } else if (name->EqualNoCase("MovieClip")) {
+            object = new AptMovieClip;
+        } else if (name->EqualNoCase("XML")) {
+            if (count == 1)
+                object = new AptXml(stackAt(0));
+            else
+                object = new AptXml(0);
+        } else if (name->EqualNoCase("LoadVars")) {
+            object = new AptLoadVars;
+        } else if (name->EqualNoCase("Error")) {
+            if (count == 1) {
+                EAStringC message;
+                stackAt(0)->toString(message);
+                object = new AptError(message);
+            } else {
+                object = new AptError;
+            }
+        } else {
+            object = new AptObject((AptVirtualFunctionTable_Indices)0x1b, 8);
+        }
+        object->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x9F9);
+        AptNativeHash *hash = constructor->GetNativeHashVirtual();
+        AptValue *prototype = hash->GetPrototype();
+        if (!prototype) {
+            AptPrototype *made = new AptPrototype;
+            made->SetSuperConstructor(constructor);
+            prototype = made;
+            hash->SetPrototype(prototype);
+        }
+        object->setHasClass(1);
+        object->setInMainInst(1);
+        object->mHash.Set__Proto__(prototype);
+        if (constructor->isObject() || constructor->isScriptFunction()) {
+            int interfaceCount;
+            AptArray *interfaces = ((AptObject *)constructor)->GetImplementedObjects(&interfaceCount);
+            if (interfaceCount > 0)
+                object->SetImplementedObjects(interfaces, interfaceCount);
+        }
+        if (construct) {
+            mContexts.push(object);
+            callFunction(object, constructor, count);
+            mStack.Pop();
+            mContexts.pop();
+        }
+        object->setInMainInst(0);
+    } else {
+        stackSafePop(count);
+    }
+    return object;
+}
+

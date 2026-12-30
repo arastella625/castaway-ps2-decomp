@@ -57,13 +57,15 @@ class AptRegister : public AptValueNoGC {
 public:
     int mIndex; // 0xC
 
-    AptRegister(int index);
+    AptRegister(int index) : AptValueNoGC((AptVirtualFunctionTable_Indices)4) { mIndex = index; }
+    virtual ~AptRegister(); // 0x37B200
 };
 class AptLookup : public AptValueNoGC {
 public:
     int mIndex; // 0xC
 
-    AptLookup(int index);
+    AptLookup(int index) : AptValueNoGC((AptVirtualFunctionTable_Indices)8) { mIndex = index; }
+    virtual ~AptLookup(); // 0x37B260
 };
 
 #endif

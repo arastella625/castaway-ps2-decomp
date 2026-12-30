@@ -49,6 +49,8 @@ public:
     // Wii: windows allocate from the main heap (__dl__7EWindow). Defined inline in
     // EWindow.cpp, so users of this header need no heap declarations.
     void operator delete(void *block);
+    // As inline as the one above, in the files that make one (CRDTarget.cpp).
+    void *operator new(unsigned int size);
 
     static EWindow *m_pCurrentWindow;   // 0x49FE38
     static EWindow *m_pCurrent3DWindow; // 0x49FE3C

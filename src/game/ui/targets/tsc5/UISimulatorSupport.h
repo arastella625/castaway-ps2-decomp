@@ -23,7 +23,7 @@ namespace UISimulatorSupport {
 int play_sound(u32 sound); // 0x2E90C0
 // Wii's names for the simulator queries below.
 int IsMotiveUnlocked(int motive);      // 0x2E9248
-void CreateGrabObjectMenu(TNodeList<class ISimInstance *> &objects); // 0x2DBD78, Wii's name
+int CreateGrabObjectMenu(TNodeList<class ISimInstance *> &objects); // 0x2DBD78, Wii's name
 bool IsG2DSpawned(); // 0x2E8BD8, name ours: asks _globals.mG2D when there is one
 bool ClearActionMenu();        // 0x2E92C8, returns 0 or 1 (PCTTarget::exit_build_buy)
 int SellObjectInHand();        // 0x2DB608, Wii's name
@@ -69,6 +69,7 @@ public:
 };
 
 // The red motive icons' shader IDs, by catalog rating (MODTarget::SetWarning).
+extern const u16 *COLOR_RedText; // 0x4D2B44, Wii's name
 extern u32 MotiveShaderIDs[];    // 0x4D2B48, Wii's name
 extern u32 RedMotiveShaderIDs[]; // 0x4D2B90
 
@@ -85,6 +86,23 @@ struct SelectorFilterFunctor {
     int field_0xc;   // 0x0c
 
     SelectorFilterFunctor();
+    // Wii's name, a function there: whether the shop lists the object.
+    bool ObjectAllowed(ObjSelector *selector) const
+    {
+        if (selector == 0)
+            return false;
+        if (selector->GetIsMultiTileSubObject())
+            return false;
+        s16 *definition = selector->GetDefinition();
+        if (definition == 0)
+            return false;
+        if (definition[0x45] == field_0x4 || !field_0xc) {
+            if ((definition[0x28] == 0 && !field_0x8) || ((u16)definition[0x28] & (u16)mCategories) == 0 || definition[6] > mShopLevel)
+                return false;
+            return true;
+        }
+        return false;
+    }
 };
 
 // Wii's names. The game has these both as functions and inlined into their callers, so the
@@ -147,17 +165,34 @@ void NotifyInventoryOfObjectDeletion(cXObject *object); // 0x2E8DA0
 bool PlaceObjectInHandToCurrentFamilyInventory();       // 0x2DB760
 void RecordPetPointsSpent(s16 points); // 0x2E8DE0, into the family's statistic 21
 
+u32 GetObjectIconFromSelector(ObjSelector *selector); // 0x2E8F38
 FenceData *GetFenceDataFromWallStyle(int style); // 0x2DB510, 0 for a style that is not there
 
 // The resource data an object type's definition points to (+0xC0). Name ours.
+struct ObjectAnimDef { // Wii: ObjAnimDef, with these two getters
+    u32 mModelID;     // 0x0
+    u32 pad_0x4;
+    u32 mAnimationID; // 0x8
+};
 struct ObjectResData {
-    u32 pad_0x0[7];
-    u32 mIconShader; // 0x1c  the catalog icon. Name ours.
+    ObjectAnimDef *mAnims; // 0x0  a VECTOR's array: its count is in the word before it
+    u32 pad_0x4[6];
+    u32 mIconShader;  // 0x1c  the catalog icon. Name ours.
+    u32 field_0x20;   // 0x20  GetObjSelector3dDisplayInfo's first word
+
+    ObjectAnimDef *GetFirstAnim() const { return mAnims; }
+    int CountAnims() const
+    {
+        return mAnims ? ((int *)mAnims)[-1] : 0;
+    }
 };
 ObjectResData *GetResDataFromSelector(ObjSelector *selector); // 0x2E8EB8
 u32 GetObjectIconFromObject(cXObject *object);                // 0x2DB9E8, 0 without one
 // Every selector in the object folder, in an array the caller frees.
 void CreateObjectFolderSelectorArray(ObjSelector ***selectors, u32 *count); // 0x2E8FD8
+// Wii's name: those of `all` that the filter allows, in an array the caller frees; null for none.
+void CreateFilteredObjectFolderSelectorArray(ObjSelector ***selectors, u32 *count, ObjSelector **all,
+                                             u32 allCount, SelectorFilterFunctor *filter); // 0x2DBB78
 
 // The goal book. -1 for the page or the goal asks about the book or the page itself.
 bool IsBookUnlocked(int book);                    // 0x2E9120

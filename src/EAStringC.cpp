@@ -65,3 +65,13 @@ void EAStringC::Clear()
     mData = &s_EmptyInternalData;
     s_EmptyInternalData.mRefCount++;
 }
+
+const char *EAStringC::GetCString() const
+{
+    return mData->mText;
+}
+
+const char *EAStringC::ToCString() const
+{
+    return mData->mText;
+}

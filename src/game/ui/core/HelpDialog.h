@@ -21,8 +21,9 @@ public:
     virtual void SelectionCallback(int selection); // 0x279FD0
 
     // The title and body are the strings "<name>_title" and "<name>_body".
-    void SpawnHelpDialog(const char *name, HelpDialogCallback *callback, bool a, const char *b); // 0x279F30
-    void SpawnHelpDialog(const char *title, const char *body, HelpDialogCallback *callback, bool a,
+    // False when it is open already.
+    bool SpawnHelpDialog(const char *name, HelpDialogCallback *callback, bool a, const char *b); // 0x279F30
+    bool SpawnHelpDialog(const char *title, const char *body, HelpDialogCallback *callback, bool a,
                          const char *b); // 0x272378
 };
 

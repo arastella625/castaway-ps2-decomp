@@ -23,6 +23,8 @@ public:
     }
 
     void FadeActivate() { mState = 0x10; }
+    void FadeDeactivate() { mState = 0; }
+    bool IsActive() { return (mState & 0x10) != 0; }
     // The state is read after the float stores, so it is written last.
     void FadeIn(f32 seconds)
     {

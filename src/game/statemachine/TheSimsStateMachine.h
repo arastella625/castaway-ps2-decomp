@@ -11,6 +11,7 @@ class ERC;
 // work. PS2 vtable 0x4BF5B0; its destructor (0x26F480) calls StateMachineFlow's.
 class TheSimsStateMachine : public StateMachineFlow {
 public:
+    TheSimsStateMachine(int id, int machineId) : StateMachineFlow(id, machineId) {} // inlined on PS2
     virtual ~TheSimsStateMachine();      // 0x26F480
     virtual void Startup();              // 0x26D4A8
     virtual void Shutdown();             // 0x271FB0

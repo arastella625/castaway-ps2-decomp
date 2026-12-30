@@ -6,6 +6,7 @@
 #include "AptScriptFunctionBase.h"
 #include "AptScriptFunction1.h"
 #include "AptScriptFunction2.h"
+#include "AptActions.h"
 #include "AptCIH.h"
 #include "_Apt.h"
 #include "AptArray.h"
@@ -28,36 +29,6 @@ extern "C" const char _ctype_[];
 #define isdigit(c) ((_ctype_ + 1)[(int)(c)] & 4)
 
 extern unsigned int AptRand(); // 0x3A38A0
-
-// Wii: AptAction_TryCatchFinallyBlock, the loaded form of an ActionTry record. The blocks
-// follow it. The field names are ours, the methods' are the Wii's.
-struct AptAction_TryCatchFinallyBlock {
-    int mTrySize;                 // 0x00
-    int mCatchSize;               // 0x04
-    int mFinallySize;             // 0x08
-    unsigned char mFlags;         // 0x0C: bit 0 has a catch block, bit 1 a finally block, bit 2
-                                  // the caught value goes to mRegister, not to mName
-    u8 pad_0xD[0x2];
-    unsigned char mRegister; // 0x0F
-    const char *mName;       // 0x10
-
-    const unsigned char *getTryBlockBase() const { return (const unsigned char *)(this + 1); }
-    const unsigned char *getCatchBlockBase() const { return (const unsigned char *)(this + 1) + mTrySize; }
-    const unsigned char *getFinallyBlockBase() const
-    {
-        return (const unsigned char *)(this + 1) + mTrySize + mCatchSize;
-    }
-    int hasCatchBlock() const { return mFlags & 1; }
-    int hasFinallyBlock() const { return (mFlags >> 1) & 1; }
-    int putCaughtObjectInRegister() const { return (mFlags >> 2) & 1; }
-};
-
-// An action's operands start at the next multiple of four, and the loader has turned them
-// into a struct (resolveStream).
-static inline const unsigned char *alignStream(const unsigned char *stream)
-{
-    return (const unsigned char *)(((unsigned int)stream + 3) & 0xFFFFFFFC);
-}
 
 // Values whose release waited are let go when a statement ends with an empty stack.
 static inline void releaseWaitingValues(AptActionInterpreter *interp)
@@ -1296,6 +1267,31 @@ AptValue *AptActionInterpreter::cbCallMethod_isNaN(AptValue *object, int argCoun
     return AptBoolean::Create(_isNaN(gAptActionInterpreter.stackAt(0)));
 }
 
+// A script's Boolean(value): objects are true, and other values as they convert to a number.
+AptValue *AptActionInterpreter::cbCallMethod_boolean(AptValue *object, int argCount)
+{
+    if (argCount == 0)
+        return gpUndefinedValue;
+    AptValue *value = gAptActionInterpreter.stackAt(0);
+    if (value->isCIH(false) || value->isObject())
+        return AptBoolean::Create(true);
+    if (value == gpUndefinedValue)
+        return AptBoolean::Create(false);
+    if (!value->isFloat() && !value->isInteger()) {
+        if (!_isNaN(value) && value->toFloat() != 0.0f)
+            return AptBoolean::Create(true);
+        return AptBoolean::Create(false);
+    }
+    if (value->isBoolean())
+        return AptBoolean::Create(((AptBoolean *)value)->mValue);
+    if (value->isFloat() || value->isInteger()) {
+        if (value->toFloat() != 0.0f)
+            return AptBoolean::Create(true);
+        return AptBoolean::Create(false);
+    }
+    return AptBoolean::Create(false);
+}
+
 // Runs a stream of actions: up to an end action when length is -1, else length bytes. A
 // thrown value stops it. A stream with a length is a function's body, so it leaves a value
 // on the stack, the undefined value when nothing was returned.
@@ -1397,8 +1393,8 @@ void AptActionInterpreter::_FunctionAptActionAdd2(AptActionInterpreter *interp, 
 }
 
 #ifdef NON_MATCHING
-// Parked: 55 of 1226 words differ. What is left is which of $s6, $s7 and $fp holds which address, and $a2 and $a3
-// swapped in the string tests. Tried: the text comparison in its own local, both forms of the
+// Parked: 37 of 1226 words differ, all of them which of $s6, $s7 and $fp holds which address.
+// Tried: the text comparison in its own local, both forms of the
 // inlined operator==, the results in locals before the push, bool flags, a nested last test.
 // "==", with Flash's conversions: a number and a string compare as numbers when the string is
 // one, as text otherwise.

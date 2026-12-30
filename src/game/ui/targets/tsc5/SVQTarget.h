@@ -49,20 +49,11 @@ public:
     // first dialog for the mode. A switch, not the Wii's `if (mMode != 1)`: PS2 tests 0
     // first and then 1, with 0 and any other mode sharing one arm (OnSaveGameComplete).
     void Shutdown() { StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x1A); }
-    void SpawnDialogsBegin()
-    {
-        switch (mMode) {
-        case 0:
-        default:
-            mDialogId = 0x36D8A044;
-            SpawnSaveQuitDialogBox(0);
-            break;
-        case 1:
-            mDialogId = 0x4C544D65;
-            SpawnSaveQuitDialogBox(2);
-            break;
-        }
-    }
+#ifdef UI_DEFINES_INLINE_COPIES // UIInlineCopies.cpp has the out-of-line copy
+    void SpawnDialogsBegin(); // 0x2E8050
+#else
+    inline void SpawnDialogsBegin(); // out of line for the constructor
+#endif
 };
 
 #endif

@@ -102,6 +102,8 @@ public:
     void SetNeighborPersonData(int index, s16 value);
     void SetNeighborPersonDataInline(int index, s16 value) { mPersonData[index] = value; }
     s16 GetNeighborPersonData(int index) const { return mPersonData[index]; }
+    // Wii: IsGhost, inlined on PS2 (SWSTarget::InitSimSwitcher).
+    bool IsGhost() { return ((u16)GetNeighborPersonData(0x2a) >> 2) & 1; }
     // Wii: SetIsGhost(bool), inlined on PS2. Bit 2 of word 0x2A is the ghost flag IsGhost reads.
     void SetIsGhost(bool ghost)
     {
@@ -255,7 +257,7 @@ public:
     int Load(class NghResFile *file);              // 0x203970
     int GetHouseInfo(class NghResFile *file, int house, struct HouseInfo *info); // 0x251BC8  Wii's name
     int Save(class NghResFile *file, int version); // 0x204220
-    int SaveHouse(class NghResFile *file);         // 0x2063A8  Wii's name
+    int SaveHouse(class NghResFile *file);         // 0x2063A8  (SaveGameTarget::PerformSaveGame)
     // Wii's name: what a tree reads about a neighbour. ref, when given, is cleared.
     int GetNeighborData(s16 id, s16 data, const s16 **ref); // 0x204DA0
     // Wii's name. The return type is a guess: BGExec_LoadHouse drops it.

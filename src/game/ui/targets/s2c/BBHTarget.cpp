@@ -1,4 +1,5 @@
 #include "game/ui/targets/s2c/BBHTarget.h"
+#include "game/ui/targets/s2c/FCMTarget.h"
 #include "common/StringFunctions.h"
 #include "game/AptParagraph.h"
 #include "game/AptViewer.h"
@@ -75,11 +76,11 @@ void BBHTarget::SetCurrentPrice(int a, int b, int c)
 {
     if (!mLoaded)
         return;
-    if (mPrice[0] == a && mPrice[1] == b && mPrice[2] == c)
+    if (mPrice == a && mCount == b && mPriceEach == c)
         return;
-    mPrice[0] = a;
-    mPrice[1] = b;
-    mPrice[2] = c;
+    mPrice = a;
+    mCount = b;
+    mPriceEach = c;
 }
 
 u32 BBHTarget::IsBuildBuyHUDActive() const
@@ -261,12 +262,12 @@ void BBHTarget::MakeBBHPriceInfoString(u16 *text)
     case 2:
     case 9:
         if (mToolSet)
-            makeMoneyString(mPrice[0], text, true);
+            makeMoneyString(mPrice, text, true);
         break;
     case 6:
     case 7:
     case 8:
-        makeMoneyString(mPrice[0], text, true);
+        makeMoneyString(mPrice, text, true);
         break;
     case 3:
     case 4:
@@ -274,17 +275,17 @@ void BBHTarget::MakeBBHPriceInfoString(u16 *text)
         u16 number[0x800];
         memset(number, 0, sizeof(number));
         int each = 0;
-        if (mPrice[2] >= 0)
-            each = mPrice[2];
-        else if (mPrice[1] > 0)
-            each = mPrice[0] / mPrice[1];
+        if (mPriceEach >= 0)
+            each = mPriceEach;
+        else if (mCount > 0)
+            each = mPrice / mCount;
         makeMoneyString(each, number, true);
         ewcscpy(text, number);
         ewcscat(text, (const u16 *)" \0x\0 \0");
-        makeNumberString(mPrice[1], number);
+        makeNumberString(mCount, number);
         ewcscat(text, number);
         ewcscat(text, (const u16 *)" \0=\0 \0");
-        UISimulatorSupport::MakeCatalogMoneyString(number, mPrice[0], GetSimulatorFunds() < mPrice[0]);
+        UISimulatorSupport::MakeCatalogMoneyString(number, mPrice, GetSimulatorFunds() < mPrice);
         ewcscat(text, number);
         break;
     }
@@ -297,7 +298,7 @@ void BBHTarget::SetCurrentPriceAndShaderID(BBHPriceInfo *price, u32 shader)
 {
     int toolSet = 0;
     if (price) {
-        if (mPrice[0] && !price->mPrice[0])
+        if (mPrice && !price->mPrice[0])
             field_0x98 = 1;
         if (price->mToolSet)
             toolSet = 1;
@@ -369,4 +370,81 @@ ELocString BBHTarget::GetCurrentToolName()
     }
     ELocString none = { 0 };
     return none;
+}
+
+BBHTarget::BBHTarget(bool a)
+    : mLoaded(false), mHUDActive(false), field_0x90(false), mBlackPolyHidden(false), field_0x98(0),
+      mPrice(0), mPriceEach(-1), mToolSet(0), field_0xb0(a)
+{
+    UI_OBJECT_FUNCTORS(BBHTarget);
+    mBankName = "BBH";
+    UIObjectBaseInit();
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    InstallGetVariableCommand("BBH_exists");
+    InstallSetVariableCommand("BBH_show_callback");
+    InstallSetVariableCommand("BBH_hide_callback");
+    InstallSetVariableCommand("BBH_loaded");
+    InstallSetVariableCommand("BBH_icon_closed_0");
+    InstallSetVariableCommand("BBH_icon_closed_1");
+    InstallSetVariableCommand("BBH_icon_closed_2");
+    InstallSetVariableCommand("BBH_icon_closed_3");
+    InstallSetVariableCommand("BBH_icon_closed_4");
+    InstallGetLocalizableCommand("BBH_price");
+    InstallGetLocalizableCommand("BBH_money");
+    InstallGetLocalizableCommand("BBH_mode");
+    InstallGetLocalizableCommand("BBH_callout_undo");
+    Install2DObject("BBH_item", 0x9F93FF74, 0);
+    Install2DObject("BBH_icon_tool", 0xD2205195, 0);
+    Install2DObject("BBH_icon_backdrop", 0xC0842815, 0);
+    Install2DObject("BBH_item_backdrop", 0xB19CCFE1, 0);
+    Install2DObject("BBH_puck", 0x1F66C995, 0);
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x2E);
+    mFireCodeMeter = new FCMTarget;
+    mSellingPig = false;
+    mMode = 0;
+    mNextMode = 0;
+}
+
+// Wii's name. The icon for the mode, turned by 90 degrees in two of them.
+void BBHTarget::UpdateCornerIcon()
+{
+    switch (mMode) {
+    case 0:
+        Install2DObject("BBH_icon_tool", 0x487AEAEB, 0);
+        break;
+    case 1:
+        Install2DObject("BBH_icon_tool", 0x7A3C8D7F, 0);
+        break;
+    case 2:
+        Install2DObject("BBH_icon_tool", 0x487AEAEB, 0);
+        break;
+    case 3:
+        Install2DObject("BBH_icon_tool", 0x2432B84D, 0);
+        break;
+    case 4:
+        Install2DObject("BBH_icon_tool", 0xD9AF5BB5, 0);
+        break;
+    case 5:
+        Install2DObject("BBH_icon_tool", 0x17EC8873, 0);
+        break;
+    case 6:
+        Install2DObject("BBH_icon_tool", 0xF3217510, 0);
+        break;
+    case 7:
+        Install2DObject("BBH_icon_tool", 0xCCA26531, 0);
+        break;
+    case 8:
+        Install2DObject("BBH_icon_tool", 0x8351FB23, 0);
+        break;
+    case 9:
+        Install2DObject("BBH_icon_tool", 0xECF4D019, 0);
+        break;
+    }
+    mReflow.OpenReflowBlock();
+    mReflow.Reflow_Id("BBH_item");
+    if (mMode == 5 || mMode == 8)
+        mReflow.Reflow_Rotation(-90.0f);
+    else
+        mReflow.Reflow_Rotation(0.0f);
+    mReflow.SubmitReflowBlock();
 }

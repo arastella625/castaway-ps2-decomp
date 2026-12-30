@@ -4,6 +4,15 @@
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIScreenManager.h"
 
+CELTarget::CELTarget() : mExists(false)
+{
+    UI_OBJECT_FUNCTORS(CELTarget);
+    mBankName = "CELTarget";
+    UIObjectBaseInit();
+    InstallGetVariableCommand("CEL_exists");
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x51);
+}
+
 // As TIRTarget's, for screen 0x51.
 CELTarget::~CELTarget()
 {

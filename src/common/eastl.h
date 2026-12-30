@@ -740,7 +740,8 @@ struct use_first {
 };
 
 template <class T>
-struct greater {
+struct greater : public binary_function<T, T, bool> {
+    bool operator()(const T &a, const T &b) const { return a > b; }
 };
 
 template <class T>
@@ -844,6 +845,7 @@ public:
         DoNukeSubtree((node_type *)mAnchor.mpNodeParent);
         DoReset();
     }
+    unsigned int size() const { return mnSize; }
     iterator begin() { return iterator((node_type *)mAnchor.mpNodeLeft); }
     iterator end() { return iterator((node_type *)&mAnchor); }
     const_iterator end() const { return const_iterator((const node_type *)&mAnchor); }

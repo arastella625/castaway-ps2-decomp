@@ -1,4 +1,6 @@
 #include "game/GameData.h"
+#include "engine/manager/EFontManager.h"
+#include "game/simulator/core/Motives.h"
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
 #include "common/StringFunctions.h"
@@ -500,3 +502,64 @@ bool HUDTarget::IsMenuAvailable() const
         && ShouldHUDBeVisibleInline();
 }
 #endif
+
+HUDTarget::~HUDTarget()
+{
+    ReleaseControllers();
+    if (mCurveTable) {
+        delete mCurveTable;
+        mCurveTable = 0;
+    }
+    delete mHud;
+    mHud = 0;
+    _gd.mHud = 0;
+    UIObjectBaseClean();
+}
+
+// The curves of the mode's motives, read from the object's resources. 0 without a HUD mode.
+int HUDTarget::ApplyMotiveCurveArray(u32 namespaceID, s16 curves)
+{
+    if (mHUDSubMode == 0)
+        return 0;
+    if (mCurveTable) {
+        delete mCurveTable;
+        mCurveTable = 0;
+    }
+    mCurveTable = new MotiveCurveTable(mHUDSubMode + 2, 8);
+    mCurveTable->LoadFromFile(namespaceID, curves);
+    return 1;
+}
+
+HUDTarget::HUDTarget() : mCurveTable(0)
+{
+    UI_OBJECT_FUNCTORS(HUDTarget);
+    mBankName = "HUDTarget";
+    UIObjectBaseInit();
+    mClockTimer = 1;
+    mHUDMode = 0;
+    mHUDSubMode = 0;
+    field_0xa0 = 0;
+    field_0x94 = 0.0f;
+    mModeless = 0;
+    field_0x9c = 0;
+    field_0xa4 = 0;
+    field_0xa8 = 0;
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    InstallHUDIcons();
+    mButtonFilter = 0;
+    AttachControllers();
+    if (_fontman.IsValid(_globals.GetGameFontID()))
+        m_pFont = _fontman.AddRef(_globals.GetGameFontID(), 0, 0);
+    mHUDEnabled = 0;
+    mHUDHidden = 0;
+    mPlayerHUDState = 0;
+    mTutorialStage = 0;
+    UpdateClock();
+    mHudTransitionTarget = 0;
+    mHUDParam = 0;
+    mHud = new H2DTarget;
+    _gd.mHud = mHud;
+    mHUDEnabled = 1;
+    mHudTransitionTarget = 0;
+    UpdateActivePlayer(true);
+}

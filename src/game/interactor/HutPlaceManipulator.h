@@ -5,25 +5,7 @@
 
 #include "game/interactor/ObjectManipulator.h"
 #include "game/simulator/core/CTilePt.h"
-
-// Wii: HutRecipe, what a hut is built from. Only its destructor is known.
-class HutRecipe {
-public:
-    u8 pad_0x0[0x4c];
-    // vptr  0x4c
-    virtual ~HutRecipe();
-};
-
-// Wii: HUTIO, which puts huts on the lot.
-class HUTIO {
-public:
-    cXObject *mObject; // 0x0  the one DeleteHutPlacementObject kills
-
-    int IsHutPlacementObjectInBounds(HutRecipe *recipe, const CTilePt &tile, int direction); // 0x2EF458
-    int PlaceHutPlacementObject(HutRecipe *recipe, const CTilePt &tile, int direction);      // 0x2EF6A0
-    int PlaceHut(HutRecipe *recipe, const CTilePt &tile, int direction);                     // 0x2EE940
-    void DeleteHutPlacementObject();                                                         // 0x2F9D80
-};
+#include "game/ui/targets/tsc6/HUTIO.h"
 
 namespace InteractorModule {
 

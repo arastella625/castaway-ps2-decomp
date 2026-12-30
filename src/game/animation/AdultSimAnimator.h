@@ -14,6 +14,7 @@ public:
     static const u32 s_lRequiredAnimations[];  // 0x4A7718
     static const u32 s_nNumRequiredAnimations; // 0x4A77A0
 
+    static void InitStaticAnimationElements(); // 0x10FC18
     virtual ~AdultSimAnimator();
     virtual void Initialize(cXPerson *person);
     virtual void DrawCensor(ERC *erc);

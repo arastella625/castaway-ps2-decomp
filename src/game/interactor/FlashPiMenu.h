@@ -53,6 +53,8 @@ public:
     void SwitchToExpandedMenu();   // 0x3493B8
     void CleanupGoHereObject();    // 0x349500
     int CreateInteractionMenu(cXObject *object, class InteractionList &list); // 0x3250B0, returns 1
+    void ChooseAction(cXObject *object, class Interaction *action, bool a); // 0x325F18
+    void BackedOutOfMenu();        // 0x349578
 };
 
 #endif

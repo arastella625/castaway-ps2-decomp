@@ -4,9 +4,12 @@
 #pragma interface
 
 #include "common/types.h"
+#include "base/core/engine/dependencies/EAHeap.h"
 #include "common/EVec3.h"
 #include "common/EVec4.h"
 #include "game/level/ERLevel.h"
+
+extern "C" void *memset(void *to, int value, unsigned int size);
 
 // EMat4's copy constructor, four quadwords (0x11D0B8). Not declared in EMat4 itself, where it
 // would change how every other file copies one.
@@ -156,7 +159,7 @@ public:
         f32 mTilt; // 0x14
     };
 
-    // Wii keeps a vptr first, so PS2 = Wii - 4 throughout.
+    // Wii keeps the vptr first and PS2 last, so PS2 = Wii - 4 throughout.
     SimsCameraParameters *mParams; // 0x00  Wii +0x04
     int mTrackState;               // 0x04  Wii +0x08: SetTrackSimCameraState. Name ours
     RaycastLastHit mTargetHit;     // 0x08  Wii +0x10; the three single ones' names are ours
@@ -217,7 +220,7 @@ public:
     EVec3 mStaticTarget;           // 0x778
     // vptr                           0x784
 
-    virtual ~ESimsCam();           // the Wii's two slots
+    virtual ~ESimsCam(); // CHouseSelectMap's destructor calls it through the vptr
     // Wii's names: a function there, inlined on PS2 (Player::Reset), as is the operator.
     static CameraMode m_modeDef; // 0x49A790
     ESimsCam();                  // 0x308038
@@ -239,6 +242,7 @@ public:
     virtual void Update();
 
     static SimsCameraParameters s_params; // 0x513A40  Wii's name
+
     static CameraParam s_defaultParams[]; // 0x525570  name ours
 
     // Wii: GetTarget, inlined on PS2 (PlaceManipulator::OnStart).
@@ -286,6 +290,7 @@ public:
     // Wii's names from here.
     float GetFarPlane() const;               // 0x3455C0
     float GetFov();                          // 0x3455D0
+    void SetFov(f32 fov);                    // 0x345618
     void ForceFullScreenViewport();          // 0x3456A8
     int IsCameraOnWater();                   // 0x345B00  its callers pass nothing: not IsSimOnWater
     // By its body, the Wii's too, and its place in SetTrackSimCameraState.

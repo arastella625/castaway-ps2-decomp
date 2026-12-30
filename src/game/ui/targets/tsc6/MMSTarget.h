@@ -13,6 +13,7 @@ class MMSTarget : public UIObjectBase {
 public:
     CHouseSelectMap *mMap; // 0x88  Wii +0xA4
 
+    MMSTarget();          // 0x2F79D0
     virtual ~MMSTarget(); // 0x2F7EA0
     virtual void Update();
     virtual void Draw(ERC *rc);

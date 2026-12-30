@@ -102,7 +102,7 @@ void AptCharacterAnimation::Unresolve(void *data)
                 break;
             case 10:
                 for (int j = 0; j < mCharacters[i]->mStaticText.mRecordCount; j++)
-                    UNFIX(void *, mCharacters[i]->mStaticText.mRecords[j].field_0x34);
+                    UNFIX(AptStaticTextGlyph *, mCharacters[i]->mStaticText.mRecords[j].mGlyphs);
                 UNFIX(AptStaticTextRecord *, mCharacters[i]->mStaticText.mRecords);
                 break;
             case 8:

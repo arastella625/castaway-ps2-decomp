@@ -91,15 +91,11 @@ void AptArray::RegisterReferences() const
 }
 
 // Grows the buffer to the next power of two that holds count elements, at least 8.
-// NON_MATCHING: 2 of 59 words, the prologue's `move $s1, $a0`, which the game schedules two
-// `sq`s earlier. Tried: one variable or two for the bit count and the capacity, the loop as
-// for, while and with a copy of count, the stores in either order.
-#ifdef NON_MATCHING
 void AptArray::_reserve(int count)
 {
+    // One variable for the bit count and the capacity: the game keeps both in s2.
+    int capacity = 0;
     if (mCapacity < count) {
-        // One variable for the bit count and the capacity: the game keeps both in s2.
-        int capacity = 0;
         for (count--; count; count >>= 1)
             capacity++;
         capacity = 1 << capacity;
@@ -115,7 +111,6 @@ void AptArray::_reserve(int count)
         mCapacity = capacity;
     }
 }
-#endif
 
 void AptArray::set(int index, AptValue *value)
 {
@@ -524,4 +519,8 @@ AptValue *AptArray::objectMemberLookup(AptValue *context, const AptNativeString 
     if (size > 0 && end == name->c_str() + size)
         return context->c_array()->get(index);
     return Lookup(name);
+}
+
+AptArray::~AptArray()
+{
 }

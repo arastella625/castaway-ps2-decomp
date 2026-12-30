@@ -445,14 +445,3 @@ AptValue *AptString::objectMemberLookup(AptValue *context, const AptNativeString
     }
     return 0;
 }
-
-// Frees the strings kept for reuse.
-void StringPool::ClearTemporaryPool()
-{
-    while (spFirstFree) {
-        AptString *next = spFirstFree->mNextFree;
-        spFirstFree->DestroyGCPointers();
-        delete spFirstFree;
-        spFirstFree = next;
-    }
-}

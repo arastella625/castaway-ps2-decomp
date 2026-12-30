@@ -25,7 +25,7 @@ struct UIScreenRecord {
 struct UIScreenData {
     UIScreenID mID;        // 0x00
     int field_0x4;         // 0x04
-    int field_0x8;         // 0x08
+    bool mHandlesInput;    // 0x08  SetHandlesInput's argument when it loads
     const char **mLayout;  // 0x0c  a widget screen layout (see WidgetScreenFormat)
     const char *mFlashName; // 0x10
 };
@@ -86,6 +86,7 @@ public:
     int SuspendAllActiveScreens();                         // 0x27EDE0, the new group or 0
     int SuspendScreenList(const UIScreenID *screens);      // 0x277568, the list ends with 0x54
     bool GetScreenFlashName(char *name, UIScreenID id);    // 0x27EF90, "BOGUS" when unnamed
+    bool GetScreenFlashNameInline(char *name, UIScreenID id);
     // Wii: SetHandlesInput, tells the screen's Flash movie whether it takes input (Apt call
     // with three strings). The names list calls 0x2776C8 GetScreenFlashName, which PS2
     // inlines into it.
@@ -97,6 +98,7 @@ public:
     // The targets' destructors call it first. Wii returns a flag (1 unless it unloaded).
     bool UnloadUIScreen(UIScreenID id);                    // 0x277398
 
+    UIScreenManager(); // 0x276B38
     virtual ~UIScreenManager();                                    // 0x27EC80
     virtual void SetVariable(const char *name, const char *value); // 0x2778A0
     // Loads the queued screens that are not loaded yet, in order.

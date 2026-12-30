@@ -1,4 +1,5 @@
 #include "game/ui/targets/s2c/CRDTarget.h"
+#include "base/core/engine/dependencies/EAHeap.h"
 #include "engine/graphics/EWindow.h"
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
@@ -195,4 +196,53 @@ CRDTarget::~CRDTarget()
     if (mShown)
         _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x31);
     UIObjectBaseClean();
+}
+
+// Wii: EWindow's operator new, inlined here.
+inline void *EWindow::operator new(unsigned int size)
+{
+    return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0);
+}
+
+CRDTarget::CRDTarget(UIObjectBase *owner)
+    : mExists(false), mShown(false), mTweening(false), field_0x94(false), mOwner(owner)
+{
+    UI_OBJECT_FUNCTORS(CRDTarget);
+    mBankName = "CRDTarget";
+    UIObjectBaseInit();
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    InstallDraw((UIDrawTable::DrawTablePriority)0x19);
+    InstallGetVariableCommand("CRD_exists");
+    InstallGetVariableCommand("CRD_credits_done");
+    InstallGetVariableCommand("CRD_flipbook_mode");
+    InstallSetVariableCommand("CRD_show_callback");
+    InstallSetVariableCommand("CRD_hide_callback");
+    InstallSetVariableCommand("CRD_start_credits");
+    InstallSetVariableCommand("CRD_end_credits");
+    InstallSetVariableCommand("CRD_X_BUTTON");
+    Install2DObject("CRD_background", 0x20B8427D, 0);
+    Install2DObject("CRD_team1", 0x303F738C, 0);
+    Install2DObject("CRD_team2", 0xA9362236, 0);
+    Install2DObject("CRD_team3", 0xDE3112A0, 0);
+    Install2DObject("CRD_team4", 0x40558703, 0);
+    if (mEnabled) {
+        mUserDrawFunctor = new UIUserDrawCBTable::Functor((CBFunctorBase::DummyInit *)0);
+        *mUserDrawFunctor = makeFunctor((UIUserDrawCBTable::Functor *)0, *this, &CRDTarget::ScrollingCallback);
+        mUserDrawTable->InstallEntry("CRD_credits_box", mUserDrawFunctor, mBankName);
+    }
+    mFilter = pushAptButtonFilterALL("Credits - CRDTarget");
+    mEnded = false;
+    mState = 0;
+    mStartTime = 0.0f;
+    field_0xac = 0.4f;
+    mSurface = 0;
+    field_0xd0 = 0;
+    mTexture = 0;
+    mShader = 0;
+    mText = 0;
+    field_0xb8 = 0.0f;
+    field_0xb0 = 1.0f;
+    field_0xb4 = 0;
+    mCheat = false;
+    mWindow = new EWindow;
 }

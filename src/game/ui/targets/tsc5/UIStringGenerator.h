@@ -13,6 +13,7 @@ public:
 
     // count strings from a format that takes one string: the number, zero-padded to digits.
     UIStringGenerator(const char *format, int count, int digits); // 0x2E8568
+    u32 Size() const { return mCount; } // Wii: a function; inlined on PS2
     // The string at i, or 0 out of range. Declared for INGTarget::UpdatePlateShaders.
     const char *GetString(int i) const; // 0x2E8688
     ~UIStringGenerator(); // 0x2E86B8

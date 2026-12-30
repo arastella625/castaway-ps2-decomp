@@ -49,6 +49,7 @@ public:
     }
     AptValue *GetAt(int index) { return mValues[index]; }
     AptValue *PopValue() { return mValues[--mCount]; }
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
     static void operator delete(void *block, unsigned int size);
     void PushValue(AptValue *value); // 0x3ACF28, inlined in most places (_Apt.h)
 };
@@ -141,6 +142,8 @@ public:
     unsigned int getGCRoot() const { return mGCRoot; }
     void setGCMark(bool mark);                               // 0x3ACDC8
     void setGCRoot(unsigned int root);                       // 0x3ACDE8
+    void incGCRoot(); // Wii's names, both inlined on PS2
+    void decGCRoot();
     void SetMaxRefCountHit(bool hit);                        // 0x3ACD00
     void SetReleaseAtEnd();                                  // 0x3ACE18
     void ClearReleaseAtEnd();                                // 0x3ACE28
@@ -202,6 +205,8 @@ extern AptValueVector *gpValuesToRelease; // 0x49DF74
 // The script's undefined, an AptNone.
 extern AptValue *gpUndefinedValue;       // 0x52ABEC
 extern AptValue *gpExternValue;          // 0x52AC00
+// Wii: the prototype of objects made by scripts.
+extern AptValue *gpGlobalObjectPrototype;    // 0x52ABF0
 // Wii: the prototype of movie clips.
 extern AptValue *gpGlobalMovieclipPrototype; // 0x52ABF4
 extern AptValue *gpObjectPrototype;      // 0x49F5B4

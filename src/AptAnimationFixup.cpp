@@ -67,7 +67,7 @@ void AptCharacterAnimation::Fixup(void *data, AptConstFile *constants, void *han
             case 10:
                 FIXUP(AptStaticTextRecord *, mCharacters[i]->mStaticText.mRecords);
                 for (int j = 0; j < mCharacters[i]->mStaticText.mRecordCount; j++)
-                    FIXUP(void *, mCharacters[i]->mStaticText.mRecords[j].field_0x34);
+                    FIXUP(AptStaticTextGlyph *, mCharacters[i]->mStaticText.mRecords[j].mGlyphs);
                 break;
             case 8:
             case 11:
@@ -88,11 +88,11 @@ void AptCharacterAnimation::Fixup(void *data, AptConstFile *constants, void *han
 void AptCharacterAnimation::Resolve(void *data, AptConstFile *constants, void *handle)
 {
     if (constants->mConstants)
-        constants->mConstants = (void *)((int)constants + (int)constants->mConstants);
+        constants->mConstants = (AptConstant *)((int)constants + (int)constants->mConstants);
     field_0x30 = 0;
     Fixup(data, constants, handle);
     if (constants->mConstants)
-        constants->mConstants = (void *)((int)constants->mConstants - (int)constants);
+        constants->mConstants = (AptConstant *)((int)constants->mConstants - (int)constants);
 }
 
 int AptCharacterAnimation::UnmapCharacter(AptCharacter *character)

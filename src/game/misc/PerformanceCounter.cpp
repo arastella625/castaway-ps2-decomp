@@ -19,8 +19,8 @@ void QueryPerformanceCounter(long *count)
         *count = (long)(_pClockMan->GetSec(&g_timeClock) * 16141.8720703125f);
 }
 
-// Name ours.
-void StartTimeClock()
+// Wii's name.
+void InitPerformanceCounter()
 {
     if (!g_timeClockStarted) {
         _pClockMan->Start(&g_timeClock);

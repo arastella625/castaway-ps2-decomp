@@ -70,7 +70,10 @@ public:
     inline void SetAt(int index, AptValue *value);       // lines 0xAA, 0xAB
     inline void OverwriteAt(int index, AptValue *value); // line 0xBE: the slot held no value
     static inline void UnsetAt(AptHashItem *item); // line 0xCF; static, by its __PRETTY_FUNCTION__
-    inline void FirstAllocation();               // out of line at 0x3A3688
+#ifndef APT_DEFINES_INLINE_COPIES
+    inline
+#endif
+    void FirstAllocation(); // 0x3A3688, out of line in AptInlineCopies.cpp
 };
 
 #endif

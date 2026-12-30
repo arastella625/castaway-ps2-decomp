@@ -42,16 +42,17 @@ void IconItem::ReleaseShader()
     RESOURCE_DELREF(mShader);
 }
 
-// The icon is centred on pos; anything but an opaque one is blended.
+// Draws a shader centred on a point.
 void DrawIcon(ERC *rc, EVec2 &pos, EVec2 &size, EVec4 &color, ERShader *shader)
 {
     EVec2 corner(pos);
-    corner.x -= size.x * 0.5f;
-    corner.y -= size.y * 0.5f;
+    corner.x -= 0.5f * size.x;
+    corner.y -= 0.5f * size.y;
     shader->Select(rc, 0);
-    if (color.w != 1.0f)
+    if (color[3] != 1.0f)
         rc->EnableRasterModes(0x40, 0);
-    rc->Rect(corner, EVec2(corner.x + size.x, corner.y + size.y), EVec2(0.0f, 1.0f), EVec2(1.0f, 0.0f), color, 0.0f);
-    if (color.w != 1.0f)
+    rc->Rect(corner, EVec2(corner.x + size.x, corner.y + size.y), EVec2(0.0f, 1.0f),
+             EVec2(1.0f, 0.0f), color, 0.0f);
+    if (color[3] != 1.0f)
         rc->DisableRasterModes(0x40, 0);
 }

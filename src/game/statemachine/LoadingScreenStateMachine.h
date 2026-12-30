@@ -75,7 +75,9 @@ public:
     TIRTarget *mIris;      // 0x80  the iris transition movie
     u32 mReadyToLoad;      // 0x84  Wii IsReadyToLoad
     u32 field_0x88;        // 0x88
+    u32 pad_0x8c[6];       // initContinue allocates 0xA4 bytes
 
+    LoadingScreenStateMachine(int id, int machineId); // 0x269D20
     virtual ~LoadingScreenStateMachine();
     virtual void Startup();
     virtual void Update(float seconds);

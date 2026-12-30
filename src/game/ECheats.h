@@ -39,6 +39,10 @@ struct ECheatLookup {
     void WriteCheat(EFile *file, int &count); // 0x314740
     static u32 Hash(const char *name);     // 0x3468C0  EChecksum's of the name. Name ours
     bool IsNamed(const char *name) const;  // 0x3468E0  name ours
+    // Wii's names; inlined on PS2.
+    const char *GetName() const { return mName; }
+    CheatType GetType() const { return mType; }
+    void *GetVarPointer() { return mValue; }
     // Wii: destroy, inlined on PS2 (ECheats::EmptyLookupList); a plain delete there.
     void destroy() { delete this; }
 };

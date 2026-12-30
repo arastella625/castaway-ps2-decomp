@@ -26,6 +26,9 @@ struct ObjAnimDef {
     int mBulbOn;      // 0x14  UpdateBulb
     int mGraphic;     // 0x18  the object's variable 0; -1 when the list is in order
     u32 field_0x1c;   // 0x1c
+
+    void SetModelID(u32 id) { mModelID = id; }
+    void SetAnimationID(u32 id) { mAnimationID = id; }
 };
 
 // Wii: SimsObjAnimDef, what the model shows now, with the same accessors.
@@ -131,6 +134,7 @@ public:
     void SetInitalObjectState();       // 0x334A48
     const ObjAnimDef *GetAnimDef(int graphic, bool warn); // 0x334530
     f32 GetHeightOffset();             // 0x330470
+    void UpdateAnim(const struct ObjAnimDef *def); // 0x34C4B8
     void UpdateTracks();               // 0x331E20
     bool ShouldPlaceOnTerrain();       // 0x333520
     bool ShouldPlaceOnWaterSurface();

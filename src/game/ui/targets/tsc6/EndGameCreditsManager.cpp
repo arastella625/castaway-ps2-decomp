@@ -10,6 +10,16 @@ int EndGameCreditsManager::GetVariable(const char *a)
     return 0;
 }
 
+EndGameCreditsManager::EndGameCreditsManager()
+    : mCredits(0)
+{
+    UI_OBJECT_FUNCTORS(EndGameCreditsManager);
+    mBankName = "EndGameCreditsManager";
+    UIObjectBaseInit();
+    if (_gd.mHud)
+        H2DTarget::IncPause(false);
+}
+
 // Releases one HUD pause, if there is a HUD, as Wii does.
 EndGameCreditsManager::~EndGameCreditsManager()
 {

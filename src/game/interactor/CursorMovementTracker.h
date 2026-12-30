@@ -27,7 +27,9 @@ public:
 
     // Moves the cursor by the stick and clamps it to the box; `out` gets the stick, scaled by
     // the speed when the stick moves it.
-    void Update(const EVec2 &stick, EVec2 &pos, EVec2 &out, bool raw); // 0x177170
+    // The last parameter, unused on PS2, is the controller's own cursor on the Wii.
+    void Update(const EVec2 &stick, EVec2 &pos, EVec2 &out, bool raw,
+                const EVec2 &cursor = EVec2(0.0f)); // 0x177170
     void UpdateCursorPositionFromJoystick(); // 0x14F1F8, Wii's name
 
     f32 field_0x0;    // 0x00  400 after the constructor

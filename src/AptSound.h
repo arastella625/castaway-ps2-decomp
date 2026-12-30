@@ -19,6 +19,7 @@ public:
     AptSound(AptCIH *clip); // 0x3A4030
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x3A4360
+    virtual ~AptSound(); // 0x3A4640
 
     static AptValue *sMethod_attachSound(AptValue *self, int count); // 0x3A4188
     static AptValue *sMethod_start(AptValue *self, int count);       // 0x3A42F0

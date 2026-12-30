@@ -16,7 +16,7 @@ bool GameData::CopyrightUpdate(f32 seconds)
             if (alpha >= 1.0f) {
                 done = true;
                 mCopyrightFlags = (mCopyrightFlags & ~1u) | 4;
-                f32 *timer = &mCopyrightStart;
+                f32 *timer = &mCopyrightTimer.mStart;
                 timer[0] = timer[1] = _pClockMan->GetSec(&_sysclock);
                 alpha = 1.0f;
             }

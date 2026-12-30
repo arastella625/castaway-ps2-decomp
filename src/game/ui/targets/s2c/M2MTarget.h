@@ -18,8 +18,12 @@ public:
     u32 field_0x4;
     // vptr 0x08
     virtual ~M2MOwnedObject();
-    virtual int Poll(); // Name ours: PollLoadSaveTarget acts on what it returns
+    virtual int GetResult() = 0; // Wii's name (SaveGameTarget's); PollLoadSaveTarget acts on it
 };
+
+#ifndef UI_DEFINES_INLINE_COPIES // UIInlineCopies.cpp has the out-of-line copy
+inline M2MOwnedObject::~M2MOwnedObject() {}
+#endif
 
 // Wii: M2MTarget, the memory card save and load screen in s2c ("M2M"). PS2 vtable 0x4CE3F8:
 // the destructor (0x2A6EE8) stores it at +0x84, and the UIDialog second base's (0x4CE3C8) at
@@ -41,7 +45,7 @@ public:
     int field_0x198;               // 0x198  Wii 0x1A8, M2M_swf_boxHeight1 (32 more; -1 when negative)
     int field_0x19c;               // 0x19c  Wii 0x1AC, M2M_swf_boxHeight3
     int field_0x1a0;             // 0x1a0  Wii 0x1B0: the dialog is unloaded unless it is 5
-    u8 pad_0x1a4[0x4];
+    int field_0x1a4;             // 0x1a4  Wii 0x1B4: field_0x1a0 as UpdateWidgetState last saw it
     u32 mFilter;                 // 0x1a8  Wii 0x1B8, the button filter PopButtonFilters pops
     bool mCardInSlot[2];         // 0x1ac  Wii 0x1BC, bytes there
     bool field_0x1b4;            // 0x1b4  Wii 0x1BE, a byte there; set when OnCancel leaves
@@ -49,6 +53,9 @@ public:
     int mNumItems;               // 0x1b8  Wii 0x1C0
     int mSelection;              // 0x1bc  Wii 0x1C4, the list item the X button picks
     int mNextState;              // 0x1c0  Wii 0x1C8, where the screen goes after a failure
+    // PS2 only; the constructor sets them from UIDB's "MEM_source".
+    bool field_0x1c4;            // 0x1c4  the source is 2
+    bool field_0x1c8;            // 0x1c8  the source is 8 or 10
 
     M2MTarget();                                                   // 0x2A6230
     virtual ~M2MTarget();                                          // 0x2A6EE8
@@ -67,6 +74,9 @@ public:
     inline bool IsItemEnabledDeviceSelect(int item);
     inline bool IsItemEnabledSaveGameSelect(int item) const;
     inline void ReflowButtonSelection();
+    inline void HideDialogInline();
+    inline void HideWidgetInline();
+    inline void ReturnFailureDestinationInline();
     void UpdateSelection(int step);  // 0x2A91F0, -1 for up and 1 for down
     void GetItemTextDeviceSelect(int item, u16 *text);   // 0x2A84F8
     void GetItemTextSaveGameSelect(int item, u16 *text); // 0x2A8628
@@ -82,6 +92,21 @@ public:
     void OnSaveLoadSucceed();        // 0x2A7CB0
     void StartLoadedGame();          // 0x2BD888
     void CalcNumItems();             // 0x2BDAF8
+    void FillWidget();               // 0x2A8C40, Wii's name
+    void SetupWidgetLayout();        // 0x2A8DE0, Wii's name
+    // Wii's names.
+    enum NoSpaceType { };
+    void UpdateWidgetState();        // 0x2A8900
+    void OnWidgetStateChanged(int state); // 0x2A9400
+    void SpawnContinueNoMemCardDialog();        // 0x2A8088
+    void SpawnNoSpaceDialog(NoSpaceType type);  // 0x2A7DB0
+    void SpawnConfirmStartNewGameDialog();      // 0x2A7FA0
+    void SpawnSaveBeforeQuitCASDialog();        // 0x2A8210
+    void SpawnSaveBeforeQuitGameDialog();       // 0x2A8310
+    void SpawnNoSaveBeforeQuitDialog();         // 0x2A8410
+    void PrepareLoadGame();          // 0x2A97D0
+    void PrepareNewGame();           // 0x2BDC40
+    bool DoesMemoryDeviceExist() const; // 0x2BD7F0
     // Wii's name, inlined on PS2.
     inline int OnGetNumItems(const MemoryDevicePort_t &port) const;
 };

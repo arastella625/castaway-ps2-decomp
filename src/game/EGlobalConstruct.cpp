@@ -24,7 +24,7 @@ EGlobal::EGlobal() : mGameStateId(0)
     field_0x170[1] = 0;
     mHouse = 0;
     field_0x164 = 0;
-    *(int *)field_0x194 = 0;
+    field_0x194 = 0;
     mGameQuickdata = 0;
     *(int *)field_0x1a0 = 0;
     mDefaultShader = 0;
@@ -132,7 +132,7 @@ EGlobal::EGlobal() : mGameStateId(0)
     mTransitionLot = 0;
     mTransitionID = 0;
     field_0x494 = 0;
-    *(int *)&field_0x498[4] = 0;
+    mAptTime = 0;
     ISimsObjectModel::m_pWhiteShader = 0;
     *(int *)field_0x498 = 0;
     mListenFlag = 1;
@@ -140,11 +140,11 @@ EGlobal::EGlobal() : mGameStateId(0)
     *(int *)&field_0x4a8[4] = 0;
     *(int *)&field_0x4a8[8] = 0;
     mAptViewer = 0;
-    *(int *)&field_0x1d4[4] = 0;
-    *(int *)&field_0x1d4[8] = 0;
+    mQuickdataTarget = 0;
+    mDatabaseTarget = 0;
     mRouter = 0;
-    *(int *)field_0x1e4 = 0;
-    *(int *)&field_0x1e4[4] = 0;
+    mAudioTarget = 0;
+    mAnalog = 0;
     mG2D = 0;
     mEdithDialog = 0;
     field_0x470 = 0;

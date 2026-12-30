@@ -370,6 +370,7 @@ public:
     int IsModelLoaded();
     bool IsPet(); // 0x1DD450, Wii's name
     bool IsSelectableByPlayer(); // 0x1B0898, Wii's name
+    bool IsAtWork();             // 0x1B15B8, Wii's name
     int IsIdle();
     void SetCurrentActionText(const BString2 &text);
     int AddAction(Interaction *action);
@@ -505,7 +506,7 @@ public:
     int RemoveAction(int id);                       // 0x1AE7C8
     bool CancelAllActions();                        // 0x1AEA10, Wii's name
     bool CancelAllButLastActions();                 // 0x1DCAB8, Wii's name
-    int CancelLastAction();
+    virtual int CancelLastAction(); // slot 56, the first after cXObject's
     void StackJustPopped(); // 0x1B0978
     long FollowGetRoutingSlot(StackElem *elem, XPrimParam *param, cXObject *object, RoutingSlot **slot); // 0x1A8F08  Wii's name
     int FollowIsPathUpdated(cXObject *object); // 0x1A9108  Wii's names, both

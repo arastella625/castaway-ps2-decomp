@@ -28,6 +28,7 @@ public:
     StringData *mData; // 0x0
 
     static void *sAptCallbacks; // 0x49F634: Wii type AptUserFunctions
+    static void MemInitialize(void *callbacks) { sAptCallbacks = callbacks; }
     static void MemUninitialize() { sAptCallbacks = 0; }
 
     // The shared empty string, 0x49F628 (Wii s_EmptyInternalData).
@@ -91,6 +92,10 @@ public:
     unsigned int Size() const { return mData->mSize; }
     const char *GetBuffer() const { return mData->mText; }
     const char *c_str() const { return mData->mText; }
+    // c_str and the Wii's operator const char *, where the game calls them out of line
+    // (AptExtern::objectMemberSet). Names ours, so that c_str can stay inline elsewhere.
+    const char *GetCString() const; // 0x3ACF70
+    const char *ToCString() const;  // 0x3ACF88
     char operator[](int index) const { return mData->mText[index]; }
     int operator==(const char *text) const;
     int operator!=(const char *text) const;
@@ -131,6 +136,7 @@ public:
             return 1;
         return memcmp(mData->mText, other.mData->mText, len) == 0;
     }
+    int NotEqualsInline(const EAStringC &other) const { return !EqualsInline(other); }
     int IsEmpty() const;
 
     // A hash table's slot keys are strings with no buffer at all (mData 0) until first used.
@@ -141,6 +147,12 @@ public:
         mData = 0;
     }
     void IncreaseInternalRefCount() { mData->mRefCount++; }
+    // Points a string with no buffer at the empty one.
+    void Validate()
+    {
+        mData = &s_EmptyInternalData;
+        IncreaseInternalRefCount();
+    }
     // Gives an unused slot key (mData 0) the other's buffer (AptNativeHash::HashSet).
     void Validate(const EAStringC &other)
     {
@@ -228,7 +240,7 @@ public:
     static int UTF8_GetCharacterSize(int c);
     static void UTF8_SetCharacter(char *text, int c);
     void UTF8_SetOneCharacter(int c);
-    static int CalculateHashValue(const char *text);
+    static u16 CalculateHashValue(const char *text);
 };
 
 #endif

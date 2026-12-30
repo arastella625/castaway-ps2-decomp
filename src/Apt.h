@@ -6,10 +6,11 @@
 #include "AptAnimation.h"
 #include "AptXml.h"
 #include "AptValueSet.h"
+#include "AptMath.h"
 #include "AptCIH.h"
 #include "AptMiscObjects.h"
 #include "AptScriptColour.h"
-#include "AptStringVector.h"
+#include "AptSavedInputCheckpoints.h"
 
 // Wii: walks gpZombieVector and frees the clips whose zombie count reached zero.
 void AptUpdateZombieVector(bool force); // 0x3636E0
@@ -20,13 +21,53 @@ struct AptSavedInputRecord {
     int mType; // 0x4: 3 is a screen grab; otherwise the packed input
 };
 
+// The record of a file being attached, with its name (AptLinker::Update). Name ours.
+struct AptSavedInputName {
+    int mTick;       // 0x0
+    char mType;      // 0x4: 6
+    char mName[256]; // 0x5
+};
+
+// What mLoadString is given: the text and how to lay it out. It writes the box it took back.
+// The names are ours, from the text field's.
+struct AptStringParms {
+    const char *mFont;       // 0x00
+    float mX1;               // 0x04
+    float mY1;               // 0x08
+    float mX2;               // 0x0C
+    float mY2;               // 0x10
+    int mAlign;              // 0x14
+    int mAutoSize;           // 0x18
+    int mMaxScroll;          // 0x1C: written back
+    float field_0x20;        // 0x20: written back
+    int field_0x24;          // 0x24: the definition's field_0x24
+    int field_0x28;          // 0x28: the definition's field_0x28
+    unsigned int mColour;    // 0x2C
+    unsigned int mBackgroundColour; // 0x30
+    unsigned int mBorderColour;     // 0x34
+    int mBackground;         // 0x38
+    int mBorder;             // 0x3C
+    float field_0x40;        // 0x40: written back
+    float field_0x44;        // 0x44: written back
+    float mFontSize;         // 0x48
+    int mScroll;             // 0x4C
+    u8 pad_0x50[0x4];
+    const char *mText;       // 0x54
+    unsigned int mFlags;     // 0x58
+    void *mString;           // 0x5C: the one made before
+    unsigned int mStyle;     // 0x60: TextFormat's
+    int field_0x64;          // 0x64: TextFormat's field_0x14 to field_0x1C
+    int field_0x68;          // 0x68
+    int field_0x6C;          // 0x6C
+};
+
 // Wii: AptUserFunctions (0xAC bytes on the Wii), the callbacks the game hands Apt. Only the
 // slots the PS2 code calls are named; the names are ours, from the Wii caller.
 struct AptUserFunctions {
     void *(*mMemAlloc)(unsigned int size);                       // 0x00
     void (*mMemFree)(void *block);                               // 0x04
     void (*mMemFreeSize)(void *block, unsigned int size);        // 0x08
-    void *mUnknownC;                                             // 0x0C
+    void (*mAssert)(const char *text, const char *file, unsigned int line); // 0x0C
     void (*mSetBackgroundColour)(unsigned int colour);           // 0x10
     // Wii: where trace() output goes, printf-style (_FunctionAptActionTrace).
     void (*mTrace)(const char *format, ...);                     // 0x14
@@ -36,22 +77,32 @@ struct AptUserFunctions {
     void (*mLoadAnimation)(const char *name, AptSharedPtr<AptFile> file); // 0x20
     void (*mUnloadAnimation)(void *handle);                      // 0x24
     void (*mLoaded)(void *header);                               // 0x28
-    void *mUnknown2C;                                            // 0x2C
+    // Told that a file has been attached to a clip (AptLinker::Update). Name ours.
+    void (*mMovieAttached)(const char *file, const char *clip);  // 0x2C
     // Wii doFSCommand: the command after the "FSCommand:" prefix, and its argument.
     void (*mFSCommand)(const char *command, const char *args);   // 0x30
-    void *mUnknown34[2];                                         // 0x34
+    // The game's name=value pairs for a url, and for none (loadVariables).
+    AptValue *(*mLoadVariables)(const char *url);                // 0x34
+    AptValue *(*mLoadVariablesNULL)();                           // 0x38
     // Sets a member of an extern object, by name, to a value's text (SetMember).
     void (*mSetExternMember)(const char *name, const char *value); // 0x3C
     // The value of a member of an extern object, by name (_FunctionAptActionGetMember).
     AptValue *(*mGetExternMember)(const char *name);             // 0x40
-    void *mUnknown44[4];                                         // 0x44
+    // Sends a LoadVars object's members to a URL; load: whether it waits for an answer.
+    void (*mSendVariables)(const char *url, const char *target, const char *method, const char *variables,
+                           int load);                            // 0x44
+    // The game lays out a text field's text and draws it: what it makes for one, and frees.
+    void *(*mLoadString)(AptStringParms *parms);                 // 0x48
+    void (*mUnloadString)(void *string, unsigned int flags);     // 0x4C
+    // Draws what mLoadString made.
+    void (*mDrawString)(void *string, AptMaskRenderOperation operation); // 0x50
     // The game's side of a movie's characters: made as the file is resolved, by the file's
     // handle and the character's index. A sound also gets the name it is exported under.
     void *(*mLoadSound)(void *handle, int character, const char *name); // 0x54
     void (*mUnloadSound)(void *sound);                           // 0x58
     // Starts a sound a movie exports, by its handle and name (AptSound::sMethod_start).
     void (*mStartSound)(void *sound, const char *name);          // 0x5C
-    void *mUnknown60;                                            // 0x60
+    void (*mStartSoundStream)(void *handle, int character);      // 0x60
     void *(*mLoadBitmap)(void *handle, int character);           // 0x64
     void (*mUnloadBitmap)(void *bitmap);                         // 0x68
     void (*mLinkBitmap)(void *handle, int character, void *bitmap); // 0x6C: once the imports are in
@@ -61,13 +112,24 @@ struct AptUserFunctions {
     void (*mSetVertexMatrix)(const AptMatrix *matrix);           // 0x78
     void (*mSetColourTransform)(const AptCXForm *cxform);        // 0x7C
     void (*mDrawShape)(void *shape, AptMaskRenderOperation operation); // 0x80
-    void *mUnknown84[2];                                         // 0x84
+    // Draws a clip that names a control of the game's: the control's name, its variables, the
+    // shape it stands on and its other settings; then whether it wants those settings.
+    void (*mCustomRender)(const char *control, const char *variables, void *shape,
+                          const char *settings);                 // 0x84
+    int (*mCustomRenderWantsSettings)(void *shape);              // 0x88
     // Whether a point is on a clip's shape, not just in its box (hitTest).
     int (*mHitTestShape)(AptValue *clip, float x, float y);      // 0x8C
-    void *mUnknown90;                                            // 0x90
+    void (*mGetRealTimeClock)(void *clock, bool local);          // 0x90
     // How much of a file has loaded; LoadVars passes no name and 3.
     int (*mGetBytesTotal)(const char *file, int type);                   // 0x94
     int (*mGetBytesLoaded)(const char *file, int type);                  // 0x98
+    // Told the name of a variable that is not found (getVariable).
+    void (*mVariableNotFound)(const char *name);                 // 0x9C
+    // The Stage object's height and width.
+    float (*mGetStageHeight)();                                  // 0xA0
+    float (*mGetStageWidth)();                                   // 0xA4
+
+    AptUserFunctions(); // 0x360E08: no callbacks
 };
 
 extern AptUserFunctions gAptFuncs;  // 0x529820
@@ -98,19 +160,21 @@ void _addScreenGrabToSavedInputs(); // 0x3619D0
 // Wii: gSIPlayback, the saved inputs being played back (AptDebugPlaySavedInputs). While
 // mRecords is set, live input is not queued.
 struct AptSIPlayback {
-    AptSavedInputRecord *mRecords; // 0x00
-    AptSavedInputRecord *mNext;    // 0x04
-    int mCount;                    // 0x08
+    // The records are packed one after another, so they are read a byte at a time.
+    const unsigned char *mRecords; // 0x00
+    const unsigned char *mNext;    // 0x04
+    int mCount;                    // 0x08: bytes
     int field_0xC;                 // 0x0C
-    int mIndex;                    // 0x10
+    unsigned int mIndex;           // 0x10: the tick the playback has come to
+
+    // The word at mNext, which can be at any address. Name ours.
+    unsigned int ReadWord() const
+    {
+        return mNext[0] | (mNext[1] << 8) | (mNext[2] << 16) | (mNext[3] << 24);
+    }
 };
 extern AptSIPlayback gSIPlayback; // 0x529920
 
-// Wii: IAptXmlImpl, the game's XML parser behind Apt's XML object.
-class IAptXmlImpl {
-public:
-    virtual IAptXml *createNewAptXml(const char *text) = 0;
-};
 extern IAptXmlImpl *gpAptXmlImpl; // 0x49DF90
 
 extern int bInitialized;                       // 0x52994C
@@ -127,38 +191,14 @@ public:
     int GetSize() const { return mSize; }
 };
 
-// Wii: AptMath, the clip rectangle stack. ClipStackPop is inlined on PS2; the pointer it returns
-// is never used there, so only the count is touched.
-class AptMath {
-public:
-    // One entry: a whole matrix and colour transform.
-    struct ClipEntry {
-        struct Colour {
-            float mChannels[4];
-        };
-        float mMatrix[16]; // 0x00
-        Colour mMul;       // 0x40
-        Colour mAdd;       // 0x50
-    };
-
-    static void ClipStackMakeUnit();             // 0x39AC58
-    static void ClipStackInit(unsigned int size); // 0x39AD70
-    static void ClipStackShutdown();             // 0x39AE28
-    static void ClipStackPushUnit(); // 0x39AD48
-    static unsigned short m_nStackCount; // 0x49E81A
-    static ClipEntry *m_pStackBase;       // 0x49E810
-    static u8 *m_pAllocatedBase;          // 0x49E814
-    static unsigned short m_nStackCapacity; // 0x49E818
-    static void *ClipStackPop()
-    {
-        m_nStackCount--;
-        return &m_pStackBase[m_nStackCount];
-    }
-};
-
 // Wii: gAptOptFlags, Apt's option bits, a doubleword on PS2; bit 0 puts the stacks in the
 // scratchpad (AptMath::ClipStackInit, AptFastStack).
 extern unsigned long gAptOptFlags; // 0x49DF80  long is 64 bits on the EE
+// Wii: whether a new text field scrolls with the mouse wheel.
+extern bool bDefaultMouseWheel; // 0x49DF88
+// Wii: whether values that zombies still refer to are printed.
+extern bool bPrintZombieReferences; // 0x49DF8C
+extern AptInitParmsT gAptInitParms; // 0x5298D8
 
 // Wii: AptFastStack, which moves the program's stack to the scratchpad while Apt runs. Its two
 // functions are written in assembly.
@@ -171,30 +211,17 @@ public:
     static void *spSavedStack; // 0x50A74C, name ours
 };
 
-// Wii: AptFileSavedInputState, a file and whether it has loaded (the second field not read).
-struct AptFileSavedInputState {
-    EAStringC mName; // 0x0
-    int field_0x4;   // 0x4
-};
-
-// Wii: AptSavedInputCheckpoints, which files the saved inputs wait for.
-class AptSavedInputCheckpoints {
-public:
-    AptStringVector<AptFileSavedInputState> mFiles; // 0x0
-
-    ~AptSavedInputCheckpoints(); // 0x363C60
-    static void operator delete(void *block, unsigned int size) { gpNonGCPoolManager->Deallocate(block, size); }
-};
-extern AptSavedInputCheckpoints *gpSavedInputCheckpoints; // 0x529948
-
 extern AptValueVector *gpZombieVector;  // 0x49DF78: clips that have ended but are still referred to
 extern bool gbGarbageCollectThisFrame; // 0x49DF70
 extern EAStringC gstrTempString;       // 0x5298D0
 extern int gbBackgroundColorSet;       // 0x52993C
 
-void AptValueShutdown(int force);  // 0x3AB2C8
+void AptValueInitialize();              // 0x3AA960
+void AptValueShutdown(int force = 0);   // 0x3AB2C8
 void AptValueShutdownRemaining();  // 0x3AB768
 
+// debugger is not used; the game gives an option's value.
+void AptInitialize(const AptInitParmsT *parms, bool debugger); // 0x360EB8
 void AptAllocatorInitialize(unsigned int a, unsigned int b, unsigned int c, unsigned int d); // 0x361388
 void AptAllocatorShutdown();             // 0x361460
 void AptShutdown(int force);             // 0x3611D8

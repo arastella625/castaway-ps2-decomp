@@ -110,8 +110,8 @@ void InLevelBaseState::Update(float seconds)
             if (!_gd.mHudTarget)
                 _gd.mHudTarget = NEW_TARGET(0xcc) HUDTarget;
             UIDB::UIDBSetInt("DisableAnalogNavigation", 1);
-            if (_gd.mHud && _gd.mHud->pad_0x94) {
-                _gd.mHud->pad_0x94 = 0;
+            if (_gd.mHud && _gd.mHud->field_0x94) {
+                _gd.mHud->field_0x94 = 0;
                 StartFire();
             }
         } else if (request == 8) { // the wardrobe, a step a frame

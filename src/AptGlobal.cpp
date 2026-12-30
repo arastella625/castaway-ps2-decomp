@@ -18,3 +18,11 @@ int AptGlobal::objectMemberSet(AptValue *context, const AptNativeString *name, A
     Set(name, value);
     return 1;
 }
+
+AptGlobal::~AptGlobal()
+{
+}
+
+AptGlobalExtensionObject::~AptGlobalExtensionObject()
+{
+}

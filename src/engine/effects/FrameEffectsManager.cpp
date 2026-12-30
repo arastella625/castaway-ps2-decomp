@@ -64,13 +64,13 @@ void FrameEffect::UpdateEffectState()
 void MotionBlur::UpdateTargetParameters(f32 time)
 {
     if (mState == 2) {
-        field_0x20.field_0x0 = InterpolateLinear(field_0x2c.field_0x0, field_0x14.field_0x0, 0.0f, field_0x0, time);
-        field_0x20.field_0x4 = InterpolateLinear(field_0x2c.field_0x4, field_0x14.field_0x4, 0.0f, field_0x0, time);
-        field_0x20.field_0x8 = field_0x14.field_0x8;
+        field_0x20.mColorOffset = InterpolateLinear(field_0x2c.mColorOffset, mTarget.mColorOffset, 0.0f, mFadeInTime, time);
+        field_0x20.mPreviousFrameBlendAmount = InterpolateLinear(field_0x2c.mPreviousFrameBlendAmount, mTarget.mPreviousFrameBlendAmount, 0.0f, mFadeInTime, time);
+        field_0x20.mDownSampleLevel = mTarget.mDownSampleLevel;
     } else if (mState == 8) {
-        field_0x20.field_0x0 = InterpolateLinear(field_0x2c.field_0x0, 0.0f, 0.0f, field_0x4, time);
-        field_0x20.field_0x4 = InterpolateLinear(field_0x2c.field_0x4, 0.0f, 0.0f, field_0x4, time);
-        field_0x20.field_0x8 = 0;
+        field_0x20.mColorOffset = InterpolateLinear(field_0x2c.mColorOffset, 0.0f, 0.0f, mFadeOutTime, time);
+        field_0x20.mPreviousFrameBlendAmount = InterpolateLinear(field_0x2c.mPreviousFrameBlendAmount, 0.0f, 0.0f, mFadeOutTime, time);
+        field_0x20.mDownSampleLevel = 0;
     }
 }
 
@@ -82,26 +82,26 @@ void MotionBlur::OnStateChange(int state)
 
 bool MotionBlur::EffectIsFinishedFadingIn(f32 time) const
 {
-    return time >= field_0x0;
+    return time >= mFadeInTime;
 }
 
 bool MotionBlur::EffectIsFinishedFadingOut(f32 time) const
 {
-    return time >= field_0x4;
+    return time >= mFadeOutTime;
 }
 
 void Bloom::UpdateTargetParameters(f32 time)
 {
     if (mState == 2) {
-        field_0x40.field_0x0 = field_0x14.field_0x0;
-        field_0x40.field_0x4 = InterpolateLinear(field_0x6c.field_0x4, field_0x14.field_0x4, 0.0f, field_0x0, time);
-        field_0x40.field_0x8 = field_0x14.field_0x8;
+        field_0x40.mFrameAmp = mTarget.mFrameAmp;
+        field_0x40.mBloomThreshold = InterpolateLinear(field_0x6c.mBloomThreshold, mTarget.mBloomThreshold, 0.0f, mFadeInTime, time);
+        field_0x40.mBloomAmp = mTarget.mBloomAmp;
         for (int i = 0; i < 4; i++) {
             for (int j = 0; j < 2; j++)
-                field_0x40.mSamples[i][j] = field_0x14.mSamples[i][j];
+                field_0x40.mFrameBlends[i][j] = mTarget.mFrameBlends[i][j];
         }
     } else if (mState == 8) {
-        field_0x40.field_0x4 = InterpolateLinear(field_0x6c.field_0x4, 1.0f, 0.0f, field_0x4, time);
+        field_0x40.mBloomThreshold = InterpolateLinear(field_0x6c.mBloomThreshold, 1.0f, 0.0f, mFadeOutTime, time);
     }
 }
 
@@ -113,23 +113,23 @@ void Bloom::OnStateChange(int state)
 
 bool Bloom::EffectIsFinishedFadingIn(f32 time) const
 {
-    return time >= field_0x0;
+    return time >= mFadeInTime;
 }
 
 bool Bloom::EffectIsFinishedFadingOut(f32 time) const
 {
-    return time >= field_0x4;
+    return time >= mFadeOutTime;
 }
 
 void DepthOfField::UpdateTargetParameters(f32 time)
 {
     if (mState == 2) {
-        field_0x28.field_0x0 = mTarget.field_0x0;
-        field_0x28.field_0x4 = InterpolateLinear(field_0x3c.field_0x4, mTarget.field_0x4, 0.0f, field_0x0, time);
-        field_0x28.field_0x10 = InterpolateLinear(field_0x3c.field_0x10, mTarget.field_0x10, 0.0f, field_0x0, time);
+        field_0x28.mDownSampleLevel = mTarget.mDownSampleLevel;
+        field_0x28.mTint = InterpolateLinear(field_0x3c.mTint, mTarget.mTint, 0.0f, mFadeInTime, time);
+        field_0x28.mBlurFactor = InterpolateLinear(field_0x3c.mBlurFactor, mTarget.mBlurFactor, 0.0f, mFadeInTime, time);
     } else if (mState == 8) {
-        field_0x28.field_0x4 = InterpolateLinear(field_0x3c.field_0x4, EVec3(1.0f, 1.0f, 1.0f), 0.0f, field_0x4, time);
-        field_0x28.field_0x10 = InterpolateLinear(field_0x3c.field_0x10, 0.0f, 0.0f, field_0x4, time);
+        field_0x28.mTint = InterpolateLinear(field_0x3c.mTint, EVec3(1.0f, 1.0f, 1.0f), 0.0f, mFadeOutTime, time);
+        field_0x28.mBlurFactor = InterpolateLinear(field_0x3c.mBlurFactor, 0.0f, 0.0f, mFadeOutTime, time);
     }
 }
 
@@ -141,12 +141,12 @@ void DepthOfField::OnStateChange(int state)
 
 bool DepthOfField::EffectIsFinishedFadingIn(f32 time) const
 {
-    return time >= field_0x0;
+    return time >= mFadeInTime;
 }
 
 bool DepthOfField::EffectIsFinishedFadingOut(f32 time) const
 {
-    return time >= field_0x4;
+    return time >= mFadeOutTime;
 }
 
 void FrameEffectsManager::Init()

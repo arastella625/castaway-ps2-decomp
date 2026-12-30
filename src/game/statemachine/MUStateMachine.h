@@ -15,6 +15,7 @@ public:
         MU_REQUEST_NONE = 0
     };
 
+    MUStateMachine(int id, int machineId) : StateMachine(id, machineId) {} // inlined on PS2
     virtual ~MUStateMachine();
     virtual void Startup();
     virtual void Shutdown();

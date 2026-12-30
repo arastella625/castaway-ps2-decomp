@@ -20,6 +20,7 @@ public:
 
     int GetModalDialogResult() const { return mSelection; } // Wii too
 
+    EdithDialogPrimitive(); // 0x1ED938
     virtual ~EdithDialogPrimitive();                // 0x248F50
     virtual void SelectionCallback(int selection);  // 0x248F78
 };

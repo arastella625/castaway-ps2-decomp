@@ -13,7 +13,7 @@ static inline bool IsIn(char c, const char *characters)
     return found;
 }
 
-inline bool EString::GetNextTokenInString(const char *separators, u32 &start, u32 &end)
+inline bool EString::GetNextTokenInString(const char *separators, u32 &start, u32 &end) const
 {
     if ((int)start < GetLength()) {
         const char *to = data + start;
@@ -33,7 +33,7 @@ inline bool EString::GetNextTokenInString(const char *separators, u32 &start, u3
     return false;
 }
 
-int EString::Tokenize(const char *separators, TArray<EString, TArrayDefaultAllocator> &tokens)
+int EString::Tokenize(const char *separators, TArray<EString, TArrayDefaultAllocator> &tokens) const
 {
     if (!*data)
         return 0;

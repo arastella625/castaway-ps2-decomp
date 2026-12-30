@@ -126,6 +126,7 @@ struct AptInputEvent {
 };
 
 class AptActionInterpreter;
+class AptObject;
 class AptCharacterInst;
 struct AptConstFile;
 class AptScriptFunctionBase;
@@ -154,7 +155,8 @@ public:
     AptScriptFunctionBase *mFunction; // 0x30: the script function running, 0 outside one
     AptConstantPool mConstants; // 0x34: the dictionary the PushString actions index
     AptInputEvent mInput;   // 0x3C: the key press being handled, what the Key methods report
-    u8 pad_0x40[0x14];
+    u8 field_0x40[0x10];    // 0x40: cleared at the start
+    u8 pad_0x50[0x4];
     AptValue *mThrownValue; // 0x54: what a throw action left, released after the run
     int mStackFloor;        // 0x58: pop leaves the values below this alone
     int mShuttingDown;      // 0x5C: name ours; AptShutdown sets it
@@ -201,17 +203,20 @@ public:
     const unsigned char *runStream(const unsigned char *stream, AptCIH *cih, int length = -1,
                                    AptCharacterInst *animation = 0); // 0x36A028
     void callFunction(AptValue *thisValue, AptValue *function, int count); // 0x367E70
-    AptValue *getVariable(AptValue *scope, AptValue *context, const EAStringC *name, int a, int b, int c); // 0x367848
-    int setVariable(AptValue *scope, AptValue *context, const EAStringC *name, AptValue *value, int a, int b,
-                    int c); // 0x365690
+    AptValue *getVariable(AptValue *scope, AptValue *context, const EAStringC *name, int unused, int useScopeChain,
+                          int isMember); // 0x367848
+    int setVariable(AptValue *scope, AptValue *context, const EAStringC *name, AptValue *value,
+                    int useScopeChain, int useParentScopes, int isMember); // 0x365690
     // Wii: new name(args...): the constructor called name with count arguments from the stack.
-    AptValue *_createObject(AptValue *scope, AptValue *context, const EAStringC *name, int count,
-                            bool isNew); // 0x368698
+    // The return type and the default arguments show in its debug string.
+    AptObject *_createObject(AptValue *scope, AptValue *context, const AptNativeString *name, int count = 0,
+                             bool construct = true); // 0x368698
     void _doEnumerate(AptValue *scope, AptValue *context); // 0x369AA0
     void loadVariables(AptValue *target, AptValue *context, const EAStringC *url); // 0x364F30
     // ASSetPropFlags does nothing in this build.
     static AptValue *cbCallMethod_setInterval(AptValue *object, int argCount);   // 0x365B98
     static AptValue *cbCallMethod_clearInterval(AptValue *object, int argCount); // 0x365FD8
+    static AptValue *cbCallMethod_boolean(AptValue *object, int argCount);       // 0x366988
     static AptValue *cbCallMethod_isNaN(AptValue *object, int argCount);         // 0x366148
     static AptValue *cbCallMethod_ASSetPropFlags(AptValue *object, int argCount); // 0x367178
     // The global escape() and unescape(): a string argument escaped or unescaped; anything
@@ -369,6 +374,7 @@ public:
     void stackPopAndPush(int count, AptValue *value) { mStack.PopAndPush(count, value); }
 
     // Out of line on Wii (_AptActions.h); inlined on PS2.
+    int doUnwindStack() const { return mThrownValue != 0; }
     int hasThrownValue() const { return mThrownValue != 0; }
     void throwValue(AptValue *value)
     {

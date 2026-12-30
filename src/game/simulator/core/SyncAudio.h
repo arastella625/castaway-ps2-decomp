@@ -88,6 +88,7 @@ public:
     EdithSample mEdithSamples[12];         // 0x320
     int mErrorCode;                        // 0x3b0
 
+    SyncAudio();                               // 0x100100
     static SyncAudio *s_pInstance; // 0x491E80
     static SyncAudio *Instance()
     {
@@ -96,7 +97,6 @@ public:
         return s_pInstance;
     }
 
-    SyncAudio();                               // 0x100100
     virtual ~SyncAudio();                      // 0x102378
     int ReserveSoundChannel();                 // 0x1001F8  -1 for none
     void ReleaseSoundChannel(int channel);     // 0x100368

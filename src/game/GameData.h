@@ -4,10 +4,12 @@
 #pragma interface
 
 #include "common/types.h"
+#include "game/animation/QTimer.h"
 #include "game/simulator/core/Interaction.h"
 #include "game/simulator/core/NeighborhoodCustomChar.h"
 #include "game/statemachine/ELiveMode.h"
 #include "game/statemachine/UIObjectBase.h"
+#include "game/ui/core/HelpDialogCallback.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
 #include "game/ui/targets/tsc5/ActionMenu.h"
 
@@ -26,7 +28,7 @@ public:
 
     Player();                        // 0x34E090
     Neighbor *GetPrimaryNeighbor();
-    Neighbor *GetSelectedNeighbor(); // 0x34E240
+    Neighbor *GetSelectedNeighbor(); // 0x34E240, Wii's name
     void Reset(int player); // 0x34E0A0
     ESimsCam *GetCamera() { return mCamera; }
     const struct EVec3 &GetInteractorColor() const; // 0x34E178
@@ -46,12 +48,15 @@ public:
     };
 
     int mClockTimer;          // 0x88  Wii +0xA4: Update refreshes the clock every 30 frames. Name ours.
-    u32 pad_0x8c;
+    class MotiveCurveTable *mCurveTable; // 0x8c  Wii +0xA8, ApplyMotiveCurveArray makes it. Name ours.
     u16 mHUDMode;             // 0x90  Wii +0xAC, RequestHUD's first argument. Name ours.
     u16 mHUDSubMode;          // 0x92  Wii +0xAE, its second while the mode is not 0. Name ours.
-    u32 pad_0x94;
+    f32 field_0x94;           // 0x94  Wii +0xB0
     ModelessDialog *mModeless; // 0x98
-    u32 pad_0x9c[4];
+    u32 field_0x9c;           // 0x9c
+    u32 field_0xa0;           // 0xa0
+    u32 field_0xa4;           // 0xa4
+    int field_0xa8;           // 0xa8  Wii +0xC4, a byte
     int mHUDEnabled;          // 0xac  Wii +0xC5, a byte: ShowHUD acts only while set. Name ours.
     int mHUDHidden;           // 0xb0  Wii +0xC8: ShowHUD calls the movie only while 0. Name ours.
     int mPlayerHUDState;      // 0xb4  Wii +0xCC: 2 shown, 1 hiding, 0 hidden. Name ours.
@@ -60,6 +65,8 @@ public:
     int mHudTransitionTarget; // 0xc0
     int mHUDParam;            // 0xc4  Wii +0xDC, RequestHUD's third argument. Name ours.
     H2DTarget *mHud;          // 0xc8  Wii +0xE0; CloseMenu reaches the action menu through it
+
+    static class ERFont *m_pFont; // 0x499998, Wii's name: the game's font
 
     int GetHudTransitionTarget() const { return mHudTransitionTarget; }
     u16 GetHUDMode() const { return mHUDMode; } // Wii's name, inlined on PS2
@@ -117,20 +124,23 @@ public:
 };
 
 // Wii: EALTarget, the EA logo movie. A UI object: the EA movie state deletes it virtually.
-class EALTarget : public UIObjectBase {
+class EALTarget : public UIObjectBase, public HelpDialogCallback {
 public:
-    // 0x9C bytes: TheSimsEAMovieState::Startup allocates that much. The Wii adds a
-    // HelpDialogCallback base and five fields; none is modelled yet.
-    u8 pad_0x88[0xc];
+    // 0x9C bytes: TheSimsEAMovieState::Startup allocates that much.
+    u32 mFilter;  // 0x8c  the button filter the destructor pops. Names ours, all four.
+    int mLoaded;  // 0x90  set when the movie asks for EAL_exists
     int mDone; // 0x94  name ours
-    u8 pad_0x98[4];
+    int field_0x98; // 0x98
 
     EALTarget(); // 0x2DCC30
+    virtual ~EALTarget(); // 0x2DD1C0
     virtual void SetVariable(const char *name, const char *value); // 0x2DD320
     virtual int GetVariable(const char *name);    // 0x2EABC0, a char *
     virtual int GetLocalizable(const char *name); // 0x2EAC48
     virtual void Update();                        // 0x2EAC70, empty
     int IsDone(); // 0x2EAC78
+    // Wii's name.
+    void InstallCurrentLanguageLogoShader(); // 0x2DD410
 };
 
 // Wii: GameData and its instance _gd. Only what the decompiled code uses is declared.
@@ -198,8 +208,7 @@ public:
     // Wii +0xA8: CopyrightDraw draws the copyright line with it as the alpha, and only while
     // it is above 0. Name ours.
     f32 mCopyrightAlpha;      // 0xd8
-    f32 mCopyrightStart;      // 0xdc  _sysclock's seconds when the line had faded in. Name ours
-    f32 field_0xe0;           // 0xe0  the same; with 0xdc a QTimer on Wii
+    QTimer mCopyrightTimer;   // 0xdc  Wii +0xAC: how long the copyright line has been up. Name ours.
     // PS2 only: bits SetFlag and ClearFlag set and clear; the save and load screens set and
     // clear bit 1. What reads it isn't known. Names ours.
     int mFlags;               // 0xe4
@@ -211,6 +220,7 @@ public:
     ESimsCam *GetPlayerCamera() { return mPlayer.GetCamera(); }
     bool HasFlags() const;        // 0x3499E8  name ours
     int GetSelectedFamily() const { return mSelectedFamily; }
+    void SetBuildBuyMode(bool on) { mBuildBuyMode = on; } // Wii's name
     int IsAuthorMode() const { return mAuthorMode; }
     // Wii: SetAuthorMode(bool), inlined on PS2 (TheSimsEnterMainMenuState::Reset).
     void SetAuthorMode(bool on) { mAuthorMode = on; }

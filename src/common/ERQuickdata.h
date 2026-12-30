@@ -67,6 +67,12 @@ public:
 
     ERQuickdata *AddRef(u32 id, EFile *file, int a);
     int GetCurrentLanguage() const { return mLanguage; }
+    // Wii: a function; inlined on PS2 (ESimsApp::Init).
+    void SetCurrentLanguage(int language)
+    {
+        FreeUnreferencedResources();
+        mLanguage = language;
+    }
 };
 extern EQuickdataManager _quickdataman; // 0x58D9B8
 

@@ -23,6 +23,7 @@ public:
     int mLevel;        // 0xa8  Wii 0xB0, GetFireCodeMeterLevel at the last show
     UIReflow mReflow;  // 0xac
 
+    FCMTarget();                                                   // 0x29ABA8
     virtual ~FCMTarget();                                          // 0x29B1C8
     virtual void SetVariable(const char *name, const char *value); // 0x2BAB50
     virtual int GetVariable(const char *name);                     // 0x2BAC28, a char *

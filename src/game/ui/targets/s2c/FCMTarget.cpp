@@ -9,6 +9,30 @@
 
 // Wii: ewcslen__FPCUs (base/core).
 
+FCMTarget::FCMTarget()
+    : mLoaded(false), mShown(false), mTweening(false), mWantShown(false), mZenith(false), mTargetLevel(0),
+      mLevel(0)
+{
+    UI_OBJECT_FUNCTORS(FCMTarget);
+    mBankName = "FCMTarget";
+    UIObjectBaseInit();
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    InstallGetVariableCommand("FCM_exists");
+    InstallSetVariableCommand("show_callback_FCM");
+    InstallSetVariableCommand("hide_callback_FCM");
+    InstallSetVariableCommand("tween_zenith_FCM");
+    InstallSetVariableCommand("show_fire_tween_FCM");
+    InstallSetVariableCommand("hide_fire_tween_FCM");
+    Install2DObject("FCM_overlay", 0x9E6FFDFF, 0);
+    Install2DObject("FCM_fullbar", 0x417577B4, 0);
+    Install2DObject("FCM_cap", 0x99E804CB, 0);
+    Install2DObject("FCM_bottom", 0x4B0A9D08, 0);
+    Install2DObject("FCM_fire", 0x081FC6AF, 0);
+    mFireTween = false;
+    mFireTween2 = false;
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x3F);
+}
+
 FCMTarget::~FCMTarget()
 {
     _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x3f);

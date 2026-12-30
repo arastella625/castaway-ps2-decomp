@@ -550,6 +550,8 @@ public:
     int HasQueuedOperation() const;
     void CreateThumbnail(); // 0x322268  Wii's name
     cXObject *GetXOb() { return mObject; }
+    // Wii: GetIsChangingOutfit, inlined on PS2 (PAZTarget::GetVariable).
+    bool GetIsChangingOutfit() const { return mChangingSuit || mUpdateModel; }
     RaycastLastHit *GetLastHit() { return (RaycastLastHit *)mLastHit; }
     // Wii's names (game/unity), in src/game/ESim.cpp.
     bool IsPet();                    // 0x348978

@@ -162,6 +162,17 @@ public:
     {
         (eastl::vector<StateMachine *, eastl::allocator>(eastl::allocator(""))).swap(mMachines);
     }
+    // Wii: a function; inlined on PS2 (ESimsApp::initContinue). A machine already there is left
+    // alone.
+    StateMachine *AddMachine(StateMachine *machine)
+    {
+        if (machine && s_pStateMachineManager && !s_pStateMachineManager->FindMachine(machine)) {
+            s_pStateMachineManager->mMachines.push_back(machine);
+            machine->mManager = this;
+            machine->Startup();
+        }
+        return machine;
+    }
     static void Startup();
     static void Shutdown(); // 0x264500
     static void UpdateMachines(float seconds);

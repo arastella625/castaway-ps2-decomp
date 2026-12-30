@@ -2,6 +2,10 @@
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
 
+UISimulatorSupport::NumericalInputSpinner::NumericalInputSpinner() : field_0x0(0)
+{
+}
+
 void UISimulatorSupport::NumericalInputSpinner::NotifyInputHappened()
 {
     field_0x0++;

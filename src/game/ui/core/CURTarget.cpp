@@ -181,3 +181,12 @@ void CURTarget::SetCursorHighlight(bool highlight)
     mHighlight = highlight;
     UpdateFlashCursor();
 }
+
+CURTarget::CURTarget()
+    : mVisible(false), mX(0), mY(0), mLastX(0), mLastY(0), mMinX(0), mMaxX(0x280), mMinY(0), mMaxY(0x1C0),
+      mCursorState(0), mClampEnabled(false), mStackIndex(0)
+{
+    UI_OBJECT_FUNCTORS(CURTarget);
+    mBankName = "CURTarget";
+    UIObjectBaseInit();
+}

@@ -83,6 +83,9 @@ struct EMat4 {
     EMat4 &PostTranslate(const EVec3 &offset); // 0x3DBDE0
     EMat4 &Rotate(const EVec3 &axis, f32 angle); // 0x3C7C98
     EMat4 &PostScale(const EVec3 &scale);     // 0x3C7DA8
+    // Wii's three-float forms, inlined on PS2 (H2DTarget::Draw).
+    EMat4 &PostScale(f32 x, f32 y, f32 z) { return PostScale(EVec3(x, y, z)); }
+    EMat4 &PostTranslate(f32 x, f32 y, f32 z) { return PostTranslate(EVec3(x, y, z)); }
     EMat4 &BlendQuat(f32 amount, const EMat4 &from, const EMat4 &to); // 0x3C8320
     f32 ExtractAxisRotation(const EVec3 &axis) const; // 0x3DBF58
     void Mult4x4(const EMat4 &a, const EMat4 &b); // 0x3DB2C8
@@ -106,6 +109,10 @@ struct EMat4 {
         to[3] = from[3];
         return *this;
     }
+
+    // Wii: __vc__5EMat4Fi and its const form, a row. Defined in EVec4.h.
+    inline struct EVec4 &operator[](int row);
+    inline const struct EVec4 &operator[](int row) const;
 
     EVec3 operator*(const EVec3 &v) const
     {
@@ -133,6 +140,13 @@ inline EVec3 operator*(const EVec3 &v, const EMat4 &mat)
     return EVec3(v.x * mat.m[0][0] + v.y * mat.m[1][0] + v.z * mat.m[2][0] + mat.m[3][0],
                  v.x * mat.m[0][1] + v.y * mat.m[1][1] + v.z * mat.m[2][1] + mat.m[3][1],
                  v.x * mat.m[0][2] + v.y * mat.m[1][2] + v.z * mat.m[2][2] + mat.m[3][2]);
+}
+
+// Wii: __amu__FR5EVec3RC5EMat4.
+inline EVec3 &operator*=(EVec3 &v, const EMat4 &mat)
+{
+    v = v * mat;
+    return v;
 }
 
 #endif

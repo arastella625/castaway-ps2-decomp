@@ -7,6 +7,7 @@
 #include "game/simulator/core/ObjSelector.h"
 #include "game/ui/targets/tsc5/UICatalogItemClothing.h"
 #include "game/ui/targets/tsc5/UICatalogItemInventoryToken.h"
+#include "game/ui/targets/tsc5/NV5Target.h"
 #include "game/ui/targets/tsc5/UICatalogItemObject.h"
 
 void UIInventoryItem::Initialize(InventoryItem *item, int index)
@@ -229,4 +230,156 @@ void UIInventoryManager::RebuildAll()
 {
     for (int i = 0; i < 12; i++)
         mTabs[i].Rebuild();
+}
+
+// Counts the items the filter passes, then makes the array.
+void UIInventoryTab::Rebuild()
+{
+    ClearArray();
+    if (mInventory) {
+        int total = mInventory->mItems.size();
+        mCount = 0;
+        for (int i = 0; i < total; i++) {
+            if (mFilter(mInventory->GetItem(i)))
+                mCount++;
+        }
+        if (mCount) {
+            mItems = new UIInventoryItem[mCount];
+            int next = 0;
+            for (int i = 0; i < total; i++) {
+                if (mFilter(mInventory->GetItem(i))) {
+                    mItems[next].Initialize(mInventory->GetItem(i), i);
+                    next++;
+                }
+            }
+        }
+    }
+}
+
+// The tabs' filters. The screen's mode 2 keeps only what can be planted.
+inline bool UIInventoryItem::IsItemFoodIngredient(InventoryItem *item)
+{
+    if (item && item->IsFood()) {
+        if (NV5Target::m_Mode == 2) {
+            if (item->CanBePlanted())
+                return true;
+        } else {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool UIInventoryItem::IsItemFastFood(InventoryItem *item)
+{
+    if (item && item->IsFastFood()) {
+        if (NV5Target::m_Mode == 2) {
+            if (item->CanBePlanted())
+                return true;
+        } else {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool UIInventoryItem::IsItemAnyFood(InventoryItem *item)
+{
+    if (item->IsFood() || IsItemFoodIngredient(item)) {
+        return NV5Target::m_Mode == 2 ? item->CanBePlanted() : 1;
+    }
+    return false;
+}
+
+inline bool UIInventoryItem::IsItemTool(InventoryItem *item)
+{
+    if (item && item->IsTool())
+        return true;
+    return false;
+}
+
+inline bool UIInventoryItem::IsItemFastToolInline(InventoryItem *item)
+{
+    if (item && item->IsFastTool())
+        return true;
+    return false;
+}
+
+bool UIInventoryItem::IsItemFastTool(InventoryItem *item)
+{
+    if (item && item->IsFastTool())
+        return true;
+    return false;
+}
+
+bool UIInventoryItem::IsItemAnyTool(InventoryItem *item)
+{
+    if (IsItemTool(item) || IsItemFastToolInline(item))
+        return true;
+    return false;
+}
+
+// The word past the shaders' five; 2 makes a token a resource whatever its flags say.
+static inline int GetTokenKind(const InventoryTokens *token)
+{
+    return ((const int *)token->mShaders)[5];
+}
+
+bool UIInventoryItem::IsItemResource(InventoryItem *item)
+{
+    if (NV5Target::m_Mode == 2) {
+        if (!item->IsFood() && item->CanBePlanted())
+            return true;
+    } else {
+        if (item && item->IsResource() && !item->IsFood())
+            return true;
+        if (item->GetToken() && item->GetToken()->mShaders && GetTokenKind(item->GetToken()) == 2)
+            return true;
+    }
+    return false;
+}
+
+// An object, or a token with flag 0x10 that no other tab takes.
+bool UIInventoryItem::IsItemObject(InventoryItem *item)
+{
+    if (item == 0)
+        return false;
+    if (item->GetCategory() == 0 || item->GetCategory() == 1)
+        return true;
+    if (item->GetCategory() == 2 && (item->GetToken()->mFlags & 0x10) && !item->IsFood() &&
+        !item->IsTool() && !item->IsResource())
+        return true;
+    return false;
+}
+
+bool UIInventoryItem::IsItemClothing(InventoryItem *item)
+{
+    if (item && item->IsClothing())
+        return true;
+    return false;
+}
+
+// Mode 3 fills the tool and food tabs with the fast tools and food only.
+UIInventoryManager::UIInventoryManager(int mode)
+{
+    NV5Target::m_Mode = mode;
+    mInventory = UISimulatorSupport::GetInventoryFromCurrentFamily();
+    mTabs[0].Initialize(mInventory, UIInventoryItem::IsItemObject);
+    if (NV5Target::m_Mode == 3)
+        mTabs[1].Initialize(mInventory, UIInventoryItem::IsItemFastTool);
+    else
+        mTabs[1].Initialize(mInventory, UIInventoryItem::IsItemAnyTool);
+    mTabs[2].Initialize(mInventory, UIInventoryItem::IsItemResource);
+    mTabs[3].Initialize(mInventory, UIInventoryItem::IsItemClothing);
+    if (NV5Target::m_Mode == 3)
+        mTabs[4].Initialize(mInventory, UIInventoryItem::IsItemFastFood);
+    else
+        mTabs[4].Initialize(mInventory, UIInventoryItem::IsItemAnyFood);
+    mTabs[5].Initialize(mInventory, UIInventoryItem::IsItemFruit);
+    mTabs[6].Initialize(mInventory, UIInventoryItem::IsItemVeggieNutsGrains);
+    mTabs[7].Initialize(mInventory, UIInventoryItem::IsItemSmallFish);
+    mTabs[8].Initialize(mInventory, UIInventoryItem::IsItemMediumFish);
+    mTabs[9].Initialize(mInventory, UIInventoryItem::IsItemLargeFish);
+    mTabs[10].Initialize(mInventory, UIInventoryItem::IsItemMeat);
+    mTabs[11].Initialize(mInventory, UIInventoryItem::IsItemSpice);
 }

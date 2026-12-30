@@ -21,12 +21,14 @@ public:
 // PS2 vtable 0x4B4460 (destructor 0x19C2F0).
 class MenuItem : public TextBaseItem {
 public:
+    MenuItem();
     virtual void Startup();
 };
 
 // PS2 vtable 0x4B4370 (destructor 0x19C380).
 class ButtonItem : public TextBaseItem {
 public:
+    ButtonItem();
     virtual void Startup();
 };
 

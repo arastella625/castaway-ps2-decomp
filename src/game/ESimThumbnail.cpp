@@ -11,7 +11,7 @@
 void ESim::CreateThumbnail()
 {
     QTimer timer;
-    timer.field_0x4 = _pClockMan->GetSec(&_sysclock);
+    timer.mLast = _pClockMan->GetSec(&_sysclock);
     if (mModelLoaded && mSimModel) {
         SimImageMaker maker(mSimModel);
         maker.SetSpecies(mSimModel->GetSimDescription()->GetSpecies());

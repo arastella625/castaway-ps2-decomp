@@ -1,4 +1,6 @@
 #include "game/ui/core/UIAUDIO.h"
+#include "game/ui/core/OptionsRecon.h"
+#include "game/simulator/core/cGZSnd.h"
 #include "common/EGlobal.h"
 #include "engine/core/EAudio.h"
 #include "game/level/EResourceManager.h"
@@ -111,4 +113,30 @@ void UIAUDIO::Update()
 {
     for (int i = 0; i < 5; i++)
         UpdateAudioLoad(i);
+}
+
+// Once the voice's sample has loaded, starts it at the player's sound volume.
+void UIAUDIO::UpdateAudioLoad(int voice)
+{
+    if (mSampleIds[voice] == 0 || mSamples[voice] != 0)
+        return;
+    mSamples[voice] = _pAudiosampleman->GetRef(mSampleIds[voice]);
+    if (mSamples[voice] == 0 || mPlaying[voice] != 0)
+        return;
+    mVolumes[voice] = 1.0f;
+    field_0x60[voice] = 1.0f;
+    mVolumes[voice] = mVolumes[voice] * 0.1f * _globals.mOptionsRecon->GetSFXVolume();
+    field_0x60[voice] = field_0x60[voice] * 0.1f * _globals.mOptionsRecon->GetSFXVolume();
+    _pActualAudio->AudioBindVoice(mVoices[voice], mSampleIds[voice]);
+    mPlaying[voice] = 1;
+    EVoiceDesc desc;
+    desc.SetPlaying(true);
+    desc.SetLeftVolume(mVolumes[voice]);
+    desc.SetRightVolume(field_0x60[voice]);
+    desc.SetPitch(1.0f);
+    _pActualAudio->SetVoiceState(mVoices[voice], desc);
+}
+
+UIAUDIORecord::~UIAUDIORecord()
+{
 }

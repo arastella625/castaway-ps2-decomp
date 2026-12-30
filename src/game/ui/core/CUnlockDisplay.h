@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "common/types.h"
+#include "base/core/engine/dependencies/EAHeap.h"
 #include "common/EVec3.h"
 #include "engine/graphics/ELights.h"
 
@@ -74,6 +75,13 @@ public:
 
 // Wii: CUnlockDisplay, one 3D model in the UI (UI3D owns them). The vptr's place is from its
 // deletes.
+// What SetupForObject shows: three resource ids and a word UI3D leaves 0. The Wii passes an
+// ObjectDefinition, which the PS2's caller never has. Name ours.
+struct UnlockDisplayObjects {
+    u32 mIds[3]; // 0x0
+    u32 mFlags;  // 0xc
+};
+
 class CUnlockDisplay {
 public:
     u8 pad_0x0[0x350];
@@ -87,6 +95,7 @@ public:
     f32 mRadius;                           // 0x460  the largest of the objects'
     class CUnlockDisplayObject *mObjects;  // 0x464  a list through each object's first word
     f32 mBoxLeft;                          // 0x468  SetDisplayBox; names ours
+    void Draw(class ERC *rc); // 0x33D298, Wii's name
     f32 mBoxTop;                           // 0x46c
     f32 mBoxRight;                         // 0x470
     f32 mBoxBottom;                        // 0x474
@@ -96,7 +105,11 @@ public:
     EVec3 mDirectLightDir[4];              // 0x4b8  SetDirectLightDir, normalised
     // vptr 0x4e8
 
+    CUnlockDisplay(); // 0x33CAF8
     virtual ~CUnlockDisplay();
+    void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0); }
+    void SetupForObject(const UnlockDisplayObjects *objects, const EVec3 &a, const EVec3 &b,
+                        const EVec3 &c); // 0x33CEC0
     void Update(); // 0x33D0E0
     // Wii's names.
     void SetDisplayBox(f32 left, f32 top, f32 right, f32 bottom); // 0x34F8A8
@@ -104,6 +117,6 @@ public:
     void SetDirectLight(f32 r, f32 g, f32 b, int light);          // 0x34F928
     void SetAmbientLight(f32 r, f32 g, f32 b);                    // 0x34F980
     void SetMultiColorNumber(int number);                         // 0x34F9B8
-};
+} __attribute__((aligned(16))); // 0x4f0 bytes (UI3D::AddEntry)
 
 #endif

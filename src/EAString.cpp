@@ -588,12 +588,9 @@ void EAStringC::InitFromBuffer(const char *text)
     memcpy(GetInternalBuffer(), text, length + 1);
 }
 
-#ifdef NON_MATCHING
-// 4 of 25 words: the game picks 0x4567 with a branch (beqz, then move), this build with movn.
-// Tried: ?:, if/return, if/assign, the mask as int, u16 and unsigned int.
 // FNV-1a of the text with ASCII capitals folded to lower case; 0 is kept for "not computed",
 // so a hash of 0 becomes 0x4567.
-inline int EAStringC::CalculateHashValue(const char *text)
+inline u16 EAStringC::CalculateHashValue(const char *text)
 {
     unsigned int hash = 0x811C9DC5;
     int c;
@@ -613,4 +610,3 @@ void EAStringC::CalculateHashValue() const
 {
     mData->mHash = CalculateHashValue(GetInternalBuffer());
 }
-#endif

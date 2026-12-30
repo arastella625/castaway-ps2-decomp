@@ -163,3 +163,7 @@ void AptScriptColour::DestroyGCPointers()
     mClip = 0;
     AptObject::DestroyGCPointers();
 }
+
+AptScriptColour::~AptScriptColour()
+{
+}

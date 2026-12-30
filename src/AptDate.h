@@ -2,6 +2,7 @@
 #define APTDATE_H
 
 #include "AptObject.h"
+#include "Apt.h"
 
 // Wii: AptSysClock, a date and time taken apart. 0x20 bytes.
 struct AptSysClock {
@@ -23,9 +24,37 @@ public:
     AptSysClock mUTC;    // 0x44
     int mTimezoneOffset; // 0x64: hours to take from local time for UTC
 
-    AptDate(); // not found yet
+    // Out of line on Wii; inlined on PS2 (_createObject). The clocks start at the present, their
+    // difference gives the time zone, and an argument of -1 leaves a member alone.
+    AptDate(int year, int month, int day, int hours, int minutes, int seconds, int milliseconds)
+        : AptObject((AptVirtualFunctionTable_Indices)0x1d, 8)
+    {
+        mTimezoneOffset = 0;
+        gAptFuncs.mGetRealTimeClock(&mLocal, true);
+        gAptFuncs.mGetRealTimeClock(&mUTC, false);
+        if (mLocal.mDay > mUTC.mDay || (mLocal.mDay == mUTC.mDay && mLocal.mHours > mUTC.mHours)) {
+            if (mLocal.mDay > mUTC.mDay)
+                mTimezoneOffset = 24 - mUTC.mHours + mLocal.mHours;
+            else
+                mTimezoneOffset = mLocal.mHours - mUTC.mHours;
+        } else if (mLocal.mDay < mUTC.mDay || (mLocal.mDay == mUTC.mDay && mLocal.mHours < mUTC.mHours)) {
+            if (mLocal.mDay < mUTC.mDay)
+                mTimezoneOffset = mLocal.mHours - (mUTC.mHours + 24);
+            else
+                mTimezoneOffset = mLocal.mHours - mUTC.mHours;
+        }
+        mLocal.mYear = year == -1 ? mLocal.mYear : year;
+        mLocal.mMonth = month == -1 ? mLocal.mMonth : month;
+        mLocal.mDay = day == -1 ? mLocal.mDay : day;
+        mLocal.mHours = hours == -1 ? mLocal.mHours : hours;
+        mLocal.mMinutes = minutes == -1 ? mLocal.mMinutes : minutes;
+        mLocal.mSeconds = seconds == -1 ? mLocal.mSeconds : seconds;
+        mLocal.mMilliseconds = milliseconds == -1 ? mLocal.mMilliseconds : milliseconds;
+        setDates(&mLocal, &mUTC, mTimezoneOffset);
+    }
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x38FF38
+    virtual ~AptDate(); // 0x392458
 
     int dateIsYearLeap(int year);                                   // 0x38D618
     int dateGetNumDaysInMonth(int month, int year);                 // 0x38D668

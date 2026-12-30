@@ -1,4 +1,5 @@
 #include "game/simulator/core/cXObject.h"
+#include "game/simulator/core/SyncAudio.h"
 
 #include "game/GameData.h"
 #include "game/UIDB.h"

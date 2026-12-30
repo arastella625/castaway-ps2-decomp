@@ -33,7 +33,9 @@ public:
 struct RelationshipTable {
     u32 mId;              // 0x00
     u32 mShaderId;        // 0x04  the character's picture (ObjSelector::GetThumbnail). Name ours
-    u8 pad_0x8[8];        // 0x08
+    // R2LTarget::ChangeSelection shows these two; names ours.
+    u32 mPicture;           // 0x08  a shader, or 0 for the Sim's own thumbnail
+    ELocString mDescription; // 0x0c
     ELocString mFirstName; // 0x10
     ELocString mLastName;  // 0x14
 };
@@ -45,10 +47,12 @@ public:
     void LoadSelectorData(class ObjSelector *selector, bool a) const; // 0x34AED8
     void UnloadSelectorData(class ObjSelector *selector) const;       // 0x34AFB8
 
-    // InitPlayerCheats fills these three. Names ours.
-    u16 mAllCheatButtons;      // 0x000
-    u16 mCheatButtons[24][6];  // 0x002
-    u16 mCheatMasks[24];       // 0x122
+    enum { kNumPlayerCheats = 24 };
+    // PlayerCheats::Capture reads these three: the buttons any cheat uses, each cheat's sequence
+    // of up to six buttons and the buttons in it.
+    u16 mAllPlayerCheatsMask;                          // 0x000
+    u16 mPlayerCheatsSequences[kNumPlayerCheats][6];   // 0x002
+    u16 mPlayerCheatsMasks[kNumPlayerCheats];          // 0x122
     int mPlayerCheats;         // 0x154  Wii ClearPlayerCheats
     int mGameStateId;          // 0x158  Wii too, a GameStateId; BeginSaveGame tests it for 1
     f32 field_0x15c;           // 0x15c  two floats SetCurHouse gives EHouse's constructor
@@ -68,7 +72,7 @@ public:
     u8 field_0x18c[0x4];       // 0x18c
     // Wii too: SetCameraDirector stores it here, not in the +0x1D0 everything else reads.
     class CameraDirector *field_0x190; // 0x190
-    u8 field_0x194[0x4];       // 0x194
+    ERQuickdata *field_0x194;  // 0x194  0xA173A1EE, from LoadIntroRequirements
     // The game's string and house tables (HouseData, NewUIStrings, PDAStrings,
     // RelationshipTable, MemCardStrings); the name is ours.
     ERQuickdata *mGameQuickdata; // 0x198
@@ -89,9 +93,12 @@ public:
     class EVibrate *mVibrate;  // 0x1c8
     class ECheats *mCheats;    // 0x1cc  LoadPreGlobalRequirements makes it. Name ours
     class CameraDirector *mCameraDirector; // 0x1d0  GenericSimCall 0x2A
-    u8 field_0x1d4[0xc];       // 0x1d4
+    u8 field_0x1d4[0x4];       // 0x1d4
+    class UIQDTarget *mQuickdataTarget; // 0x1d8  LoadIntroRequirements makes these. Names ours
+    class UIDBTarget *mDatabaseTarget;  // 0x1dc
     class UIRouter *mRouter;   // 0x1e0  KPKTarget sends it "next" and "prev"
-    u8 field_0x1e4[0x8];       // 0x1e4
+    class UIAUDIOTarget *mAudioTarget;  // 0x1e4  name ours, as is the next
+    class UIAnalog *mAnalog;            // 0x1e8
     // O2TTarget::ShowHelp: Wii calls IsG2DActive and IsG2DSpawned on _globals+0x1EC, and
     // PS2 reads the same two flags (+0x8C, +0x88) through the same offset.
     class G2DTarget *mG2D;     // 0x1ec
@@ -211,7 +218,8 @@ public:
     int field_0x48c;           // 0x48c  every type but 2 and 3
     int mTransitionLot;        // 0x490  the lot for type 5, 1 otherwise
     int field_0x494;           // 0x494  Wii +0x3DC, a byte: LiveModeInitState::Update pauses for it
-    u8 field_0x498[8];         // 0x498
+    u8 field_0x498[0x4];       // 0x498
+    int mAptTime;              // 0x49c  the milliseconds AptViewer::UpdateAll has given Flash. Name ours
     int field_0x4a0;           // 0x4a0  Wii +0x3E4, a byte; CreateASimBaseState::Update clears it
     // Wii: SetListenFlag(bool), a byte at +0x3E5 there; TheSimsStartScreenStateMachine::Reset sets it.
     int mListenFlag;           // 0x4a4
@@ -233,11 +241,17 @@ public:
     EGlobal(); // 0x328EC0
     void InitPlayerCheats(); // 0x32BB60
     void ClearPlayerCheats() { mPlayerCheats = 0; }
+    // Wii's names, inlined on PS2 (PlayerCheats::Capture).
+    u16 GetAllPlayerCheatsMask() const { return mAllPlayerCheatsMask; }
+    u16 GetPlayerCheatsMask(int cheat) const { return mPlayerCheatsMasks[cheat]; }
+    u16 GetPlayerCheatsSequence(int cheat, int i) const { return mPlayerCheatsSequences[cheat][i]; }
+    int IsUIDrawEnabled() const;
     void SetListenFlag(bool on) { mListenFlag = on; }
     // Wii: InNPCEditorBasedToolMode, inlined on PS2 (PreGameSetupState::Startup).
     bool InNPCEditorBasedToolMode() const { return mEnableSimNpcEditing || mEnableCasIconEditing; }
     void SetAuthorModeCheats();      // 0x34A268  Wii's name
     static void SetupSubstitutionStrings(); // 0x329C38  Wii's name; the caller passes no object
+    void LoadIntroRequirements();    // 0x329198  Wii's name
     u32 GetGameFontID() const;       // 0x34A280  Wii's name
     void LoadPreGlobalRequirements(); // 0x34A290  Wii's name
     void SetCurHouse(int lot);      // 0x34A300  Wii's name
@@ -329,6 +343,8 @@ public:
     void EndSaveGame() const;                                // 0x34B118
     void SetBackgroundColor(float r, float g, float b) const; // 0x34B218
     void UseOptionsScreenAdjustXY() const;                   // 0x34B2F0
+    // Wii's name; PS2's always answers no.
+    int IsPlayerInSocialMode(int player) const;              // 0x34ABB8
     bool IsSaveGameEnabled() const;                          // 0x34B3A8
     const Level::LightingSequence *GetCurrentHouseLightingSequence() const; // 0x32A7E0
     const Level::LevelData *GetCurrentLevelData() const;     // 0x34A748
@@ -351,6 +367,7 @@ extern float _dt;      // 0x49FDC4
 extern int gbUpdateUI; // 0x492128
 extern int gbDrawUI;   // 0x492124
 inline void EGlobal::SetUIUpdateEnable(int enable) const { gbUpdateUI = enable; }
+inline int EGlobal::IsUIDrawEnabled() const { return gbDrawUI; }
 inline void EGlobal::SetUIDrawEnable(int enable) const { gbDrawUI = enable; }
 
 // Wii: ewcsncpy__FPUsPCUsUl, strncpy for 16-bit characters.

@@ -32,6 +32,7 @@ public:
 
     int PetPointsToSpend();
     KNLTarget();          // 0x2D2360
+    static int GetCostPerDay(); // 0x2E69F8  Wii's name
     virtual ~KNLTarget(); // 0x2D2B58
     virtual void SetVariable(const char *name, const char *value); // 0x2D2CD0
     virtual int GetVariable(const char *name); // a char *

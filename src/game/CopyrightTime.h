@@ -7,7 +7,7 @@
 // of the clock, and a file can't have both. That is why these two are not in GameData.h.
 inline bool GameData::CopyrightUpLongEnough() const
 {
-    return _pClockMan->GetSec(&_sysclock) - mCopyrightStart > 5.0f;
+    return _pClockMan->GetSec(&_sysclock) - mCopyrightTimer.mStart > 5.0f;
 }
 
 inline void GameData::CopyrightUpdate()

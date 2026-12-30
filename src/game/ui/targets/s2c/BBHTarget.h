@@ -35,9 +35,9 @@ struct BBHPriceInfo {
     // What PCTTarget::PickedUpObject builds, without setting mPrice[2].
     BBHPriceInfo(int price, int b, bool toolSet)
     {
-        mToolSet = toolSet;
         mPrice[0] = price;
         mPrice[1] = b;
+        mToolSet = toolSet;
     }
 };
 
@@ -48,7 +48,9 @@ public:
     bool field_0x90;       // 0x90  cleared by both callbacks
     bool mBlackPolyHidden; // 0x94  ShowBuildBuyHUD sets it, HideBuildBuyHUD clears it
     int field_0x98;        // 0x98
-    int mPrice[3];         // 0x9c  Wii SetCurrentPrice(int, int, int)
+    int mPrice;            // 0x9c  Wii SetCurrentPrice(int, int, int). Names ours, all three.
+    int mCount;            // 0xa0  how many are bought at once
+    int mPriceEach;        // 0xa4  shown in place of mPrice / mCount unless it is negative
     int mToolSet;          // 0xa8  Wii 0xB8, the first index of ToolStates. Name ours.
     bool mSellingPig;      // 0xac  Wii SetSellingPig(bool)
     int field_0xb0;        // 0xb0

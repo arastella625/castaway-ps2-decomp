@@ -20,17 +20,17 @@ static inline f32 RealTime()
 
 static inline f32 Time(QTimer &timer)
 {
-    return RealTime() - timer.field_0x0;
+    return RealTime() - timer.mStart;
 }
 
 static inline f32 LastTime(QTimer &timer)
 {
-    return RealTime() - timer.field_0x4;
+    return RealTime() - timer.mLast;
 }
 
 static inline void SetLastTime(QTimer &timer)
 {
-    timer.field_0x4 = RealTime();
+    timer.mLast = RealTime();
 }
 
 void GameData::StageStartFrame() const

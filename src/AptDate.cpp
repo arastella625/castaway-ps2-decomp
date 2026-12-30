@@ -581,3 +581,7 @@ void AptDate::toString(EAStringC &string)
     sprintf(text, "%d", mLocal.mYear);
     string += text;
 }
+
+AptDate::~AptDate()
+{
+}

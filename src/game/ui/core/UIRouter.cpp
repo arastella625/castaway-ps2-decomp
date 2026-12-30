@@ -53,3 +53,10 @@ UIRouter::~UIRouter()
     _globals.mAptViewer->NewRemoveMessageHandler(this);
 }
 #endif
+
+UIRouter::UIRouter()
+{
+    mGetCommands = GetVariableCommandTable::Instance();
+    mSetCommands = SetVariableCommandTable::Instance();
+    _globals.mAptViewer->NewSetMessageHandler(this);
+}

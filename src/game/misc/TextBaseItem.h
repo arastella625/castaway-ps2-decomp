@@ -54,6 +54,9 @@ public:
     virtual f32 GetPosY();
 
     void SetStyle(ItemStyle style); // 0x199880
+    // Wii's names, inlined on PS2 (Draw).
+    ItemStyle GetStyle() const { return mStyle; }
+    f32 GetFontSize() const { return mText.GetFontSize(); }
     void SetFontSize(f32 size)
     {
         mText.SetFontSize(size);
