@@ -5,6 +5,7 @@
 
 #include "common/EASTLVector.h"
 #include "game/interactor/RayManipulator.h"
+#include "game/ui/core/HelpDialog.h"
 
 struct FenceData;
 class EIWallPart;
@@ -48,7 +49,9 @@ public:
     EVec3 mAnchor;           // 0x18c
     EVec3 mAnchorDrawPos;    // 0x198  Wii GetAnchorDrawPos
     eastl::vector<FenceSellCount, eastl::allocator> mSold; // 0x1a4  walls taken down
-    u8 pad_0x1b4[0x20];
+    // The destructor's order (the Wii's, last member first) gives these two their types.
+    eastl::vector<PatternSellCount, eastl::allocator> mSoldPaper; // 0x1b4
+    eastl::vector<InvStock, eastl::allocator> mSoldFloors;        // 0x1c4
     eastl::vector<EIWallPart *, eastl::allocator> mFadedWalls; // 0x1d4  ClearWallFadeOffList
     u8 pad_0x1e4[0xc];
     u32 mFlags;              // 0x1f0  Wii +0x208; bit 0x80 picks texgen mode 2
@@ -57,6 +60,7 @@ public:
     WallManipulatorParams mParams; // 0x20c
     u32 pad_0x238[2];
     UndoRedoCommand mUndo;   // 0x240
+    HelpDialog mHelpDialog;  // 0x258  the destructor's last member (Wii +0x26c)
 
     // Wii's names.
     static int CalculateAvailableItemCount(int price); // 0x17AF70
@@ -72,7 +76,7 @@ public:
     bool IsAnchored() const { return mFlags & 1; }
     bool IsRoomPreview() const { return ((int)mFlags >> 4) & 1; }
 
-    virtual ~WallManipulator();  // 0x165348, not written yet
+    virtual ~WallManipulator();  // 0x165348
     virtual void OnCreate();
     virtual void OnDestroy();
     virtual void OnStart(const InteractorParams *params);

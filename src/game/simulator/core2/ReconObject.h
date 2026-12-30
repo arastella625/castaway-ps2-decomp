@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "common/types.h"
+#include "common/eastl.h"
 
 class ReconBuffer;
 
@@ -17,6 +18,16 @@ int ReconSaveObject(T *object, iResFile *file, int type, int id, int a);
 
 // Wii: ReconLoadObject<T>(T *, iResFile *, int type, short id, int *version), the reverse. The
 // cSimulator instance is 0x256290 and House's 0x2562F0.
+// Wii: ReconSavePtrVector<T>(vector<T *> &, iResFile *, int type, short id, int), each object of
+// a vector in one resource. The Neighbor instance is 0x2569F0 (Neighborhood::Save).
+template <class T>
+int ReconSavePtrVector(eastl::vector<T *, eastl::allocator> &objects, iResFile *file, int type, int id, int a);
+
+// Wii: DoContainerStream<Container, Value>, which streams the count and then each value
+// (RelMatrixImpl's RelArray, IFFResMap's lists).
+template <class Container, class Value>
+void DoContainerStream(Container &container, Value *first, ReconBuffer *buffer, int version);
+
 template <class T>
 int ReconLoadObject(T *object, iResFile *file, int type, s16 id, int *version);
 

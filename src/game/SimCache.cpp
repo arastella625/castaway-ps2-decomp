@@ -78,8 +78,8 @@ void SimCache::ForceFillSimCache()
 void CachedSimRenderer::SetupAnimController()
 {
     AnimData &anim = mAnim;
-    anim.mModelScaler = 1.0f / 4096.0f;
-    anim.field_0x5c = 1.0f;
+    anim.mController.mModelScale = 1.0f / 4096.0f;
+    *(f32 *)((u8 *)&anim + 0x5c) = 1.0f; // inside the controller's unnamed words
     anim.Controller()->Init(0x1FB80AF4, (eAnimatedObjectType)0, 0);
     anim.Controller()->SetTrackAnim((eTrackFlags)1, 0xC00A15D1, -1, -1.0f, 0);
 }
@@ -91,6 +91,19 @@ CachedSimRenderManager::CachedSimRenderManager()
         mSims[i] = 0;
         mRenderSim[i] = false;
     }
+}
+
+// A new renderer for the cached Sim at index sim, replacing the old one, which stops being drawn.
+void CachedSimRenderManager::AddSimForRendering(u32 sim)
+{
+    if (mSims[sim]) {
+        delete mSims[sim];
+        mSims[sim] = 0;
+        mRenderSim[sim] = false;
+    }
+    SimModelTSC6 *model = GetNeighborhood()->GetSimCache()->GetModelFromCacheByIndex(sim);
+    mSims[sim] = new CachedSimRenderer(model);
+    mSims[sim]->mIndex = sim;
 }
 
 void CachedSimRenderManager::AddAllCachedSimsForRendering()

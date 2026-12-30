@@ -1,6 +1,9 @@
 #include "engine/core/EApp.h"
 #include "game/simulator/core/NghResFile.h"
 #include "game/level/EResourceManager.h"
+#include "game/simulator/core/Neighborhood.h"
+#include "common/EGlobal.h"
+#include "engine/manager/EControllerManager.h"
 
 inline int NghResFile::GetNghIndex(u32 type)
 {
@@ -350,10 +353,46 @@ u16 NghResFile::GetResIDFromThumbGUID(u32 guid) const
     return 0;
 }
 
-void NghResFile::FlushAllHouseContents()
+inline void NghResFile::FlushAllHouseContentsInline()
 {
     for (u32 i = 0; i < sNumHouses; i++)
         FlushHouseContents(i + 1);
+}
+
+void NghResFile::FlushAllHouseContents()
+{
+    FlushAllHouseContentsInline();
+}
+
+// Wii: LoadFromMemoryCardCache. The host, both and thumbnail sections are read in turn, each
+// flushed first, and the first that doesn't return 1 ends it; after all three the house
+// contents are flushed too. The controllers are flushed at the end either way.
+int NghResFile::LoadFromMemoryCardCache()
+{
+    Globs::pEORGlobals->BeginSaveGame();
+    mFileName.copy(s_saveFileName);
+    int result;
+    // The game's blocks are a loop's: the house flushing comes first and is jumped over.
+    do {
+        field_0x10 = 0;
+        FlushSection(0);
+        result = ReadHostSection(0, false);
+        if (result != 1)
+            break;
+        FlushSection(1);
+        result = ReadBothSection(0, false);
+        if (result != 1)
+            break;
+        FlushSection(2);
+        result = ReadThumbSection(0, false);
+        if (result != 1)
+            break;
+        FlushAllHouseContentsInline();
+        field_0x10 = 0;
+    } while (0);
+    Globs::pEORGlobals->EndSaveGame();
+    _pCtrlMan->Flush();
+    return result;
 }
 
 // The test is the third list, the Arry resources.

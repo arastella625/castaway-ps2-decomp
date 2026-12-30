@@ -14,7 +14,7 @@ class EResourceManager;
 class EResource : public EStorable {
 public:
     EResourceManager *mManager; // 0x04  the manager that owns it; 0 for a free-standing one
-    int field_0x8;              // 0x08
+    int field_0x8;              // 0x08  Wii: GetResId (EHouse's constructor)
     volatile s16 mRefCount;     // 0x0C  starts at 1; DelRef reloads it after the store (Wii too)
     volatile u16 field_0xe;     // 0x0E  unsigned (DelRefAsync tests it with lhu) and volatile
                                 //       (TryIncrementResource keeps its stores out of delay slots)
@@ -52,6 +52,8 @@ public:
     virtual void DetachClone();
 
     void DelRef();
+    // Wii: GetResId__9EResourceCFv; inlined on PS2.
+    u32 GetResId() const { return field_0x8; }
     void AddRef(); // 0x452638  through the manager when it has one, else the count at +0xC
     int GetRefCount() const { return mRefCount; }
 };

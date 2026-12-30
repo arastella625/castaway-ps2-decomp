@@ -44,7 +44,7 @@ public:
     int compare(const BString2 &other, u32 position, u32 count) const; // 0x261DA0
     int compare(const u16 *text, u32 position) const;            // 0x261EB8
     // Wii's name: the text of 8-bit characters, widened.
-    void assignDebug(const char *text); // 0x261FB8
+    BString2 &assignDebug(const char *text); // 0x261FB8
 
     void assign_str(const u16 *text, u32 count); // 0x25E1A0
     void append_str(const u16 *text, u32 count); // 0x25E320

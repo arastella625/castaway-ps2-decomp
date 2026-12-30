@@ -16,7 +16,9 @@ class ELiveMode : public EGameState {
 public:
     int field_0xc;   // 0x0c  Wii too; TriggerIntroCamera sets it, the constructor clears it
     int field_0x10;  // 0x10  Wii a float (the constructor's constant); GenericSimCall 9 clears it
-    u32 pad_0x14[5]; // 0x14
+    u32 pad_0x14[3]; // 0x14
+    int field_0x20;  // 0x20  Wii +0x17, a byte; while set, cBoxX::Update leaves the ambient score alone
+    u32 pad_0x24;    // 0x24
     int mDontDraw;   // 0x28  Wii +0x19, a byte; the constructor sets it
 
     // Wii: SetDontDraw, inlined on PS2 (ChangeHouseDemolishHouse::Update).

@@ -9,6 +9,7 @@
 #include "common/types.h"
 #include "game/cas/CasSimDescription.h"
 #include "game/UIDB.h"
+#include "game/GameData.h" // _gd
 
 // The function at 0x3D9930. Ghidra's name list calls it EChecksum::ComputeSymbol; the
 // parameter types are read from its callers.
@@ -21,13 +22,6 @@ public:
     static u32 m_table[256]; // 0x49F8D8
 };
 
-// Wii: _gd, the game's global data. Only the two words UseArchetype tests are known.
-struct GlobalData {
-    u8 field_0x0[0x48]; // 0x00
-    int field_0x48;     // 0x48
-    int field_0x4c;     // 0x4c
-};
-extern GlobalData _gd;
 
 
 namespace Sim {
@@ -109,7 +103,7 @@ public:
     static bool UseArchetypeInline()
     {
         bool use = false;
-        if (_gd.field_0x4c != 0 || _gd.field_0x48 != 0) {
+        if (_gd.mCAFTarget != 0 || _gd.field_0x48 != 0) {
             switch (UIDB::UIDBGetInt("CAS_mode")) {
             case 0:
             case 6:
@@ -127,7 +121,7 @@ public:
     static s16 GetCASNeighborID()
     {
         int id = 0;
-        if (_gd.field_0x4c != 0 || _gd.field_0x48 != 0)
+        if (_gd.mCAFTarget != 0 || _gd.field_0x48 != 0)
             id = UIDB::UIDBGetInt("CAS_neighborID");
         return id;
     }

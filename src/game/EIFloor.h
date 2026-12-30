@@ -9,6 +9,9 @@ class EIFloor {
 public:
     static void UnloadCeilingShader(); // 0x34BDD0
     static void DestroyFloors();       // 0x32E858
+    // Wii's name. Whether the changed floors can be built; FloorPainter::PaintFloor undoes
+    // them when not.
+    static bool TestCreateFloors();    // 0x34BEB0
     const char *GetInstName(EInstance::InstType &type); // 0x34BED0
 };
 

@@ -126,6 +126,14 @@ until it is back inside, and that is when a non-player Sim may start running.
 
 ## 6. Auto-run and low-motive walks (proven)
 
+**Starting auto-run.** `StartAutoRun` (`0x120C50`, **matched**) stores the answer of
+`AwarenessManager::AwarenessAutoRunCheck` (`0x121DA0`, **matched**, Wii's name) in the auto-run
+word and, when it is 1, sets the Sim's variable 0x11 to 1 and returns 1. The check takes the
+route's distance:
+
+- under the player's control (awareness flag bit 0): a run from 4.0 m;
+- otherwise only while simulator global 2 is set, and from 5.0 m.
+
 **A non-player Sim runs outdoors and walks indoors.** `UpdateNPCAutoRun` (`0x11EEE8`, **matched**)
 acts only while the auto-run word (animator `0x670`) is set and the Sim has no low-motive walk
 (`0x665` is 0). Its test, the Wii's `UpdateNPCAutoRunState`, is inlined:
@@ -264,6 +272,38 @@ words differ, though the logic is complete):
 | 19 to 22 | Inverse kinematics switches |
 
 Type 0 does nothing, and type 9 only looks up the stack object and drops it.
+
+**When the events fire** (`processEvents`, `0x10B348`, **matched**). The animator passes a window
+of clip time in milliseconds: a start and a length, or a length below 0 for "to the end".
+
+- A sound note (type 5) is due 400 ms before its time. One that would be due before 0 fires at 0,
+  and `eventHandler` is told how many milliseconds early it is (a negative number) so the sound
+  can start part way in.
+- Played forwards, a note fires when `start <= time < start + length`, first note first.
+- Played backwards (the mirrored flag), times count from the clip's end, `end = length - start`:
+  a note fires when `end - length < time <= end`, last note first.
+- The fifth argument sets bit 0x80 of the animator's flags (`0x6AC`) for the duration.
+
+**Footsteps** (`footstepEvent`, `0x11FD20`, and `playFootprint`, `0x107AF8`, both **matched**).
+A type 1 note plays the sound `footstep_<ground>_<foot>_<step>` through
+`cSoundPlayer::PerhapsPlayFootstep` (`0x1EF2E8`, Wii's name), from the Sim. Nothing plays while
+the locomotion state is 1. The step is the note's text, except that notes `1` and `2` both
+become `step`.
+
+The ground is the low four bits of the ESim's word at `0x478` (Wii `+0x450`), through the Wii's
+`GetSurfaceType`:
+
+| Bits | Ground | Bits | Ground |
+|---|---|---|---|
+| 3 | `grass` | 8 | `stone` |
+| 4 | `leaves` | 9 | `wood` |
+| 5 | `mud` | 10 | `puddle` |
+| 6 | `pebbles` | 12 | `slosh` |
+| 7 | `sand` | other | `dirt` |
+
+The foot: `paw` for a chimp, `hoof` for a boar, `shoe` for a service NPC; any other Sim is `shoe`
+when the clothing set of its body part 0x20 differs from the part's nude set, else `bare`. A Sim
+with no description plays nothing.
 
 ## 11. Stopping from a run
 

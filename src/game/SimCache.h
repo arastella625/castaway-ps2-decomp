@@ -64,6 +64,12 @@ public:
             return 0;
         return sim->GetSimModel();
     }
+    // Under the lock, the model of the index-th cached Sim; no bounds check.
+    SimModelTSC6 *GetModelFromCacheByIndex(u32 index)
+    {
+        EMutexLock lock((EThreadMutex *)&mMutex);
+        return mSims[index].GetSimModel();
+    }
     void CacheSim(u32 guid, SimModelTSC6 *model);
     // eastl's erase(position) for this element: copied one at a time, then the last destroyed.
     void Erase(CachedSimData *position)
@@ -77,14 +83,12 @@ public:
 // Wii: CachedSimRenderer, one cached Sim's model with its own animation. 0xD0 bytes.
 class CachedSimRenderer {
 public:
-    // The EAnimController, whose class has no size yet (SAnimator2.h). As EMidLotInstance's.
+    // The EAnimController, 0xB0 bytes here; SAnimator2.h declares only its first 0x7C.
     struct AnimData {
-        u8 pad_0x0[0x5c];
-        f32 field_0x5c;   // 0x5c  1
-        f32 mModelScaler; // 0x60  1/4096
-        u8 pad_0x64[0x4c];
+        EAnimController mController; // 0x00
+        u8 pad_0x7c[0x34];
 
-        EAnimController *Controller() { return (EAnimController *)this; }
+        EAnimController *Controller() { return &mController; }
     };
 
     SimModelTSC6 *mModel;         // 0x00
@@ -95,6 +99,16 @@ public:
     u32 mIndex;                   // 0xc8  SetIndex: which of the sequence's Sims it is
     bool mBoneRendering;          // 0xcc  the sequence gives the matrix instead. Name ours
 
+    // Wii: a function; inlined on PS2 (CachedSimRenderManager::AddSimForRendering).
+    CachedSimRenderer(SimModelTSC6 *model)
+        : mModel(model), mPosition(kDefaultSimPosition), mRotation(0.0f), mAnimName(0), mIndex(0),
+          mBoneRendering(false)
+    {
+        if (mModel)
+            SetupAnimController();
+    }
+    static const EVec3 kDefaultSimPosition; // 0x525700
+
     void SetupAnimController(); // 0x350120
     void SetAnim(const char *name)
     {
@@ -102,6 +116,7 @@ public:
         mAnim.Controller()->SetTrackAnim((eTrackFlags)1, name);
     }
     void SetPosition(const EVec3 &position) { mPosition = position; }
+    void SetIndex(u32 index) { mIndex = index; } // Wii's name; inlined on PS2
 };
 STATIC_ASSERT(CachedSimRenderer, sizeof(CachedSimRenderer) == 0xD0);
 

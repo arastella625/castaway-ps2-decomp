@@ -108,6 +108,7 @@ public:
     // The name list has GetCosAngle here; the body is the Wii's GetVectorLength.
     static float GetVectorLength(const AptMatrix *matrix);               // 0x38D3D8
     void gotoState(int state);                                           // 0x38C490
+    void jumpToFrame(int frame);                                         // 0x38C578
     // Wii: whether the clip has an action, its prototype a handler, or it a handler for any of
     // the events.
     int HasEvent(int events); // 0x38C7D0

@@ -1,5 +1,7 @@
 #include "game/ui/core/UIReflow.h"
 #include "common/StringFunctions.h"
+
+extern "C" void *memset(void *to, int value, unsigned int size);
 #include "game/AptViewer.h"
 #include "game/simulator/core2/TreeStack.h"
 
@@ -401,4 +403,30 @@ void UIReflow::Reflow_ColorOverride(u32 color)
 void UIReflow::Reflow_ColorOnlyOverride(u32 color)
 {
     Tween_ColorOnlyOverride(color);
+}
+
+// Wii: copies the block out in lines of up to 95 characters with the tag brackets turned to
+// braces, for a debug print the release build leaves out.
+void UIReflow::Debug_PrintBlock(char *text)
+{
+    if (text) {
+        char *block = text;
+        int remaining = strlen(block);
+        while (remaining > 0) {
+            char line[96];
+            u16 count = 0x5F;
+            if ((u16)strlen(block) < 0x5F)
+                count = strlen(block);
+            memset(line, 0, count + 1);
+            strncpy(line, block, count);
+            for (u16 i = 0; i < (u16)strlen(line); i++) {
+                if (line[i] == '<')
+                    line[i] = '{';
+                else if (line[i] == '>')
+                    line[i] = '}';
+            }
+            block += count;
+            remaining -= count;
+        }
+    }
 }

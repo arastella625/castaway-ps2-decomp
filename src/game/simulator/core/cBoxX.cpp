@@ -10,6 +10,11 @@
 #include "game/EHouse.h"
 #include "game/simulator/core/AmbientScorePlayer.h"
 #include "game/simulator/core2/HitMan.h"
+#include "game/GameData.h"
+#include "game/statemachine/ELiveMode.h"
+#include "game/simulator/core/Lot.h"
+#include "game/simulator/core/cAudioInfo.h"
+#include "game/simulator/core2/cXPerson.h"
 
 // Wii: what a sound's script asks of the object that plays it; cHitMan calls it back.
 bool BoxxGlobalGetSourceParamValue(int source, int param, int *value); // 0x246928
@@ -267,4 +272,114 @@ void cBoxX::KillSource(int source)
         }
     }
     GetSoundPlayer()->KillSourceEvent(source);
+}
+
+// Wii: Update. Ticks the hit timer, then, in live or travel mode with a lot running, moves the
+// ambient score's ear to the camera and sets its hour; last, every sound object's pan.
+void cBoxX::Update(u32 time)
+{
+    if (!g_bBoxXIsInitted)
+        return;
+    mTimer->Update();
+    g_pHitMan->TimerCallback();
+    if ((GetSoundPlayer()->GetGameMode() == 1 || GetSoundPlayer()->GetGameMode() == 4) && mAmbientScore) {
+        ELiveMode *live = _gd.mLoadInfo;
+        if (live && !live->field_0x20) {
+            EVec3 position;
+            EVec3 direction;
+            int count = 0;
+            ESimsCam *camera = _gd.GetPlayerCamera();
+            if (camera) {
+                GetListenerPosAndDir(camera, position, direction);
+                mAmbientScore->UpdateListener(0, position, direction);
+                count = 1;
+            }
+            mAmbientScore->SetListenerCount(count);
+            mAmbientScore->SetTime(GetSimulator()->GetGlobal(0) + GetSimulator()->GetGlobal(5) * 0.016667f); // hours and minutes; the game's constant is 0.016667, not 1/60
+            mAmbientScore->Update();
+        }
+    }
+    UpdateAllSndobVolPan();
+}
+
+// Wii: GetInstanceSurroundVol. The four speaker volumes for a sound at an object. With no
+// object (an ID of 0 or less) the first three play at full volume. The near and far distances
+// come in quarter tiles; a far that isn't beyond near becomes near plus 2. A Sim with person
+// data 0x15 set passes its ID on.
+int cBoxX::GetInstanceSurroundVol(int id, u8 near, u8 far, int &a, int &b, int &c, int &d)
+{
+    a = 0;
+    b = 0;
+    c = 0;
+    d = 0;
+    if (id <= 0) {
+        a = 0x400;
+        b = 0x400;
+        c = 0x400;
+        return 1;
+    }
+    cAudioWorldCoord coord;
+    if (!cAudioInfo::GetObjectPosition(id, coord))
+        return 0;
+    EVec3 position(coord.mX, coord.mY, coord.mZ);
+    f32 nearDistance = near * 0.25f;
+    f32 farDistance = far * 0.25f;
+    if (farDistance <= nearDistance)
+        farDistance = nearDistance + 2.0f;
+    int person = 0;
+    cXObject *object = GetObjectModule()->GetObjectFromID(id);
+    if (object->IsPerson()) {
+        cXPerson *sim = object->GetPerson();
+        if (sim && sim->GetPersonData(0x15))
+            person = id;
+    }
+    return GetSurroundVol(position, nearDistance, farDistance, a, b, c, d, person);
+}
+
+inline int cBoxX::GetInstanceSurroundVol(int id, cTrack *track, int &a, int &b, int &c, int &d)
+{
+    return GetInstanceSurroundVol(id, track->GetMinRange(), track->GetMaxRange(), a, b, c, d);
+}
+
+// Wii: GetSndobSurroundVols. Sums the speaker volumes of every object playing this event. A
+// sound in control group 2 has one volume (at least 1) for the front pair and full volume
+// in the third speaker. All four at 0 become 1, 1, 1 and 0.
+int cBoxX::GetSndobSurroundVols(ERSoundEvent *event, int &a, int &b, int &c, int &d)
+{
+    a = 0;
+    b = 0;
+    c = 0;
+    d = 0;
+    InstanceMap::iterator first = mInstances.lower_bound(event);
+    InstanceMap::iterator last = mInstances.upper_bound(event);
+    cTrack *track = g_pHitMan->GetSoundCache()->GetTrackObject(event, false);
+    if (!track)
+        return 0;
+    for (InstanceMap::iterator it(first); it != last; it++) {
+        int id = (*it).second;
+        int va = 0;
+        int vb = 0;
+        int vc = 0;
+        int vd = 0;
+        if (track->GetControlGroup() == 2) {
+            GetInstanceVolNoPan(id, track, va);
+            if (va < 1)
+                va = 1;
+            vb = va;
+            c = 0x400;
+            d = 0;
+        } else {
+            GetInstanceSurroundVol(id, track, va, vb, vc, vd);
+        }
+        a += va;
+        b += vb;
+        c += vc;
+        d += vd;
+    }
+    if (a + b + c + d == 0) {
+        c = 1;
+        b = 1;
+        a = 1;
+    }
+    return 1;
 }

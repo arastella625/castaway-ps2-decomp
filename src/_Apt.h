@@ -29,6 +29,11 @@ inline int AptValue::isCIH(bool evenIfUndefined) const
     return result;
 }
 
+inline AptCIH *AptValue::c_cih(bool evenIfUndefined) const
+{
+    return (AptCIH *)this;
+}
+
 // A string (1) or a String object (0x2A).
 inline int AptValue::isString() const
 {

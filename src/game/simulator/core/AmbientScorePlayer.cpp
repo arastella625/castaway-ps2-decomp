@@ -5,12 +5,6 @@
 #include "game/simulator/core/cGZSnd.h"
 #include "game/simulator/utility/Random.h"
 
-// 0x244D90. Wii: SetListenerCount.
-void AmbientScorePlayer::SetListenerCount(int count)
-{
-    mListeners.resize(count);
-}
-
 // 0x244E60. Wii: Stop.
 bool AmbientScorePlayer::Stop()
 {

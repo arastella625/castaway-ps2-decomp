@@ -26,6 +26,8 @@ public:
     virtual BitFlags<u32> Degrade();
     virtual BitFlags<u32> Repair();
 };
+// Inline so that CasSimDescription's destructor inlines it, as the game does.
+inline SimBodyPartTorso::~SimBodyPartTorso() {}
 STATIC_ASSERT(SimBodyPartTorso_size, sizeof(SimBodyPartTorso) == 0x24);
 
 #endif

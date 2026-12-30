@@ -451,6 +451,44 @@ Plan columns (0x43): 0 unlocked, 1 `+2`, 2 `+8`, 3 `+4`, 4 `+6`, 5 put in hand, 
 
 The stack object is the frame's object ID. A call passes it on to the called tree; `RunCheckTree` takes it as a parameter.
 
+## Object variables (EdithVariableSet)
+
+Scopes 3 and 4 read and write an object's variables, 72 of them (0 to 0x47), through
+`EdithVariableSet` (0x30 bytes in the object). Most objects keep only the variables that differ
+from their type's defaults, so the set is sparse.
+
+**Proven** (matched: the constructors, the destructor, `operator[]`, `Contains`, `Reset` and
+`GetCategoryVariableMap`):
+
+- **Layout.** A sparse map of the variables the object has, `simstd::byte_key_map<72, short>`: a
+  bitset of which variables are present (three words) and a vector of their values in variable
+  order. The value of variable `v` is at the index given by the number of bits set below `v`,
+  counted with a 256-entry popcount table. Then a type byte at `+0x1C`, and eight cached shorts
+  at `+0x1E`.
+- **Cached variables.** Eight variables live outside the map, in fixed slots: 8, 0x19, 0x1D,
+  0x22, 1, 0, 0x42 and 0x27, in slots 0 to 7. A table of 72 bytes maps a variable to its slot,
+  -1 for the rest. The cache is skipped while the set is being saved or loaded (a static flag),
+  so those eight go through the map then.
+- **Reading** (`operator[]`): the cached slot if there is one, then the object's own map, then
+  the map of its type (one per type byte, 18 types, in a static map of maps). A variable in
+  neither gives a shared static short, 0. So an object that never wrote a variable reads its
+  type's default.
+- **`Contains`** is true for a variable in either map.
+- **`Reset`** sets every variable in the object's own map to 0. It doesn't remove them, and it
+  doesn't touch the cache.
+
+**Likely**, read from the Wii build (`WriteVar`, `Initialize` and `ReconStream` inline the
+map's insert and are not matched yet):
+
+- **Writing** (`WriteVar`) stores into the cached slot if there is one. Otherwise a variable
+  whose new value equals its type's default is removed from the object's map, and any other
+  value is inserted or overwritten. That keeps the map down to what differs from the type.
+- **Saving** (`ReconStream`) writes the cached variables, then the three bitset words (the
+  last one as a byte, since 72 bits end in it), then the values in variable order.
+
+**Open**: what the 18 types are, and what fills each type's default map (`Initialize`,
+`0x214FB8`, a jump table on the type).
+
 ## Other primitives' operands
 
 **Likely.** The Wii build keeps small accessor functions for each primitive's operands, and they give the fields of most primitives. These are the ones a port needs soonest; bit numbers count from 0 at the low end. Offsets are within the 8 operand bytes.
@@ -1303,7 +1341,7 @@ Which type the castaways are is likely 0 (see the Sim's type above).
 | `stormy` | 14400 ± 2400, 2, 0 · 14400 ± 600, 2, 3 · 14400 ± 2400, 2, 1 |
 | `hurricane` | 21600 ± 3600, 2, 0 · 21600 ± 10800, 3, 0 · 10800 ± 900, 4, 4 · 1800 ± 300, 0, 0 · 9900 ± 300, 4, 4 · 21600 ± 900, 3, 2 · 21600 ± 900, 2, 1 |
 
-So an unsheltered castaway in a rainy state's peak (wind 1, rain 4) loses motive 6 six times as fast as in clear weather. How the next state is chosen (`ChooseNewWeatherState`) isn't read.
+So an unsheltered castaway in a rainy state's peak (wind 1, rain 4) loses motive 6 six times as fast as in clear weather. How the next state is chosen (`ChooseNewWeatherState`, matched) is in [weather.md](weather.md): a draw weighted by month.
 
 **What an advertised motive is worth to a Sim** (`MotiveEffects`, `0x1FF228` on). **Proven, PS2** for these two, matched. Until it's loaded from a string set, each of its 11 curves is a straight line from (-100; -100) to (100; 100). `CalcRelationshipModifier` (`0x1FF7F8`) gives an ad's **minimum**, or its **maximum** when the ad's personality word names a relationship the Sim has with the object:
 
@@ -3184,7 +3222,7 @@ The primitive never reads the 72-entry table. It picks who's going and where, an
 3. If the time is above 0: from the simulator's current game time, one hour at a time, `WeatherManager::AdvanceTime` runs for each hour, then once for the minutes. Then the simulator's clock is set to the start time plus the hours and minutes (`cSimulator::SetGameTime`), and the weather manager's time with it. **`SetGameTime` (`0x1E0DF0`, read on PS2, not matched) writes globals 0 (hour), 1 (day), 4 (time of day), 5 (minute), 6 (second), 7 (month) and 8 (year), and nothing else**: it doesn't add to the day count, global 0x1C, when the trip passes midnight.
 4. `ApplyDamageOverTimeOnLotLoad(new house number)` runs, whatever the time, and the transition ID is cleared to 0. **Correction:** this said the lot left from. The matched code passes the lot just entered.
 
-**One call to `WeatherManager::AdvanceTime` changes the weather at most once. Proven, matched** (`0x353B28`). A weather state is a list of steps, each with a length in seconds. If the time since the current step began is shorter than the step, nothing changes and the call returns that time. Otherwise the next step of the same state starts, or after the last one `ChooseNewWeatherState` (`0x354468`, not read yet) picks a new state, and the call returns 0. It never skips a step to catch up, which is why the trip calls it hour by hour: one call for the whole trip would give a different sky on arrival.
+**One call to `WeatherManager::AdvanceTime` changes the weather at most once. Proven, matched** (`0x353B28`). A weather state is a list of steps, each with a length in seconds. If the time since the current step began is shorter than the step, nothing changes and the call returns that time. Otherwise the next step of the same state starts, or after the last one `ChooseNewWeatherState` (`0x354468`, matched; see [weather.md](weather.md)) picks a new state, and the call returns 0. It never skips a step to catch up, which is why the trip calls it hour by hour: one call for the whole trip would give a different sky on arrival.
 
 So **the raft (time 3) moves the clock on 3 game hours**, and the weather plays those hours through. The hygiene and energy costs are not charged here: `Interaction - Arrive` charges them from its own tree. See Lot transitions for the fields.
 
@@ -3192,7 +3230,7 @@ So **the raft (time 3) moves the clock on 3 game hours**, and the weather plays 
 
 1. Nothing happens when EGlobal's ignore-damage flag is set.
 2. The start is the time the tribe last left this lot. On a first visit `LotEntered` has just set it to the time before the trip, so only the hours of the trip itself count.
-3. It walks the weather manager's events. For each stretch that falls between the start and the game's current time, which is already the time after the trip, `WeatherManager::GetDamageEvents` (`0x353740`) adds damage events to a list.
+3. It walks the weather manager's events. For each stretch that falls between the start and the game's current time, which is already the time after the trip, `WeatherManager::GetDamageEvents` (`0x353740`) is meant to add damage events to a list. **It never does:** its first test returns when the stretch's end is at or after its start, which is every stretch this passes. [weather.md](weather.md), "Damage for the time away", has the proof.
 4. The four amounts of every event are summed into one, and each object on the lot gets that sum and the number of events through one virtual call.
 
 **Correction:** an earlier version said it then records the time the lot was loaded. The PS2 function doesn't.

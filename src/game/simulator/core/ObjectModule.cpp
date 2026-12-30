@@ -1,3 +1,5 @@
+// The game inlines cXMTObject's constructor in ConstructObject (cXMTObject.h).
+#define CXMTOBJECT_CTOR_INLINE inline
 #include "game/simulator/core/ObjectModule.h"
 
 #include "game/simulator/core/cXObject.h"
@@ -20,6 +22,7 @@
 #include "game/simulator/core2/ReconObject.h"
 #include "game/simulator/core2/RelMatrix.h"
 #include "game/simulator/core2/SlotLoader.h"
+#include "game/simulator/core2/cXPortal.h"
 #include "game/simulator/objectdata/XObjLang.h"
 
 // Wii: InfluenceMap, what Sims find interesting near them. Only what this file calls.
@@ -32,12 +35,6 @@ public:
 class ESpriteRenderMan {
 public:
     void RemoveMarkedSprites(); // 0x349140
-};
-
-// Wii: cXPortal::DirtyAllRoutes, a static. No header declares cXPortal's members yet.
-class cXPortal {
-public:
-    static void DirtyAllRoutes(ObjectModule *module); // 0x1DE718
 };
 
 // Named so that an empty one can be made in an expression.
@@ -132,12 +129,17 @@ void ObjectModule::Init()
     }
 }
 
-// Wii: LoadGlobalRoutingSlots, list 100 of the global namespace.
-void ObjectModule::LoadGlobalRoutingSlots()
+// Wii: LoadGlobalRoutingSlots, list 100 of the global namespace. DoCommand inlines it.
+inline void ObjectModule::LoadGlobalRoutingSlotsInline()
 {
     mGlobalRoutingSlots.clear();
     SlotLoader loader(sGlobNamespaceID);
     loader.Load(100, 0, &mGlobalRoutingSlots, 0, 0);
+}
+
+void ObjectModule::LoadGlobalRoutingSlots()
+{
+    LoadGlobalRoutingSlotsInline();
 }
 
 void ObjectModule::Destroy()
@@ -187,6 +189,99 @@ void ObjectModule::KillQueueFlush()
             KillObject(id);
         }
     }
+}
+
+// Wii: AddToKillQueue. A multi-tile object that isn't dynamic is queued by its first part. An
+// object already queued, or inside a container that is, isn't queued again. Otherwise it is
+// picked up and marked (flag 0x1000 unless everything is to be cleaned up) and its ID queued.
+void ObjectModule::AddToKillQueue(s16 id, bool cleanupAll)
+{
+    s16 queued = id;
+    cXObject *object = GetObjectFromID(id);
+    if (object == 0)
+        return;
+    if (object->IsMultiTile()) {
+        cXMTObject *part = object->GetMTObject();
+        if (part == 0)
+            return;
+        if (!part->IsDynamicInline()) {
+            object = part->GetFirstMultiTileObject();
+            // Through a reference the ID is copied as a halfword (lhu), as the game does;
+            // assigned directly it is sign-extended first (lh).
+            s16 &ref = queued;
+            ref = object->GetID();
+        }
+    }
+    cXObject *container = object;
+    while (container->GetContainerInline() != 0) {
+        container = container->GetContainerInline();
+        for (int i = mKillQueue.size() - 1; i >= 0; i--) {
+            if (mKillQueue[i] == container->GetID())
+                return;
+        }
+    }
+    for (int i = mKillQueue.size() - 1; i >= 0; i--) {
+        if (mKillQueue[i] == queued)
+            return;
+    }
+    object->Pickup();
+    object->SetMiscFlag(0x1000, !cleanupAll);
+    mKillQueue.push_back(queued);
+}
+
+// Wii: ConstructObject. A single-tile object by its type (definition word 9): 2 a Sim, 8 and 9
+// nothing, anything else a plain object. A multi-tile one is a portal for type 8, otherwise a
+// cXMTObject joining the leader's parts.
+cXObject *ObjectModule::ConstructObject(ObjSelector *selector, cXMTObject *leader)
+{
+    if (selector->GetDefinition()[0xa] == 0) {
+        switch (selector->GetDefinition()[9]) {
+        case 8:
+        case 9:
+            return 0;
+        case 1:
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+        case 7:
+            return new cXObject(selector, this);
+        default:
+            return new cXObject(selector, this);
+        case 2:
+            return new cXPerson(selector, this);
+        }
+    }
+    if (selector->GetDefinition()[9] == 8)
+        return new cXPortal(selector, leader, this);
+    return new cXMTObject(selector, leader, this);
+}
+
+// Wii: DoCommand. Nonzero for the four commands the module takes: 0x8D, an object's room has
+// new lighting; 0x94, wall adjacencies; 0x97, UpdateSimObjects; 0x9A, the global routing slots
+// load again.
+int ObjectModule::DoCommand(s16 command, int arg)
+{
+    switch (command) {
+    case 0x9A:
+        LoadGlobalRoutingSlotsInline();
+        break;
+    case 0x97:
+        UpdateSimObjects();
+        break;
+    case 0x8D: {
+        cXObject *object = GetObjectFromID(arg);
+        if (object && object->GetRoom() != 0xFFFB)
+            GetRoomManager()->RoomLightingChanged(object->GetRoom());
+        break;
+    }
+    case 0x94:
+        UpdateWallAdjacencies();
+        break;
+    default:
+        return 0;
+    }
+    return 1;
 }
 
 // Wii: KillAllObjects. Every object's entry 0x11 tree runs first, while all of them still exist.

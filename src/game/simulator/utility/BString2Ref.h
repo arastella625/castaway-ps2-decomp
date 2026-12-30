@@ -4,6 +4,7 @@
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "base/core/ewcs.h"
 #include "common/eastl.h"
+#include "common/StringFunctions.h"
 #include "game/simulator/utility/BString2.h"
 
 extern "C" void *memmove(void *to, const void *from, unsigned int size);
@@ -108,6 +109,7 @@ inline void DeallocateRef(void *ref) { MainHeap()->Free(ref); }
 // Wii: EAHeap::IsInitialized, the allocator's first word.
 inline bool IsMainHeapInitialized() { return MainHeap()->field_0x0 != 0; }
 
+extern const char sEmptyText; // 0x4BDAB0, name ours
 extern const u16 sEmptyText2; // 0x4BDAC0, name ours
 extern basic_string_ref2 sEmptyString2; // 0x5112D8, name ours
 

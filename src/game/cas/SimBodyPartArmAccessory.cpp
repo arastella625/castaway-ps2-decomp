@@ -1,3 +1,5 @@
+// The header's inline destructor gets its out-of-line copy here.
+#pragma implementation
 #include "game/cas/SimBodyPartArmAccessory.h"
 
 int SimBodyPartArmAccessory::GetType() const
@@ -60,6 +62,3 @@ BitFlags<u32> SimBodyPartArmAccessory::ApplyDamage(const Weather::DamageEvent &e
     return BitFlags<u32>(0);
 }
 
-SimBodyPartArmAccessory::~SimBodyPartArmAccessory()
-{
-}

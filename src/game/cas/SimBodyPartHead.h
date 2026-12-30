@@ -27,6 +27,8 @@ public:
     virtual s32 GetCurrentHitPoints();
     virtual BitFlags<u32> ApplyDamage(const Weather::DamageEvent &event, s16 a);
 };
+// Inline so that CasSimDescription's destructor inlines it, as the game does.
+inline SimBodyPartHead::~SimBodyPartHead() {}
 STATIC_ASSERT(SimBodyPartHead_size, sizeof(SimBodyPartHead) == 0x24);
 
 #endif

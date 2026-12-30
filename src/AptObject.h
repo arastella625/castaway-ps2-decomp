@@ -18,6 +18,8 @@ public:
     unsigned int mInMainInst : 1;            // bit 9
     unsigned int mObjectFlags : 22;          // bits 10-31, not read yet
 
+    AptObject(AptVirtualFunctionTable_Indices type, int size);
+
     virtual int getHasClass() const;
     virtual void setHasClass(int hasClass);
     virtual AptValue *objectMemberLookup(AptValue *context, const EAStringC *name) const;
@@ -35,6 +37,8 @@ public:
 class AptPrototype : public AptValueWithHash {
 public:
     AptValue *mSuperConstructor; // 0x20
+
+    AptPrototype();
 
     virtual AptValue *objectMemberLookup(AptValue *context, const EAStringC *name) const;
     virtual int objectMemberSet(AptValue *context, const EAStringC *name, AptValue *value);

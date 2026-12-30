@@ -8,12 +8,16 @@
 #include "game/ui/core/HelpDialog.h"
 #include "game/simulator/core/Inventory.h"
 #include "game/ui/targets/tsc5/UIStringGenerator.h"
+#include "game/ui/targets/tsc5/UISimulatorSupport.h"
+#include "game/simulator/core/InventoryItems.h"
 
 // Wii: RefrigeratorIngredient, one slot of a fridge tab or the plate: 16 bytes on PS2. Only
 // the token is used; the rest is unread here. Both shader getters fall back on 0x9F93FF74.
 struct RefrigeratorIngredient {
     IngredientToken *mToken; // 0x0
-    u32 pad_0x4[3];
+    bool mFromInventory;     // 0x4: a byte on Wii; else the ingredient is bought
+    u32 pad_0x8;
+    int mCount;              // 0xC
 
     // Wii keeps these as functions; PS2 inlines them (INGTarget::UpdateCurrentItemInfo,
     // UpdatePlateShaders).
@@ -28,6 +32,21 @@ struct RefrigeratorIngredient {
         if (mToken && mToken->GetSmallShaderSymbol())
             return mToken->GetSmallShaderSymbol();
         return 0x9f93ff74;
+    }
+    // Wii: eating takes the ingredient out of the family's inventory, or charges its price
+    // (the token's second field) times the count.
+    void ConsumeForMeal(int &cost)
+    {
+        if (mFromInventory) {
+            InventoryItems *items = UISimulatorSupport::GetInventoryFromCurrentFamily();
+            if (items)
+                items->RemoveTokenItemOutOfLine(mToken->mID, mCount);
+        } else {
+            int price = 0;
+            if (mToken)
+                price = mCount * mToken->field_0x2;
+            cost -= price;
+        }
     }
 };
 
@@ -61,12 +80,38 @@ struct RefrigeratorManager {
     }
 };
 
-// Wii: PlateManager, the four ingredients on the plate. The first word is unread here.
+// Wii: PlateManager, the four ingredients on the plate. Out of line on Wii, inlined on PS2
+// (INGTarget::EndDialog).
 struct PlateManager {
-    u32 field_0x0;
+    int mCost;                         // 0x00: ConsumeIngredients takes bought ones' prices off it
     RefrigeratorIngredient *mItems[4]; // 0x04
 
     RefrigeratorIngredient *GetItem(int i) { return mItems[i]; }
+    int ReadyForMeal()
+    {
+        for (int i = 0; i < 4; i++)
+            if (mItems[i])
+                return 1;
+        return 0;
+    }
+    IngredientToken *GetIngredient(int i)
+    {
+        if (!mItems[i])
+            return 0;
+        return mItems[i]->mToken;
+    }
+    void ConsumeIngredients()
+    {
+        for (int i = 0; i < 4; i++) {
+            if (mItems[i]) {
+                mItems[i]->ConsumeForMeal(mCost);
+                mItems[i] = 0;
+            }
+        }
+    }
+    // Wii's name: makes the meal object from the four ingredients; false when it can't.
+    static bool configure_object(s16 id, const IngredientToken *a, const IngredientToken *b,
+                                 const IngredientToken *c, const IngredientToken *d); // 0x2A0EE8
 };
 
 // Wii: INGTarget, the ingredient (cooking) screen in s2c. PS2 vtable 0x4CE230: Draw is
@@ -79,7 +124,8 @@ public:
     UIStringGenerator field_0x94; // 0x94
     UIStringGenerator field_0x9c; // 0x9c
     UIStringGenerator field_0xa4; // 0xa4  Wii 0xC8
-    u32 pad_0xac[2];
+    u32 pad_0xac;
+    int mObjectID;            // 0xb0  Wii 0xCC: passed to configure_object as an s16
     u32 mFilter;              // 0xb4  Wii 0xD0, the button filter the destructor pops
     HelpDialog mHelpDialog;   // 0xb8  Wii 0xD4
     u32 mHelpPage;      // 0x158  Wii 0x17C: which of the two help pages ShowHelpDialog opens
@@ -107,7 +153,7 @@ public:
     void ShowHelpDialog();                                          // 0x2BC7D0
     void SetFlashVisibilityState(bool visible);                     // 0x2BC838
 
-    void EndDialog(bool a); // 0x2A3898
+    int EndDialog(bool accepted); // 0x2A3898
 
     void UpdateCurrentItemInfo();                    // 0x2BC508
     void UpdatePlateShaders();                       // 0x2BC5F8

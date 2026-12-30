@@ -5,6 +5,7 @@
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
 #include "base/core/ENDummy.h"
+#include "game/animation/SAnimator2.h" // EAnimController
 
 class AnimRef;
 class EMat4;
@@ -21,8 +22,9 @@ public:
     u8 mDefaultMat[0x40];    // 0xc0  an EMat4; AttachDummy falls back to it
     u8 field_0x100[0x40];    // 0x100  an EMat4
     u8 field_0x140[0x40];    // 0x140  an EMat4
-    u8 mAnimator[0xc8];      // 0x180  an EAnimController: InitAnim, StopAllTracks
-    u32 pad_0x248;
+    EAnimController mAnimator; // 0x180  InitAnim, StopAllTracks; 0xC8 bytes here
+    u8 pad_0x1fc[0x4c];      // the rest of the controller; SAnimator2.h declares 0x7C
+    class FrameEffectsManager *mFrameEffects; // 0x248  Wii +0x244; GetFrameEffectsManager
     EMat4 *mDummyMat;        // 0x24c  Wii +0x248
     EMat4 *mOffsetMat;       // 0x250  Wii +0x24C
     ESimsCam *mCamera;       // 0x254  Wii +0x250; RegisterCurrentCamera stores it
@@ -36,7 +38,7 @@ public:
     f32 mAnimTicks;          // 0x28c  ProcessPropertyEventTags: milliseconds not used yet
     f32 mAnimTime;           // 0x290  and the whole ones used so far. Names ours
     f32 field_0x294;         // 0x294  Wii +0x290
-    u32 pad_0x298;
+    int field_0x298;         // 0x298  Wii +0x294, a byte; 0 from the constructor
     int mForceDisableHud;    // 0x29c  Wii +0x298: ForceDisableHud, IsForceDisableHud
     int mFlags;              // 0x2a0  Wii +0x29C; bit 0 set means disabled (IsEnabled)
     u32 mControlFilter;      // 0x2a4  Wii +0x2A0; the stick filter DisableControls adds
@@ -93,6 +95,7 @@ public:
     // +0x140, +0x100 and +0x80), and LiveModeChangeHouseStateMachine::Reset calls it through
     // _globals + 0x1D0 where the Wii calls Reset.
     void Reset();
+    CameraDirector(); // 0x30EB40
 
     // Wii's names.
     void Enable() { mFlags &= ~1; }

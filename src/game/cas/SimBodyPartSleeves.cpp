@@ -1,3 +1,5 @@
+// The header's inline destructor gets its out-of-line copy here.
+#pragma implementation
 #include "game/cas/SimBodyPartSleeves.h"
 
 #include "game/cas/CasSimDescription.h"
@@ -129,6 +131,3 @@ void SimBodyPartSleeves::CalculateModelOffset()
         field_0x24 = 2;
 }
 
-SimBodyPartSleeves::~SimBodyPartSleeves()
-{
-}

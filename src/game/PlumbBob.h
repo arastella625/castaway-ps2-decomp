@@ -5,12 +5,13 @@
 #include "common/EVec3.h"
 #include "engine/graphics/ELights.h"
 #include "game/interactor/Physics.h"
+#include "game/level/EOrderTableData.h"
+#include "common/BitFlags.h"
 
 class ERC;
 class ERModel;
 class ELevelDrawData;
 class PlumbBobOwner;
-struct EOrderTableData;
 
 // Wii: PlumbBobParms, the marker's tuning values. Only what is read; the names are ours.
 struct PlumbBobParms {
@@ -58,12 +59,15 @@ public:
 struct PlumbBobStackEntry {
     u32 pad_0x0[3];
     int field_0xc; // 0x0c  the constructor clears it
+    PlumbBobStackEntry() : field_0xc(0) {}
     ~PlumbBobStackEntry() {}
 };
 class PlumbBobStack {
 public:
     int mCount;                   // 0x00  Name ours
     PlumbBobStackEntry mEntry[4]; // 0x04
+
+    PlumbBobStack() : mCount(0) {}
     void Reset() { mCount = 0; }
 };
 
@@ -74,16 +78,23 @@ public:
     ELights mLights;          // 0x30  SetPlayerColor fills the ambient and first light
     EVec3 mTargetPos;         // 0x128  Wii: SetTargetPos
     EVec3 field_0x134;        // 0x134
-    f32 field_0x140[2];       // 0x140  1 from the constructor
-    u32 pad_0x148[3];
-    u32 mFlags;               // 0x154  Wii: a BitFlags<Ui>
+    f32 field_0x140;          // 0x140  1 from the constructor
+    f32 field_0x144;          // 0x144  1 from the constructor
+    int field_0x148;          // 0x148
+    int field_0x14c;          // 0x14c
+    f32 field_0x150;          // 0x150  Wii: a float set to 0
+    BitFlags<u32> mFlags;     // 0x154  the constructor sets bits 0 and 4
     int mState;               // 0x158  a PlumbBob_MotionState, 0 to 6
-    u32 pad_0x15c[2];
+    int field_0x15c;          // 0x15c
+    int field_0x160;          // 0x160
     PlumbBobModel *mModel;    // 0x164
     int field_0x168;          // 0x168
     PlumbBobOwner *mOwner;    // 0x16c  Wii: SetOwner
     PlumbBobStack mStack;     // 0x170
-    u8 pad_0x1b4[0x40];       // 0x1b4  Wii: an EOrderTableData
+    // 0x1b4: the marker's shadow in the draw order table. PlumbBobOrderTableCallback casts the
+    // entry it is given back to the marker, so this sits where the callback expects it.
+    EOrderTableData mOrderEntry; // 0x1b4
+    u32 pad_0x1f0;
 
     static PlumbBobParms s_plumbBobParms; // 0x525360
 

@@ -8,6 +8,8 @@
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/cXMTObject.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
+#include "game/ui/targets/s2c/G2DTarget.h"
+#include "game/simulator/core/cXObject.h"
 
 // Wii: a tail call to ObjectManipulator::OnCreate, inlined on PS2.
 void InteractorModule::GrabManipulator::OnCreate()
@@ -29,6 +31,132 @@ void InteractorModule::GrabManipulator::OnStart(const InteractorParams *params)
 }
 
 // In blueprint mode the direction commands move the object twenty units a repeat.
+// 0 picks up or drops; 1 throws away (or cancels a new object); 4 cancels, or acts as 0x18
+// when nothing is held; 2 toggles blueprint mode; 5 and 6 turn the held object, or undo with
+// the other turn button held; 9 to 12 nudge the cursor; 0x17 and 0x18 tell the client the
+// tool is leaving (0x18 only with empty hands, clearing the undo command); 0x19 undoes; 0x1B
+// grabs when the params allow it.
+void InteractorModule::GrabManipulator::OnCommandPressed(InteractorInputManager::InteractorCommand command, float value)
+{
+    switch (command) {
+    case 0:
+        if (_globals.mG2D->IsG2DSpawned())
+            break;
+        if (mPlacement.mObject) {
+            mMoved = 1;
+            DropCurrentObject();
+        } else {
+            mParams.field_0x1c = 0;
+            mMoved = 1;
+            TryGrabbingWorldObject();
+        }
+        break;
+    case 1:
+        if (mLastPressFrame == _framecount)
+            break;
+        mLastPressFrame = _framecount;
+        if (!mPlacement.mObject)
+            break;
+        if (mParams.field_0x1c) {
+            mMoved = 1;
+            UISimulatorSupport::play_sound(0x2AAFF358);
+            CancelCurrentGrab();
+        } else {
+            mMoved = 1;
+            TryRemoveCurrentObjectFromWorld();
+        }
+        break;
+    case 2:
+        BlueprintInteractor::m_blueprintMode ^= 1;
+        UISimulatorSupport::play_sound(0x427A1515);
+        break;
+    case 9:
+        if (AllowCursorNavigate()) {
+            mMoved = 1;
+            mAxis[0].y = 20.0f;
+        }
+        break;
+    case 10:
+        if (AllowCursorNavigate()) {
+            mMoved = 1;
+            mAxis[0].y = -20.0f;
+        }
+        break;
+    case 11:
+        if (AllowCursorNavigate()) {
+            mMoved = 1;
+            mAxis[0].x = -20.0f;
+        }
+        break;
+    case 12:
+        if (AllowCursorNavigate()) {
+            mMoved = 1;
+            mAxis[0].x = 20.0f;
+        }
+        break;
+    case 4:
+        if (mLastPressFrame == _framecount)
+            break;
+        mLastPressFrame = _framecount;
+        if (mPlacement.mObject) {
+            UISimulatorSupport::play_sound(0x2AAFF358);
+            CancelCurrentGrab();
+        } else {
+            OnCommandPressed((InteractorInputManager::InteractorCommand)0x18, 0.0f);
+        }
+        break;
+    case 0x1b:
+        if (mParams.field_0x18 || mPlacement.mObject)
+            break;
+        mParams.field_0x1c = 1;
+        TryGrabbingWorldObject();
+        break;
+    case 5:
+        if (IsCmdDown(0x19)) {
+            OnUndoButton();
+        } else {
+            PlacementObject *placement = &mPlacement;
+            if (placement->mObject) {
+                UISimulatorSupport::play_sound(0x735AADB9);
+                placement->Rotate(1);
+                field_0x1dc = 0;
+                field_0x1e0 = 0;
+            }
+        }
+        break;
+    case 0x19:
+        OnUndoButton();
+        break;
+    case 6:
+        if (IsCmdDown(0x18)) {
+            OnUndoButton();
+        } else {
+            PlacementObject *placement = &mPlacement;
+            if (placement->mObject) {
+                UISimulatorSupport::play_sound(0x735AADB9);
+                placement->Rotate(0);
+                field_0x1dc = 0;
+                field_0x1e0 = 0;
+            }
+        }
+        break;
+    case 0x17: {
+        CallbackData data(mParams.field_0x1c);
+        NotifyClient(7, data, mParams);
+        break;
+    }
+    case 0x18:
+        if (mPlacement.mObject) {
+            UISimulatorSupport::play_sound(0x6E2778B7);
+        } else {
+            m_UndoRedoCommand.EraseInline();
+            CallbackData data(mParams.field_0x1c);
+            NotifyClient(8, data, mParams);
+        }
+        break;
+    }
+}
+
 void InteractorModule::GrabManipulator::OnCommandRepeated(InteractorInputManager::InteractorCommand command, float value)
 {
     switch (command) {

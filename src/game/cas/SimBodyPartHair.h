@@ -48,6 +48,8 @@ public:
     // Not virtual. Hair textures are named after the first model code, whichever is set.
     const char *GetModelCodeForTexture() const;
 };
+// Inline so that CasSimDescription's destructor inlines it, as the game does.
+inline SimBodyPartHair::~SimBodyPartHair() {}
 STATIC_ASSERT(SimBodyPartHair_size, sizeof(SimBodyPartHair) == 0x2c);
 
 #endif

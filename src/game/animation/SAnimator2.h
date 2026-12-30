@@ -260,7 +260,9 @@ public:
     EResource *mNPCModel;     // 0x17c  Wii +0x16C; InitServiceNPC swaps it for the NPC's model
     u32 pad_0x180[0x87];      // 0x180
     EAnimController mAnimController; // 0x39c
-    u32 pad_0x418[0x1b];      // 0x418
+    u32 pad_0x418[0x18];      // 0x418
+    u32 mSurface;             // 0x478  low four bits: the ground's kind (SAnimator2::GetSurfaceType). Wii +0x450
+    u32 pad_0x47c[2];         // 0x47c
     f32 field_0x484;          // 0x484  below -1.75 puts the Sim in the water, above -1.55 out of it
     u32 pad_0x488[0xa7];      // 0x488
     cXPerson *mPerson;        // 0x724  Wii GetPerson
@@ -527,6 +529,8 @@ public:
     bool IsDirectControlEnabled() { return mAnimState >= 9 && mAnimState <= 14; }
     inline EACTrack *StartSkill(const AnimRef *ref, u8 once);
     void handleRunStopAnimation();       // 0x1094C0
+    // Wii: a function, inlined on PS2 (playFootprint). Index into the footstep sounds' names.
+    inline int GetSurfaceType();
     void playFootprint(const char *text); // 0x107AF8
     void footstepEvent(const char *text); // 0x11FD20
     void eventHandler(const EAnimNote &note, int a, int b); // 0x10B530
@@ -591,7 +595,7 @@ public:
     static void SetWallArrayDirty() { s_bwallArrayDirty = true; } // Wii's name, inlined on PS2
     static eastl::vector<class EIWallPart *, eastl::allocator> s_wallPartArray; // 0x50A910
     f32 GetSimTerrainOffset();           // 0x10EA28
-    void processEvents(const AnimRef *ref, int frame, int a, bool mirrored, bool b); // 0x10B348
+    void processEvents(const AnimRef *ref, int frame, int count, bool mirrored, bool b); // 0x10B348
     bool MakeSureAllAnimEventsAreDone(const AnimRef *ref, int &frame); // 0x11FD40
     void stopCurAnim(bool restart);      // 0x10C0B8
     void setPersonDirection(f32 direction); // 0x11FDF0

@@ -3,6 +3,69 @@
 #include "engine/graphics/ERShader.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "game/level/EResourceManager.h"
+#include "engine/core/EApp.h"
+#include "engine/core/EEngine.h"
+#include "engine/graphics/EScheduler.h"
+#include "engine/graphics/EWindow.h"
+#include "engine/graphics/ETexture.h"
+#include "engine/graphics/ERenderSurface.h"
+#include "engine/graphics/EViewport.h"
+#include "engine/manager/EFontManager.h"
+#include "engine/resource/ERTexture.h"
+
+// Wii: _evenodd, which of the two frame buffers is drawn.
+extern int _evenodd; // 0x49FDB4
+
+EGraphics::EGraphics() : EGlobalManagerClient(4)
+{
+    // The Wii's order (its constructor stores in this order).
+    mInFrame = 0;
+    mInitialized = 0;
+    mFrameBufferClearRequestFlag = 1;
+    mFrameBufferClearFlag = 1;
+    mBackgroundColor = EVec3(0.0f);
+    mBackgroundAlpha = 0xFF;
+    mActualScreenYSize = -1;
+    mActualScreenXSize = -1;
+    mScreenYOffset = 0;
+    mScreenXOffset = 0;
+    mShaderCount = 0;
+    mTextureCount = 0;
+    field_0x3c = 0;
+    mRenderSurfaceCount = 0;
+    field_0x28 = -1;
+    field_0x2c = -1;
+    field_0x98 = 0;
+    mTimingFont = 0;
+    mOpenRC = 0;
+    mDisplayTiming = 0;
+    field_0x2ac = 0;
+}
+
+// The pool the game allocates display lists from first. Wii: g_poolDL.
+EDL *EGraphics::AllocDL(RCMode mode)
+{
+    return new EDL(0x1000);
+}
+
+// Wii: the same arithmetic. Clip space runs from -1 to 1, so half the rectangle is the scale
+// and its centre the offset; y is flipped.
+void EGraphics::ComputeViewport(EViewport &viewport, const TRect<f32> &rect)
+{
+    f32 farZ = GetFarZVal();
+    f32 nearZ = GetNearZVal();
+    f32 halfZ = (farZ - nearZ) * 0.5f;
+    f32 halfWidth = (rect.right - rect.left) * 0.5f;
+    f32 halfHeight = (rect.bottom - rect.top) * 0.5f;
+    viewport.mScale.x = halfWidth;
+    viewport.mScale.y = -halfHeight;
+    viewport.mOffset.x = halfWidth + rect.left;
+    viewport.mOffset.y = halfHeight + rect.top;
+    viewport.mScale.z = halfZ;
+    viewport.mOffset.z = nearZ + halfZ;
+    viewport.mScale.w = 1.0f;
+    viewport.mOffset.w = 0.0f;
+}
 
 // The base's inline destructor is all there is: the copy stores EGlobalManagerClient's vtable
 // and calls its ShutdownIfIncomplete.
@@ -228,4 +291,185 @@ ERC *EGraphics::AllocRC(RCMode mode)
 void EGraphics::FreeRC(ERC *rc, RCMode mode)
 {
     delete rc;
+}
+
+// The scheduler's Init decides the result.
+bool EGraphics::Init()
+{
+    mInitialized = 1;
+    SetBackgroundColor(EVec3(0.0f, 0.0f, 0.0f), 0xFF, true);
+    SetUpNormalMapMatrix();
+    bool ok = true;
+    if (!_pSched->Init())
+        ok = false;
+    return ok;
+}
+
+void EGraphics::BeginFrame()
+{
+    _pSched->QueueSetupFrameBuffer(_evenodd);
+    EWindow::m_pCurrentWindow = 0;
+    mInFrame = 1;
+}
+
+void EGraphics::EndFrame()
+{
+    DeselectTextures();
+    mInFrame = 0;
+    _pEngine->FrameComplete();
+    _pSched->QueueSwapBuffer(_evenodd, _pEngine->GetMinRetraces());
+}
+
+// Only the main thread flushes: it sends what the open RC has recorded, then waits.
+void EGraphics::Flush()
+{
+    if (_pApp->IsCallingThread()) {
+        if (mOpenRC && !mOpenRC->mOpenCommands)
+            mOpenRC->Send();
+        _pSched->Flush();
+    }
+}
+
+ERC *EGraphics::Open(RCMode mode)
+{
+    ERC *rc = AllocRC(mode);
+    if (rc) {
+        rc->Init(mode);
+        if (mode == 0)
+            mOpenRC = rc;
+    }
+    return rc;
+}
+
+EDL *EGraphics::Close(ERC *rc)
+{
+    if (!rc)
+        return 0;
+    rc->Terminate();
+    rc->mDL->Validate();
+    EDL *dl = rc->mDL;
+    RCMode mode = rc->mMode;
+    FreeRC(rc, mode);
+    if (mode == 0) {
+        Execute(dl, true);
+        mOpenRC = 0;
+        return 0;
+    }
+    return dl;
+}
+
+void EGraphics::Execute(EDL *dl, bool wait)
+{
+    _pSched->QueueDisplayList(dl, wait);
+}
+
+EDL *EGraphics::AllocateDL(RCMode mode)
+{
+    return AllocDL(mode);
+}
+
+void EGraphics::Destroy(EDL *dl)
+{
+    if (dl)
+        DeallocateDL(dl, (RCMode)1);
+}
+
+void EGraphics::DeallocateDL(EDL *dl, RCMode mode)
+{
+    FreeDL(dl, mode);
+}
+
+ETexture *EGraphics::CreateTexture(const ETextureDef &def)
+{
+    ETexture *texture = PlatformCreateTexture();
+    if (texture) {
+        mTextureCount++;
+        if (texture->Create(def))
+            return texture;
+        Destroy(texture);
+    }
+    return 0;
+}
+
+// Without a renderer the texture is left alone and still counted.
+void EGraphics::Destroy(ETexture *texture)
+{
+    if (texture && _pRend) {
+        PlatformDestroyTexture(texture);
+        mTextureCount--;
+    }
+}
+
+EShader *EGraphics::CreateShader(EShaderDef &def)
+{
+    EShader *shader = PlatformCreateShader();
+    if (shader) {
+        mShaderCount++;
+        if (shader->Create(def))
+            return shader;
+        Destroy(shader);
+    }
+    return 0;
+}
+
+void EGraphics::Destroy(EShader *shader)
+{
+    if (shader) {
+        PlatformDestroyShader(shader);
+        mShaderCount--;
+    }
+}
+
+ERenderSurface *EGraphics::CreateRenderSurface(const ERenderSurfaceDef &def)
+{
+    ERenderSurface *surface = PlatformCreateRenderSurface();
+    if (surface) {
+        mRenderSurfaceCount++;
+        if (surface->Create(def))
+            return surface;
+        Destroy(surface);
+    }
+    return 0;
+}
+
+void EGraphics::Destroy(ERenderSurface *surface)
+{
+    if (surface) {
+        mRenderSurfaceCount--;
+        PlatformDestroyRenderSurface(surface);
+    }
+}
+
+// Maps a normal in -1..1 to a texture coordinate in 0..1.
+void EGraphics::SetUpNormalMapMatrix()
+{
+    mEnvironmentMatrix.Scale(EVec3(0.5f, 0.5f, 0.0f));
+    mEnvironmentMatrix.PostTranslate(EVec3(0.5f, 0.5f, 1.0f));
+}
+
+void EGraphics::DisplayTiming(bool display, const EVec2 &position)
+{
+    mTimingPosition = position;
+    if (display && !mTimingFont) {
+        u32 id = EResourceManager::CalcId("systemfont", true);
+        if (_fontman.GetSize(id))
+            mTimingFont = (ERFont *)_fontman.AddRef(id, 0, 0);
+    }
+    mDisplayTiming = display;
+}
+
+void EGraphics::SetCensorRect(const EVec3 &a, const EVec3 &b, bool flag)
+{
+    if (mCensorRectCount == 16)
+        return;
+    mCensorRectUsed[mCensorRectCount] = 1;
+    mCensorRectA[mCensorRectCount] = a;
+    mCensorRectB[mCensorRectCount] = b;
+    mCensorRectFlag[mCensorRectCount] = flag;
+    mCensorRectCount++;
+}
+
+EVec2 EGraphics::GetFrameBufferTextureCoordinate(EVec2 coordinate)
+{
+    return coordinate;
 }

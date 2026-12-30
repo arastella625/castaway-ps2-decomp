@@ -3,6 +3,7 @@
 #include "common/EVec3.h"
 #include "game/animation/SAnimator2.h"
 #include "game/simulator/core/Lot.h"
+#include "engine/effects/FrameEffectsManager.h"
 
 // Wii: the camera follows the dummy's first point (or the default matrix), offset by mat (or
 // the default matrix again). With neither, it lets go.
@@ -46,6 +47,20 @@ bool CameraDirector::IsForceDisableHud() const
     return mForceDisableHud == 1;
 }
 
+// Wii's order. The matrices and vectors have empty constructors; 0xFEACE9CB is the animation
+// InitAnim starts with.
+CameraDirector::CameraDirector()
+{
+    ((EMat4 *)mDefaultMat)->Id();
+    mCamera = 0;
+    mControlFilter = 0;
+    field_0x298 = 0;
+    InitAnim(0xFEACE9CB);
+    mFrameEffects = new FrameEffectsManager;
+    mFrameEffects->Init();
+    Reset();
+}
+
 void CameraDirector::Reset()
 {
     Enable();
@@ -73,7 +88,7 @@ void CameraDirector::Reset()
     mMode = 0;
     field_0x2d0 = 0;
     mFlags = 0;
-    ((EAnimController *)mAnimator)->StopAllTracks();
+    mAnimator.StopAllTracks();
     ForceDisableHud(false);
 }
 
@@ -123,7 +138,7 @@ void CameraDirector::SetHoldState(f32 time)
 
 void CameraDirector::InitAnim(int character)
 {
-    ((EAnimController *)mAnimator)->Init(character, (eAnimatedObjectType)2, 0);
+    mAnimator.Init(character, (eAnimatedObjectType)2, 0);
 }
 
 bool CameraDirector::StartAnim(const AnimRef *anim, bool a, bool b)

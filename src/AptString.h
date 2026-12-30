@@ -21,6 +21,8 @@ class AptStringObject : public AptObject {
 public:
     AptString *mString; // 0x24
 
+    AptStringObject(AptString *string);
+
     virtual AptValue *objectMemberLookup(AptValue *context, const EAStringC *name) const; // 0x37B3C8
     virtual ~AptStringObject(); // 0x37B2C0
 

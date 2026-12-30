@@ -1,10 +1,28 @@
 #ifndef GAME_CAS_CASSIMDESCRIPTION_H
 #define GAME_CAS_CASSIMDESCRIPTION_H
 
+// The vtable stays an external symbol (0x4ACBF0), so the rebuild links the destructor, which
+// stores it, against the game's copy.
+#pragma interface
+
 #include "common/BitFlags.h"
 #include "common/types.h"
 #include "game/cas/CasEvent.h"
-#include "game/cas/SimBodyPart.h"
+#include "game/cas/SimBodyPartAddonLowerBody.h"
+#include "game/cas/SimBodyPartAddonUpperBody.h"
+#include "game/cas/SimBodyPartArmAccessory.h"
+#include "game/cas/SimBodyPartBelt.h"
+#include "game/cas/SimBodyPartFacialFeature.h"
+#include "game/cas/SimBodyPartGlasses.h"
+#include "game/cas/SimBodyPartHair.h"
+#include "game/cas/SimBodyPartHat.h"
+#include "game/cas/SimBodyPartHead.h"
+#include "game/cas/SimBodyPartLowerBody.h"
+#include "game/cas/SimBodyPartNecklaceEarring.h"
+#include "game/cas/SimBodyPartShoes.h"
+#include "game/cas/SimBodyPartSleeves.h"
+#include "game/cas/SimBodyPartTorso.h"
+#include "game/cas/SimBodyPartUnused.h"
 
 class InventoryItems;
 
@@ -136,7 +154,7 @@ public:
     BitFlags<u32> flags;                              // 0x088
     CasSimTextureInfo *textureInfo;                   // 0x08c
     CasSimTypeInfo *typeInfo;                         // 0x090
-    SimBodyPart *bodyParts[Character::BODY_PART_COUNT]; // 0x094  point into bodyPartStorage
+    SimBodyPart *bodyParts[Character::BODY_PART_COUNT]; // 0x094  point at the members below
     f32 latticeMorphValues[Sim::LATTICE_MORPH_REGION_COUNT]; // 0x0d0
     f32 morphTargetValues[Sim::MORPH_TARGET_REGION_COUNT];   // 0x0e0
     u8 tattooIndices[Sim::TATTOO_LOCATION_COUNT];     // 0x0f0
@@ -146,9 +164,22 @@ public:
     u8 skinColor;                                     // 0x0fb
     u8 skinTextureOffset;                             // 0x0fc  added to the index in GetSkinTextureID
     s16 skinHitPoints;                                // 0x0fe
-    // The 15 SimBodyPart subclass objects, head first. pkg/cas_layouts.csv lists them;
-    // they become real members once the subclasses are declared.
-    u8 bodyPartStorage[0x230];                        // 0x100
+    // The body parts, head first (the Wii constructor's order); bodyParts points at them.
+    SimBodyPartHead head;                             // 0x100
+    SimBodyPartFacialFeature facialFeature;           // 0x124
+    SimBodyPartHair hair;                             // 0x150
+    SimBodyPartGlasses glasses;                       // 0x17c
+    SimBodyPartTorso torso;                           // 0x1a0
+    SimBodyPartLowerBody lowerBody;                   // 0x1c4
+    SimBodyPartShoes shoes;                           // 0x1e8
+    SimBodyPartHat hat;                               // 0x20c
+    SimBodyPartNecklaceEarring necklaceEarring;       // 0x230
+    SimBodyPartArmAccessory armAccessory;             // 0x254
+    SimBodyPartBelt belt;                             // 0x278
+    SimBodyPartAddonUpperBody addonUpperBody;         // 0x29c
+    SimBodyPartAddonLowerBody addonLowerBody;         // 0x2c0
+    SimBodyPartSleeves sleeves;                       // 0x2e4
+    SimBodyPartUnused unused;                         // 0x30c
     // vtable pointer                                 // 0x330
 
     // Wii: a function, inlined on PS2 (GetSkinTexturesDatasetID).

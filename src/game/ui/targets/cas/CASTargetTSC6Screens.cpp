@@ -278,6 +278,11 @@ void CASTargetTSC6::DialogOKSelectionCallback(int selection)
     ((UIDialog *)mDialog)->HideDialog();
 }
 
+// The dialog's "no" does nothing here; SpawnOKDialog passes it as the functor.
+void CASTargetTSC6::DialogNoSelectionCallback()
+{
+}
+
 void CASTargetTSC6::PreloadGridIconShaders()
 {
     for (int i = 0; i < GRID_SHADER_COUNT; i++)
@@ -569,6 +574,217 @@ f32 CASTargetTSC6::GetVariable_CMU_iniMorph(const char *name)
     }
     }
     return scale;
+}
+
+// The first screen: its title and the gender, randomize, customize and exit buttons.
+bool CASTargetTSC6::GetLocalizable_GenderScreen(const char *name, u16 *text)
+{
+    if (strcmp("CMU_title", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_title", 0));
+        Install2DObject("CMU_titleIcon", 0xEB9B1864, 0);
+    } else if (strcmp("CMU_button_00", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_personal_gender", 0));
+    } else if (strcmp("CMU_button_01", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_sim_randomize", 0));
+    } else if (strcmp("CMU_button_02", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_sim_customize", 0));
+    } else if (strcmp("CMU_button_03", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_exit", 0));
+    }
+}
+
+// The main menu: body, fashion, personality and name, then accept. Mode 8 (editing a Sim
+// already in the family) has its own title.
+bool CASTargetTSC6::GetLocalizable_MainScreen(const char *name, u16 *text)
+{
+    if (strcmp("CMU_title", name) == 0) {
+        if (mMediator->GetCasMode() == 8)
+            ewcscpy(text, _globals.GetNewUIString("cas_main_edit", 0));
+        else
+            ewcscpy(text, _globals.GetNewUIString("cas_main", 0));
+        Install2DObject("CMU_titleIcon", 0xEB9B1864, 0);
+    } else if (strcmp("CMU_button_00", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_body", 0));
+        Install2DObject("CMU_buttonIcon00", 0xED3DE606, 0);
+    } else if (strcmp("CMU_button_01", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_title_fashion", 0));
+        Install2DObject("CMU_buttonIcon01", 0xC66E0A2F, 0);
+    } else if (strcmp("CMU_button_02", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_title_personality", 0));
+        Install2DObject("CMU_buttonIcon02", 0x6CCC0246, 0);
+    } else if (strcmp("CMU_button_03", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_title_name", 0));
+        Install2DObject("CMU_buttonIcon03", 0x68B693B2, 0);
+    } else if (strcmp("CMU_button_04", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("Accept", 0));
+    }
+}
+
+// Skin colour and body type show as "n/count" beside their buttons (5 skins, 2 bodies).
+bool CASTargetTSC6::GetLocalizable_BodyScreen(const char *name, u16 *text)
+{
+    if (strcmp("CMU_title", name) == 0) {
+        if (mGridTarget) {
+            mGridTarget->SubGetLocalizable(name, text, 0x1000);
+        } else {
+            ewcscpy(text, _globals.GetNewUIString("cas_body", 0));
+            Install2DObject("CMU_titleIcon", 0x84ECE4AA, 0);
+        }
+    } else if (strcmp("CMU_button_00", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_personal_skin", 0));
+    } else if (strcmp("CMU_arrNum_00", name) == 0) {
+        char count[12];
+        CasSimDescription *description = mSimStates[0]->GetSimDescription();
+        if (description)
+            Sprintf(count, "%d/%d", description->GetSkinColor() + 1, 5);
+        else
+            Sprintf(count, "1/1");
+        UTF8ToUCS2(count, strlen(count) + 1, text);
+    } else if (strcmp("CMU_button_01", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_select_body", 0));
+    } else if (strcmp("CMU_arrNum_01", name) == 0) {
+        char count[12];
+        CasSimDescription *description = mSimStates[0]->GetSimDescription();
+        if (description)
+            Sprintf(count, "%d/%d", description->GetBodyType() + 1, 2);
+        else
+            Sprintf(count, "1/1");
+        UTF8ToUCS2(count, strlen(count) + 1, text);
+    } else if (strcmp("CMU_button_02", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_bodymorph", 0));
+        Install2DObject("CMU_buttonIcon02", 0x2802DCBD, 0);
+    } else if (strcmp("CMU_button_03", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_headmorph", 0));
+        Install2DObject("CMU_buttonIcon03", 0x824F83BB, 0);
+    } else if (strcmp("CMU_button_04", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_head_hair", 0));
+        Install2DObject("CMU_buttonIcon04", 0xAA628CAD, 0);
+    } else if (strcmp("CMU_button_05", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_done", 0));
+    }
+}
+
+// BUG: buttons 02 and 03 install each other's icon names, and 02 installs before its text.
+bool CASTargetTSC6::GetLocalizable_BodyMorphHeadScreen(const char *name, u16 *text)
+{
+    if (strcmp("CMU_title", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_headmorph", 0));
+        Install2DObject("CMU_titleIcon", 0x824F83BB, 0);
+    } else if (strcmp("CMU_button_00", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_head_head", 0));
+        Install2DObject("CMU_buttonIcon00", 0x91661B28, 0);
+    } else if (strcmp("CMU_button_01", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_head_eyes", 0));
+        Install2DObject("CMU_buttonIcon01", 0x918FD922, 0);
+    } else if (strcmp("CMU_button_02", name) == 0) {
+        Install2DObject("CMU_buttonIcon03", 0x69919E27, 0);
+        ewcscpy(text, _globals.GetNewUIString("cas_head_nose", 0));
+    } else if (strcmp("CMU_button_03", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_head_mouth", 0));
+        Install2DObject("CMU_buttonIcon02", 0xB6698167, 0);
+    } else if (strcmp("CMU_button_04", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_head_jaw", 0));
+        Install2DObject("CMU_buttonIcon04", 0xA32D4B6F, 0);
+    } else if (strcmp("CMU_button_05", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_done", 0));
+    }
+}
+
+bool CASTargetTSC6::GetLocalizable_BodyMorphBodyScreen(const char *name, u16 *text)
+{
+    if (strcmp("CMU_title", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_bodymorph", 0));
+        Install2DObject("CMU_titleIcon", 0x2802DCBD, 0);
+    } else if (strcmp("CMU_button_00", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_body_torso", 0));
+        Install2DObject("CMU_buttonIcon00", 0x8C7D2B0B, 0);
+    } else if (strcmp("CMU_button_01", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_body_arms", 0));
+        Install2DObject("CMU_buttonIcon01", 0x1F5E1127, 0);
+    } else if (strcmp("CMU_button_02", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_body_legs", 0));
+        Install2DObject("CMU_buttonIcon02", 0x0EB29485, 0);
+    } else if (strcmp("CMU_button_03", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_done", 0));
+    }
+}
+
+// The last button goes back to the game in mode 1 (editing from the game), else finishes.
+bool CASTargetTSC6::GetLocalizable_FashionScreen(const char *name, u16 *text)
+{
+    if (strcmp("CMU_title", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_title_fashion", 0));
+        Install2DObject("CMU_titleIcon", 0xA4CB93C7, 0);
+    } else if (strcmp("CMU_button_00", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_head_head", 0));
+        Install2DObject("CMU_buttonIcon00", 0x3F86A560, 0);
+    } else if (strcmp("CMU_button_01", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_body_tops", 0));
+        Install2DObject("CMU_buttonIcon01", 0xF35C8D23, 0);
+    } else if (strcmp("CMU_button_02", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_title_bottoms", 0));
+        Install2DObject("CMU_buttonIcon02", 0xF1397628, 0);
+    } else if (strcmp("CMU_button_03", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_title_accessories", 0));
+        Install2DObject("CMU_buttonIcon03", 0xAC09B4A8, 0);
+    } else if (strcmp("CMU_button_04", name) == 0) {
+        switch (mMediator->GetCasMode()) {
+        case 1:
+            ewcscpy(text, _globals.GetNewUIString("cas_return_to_game", 0));
+            break;
+        case 0:
+        default:
+            ewcscpy(text, _globals.GetNewUIString("cas_done", 0));
+            break;
+        }
+    }
+}
+
+// Flag 0 of the first Sim's description chooses between "pants" and "pants and skirts".
+bool CASTargetTSC6::GetLocalizable_FashionBottomScreen(const char *name, u16 *text)
+{
+    if (strcmp("CMU_title", name) == 0) {
+        if (mGridTarget) {
+            mGridTarget->SubGetLocalizable(name, text, 0x1000);
+        } else {
+            ewcscpy(text, _globals.GetNewUIString("cas_title_bottoms", 0));
+            Install2DObject("CMU_titleIcon", 0xF1397628, 0);
+        }
+    } else if (strcmp("CMU_button_00", name) == 0) {
+        if (mSimStates[0]->GetSimDescription()->GetFlag(0))
+            ewcscpy(text, _globals.GetNewUIString("cas_body_pants", 0));
+        else
+            ewcscpy(text, _globals.GetNewUIString("cas_body_pants_skirts", 0));
+        Install2DObject("CMU_buttonIcon00", 0xF1397628, 0);
+    } else if (strcmp("CMU_button_01", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_body_shoes", 0));
+        Install2DObject("CMU_buttonIcon01", 0xE39B4327, 0);
+    } else if (strcmp("CMU_button_02", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_done", 0));
+    }
+}
+
+bool CASTargetTSC6::GetLocalizable_FashionAccessoriesScreen(const char *name, u16 *text)
+{
+    if (strcmp("CMU_title", name) == 0) {
+        if (mGridTarget) {
+            mGridTarget->SubGetLocalizable(name, text, 0x1000);
+        } else {
+            ewcscpy(text, _globals.GetNewUIString("cas_title_accessories", 0));
+            Install2DObject("CMU_titleIcon", 0xAC09B4A8, 0);
+        }
+    } else if (strcmp("CMU_button_00", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_acc_arm", 0));
+        Install2DObject("CMU_buttonIcon00", 0x11769DAE, 0);
+    } else if (strcmp("CMU_button_01", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_acc_waist", 0));
+        Install2DObject("CMU_buttonIcon01", 0x84CD099E, 0);
+    } else if (strcmp("CMU_button_02", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_body_jewelry", 0));
+        Install2DObject("CMU_buttonIcon02", 0xAC09B4A8, 0);
+    } else if (strcmp("CMU_button_03", name) == 0) {
+        ewcscpy(text, _globals.GetNewUIString("cas_done", 0));
+    }
 }
 
 bool CASTargetTSC6::GetLocalizable_FashionTopScreen(const char *name, u16 *text)

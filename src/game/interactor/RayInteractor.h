@@ -11,6 +11,7 @@
 #include "game/interactor/RayPicker.h"
 
 class ISimInstance;
+class PlumbBob;
 class EInstance;
 
 namespace InteractorModule {
@@ -26,14 +27,16 @@ public:
     int field_0x78;          // 0x78  ResetInputState clears it
     int field_0x7c;          // 0x7c
     int field_0x80;          // 0x80  -1 from the Wii constructor
-    u32 pad_0x84;            // 0x84
+    int field_0x84;          // 0x84  OnStart clears it
     int mSnapped;            // 0x88  ResetSnapTimer clears it
-    u32 pad_0x8c;            // 0x8c
+    PlumbBob *mPlumbBob;     // 0x8c  OnStop sets it to rest (state 3)
     Physics mPhysics;        // 0x90
     int mActive;             // 0xc0  GetSelectionRadius is 0 while it is clear
     EVec3 field_0xc4;        // 0xc4
     EVec3 mFloorPos;         // 0xd0  UpdateInteractorOnFloorPosition moves the cursor here
-    EVec3 field_0xdc;        // 0xdc
+    f32 field_0xdc;          // 0xdc
+    f32 field_0xe0;          // 0xe0
+    f32 field_0xe4;          // 0xe4  OnStop sets -1
     int field_0xe8;          // 0xe8  command 2's release clears it
     int mMovingToSim;        // 0xec  MoveToNewSim sets it, ResetCursor clears it
     int field_0xf0;          // 0xf0
@@ -81,6 +84,7 @@ public:
     void RaySceneObjectsIntersectTest(EIObjectMan *man); // 0x160F00
 
     static RayInteractor *m_SingletonRayInteractor; // 0x492060
+    static EVec3 s_invalidPos;             // 0x50AC28
     static f32 m_CameraSpeedScaleFactor;   // 0x492068
     static f32 m_ScreenWidth;              // 0x49206C
     static f32 m_ScreenHeight;             // 0x492070

@@ -17,6 +17,7 @@
 #include "game/simulator/core/Interaction.h"
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core/SoundPlayer.h"
 #include "game/simulator/core2/StackElem.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "game/simulator/objectdata/XObjLang.h"
@@ -178,6 +179,85 @@ void SAnimator2::playRumble(const RumbleDataElement *rumble)
             globals->mVibrate->VibrateAll(controller, rumble->field_0x0,
                                           rumble->field_0x2 * 0.003921569f, rumble->mTime, rumble->mTime);
     }
+}
+
+// The names in a footstep sound, "footstep_<surface>_<foot>_<step>". Names ours.
+extern const char *gFootstepSurfaceNames[10]; // 0x491EA8  wood, sand, dirt, grass, leaves, mud, pebbles, stone, puddle, slosh
+extern const char *gFootstepFootNames[4];     // 0x491E98  bare, shoe, paw, hoof
+
+inline int SAnimator2::GetSurfaceType()
+{
+    int surface;
+    switch (mESim->mSurface & 0xf) {
+    case 10:
+        surface = 8;
+        break;
+    case 12:
+        surface = 9;
+        break;
+    case 1:
+    case 2:
+    case 11:
+    default:
+        surface = 2;
+        break;
+    case 3:
+        surface = 3;
+        break;
+    case 4:
+        surface = 4;
+        break;
+    case 5:
+        surface = 5;
+        break;
+    case 6:
+        surface = 6;
+        break;
+    case 7:
+        surface = 1;
+        break;
+    case 8:
+        surface = 7;
+        break;
+    case 9:
+        surface = 0;
+        break;
+    }
+    return surface;
+}
+
+// A footstep note's sound, by the ground and the foot: a chimp's paw, a boar's hoof, a
+// service NPC's shoe, otherwise bare unless the Sim's shoes are not its nude ones. Notes "1"
+// and "2" both play "step". Nothing while the Sim swims (locomotion state 1).
+void SAnimator2::playFootprint(const char *text)
+{
+    if (mLocomotionState == 1)
+        return;
+    int surface = GetSurfaceType();
+    if (strcmp(text, "1") == 0 || strcmp(text, "2") == 0)
+        text = "step";
+    int foot;
+    if (mPerson->IsChimp())
+        foot = 2;
+    else if (mPerson->IsBoar())
+        foot = 3;
+    else if (mPerson->GetServiceNPC())
+        foot = 1;
+    else {
+        CasSimDescription *desc = (CasSimDescription *)mPerson->GetSimDescription();
+        if (!desc)
+            return;
+        SimBodyPart *part = desc->GetBodyPart((Character::eBodyPart)0x20);
+        foot = part->GetClothingSetIndex() != part->GetNudeClothingSetIndex(!mPerson->IsFemale());
+    }
+    char name[256];
+    Sprintf(name, "footstep_%s_%s_%s", gFootstepSurfaceNames[surface], gFootstepFootNames[foot], text);
+    GetSoundPlayer()->PerhapsPlayFootstep(name, mPerson->GetID());
+}
+
+void SAnimator2::footstepEvent(const char *text)
+{
+    playFootprint(text);
 }
 
 void SAnimator2::HandleIKEvent(const EAnimNote &note)
@@ -497,6 +577,58 @@ void SAnimator2::GetAnimSimSphere(EBoundSphere &sphere)
 {
     sphere.mCenter = mBone3Pos;
     sphere.mRadius = 3.0f;
+}
+
+// The clip's events between two times go to eventHandler. A sound event (type 5) is due 400 ms
+// early; one due before the clip starts goes out at 0, with how early it is. Played backwards,
+// the times count from the clip's end and the events go last first.
+void SAnimator2::processEvents(const AnimRef *ref, int frame, int count, bool mirrored, bool b)
+{
+    const ERAnim *clip = (const ERAnim *)_animman.GetRef(ref->mId);
+    int size = 0;
+    const AnimNotes *notes = 0;
+    if (clip) {
+        size = GetNotes(clip)->mSize;
+        notes = GetNotes(clip);
+    }
+    int lead;
+    if (b == 1)
+        mAnimFlags |= 0x80;
+    else
+        mAnimFlags &= ~0x80;
+    if (!mirrored) {
+        for (int i = 0; i < size; i++) {
+            lead = 0;
+            if ((*notes)[i].mType == 5)
+                lead = 400;
+            int time = (*notes)[i].field_0x0 - lead;
+            int early = 0;
+            if (time < 0) {
+                early = time;
+                time = 0;
+            }
+            if (time >= frame && (count < 0 || time < frame + count))
+                eventHandler((*notes)[i], i, early);
+        }
+    } else {
+        int length = 0;
+        if (clip)
+            length = (int)clip->field_0x14;
+        int last = length - frame;
+        for (int i = size - 1; i >= 0; i--) {
+            lead = 0;
+            if ((*notes)[i].mType == 5)
+                lead = 400;
+            int time = (*notes)[i].field_0x0 - lead;
+            int early = 0;
+            if (time < 0) {
+                early = time;
+                time = 0;
+            }
+            if (time <= last && (count < 0 || time > last - count))
+                eventHandler((*notes)[i], i, early);
+        }
+    }
 }
 
 #ifdef NON_MATCHING

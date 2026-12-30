@@ -36,6 +36,8 @@ public:
          eastl::vector<Sim::ClothingSetIndexInfo, eastl::allocator> &indexes);
     virtual u8 GetClothingSetUIIndex() const;
 };
+// Inline so that CasSimDescription's destructor inlines it, as the game does.
+inline SimBodyPartFacialFeature::~SimBodyPartFacialFeature() {}
 STATIC_ASSERT(SimBodyPartFacialFeature_size, sizeof(SimBodyPartFacialFeature) == 0x2c);
 
 #endif

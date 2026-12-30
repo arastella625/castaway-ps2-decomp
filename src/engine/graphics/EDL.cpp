@@ -21,21 +21,16 @@ void EDL::Validate()
 }
 #endif
 
-EDL::EDL(int blockSize) : mAllocs(blockSize), mEntryAllocs(blockSize)
-{
-    mEntries = 0;
-    field_0x50 = 0;
-    mVertexCount = 0;
-    field_0x5c = 0;
-    field_0x58 = 0;
-    field_0x68 = 0;
-    field_0x60 = -1;
-    field_0x64 = -1;
-    mAllocs.SetAllocHeap(MainHeap());
-    mEntryAllocs.SetAllocHeap(MainHeap());
-    mTerminated = false;
-}
-
 EDL::~EDL()
 {
+}
+
+void EDL::operator delete(void *block)
+{
+    if (g_poolDL.Contains(block)) {
+        EMutexLock lock(&g_poolDL.mMutex);
+        g_poolDL.Free(block);
+    } else {
+        MainHeap()->Free(block);
+    }
 }

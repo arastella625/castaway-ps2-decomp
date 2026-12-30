@@ -12,6 +12,8 @@ class AptValueWithHash : public AptValueGC {
 public:
     AptNativeHash mHash; // 0xC
 
+    AptValueWithHash(AptVirtualFunctionTable_Indices type, int size);
+
     virtual AptNativeHash *GetNativeHashVirtual();
     virtual int ContainsNativeHashVirtual() const;
     virtual void DestroyGCPointers();

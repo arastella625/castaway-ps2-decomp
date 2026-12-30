@@ -9,6 +9,7 @@ class EInstance {
 public:
     u8 pad_0x0[0x80]; // the one inside EHouse is 0x80 bytes
 
+    EInstance();  // 0x17C920  EHouse's constructor calls it
     ~EInstance(); // 0x193000
     enum InstType {
         INST_TYPE_NONE = 0,          // EInstance::GetInstName

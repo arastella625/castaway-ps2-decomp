@@ -45,6 +45,7 @@ public:
     // The PS2 build inlines this.
     bool IsReading() { return field_0xc == 0; }
     bool IsWriting() { return field_0xc == 1; } // inlined in GoalUnlock::DoStream
+    bool IsCounting() { return field_0xc == 2; } // inlined in EdithVariableSet::ReconKeyBitSet
 };
 
 // Wii: Swizzle4, which reverses four bytes in place.

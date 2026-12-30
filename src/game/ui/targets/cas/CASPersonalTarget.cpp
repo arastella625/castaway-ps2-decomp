@@ -1,10 +1,13 @@
 #include "game/ui/targets/cas/CASPersonalTarget.h"
 #include "common/StringFunctions.h"
 #include "common/EGlobal.h"
+#include "game/AptViewer.h"
 #include "game/cas/CasMediator.h"
 #include "game/cas/CasSimRenderer.h"
 #include "game/cas/Zodiac.h"
 #include "game/statemachine/UIObjectBase.h"
+#include "game/ui/core/UIQDTarget.h"
+#include "base/core/ewcs.h"
 
 // ~CasListener's body is in its own file; this destructor contains it.
 inline CasListener::~CasListener()
@@ -20,6 +23,11 @@ CASPersonalTarget::~CASPersonalTarget()
     else
         manager->UnloadUIScreen((UIScreenID)0x13);
     UIObjectBaseClean();
+}
+
+// Nothing each frame: the screen reacts only to Flash's variables.
+void CASPersonalTarget::Update()
+{
 }
 
 void CASPersonalTarget::SetVariable(const char *name, const char *value)
@@ -56,6 +64,157 @@ void CASPersonalTarget::SetVariable(const char *name, const char *value)
             SetVariableSubnav((UIScreenID)0x13, AtoI(row), AtoI(column));
         }
     }
+}
+
+// The edited Sim's five trait values for Flash, as text; the export asks Flash to show the
+// star sign those values give. A char * from Apt's heap, as int.
+int CASPersonalTarget::GetVariable(const char *name)
+{
+    char *result = (char *)SimsAptMalloc(0x20);
+    result[0] = 0;
+    CasSimDescription *description = mMediator->GetEditSimDescription();
+    if (!description)
+        return (int)result;
+    if (varcmp("CAS_cpr_neatVal", name)) {
+        Snprintf(result, 0x20, "%d", description->GetPersonalityValue((PersonalityEnum)3));
+    } else if (varcmp("CAS_cpr_outgoingVal", name)) {
+        Snprintf(result, 0x20, "%d", description->GetPersonalityValue((PersonalityEnum)0));
+    } else if (varcmp("CAS_cpr_activeVal", name)) {
+        Snprintf(result, 0x20, "%d", description->GetPersonalityValue((PersonalityEnum)4));
+    } else if (varcmp("CAS_cpr_playfulVal", name)) {
+        Snprintf(result, 0x20, "%d", description->GetPersonalityValue((PersonalityEnum)2));
+    } else if (varcmp("CAS_cpr_niceVal", name)) {
+        Snprintf(result, 0x20, "%d", description->GetPersonalityValue((PersonalityEnum)1));
+    } else if (varcmp("CAS_cpr_exportDone", name)) {
+        int zodiac = ComputeZodiacSignFromSimDesc(description->GetPersonalityArray());
+        char sign[3];
+        Snprintf(sign, sizeof(sign), "%d", zodiac);
+        sign[2] = 0;
+        const char *const args[] = { sign };
+        AptViewer_CallFunction("cprSetSign", 0, 0, 1, args);
+    } else if (varcmp("CAS_cap_aspVal", name)) {
+        Snprintf(result, 0x20, "0");
+    }
+    result[0x1f] = 0;
+    strlen(result);
+    return (int)result;
+}
+
+// "CAS_cpr_signName<n>" names a star sign, "CAS_cpr_text<Trait>" describes a trait,
+// "CAS_cap_description<n>" (empty here) an aspiration; the title depends on which screen this
+// is. A leading '0' or '1' on the name is skipped first.
+int CASPersonalTarget::GetLocalizable(const char *name)
+{
+    u16 text[0x1000];
+    text[0] = 0;
+    if ((u8)(name[0] - '0') <= 1)
+        name++;
+    if (strncmp("CAS_cpr_signName", name, 0x10) == 0) {
+        ParseSignText(AtoI(name + 0x10), text);
+    } else if (strncmp("CAS_cpr_text", name, 0xc) == 0) {
+        ParsePersonalityText(name, text);
+    } else if (strncmp("CAS_cap_description", name, 0x13) == 0) {
+        ParseDescriptionText(AtoI(name + 0x13), text);
+    } else if (varcmp("CAS_cap_highScore", name)) {
+        ewcscpy(text, _globals.GetNewUIString("cas_asp_high", 0));
+    } else if (varcmp("CAS_ScreenTitle", name)) {
+        if (field_0x98)
+            ewcscpy(text, _globals.GetNewUIString("cas_title_personality", 0));
+        else
+            ewcscpy(text, _globals.GetNewUIString("cas_title_aspirations", 0));
+    } else if (varcmp("CAS_SubselectName", name)) {
+        GetLocalizableSubnav((UIScreenID)0x13, AtoI(name + 0x11), text);
+    } else if (varcmp("CAS_done", name)) {
+        ewcscpy(text, _globals.GetNewUIString("cas_done", 0));
+    } else {
+        return 0;
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
+    u16 *result = (u16 *)SimsAptMalloc((ewcslen(text) + 1) * sizeof(u16));
+    ewcscpy(result, text);
+    return (int)result;
+}
+
+// Signs 0 to 11, Aries to Pisces, from the PDA strings.
+void CASPersonalTarget::ParseSignText(s16 sign, u16 *text)
+{
+    switch (sign) {
+    case 0:
+        ewcscpy(text, _globals.GetPDAString("zodiac_aries"));
+        break;
+    case 1:
+        ewcscpy(text, _globals.GetPDAString("zodiac_taurus"));
+        break;
+    case 2:
+        ewcscpy(text, _globals.GetPDAString("zodiac_gemini"));
+        break;
+    case 3:
+        ewcscpy(text, _globals.GetPDAString("zodiac_cancer"));
+        break;
+    case 4:
+        ewcscpy(text, _globals.GetPDAString("zodiac_leo"));
+        break;
+    case 5:
+        ewcscpy(text, _globals.GetPDAString("zodiac_virgo"));
+        break;
+    case 6:
+        ewcscpy(text, _globals.GetPDAString("zodiac_libra"));
+        break;
+    case 7:
+        ewcscpy(text, _globals.GetPDAString("zodiac_scorpio"));
+        break;
+    case 8:
+        ewcscpy(text, _globals.GetPDAString("zodiac_sagittarius"));
+        break;
+    case 9:
+        ewcscpy(text, _globals.GetPDAString("zodiac_capricorn"));
+        break;
+    case 10:
+        ewcscpy(text, _globals.GetPDAString("zodiac_aquarius"));
+        break;
+    case 11:
+        ewcscpy(text, _globals.GetPDAString("zodiac_pisces"));
+        break;
+    default:
+        ewcscpy(text, (const u16 *)"");
+        break;
+    }
+}
+
+void CASPersonalTarget::ParsePersonalityText(const char *name, u16 *text)
+{
+    if (varcmp("CAS_cpr_textSloppy", name)) {
+        ewcscpy(text, _globals.GetPDAString("personality_1sloppy"));
+    } else if (varcmp("CAS_cpr_textNeat", name)) {
+        ewcscpy(text, _globals.GetPDAString("personality_1neat"));
+    } else if (varcmp("CAS_cpr_textShy", name)) {
+        ewcscpy(text, _globals.GetPDAString("personality_2shy"));
+    } else if (varcmp("CAS_cpr_textOutgoing", name)) {
+        ewcscpy(text, _globals.GetPDAString("personality_2outgoing"));
+    } else if (varcmp("CAS_cpr_textLazy", name)) {
+        ewcscpy(text, _globals.GetPDAString("personality_3lazy"));
+    } else if (varcmp("CAS_cpr_textActive", name)) {
+        ewcscpy(text, _globals.GetPDAString("personality_3active"));
+    } else if (varcmp("CAS_cpr_textSerious", name)) {
+        ewcscpy(text, _globals.GetPDAString("personality_4serious"));
+    } else if (varcmp("CAS_cpr_textPlayful", name)) {
+        ewcscpy(text, _globals.GetPDAString("personality_4playful"));
+    } else if (varcmp("CAS_cpr_textGrouchy", name)) {
+        ewcscpy(text, _globals.GetPDAString("personality_5grouchy"));
+    } else if (varcmp("CAS_cpr_textNice", name)) {
+        ewcscpy(text, _globals.GetPDAString("personality_5nice"));
+    }
+}
+
+void CASPersonalTarget::ParseDescriptionText(s16 index, u16 *text)
+{
+    ewcscpy(text, (const u16 *)"");
+}
+
+void CASPersonalTarget::GetLocalizableSubnav(UIScreenID screen, int row, u16 *text)
+{
 }
 
 s16 CASPersonalTarget::ConvertFromPersonalityTextToEnum(const char *text)

@@ -5,6 +5,10 @@
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
 #include "game/UIDB.h"
+#include "base/core/ewcs.h"
+#include "game/ui/core/UIQDTarget.h"
+#include "game/cas/CasUtils.h"
+#include "common/EGlobal.h"
 #include "game/ui/targets/cas/CASTargetTSC6.h"
 
 // The buffer has three bytes per grid item, at least three. "CGR_showKissCode", "CGR_NewInv"
@@ -124,6 +128,83 @@ bool CASGridTarget::ConvertUiFocusToBodyTextureType(u32 focus, Sim::eTattooLocat
         return true;
     }
     return false;
+}
+
+inline bool CASGridTarget::IsCharacterMale()
+{
+    if (mMediator)
+        return mMediator->GetEditSimDescription()->GetFlag(0);
+    return false;
+}
+
+// The grid's title names the body part the grid edits (CAS focus 12 to 42), with its icon;
+// "CGR_kissingCode" and "CGR_itemTag" are compared and left empty.
+void CASGridTarget::SubGetLocalizable(const char *name, u16 *text, int length)
+{
+    if (strcmp("CMU_title", name) == 0) {
+        switch (mFocus) {
+        case 12:
+        case 29:
+            ewcscpy(text, _globals.GetNewUIString("cas_head_hair", 0));
+            Install2DObject("CMU_titleIcon", 0xAA628CAD, 0);
+            break;
+        case 33:
+            if (!CasUtils::UseArchetype() || IsCharacterMale()) {
+                ewcscpy(text, _globals.GetNewUIString("cas_body_male_facial_tattoos", 0));
+                Install2DObject("CMU_titleIcon", 0xC881326E, 0);
+            } else {
+                ewcscpy(text, _globals.GetNewUIString("cas_body_makeup", 0));
+                Install2DObject("CMU_titleIcon", 0xF174A11A, 0);
+            }
+            break;
+        case 32:
+            if (IsCharacterMale()) {
+                ewcscpy(text, _globals.GetNewUIString("cas_body_moustache", 0));
+                Install2DObject("CMU_titleIcon", 0x5E4C57AB, 0);
+            }
+            break;
+        case 30:
+            ewcscpy(text, _globals.GetNewUIString("cas_body_hat", 0));
+            Install2DObject("CMU_titleIcon", 0x2209D027, 0);
+            break;
+        case 31:
+            ewcscpy(text, _globals.GetNewUIString("cas_body_glasses", 0));
+            Install2DObject("CMU_titleIcon", 0xC9E7A4CC, 0);
+            break;
+        case 35:
+            ewcscpy(text, _globals.GetNewUIString("cas_tops_under", 0));
+            Install2DObject("CMU_titleIcon", 0xF35C8D23, 0);
+            break;
+        case 37:
+            if (IsCharacterMale())
+                ewcscpy(text, _globals.GetNewUIString("cas_body_pants", 0));
+            else
+                ewcscpy(text, _globals.GetNewUIString("cas_body_pants_skirts", 0));
+            Install2DObject("CMU_titleIcon", 0xF1397628, 0);
+            break;
+        case 38:
+            ewcscpy(text, _globals.GetNewUIString("cas_body_shoes", 0));
+            Install2DObject("CMU_titleIcon", 0xE39B4327, 0);
+            break;
+        case 40:
+            ewcscpy(text, _globals.GetNewUIString("cas_acc_arm", 0));
+            Install2DObject("CMU_titleIcon", 0x11769DAE, 0);
+            break;
+        case 41:
+            ewcscpy(text, _globals.GetNewUIString("cas_acc_waist", 0));
+            Install2DObject("CMU_titleIcon", 0x84CD099E, 0);
+            break;
+        case 42:
+            ewcscpy(text, _globals.GetNewUIString("cas_body_jewelry", 0));
+            Install2DObject("CMU_titleIcon", 0xAC09B4A8, 0);
+            break;
+        }
+    } else if (strcmp("CGR_kissingCode", name) == 0) {
+    } else if (strcmp("CGR_itemTag", name) == 0) {
+    }
+    ewcslen(text);
+    UIQDTarget::UIQDSubstitutionStrings(text);
+    ewcslen(text);
 }
 
 bool CASGridTarget::ConvertCurUIFocusToChangeEvent(int &change)

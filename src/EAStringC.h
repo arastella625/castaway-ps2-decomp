@@ -40,9 +40,45 @@ public:
             DeallocateBuffer(data, data->mMaxSize + 9);
     }
 
+    // ChangeBuffer's fourth argument: whether to write the terminator after the new size.
+    enum CBPushZero { kCBNoPushZero, kCBPushZero };
+    // The tag of the constructor that shares the empty string (Wii __ct(EmptyString)).
+    enum EmptyString { kEmptyString };
+
+    // The Wii's small accessors, all inlined on PS2 (EAString.cpp).
+    char *GetInternalBuffer() const { return mData->mText; }
+    unsigned int GetLength() const { return mData->mSize; }
+    unsigned int GetInternalMaxSize() const { return mData->mMaxSize; }
+    void SetInternalSize(unsigned int size) { mData->mSize = size; }
+    void SetInternalMaxSize(unsigned int size) { mData->mMaxSize = size; }
+    void SetInternalRefCount(unsigned int count) { mData->mRefCount = count; }
+    void InvalidateHashValue() const { mData->mHash = 0; }
+    // A buffer for `size` characters and the terminator, rounded up to words; the header's 8
+    // bytes and the terminator are what the 9 in the capacity is.
+    void AllocateBuffer(unsigned int size)
+    {
+        unsigned int bytes = (size + 12) & ~3;
+        mData = (StringData *)gpNonGCPoolManager->Allocate(bytes);
+        SetInternalRefCount(1);
+        SetInternalMaxSize(bytes - 9);
+    }
+    void Clear()
+    {
+        DecreaseInternalRefCount(mData);
+        mData = &s_EmptyInternalData;
+        s_EmptyInternalData.mRefCount++;
+    }
+
     EAStringC();
     EAStringC(const EAStringC &other);
     EAStringC(const char *text);
+    EAStringC(EmptyString)
+    {
+        mData = &s_EmptyInternalData;
+        s_EmptyInternalData.mRefCount++;
+    }
+    EAStringC(unsigned int size);                    // 0x3B3668: room for size characters, empty
+    EAStringC(unsigned int fill, unsigned int size); // 0x3B3708: size copies of fill
     ~EAStringC();
 
     // Builds the buffer for a C string; the constructor is a call to this (0x364288).
@@ -60,6 +96,88 @@ public:
     int Equal(const char *text) const; // 0x3AE148
     int operator==(const EAStringC &other) const;
     int IsEmpty() const;
+
+    // A hash table's slot keys are strings with no buffer at all (mData 0) until first used.
+    int IsValid() const { return mData != 0; }
+    void Invalidate()
+    {
+        DecreaseInternalRefCount(mData);
+        mData = 0;
+    }
+    void IncreaseInternalRefCount() { mData->mRefCount++; }
+    // Gives an unused slot key (mData 0) the other's buffer (AptNativeHash::HashSet).
+    void Validate(const EAStringC &other)
+    {
+        mData = other.mData;
+        IncreaseInternalRefCount();
+    }
+    unsigned int GetHashValue() const { return mData->mHash; }
+    // Computes the hash the first time (AptNativeHash::Set, Unset, Lookup).
+    unsigned int UpdateHashValue() const
+    {
+        if (mData->mHash == 0)
+            CalculateHashValue();
+        return mData->mHash;
+    }
+    // The lengths first, then the buffers, then stricmp.
+    int EqualNoCase(const EAStringC &other) const
+    {
+        if (mData->mSize != other.mData->mSize)
+            return 0;
+        if (mData == other.mData)
+            return 1;
+        return stricmp(mData->mText, other.mData->mText) == 0;
+    }
+    // The buffers first, then the hashes, then stricmp (AptNativeHash::HashFindKey).
+    int EqualNoCaseHash(const EAStringC &other) const
+    {
+        if (mData == other.mData)
+            return 1;
+        if (mData->mHash != other.mData->mHash)
+            return 0;
+        return stricmp(mData->mText, other.mData->mText) == 0;
+    }
+
+    // EAString.cpp, 0x3B3668 to 0x3B534C, in the game's order.
+    friend EAStringC operator+(const char *text, const EAStringC &string); // 0x3B39D0
+    EAStringC &Duplicate(const EAStringC &other);  // 0x3B3B08: a private copy
+    void ReserveSize(unsigned int size);           // 0x3B3B98
+    bool IsEnoughSize(unsigned int size) const;    // 0x3B3BD8
+    EAStringC &Append(const char *text, unsigned int count); // 0x3B3BE8: at most count characters
+    void Format(const char *format, ...);          // 0x3B3CA0
+    void vsFormat(const char *format, char *args); // 0x3B3CE8
+    int Find(const char *text, int start) const;   // 0x3B3DA0: -1 if not found
+    int Find(char c, int start) const;             // 0x3B3E08
+    int Delete(int start, int count);              // 0x3B3E78: returns the new length
+    EAStringC Left(int count) const;               // 0x3B3FE0
+    EAStringC Mid(int start) const;                // 0x3B40C0
+    EAStringC Mid(int start, int count) const;     // 0x3B4190
+    EAStringC &MakeLower();                        // 0x3B4268
+    // Makes the buffer this string's own with room for newSize characters, keeping copySize of
+    // them from offset, and sets the size to finalSize.
+    EAStringC &TrimRight(const char *chars);      // 0x3B42C8
+    bool EndWithRemove(const char *suffix);        // 0x3B4478
+    const char *UTF8_GetBuffer(int index);         // 0x3B4578: the character's first byte
+    int UTF8_Size() const;                         // 0x3B45E8: in characters
+    EAStringC UTF8_Mid(int start) const;           // 0x3B4630
+    EAStringC UTF8_Mid(int start, int count) const; // 0x3B4700
+    EAStringC &UTF8_Append(const char *text, int count); // 0x3B4848
+    int UTF8_Find(const char *text, int start) const;    // 0x3B4950
+    EAStringC &UTF8_MakeLower();                   // 0x3B4A78
+    EAStringC &UTF8_MakeUpper();                   // 0x3B4C58
+    EAStringC &UTF8_Initialize(int c);             // 0x3B4E38
+    void ChangeBuffer(unsigned int newSize, unsigned int offset, unsigned int copySize,
+                      CBPushZero pushZero, unsigned int finalSize); // 0x3B4FD8
+    void CalculateHashValue() const;               // 0x3B5230: sets mHash
+
+    // Inline on PS2, defined in EAString.cpp (see there for why the order matters).
+    static const char *UTF8_GetBuffer(const char *text, int index);
+    static const char *UTF8_ReadCharacter(const char *text, int *character); // copy at 0x3B5298
+    static int UTF8_GetCharacterSize(const char *text);
+    static int UTF8_GetCharacterSize(int c);
+    static void UTF8_SetCharacter(char *text, int c);
+    void UTF8_SetOneCharacter(int c);
+    static int CalculateHashValue(const char *text);
 };
 
 // The bodies the game inlines in most places. The game also has an out-of-line copy of each

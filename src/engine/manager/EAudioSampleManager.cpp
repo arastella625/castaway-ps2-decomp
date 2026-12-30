@@ -1,5 +1,11 @@
 #include "engine/manager/EAudioSampleManager.h"
 
+// The base's Init only passes the name on.
+void EAudioSampleManager::Init(const char *name)
+{
+    EResourceManager::Init(name);
+}
+
 EAHeap *EAudioSampleManager::GetHeap()
 {
     return AudioHeap();

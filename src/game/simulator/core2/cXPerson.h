@@ -257,7 +257,7 @@ struct ObjectRecord {
 // A Sim. The fields are the ones InterpValue reads.
 class cXPerson : public cXObject {
 public:
-    cXPerson(ObjSelector *selector, ObjectModule *module); // not found yet; Wii's signature
+    cXPerson(ObjSelector *selector, ObjectModule *module); // 0x1A7638, by ObjectModule::ConstructObject
 
     u32 pad_0x13c[0x11];      // 0x13c
     f32 mMotives[16];         // 0x180  scope 0xe, read through GetMotive
@@ -282,6 +282,8 @@ public:
     u32 pad_0x5ec;            // 0x5ec
     PersonAnimator *mAnimator; // 0x5f0
     s16 mIdleLoopCount;       // 0x5f4
+    u16 pad_0x5f6;            // 0x5f6
+    u32 pad_0x5f8[7];         // 0x5f8  0x614 bytes in all: ObjectModule::ConstructObject's new
 
     static int sbAllowingCheckTreeAds;
     static class CCollisionGrid *GetStaticCollisionGrid(); // 0x1DDAC0  Wii's name

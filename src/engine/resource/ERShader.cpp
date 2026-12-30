@@ -179,6 +179,149 @@ void ERShader::DeallocateIncomingShader()
     mBlend = 0.0f;
 }
 
+// Wii: _localizationShaders and its count, the shaders that take state 1 in a localized build.
+extern u32 *_localizationShaders;     // 0x4A417C
+extern u32 _localizationShadersCount; // 0x4A4180
+
+void ERShader::AddRefSubResources()
+{
+    if ((mFlags >> 1) & 1) {
+        bool localized = false;
+        if (_localizationShaders) {
+            u32 i;
+            for (i = 0; i < _localizationShadersCount; i++) {
+                if ((u32)field_0x8 == _localizationShaders[i])
+                    break;
+            }
+            if (i != _localizationShadersCount) {
+                mStateIndex = 1;
+                localized = true;
+            }
+        }
+        if (localized)
+            SetCurrentShaderForState(mDef.mStates[mStateIndex]);
+        else if (m_defaultState < mDef.mStateCount)
+            SetCurrentShaderForState(mDef.mStates[m_defaultState]);
+        else
+            SetCurrentShaderForState(mDef.mStates[0]);
+        AddToUpdateList();
+        return;
+    }
+    EShader *shader = GetShader();
+    bool extra;
+    if ((mFlags >> 1) & 1)
+        extra = false;
+    else if (GetShader() && GetShader())
+        extra = (GetShader()->mProperties >> 26) & 1;
+    else
+        extra = false;
+    if (extra) {
+        for (u8 i = 0; i < field_0x38; i++) {
+            if (shader->mBuffers->field_0x4[i]) {
+                field_0x3c[i] = (ERTexture *)_textureman.AddRef(field_0x40[i], 0, 0);
+                if (field_0x3c[i])
+                    GetShader()->SetMultiTexture(field_0x3c[i]->mTexture, i);
+            }
+        }
+    } else {
+        for (int i = 0; i < shader->mTextureCount; i++) {
+            EShader::Buffers *buffer = &shader->mBuffers[i];
+            if (buffer->field_0x0) {
+                mTextures[i] = (ERTexture *)_textureman.AddRef(mTextureIds[i], 0, 0);
+                if (!mTextures[i]) {
+                    EString message;
+                    message.Format("Could not AddRef texture with id %d for pass %d!\n", mTextureIds[i], i);
+                } else {
+                    GetShader()->SetTexture(mTextures[i]->mTexture, i);
+                }
+            }
+        }
+    }
+}
+
+// AddRefSubResources without waiting: false, with nothing kept, while anything isn't loaded yet.
+int ERShader::TryIncrementSubResources()
+{
+    if ((mFlags >> 1) & 1) {
+        bool localized = false;
+        if (_localizationShaders) {
+            u32 i;
+            for (i = 0; i < _localizationShadersCount; i++) {
+                if ((u32)field_0x8 == _localizationShaders[i])
+                    break;
+            }
+            if (i != _localizationShadersCount) {
+                mStateIndex = 1;
+                localized = true;
+            }
+        }
+        u8 state;
+        if (localized)
+            state = mDef.mStates[mStateIndex];
+        else if (m_defaultState < mDef.mStateCount)
+            state = mDef.mStates[m_defaultState];
+        else
+            state = mDef.mStates[0];
+        u32 id = GetMultiShaderStateID(state);
+        EResource *resource = 0;
+        if (!_shaderman.TryIncrementResource(id, &resource))
+            return false;
+        SetCurrentShaderForState(state);
+        resource->DelRef();
+        AddToUpdateList();
+        return true;
+    }
+    EShader *shader = GetShader();
+    bool extra;
+    if ((mFlags >> 1) & 1)
+        extra = false;
+    else if (GetShader() && GetShader())
+        extra = (GetShader()->mProperties >> 26) & 1;
+    else
+        extra = false;
+    if (extra) {
+        for (u8 i = 0; i < field_0x38; i++) {
+            if (shader->mBuffers->field_0x4[i]) {
+                if (!_textureman.TryIncrementResource(field_0x40[i], (EResource **)&field_0x3c[i])) {
+                    for (int j = i - 1; j >= 0; j--) {
+                        if (shader->mBuffers->field_0x4[j]) {
+                            field_0x3c[j]->DelRef();
+                            field_0x3c[j] = 0;
+                        }
+                    }
+                    return false;
+                }
+            }
+        }
+        for (u8 i = 0; i < field_0x38; i++) {
+            if (shader->mBuffers->field_0x4[i])
+                GetShader()->SetMultiTexture(field_0x3c[i]->mTexture, i);
+        }
+    } else {
+        for (int i = 0; i < shader->mTextureCount; i++) {
+            EShader::Buffers *buffer = &shader->mBuffers[i];
+            if (buffer->field_0x0) {
+                if (!_textureman.TryIncrementResource(mTextureIds[i], (EResource **)&mTextures[i])) {
+                    for (int j = i - 1; j >= 0; j--) {
+                        EShader::Buffers *prev = &shader->mBuffers[j];
+                        if (prev->field_0x0) {
+                            mTextures[j]->DelRef();
+                            mTextures[j] = 0;
+                        }
+                    }
+                    return false;
+                }
+            }
+        }
+        for (int i = 0; i < shader->mTextureCount; i++) {
+            EShader::Buffers *buffer = &shader->mBuffers[i];
+            if (buffer->field_0x0)
+                GetShader()->SetTexture(mTextures[i]->mTexture, i);
+        }
+    }
+    return true;
+}
+
 void ERShader::Refresh(EFile *file)
 {
     if (file)

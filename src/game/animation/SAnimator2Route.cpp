@@ -259,6 +259,17 @@ void SAnimator2::SetPlayerControl(bool control)
     mAwareness->SetPlayerControl(control);
 }
 
+// A walk long enough turns into a run (AwarenessAutoRunCheck); the Sim's variable 0x11 says so.
+int SAnimator2::StartAutoRun(f32 distance)
+{
+    mAutoRun = mAwareness->AwarenessAutoRunCheck(distance);
+    if (mAutoRun == 1) {
+        mPerson->mVars.WriteVar(0x11, 1);
+        return 1;
+    }
+    return 0;
+}
+
 // Fades the blended walk or run track out.
 void SAnimator2::DetachMonitoredTrack()
 {

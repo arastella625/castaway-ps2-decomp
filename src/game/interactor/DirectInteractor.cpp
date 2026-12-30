@@ -8,6 +8,7 @@
 #include "game/simulator/core/Lot.h"
 #include "game/animation/SAnimator2.h"
 #include "game/interactor/CameraManager.h"
+#include "game/ui/targets/s2c/G2DTarget.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
 #include "game/ui/targets/tsc5/ActionMenu.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
@@ -148,14 +149,19 @@ void InteractorModule::DirectInteractor::StartCancelTimer()
     mCancelTimer = 0.0f;
 }
 
-void InteractorModule::DirectInteractor::ClearCancelTimer()
+inline void InteractorModule::DirectInteractor::ClearCancelTimerInline()
 {
     mCancelTimer = 0.0f;
     mCancelTimerOn = 0;
 }
 
+void InteractorModule::DirectInteractor::ClearCancelTimer()
+{
+    ClearCancelTimerInline();
+}
+
 // A Sim on its way somewhere drops everything; otherwise it finishes what it is doing.
-void InteractorModule::DirectInteractor::CancelQueuedActions()
+inline void InteractorModule::DirectInteractor::CancelQueuedActionsInline()
 {
     if (mPerson) {
         SAnimator2 *animator = (SAnimator2 *)mPerson->mAnimator;
@@ -167,6 +173,73 @@ void InteractorModule::DirectInteractor::CancelQueuedActions()
         }
     }
 }
+
+void InteractorModule::DirectInteractor::CancelQueuedActions()
+{
+    CancelQueuedActionsInline();
+}
+
+#ifdef NON_MATCHING
+// 21 of 161 words differ (dd.py: 140 aligned): the saved registers rotate (the game keeps
+// &_globals in s1, the command in s2 and the Sim in s3; here the command, the Sim, then
+// &_globals), and IsInControl's test becomes sltu where the game moves canSwitch's 1 and uses
+// movz. Tried: a globals pointer or reference (104), canSwitch as int or declared first, the
+// command copied to an int, and the pet test as an inline helper (120).
+// Nothing while there is no player Sim or a flow change is pending. Command 0 (a pet only when
+// pets are selectable) marks the press; 0x17 toggles the hut's transparency; 0x12 opens the Sim
+// switcher once a cancellable camera lets go; 4 cancels every action; 0x1C, PS2 only, asks for
+// flow state 0xD when the HUD and the dialog layer are idle. Any press but 0x12 while the cancel
+// timer runs cancels the queued actions.
+void InteractorModule::DirectInteractor::OnCommandPressed(InteractorInputManager::InteractorCommand command, float value)
+{
+    cXPerson *person = _globals.mPlayerPerson;
+    if (!person)
+        return;
+    if (StateMachineFlow::IsFlowRequestPending())
+        return;
+    if (command == 0 && (!person->IsPet() || _globals.mEnablePlayerSelectablePets)) {
+        field_0x30 = 1;
+    } else if (command == 0x17) {
+        if (_gd.mHud)
+            _gd.mHud->ToggleHutObjectTransparency();
+    } else if (command == 0x12) {
+        bool canSwitch = true;
+        CameraDirector *director = _globals.mCameraDirector;
+        if (director && director->IsInControl()) {
+            // Wii: CanCancel.
+            if (director->mMode)
+                director->ReleaseCurrentCamera();
+            else
+                canSwitch = false;
+        }
+        if (canSwitch && !_gd.mG2DShown && _gd.mHud && _gd.mHud->mSimSwitcher && !mSimSwitcherOn) {
+            mSimSwitcherOn = 1;
+            field_0x9c = 0x1e;
+            _gd.mHud->ActivateSimSwitcher();
+        }
+    } else if (command == 4) {
+        person->CancelAllActions();
+        mInObjectMenu = 0;
+    } else if (command == 0x1c) {
+        if (_gd.mHud && !_gd.mHud->ShouldH2DBeVisible())
+            return;
+        G2DTarget *g2d = _globals.mG2D;
+        bool busy = false;
+        if (g2d->mState)
+            busy = g2d->mState != 3;
+        if (busy)
+            return;
+        if (g2d->IsG2DSpawned())
+            return;
+        if (!StateMachineFlow::IsFlowRequestPending())
+            StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0xd);
+    }
+    if (command != 0x12 && mCancelTimerOn && (!person->IsPet() || _globals.mEnablePlayerSelectablePets)) {
+        ClearCancelTimerInline();
+        CancelQueuedActionsInline();
+    }
+}
+#endif
 
 // The limit is 100000 seconds, so holding the button never cancels.
 bool InteractorModule::DirectInteractor::CheckCancelTimer()

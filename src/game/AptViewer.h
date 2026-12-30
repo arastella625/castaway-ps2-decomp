@@ -3,8 +3,11 @@
 
 #include "common/types.h"
 #include "game/simulator/core/Lot.h"
+#include "engine/graphics/E3DWindow.h"
+#include "base/core/EThreadMutex.h"
 
 class EController;
+class EClock; // engine/core/EClockMan.h, which SoundPlayer.h users cannot include
 class UIObjectBase;
 
 // Wii: AptViewer, the Flash (Apt) player (game/unity on Wii) the UI targets drive;
@@ -13,17 +16,32 @@ class UIObjectBase;
 // header.
 class AptViewer {
 public:
-    u8 pad_0x0[0x350];
+    // A member, not a base: the constructor stores no vtable of AptViewer's on either build.
+    E3DWindow mWindow;           // 0x000  name ours
     int mLoaded;                 // 0x350  Wii +0x358, a byte; UnLoad clears it. Name ours
-    u8 pad_0x354[0x4c];
+    int field_0x354;             // 0x354  Wii +0x359, a byte
+    EMutex mMutex;               // 0x358  Wii +0x35C; name ours
+    EClock *mClock;              // 0x370  Wii +0x378: new EClock, started at construction
+    f32 field_0x374;             // 0x374  Wii +0x37C, a float set to 0
+    f32 field_0x378;             // 0x378  Wii +0x380
+    u8 pad_0x37c[0x20];
+    int field_0x39c;             // 0x39c
     int mAllowControllerReading; // 0x3a0  AllowControllerReading stores it
     int mUseButtonFilters;       // 0x3a4  Wii: a byte at +0x3A4, // SetUseButtonFilters
     int mController;             // 0x3a8  passed to OnePlayerReadController; -1 is none
+    // Wii: aptFilterStackEntry, whose constructor clears both words.
     struct ButtonFilter {
         u32 mId;
         const char *mName;
+        ButtonFilter() : mId(0), mName(0) {}
     } mButtonFilters[10];        // 0x3ac
     int mButtonFilter;           // 0x3fc  the one on top
+    int field_0x400;             // 0x400  the four words the constructor clears last
+    int field_0x404;             // 0x404
+    int field_0x408;             // 0x408
+    int field_0x40c;             // 0x40c
+
+    AptViewer(); // 0x344A08
 
     // Wii's names.
     void UnLoad();                                           // 0x344C08
@@ -55,6 +73,9 @@ public:
     void AddCmdToAptButtonFilter(u32 id, ECTRL_CMD cmd);      // 0x344DD8
     void RemoveCmdFromAptButtonFilter(u32 id, ECTRL_CMD cmd); // 0x344E38
 };
+
+// Wii: gAptOptFlags, Apt's option bits; a doubleword on PS2. The constructor sets bit 1.
+extern unsigned long gAptOptFlags; // 0x49DF80  long is 64 bits on the EE
 
 // Wii: _gpAptViewer, the same viewer as _globals.mAptViewer; UIReflow reads this one.
 extern AptViewer *_gpAptViewer; // 0x52570C

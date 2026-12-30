@@ -1,3 +1,5 @@
+// The header's inline destructor gets its out-of-line copy here.
+#pragma implementation
 #include "game/cas/SimBodyPartFacialFeature.h"
 
 #include "common/ReconBuffer.h"
@@ -241,6 +243,3 @@ EString SimBodyPartFacialFeature::GetTextureName(bool a) const
     return name;
 }
 
-SimBodyPartFacialFeature::~SimBodyPartFacialFeature()
-{
-}

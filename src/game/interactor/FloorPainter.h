@@ -7,6 +7,7 @@
 #include "game/simulator/core/FixedWorld.h"
 
 class FloorTile;
+class Room;
 
 namespace InteractorModule {
 
@@ -14,8 +15,11 @@ namespace InteractorModule {
 // What FloorPainter +0x1C0 points to: OnStart adds its shader and OnStop removes it. The Wii
 // code shows only the id at +0xC; the name is ours.
 struct FloorPaintShader {
-    u32 pad_0x0[3];
+    int mPrice;              // 0x00  a tile's, PaintFloor's undo cost
+    u32 pad_0x4[2];
     u32 mShaderId;           // 0x0c
+    u32 pad_0x10;
+    u8 mCounted;             // 0x14  RemoveFloorTile counts the floor taken up only when set. Name ours
 };
 
 class FloorPainter : public RayManipulator {
@@ -24,7 +28,7 @@ public:
     class FloorPainterParams : public InteractorParams {
     public:
         FloorPaintShader *mShader; // 0x14
-        int field_0x18;      // 0x18
+        int field_0x18;      // 0x18  the FloorPattern PaintFloor lays (PCTTarget sets it)
         int mCount;          // 0x1c  tiles to start with; OnStart copies it to mBudget
         eastl::vector<InvStock, eastl::allocator> *mStock; // 0x20
         int mPlaceMode;      // 0x24  0 removes tiles (IsInRemoveMode)
@@ -63,11 +67,24 @@ public:
     bool IsArmed();        // 0x176A98
     void UpdateStockChanges(int *used, int count); // 0x176AA8
     void GetSelectedRectPoints(int &top, int &left, int &bottom, int &right); // 0x176CC8
+    void GetSelectedRectPointsInline(int &top, int &left, int &bottom, int &right)
+    {
+        top = (int)(mAnchor.y <? mSnapPos.y);
+        left = (int)(mAnchor.x <? mSnapPos.x);
+        bottom = (int)(mAnchor.y >? mSnapPos.y);
+        right = (int)(mAnchor.x >? mSnapPos.x);
+    }
     void SwapTools();      // 0x176E60
     // Wii's names.
     bool IsValidFloorPlacement(const CTilePt &tile, FloorPattern floor); // 0x14DEA0
     int SetFloorTile(const CTilePt *tile, FloorPattern floor, int *used); // 0x14DF88
     int OnUndoButton();    // 0x14EED0
+    void RemoveFloorTile(const CTilePt *tile, int *used); // 0x14E2D0
+    int PaintFloor(int *used); // 0x14E4B0
+    int RemoveFloor(int *used); // 0x14E650
+    // Wii: the sides are DiagonalSideSelectors, 0 when the tile has no diagonal wall.
+    void CheckDiagForRoomContainment(Room *room, const CTilePt &tile, TileWalls &walls, int &west,
+                                     int &east); // 0x176D20
 
     virtual ~FloorPainter();  // 0x1767C8
     virtual void OnCreate();

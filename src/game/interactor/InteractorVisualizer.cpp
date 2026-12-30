@@ -3,6 +3,9 @@
 #include "common/EGlobal.h"
 #include "engine/graphics/ERC.h"
 #include "engine/graphics/ERShader.h"
+#include "engine/manager/EShaderManager.h"
+#include "engine/manager/EModelManager.h"
+#include "engine/manager/ETextureManager.h"
 #include "game/interactor/InteractorManager.h"
 #include "game/interactor/DirectInteractor.h"
 #include "game/interactor/BlueprintInteractor.h"
@@ -12,6 +15,18 @@
 #include "game/GameData.h"
 #include "game/PlumbBob.h"
 #include "game/simulator/core2/cXPerson.h"
+
+// Out of line in the game for the model and shader maps' vectors: compact_map::insert calls
+// them (0x17BF00, 0x17BF18).
+bool eastl::vector<eastl::pair<u32, ERModel *>, eastl::allocator>::empty() const
+{
+    return mpBegin == mpEnd;
+}
+
+bool eastl::vector<eastl::pair<u32, ERShader *>, eastl::allocator>::empty() const
+{
+    return mpBegin == mpEnd;
+}
 
 // Puts the floor cursor's draw entry in the house's list for the painter's player.
 void InteractorModule::InteractorVisualizer::PreDraw(FloorPainter &p)
@@ -150,4 +165,122 @@ void InteractorModule::InteractorVisualizer::Draw(SimInteractor &s)
     mat.Translate(EVec3(pos.x, pos.y, 0.0f));
     mat.PreScaleOutOfLine(EVec3(1.0f, 1.0f, scale));
     DrawResource(s, 0x13187659, color, &mat);
+}
+
+// The destructor is the members' own: each vector's destroy loop and free, last member first.
+InteractorModule::InteractorResourceSet::~InteractorResourceSet()
+{
+}
+
+// Drops one shader: its reference with the shader manager, its map entry and its ID.
+bool InteractorModule::InteractorResourceSet::RemoveShader(u32 id)
+{
+    u32 *it = eastl::find(mShaderIDs.begin(), mShaderIDs.end(), id);
+    if (it == mShaderIDs.end())
+        return false;
+    _shaderman.DelRefAsync(id, 1);
+    mShaders.erase(id);
+    mShaderIDs.erase(it);
+    return true;
+}
+
+InteractorModule::InteractorResourceSet *
+InteractorModule::InteractorVisualizer::GetInteractorResourceSet(Interactor *i)
+{
+    if (!i)
+        return 0;
+    InteractorResourceMap::iterator it = mSets.find(i);
+    if (it == mSets.end())
+        return 0;
+    return &it->second;
+}
+
+bool InteractorModule::InteractorVisualizer::DestroyResourceSet(Interactor &i)
+{
+    InteractorResourceMap::iterator it = mSets.find(&i);
+    if (it == mSets.end())
+        return false;
+    it->second.ClearSet();
+    mSets.erase(it);
+    return true;
+}
+
+// Releases every model, shader and texture the set holds, then empties it.
+void InteractorModule::InteractorResourceSet::ClearSet()
+{
+    u32 *it;
+    for (it = mModelIDs.begin(); it != mModelIDs.end(); ++it)
+        _modelman.DelRefAsync(*it, 1);
+    mModels.clear();
+    mModelIDs.clear();
+    for (it = mShaderIDs.begin(); it != mShaderIDs.end(); ++it)
+        _shaderman.DelRefAsync(*it, 1);
+    mShaders.clear();
+    mShaderIDs.clear();
+    for (it = mTextureIDs.begin(); it != mTextureIDs.end(); ++it)
+        _textureman.DelRefAsync(*it, 1);
+    mTextures.clear();
+    mTextureIDs.clear();
+    mOrderTable.clear();
+}
+
+// Takes a reference on a shader and records it; false when it was there already or did not
+// load.
+bool InteractorModule::InteractorResourceSet::AddShader(u32 id)
+{
+    if (mShaders.find(id) != mShaders.end())
+        return false;
+    ERShader *shader = (ERShader *)_shaderman.AddRefAsync(id);
+    mShaderIDs.push_back(id);
+    if (!shader)
+        return false;
+    eastl::pair<ShaderMap::iterator, bool> result;
+    result = mShaders.insert(eastl::make_pair(id, shader));
+    return result.second;
+}
+
+// The set's shader for an ID, looked up in the manager and kept when the set doesn't have it.
+ERShader *InteractorModule::InteractorResourceSet::GetShader(u32 id)
+{
+    ShaderMap::iterator it = mShaders.find(id);
+    if (it == mShaders.end()) {
+        ERShader *shader = (ERShader *)_shaderman.GetRef(id);
+        if (shader) {
+            eastl::pair<ShaderMap::iterator, bool> result;
+            result = mShaders.insert(eastl::make_pair(id, shader));
+            return shader;
+        }
+        return 0;
+    }
+    return it->second;
+}
+
+// AddShader's twin for models.
+bool InteractorModule::InteractorResourceSet::AddModel(u32 id)
+{
+    if (mModels.find(id) != mModels.end())
+        return false;
+    ERModel *model = (ERModel *)_modelman.AddRefAsync(id);
+    mModelIDs.push_back(id);
+    if (!model)
+        return false;
+    eastl::pair<ModelMap::iterator, bool> result;
+    result = mModels.insert(eastl::make_pair(id, model));
+    return result.second;
+}
+
+// GetShader's twin for models.
+ERModel *InteractorModule::InteractorResourceSet::GetModel(u32 id)
+{
+    ModelMap::iterator it = mModels.find(id);
+    if (it == mModels.end()) {
+        ERModel *model = (ERModel *)_modelman.GetRef(id);
+        if (model) {
+            eastl::pair<ModelMap::iterator, bool> result;
+            result = mModels.insert(eastl::make_pair(id, model));
+            return model;
+        }
+        return 0;
+    }
+    return it->second;
 }

@@ -9,26 +9,50 @@
 
 class ERC;
 class ERTexture;
+class ETexture;
+struct EShaderDef;
 
-// Wii: EShader, what a shader resource builds for the renderer. Only the slot Select calls is
-// declared; its fields come before the vptr at +0x4C.
+// Wii: EShader, what a shader resource builds for the renderer. Its fields come before the vptr
+// at +0x4C; the constructor (0x409778) stores vtable 0x500978.
 class EShader {
 public:
     // What ERShader::Deallocate frees before the shader: our names.
+    // ERShader::AddRefSubResources indexes it as an array of 0x38-byte entries, one for each
+    // texture: a texture is wanted where field_0x0 is set. field_0x4 of the first entry lists
+    // the extra textures in the same way.
     struct Buffers {
         u32 field_0x0;
-        void *field_0x4; // 0x4
+        void **field_0x4; // 0x4
         void *field_0x8; // 0x8
+        u8 pad_0xc[0x2];
+        u8 mFlags;       // 0xE  bit 3 is the z test (EShader::ClearZTest). Name ours.
+        u8 pad_0xf[0xd];
+        u8 field_0x1c;   // 0x1C  set in the first entry when field_0x4 holds extra textures (GetTexture)
+        u8 pad_0x1d[0x1b];
     };
 
     u8 mTextureCount;  // 0x00  as many as its resource has textures (ERShader::ChangeCurrentShader)
-    u8 pad_0x1[0x2f];
+    u8 pad_0x1[0x3];
+    // Bit 26 (0x4000000): the shader has extra textures (ERShader::AddRefSubResources). Name ours.
+    int mProperties;   // 0x04  read with sra
+    u8 pad_0x8[0x28];
     Buffers *mBuffers; // 0x30
-    u8 pad_0x34[0x18];
+    u8 pad_0x34[0x14];
+    u8 mCurrentPass;   // 0x48  which extra texture GetTexture returns. Name ours.
+    u8 pad_0x49[0x3];
 
     virtual ~EShader();
     virtual void Select(ERC *erc, u32 a);
     virtual void SelectForShadowMask(ERC *erc);
+    virtual bool Create(EShaderDef &def); // Wii slot 3; EGraphics::CreateShader destroys the shader when it fails
+    virtual void SetSurfaceProperty(u32 property);
+    virtual void SetSortOffset(s16 offset);
+    virtual void ClearSurfaceProperty(u32 property);
+    virtual void SetTexture(ETexture *texture, int stage);
+    virtual void SetMultiTexture(ETexture *texture, int stage);
+
+    ETexture *GetTexture(int pass) const; // 0x409AA8
+    void ClearZTest();                    // 0x409B50
 
     // Wii: m_gLastShaderSet__7EShader. EGraphics::DeselectTextures clears it.
     static EShader *m_gLastShaderSet; // 0x50A6B8
@@ -128,7 +152,7 @@ public:
     void AddToUpdateList();                       // 0x447EE8
     void RemoveFromUpdateList();                  // 0x447FA0
     inline int FindState(u8 state);
-    static u8 m_defaultState;                     // 0x4A4188  our name
+    static u8 m_defaultState;                     // 0x4A4188  Wii: m_defaultShaderState
 
     // New, Construct and Destruct are the type-info object's callbacks (Wii names): a new
     // object, one built in place, and one destroyed in place.
