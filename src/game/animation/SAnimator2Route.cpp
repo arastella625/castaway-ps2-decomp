@@ -1,6 +1,7 @@
 #include "game/animation/SAnimator2.h"
 
 #include "common/EGlobal.h"
+#include "common/FastSqrt.h"
 #include "engine/manager/EAnimManager.h"
 #include "game/EHouse.h"
 #include "game/animation/AwarenessManager.h"
@@ -751,14 +752,7 @@ void SAnimator2::awarenessMove()
 // `this` and the mirror flag. It also needs EAnimController's UpdateMirrorForTrack (0x3F51E0) and
 // UpdateTrackPhaseLockOffset (0x3F5390) declared. Tried: the length as a function and a local, the
 // asm volatile and not, the root's argument by reference, the flag from an if.
-// Wii: fastsqrtf, a bare sqrt.s on PS2.
-static inline f32 FastSqrt(f32 x)
-{
-    f32 root;
-    __asm__ __volatile__("sqrt.s %0,%1" : "=f"(root) : "f"(x));
-    return root;
-}
-
+//
 // How fast and how sharply a walking Sim turns towards the next node of its route, so that its
 // path is an arc from where it stands to the node.
 void SAnimator2::SetMovingTurnRate(int count, f32 turn)
@@ -776,7 +770,7 @@ void SAnimator2::SetMovingTurnRate(int count, f32 turn)
     f32 radius;
     f32 chord = 1.0f - cosf(2.0f * turn);
     if (chord > 0.01f) {
-        radius = FastSqrt(offset.x * offset.x + offset.y * offset.y) / FastSqrt(2.0f * chord);
+        radius = fastsqrtf(offset.x * offset.x + offset.y * offset.y) / fastsqrtf(2.0f * chord);
     } else {
         mESim->mAnimController.SetTrackIntensity((eTrackFlags)0x10000, 0.0001f);
         mSmoothTurnRate = 6.2831855f;

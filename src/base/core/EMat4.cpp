@@ -1,5 +1,6 @@
 #include "base/core/EStream.h"
 #include "common/EVec3.h"
+#include "common/FastSqrt.h"
 
 extern "C" {
 f32 sinf(f32 x);
@@ -9,17 +10,9 @@ f32 atan2f(f32 y, f32 x);
 f32 CallFabsf(f32 x) __asm__("fabsf");
 }
 
-// A bare sqrt.s, where GCC's sqrtf builtin adds a NaN test and a call.
-static inline f32 Sqrt(f32 x)
-{
-    f32 result;
-    __asm__ __volatile__("sqrt.s %0,%1" : "=f"(result) : "f"(x));
-    return result;
-}
-
 static inline f32 Length(const EVec3 &v)
 {
-    return Sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+    return fastsqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
 }
 
 EMat4 &EMat4::Fill(f32 v)
@@ -276,7 +269,7 @@ f32 EMat4::GetScaleY()
 void EMat4::GetHPR(f32 &heading, f32 &pitch, f32 &roll)
 {
     heading = atan2f(m[2][0], m[2][2]);
-    pitch = -atan2f(m[2][1], Sqrt(m[2][0] * m[2][0] + m[2][2] * m[2][2]));
+    pitch = -atan2f(m[2][1], fastsqrtf(m[2][0] * m[2][0] + m[2][2] * m[2][2]));
     roll = -atan2f(-m[0][1], m[1][1]);
 }
 

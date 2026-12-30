@@ -1,5 +1,7 @@
 #include "game/simulator/core2/SpacePartition.h"
 
+#include "common/FastSqrt.h"
+
 extern int s_useGrid; // 0x492408
 
 SpacePartition::SpacePartition()
@@ -62,14 +64,6 @@ ASTNode *SpacePartition::GetNode(int index)
     return GetNodeInline(index);
 }
 
-// A bare sqrt.s (Wii: fastsqrtf).
-static inline f32 FastSqrt(f32 x)
-{
-    f32 result;
-    __asm__("sqrt.s %0,%1" : "=f"(result) : "f"(x));
-    return result;
-}
-
 f32 SpacePartition::EstimateDistanceToGoal(int node)
 {
     if ((u32)node <= 1)
@@ -84,7 +78,7 @@ f32 SpacePartition::EstimateDistanceToGoal(int node)
     const PenaltyRect &goal = (*mParams->mGoals)[from->mGoal];
     f32 x = (goal.mLeft + goal.mRight) / 2 - from->mPoint.mX;
     f32 y = (goal.mTop + goal.mBottom) / 2 - from->mPoint.mY;
-    return FastSqrt(x * x + y * y);
+    return fastsqrtf(x * x + y * y);
 }
 
 int SpacePartition::CountSuccessors(int node)
