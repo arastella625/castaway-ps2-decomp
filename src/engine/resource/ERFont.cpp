@@ -123,7 +123,7 @@ void ERFont::Select(ERC *erc)
     field_0x70 = -1;
 }
 
-EVec2 ERFont::DoGetStringSize(void *text, bool wide, bool normalize, EWindow *window)
+inline EVec2 ERFont::DoGetStringSizeInline(void *text, bool wide, bool normalize, EWindow *window)
 {
     EVec2 size;
     if (normalize)
@@ -131,6 +131,11 @@ EVec2 ERFont::DoGetStringSize(void *text, bool wide, bool normalize, EWindow *wi
     else
         DoDraw(text, wide, false, false, EVec2(0.0f), 0, &size, window, 0, 0, (EFontMatrixType)0, 0);
     return size;
+}
+
+EVec2 ERFont::DoGetStringSize(void *text, bool wide, bool normalize, EWindow *window)
+{
+    return DoGetStringSizeInline(text, wide, normalize, window);
 }
 
 // UTF-8 to 16-bit characters; a byte that starts neither form is skipped. Our name.
@@ -176,4 +181,70 @@ f32 ERFont::GetLineSpacing(EWindow *window, bool normalize)
     if ((f32)mData.field_0x1c > 0.0f)
         scale = mData.field_0x1c;
     return size.y * scale / (mData.field_0x10 - mData.field_0x14);
+}
+
+// Rounds a position to whole pixels, in the directions asked for. Our name.
+static inline void SnapPosToPixel(EVec2 &pos, bool x, bool y)
+{
+    if (x || y) {
+        EVec2 &to = pos;
+        if (x)
+            to.x = (f32)(int)(pos.x + 0.5f);
+        if (y)
+            to.y = (f32)(int)(pos.y + 0.5f);
+    }
+}
+
+// Draws the text with pos at its left, right or middle edge, and likewise up and down.
+void ERFont::DoDrawAlign(ERC *erc, void *text, bool wide, EVec2 pos, EFontAlignX alignX, EFontAlignY alignY,
+                         EVec2 *size, EMat4 *matrix, EFontMatrixType type, fontFXcommand *command, bool a)
+{
+    EVec2 extent(0.0f, 0.0f);
+    if ((u32)alignX >= 1 && (u32)alignX <= 2)
+        extent = DoGetStringSizeInline(text, wide, a, 0);
+    else if ((u32)alignY >= 1 && (u32)alignY <= 2)
+        extent = DoGetStringSizeInline((void *)"", false, a, 0);
+    bool snapX;
+    bool snapY;
+    if (mSize->field_0xc == 1) {
+        snapX = alignX == 1;
+        snapY = alignY == 1;
+        if (a) {
+            SnapPosToPixelNormalize(pos, snapX, snapY, 0);
+        } else {
+            SnapPosToPixel(pos, snapX, snapY);
+        }
+        snapX = !snapX;
+        snapY = !snapY;
+    } else {
+        snapY = false;
+        snapX = false;
+    }
+    EVec2 corner;
+    switch (alignX) {
+    case 0:
+        corner.x = pos.x;
+        break;
+    case 2:
+        corner.x = pos.x - extent.x * 0.5f;
+        break;
+    case 1:
+        corner.x = pos.x - extent.x;
+        break;
+    }
+    switch (alignY) {
+    case 0:
+        corner.y = pos.y;
+        break;
+    case 2:
+        corner.y = pos.y - extent.y * 0.5f;
+        break;
+    case 1:
+        corner.y = pos.y - extent.y;
+        break;
+    }
+    if (a)
+        DoDrawNormalize(text, wide, snapX, snapY, corner, erc, size, 0, matrix, &pos, type, command);
+    else
+        DoDraw(text, wide, snapX, snapY, corner, erc, size, 0, matrix, &pos, type, command);
 }

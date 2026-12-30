@@ -213,3 +213,21 @@ bool EFileSystem::ParseMode(const char *text, EFile::IOMode &mode)
     mode = (EFile::IOMode)bits;
     return true;
 }
+
+// Wii's names. They do nothing on PS2.
+void EFileSystem::InitResetFileList()
+{
+}
+
+void EFileSystem::AddFileToResetList(EFile *file)
+{
+}
+
+void EFileSystem::DeleteFileFromResetList(EFile *file)
+{
+}
+
+bool EFileSystem::HDDReady()
+{
+    return field_0x20 == 0xB;
+}

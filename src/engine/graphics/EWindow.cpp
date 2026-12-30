@@ -1,6 +1,9 @@
 #include "engine/graphics/EWindow.h"
 #include "engine/graphics/EGraphics.h"
 #include "engine/graphics/ERenderSurface.h"
+#include "engine/graphics/ERC.h"
+#include "engine/graphics/ERShader.h"
+#include "engine/graphics/EPS2TextureState.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 
 // The class's operator delete, inlined into the deleting destructor.
@@ -77,18 +80,23 @@ void EWindow::ScaleForScreenshot(bool enable, int scaleX, int scaleY, int offset
 }
 
 // Wii: grows the rectangle by the scale, then moves it back by the offset in its own size.
-void EWindow::ScaleOutputRectForScreenshot(TRect<f32> *rect)
+static inline void ScaleRectForScreenshot(TRect<f32> *rect)
 {
     f32 width = rect->right - rect->left;
     f32 height = rect->bottom - rect->top;
-    rect->right += width * (m_globalScale.x - 1.0f);
-    rect->bottom += height * (m_globalScale.y - 1.0f);
-    f32 offsetX = width * m_globalOffset.x;
-    f32 offsetY = height * m_globalOffset.y;
+    rect->right += width * (EWindow::m_globalScale.x - 1.0f);
+    rect->bottom += height * (EWindow::m_globalScale.y - 1.0f);
+    f32 offsetX = width * EWindow::m_globalOffset.x;
+    f32 offsetY = height * EWindow::m_globalOffset.y;
     rect->left -= offsetX;
     rect->right -= offsetX;
     rect->top -= offsetY;
     rect->bottom -= offsetY;
+}
+
+void EWindow::ScaleOutputRectForScreenshot(TRect<f32> *rect)
+{
+    ScaleRectForScreenshot(rect);
 }
 
 // Wii: SetClip, with CalcClip inlined there and called here.
@@ -133,4 +141,53 @@ void EWindow::CalcClip()
         mScreenClip.top = mOutputCoords.top <? mCalcClip.top;
         mScreenClip.bottom = mOutputCoords.bottom >? mCalcClip.bottom;
     }
+}
+
+// Wii too: makes this the current window: its surface, its scissor rectangle and its matrix.
+void EWindow::Select(ERC *rc)
+{
+    TRect<f32> output, clip;
+    TRect<f32> rect;
+    if (mVisible || !mSurface) {
+        if (mSurface) {
+            mSurface->GetOutputRect(rect);
+        } else {
+            _pGfx->GetOutputRect(rect, mSurfaceIndex);
+            output = mOutputCoords;
+            clip = mScreenClip;
+            ScaleRectForScreenshot(&rect);
+        }
+        SetOutputCoordinates(rect);
+        mVisible = false;
+    }
+    m_pCurrentWindow = this;
+    m_pCurrent3DWindow = Cast3DWindow();
+    rc->RenderSurface(mSurface, mSurfaceIndex);
+    if (!mSurface) {
+        gTextureState.SetScreenshotScale(m_globalScale.x);
+        if (output == clip) {
+            TRect<f32> screen;
+            _pGfx->GetOutputRect(screen, mSurfaceIndex);
+            _pGfx->GetScissorRect(&rect, screen, screen);
+        } else {
+            _pGfx->GetScissorRect(&rect, clip, output);
+            TRect<f32> screen;
+            _pGfx->GetScissorRect(&screen, output, output);
+            rect.left *= m_globalScale.x;
+            rect.top *= m_globalScale.y;
+            rect.right *= m_globalScale.x;
+            rect.bottom *= m_globalScale.y;
+            f32 offsetX = (screen.right - screen.left + 1.0f) * m_globalOffset.x;
+            f32 offsetY = (screen.bottom - screen.top + 1.0f) * m_globalOffset.y;
+            rect.left -= offsetX;
+            rect.top -= offsetY;
+            rect.right -= offsetX;
+            rect.bottom -= offsetY;
+        }
+    } else {
+        _pGfx->GetScissorRect(&rect, mScreenClip, mOutputCoords);
+    }
+    rc->Scissor(&rect);
+    rc->WindowMatrix(&mWindowMat);
+    EShader::m_gLastShaderSet = 0;
 }

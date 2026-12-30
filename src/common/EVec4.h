@@ -18,6 +18,20 @@ struct EVec4 {
     EVec4(const EVec4 &other) : x(other.x), y(other.y), z(other.z), w(other.w) {}
     EVec4(const EVec3 &v) : x(v.x), y(v.y), z(v.z), w(1.0f) {}
     operator EVec3 &() const { return *(EVec3 *)this; }
+    void Set(f32 x_, f32 y_, f32 z_, f32 w_)
+    {
+        x = x_;
+        y = y_;
+        z = z_;
+        w = w_;
+    }
+    // Wii: Clamp__5EVec4Fff, inlined on PS2 (WeatherManager::SetFogLevel).
+    void Clamp(f32 low, f32 high)
+    {
+        f32 *value = &x;
+        for (int i = 0; i < 4; i++)
+            value[i] = low <= value[i] ? value[i] <? high : low;
+    }
     // Wii: __as__5EVec4, a written-out copy. PS2 copies float by float through it
     // (TextBaseItem::SetColor); the implicit one would copy as two doublewords.
     EVec4 &operator=(const EVec4 &other)

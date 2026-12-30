@@ -18,6 +18,7 @@ class cXPerson;
 class AwarenessManager {
 public:
     void handleAwarenessAnimations(u32 state); // 0x121D38
+    static void SetIsRaining(bool raining);    // 0x121D88  Wii's name
 
     // Bit 0 the player controls the Sim, 3 set when the object is cleared, 5 while there is
     // one, 9 an auto-carry runs, 11 the object was killed, 12 a carry clip is loading.

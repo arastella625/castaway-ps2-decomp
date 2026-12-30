@@ -8,6 +8,7 @@
 #include "common/EString.h"
 #include "common/EVec3.h"
 #include "engine/graphics/EAnimNodeData.h"
+#include "engine/graphics/EAnimSettings.h"
 #include "engine/manager/EAnimManager.h"
 #include "engine/resource/ResourceTArray.h"
 
@@ -26,27 +27,13 @@ struct EAnimNote {
     EString mName; // 0x8
 };
 
-// Wii name. Only its size is known.
+// Wii name. ProcessEvents reads only when it happens.
 struct EAnimEvent {
-    u8 field_0x0[4];
-};
-
-// What ERAnim keeps from 0x70: our name. The fields are named by their offsets.
-struct EAnimSettings {
-    f32 field_0x0;   // 0x00
-    f32 field_0x4;   // 0x04
-    int field_0x8;   // 0x08
-    int field_0xc;   // 0x0C
-    u8 field_0x10;   // 0x10
-    u8 field_0x11;   // 0x11
-    u8 field_0x12;   // 0x12
-    u32 field_0x14;  // 0x14
-    u32 field_0x18;  // 0x18
-    f32 field_0x1c;  // 0x1C
-    f32 field_0x20;  // 0x20
-    f32 field_0x24;  // 0x24
-
-    EAnimSettings();
+    EMat4 field_0x0; // 0x00
+    int field_0x40;  // 0x40
+    int mFrame;      // 0x44
+    int field_0x48;  // 0x48
+    int field_0x4c;  // 0x4C
 };
 
 // Wii: ERAnim, a resource. PS2 vtable 0x5058B0; its type-info object 0x5B9430 is named "ERAnim" by
@@ -89,6 +76,9 @@ public:
     static void Destruct(ERAnim *object);               // 0x450300
 
     void Load(EFile *file);                             // 0x43D3F0  Wii name and signature
+    void LoadFromFile(EFile *file, u32 version);        // 0x43CFC8  Wii name and signature
+    void OldLoadFromFile(EFile *file, u32 version);     // 0x43D5A8  name ours
+    void OldLoad(EFile *file);                          // 0x43D988  Wii name and signature
 };
 
 #endif

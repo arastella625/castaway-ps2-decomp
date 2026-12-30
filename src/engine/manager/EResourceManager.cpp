@@ -66,7 +66,7 @@ static inline u32 *GetIds(EResourceManager::ResourceIndex *index)
     return (u32 *)((u8 *)index + start);
 }
 
-inline int EResourceManager::GetIdIndex(u32 id)
+inline int EResourceManager::GetIdIndexInline(u32 id)
 {
     ResourceIndex *index = field_0x48;
     int count = index->mCount;
@@ -91,7 +91,7 @@ static inline void GetRecord(EResourceManager *manager, int index, u32 &offset, 
 bool EResourceManager::LookupId(u32 id, u32 &offset, u32 &size)
 {
     if (field_0x48) {
-        int index = GetIdIndex(id);
+        int index = GetIdIndexInline(id);
         if (index != -1) {
             GetRecord(this, index, offset, size);
             return true;
@@ -116,12 +116,68 @@ u32 EResourceManager::GetSize(u32 id)
     return size;
 }
 
-inline int EResourceManager::GetIdCount()
+inline int EResourceManager::GetIdCountInline()
 {
     int count = field_0x48->mCount;
     if (!count)
         count = field_0x48->mLongCount;
     return count;
+}
+
+int EResourceManager::GetIdCount()
+{
+    return GetIdCountInline();
+}
+
+int EResourceManager::GetIdIndex(u32 id)
+{
+    return GetIdIndexInline(id);
+}
+
+template <> void eastl::vector<EResourceManager::ResourceIndexRecord, eastl::allocator>::reserve(unsigned int count);
+template <> void eastl::vector<EResourceManager::ResourceIndexRecord, eastl::allocator>::DoInsertValue(
+    EResourceManager::ResourceIndexRecord *position, const EResourceManager::ResourceIndexRecord &value);
+
+// Loads every resource, in the archive's order.
+void EResourceManager::AddRefAll()
+{
+    if (field_0x48) {
+        typedef eastl::vector<ResourceIndexRecord, eastl::allocator> Records;
+        Records records = Records(eastl::allocator());
+        int count = CountIds(field_0x48);
+        records.reserve(count);
+        for (int i = 0; i < count; i++) {
+            ResourceIndexRecord record;
+            record.field_0x0 = GetIds(field_0x48)[i];
+            GetRecord(this, i, (u32 &)record.field_0x4, (u32 &)record.field_0x8);
+            records.push_back(record);
+        }
+        eastl::sort(records.begin(), records.end(), &ResourceIndexRecord::CheckPos);
+        for (int i = 0; i < count; i++)
+            AddRef(records[i].field_0x0, 0, 0);
+    }
+}
+
+// Wii: loads every resource and lets go of it again.
+void EResourceManager::AddDelRefAll()
+{
+    if (field_0x48) {
+        typedef eastl::vector<ResourceIndexRecord, eastl::allocator> Records;
+        Records records = Records(eastl::allocator());
+        int count = CountIds(field_0x48);
+        records.reserve(count);
+        for (int i = 0; i < count; i++) {
+            ResourceIndexRecord record;
+            record.field_0x0 = GetIds(field_0x48)[i];
+            GetRecord(this, i, (u32 &)record.field_0x4, (u32 &)record.field_0x8);
+            records.push_back(record);
+        }
+        eastl::sort(records.begin(), records.end(), &ResourceIndexRecord::CheckPos);
+        for (int i = 0; i < count; i++) {
+            AddRef(records[i].field_0x0, 0, 0);
+            DelRef(records[i].field_0x0, 1);
+        }
+    }
 }
 
 void EResourceManager::DelRefAll()
@@ -210,6 +266,87 @@ void EResourceManager::Free(void *block)
     if (block) {
         GetHeap()->Free(block);
     }
+}
+
+// The archive's index, then the map's capacity and the kind, both from the name.
+void EResourceManager::Init(const char *name)
+{
+    mName = name;
+    CalcPath();
+    field_0x48 = (ResourceIndex *)_pResLoader->AddManager(this);
+    if (strcmp("shaders", mName) == 0) {
+        mMap.SetCapacity(800, mName);
+        mKind = 1;
+    } else if (strcmp("textures", mName) == 0) {
+        mMap.SetCapacity(800, mName);
+        mKind = 2;
+    } else if (strcmp("animations", mName) == 0) {
+        mMap.SetCapacity(500, mName);
+        mKind = 3;
+    } else if (strcmp("models", mName) == 0) {
+        mMap.SetCapacity(250, mName);
+        mKind = 4;
+    } else if (strcmp("samples", mName) == 0) {
+        mMap.SetCapacity(125, mName);
+        mKind = 5;
+    } else if (strcmp("characters", mName) == 0) {
+        mMap.SetCapacity(100, mName);
+        mKind = 6;
+    } else if (strcmp("datasets", mName) == 0) {
+        mMap.SetCapacity(100, mName);
+        mKind = 7;
+    } else if (strcmp("quickdatas", mName) == 0) {
+        mMap.SetCapacity(10, mName);
+        mKind = 8;
+    } else if (strcmp("flashes", mName) == 0) {
+        mMap.SetCapacity(50, mName);
+        mKind = 9;
+    } else if (strcmp("emitters", mName) == 0) {
+        mMap.SetCapacity(4, mName);
+        mKind = 10;
+    } else if (strcmp("effectsAttachments", mName) == 0) {
+        mMap.SetCapacity(475, mName);
+        mKind = 11;
+    } else if (strcmp("effectsEmitters", mName) == 0) {
+        mMap.SetCapacity(50, mName);
+        mKind = 12;
+    } else if (strcmp("effectsSequencers", mName) == 0) {
+        mMap.SetCapacity(4, mName);
+        mKind = 13;
+    } else if (strcmp("fonts", mName) == 0) {
+        mMap.SetCapacity(4, mName);
+        mKind = 14;
+    } else if (strcmp("edithtreesets", mName) == 0) {
+        mMap.SetCapacity(600, mName);
+        mKind = 15;
+    } else if (strcmp("audiostreams", mName) == 0) {
+        mMap.SetCapacity(4, mName);
+        mKind = 16;
+    } else if (strcmp("movies", mName) == 0) {
+        mMap.SetCapacity(4, mName);
+        mKind = 17;
+    } else if (strcmp("binaries", mName) == 0) {
+        mMap.SetCapacity(10, mName);
+        mKind = 18;
+    } else if (strcmp("ambientscores", mName) == 0) {
+        mMap.SetCapacity(4, mName);
+        mKind = 19;
+    } else if (strcmp("soundtrackdatas", mName) == 0) {
+        mMap.SetCapacity(4, mName);
+        mKind = 20;
+    } else if (strcmp("levels", mName) == 0) {
+        mMap.SetCapacity(4, mName);
+        mKind = 21;
+    } else if (strcmp("socialanimationsets", mName) == 0) {
+        mMap.SetCapacity(125, mName);
+        mKind = 22;
+    } else if (strcmp("soundevents", mName) == 0) {
+        mMap.SetCapacity(2400, mName);
+        mKind = 23;
+    } else {
+        mMap.SetCapacity(16, mName);
+    }
+    field_0x44 = 1;
 }
 
 // Wii: forgets every resource, the name and the loader's registration.
@@ -583,6 +720,47 @@ IdMap::iterator IdMap::base_type::find(const u32 &key)
 EResourceMap::~EResourceMap()
 {
     RemoveAll();
+}
+
+bool EResourceMap::Insert(EResourceManager *manager, u32 id, EResource *resource, const char *name)
+{
+    if (field_0x4 == field_0x8) {
+        int capacity = field_0x4 + field_0x4 / 2;
+        if (field_0x4 < capacity) {
+            Entry *data = (Entry *)MainHeap()->MallocWrapper(capacity * sizeof(Entry), 0);
+            if (data) {
+                memcpy((void *)data, (const void *)mData, field_0x8 * sizeof(Entry));
+                MainHeap()->Free(mData);
+                mData = data;
+                field_0x8 = capacity;
+            }
+        }
+        if (field_0x4 == field_0x8) {
+            if (!manager->mFree.GetUnreferencedResourceCount())
+                return false;
+            if (manager->mFree.GetUnreferencedResourceCount())
+                manager->mFree.MakeSpace(3);
+        }
+    }
+    int index = 0;
+    if (field_0x4) {
+        if (mData[field_0x4 - 1].mID < id) {
+            index = field_0x4;
+        } else {
+            index = FindIndex(id);
+            if (mData[index].mID == id)
+                return false;
+            for (int i = field_0x4 - 1; i >= index; i--)
+                mData[i + 1] = mData[i];
+        }
+    }
+    mData[index].mID = id;
+    mData[index].mResource = resource;
+    if (++field_0x4 > field_0xc)
+        field_0xc = field_0x4;
+    if ((int)(field_0x4 - manager->mFree.GetUnreferencedResourceCount()) > field_0x10)
+        field_0x10 = field_0x4 - manager->mFree.GetUnreferencedResourceCount();
+    return true;
 }
 
 bool EResourceMap::Find(u32 id, EResource **resource)

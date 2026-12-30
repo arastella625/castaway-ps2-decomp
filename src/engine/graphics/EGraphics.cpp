@@ -1,5 +1,5 @@
 #include "engine/graphics/EGraphics.h"
-#include "engine/graphics/EDL.h"
+#include "engine/graphics/EDLInline.h"
 #include "engine/graphics/ERShader.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "game/level/EResourceManager.h"

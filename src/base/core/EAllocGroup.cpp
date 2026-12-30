@@ -48,7 +48,7 @@ void EAllocGroup::Validate()
 {
 }
 
-inline void EAllocGroup::DeallocateAll()
+inline void EAllocGroup::DeallocateAllInline()
 {
     for (ENodeListNode *node = mList.mTail; node; node = node->mLast)
         mHeap->Free((void *)node->mData);
@@ -56,9 +56,14 @@ inline void EAllocGroup::DeallocateAll()
     mUsed = mBlockSize * 2;
 }
 
+void EAllocGroup::DeallocateAll()
+{
+    DeallocateAllInline();
+}
+
 void EAllocGroup::MoveContents(EAllocGroup &other)
 {
-    DeallocateAll();
+    DeallocateAllInline();
     mUsed = other.mUsed;
     int blockSize = other.mBlockSize;
     mBlockSize = blockSize;

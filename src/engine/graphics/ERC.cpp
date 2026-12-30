@@ -3,6 +3,7 @@
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "engine/graphics/EDL.h"
 #include "engine/graphics/EDLEntry.h"
+#include "engine/graphics/EGEVert.h"
 #include "engine/graphics/EGraphics.h"
 #include "engine/graphics/ELights.h"
 
@@ -250,6 +251,65 @@ void ERC::TriStripRef(int count, const s16 *positions, const s16 *uvs, const u8 
                       const s8 *normals, const u8 *matrixIds, s16 **unused, bool twoUvs)
 {
     TriStrip(count, positions, uvs, colors, normals, matrixIds, unused, twoUvs);
+}
+
+// A box in the material and texture already set, half see-through: a strip around it, then one
+// for the right side and one for the left.
+void ERC::DrawBox(const EVec3 &min, const EVec3 &max)
+{
+    Texture(0, 0);
+    SetAlpha(0.25f);
+    ZTest(true, 2, 1, 0);
+
+    EGEVert *verts = (EGEVert *)Alloc(10 * sizeof(EGEVert), 16);
+    verts[0].mColor[0] = 128;
+    verts[0].mColor[1] = 128;
+    verts[0].mColor[2] = 128;
+    verts[0].mColor[3] = 128;
+    verts[0].mNormal[0] = 0;
+    verts[0].mNormal[1] = 0;
+    verts[0].mNormal[2] = 127;
+    verts[0].mNormal[3] = 0;
+    verts[0].SetUV(EVec2(1.0f));
+    verts[0].mPosition.Set(max.x, max.y, max.z, 1.0f);
+    verts[1] = verts[0];
+    verts[1].mPosition.Set(min.x, max.y, max.z, 1.0f);
+    verts[2] = verts[0];
+    verts[2].mPosition.Set(max.x, min.y, max.z, 1.0f);
+    verts[3] = verts[0];
+    verts[3].mPosition.Set(min.x, min.y, max.z, 1.0f);
+    verts[4] = verts[0];
+    verts[4].mPosition.Set(max.x, min.y, min.z, 1.0f);
+    verts[5] = verts[0];
+    verts[5].mPosition.Set(min.x, min.y, min.z, 1.0f);
+    verts[6] = verts[0];
+    verts[6].mPosition.Set(max.x, max.y, min.z, 1.0f);
+    verts[7] = verts[0];
+    verts[7].mPosition.Set(min.x, max.y, min.z, 1.0f);
+    verts[8] = verts[0];
+    verts[9] = verts[1];
+    TriStrip(verts, 10);
+
+    verts[0].mPosition.Set(max.x, max.y, max.z, 1.0f);
+    verts[1] = verts[0];
+    verts[1].mPosition.Set(max.x, min.y, max.z, 1.0f);
+    verts[2] = verts[0];
+    verts[2].mPosition.Set(max.x, max.y, min.z, 1.0f);
+    verts[3] = verts[0];
+    verts[3].mPosition.Set(max.x, min.y, min.z, 1.0f);
+    TriStrip(verts, 4);
+
+    verts[0].mPosition.Set(min.x, min.y, max.z, 1.0f);
+    verts[1] = verts[0];
+    verts[1].mPosition.Set(min.x, max.y, max.z, 1.0f);
+    verts[2] = verts[0];
+    verts[2].mPosition.Set(min.x, min.y, min.z, 1.0f);
+    verts[3] = verts[0];
+    verts[3].mPosition.Set(min.x, max.y, min.z, 1.0f);
+    TriStrip(verts, 4);
+
+    ZTest(true, 2, 0, 0);
+    SetAlpha(1.0f);
 }
 
 void ERC::TriFan(const EGEVert *verts, int count)
@@ -1039,4 +1099,33 @@ void *ERC::AllocAndCopy(const void *data, int size)
     void *copy = mDL->mAllocs.Alloc(size, 16);
     memcpy(copy, data, size);
     return copy;
+}
+
+// Draws a rectangle that writes only depth.
+void ERC::ZClear(f32 left, f32 top, f32 right, f32 bottom, f32 z)
+{
+    AlphaTest(true, 1, 0.5f, 0);
+    ZTest(true, 1, 0, 0);
+    SetRasterModes(0x40, 0);
+    SetBlendMode(0, 1, 2, 1, 0.0f, 0);
+    SetCombineMode(0, 0);
+    Texture(0, 0);
+    DisableGeometryModes(0x20);
+    Rect(EVec2(left, top), EVec2(right, bottom), EVec2(0.0f), EVec2(1.0f), EVec4(1.0f), z);
+    AlphaTest(true, 5, 0.5f, 0);
+    ZTest(true, 2, 0, 0);
+}
+
+// Draws a rectangle that writes only the stencil value.
+void ERC::StencilClear(f32 left, f32 top, f32 right, f32 bottom, int value)
+{
+    ZTest(true, 1, 1, 0);
+    AlphaTest(false, 5, 0.5f, 0);
+    SetRasterModes(0x40, 0);
+    Stencil(2, 0, value);
+    Rect(EVec2(left, top), EVec2(right, bottom), EVec2(0.0f), EVec2(0.0f),
+         EVec4(1.0f, 0.0f, 0.0f, 0.0f), 1.0f);
+    Stencil(0, 0, 0);
+    AlphaTest(true, 5, 0.5f, 0);
+    ZTest(true, 2, 0, 0);
 }

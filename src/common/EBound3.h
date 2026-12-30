@@ -12,6 +12,11 @@ struct EBound3 {
     EVec3 mMax; // 0x0c
 
     EBound3() {}
+    EBound3(const EBound3 &other)
+    {
+        mMin = other.mMin;
+        mMax = other.mMax;
+    }
     // Both corners at one value; inlined in ERModel's constructor. Name and argument ours.
     explicit EBound3(f32 v) { mMin = mMax = EVec3(v); }
 
@@ -37,10 +42,27 @@ struct EBound3 {
         return *this;
     }
 
+    // Wii: __apl__7EBound3FRC5EVec3, the box stretched to hold a point.
+    EBound3 &operator+=(const EVec3 &point)
+    {
+        for (int i = 0; i < 3; i++) {
+            f32 value = (&point.x)[i];
+            f32 *high = &(&mMax.x)[i];
+            f32 *low = &(&mMin.x)[i];
+            if (value < *low)
+                *low = value;
+            else if (value > *high)
+                *high = value;
+        }
+        return *this;
+    }
+
     // base/core
     void CalcBoundSphere(EBoundSphere &sphere) const; // 0x3C5AA0  Wii's name
     void GetCorners(EVec3 *corners) const;         // 0x3D9360
     void Add(EVec3 *points, int count);            // 0x3D93C8
+    // The same after the matrix. Name ours.
+    void Add(const EVec3 *points, int count, const EMat4 &mat); // 0x3C5800
     void Compute(const EVec3 &center, f32 radius); // 0x3D9448
     void Compute(const EBoundSphere &sphere);      // 0x3D9498
 };

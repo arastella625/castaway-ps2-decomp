@@ -36,6 +36,15 @@
         return *this;                                                                          \
     }
 
+#define ITERATOR_ARROW(ITER, KEY, T)                                                           \
+    template <>                                                                                \
+    Pair(KEY, T) *ITER(KEY, T)::operator->() const                                             \
+    {                                                                                          \
+        return &mpNode->mValue;                                                                \
+    }
+
+ITERATOR_NODE(Iterator, u32, u32)
+ITERATOR_ARROW(Iterator, u32, u32)
 ITERATOR_VALUE(Iterator, int, cHitControlGroup *)
 ITERATOR_NODE(Iterator, cTrack *, int)
 ITERATOR_COPY(Iterator, cTrack *, int)

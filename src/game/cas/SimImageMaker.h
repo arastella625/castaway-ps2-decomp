@@ -27,7 +27,6 @@ public:
     int field_0xc;                   // 0x00c
     int field_0x10;                  // 0x010
     EAnimController mAnimController; // 0x014
-    u8 pad_0x90[0x34];               // 0x090  the rest of the controller
     Character::eSpecies mSpecies;    // 0x0c4
     EShader *mShader;                // 0x0c8  0 for the models' own
     ELights mLights;                 // 0x0cc

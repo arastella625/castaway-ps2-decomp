@@ -8,7 +8,12 @@
 #include "common/EVec2.h"
 #include "common/EVec3.h"
 #include "common/eastl.h"
+#include "base/core/EContainerStream.h"
+#include "base/core/ENodeList.h"
 #include "base/core/ERedBlackTree.h"
+#include "engine/graphics/EACTrackStreams.h"
+#include "engine/graphics/EAnimSettings.h"
+#include "engine/resource/TRPtr.h"
 #include "game/animation/AnimProps.h"
 
 class StackElem;
@@ -175,18 +180,11 @@ public:
     int GetAnimTableIndex() const { return mFlags >> 5; }
 };
 
-// Wii: EACTrack, one clip being played. Only what SAnimator2 reads.
-class EACTrack {
+// Wii: EACTrack, one clip being played. It starts with a copy of the clip's settings.
+class EACTrack : public EAnimSettings {
 public:
-    u32 pad_0x0[4];     // 0x00
-    u8 pad_0x10;        // 0x10
-    u8 field_0x11;      // 0x11  0 when the clip loops (ExecutingTrackIsLooping)
-    u8 mBlendType;      // 0x12  SetTrackBlend: 0 at once, 1 and 2 smoothly
-    u8 pad_0x13;        // 0x13
-    u32 pad_0x14[3];    // 0x14
-    f32 mBlendTime;     // 0x20  what SetTrackBlend passes to SetTrackBlendSmooth
-    f32 field_0x24;     // 0x24
-    u32 pad_0x28;       // 0x28
+    void (*mFrameFunc)(u32, EACTrack *, class ERCharacter *, EVec3 &, EVec3 &); // 0x28
+                        //       SetProceduralTrack's first callback
     void (*mNodeFunc)(u32, EACTrack *, const EMat4 &, class ERCharacter *,
         struct EACNodeState *); // 0x2c  SetProceduralTrack's second callback
     void (*mCleanup)(u32, u32); // 0x30  SetTrackCleanup sets this and the next two
@@ -196,9 +194,9 @@ public:
     u32 field_0x40;     // 0x40
     u32 mIndex;         // 0x44  its place in EAnimController::mTracks
     u32 mSetFrame;      // 0x48  _framecount when the position was last set by hand
-    u32 pad_0x4c;       // 0x4c
+    f32 field_0x4c;     // 0x4c
     f32 mFrame;         // 0x50  the position, in frames
-    u32 pad_0x54;       // 0x54
+    f32 mLastFrame;     // 0x54  where the last UpdateTrack left mFrame, or -1
     f32 field_0x58;     // 0x58
     f32 mSpeed;         // 0x5c
     f32 mIntensity;     // 0x60  0 to 1 (SetTrackIntensity)
@@ -212,30 +210,43 @@ public:
     f32 field_0x80;     // 0x80
     int mPhaseLock;     // 0x84  the track this one keeps in step with, or -1
     f32 mPhaseLockOffset; // 0x88
-    class ERAnim *mAnim; // 0x8c  the clip
-    u32 pad_0x90[3];    // 0x90
+    TRPtr<class ERAnim> mAnim; // 0x8c  the clip
+    EVec3 mRootTrans;   // 0x90  where frame 0 has the root node (CreateStreams)
     ERedBlackTree mLockedTracks; // 0x9c  the tracks in step with this one
-    u32 pad_0xa8[4];    // 0xa8
+    EACTrackNodeStreams *mStreams; // 0xa8  one for each node
+    EACTrackMorphStreams mMorphStreams; // 0xac
     f32 *mBlendFactors; // 0xb8
     u8 mBlendMode;      // 0xbc  0 none, 1 Hermite, 2 smooth
     u8 pad_0xbd[3];     // 0xbd
     bool mComplete;     // 0xc0
     int mActive;        // 0xc4  Wii: a byte at 0xbe
-    u32 pad_0xc8;       // 0xc8
+    int field_0xc8;     // 0xc8
     f32 mScale;         // 0xcc
+
+    EACTrack();         // 0x3ED010
 };
 STATIC_ASSERT(EACTrack_size, sizeof(EACTrack) == 0xd0);
 
 // Wii: EACAttributeStates, where a track's pose goes.
 struct EACAttributeStates {
     struct EACNodeState *mNodes; // 0x0
-    u32 pad_0x4;
+    bool field_0x4;              // 0x4  Wii: a byte
     f32 *mMorphWeights;          // 0x8
+
+    EACAttributeStates() : mNodes(0), field_0x4(false), mMorphWeights(0) {}
+    EACAttributeStates(struct EACNodeState *nodes, f32 *morphWeights)
+        : mNodes(nodes), field_0x4(false), mMorphWeights(morphWeights) {}
 };
 
-// Wii: EAnimController, an ESim's animation tracks.
-// The game's goes on past 0x7c (three ERedBlackTrees at 0x80, 0x90 and 0x9c: the constructor).
-// ESim, CameraDirector and others pad after the 0x7c bytes declared here, so don't grow it alone.
+// Wii: EACEventRange, the stretch of a track that one Update played. Field names ours.
+struct EACEventRange {
+    EACTrack *mTrack; // 0x0
+    f32 mFrom;        // 0x4
+    f32 mTo;          // 0x8
+};
+
+// Wii: EAnimController, an ESim's animation tracks. Past 0x64 the Wii's offsets are 3 to 8 less:
+// its bools are bytes.
 enum eAnimatedObjectType { kAnimatedObjectType0 }; // Wii's name
 
 class EAnimController {
@@ -243,32 +254,41 @@ public:
     u32 mFlags;           // 0x00  bit 0 while the player controls the Sim
     u32 pad_0x4;          // 0x04
     int mMainTrack;       // 0x08  an index into mTracks, or -1
-    struct EACNodeState *mNodeStates; // 0x0c  Wii: an EACAttributeStates, with the next two
-    u32 pad_0x10;         // 0x10
-    f32 *mMorphWeights;   // 0x14
+    EACAttributeStates mStates; // 0x0c  the pose Compute builds
     EMat4 *mNodeMatrices; // 0x18  Wii: GetNodeMatrices
-    u32 pad_0x1c;         // 0x1c
+    int field_0x1c;       // 0x1c
     void *field_0x20;     // 0x20  DeallocateNodes frees these three
     void *field_0x24[2];  // 0x24
     struct NodeInfo {     // name ours
         u8 pad_0x0[0x18];
         int mNodeCount;   // 0x18
         int GetSize() const { return mNodeCount; } // Wii: TArray's
-    } *mNodeInfo;         // 0x2c
-    u32 pad_0x30;         // 0x30
+    };
+    TRPtr<NodeInfo> mNodeInfo; // 0x2c  Wii: a TRPtr<ERCharacter>
+    int field_0x30;       // 0x30
     int field_0x34;       // 0x34
     int mLastComputeFrame[2]; // 0x38  -1 after ClearLastComputeFrame. Name ours
     int mFirstOverlayTrack; // 0x40  the tracks from here on are the ones flags 0x100 to 0x10000 name
-    u32 pad_0x44;         // 0x44
-    int mTrackCount;      // 0x48
+    int mOverlayTrackCount; // 0x44  Init: 0, 1 or 9 by the kind of object. Name ours
+    int mTrackCount;      // 0x48  the two together
     EACTrack *mTracks;    // 0x4c  0xD0 bytes each
-    u32 pad_0x50[4];      // 0x50
+    ENodeList mEvents;    // 0x50  the clips' events the last Update passed (ProcessEvents). Name ours
+    f32 field_0x5c;       // 0x5c
     f32 mModelScale;      // 0x60  Wii: SetModelScaler
-    u32 pad_0x64;         // 0x64
+    bool field_0x64;      // 0x64  Compute clears it
     int mAnimValid;       // 0x68  UpdateAnimationValidity: there is a main track
-    u32 pad_0x6c[2];      // 0x6c
+    // Compute's last step, when it is set. Names ours.
+    void (*mPostCompute)(u32, const EMat4 &, class ERCharacter *, EMat4 *); // 0x6c
+    u32 mPostComputeContext; // 0x70
     int field_0x74;       // 0x74  not 0 while field_0x78 holds a track index
     s8 *field_0x78;       // 0x78
+    bool field_0x7c;      // 0x7c  makes IsComputeNeeded say yes twice in one frame
+    ERedBlackTree field_0x80; // 0x80
+    u32 field_0x8c;       // 0x8c
+    ERedBlackTree field_0x90; // 0x90
+    ERedBlackTree field_0x9c; // 0x9c
+    int field_0xa8;       // 0xa8
+    int field_0xac;       // 0xac
 
     EAnimController();                 // 0x3ED128
     ~EAnimController();                // 0x403270
@@ -314,16 +334,19 @@ public:
     void SetTrackBlendSmooth(eTrackFlags track, f32 to, f32 time, f32 a); // 0x3F2828
     void SetTrackBlendSmooth(EACTrack *track, f32 to, f32 time, f32 a); // 0x403C28
     void BlendAllOutgoingTracks(f32 a, f32 b, bool c); // 0x4039E8
-    void StopTrack(eTrackFlags track); // 0x3EDAE0  our name; TurnOffAnim ends a carry with it
+    void ResumeTrack(eTrackFlags track); // 0x3EDAE0  undoes SuspendTrack; TurnOffAnim ends a carry with it
+    void StopTrack(eTrackFlags track);  // 0x3F12D0
     bool IsTrackAnimComplete(eTrackFlags track); // 0x3F3B20
     void RestartTrack(eTrackFlags track); // 0x3F2ED8
     // Wii's names, in engine/graphics/EAnimController.cpp.
     void SuspendTrack(eTrackFlags track);               // 0x3ED950
+    void SuspendTrack(EACTrack *track);                 // 0x403448
     void DeactivateTrack(EACTrack *track);              // 0x3F0B48
     void SetTrackIntensity(eTrackFlags track, f32 intensity); // 0x3F2340
     f32 GetTrackIntensity(eTrackFlags track);           // 0x3F2518
     void SetTrackFrame(eTrackFlags track, f32 frame, bool a); // 0x3F3120
     void SetTrackBlendFactors(eTrackFlags track, f32 *factors); // 0x3F32E8
+    void SetTrackBlendFactors(EACTrack *track, f32 *factors);   // 0x403E60
     int GetTrackFrameCount(eTrackFlags track);          // 0x3F3470
     f32 GetTrackFrame(eTrackFlags track);               // 0x3F3608
     EACTrack *GetTrackAnimDef(eTrackFlags track);       // 0x3F3CC0
@@ -332,10 +355,56 @@ public:
     void DeallocateNodes();                             // 0x4032F0
     int GetNonMainTrackFlagFromIndex(int index);        // 0x4033B0
     void SetTrackActive(EACTrack *track, bool active);  // 0x3F4828
+    void Deallocate();                                  // 0x3ED248
+    void CreateStreams(EACTrack *track);                // 0x3F0CF8
+    void DestroyStreams(EACTrack *track);               // 0x3F1188
+    void ProcessEvents(TNodeList<EACEventRange *> &ranges, bool collect); // 0x3EE158
+    EVec3 GetAnimRootNodeTrans(EACTrack *track);        // 0x3F4350
+    void CalcNodeBindPoseInv(int node, EMat4 &mat);     // 0x3F4548
+    void FindAndBlendStaticallyBlendedTracks(EACTrack *track); // 0x3F4C70
+    void ComputeBlendOutgoingTracks(EACAttributeStates &states, EACTrack *&track); // 0x3F4DE8
+    void UpdateMirrorForTrack(eTrackFlags track, bool mirror); // 0x3F51E0
+    void UpdateTrackPhaseLockOffset(eTrackFlags track, f32 offset); // 0x3F5390
+    void IgnoreComputeThisFrame();                      // 0x3F5518
+    void AnimateMorphChannels(EACTrack *track, EACAttributeStates &states); // 0x4035C8
+    bool RunTimeBoneTranslation(EMat4 &mat, u32 node, bool reset); // 0x4036C8
+    void AvoidInitialization(int index, EACTrack *track); // 0x4045C8
+    void ComputeMatrices(const EMat4 &mat);             // 0x3F0A48
+    void ComputeNonUniformScaleMatrices(const EMat4 &mat); // 0x3F0360
+    void ComputeUniformScaleMatrices(const EMat4 &mat); // 0x3F0780
+    // StopAllTracks' and RemoveTrackFromOutgoingList's bodies, which SetTrackActive and
+    // DeactivateTrack inline. Names ours.
+    void StopTracks()
+    {
+        for (int i = 0; i < mTrackCount; i++)
+            DeactivateTrack(&mTracks[i]);
+        field_0x74 = 0;
+        if (field_0x78)
+            field_0x78[0] = -1;
+    }
+    void RemoveOutgoing(EACTrack *track)
+    {
+        int slot = track->mFlags >> 30;
+        field_0x78[slot] = -1;
+        if (slot <= mFirstOverlayTrack - 3) {
+            int next = field_0x78[slot + 1];
+            if (next != -1) {
+                EACTrack *other = &mTracks[next];
+                if (other != track) {
+                    DeactivateTrack(other);
+                } else {
+                    other->mFlags = (other->mFlags & 0x3fffffff) | ((slot + 1) << 30);
+                    RemoveTrackFromOutgoingList(other);
+                }
+            }
+        }
+        field_0x74 = slot;
+    }
     void SetTrackIntensity(EACTrack *track, f32 intensity, bool stopBlend); // 0x403940
     void SetTrackBlend(EACTrack *track, f32 to);        // 0x403B38
     void SetTrackBlendHermite(EACTrack *track, f32 to, f32 time, f32 a, f32 b); // 0x403C98
     void SetTrackPhaseLock(EACTrack *track, EACTrack *to, f32 offset); // 0x403DB8
+    void CalcVisibilitySphere(const EMat4 &mat, EBoundSphere &sphere); // 0x3F3FF8  Wii's name
     int VisibilityTestNoCompute(const EBoundSphere &sphere, class E3DWindow *window); // 0x404028
     void Draw(ERC *erc, class ERModel *model, const EMat4 &mat); // 0x404058
     void SetVertexMorphWeights(ERC *erc) const;         // 0x4040D0
@@ -346,6 +415,17 @@ public:
     void UnsetAllTrackCleanup(u32 mask);                // 0x404488
     void SetTrackCleanup(EACTrack *track, void (*cleanup)(u32, u32), u32 a, u32 b); // 0x4044D0
     void Animate(EACTrack *track, EACAttributeStates &states); // 0x3EFA58
+    void UpdateTrack(EACTrack *track, EVec3 &trans, EVec3 &rotation,
+        TNodeList<EACEventRange *> &ranges);            // 0x3EE2E0
+    void BlendTrackIntensity(EACTrack *track);          // 0x3F2A00
+    f32 GetSlavePos(EACTrack *slave, EACTrack *master); // 0x403520
+    void CalcTightBoundBox(const EMat4 &mat, struct EBound3 &box, bool *nodes); // 0x3EEFB8
+    void AnimateSpecial(class ERAnim *anim, f32 frame, struct EACTrackNodeStreams *streams,
+        struct EACNodeState *last, class EAnimNodeDataPos *data, struct EACNodeState &state); // 0x3EF130
+    static void Blend(f32 amount, struct EACNodeState &to, const struct EACNodeState &from); // 0x3EFFC0
+    static void Layer(f32 amount, struct EACNodeState &to, const struct EACNodeState &from); // 0x3F0148
+    EVec3 CalcNodePos(int node);                        // 0x3F43F8
+    void UpdateEnableBoneTranslationFlag();             // 0x3F4B78
     void MirrorBones(struct EACNodeState *nodes);       // 0x3F49E0
     void BlendTrackAttributes(EACTrack *track, const EACAttributeStates &from,
         EACAttributeStates &to);                        // 0x3EF548
@@ -375,6 +455,8 @@ public:
             SetTrackActive(track, false);
         }
     }
+    // Inlined in ComputeMatrices on the Wii; a function of its own on PS2. Name ours.
+    void AllocateNodeMatrices();                        // 0x3EEF10
     // GetFirstTrack's search. Name ours.
     int FirstTrackIndex()
     {
@@ -387,6 +469,16 @@ public:
                 return index;
         }
         return -1;
+    }
+    // GetFirstTrack's body. Name ours.
+    EACTrack *FirstTrack(int &index)
+    {
+        index = FirstTrackIndex();
+        if (index == -1) {
+            index = 0;
+            return mTracks;
+        }
+        return &mTracks[index];
     }
     // Wii: functions, inlined on PS2.
     bool HasNodeInfo() const { return mNodeInfo != 0; }
@@ -406,6 +498,7 @@ public:
             mFlags &= ~1;
     }
 };
+STATIC_ASSERT(EAnimController_size, sizeof(EAnimController) == 0xB0);
 
 // Wii: ESim, what draws a Sim. Only what the decompiled code reads.
 class ESim {
@@ -418,7 +511,7 @@ public:
     cXObject *mObject;        // 0x390  ISimInstance's (Wii: GetXOb)
     u32 pad_0x394[2];         // 0x394
     EAnimController mAnimController; // 0x39c
-    u32 pad_0x418[0x11];      // 0x418
+    u32 pad_0x44c[4];         // 0x44c
     u32 mLastHit[7];          // 0x45c  Wii: a RaycastLastHit, what the Sim last ran into
     u32 mSurface;             // 0x478  low four bits: the ground's kind (SAnimator2::GetSurfaceType). Wii +0x450
     u32 pad_0x47c[2];         // 0x47c
@@ -577,6 +670,7 @@ public:
     virtual ~SAnimator2();
     virtual void Initialize(cXPerson *person);
     virtual void Render(int pass);
+    static void SetIsRaining(bool raining); // 0x11D480
     virtual void Update();
     virtual void Reset();
     virtual void ResetSuits();

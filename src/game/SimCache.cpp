@@ -77,11 +77,11 @@ void SimCache::ForceFillSimCache()
 
 void CachedSimRenderer::SetupAnimController()
 {
-    AnimData &anim = mAnim;
-    anim.mController.mModelScale = 1.0f / 4096.0f;
-    *(f32 *)((u8 *)&anim + 0x5c) = 1.0f; // inside the controller's unnamed words
-    anim.Controller()->Init(0x1FB80AF4, (eAnimatedObjectType)0, 0);
-    anim.Controller()->SetTrackAnim((eTrackFlags)1, 0xC00A15D1, -1, -1.0f, 0);
+    EAnimController &anim = mAnim;
+    anim.mModelScale = 1.0f / 4096.0f;
+    anim.field_0x5c = 1.0f;
+    anim.Init(0x1FB80AF4, (eAnimatedObjectType)0, 0);
+    anim.SetTrackAnim((eTrackFlags)1, 0xC00A15D1, -1, -1.0f, 0);
 }
 
 CachedSimRenderManager::CachedSimRenderManager()

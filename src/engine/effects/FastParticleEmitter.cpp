@@ -30,7 +30,8 @@ FastParticleEmitter::~FastParticleEmitter()
         mEmitter->DelRef();
 }
 
-void FastParticleEmitter::FreeParticlePackets()
+// SharedInitPart2 has this inline, the destructor calls it.
+inline void FastParticleEmitter::FreeParticlePacketsInline()
 {
     if (mPackets) {
         for (int i = 0; i < mPacketCount; i++)
@@ -43,14 +44,13 @@ void FastParticleEmitter::FreeParticlePackets()
     field_0x19e = 0;
 }
 
+void FastParticleEmitter::FreeParticlePackets()
+{
+    FreeParticlePacketsInline();
+}
+
 // Wii: runs the emitter ahead before its first frame. True when it stopped before the steps ran
 // out.
-//
-// Parked: 132 words, the game's size, and 98 of them line up. What differs is the registers of the
-// inlined Rand2f and of mData and mMaxParticles around it. Tried: Rand2 and Rand2f as macros and as
-// inline functions with do { } while (0) round the two halves (108 line up), the constant before and
-// after the value, the product in the same variable and in one expression.
-#ifdef NON_MATCHING
 bool FastParticleEmitter::PreRollParticles()
 {
     EVec3 scale(1.0f, 1.0f, 1.0f);
@@ -92,7 +92,32 @@ bool FastParticleEmitter::PreRollParticles()
     field_0x15c = 0.0f;
     return count != 0;
 }
-#endif
+
+// Wii: how long the next burst takes, at random around the emitter's rate, and how many particles
+// it made. 0 when there is none.
+f32 FastParticleEmitter::UpdateBurst(int particles, f32 time, int *made, EVec3 &scale)
+{
+    *made = 0;
+    if (field_0x180 < 0.0f && (mState & 0x10)) {
+    none:
+        return 0.0f;
+    }
+    f32 step;
+    if (mData->mFlags & 0x40000)
+        step = field_0x180 * (mData->mRateRandom + Rand2f());
+    else
+        step = field_0x180;
+    int count = (int)(mBurstScale * (mData->mBurstCount + Rand2f() * mData->mBurstRandom));
+    int room = mData->mMaxAlive - particles;
+    if (room < count)
+        count = room;
+    field_0x15c += step;
+    if (!count || (mData->mMaxParticles >= 0 && field_0x164 >= mData->mMaxParticles))
+        goto none;
+    if (!(mState & 0x800))
+        *made = AddBurst(count, time, scale);
+    return step;
+}
 
 // Wii: as many packets as the pool still has, up to count.
 bool FastParticleEmitter::AllocateParticlePackets(int count)
@@ -118,6 +143,63 @@ bool FastParticleEmitter::AllocateParticlePackets(int count)
     }
     mPacketCount = count;
     mParticleCapacity = count * 16;
+    return true;
+}
+
+// Wii's name: what Init does once it has the description, however it came by it.
+bool FastParticleEmitter::SharedInitPart2()
+{
+    if (mData->mFlags & 0x8000)
+        mFlags &= ~4;
+    if (mData->mFlags & 0x2000)
+        mFlags &= ~0x100;
+    if (mData->mFlags & 0x80000)
+        mFlags |= 0x80;
+    mRotationA = mData->mStartRotationA;
+    mRotationB = mData->mStartRotationB;
+    field_0x180 = mData->mRate;
+    mParticleCapacity = mData->mMaxAlive;
+    mBurstScale = 1.0f;
+    field_0x188 = mData->field_0x20;
+    field_0x18c = mData->field_0xa8;
+    field_0x1a8 = mData->field_0xc0;
+    if (mFlags & 0x10) {
+        mState |= 0x800;
+        field_0x180 = 1.0f;
+    }
+    bool endless = true;
+    if (field_0x180 < 0.0f && mData->mLifetime > 0.0f) {
+        field_0x180 = 0.0f;
+        mState |= 4;
+        endless = false;
+    } else if (mData->mMaxParticles > 0 || mData->field_0x14 > 0.0f) {
+        endless = false;
+    }
+    if (endless)
+        mFlags |= 2;
+    mAge = 0.0f;
+    RotateEmitter(0.0f);
+    EVec3 &position = *(EVec3 *)mLocal.m[3];
+    position += mData->mOffset;
+    ComputeCombinedMatrix();
+    mPosition = *(EVec4 *)mCombined.m[3];
+    field_0x158 = 0.0f;
+    field_0x164 = 0;
+    field_0x168 = 0;
+    field_0x15c = 0.0f;
+    field_0x170 = 0.0f;
+    field_0x174 = 0.5f;
+    mScale.Set(1.0f, 1.0f, 1.0f, 1.0f);
+    field_0xec = field_0x188;
+    FreeParticlePacketsInline();
+    int count = (mData->mMaxAlive + 15) / 16;
+    mPackets = (FastParticlePacket **)MainHeap()->MallocWrapper(count * sizeof(FastParticlePacket *), 0);
+    if (!gFastParticlePacketsPool || !AllocateParticlePackets(count))
+        return false;
+    if ((mData->mFlags & 0x100000) && !(mFlags & 0x10))
+        PreRollParticles();
+    InitDrawPacket(mBlock, mData->mFlags2);
+    InitParticlePackets(this);
     return true;
 }
 

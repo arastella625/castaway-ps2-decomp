@@ -233,6 +233,14 @@ public:
     // Wii keeps it as a function; PS2 inlines it (WeatherManager::GetDamageEvents).
     bool operator>=(const GameTime &other) const { return mSeconds >= other.mSeconds; }
     static GameTime Now();               // 0x1E3348
+    static GameTime GetGameStartTime();  // 0x1E3380  Wii's name
+    // Wii keeps it as a function; PS2 inlines it (WeatherManager::SetWaitTimes).
+    GameTime operator+(const int &seconds) const
+    {
+        GameTime sum(*this);
+        sum.mSeconds += seconds;
+        return sum;
+    }
 
     // Wii's name; PS2 inlines it. Night is before 6 and after 18 o'clock. Values: 0 day, 1 the
     // hour from 18, 2 night, 3 the hour from 6.

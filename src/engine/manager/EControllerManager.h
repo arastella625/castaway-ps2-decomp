@@ -17,7 +17,7 @@ public:
     // vptr                0x08
 
     EControllerManager(); // 0x4110E8, the name list's "Init"
-    virtual ~EControllerManager() {} // 0x411060
+    virtual ~EControllerManager(); // 0x411060
     virtual void Update();   // 0x411110
     virtual bool Init();     // 0x411100
     virtual void Shutdown(); // 0x411168

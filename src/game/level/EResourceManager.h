@@ -83,6 +83,8 @@ public:
         int field_0x0; // 0x0
         int field_0x4; // 0x4
         int field_0x8; // 0x8
+
+        static bool CheckPos(const ResourceIndexRecord &a, const ResourceIndexRecord &b); // 0x410520
     };
 
     // An archive's index. The ids come first, sorted, then an offset and a size for each. A
@@ -91,6 +93,8 @@ public:
     struct ResourceIndex {
         int mCount;     // 0x0
         int mLongCount; // 0x4
+        u8 pad_0x8[0x6];
+        u16 mExtraSize; // 0xe  longer header only: bytes kept for each id after the records
     };
 
     EThreadMutex mMutex;       // 0x00  Wii 4 (after Wii's vptr); 0x38 bytes here, 0x40 on Wii
@@ -169,6 +173,9 @@ public:
     // Wii: where a resource is in the archive; false for one it doesn't hold.
     bool LookupId(u32 id, u32 &offset, u32 &size);     // 0x40D4C8
     int GetIdIndex(u32 id);                            // 0x412368  our name; -1 for none
+    // Its body and GetIdCount's, which the functions in EResourceManager.cpp inline.
+    inline int GetIdIndexInline(u32 id);
+    inline int GetIdCountInline();
     int GetIdCount();                                  // 0x412350  our name
     void DelRefAll();                                  // 0x412400
     EResource *GetRef(const char *name);               // 0x4124A0
@@ -176,6 +183,7 @@ public:
     void DelRefAsync(const char *name, DelRefMode mode); // 0x412980
     void Detach(EResource *resource);                  // 0x4129C8
     void AddDelRefAll(); // 0x40D7D0
+    void AddRefAll();    // 0x40D5F8
     bool FreeOverFlowUnreferencedResources();
     bool FreeUnreferencedResources();
     u32 GetUnreferencedResourceCount();

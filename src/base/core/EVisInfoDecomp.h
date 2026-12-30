@@ -11,6 +11,8 @@ public:
     EBitArray *mBits; // 0x0
     int mStart;       // 0x4
 
+    EVisInfoDecomp() { mBits = 0; }
+
     void Init(EBitArray *bits, int start); // 0x3DF738
     bool GetFrame(f32 frame);              // 0x3DF748
 };

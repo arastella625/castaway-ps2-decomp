@@ -13,6 +13,7 @@ struct EVec2 {
     // Proven by InteractorInfo's copy, float by float, in vector<InteractorInfo>::reserve.
     EVec2(const EVec2 &v) : x(v.x), y(v.y) {}
     EVec2 operator*(f32 s) const { return EVec2(x * s, y * s); }
+    EVec2 operator-(const EVec2 &v) const { return EVec2(x - v.x, y - v.y); }
     // Wii: __ami__5EVec2FRC5EVec2.
     EVec2 &operator-=(const EVec2 &v)
     {

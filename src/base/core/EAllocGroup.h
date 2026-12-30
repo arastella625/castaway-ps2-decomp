@@ -20,6 +20,7 @@ public:
     void *Alloc(u32 size, int alignment);  // 0x3BE2A8
     void Validate();                       // 0x3BE388
     void DeallocateAll();                  // 0x3BE390
+    inline void DeallocateAllInline();     // its body, which MoveContents inlines
     void MoveContents(EAllocGroup &other); // 0x3BE3F8
     void RemoveAllocExternal(void *block); // 0x3BE490
 

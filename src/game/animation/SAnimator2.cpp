@@ -416,3 +416,8 @@ void SAnimator2::UpdatePortalMode()
     }
     mPortalModeDone = 1;
 }
+
+void SAnimator2::SetIsRaining(bool raining)
+{
+    AwarenessManager::SetIsRaining(raining);
+}

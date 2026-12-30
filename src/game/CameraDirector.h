@@ -22,8 +22,8 @@ public:
     u8 mDefaultMat[0x40];    // 0xc0  an EMat4; AttachDummy falls back to it
     u8 field_0x100[0x40];    // 0x100  an EMat4
     u8 field_0x140[0x40];    // 0x140  an EMat4
-    EAnimController mAnimator; // 0x180  InitAnim, StopAllTracks; 0xC8 bytes here
-    u8 pad_0x1fc[0x4c];      // the rest of the controller; SAnimator2.h declares 0x7C
+    EAnimController mAnimator; // 0x180  InitAnim, StopAllTracks
+    u8 pad_0x230[0x18];
     class FrameEffectsManager *mFrameEffects; // 0x248  Wii +0x244; GetFrameEffectsManager
     EMat4 *mDummyMat;        // 0x24c  Wii +0x248
     EMat4 *mOffsetMat;       // 0x250  Wii +0x24C

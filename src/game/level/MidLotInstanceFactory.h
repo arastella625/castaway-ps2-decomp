@@ -17,6 +17,8 @@ public:
             s_pSingleton = new MidLotInstanceFactory;
         return s_pSingleton;
     }
+    // The same as a function, which RainEffect calls. Name ours: PS2's is GetSingleton too.
+    static MidLotInstanceFactory *InstanceOutOfLine(); // 0x197230
     // Wii: type is EMidLotInstance::eMidLotObjectType.
     EMidLotInstance *CreateMidLotInstance(int type, MidLotObject *object); // 0x18CB00
 

@@ -8,6 +8,7 @@
 
 class EAHeap;
 class EString;
+class ERMovie;
 
 // Wii: OVERALL_GAME_STATE, what the game is doing (front end, in a level and so on). Only the
 // type is needed here, for the setters' mangled names.
@@ -23,10 +24,13 @@ enum OVERALL_GAME_STATE {
 class EApp : public EThread {
 public:
     int field_0x24;                // 0x24  Wii 0x33C (a byte there), cleared by the constructor
-    u8 pad_0x28[0x134 - 0x28];
+    int field_0x28;                // 0x28
+    int mArgCount;                 // 0x2C
+    const char **mArgs;            // 0x30  the command line's, the program's name first
+    char mCommandLine[0x134 - 0x34]; // 0x34  Wii 0x348: the arguments in one line. Name ours
     int mMoviePlaying;             // 0x134 Wii 0x448: IsMoviePlaying tests for 1 or 2
     int mMovieStarting;            // 0x138 Wii 0x44C: PlayMovie sets 1, StopMovie clears it
-    int field_0x13c;               // 0x13C Wii 0x450
+    ERMovie *mMovie;               // 0x13C Wii 0x450
     u32 mMovieId;                  // 0x140 Wii 0x454: PlayMovie's first argument
     int mMovieArg1;                // 0x144 Wii 0x458
     int mMovieArg2;                // 0x148 Wii 0x45C
@@ -66,6 +70,7 @@ public:
     virtual int GetAppStackSize();                         // 0x3E3EC8
     virtual void Shutdown();                               // 0x3E3ED0
 
+    inline void SetArgs(int count, char **args); // Wii's name; in EPS2Main.cpp
     // Wii: the text after an argument's name in the command line, or 0.
     const char *GetArg(const char *name) const; // 0x3E40F8
 };

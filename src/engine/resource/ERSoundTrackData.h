@@ -8,7 +8,7 @@
 
 // Wii: SndInstruction, four bytes of a sound track's script.
 struct SndInstruction {
-    u32 field_0x0;
+    u8 mBytes[4];
 };
 
 // Wii: ERSoundTrackData, a resource. PS2 vtable 0x504ED0; its type-info object 0x5B95E8 is named "ERSoundTrackData" by

@@ -1,12 +1,17 @@
 #ifndef COMMON_ESTRING_H
 #define COMMON_ESTRING_H
 
+#include "common/types.h"
+
 // Wii: EString. One pointer to the characters; an empty string points at the shared
 // EString::m_null. Only what the decompiled code uses is declared so far.
 //
 // The inline bodies below are the Wii build's, which keeps each one as a small function
 // (__ct__7EStringFv, __ct__7EStringFPCc, __ct__7EStringFRC7EString, __dt__7EStringFv).
 // The PS2 build inlines them, so only the helpers they call have addresses.
+template <class T, class Allocator> class TArray;
+class TArrayDefaultAllocator;
+
 class EString {
 public:
     char *data; // 0x00
@@ -41,6 +46,11 @@ public:
     EString &ReplaceReserved();              // 0x3DECB8, our name
     int Compare(const char *text) const;       // 0x3DE778: null text is empty text
     int CompareNoCase(const char *text) const; // 0x3DE7D8
+    // Wii: finds the next run of characters from `start` that are not in `separators`; false when
+    // there is none. PS2 inlines it in Tokenize.
+    inline bool GetNextTokenInString(const char *separators, u32 &start, u32 &end);
+    // Wii: adds each part of the string to the array and returns the array's new count.
+    int Tokenize(const char *separators, TArray<EString, TArrayDefaultAllocator> &tokens); // 0x3D1CB8
     // The name after the last '/' or ':', with backslashes read as slashes.
     EString ExtractFilename() const; // 0x3DEBD8
 

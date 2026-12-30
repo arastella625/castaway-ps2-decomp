@@ -1,11 +1,16 @@
 #ifndef GAME_EPICTUREINPICTURE_H
 #define GAME_EPICTUREINPICTURE_H
 
+#pragma interface
+
 #include "common/types.h"
 #include "common/TRect.h"
 #include "engine/graphics/E3DWindow.h"
 #include "game/level/EResource.h"
 
+class ERC;
+class ERFont;
+class ERShader;
 class cXObject;
 
 // Wii: EPictureInPicture (game/unity), the inset view the game shows of a Sim or object for a
@@ -25,16 +30,18 @@ public:
     u32 pad_0x11c;
     int field_0x120;    // 0x120  Wii +0x121, a byte: DoPictureInPicture's last argument
     E3DWindow mWindow;  // 0x130  Wii +0x128: the inset's view. Name ours
-    EResource *mPortal; // 0x480  Wii too: the destructor drops it. Name ours
+    ERFont *mFont;      // 0x480  Wii too. Name ours
     s16 mObjectID;      // 0x484  Wii too: the object's id
-    u8 pad_0x486[0x22];
+    ERShader *mShaders[8]; // 0x488  Wii too. Name ours
     // vptr 0x4a8, vtable 0x4DBDA8
 
+    EPictureInPicture();          // 0x339B68
     virtual ~EPictureInPicture(); // 0x34DC80
     void operator delete(void *block) { MainHeap()->Free(block); }
 
     // Wii's names.
     void Update();                 // 0x34DCF8
+    void Draw(ERC *erc);           // 0x339CE8
     f32 ClampToPixelX(f32 x);      // 0x34DE68
     f32 ClampToPixelY(f32 y);      // 0x34DEB8
     void resetPiP();               // 0x34DF10

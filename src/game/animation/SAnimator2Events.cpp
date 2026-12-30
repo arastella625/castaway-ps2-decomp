@@ -372,7 +372,7 @@ long SAnimator2::TurnOffAnim()
     mPerson->SetPersonData(3, 0);
     if (mAnimFlags & 0x400) {
         mAnimFlags &= ~0x400;
-        mESim->mAnimController.StopTrack((eTrackFlags)0x800);
+        mESim->mAnimController.ResumeTrack((eTrackFlags)0x800);
         mESim->mAnimController.SetTrackBlendSmooth((eTrackFlags)0x800, 1.0f,
                                                    BlendingTweakTool::kDefaultBlendTime, 0.01f);
     }

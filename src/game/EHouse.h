@@ -1,6 +1,7 @@
 #ifndef GAME_EHOUSE_H
 #define GAME_EHOUSE_H
 
+#include "common/eastl.h"
 #include "common/types.h"
 #include "common/EVec2.h"
 #include "common/EVec3.h"
@@ -58,6 +59,11 @@ public:
     {
         *(const Level::LightingSequence **)((u8 *)this + 0x2f8d0) = table;
     }
+    // Wii's names.
+    int MidLotInitDone(); // 0x1970C0
+    void GetAllMidLotInstances(int type,
+        eastl::vector<class EMidLotInstance *, eastl::allocator> &instances); // 0x186930
+    void SetRainBlend(f32 blend) { *(f32 *)((u8 *)this + 0x2f6a0) = blend; }
     void SetSunYawOffset(f32 offset) { *(f32 *)((u8 *)this + 0x2f8dc) = offset; }
 };
 

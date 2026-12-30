@@ -393,8 +393,8 @@
 0x004FE5B8 EMemoryBufferWriteStream   base/core/EMemoryStream.h
 0x004FE570 EMemoryWriteStream         base/core/EMemoryStream.h
 0x004FE3F8 ProtectedAllocPool         base/core/engine/dependencies/EAHeap.h
-0x004FE488 ENDummy                    base/core/ENDummy.h
-0x004FE450 ENCamera                   base/core/ENDummy.h
+0x004FE450 ENDummy                    base/core/ENDummy.h
+0x004FE488 ENCamera                   base/core/ENDummy.h
 0x005055F0 EResourceLoader            engine/resource/EResourceLoader.h
 0x005053A0 EResourceLoaderImpl        engine/resource/EResourceLoaderImpl.h
 0x00506688 EController                engine/utility/EController.h
@@ -495,3 +495,8 @@
 0x004F77E8 AptXmlNode                 AptXml.h
 0x004FD9D0 AptXmlAttributes           AptXml.h
 0x004E08B8 AptCharacterAnimationInst  AptCharacterInst.h
+# area engine (round 15)
+0x004DBDA8 EPictureInPicture          game/EPictureInPicture.h
+0x00503450 EPS2ControllerManager      engine/manager/EPS2ControllerManager.h
+0x00503498 EPS2Controller             engine/manager/EPS2ControllerManager.h
+0x00500960 EQuadTree                  engine/graphics/EQuadTree.h

@@ -4,6 +4,7 @@
 #pragma interface
 
 #include "game/level/EResource.h"
+#include "base/core/EQuat.h"
 #include "common/EString.h"
 #include "common/EVec3.h"
 #include "engine/manager/ECharacterManager.h"
@@ -15,12 +16,15 @@ public:
     u32 field_0x0;          // 0x00
     TArray<int, TArrayERCharacterAllocator> mChildren; // 0x04
     EVec3 field_0x10;       // 0x10
-    f32 field_0x1c[4];      // 0x1C
+    EQuat field_0x1c;       // 0x1C
     u8 pad_0x2c[4];
     EMat4 field_0x30;       // 0x30
     EMat4 field_0x70;       // 0x70
     bool field_0xb0;        // 0xB0
     EString mName;          // 0xB4
+
+    // Inline in the arrays' copies (ResourceTArray.cpp defines it).
+    inline ECharacterNode &operator=(const ECharacterNode &other);
 };
 
 // Wii: ERCharacter, a resource. PS2 vtable 0x505A18; its type-info object 0x5B9480 is named "ERCharacter" by

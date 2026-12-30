@@ -5,6 +5,14 @@
 
 class EBitArray;
 
+// Wii: EVec3Keyframe, one point unpacked. Names ours.
+struct EVec3Keyframe {
+    EVec3 mPoint;    // 0x00
+    int mFrame;      // 0x0C
+    f32 field_0x10;  // 0x10
+    bool mFlag;      // 0x14
+};
+
 // Wii: EVec3Decomp, a compressed position track of an animation. Each point is a bit that says
 // something about it (our reading: GetVPoint returns it apart) and then the packed vector.
 class EVec3Decomp {
@@ -18,9 +26,10 @@ public:
     int mNumKeys;       // 0x18
     s16 mPointBits;     // 0x1C  bits per point
     s8 mLengthBits;     // 0x1E  of those, the ones for the frames since the point before, less one
-    s8 field_0x1f;
+    s8 mValueBits;      // 0x1F  of one component: 32 for a plain float, or a fraction of mScale
     s8 field_0x20;      // 0x20  more bits before the point's flag
-    u8 field_0x21[0x7];
+    u8 field_0x21[0x3];
+    f32 field_0x24;     // 0x24  the scale of EVec3Keyframe's 0x10
     f32 mTime;          // 0x28  the frame asked for last
     EVec3 mPoint0;      // 0x2C
     bool mFlag0;        // 0x38
@@ -28,6 +37,12 @@ public:
     EVec3 mV1;          // 0x48
     EVec3 mPoint1;      // 0x54
     bool mFlag1;        // 0x60
+    f32 mScale[3];      // 0x64
+    f32 mBase[3];       // 0x70
+
+    EVec3Decomp() { mBits = 0; }
+    void Init(EBitArray *bits, int start); // 0x3D2718
+    EVec3 GetFrame(f32 frame);             // 0x3D2C30
 
     void *operator new(unsigned int size); // 0x3DF5A8
     void operator delete(void *block);     // 0x3DF5E0
@@ -40,6 +55,7 @@ public:
     void GetVPoint(int index, EVec3 &point, bool &flag);  // 0x3DF698
     void GetV(int which, int index, EVec3 &v);            // 0x3D3AF8
     void GetVecVal(int bit, EVec3 &v);                    // 0x3D3948
+    void GetKeyframe(int index, EVec3Keyframe &key);      // 0x3D34E8
 };
 
 #endif

@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "common/EVec4.h"
 #include "common/types.h"
 #include "base/core/EContainerStream.h"
 #include "common/EVec3.h"
@@ -75,7 +76,10 @@ public:
     ClientParams mParams; // 0x00
     EMat4 mLocal;         // 0x50  FastParticleEmitter turns this one (RotateEmitter). Name ours.
     EMat4 mCombined;      // 0x90  mLocal by mWorld (ComputeCombinedMatrix). Name ours.
-    u8 pad_0xd0[0x30];
+    EVec4 mScale;         // 0xD0  all ones. Name ours
+    u8 pad_0xe0[0xc];
+    f32 field_0xec;       // 0xEC
+    EVec4 mPosition;      // 0xF0  mCombined's last row. Name ours
     EMat4 mWorld;         // 0x100  the parent's transform (SetParentTransform). Name ours.
     // 0xD04 from DefaultInit; with bit 2 set SetParentTransform keeps the parent's rotation.
     // Name ours.
@@ -147,9 +151,17 @@ struct FastParticlePacket {
         u8 pad_0x10[0x10];
     };
 
-    u8 pad_0x0[0xD0];
-    Particle mParticles[16]; // 0xD0
-    u8 pad_0x2d0[0x30];
+    // The VIF commands around the data, from InitParticlePackets. Names ours.
+    u32 mUnpackHeader;       // 0x000
+    u32 pad_0x4;
+    u32 mCycle;              // 0x008
+    u8 pad_0xc[0xC0];
+    u32 mUnpackParticles;    // 0x0CC
+    Particle mParticles[16]; // 0x0D0
+    u32 mUnpackExtra;        // 0x2D0
+    u8 pad_0x2d4[0x20];
+    u32 mStartProgram;       // 0x2F4
+    u32 mNop[2];             // 0x2F8
 };
 
 // Wii: FastParticleEmitter, the one kind of effect; vtable 0x4FF8A8. CreateEffect allocates
@@ -162,15 +174,17 @@ public:
     f32 field_0x15c;  // 0x15C
     f32 mAge;         // 0x160
     int field_0x164;  // 0x164  Stop puts the particle limit here
-    u8 pad_0x168[0x4];
+    int field_0x168;  // 0x168
     s16 mPacketCount;     // 0x16C
     s16 mParticleCapacity; // 0x16E  16 for each packet
-    u8 pad_0x170[0x8];
+    f32 field_0x170;  // 0x170
+    f32 field_0x174;  // 0x174
     f32 mRotationA;   // 0x178
     f32 mRotationB;   // 0x17C
     f32 field_0x180;  // 0x180
     f32 mBurstScale;  // 0x184
-    u8 pad_0x188[0x8];
+    f32 field_0x188;  // 0x188
+    f32 field_0x18c;  // 0x18C
     EffectsEmitterData *mData; // 0x190  mEmitter's, or its own when there is no mEmitter
     void *mBlock;     // 0x194  the same
     ERTexture *mTexture; // 0x198
@@ -196,8 +210,10 @@ public:
 
     void ComputeCombinedMatrix();              // 0x3E5AC8
     bool SharedInitPart2();                    // 0x3E4A18
-    f32 UpdateBurst(int a, f32 b, int *c, EVec3 &d); // 0x3E4D98
+    f32 UpdateBurst(int particles, f32 time, int *made, EVec3 &scale); // 0x3E4D98
+    int AddBurst(int count, f32 time, EVec3 &scale); // 0x3E4F78, Wii's name
     void FreeParticlePackets();                // 0x3E75C0
+    inline void FreeParticlePacketsInline();
     bool PreRollParticles();                   // 0x3E7670
     bool AllocateParticlePackets(int count);   // 0x3E7880
     void RotateEmitter(f32 dt);                // 0x3E7A08
@@ -208,7 +224,16 @@ public:
     static void operator delete(void *block) { MainHeap()->Free(block); }
 };
 
+// The start of the emitter's drawing packet, and the commands around each packet of particles.
+// Names ours.
+void InitDrawPacket(void *packet, u32 flags);              // 0x3E9ED0
+void InitParticlePackets(FastParticleEmitter *emitter);    // 0x3E9F48
+
 void InitEffectsMath(); // 0x3E93D8  Wii name
+// Sets two numbers that nothing matched so far reads. Names ours.
+void InitUnusedNumbers();      // 0x3E9EB0
+extern int gUnusedNumber1;     // 0x49FE20
+extern int gUnusedNumber2;     // 0x49FE24
 void Mat4SetEulerAngles34(f32 a, f32 b, f32 c, EMat4 &out); // 0x3E7CE0  Wii name
 
 extern FastAllocPool *gFastParticlePacketsPool; // 0x49FE0C  Wii names, these three
@@ -220,6 +245,12 @@ bool InitializeEffectsSystem();  // 0x3E6EC8
 bool ShutdownEffectsSystem();    // 0x3E6F18
 void PreComputeRand32Table();    // 0x3E92B8
 void SetSeed2(int seed);         // 0x3E9338
+
+// Wii names. The generator that fills the table below: 20 numbers, an index that counts down
+// through them, and the seed.
+extern u32 gRandTable2[]; // 0x57B540
+extern int gRandIndexk2;  // 0x57B590
+extern int gRand;         // 0x49FE14
 
 // Wii: a table of precomputed random numbers read in turn (game/animation on the Wii, which
 // keeps it in namespace Effects with the rest). A namespace, not a class: the game's
@@ -236,22 +267,31 @@ union FloatBits {
 };
 
 // Wii keeps Rand2 and Rand2f as functions; PS2 inlines them (WeatherManager::GetDamageEvents).
+// The index is stored wrapped and then stepped; the compiler drops the first store in some copies.
 inline u32 Rand2()
 {
-    u32 index = gPrecomputedTableIndex & (kPreComputedTableSize - 1);
-    gPrecomputedTableIndex = index + 1;
-    return gPrecomputedRand32Table[index];
+    gPrecomputedTableIndex &= kPreComputedTableSize - 1;
+    return gPrecomputedRand32Table[gPrecomputedTableIndex++];
 }
 
 // 0 to 1: the random bits as a float's mantissa between 1 and 2, less 1. The game masks
-// with sll 9, srl 9 and subtracts 1.0 from the same 0x3F800000 it ORs in.
+// with sll 9, srl 9 and subtracts 1.0 from the same 0x3F800000 it ORs in. Every copy uses $t0
+// and $f4 for that constant whatever is free around it, so this part was assembly.
 inline f32 Rand2f()
 {
-    FloatBits one;
-    one.i = 0x3F800000;
-    FloatBits value;
-    value.i = ((Rand2() << 9) >> 9) | one.i;
-    return value.f - one.f;
+    u32 bits = Rand2();
+    f32 value;
+    asm volatile("sll %1,%1,9\n\t"
+        "srl %1,%1,9\n\t"
+        "lui $8,0x3F80\n\t"
+        "or %1,%1,$8\n\t"
+        "mtc1 %1,%0\n\t"
+        "mtc1 $8,$f4\n\t"
+        "sub.s %0,%0,$f4"
+        : "=f"(value)
+        : "r"(bits)
+        : "$8", "$f4");
+    return value;
 }
 
 } // namespace Effects

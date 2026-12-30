@@ -48,6 +48,7 @@ public:
     void LoadFont();                 // 0x453758
     inline void LoadFontInline();
     EVec2 DoGetStringSize(void *text, bool wide, bool normalize, EWindow *window); // 0x453510
+    inline EVec2 DoGetStringSizeInline(void *text, bool wide, bool normalize, EWindow *window);
     f32 GetLineSpacing(EWindow *window, bool normalize); // 0x4538A0
     void DoDraw(void *text, bool wide, bool a, bool b, const EVec2 &pos, ERC *erc, EVec2 *size, EWindow *window,
                 EMat4 *matrix, EVec2 *c, EFontMatrixType type, fontFXcommand *command); // 0x440810
@@ -56,6 +57,8 @@ public:
                          fontFXcommand *command); // 0x4414A0
     void DoDrawAlign(ERC *erc, void *text, bool wide, EVec2 pos, EFontAlignX alignX, EFontAlignY alignY,
                      EVec2 *size, EMat4 *matrix, EFontMatrixType type, fontFXcommand *command, bool a); // 0x442278
+    // Moves a position onto the pixel grid of the window, in the directions asked for.
+    void SnapPosToPixelNormalize(EVec2 &pos, bool x, bool y, EWindow *window); // 0x4421A0  Wii name and signature
     void Draw(ERC *erc, const char *text, const EVec2 &pos, EFontAlignX alignX, EFontAlignY alignY, EVec2 *size,
               EMat4 *matrix, EFontMatrixType type, fontFXcommand *command, bool a); // 0x4535C8
 

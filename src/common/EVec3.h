@@ -20,6 +20,14 @@ struct EVec3 {
         z += other.z;
         return *this;
     }
+    // Wii: __amu__5EVec3Ff.
+    EVec3 &operator*=(f32 s)
+    {
+        x *= s;
+        y *= s;
+        z *= s;
+        return *this;
+    }
     // Wii: Set__5EVec3Ffff.
     void Set(f32 x_, f32 y_, f32 z_)
     {
@@ -37,11 +45,15 @@ struct EVec3 {
 
 inline EVec3 operator+(const EVec3 &a, const EVec3 &b) { return EVec3(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline EVec3 operator-(const EVec3 &a, const EVec3 &b) { return EVec3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline EVec3 operator-(const EVec3 &v) { return EVec3(-v.x, -v.y, -v.z); }
 inline bool operator!=(const EVec3 &a, const EVec3 &b) { return !(a.x == b.x && a.y == b.y && a.z == b.z); }
 inline bool operator==(const EVec3 &a, const EVec3 &b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 inline EVec3 operator*(f32 s, const EVec3 &v) { return EVec3(s * v.x, s * v.y, s * v.z); }
 // Wii: __ml__5EVec3CFf.
 inline EVec3 operator*(const EVec3 &v, f32 s) { return EVec3(v.x * s, v.y * s, v.z * s); }
+
+// Wii: __ml__5EVec3CFRC5EVec3, component by component.
+inline EVec3 operator*(const EVec3 &a, const EVec3 &b) { return EVec3(a.x * b.x, a.y * b.y, a.z * b.z); }
 
 STATIC_ASSERT(EVec3_size, sizeof(EVec3) == 0xc);
 
@@ -66,6 +78,7 @@ struct EMat4 {
     EMat4 &PostRotateX(f32 angle);            // 0x3DBA40
     EMat4 &PostRotateY(f32 angle);            // 0x3DBB38
     EMat4 &PreRotateZ(f32 angle);             // 0x3DBC28
+    EMat4 &PreTranslate(const EVec3 &offset); // 0x3DB380
     EMat4 &PostRotateZ(f32 angle);            // 0x3DBCF0
     EMat4 &PostTranslate(const EVec3 &offset); // 0x3DBDE0
     EMat4 &Rotate(const EVec3 &axis, f32 angle); // 0x3C7C98
@@ -77,6 +90,7 @@ struct EMat4 {
     void Projection(f32 fieldOfView, f32 aspect, f32 nearPlane, f32 farPlane); // 0x3DBFD0
     EMat4 &Invert(const EMat4 &source);       // 0x3C7878
     EMat4 &LookAtPos(const EVec3 &eye, const EVec3 &at, const EVec3 &up); // 0x3C7F50
+    void GetLookAtPos(EVec3 &eye, EVec3 &at, EVec3 &up); // 0x3C7E70
     f32 GetMaxScale() const;                  // 0x3DBE18
     void GetHPR(f32 &heading, f32 &pitch, f32 &roll); // 0x3DBEB8
     EMat4() {}

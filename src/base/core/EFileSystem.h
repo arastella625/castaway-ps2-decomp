@@ -26,6 +26,8 @@ public:
         EFile::AccessMode mAccess; // 0x0c
         char mExtension[4];        // 0x10  without the dot; empty for any
 
+        // The game clears four bytes, the size of the pointer and not of the entry.
+        FileCreator() { memset(this, 0, sizeof(this)); }
         FileCreator(CreateFunction create, EFile::DeviceType device, EFile::IOMode mode, EFile::AccessMode access,
                     const char *extension)
         {

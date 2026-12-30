@@ -42,15 +42,35 @@ public:
     u32 GetBits(int start, int count) const
     {
         if (count) {
-            int end = start + count;
-            u32 word = start >> 5;
-            u32 lastWord = (u32)(end - 1) >> 5;
             u32 shift = start & 31;
+            u32 lastWord = (u32)(start + count - 1) >> 5;
+            u32 word = start >> 5;
             if (word == lastWord)
                 return GetBitsInWord(word, shift, count);
-            return ((mData[lastWord] & ((1 << (end & 31)) - 1)) << (32 - shift)) | (mData[word] >> shift);
+            u32 mask = (1 << ((start + count) & 31)) - 1;
+            return ((mData[lastWord] & mask) << (32 - shift)) | (mData[word] >> shift);
         }
         return 0;
+    }
+    // Thirty-two bits that are a float already. Name ours.
+    f32 GetFloat(int start) const
+    {
+        union {
+            u32 bits;
+            f32 value;
+        } raw;
+        raw.bits = GetBits(start, 32);
+        return raw.value;
+    }
+    // The top one of `count` bits is the sign. Name ours.
+    int GetSignedBits(int start, int count) const
+    {
+        if (!count)
+            return 0;
+        int last = count - 1;
+        if (GetBit(start + last))
+            return (-1 << last) | GetBits(start, last);
+        return GetBits(start, last);
     }
     void SetGrowBy(int bits);
     // Resizes to `size` bits with room for `capacity`, or for `size` when that is 0. New bits are 0.

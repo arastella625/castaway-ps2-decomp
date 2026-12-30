@@ -21,8 +21,31 @@ void EDL::Validate()
 }
 #endif
 
+EDL::EDL(int blockSize) : mAllocs(blockSize), mEntryAllocs(blockSize)
+{
+    mEntries = 0;
+    field_0x50 = 0;
+    mVertexCount = 0;
+    field_0x5c = 0;
+    field_0x58 = 0;
+    field_0x68 = 0;
+    field_0x60 = -1;
+    field_0x64 = -1;
+    mAllocs.SetAllocHeap(MainHeap());
+    mEntryAllocs.SetAllocHeap(MainHeap());
+    mTerminated = false;
+}
+
 EDL::~EDL()
 {
+}
+
+void *EDL::operator new(unsigned int size)
+{
+    void *block = g_poolDL.AllocLocked();
+    if (block)
+        return block;
+    return MainHeap()->MallocWrapper(size, 0);
 }
 
 void EDL::operator delete(void *block)

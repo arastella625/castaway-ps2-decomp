@@ -181,5 +181,8 @@ STATIC_ASSERT(ERC_size, sizeof(ERC) == 0x64);
 
 // Wii: _BLACK, the colour.
 extern EVec4 _BLACK; // 0x515240
+// Wii's names: the whole of a texture, (0, 0) to (1, 1).
+extern const EVec2 _defULTextureCoord; // 0x515200
+extern const EVec2 _defLRTextureCoord; // 0x515208
 
 #endif

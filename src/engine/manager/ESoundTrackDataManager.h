@@ -13,4 +13,6 @@ public:
     virtual EResource *AllocateAndLoadResource(EFile *file, u32 id, u32 flags);
 };
 
+extern ESoundTrackDataManager g_soundtrackdataman; // 0x590EB8
+
 #endif

@@ -337,3 +337,7 @@ void ESemaphore::ReleaseFromInterrupt()
         iSignalSema(mSemaId);
     }
 }
+
+void EThread::ValidateStack()
+{
+}

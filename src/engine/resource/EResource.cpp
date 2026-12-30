@@ -66,3 +66,11 @@ void EResource::DelRef()
         }
     }
 }
+
+void EResource::AddRef()
+{
+    if (mManager)
+        mManager->AddRef(this);
+    else
+        mRefCount++;
+}
