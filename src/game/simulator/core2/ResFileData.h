@@ -91,7 +91,8 @@ struct ResFileData {
     VECTOR<WStringSet> mLocStringSets; // 0x14  QuickStringSet::SetLocInfo
     VECTOR<SndInfo> mSounds;          // 0x18
     VECTOR<CatalogData> mCatalog;      // 0x1c  CatalogResourceImpl::Load
-    u8 pad_0x20[0x8];
+    u8 pad_0x20[0x4];
+    VECTOR<struct TreeTable> mTreeTables; // 0x24  TreeTableQuickData::LoadFromDataID
     VECTOR<SlotDescList> mSlotLists;  // 0x28
     VECTOR<ObjFnData> mObjFnTables;   // 0x2c  ObjFnTableQuickData::Load
     VECTOR<FloatConstantsData> mFloatConstants; // 0x30  FloatConstantsQuickData::Load

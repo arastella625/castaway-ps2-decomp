@@ -109,6 +109,13 @@ public:
         mY -= other.mY;
         return *this;
     }
+    // Wii: operator*=(int).
+    FTilePt &operator*=(int scale)
+    {
+        mX *= scale;
+        mY *= scale;
+        return *this;
+    }
     bool operator==(const FTilePt &other) const; // 0x11D130
     bool operator!=(const FTilePt &other) const { return !(*this == other); }
     // Wii: FTilePt(int, int), whole tiles. Inline on PS2, and it calls Set's copy.
@@ -130,6 +137,12 @@ public:
     {
         SetFrac(&mX, 8);
         SetFrac(&mY, 8);
+    }
+    // Wii: Set(const FTilePt &), a word at a time where the copy moves both at once.
+    void Set(const FTilePt &other)
+    {
+        mX = other.mX;
+        mY = other.mY;
     }
     void Set(int x, int y)
     {
@@ -302,6 +315,13 @@ public:
     int mMinY; // 0x08
     int mMinX; // 0x0c
 
+    // Wii: a constructor for each FInt. They do nothing, but cXObject's constructor keeps the
+    // address it worked out for them, which it doesn't when the body is empty.
+    FTileRect()
+    {
+        if (0)
+            mMaxY = 0;
+    }
     void SetWhole(int minX, int minY, int maxX, int maxY)
     {
         mMinX = minX;
@@ -309,7 +329,53 @@ public:
         mMaxX = maxX;
         mMaxY = maxY;
     }
+    FTileRect &operator+=(const FTilePt &offset)
+    {
+        mMinX += offset.mX;
+        mMinY += offset.mY;
+        mMaxX += offset.mX;
+        mMaxY += offset.mY;
+        return *this;
+    }
+    // Wii: Rotate, by a direction: 2, 4 and 6 are the quarter turns, others do nothing.
+    void Rotate(int direction)
+    {
+        switch (direction) {
+        case 0:
+            break;
+        case 2: {
+            int old = mMinX;
+            mMinX = -mMaxY;
+            mMaxY = mMaxX;
+            mMaxX = -mMinY;
+            mMinY = old;
+            break;
+        }
+        case 4: {
+            int old = mMinX;
+            mMinX = -mMaxX;
+            mMaxX = -old;
+            int oldY = mMaxY;
+            mMaxY = -mMinY;
+            mMinY = -oldY;
+            break;
+        }
+        case 6: {
+            int old = mMinX;
+            mMinX = mMinY;
+            mMinY = -mMaxX;
+            mMaxX = mMaxY;
+            mMaxY = -old;
+            break;
+        }
+        }
+    }
 
+    // Wii's name.
+    bool ContainsPt(const FTilePt &point) const
+    {
+        return point.mX < mMaxX && point.mX >= mMinX && point.mY < mMaxY && point.mY >= mMinY;
+    }
     // Wii: Sect, whether two footprints overlap; touching edges do not count.
     int Sect(const FTileRect &other) const
     {
@@ -365,6 +431,7 @@ public:
     // Wii: GetHeightMask(StdHeight), the bit for a height in variable 4's mask. As a call
     // the shift stays a left shift; written in place, combine turns the test into srav.
     static int GetHeightMask(int height) { return 1 << (height - 1); }
+    void SetXOffset(f32 offset) { mXOffset = offset; } // Wii's name
     f32 GetXOffset() const { return mXOffset; }
     f32 GetYOffset() const { return mYOffset; }
 };
@@ -378,8 +445,8 @@ public:
     f32 mOffsetX;       // 0x04
     f32 mOffsetY;       // 0x08
     f32 mAltOffset;     // 0x0c  Wii: SetAltOffset
-    void *mSprite;      // 0x10
-    int field_0x14;     // 0x14
+    int mTicksLeft;     // 0x10  Tick counts it down: 0 is off, -1 for ever. Name ours
+    int mTicks;         // 0x14  how long it shows, or with -1 how long it has shown. Name ours
     int mSpriteID;      // 0x18  Wii: GetSpriteID
     int field_0x1c;     // 0x1c
     int field_0x20;     // 0x20  400 from the constructor
@@ -409,13 +476,18 @@ public:
     // Wii: SpriteSlot(SlotDescriptor *, cXObject *), inlined by SlotLoader::Load on PS2.
     inline SpriteSlot(const SlotDescriptor *descriptor, cXObject *object); // in SlotLoader.cpp
     SpriteSlot(cXObject *object); // 0x1E19A0, in core2/SpriteSlot.cpp
+#ifdef SPRITESLOT_DTOR_DECLARE_ONLY
+    virtual ~SpriteSlot(); // 0x1E1A68, for a file whose functions call it
+#else
     virtual ~SpriteSlot() {}
+#endif
     virtual void WriteSlot(SlotDescriptor *descriptor) const;
 
-    bool IsActive() const { return mSprite != 0; }
+    bool IsActive() const { return mTicksLeft != 0; }
 
     void Reset(); // 0x1E1C00
-    void Tick(); // 0x1C0AD8
+    int Tick(); // 0x1C0AD8  1 when the animation moved to another frame
+    void ChangeToSprite(int sprite); // Wii's name, inlined on PS2 (SpriteSlot.cpp)
 };
 STATIC_ASSERT(SpriteSlot_size, sizeof(SpriteSlot) == 0x6c);
 
@@ -478,6 +550,9 @@ public:
     f32 mGradient;     // 0x3c
     int mFacing;       // 0x40
     int mResolution;   // 0x44
+
+    SlotDescriptor(); // 0x1C0DD8
+    void DoStream(ReconBuffer *buffer, int version); // 0x1C0E90
 };
 
 class RoutingSlot : public Slot {
@@ -559,9 +634,11 @@ struct DialogParam {
     u8 mMessage; // 0x2
     u8 mButton2; // 0x3
     u8 mButton3; // 0x4
-    u8 field_0x5; // 0x5
+    u8 field_0x5; // 0x5  the low four bits are the kind: 0, 3 and 4 wait for the answer (TryDialog)
     u8 mTitle;   // 0x6
     u8 field_0x7; // 0x7
+
+    int GetResultTemp() const { return (field_0x7 & 0x70) >> 4; } // Wii too: the temp the answer goes to
 };
 
 class cXObject : public TreeSim {
@@ -588,7 +665,7 @@ public:
     int mTileX;                // 0xc4  an FTilePt, GetLocationRef: fixed point, four bits of fraction
     int mTileY;                // 0xc8
     f32 field_0xcc;            // 0xcc
-    u8 mRect[0x10];            // 0xd0  an FTileRect
+    FTileRect mRect;           // 0xd0
     int mLevel;                // 0xe0
     int mMiscFlags;            // 0xe4  Wii: SetMiscFlag; Error sets 0x100. Signed: HandleError's
                                //       mask is addiu -0x101
@@ -704,8 +781,17 @@ public:
     inline bool RequiresWallAdjacency() const; // defined in cXObject.cpp
     s16 GetStyle() { return GetDefOutOfLine()[0x15]; }
     void SetData(int index, s16 value) { mVars.WriteVar(index, value); }
+    // The two free will settings, which also go to the simulator's globals 0x1E and 0x2F.
+    // Names ours; the name list calls the first DayPassed.
+    static bool sFreeWill;        // 0x492818
+    static bool sFreeWillClassic; // 0x49281C
+    static bool GetFreeWill() { return sFreeWill; } // Wii's name, inlined on PS2 (cSimulator::DoStream)
+    static void SetFreeWill(bool on);        // 0x253460
+    static void SetFreeWillClassic(bool on); // 0x253488
     // Wii: GetData, a variable by index through the out-of-line operator[].
     s16 GetData(int index) const { return mVars[index]; }
+    // Wii: IsBurning, bit 9 of variable 8.
+    bool IsBurning() const { return ((u16)mVars[8] >> 9) & 1; }
     // The game has this inlined and as a function (0x254090, which UserCanPickup calls).
     bool IsPersonInline() const { return GetType() == 2; }
     bool IsPerson() const;
@@ -787,6 +873,11 @@ public:
     // Wii: GetPlacementInfo, PlacementSpec(this)'s fields one by one; the last is a bool on Wii.
     void GetPlacementInfo(FTilePt *tile, int *level, cXObject **object, s16 *slot, int *valid); // 0x253520
     int RunTree(ObjEntryPoint entry, s16 a, s16 *param); // 0x253FD8
+    Behavior *GetBehaviorOutOfLine(); // 0x245720  the game's copy of GetBehavior, by a second name
+    // Runs the tree of that name.
+    int RunTree(Behavior *behavior, s16 a, const char *name, s16 *params); // 0x255DC8
+    // Wii: a function, inlined on PS2 (cXPerson::Simulate).
+    int RunTree(const char *name) { return RunTree(GetBehaviorOutOfLine(), 0, name, 0); }
     // Wii: GetTreeID. The tree at an entry point, or 0. Defined in cXObject.cpp.
     inline int GetTreeID(ObjEntryPoint entry);
     // RunTree's body: ApplyDamage has it inlined while UserPickup, UserPlace and PostLoad call
@@ -800,7 +891,7 @@ public:
     inline void Place(PlacementSpec *spec); // defined in cXObject.cpp
     void SetHilite(int hilite); // 0x20FBB0, Wii's name (cXPerson::SetHilite calls it)
     // Wii: SimObjectPlaced, for a single-tile object once Place is done.
-    static void SimObjectPlaced(IBaseSimInstance *instance); // 0x21A750
+    static void SimObjectPlaced(ISimInstance *instance); // 0x21A750
     void UpdateSimFlags();                               // 0x253DC0
     // Wii: CanChooseAutonomously.
     bool CanChooseAutonomously();                        // 0x2149C0
@@ -814,6 +905,7 @@ public:
     cXObject *GetSyncObject() { return mSyncObject; }
     int WaitingForSync() { return mWaitingForSync; }
     void ClearSyncObject() { mSyncObject = 0; }
+    s16 GetDataOutOfLine(int index); // 0x245680  GetData's copy in the game, by a second name
     void SetSyncAnimStartFrame(int frame) { mSyncStartFrame = frame; }
     bool SyncObjectIsReady(f32 *elapsed);                 // 0x253F20
     int SyncObjectIsReady(s8 combo, f32 *elapsed);        // 0x214C50
@@ -890,6 +982,8 @@ public:
     long TryMakeActionString(StackElem *, XPrimParam *);
     long TryGenericSimCall(StackElem *, XPrimParam *);
     f32 CalcShortDistance(cXObject *object) const;
+    // Wii's name and spelling: more for tiles the way crosses in another room or can't.
+    f32 CalcDistanceWithPentalties(cXObject *object) const; // 0x212E30
     // Wii: CalcShortDistanceIn16thsOfTiles, from tile centres for anything but a Sim.
     f32 CalcShortDistanceIn16thsOfTiles(cXObject *object); // 0x212C08
     // The object in variable 0x1a, the one this is in. Wii: HierGetParent.
@@ -1001,7 +1095,7 @@ inline cXObject *cXObject::GetContainerInline()
     cXObject *object = this;
     while (object->GetPrevObjectSibling() != 0)
         object = object->GetPrevObjectSibling();
-    return GetObjectFromID(object->mVars[0x1a]);
+    return GetObjectFromID(object->GetData(0x1a));
 }
 
 inline bool cXObject::AllowIdleOptimization()

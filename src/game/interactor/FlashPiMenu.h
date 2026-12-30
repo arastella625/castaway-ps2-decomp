@@ -3,7 +3,7 @@
 
 #include "base/core/EContainerStream.h"
 
-class IBaseSimInstance;
+class ISimInstance;
 class cXObject;
 
 // Wii: FlashPiMenu, the pie menu. Only what DirectInteractor uses is declared; ActionMenu.cpp
@@ -34,8 +34,8 @@ public:
     void InitDirectControlData() { mDirectControl.Init(); }
     // Wii's name, inlined on PS2 (DirectInteractor::Update).
     bool IsExpandedMenuLocked() const { return mDirectControl.field_0x8; }
-    bool CreateObjectMenuFromObjList(TNodeList<IBaseSimInstance *> &objects); // 0x324CB8
-    void DirectControlCreateObjectMenuFromObjList(TNodeList<IBaseSimInstance *> &objects, bool a, bool b, bool c); // 0x349418
+    bool CreateObjectMenuFromObjList(TNodeList<ISimInstance *> &objects); // 0x324CB8
+    void DirectControlCreateObjectMenuFromObjList(TNodeList<ISimInstance *> &objects, bool a, bool b, bool c); // 0x349418
     // Wii's names (game/unity), in src/game/FlashPiMenu.cpp.
     void SwitchToNextObject();     // 0x3492F8
     void SwitchToPreviousObject(); // 0x349358

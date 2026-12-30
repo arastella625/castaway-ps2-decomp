@@ -18,6 +18,7 @@ public:
 #include "game/interactor/BlueprintInteractor.h"
 #include "game/simulator/core/cXObject.h"
 #include "game/ui/core/CURTarget.h"
+#include "game/ISimInstance.h"
 
 InteractorModule::HutPlaceManipulator::HutPlaceManipulatorParams::HutPlaceManipulatorParams()
     : mGUID(0), field_0x20(0), field_0x24(0), field_0x28(0), field_0x2c(1)
@@ -32,7 +33,7 @@ void InteractorModule::HutPlaceManipulator::TryPlacingCurrentObject()
     cXObject *object = placement.GetObjectInHandInline();
     object->IsInWorldOutOfLine();
     if (object) {
-        EVec2 arrow = CalculateArrowPos(object->GetISimInstance()->GetCenter());
+        EVec2 arrow = CalculateArrowPos(object->GetISimInstance()->GetObCenter());
         object->Pickup();
         CTilePt tile(*(const CTilePt *)mTile);
         s16 direction = object->GetData(1);

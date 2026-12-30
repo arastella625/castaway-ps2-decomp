@@ -6,6 +6,7 @@
 #include "game/GameData.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
+#include "game/ISimInstance.h"
 
 // Wii: ObjectManipulator::OnCreate (inlined on PS2), then the input session's name.
 void InteractorModule::HutPlaceManipulator::OnCreate()
@@ -146,7 +147,7 @@ void InteractorModule::HutPlaceManipulator::CancelSession()
             lights = true;
         EVec2 arrow(0.0f);
         if (object->GetISimInstance())
-            arrow = CalculateArrowPos(object->GetISimInstance()->GetCenter());
+            arrow = CalculateArrowPos(object->GetISimInstance()->GetObCenter());
         SetNewArrowPosition(arrow);
         CURTarget::Instance()->AddVisibilityRef(field_0x64, "HutPlaceManipulator::CancelSession");
     }

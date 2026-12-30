@@ -5,6 +5,7 @@
 
 // Wii: Scheme, how ReconCmprInt packs a value. Only its address is used here.
 struct Scheme;
+namespace Memory { class HandleNode; }
 
 // Wii: ReconBuffer. Streams values in or out, depending on its mode. Only what the
 // decompiled code uses is declared so far.
@@ -13,6 +14,7 @@ public:
     // Wii: ReconBuffer::Mode, as field_0xc holds it. The enumerators' names are ours.
     enum Mode { kRead, kWrite, kCount };
 
+    ReconBuffer(); // counts; inlined on PS2 (ReconBuilder::Compact)
     ReconBuffer(void *data, int size, Mode mode, bool compressed); // 0x1DEEB0
     ~ReconBuffer();                                                // 0x1DEEE8
 
@@ -37,13 +39,14 @@ public:
     void ReconInt(int *values, int count); // 0x1DF0D0
     void ReconFloat(f32 *values, int count);
     void Recon8(s8 *values, int count);
-    inline void Recon8Inline(s8 *values, int count); // ReconBuffer.cpp
+    inline void Recon8Inline(s8 *values, int count); // ReconBufferInline.h
     void ReconBool(bool *value);
     void ReconString(class BString &string); // 0x1B77C8
     void ReconString(class StringBuffer &string); // 0x1B7BC8
     void ReconString(class BString2 &string); // 0x1B7938
     void ReconString(class StringBuffer2 &string); // 0x1B7D28
     void ReconCmprInt(int *value, Scheme *scheme); // 0x1B6CE8
+    void ReconBits(int bits, int *value);          // 0x1B6E98  Wii's name
     void ReadToNextMark();                         // 0x1DF0F0
     void ReconMark();                              // 0x1B76C8
     // Wii: PadBits, inlined on PS2: the bits in hand are dropped.
@@ -64,6 +67,11 @@ void Swizzle2(void *p); // 0x264030
 class ReconBuilder {
 public:
     static void Swizzle(void *data, int size); // 0x1DF460
+    // Wii's names. Streams an object into a resource, or from one; 0 is success.
+    class Memory::HandleNode *Compact(class ReconObject *object, int version); // 0x1B7F08
+    int Compact(class ReconObject *object, int version, class iResFile *file, s16 id);       // 0x1DF118
+    int Reconstitute(class ReconObject *object, class iResFile *file, s16 id, int *version); // 0x1DF280
+    void Reconstitute(class ReconObject *object, class Memory::HandleNode *node, int *version); // 0x1DF350
 };
 
 // Wii: scheme8, scheme16 and scheme32, file statics of ReconBuffer's source. Declared extern

@@ -12,9 +12,11 @@
 #include "game/simulator/core/Family.h"
 #include "game/simulator/core/GoalUnlock.h"
 #include "game/simulator/core/LotHelper.h"
+#include "game/simulator/core/PersistentData.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "game/simulator/core2/RelMatrix.h"
 #include "game/simulator/utility/BString.h"
+#include "game/simulator/utility/StringBuffer2.h"
 
 class ObjSelector;
 
@@ -22,14 +24,6 @@ class ObjSelector;
 // of the values aren't known; RelCountsAsRel has which count as which.
 enum tRelationshipType {
     kRelationshipAny = 0
-};
-
-// Wii: PersistentData::tSimType, person data 0x2C (Neighbor::GetSimType has the values).
-class PersistentData {
-public:
-    enum tSimType {
-        kSimTypeHuman = 0
-    };
 };
 
 // Wii: Interests, the fourteen interest values in a Sim's person data.
@@ -79,7 +73,9 @@ public:
     static int sLoverMemoryThreshold;     // 0x50A6F4
 
     Family *GetFamily();
+    void DoStream(class ReconBuffer *buffer, int version); // 0x201A90  Wii's name
     void LoadFromCharacter(class ENeighborhoodCustomChar &character); // 0x202330  Wii's name
+    void SaveToCharacter(class ENeighborhoodCustomChar &character);   // 0x202900  Wii's name
     int GetGUID() const; // 0x250DE0, Wii's name (FamilyImpl::RemoveFamilyFromLot)
     int GetGUIDInline() const { return field_0x8; } // ObjectModule::SelectPlayerSims
     // Wii: GetSimType and the tests on it, in the Wii's order (0x2513A8 to 0x2513F0). Person
@@ -202,7 +198,7 @@ class Neighborhood {
 public:
     NeighborList mNeighbors;   // 0x00
     s16 mVars[0x24];           // 0x10  scope 0x22
-    u32 pad_0x58[0x12];        // 0x58
+    StackString2<32> mName;    // 0x58  name ours
     eastl::vector<int, eastl::allocator> mHouses; // 0xa0  lot numbers
     eastl::vector<Family *, eastl::allocator> mFamilies; // 0xb0
     // The house number of the lot being played: GetFamilyNetWorth counts the live lot's values
@@ -210,7 +206,6 @@ public:
     int mCurrentHouse;         // 0xc0
     // A GoalUnlock: its inline destructor stores GoalUnlock's vptr (0x4BC0B0) in ~Neighborhood.
     GoalUnlock mGoals;         // 0xc4
-    u32 pad_0x148;             // 0x148
     // Wii: GetEventFlag(0) reads the first and GetEventFlag(1) the second. Names ours.
     BitFlags<u32> mEventFlags;     // 0x14c
     BitFlags<u32> mMoreEventFlags; // 0x150
@@ -230,13 +225,17 @@ public:
     virtual s16 GetStackObjectValue(int id, s16 data, const s16 **ref);
 
 
-    s16 GetHouseNumber(); // 0x251EB0  mCurrentHouse
+    int GetHouseNumber(); // 0x251EB0  mCurrentHouse
     // Wii's names; inlined on PS2 (ObjectModule::Save).
     void ResetFlagsForLot(int lot) { mLotHelper.ResetFlagsForLot(lot); }
     void FlagDatasetForLot(u32 guid, int lot, bool used) { mLotHelper.FlagDatasetForLot(guid, lot, used); }
+    void DoStream(class ReconBuffer *buffer, int version); // 0x204408  Wii's name
     void Unload();                                 // 0x203868  Wii's names
     int Load(class NghResFile *file);              // 0x203970
     int Save(class NghResFile *file, int version); // 0x204220
+    int SaveHouse(class NghResFile *file);         // 0x2063A8  Wii's name
+    // Wii's name: what a tree reads about a neighbour. ref, when given, is cleared.
+    int GetNeighborData(s16 id, s16 data, const s16 **ref); // 0x204DA0
     // Wii's name. Its callers reach the goals through the interface's slots.
     IGoalUnlock *GetGoalAndUnlockData() { return &mGoals; }
     Neighbor *FindNeighborByID(int id);
@@ -286,6 +285,7 @@ public:
         mVars[12] = points % 10000;
         mVars[13] = points / 10000;
     }
+    int GetNumberOfPeopleOnIslands(); // 0x205AA0  Wii's name: characters in families 1 to 7
     Family *GetFamilyByIndex(int index);
 
     int *GetFamily(s16 id);
@@ -369,6 +369,7 @@ public:
     void SetLotSize(int x, int y);                      // 0x1F4DB0
     int LoadFile(class iResFile *file, int *version);   // 0x1F4EB0
     void DoStream(class ReconBuffer *buffer, int version); // 0x24C2B8
+    inline int SaveFile(class iResFile *file); // NeighborhoodSave.cpp: SaveHouse inlines it
     void SetFamilyToNull() { mFamily = 0; }
     void ComputeAndStoreLotData();
     void RefreshHouse();

@@ -19,6 +19,11 @@ public:
     // Wii: StackString(const StringBuffer &) and the copy constructor, the same way. The
     // compiler's own copy would point into the other one's array.
     StackString(const StringBuffer &text) : StringBuffer(mBuffer, N) { append(text, -1); }
+    StackString &operator=(const StackString &text)
+    {
+        copy(text);
+        return *this;
+    }
     StackString(const StackString &text) : StringBuffer(mBuffer, N) { append(text, -1); }
 };
 

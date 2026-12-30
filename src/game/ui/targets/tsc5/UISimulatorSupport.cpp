@@ -370,7 +370,7 @@ bool UISimulatorSupport::IsDeathImminentOrNoSim()
     bool result = false;
     if (_globals.mPlayerPerson == 0)
         result = _gd.mAuthorMode == 0;
-    else if (_globals.mPlayerPerson->mMotives[7] <= -98.0f)
+    else if (_globals.mPlayerPerson->mMotives.mMotives[7] <= -98.0f)
         result = true;
     return result;
 }

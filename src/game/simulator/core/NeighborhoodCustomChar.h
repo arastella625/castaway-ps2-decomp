@@ -16,8 +16,8 @@ class ENeighborhoodCustomChar {
 public:
     CasSimDescription *mSimDescription;                                        // 0x00  owned
     eastl::map<int, s16, eastl::less<int>, eastl::allocator> mPersonData;      // 0x04  by index
-    // 0x20 to 0x3b: the constructor zeroes them; Wii has the thumbnail's texture here.
-    u32 field_0x20[5]; // 0x20
+    class ETexture *mThumbnailTexture; // 0x20  Wii: Get/SetThumbnailTexture
+    u32 field_0x24[4]; // 0x24  the constructor zeroes them
     // Set while a Create-a-Family slot holds a Sim: GameData::SaveCreateAFamily tests it, and
     // CAFTarget::Update clears it where the Wii calls SetSimInSlot(false).
     int mInSlot;       // 0x34

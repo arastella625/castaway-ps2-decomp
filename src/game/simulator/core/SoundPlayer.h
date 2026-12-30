@@ -87,8 +87,14 @@ public:
     virtual void Update(u32 time); // 0x1E95E0
     // Wii's name: the camera's position and facing, for the ambient score's ear.
     static void GetListenerPosAndDir(const ESimsCam *camera, EVec3 &position, EVec3 &direction); // 0x1EB8F8
+    static int CalculateSurroundVol(const EVec3 &listener, const EVec3 &direction, const EVec3 &position,
+        f32 near, f32 far, int &a, int &b, int &c, int &d); // 0x1E9C68  Wii's name
     // Wii's names. The four volumes are the surround speakers'; person is the Sim's ID or 0.
     static int GetSurroundVol(EVec3 &position, f32 near, f32 far, int &a, int &b, int &c, int &d, int person); // 0x1E9A00
+    // The same for an ambient sound: the loudest of the score's listeners.
+    static int GetSurroundVol(const AmbientScorePlayer *score, EVec3 &position, f32 near, f32 far, int &a, int &b, int &c,
+        int &d); // 0x1E97A0
+    static void ConvertSurroundToVolPan(int a, int b, int c, int d, int &volume, int &pan); // 0x2469E8  Wii's name
     static int GetInstanceSurroundVol(int id, u8 near, u8 far, int &a, int &b, int &c, int &d);      // 0x1E9FA8
     // Wii: the cTrack overload, inlined on PS2 (GetSndobSurroundVols).
     static inline int GetInstanceSurroundVol(int id, cTrack *track, int &a, int &b, int &c, int &d); // cBoxX.cpp

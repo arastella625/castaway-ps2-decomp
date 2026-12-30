@@ -65,5 +65,8 @@ public:
 };
 
 BString2 operator+(const BString2 &string, u16 c); // 0x25F7D8
+bool operator==(const BString2 &a, const BString2 &b); // 0x25F9A0
+
+bool operator!=(const BString2 &a, const BString2 &b); // 0x25FA98
 
 #endif

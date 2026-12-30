@@ -37,6 +37,7 @@ public:
     bool Stop();                  // 0x245908
     bool Pause();                 // 0x245970
     bool UnPause();               // 0x2459A8
+    void SetInitialSoundPosition(); // 0x1E71A0  Wii's name
     void UpdateSoundPosition();   // 0x2459E0
     void UpdateLoopingSoundPosition(); // 0x1E7A68
     void UpdatePanAndVolume();    // 0x1E7F78
@@ -81,6 +82,7 @@ public:
     void Update(); // 0x1E6338
     // Wii: SetTime, inlined on PS2 (cBoxX::Update).
     void SetTime(f32 time) { mTime = time; }
+    f32 GetTime() const { return mTime; }
     bool Start();          // 0x244E30
     bool Stop();           // 0x244E60
     bool Shutdown();       // 0x244E88
@@ -90,10 +92,14 @@ public:
     bool SoundAlreadyPlaying(const ERAmbientSound *sound);           // 0x245000
     AmbientSoundPlayer *AddSoundBasedOnProbability(
         eastl::vector<const ERAmbientSound *, eastl::allocator> &sounds, int total, bool always); // 0x245090
+    int SoundInHearingDistance(const ERAmbientSound *sound); // 0x1E6938  Wii's names, both
+    void RemoveFinishedSounds();   // 0x1E6C60
     int KillAllAmbientSounds();    // 0x245180  an int: Stop turns it into a bool
     AmbientSoundPlayer *AddNewAmbientSoundPlayer(const ERAmbientSound *sound); // 0x245240
 
     const ERAmbientScore *GetAmbientScore() const { return mScore; }
+    const eastl::vector<ListenerInfo, eastl::allocator> &GetListenerInfos() const { return mListeners; }
+    static bool s_duckAmbient; // 0x492458  Wii's name: quieter while a track wants it
     int GetVolume() const { return mVolume; }
     void SetVolume(int volume) { mVolume = volume; }
     // Wii: SetPause, inlined on PS2 (cBoxX::PauseAmbient and UnpauseAmbient).

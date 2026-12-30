@@ -38,7 +38,7 @@ bool cSimulator::TickAllObjects()
     for (; field_0xc4 <= count; field_0xc4++) {
         cXObject *object = GetObjectModule()->GetObjectFromID(field_0xc4);
         if (object) {
-            if (*(u32 *)&object->mSelector->mDefinition[0xe] == 0xA09E02A9) {
+            if (*(u32 *)&object->mSelector->GetDefinition()[0xe] == 0xA09E02A9) {
                 int lot = object->mAttrs[0];
                 cXPerson *person = _globals.GetSelectedPerson();
                 if (person && SquareDist(object->GetLocationRef(), person->GetLocationRef()) < 0x1000)

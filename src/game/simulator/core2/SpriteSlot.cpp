@@ -17,7 +17,7 @@ SpriteSlot::SpriteSlot(cXObject *object)
     field_0x24 = 0;
     field_0x28 = 0;
     field_0x30 = 0;
-    mSprite = 0;
+    mTicksLeft = 0;
     mPriority = 0;
     mShowOverInactivePeople = 0;
     mBalloonSprite = -1;
@@ -36,5 +36,5 @@ void SpriteSlot::Reset()
     field_0x58 = 1.0f;
     mPopSize = 1.0f;
     mAltOffset = field_0x4c;
-    mSprite = 0;
+    mTicksLeft = 0;
 }

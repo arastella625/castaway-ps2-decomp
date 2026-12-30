@@ -870,7 +870,7 @@ void EGlobal::ClearCurHouse()
 void EGlobal::DestroyInstance(IBaseSimInstance **instance)
 {
     if (*instance) {
-        ISimInstance *model = (ISimInstance *)(*instance)->GetISimInstance();
+        ISimInstance *model = (*instance)->GetSimInstance();
         if ((cXObject *)mPlayerPerson == model->mObject)
             mPlayerPerson = 0;
         mHouse->GetRLevel()->RemoveInstance(model);
@@ -887,9 +887,9 @@ void EGlobal::AllocInstance(cXObject *object)
     if (!object->GetSelector()->GetIsPerson()) {
         if (!object->GetISimInstance()) {
             ISimInstance *model = mHouse->mObjects->AddObject(object, mHouse->GetRLevel());
-            object->mISimInstance = model ? model->BaseSimInstance() : 0;
+            object->mISimInstance = model;
         } else {
-            ((ISimInstance *)object->GetISimInstance())->BaseSimInstance()->ApplyFlags();
+            object->GetISimInstance()->SetObjOrient();
         }
     }
 }

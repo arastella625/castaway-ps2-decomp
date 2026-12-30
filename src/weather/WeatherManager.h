@@ -142,6 +142,18 @@ public:
 
     // Wii's names, inlined in MODTarget::GetTimeOfDayDisplayValue.
     bool IsSuspended() const { return mFlags[2]; }
+    bool IsSuspendedOutOfLine() const; // 0x123C70  the game's copy, by a second name
+    // Wii's names, the last three inlined on PS2 (Motives::Sim).
+    bool IsRaining() const;                // 0x356908
+    u32 GetRainLevel() const { return mRainLevel; }
+    u32 GetWindLevel() const { return mWindLevel; }
+    bool IsWindDisabled() const
+    {
+        bool disabled = false;
+        if (IsSuspendedOutOfLine() || mLevelFlags[0])
+            disabled = true;
+        return disabled;
+    }
     bool IsForceRain() const { return mFlags[7]; }
     // Wii keeps it as a function in simulator/core; PS2 inlines it (MODTarget::GetIsCloudy).
     int GetCloudLevel() const { return mCloudLevel; }
@@ -160,6 +172,8 @@ public:
     // Wii's name and parameters.
     void GetDamageEvents(WeatherEvent *event, GameTime start, GameTime end, int house,
         eastl::vector<Weather::DamageEvent, eastl::allocator> &events); // 0x353740
+    // Wii's name: the nth event kept, oldest first, from a ring of 100 at 0x110.
+    WeatherEvent *GetWeatherEvent(int index);        // 0x3569D8
     // Wii keeps it as a function; PS2 inlines it (SequenceManager::SetupInitialSequenceStage).
     void SetSunMoonAdditionalOffset(const EVec3 &offset) { mSunMoonAdditionalOffset = offset; }
     void SetCurrentTime(const class GameTime &time); // 0x3566C8
@@ -168,6 +182,7 @@ public:
     void DoStream(class ReconBuffer *buffer, int version); // 0x352C48
     void UpdateWindyPlantAssetLoad();      // 0x354F00
     void SetToDefaultWeather(); // 0x3566A0
+    int GetNumWeatherEvents() const { return mNumWeatherEvents; } // Wii's name, inlined on PS2
     // Wii: a function in game/cas, inlined on PS2 (CasSceneInGame::DoFirstUpdate). Bit 7 keeps
     // the rain on.
     void SetForceRain(bool force) { mFlags.setFlag(7, force); }
@@ -191,11 +206,9 @@ public:
     void SetLevelData(int house);          // 0x356780
     void ResetDamageAccumulation();        // 0x3567C8
     void SetWindLevel(int level);          // 0x356840
-    bool IsRaining() const;                // 0x356908
     void SetGloomLevel(f32 level);         // 0x3569B0
     void SetTargetGloomLevel(f32 level);   // 0x3569C0
     void SetCloudLevel(int level);         // 0x3569C8
-    WeatherEvent *GetWeatherEvent(int index);        // 0x3569D8
     void ClearWeatherEvents();             // 0x356A08
     void AddWeatherEvent(const WeatherEvent &event); // 0x356A40
     void LoadWindyPlants();                // 0x356AF0
@@ -215,8 +228,6 @@ public:
         }
     }
     // Wii keeps these as functions; PS2 inlines them.
-    int GetNumWeatherEvents() const { return mNumWeatherEvents; }
-    int GetRainLevel() const { return mRainLevel; }
     WeatherEvent *GetLastWeatherEvent()
     {
         if (mNumWeatherEvents <= 0)

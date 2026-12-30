@@ -177,13 +177,13 @@ public:
     inline int GetIdIndexInline(u32 id);
     inline int GetIdCountInline();
     int GetIdCount();                                  // 0x412350  our name
+    void AddRefAll();                                  // 0x40D5F8  Wii's name
     void DelRefAll();                                  // 0x412400
     EResource *GetRef(const char *name);               // 0x4124A0
     u32 ReadData(void *buffer, u32 offset, u32 size);  // 0x4124D8
     void DelRefAsync(const char *name, DelRefMode mode); // 0x412980
     void Detach(EResource *resource);                  // 0x4129C8
     void AddDelRefAll(); // 0x40D7D0
-    void AddRefAll();    // 0x40D5F8
     bool FreeOverFlowUnreferencedResources();
     bool FreeUnreferencedResources();
     u32 GetUnreferencedResourceCount();

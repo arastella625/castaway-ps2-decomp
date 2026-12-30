@@ -379,4 +379,14 @@ inline void ObjectItem::LoadItemInfoInline(cXObject *object, Family *family, s16
     InventoryItems::RunOnRemoveTree(family, object, a);
 }
 
+inline int InventoryItems::GetTokenItemCountInline(s16 id) const
+{
+    for (InventoryItem *const *i = mItems.begin(); i != mItems.end(); ++i) {
+        InventoryItem *item = *i;
+        if (item->GetCategory() == 2 && item->GetID() == id)
+            return item->GetCount();
+    }
+    return 0;
+}
+
 #endif

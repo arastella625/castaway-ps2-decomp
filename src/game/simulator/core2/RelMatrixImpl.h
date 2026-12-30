@@ -7,6 +7,7 @@
 #include "common/types.h"
 #include "common/eastl.h"
 #include "game/simulator/core2/RelMatrix.h"
+#include "common/ReconBuffer.h"
 #include "game/simulator/core2/ReconObject.h"
 
 // Wii: RelInt, one relationship value. A class: SetArraySize builds its 0 through the constructor's
@@ -15,9 +16,10 @@ class RelInt {
 public:
     int mValue; // 0x00
 
-    RelInt() {}
+    RelInt() : mValue(0) {}
     RelInt(int value) : mValue(value) {} // Wii: __ct__6RelIntFi
     operator int() const { return mValue; }
+    void DoStream(ReconBuffer *buffer, int) { buffer->Recon32(&mValue, 1); }
 };
 
 // Wii: RelArray, one key's row: the values, then the key.

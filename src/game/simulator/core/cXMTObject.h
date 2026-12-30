@@ -1,19 +1,11 @@
 #ifndef GAME_SIMULATOR_CORE_CXMTOBJECT_H
 #define GAME_SIMULATOR_CORE_CXMTOBJECT_H
 
+// The vtable (0x4BBD40) stays external.
+#pragma interface
+
+#include "game/simulator/core/ObjDefinition.h"
 #include "game/simulator/core/cXObject.h"
-
-// Wii: ObjDefinition, what cXObject's mDef points to. cXObject.h still reads mDef as s16 words;
-// only the call cXMTObject::Initialize makes is declared.
-class ObjDefinition {
-public:
-    u8 pad_0x0[0xbc];
-    s16 mResourceID; // 0xbc  ObjectDataObjDefinition takes it as its resource ID
-    u8 pad_0xbe[0x2];
-    u32 pad_0xc0;   // 0xc0  0xC4 bytes, from what SaveToIFFFile allocates
-
-    void GetMultiTileOffsets(int *x, int *y) const; // 0x253278
-};
 
 // Wii: CardinalRotateCoords<T>. Turns (x, y) by a direction in eighths: 0 leaves it, 2 gives
 // (-y, x), 4 (-x, -y) and 6 (y, -x). Odd directions give (0, 0).
@@ -52,9 +44,6 @@ public:
     int mPartPos[3];        // 0x144  x, y and the third coordinate of this part
     int mPartOffset[3];     // 0x150  AssignOffsets: from the first part, turned by its direction
 
-    // Declared first so that GCC 2.95 emits the vtable (0x4BBD40) with this function, which
-    // src/ does not define yet, and not with ReconType: the destructor refers to the game's
-    // copy. Overrides keep their base slots whatever their order here.
     virtual int CanPlace(const FTilePt &tile, int level, cXObject *object, int slot); // 0x1FFDD8
     cXMTObject(class ObjSelector *selector, cXMTObject *leader, class ObjectModule *module); // 0x2500B0
     virtual ~cXMTObject();                                  // 0x250120
@@ -62,7 +51,7 @@ public:
     virtual void PostLoad(int version, Globs::TransitionType type); // 0x2505F8
     virtual void Pickup();                                  // 0x250260
     // Overrides not written yet, declared for the vtable check.
-    virtual IBaseSimInstance *GetISimInstance();            // 0x1FF928
+    virtual ISimInstance *GetISimInstance();            // 0x1FF928
     virtual void Reset(bool a);                             // 0x2504F0
     virtual void Turn(int a);                               // 0x1FFA68
     virtual void Place(const FTilePt &tile, int level, cXObject *object, int slot);        // 0x2000A0

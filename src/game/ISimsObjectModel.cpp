@@ -62,7 +62,7 @@ void ISimsObjectModel::InsertSubModelsInHouse(ERLevel *level)
 void ISimsObjectModel::PropigateFlagsToSubModels()
 {
     for (NLIteratorPtrType *it = mSubModels.Head(); it; it = it->mNext)
-        ((ISimInstance *)it->mValue)->BaseSimInstance()->SetFlags(mFlags);
+        ((ISimInstance *)it->mValue)->SetCursFlags(mFlags);
 }
 
 void ISimsObjectModel::RemoveSubModelsFromHouse(ERLevel *level)

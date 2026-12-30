@@ -7,7 +7,7 @@
 #include "game/simulator/core/cXObject.h"
 
 ObjectModule::ObjectModule()
-    : mInitialized(0), mRelationsDirty(0), mSimFlags(eastl::allocator()), mFirst(0), field_0x2c(0),
+    : mInitialized(0), mRelationsDirty(0), mSimFlags(eastl::allocator()), mFirst(0), mLast(0),
       mModeBlockers(eastl::allocator()), mKillQueue(eastl::allocator()), mPeople(eastl::allocator()),
       mPortals(eastl::allocator()), mGlobalRoutingSlots(eastl::allocator()), mTutorialObject(0),
       mDeletingAll(0), mObjects(eastl::allocator()), mKillingAll(0)

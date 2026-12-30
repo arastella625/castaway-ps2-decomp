@@ -4,8 +4,7 @@
 // with 12 months of 28 days (SetTime, GetTimeParts).
 //
 // Now inlines the default and copy constructors, so they are inline here. The game also has
-// them out of line (0x1E3128, 0x1E3138, called from other files); this file doesn't emit
-// those yet.
+// them out of line (0x1E3128, 0x1E3138, called from other files): GameTimeCtor.cpp.
 inline GameTime::GameTime()
 {
     mSeconds = 0;

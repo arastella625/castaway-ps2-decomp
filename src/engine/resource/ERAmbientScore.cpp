@@ -74,9 +74,9 @@ void ERAmbientSound::Load(EFile *file)
     file->Read(&mPosition.x, 4);
     file->Read(&mPosition.y, 4);
     file->Read(&mPosition.z, 4);
-    file->Read(&field_0xc.x, 4);
-    file->Read(&field_0xc.y, 4);
-    file->Read(&field_0xc.z, 4);
+    file->Read(&mOtherCorner.x, 4);
+    file->Read(&mOtherCorner.y, 4);
+    file->Read(&mOtherCorner.z, 4);
     file->Read(&mVolume, 1);
     file->Read(&mFlags, 1);
     file->Read(&mPlacement, 1);

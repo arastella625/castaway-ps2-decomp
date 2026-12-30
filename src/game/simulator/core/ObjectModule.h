@@ -25,7 +25,7 @@ public:
     // name is ours.
     eastl::vector<int, eastl::allocator> mSimFlags; // 0x0018
     cXObject *mFirst;          // 0x0028  the object list, linked through cXObject::mNext
-    int field_0x2c;            // 0x002c
+    cXObject *mLast;           // 0x002c  the end of that list. Name ours
     s16 mTileObjects[0x40][0x40]; // 0x0030
     // GenericSimCall 0xA and 0xB add and remove objects here. Buy and build are off while
     // anything is on it.
@@ -48,7 +48,12 @@ public:
     int Load(class iResFile *file);                       // 0x2205C8
     int Save(class iResFile *file);                       // 0x220408, Wii's name
     int KillObjectsOutsideBounds(int x, int y, int x2, int y2); // 0x2226E8
-    void UpdateRooms(int room);                           // 0x222388
+    // 0x223AA0. Wii's name: what the objects are worth, those an eviction deletes and the build
+    // mode ones, and whether there is a phone (data 0x3B is 1), a baby's object (9) and
+    // something from the catalogue indoors.
+    void ComputeStats(int *objects, int *arch, bool *hasPhone, bool *hasBaby, bool *hasIndoors);
+    void DoStream(class ReconBuffer *buffer, int version); // 0x2208F0  Wii's name
+    void UpdateRooms(int level);                          // 0x222388
     cXObject *GetObjectFromID(int id);
     // The object ID on a tile, 0 off the 64 by 64 grid. The game also inlines it (the copy in
     // cXObjectPrims.cpp); Turn calls this one.
@@ -78,7 +83,9 @@ public:
     bool IsFamilyMemberAwakeAndVisible();            // 0x2550D8
     void EnableBuyAndBuild(cXObject *object);        // 0x255190
     void ClearAwarenessOfObject(cXObject *object);   // 0x255210
-    void AddObject(cXObject *object, int a, int b); // 0x222EA0  Wii's name
+    // 0x222EA0. Wii's name. Gives the object this ID, or the first free one when it is 0: from
+    // 0x401 up in game state 2. 0x3FFF asks for a special one. The ID, or 0 if it is taken.
+    s16 AddObject(cXObject *object, s16 id, bool atEnd);
     s16 MakeNewOutOfWorldObject(class ObjSelector *selector, s16 *a); // 0x2215D0
     // Wii: ConstructObject, a new object of the class its definition calls for.
     cXObject *ConstructObject(class ObjSelector *selector, class cXMTObject *leader); // 0x221460
@@ -102,7 +109,7 @@ public:
     cXObject *GetObjectByGUID(int guid);                  // 0x221328, Wii's name
     cXPerson *GetPersonByGUID(int guid);                  // 0x254F20, Wii's name
     void KillObject(s16 id);                              // 0x221E70, Wii's name
-    void KillOutOfWorldObject(s16 id, bool a);            // 0x221A30, Wii's name
+    void KillOutOfWorldObject(s16 id, bool single);            // 0x221A30, Wii's name
     int GetNumObjectsOutOfLine();                         // 0x255890  Wii: GetNumObjects
     cXPerson *GetNextPerson(u16 id);                      // 0x2558D0
     void AddToKillQueue(s16 id, bool cleanupAll);

@@ -33,6 +33,10 @@ void ISimInstance::OrientSubObject(cXObject *object)
 {
 }
 
+void ISimInstance::SetObjOrient()
+{
+}
+
 void ISimInstance::SetCarryOrient()
 {
 }
@@ -83,6 +87,21 @@ EVec3 ISimInstance::GetObCenter()
 bool ISimInstance::IsMultiTilePart()
 {
     return false;
+}
+
+void ISimInstance::SetCursFlags(u32 flags)
+{
+    mFlags = flags;
+}
+
+u32 ISimInstance::GetCursFlags()
+{
+    return mFlags;
+}
+
+ISimInstance *ISimInstance::GetSimInstance()
+{
+    return this;
 }
 
 void ISimInstance::SetPlacementError(bool error)

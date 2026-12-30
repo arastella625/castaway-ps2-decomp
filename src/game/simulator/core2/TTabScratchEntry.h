@@ -27,6 +27,7 @@ public:
     s16 field_0x116; // 0x116
     s32 field_0x118; // 0x118
 
+    void CopyFrom(const ITreeTableEntry *other); // 0x1C3768  Wii's name
     int QueryInterface(u32 id, void **out);
     int AddRef();
     int Release();

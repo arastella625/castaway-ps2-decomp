@@ -15,9 +15,15 @@ public:
     cXObject *mObject; // 0x04
     // What ApplyInfluence did to it: the object, and how long (its temp 0, 30 when that is 0).
     eastl::list<eastl::pair<cXObject *, int>, eastl::allocator> mApplied; // 0x08  name ours
+    int mDistanceSquared;     // 0x14  in 1/256 of a tile squared; names ours, from AddObjectToMap
+    int mTextDistanceSquared; // 0x18  the same, for the lot's name; 0 for none
+    s16 mLot;                 // 0x1c  where it leads
+
+    PassiveInfluencePortal() : mApplied(eastl::allocator()) {}
 
     // Wii: m_TileVector, one 16-byte vector shared by the class (Wii 0x8048E0B8 and on).
     static PassiveInfluenceTileVector m_TileVector;
+    static s16 lotToDisplayTextFor; // 0x4922EC  Wii's name
 
     cXObject *GetObject();
     int GetType();

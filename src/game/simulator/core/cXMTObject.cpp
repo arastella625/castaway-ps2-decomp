@@ -2,6 +2,8 @@
 #define CXMTOBJECT_CTOR_INLINE
 #include "game/GameData.h"
 #include "common/ReconBuffer.h"
+#include "common/EGlobal.h"
+#include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/cXMTObject.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/ObjectIterator.h"
@@ -300,7 +302,7 @@ int cXMTObject::UserCanPlace(const FTilePt &tile, int level, cXObject *object, i
 // with extra moves), abs as if/negate (37), the equality as a bool, an int, inline in the if (26)
 // and with the group first (34).
 #ifdef NON_MATCHING
-IBaseSimInstance *cXMTObject::GetISimInstance()
+ISimInstance *cXMTObject::GetISimInstance()
 {
     s16 *def = mDef;
     int group = def[8];
@@ -311,12 +313,12 @@ IBaseSimInstance *cXMTObject::GetISimInstance()
         shared = extra[9] != 0;
     else
         shared = 0;
-    IBaseSimInstance *own = TreeSim::GetISimInstance();
+    ISimInstance *own = TreeSim::GetISimInstance();
     if (own)
         return own;
     if (!IsDynamic() && *(int *)&def[0xe] != 0x437 && *(int *)&def[0xe] != 0x439 && !shared) {
         for (cXMTObject *part = GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject()) {
-            IBaseSimInstance *instance = part->TreeSim::GetISimInstance();
+            ISimInstance *instance = part->TreeSim::GetISimInstance();
             if (instance)
                 return instance;
         }
@@ -327,7 +329,7 @@ IBaseSimInstance *cXMTObject::GetISimInstance()
     if (negative)
         return 0;
     for (cXMTObject *part = GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject()) {
-        IBaseSimInstance *instance = part->TreeSim::GetISimInstance();
+        ISimInstance *instance = part->TreeSim::GetISimInstance();
         int partGroup = part->mDef[8] >= 0 ? part->mDef[8] : -part->mDef[8];
         bool same = partGroup == (group < 0 ? -group : group);
         if (instance && same)
@@ -340,6 +342,50 @@ IBaseSimInstance *cXMTObject::GetISimInstance()
 void cXMTObject::SetLeader(cXMTObject *leader)
 {
     SetLeaderInline(leader);
+}
+
+// Whether every part fits when this one goes to the tile. The error of the first part that doesn't
+// is kept, but 0x1E and 0x1F give way to a later part's. Outside the author mode, a part of an
+// object with more than one also needs the floor under it, unless its data 0x2A has bit 13:
+// 0x14 when there is none.
+int cXMTObject::CanPlace(const FTilePt &tile, int level, cXObject *object, int slot)
+{
+    if (object) {
+        gPlacementError = 0x10;
+        return 0;
+    }
+    FTilePt partTile;
+    FTilePt base = tile;
+    cXMTObject *part = mFirstPart;
+    if (!part)
+        part = this;
+    base -= FTilePt(mPartOffset[0], mPartOffset[1]);
+    level -= mPartOffset[2];
+    if (GetFixedWorld()->OutOfBounds(CTilePt(base, 0))) {
+        gPlacementError = 1;
+        return 0;
+    }
+    int error = 0;
+    for (; part; part = part->GetNextMultiTileObject()) {
+        partTile = base;
+        partTile += FTilePt(part->mPartOffset[0], part->mPartOffset[1]);
+        PlacementSpec spec(partTile, level + part->mPartOffset[2], object, slot);
+        if (!part->TestPlace(&spec)) {
+            if (error == 0 || gPlacementError == 0x1e || gPlacementError == 0x1f)
+                error = gPlacementError;
+        } else if (!_gd.IsAuthorMode() && !Globs::pEORGlobals->field_0x414) {
+            u8 flags = GetFixedWorld()->GetFlags(CTilePt(spec.mTile, 1));
+            if (IsMultiTile() && (flags & 1) == 0 && !(part->GetData(0x2a) & 0x2000) && error == 0) {
+                error = 0x14;
+                break;
+            }
+        }
+    }
+    if (error) {
+        gPlacementError = error;
+        return 0;
+    }
+    return 1;
 }
 
 // FixedWorld.h's returns an int, and Turn's test needs the xor that inverting a bool leaves.

@@ -1,6 +1,7 @@
 #ifndef GAME_SIMULATOR_OBJECTDATA_XOBJLANG_H
 #define GAME_SIMULATOR_OBJECTDATA_XOBJLANG_H
 
+#include "game/simulator/utility/StackString.h"
 #include "common/EGlobal.h"
 #include "common/ERQuickdata.h"
 #include "common/types.h"
@@ -11,6 +12,8 @@
 // A tree constant table. Wii: ObjectDataBehaviorConstants; slots run in Wii vtable order.
 class ObjectDataBehaviorConstants : public IConsoleUnknown {
 public:
+    u16 mCount; // 0x04  the low 15 bits; the top one is a flag
+
     virtual void Slot3();
     virtual void Slot4();
     virtual void Slot5();
@@ -51,23 +54,53 @@ class EREdithTreeSet;
 
 class NamespaceSelector {
 public:
-    u8 pad_0x0[0x48];
+    // Wii: DataCache, one loaded resource.
+    struct DataCache {
+        s16 mID;                             // 0x0
+        ConsoleAutoRefCount<IConsoleUnknown> mObject; // 0x4
+        int field_0x8;                       // 0x8
+    };
+    typedef eastl::list<DataCache, eastl::allocator> CacheList;
+
+    u32 mID;                  // 0x00
+    bool field_0x4;           // 0x04  Wii: a byte
+    CacheList mStringSets;    // 0x08
+    CacheList mConstants;     // 0x14
+    CacheList mSounds;        // 0x20
+    eastl::map<int, int, eastl::less<int>, eastl::allocator> field_0x2c; // 0x2c
     EREdithTreeSet *mTreeSet; // 0x48  the namespace's trees, a counted resource
 
+    NamespaceSelector()
+        : mID(0xffffffff), field_0x4(false), mStringSets(eastl::allocator()),
+          mConstants(eastl::allocator()), mSounds(eastl::allocator()),
+          field_0x2c(eastl::allocator()), mTreeSet(0)
+    {
+    }
+    NamespaceSelector(u32 id)
+        : mID(id), field_0x4(false), mStringSets(eastl::allocator()),
+          mConstants(eastl::allocator()), mSounds(eastl::allocator()),
+          field_0x2c(eastl::allocator()), mTreeSet(0)
+    {
+    }
+    // Both are the compiler's own in the game; declared so that callers call its copies.
+    NamespaceSelector(const NamespaceSelector &other); // 0x245B50
+    ~NamespaceSelector();                              // 0x200DF0
+
+    void FlushAllCaches();                            // 0x200F48  Wii's name
     EREdithTreeSet *GetTreeSetResource();             // 0x250800
     void SetTreeSetResource(EREdithTreeSet *treeSet); // 0x250808
     ObjectDataBehaviorConstants *GetBehaviorConstants(s16 id);
     // The same body where the game inlines it (GatherRelationshipLevelValues).
     ObjectDataBehaviorConstants *GetBehaviorConstantsInline(s16 id)
     {
-        return (ObjectDataBehaviorConstants *)GetCacheItem(id, (char *)this + 0x14, 0xebd8cab4, 3);
+        return (ObjectDataBehaviorConstants *)GetCacheItem(id, &mConstants, 0xebd8cab4, 3);
     }
     void *GetCacheItem(s16 id, void *cache, u32 type, int kind);
-    StringSet *GetStringSet(s16 id) { return (StringSet *)GetCacheItem(id, (char *)this + 8, 0x6bc37bc5, 2); }
+    StringSet *GetStringSet(s16 id) { return (StringSet *)GetCacheItem(id, &mStringSets, 0x6bc37bc5, 2); }
     // Wii: GetSoundInfo, inlined on PS2 (TryPlaySound).
     class SoundInfo *GetSoundInfo(s16 id)
     {
-        return (class SoundInfo *)GetCacheItem(id, (char *)this + 0x20, 0x6bf17876, 1);
+        return (class SoundInfo *)GetCacheItem(id, &mSounds, 0x6bf17876, 1);
     }
 };
 
@@ -130,6 +163,33 @@ public:
         return it;
     }
 
+    int size()
+    {
+        int count = 0;
+        for (int i = 0; i < 256; i++) {
+            int length = 0;
+            for (ObjSelector *node = mBuckets[i]; node; node = node->mNext)
+                length++;
+            count += length;
+        }
+        return count;
+    }
+    // A position at the selector with a GUID, the end when none has it.
+    SelectorHashIterator find(const int &key)
+    {
+        unsigned int index = key & 0xff;
+        ObjSelector *node = mBuckets[index];
+        SelectorHashIterator it;
+        it.mList = this;
+        it.mBucket = index;
+        while (node && !node->compare(key))
+            node = node->mNext;
+        if (node)
+            it.mNode = node;
+        else
+            it.mBucket = 256;
+        return it;
+    }
     ObjSelector *findItem(const int &key)
     {
         unsigned int index = key & 0xff;
@@ -148,6 +208,23 @@ public:
             selector = selector->mNext;
         }
         return selector;
+    }
+    void clear()
+    {
+        for (int i = 0; i < 256; i++) {
+            ObjSelector *node = mBuckets[i];
+            if (node) {
+                mBuckets[i] = 0;
+                while (node)
+                    node = node->mNext;
+            }
+        }
+    }
+    void addNode(ObjSelector *node)
+    {
+        unsigned int index = node->GetGUID() & 0xff;
+        node->mNext = mBuckets[index];
+        mBuckets[index] = node;
     }
     // Wii: removeNode, which unlinks a selector from its bucket. Inline on PS2
     // (ObjectFolder::DeleteUserSelectors).
@@ -202,9 +279,21 @@ struct ObjectTypeAttrBlock {
 // Wii: ObjectFolder, reached through a global on PS2.
 class iResFile;
 
+class ResFile;
+
+// Wii: FileRec, an open file and its users.
+struct FileRec {
+    int mCount;      // 0x0  names ours
+    iResFile *mFile; // 0x4
+};
+
 // Wii: FileList, the open files by the data they read from, with a count of users each.
 class FileList {
 public:
+    typedef eastl::map<const ResFile *, FileRec, eastl::less<const ResFile *>, eastl::allocator> Files;
+    Files mFiles; // 0x00  name ours
+
+    FileList() : mFiles(eastl::less<const ResFile *>(), eastl::allocator()) {}
     iResFile *Find(const struct ResFileData *data); // 0x262368
     void AddRef(iResFile *file);                    // 0x260080
     bool ReleaseRef(iResFile *file);                // 0x2623D0, true when that was the last user
@@ -214,35 +303,71 @@ public:
 template <class T>
 class FileAllocator : public FileList {
 public:
-    inline T *Get(const struct ResFileData *data); // ObjectFolder.cpp
+    // Wii's names.
+    Files::const_iterator begin() { return mFiles.begin(); }
+    Files::const_iterator end() { return mFiles.end(); }
+    unsigned int size() { return mFiles.mnSize; }
+    inline T *Get(const struct ResFileData *data); // FileAllocator.h
     inline bool Release(T *file);
 };
 
 class ObjectFolder {
 public:
+    void Init(const char *path, bool a);  // 0x21BB20  Wii's name
+    void Destroy();                       // 0x21BE50  Wii's name
+    void LoadDatabase();                  // 0x21CD50  Wii's name
+    void LoadUserData(iResFile *file);    // 0x21D9F8  Wii's name
+    // Wii's name. Streams a selector: as its place in the object files' lists, or as a GUID in
+    // an old save and for a character.
+    void ReconSelector(ObjSelector **selector, class ReconBuffer *buffer, bool a, int version); // 0x21D1B0
     // Wii: PrepareForModuleSave, called before ObjectModule streams the objects.
     void PrepareForModuleSave(class iResFile *file); // 0x21E950
     // Wii: told when an object resource file opens and closes (ObjResFile::Open and its
     // destructor). Both are empty on PS2.
+    void DoStream(class ReconBuffer *buffer, int version); // 0x21F470  Wii's name
     void ClearAllCaches();                // 0x21F9B8
     void CreatingResFile(iResFile *file); // 0x254AE8
     void DeletingResFile(iResFile *file); // 0x254AF0
     // Wii: the open resource file with this namespace ID (IFFSlotDescList::SaveDataByID).
     iResFile *GetFileByID(u32 id);         // 0x21D8E8
-    u32 pad_0x0[0x14];          // 0x000
+    u32 pad_0x0[0x13];          // 0x000
+    int mInitialized;           // 0x04c  name ours
     FileAllocator<class QuickResFile> *mFiles; // 0x050  name ours
     SelectorHashList mSelectors; // 0x054
     iResFile *mGlobalFile;      // 0x454  the file with the global trees; name ours
-    u32 pad_0x458[0x87];        // 0x458
+    StackString<260> mObjectsPath;  // 0x458  mGamePath with "gamedata/objects". Names ours
+    StackString<260> mGamePath;     // 0x564
+    int field_0x670;            // 0x670  leaves out the types with ObjDefinition::field_0x20 (AddSelector)
     eastl::vector<ObjectTypeAttrBlock *, eastl::allocator> mTypeAttrBlocks; // 0x674  Wii 0xC6C
-    u32 pad_0x684[0x11];        // 0x684
+    // The GUIDs that ObjSelector's field_0x9c numbers, and the numbers whose type is gone: those
+    // load as the placeholder (ReconSelector). Names ours.
+    eastl::vector<int, eastl::allocator> mSelectorGUIDs; // 0x684
+    eastl::vector<int, eastl::allocator> mMissingTypes;  // 0x694
+    u32 pad_0x6a4[0x9];         // 0x6a4
     ERQuickdata *mDatabase;     // 0x6c8  Wii: GetObjectsDatabase()
-    u32 pad_0x6cc[0x13];        // 0x6cc
+    ERQuickdata *mNPCDatabase;  // 0x6cc  with the table of Sim3NPC rows. Name ours
+    // The files "template_person" and "template_pet", and the definitions a new character of each
+    // kind starts as (AddUserSelector). Names ours.
+    u32 mUserNamespaceID;       // 0x6d0
+    u32 mPetNamespaceID;       // 0x6d4
+    ObjectDataObjDefinition mUserDefinition; // 0x6d8
+    ObjectDataObjDefinition mPetDefinition;  // 0x6f8
     s16 mLastUserNumber;        // 0x718  CreateNewUserSelector counts it up; name ours
+    typedef eastl::map<u32, NamespaceSelector, eastl::less<u32>, eastl::allocator> NamespaceMap;
+    NamespaceMap mNamespaces; // 0x71c  name ours
 
     // Wii: GetTreeTable, which loads a selector's tree table.
     void GetTreeTable(ObjSelector *selector);
     ObjectTypeAttrBlock *GetTypeAttrBlock(int guid); // 0x254B98
+    // DoStream inlines it.
+    ObjectTypeAttrBlock *GetTypeAttrBlockInline(int guid)
+    {
+        for (ObjectTypeAttrBlock **it = mTypeAttrBlocks.begin(); it != mTypeAttrBlocks.end(); ++it) {
+            if ((*it)->mGUID == guid)
+                return *it;
+        }
+        return 0;
+    }
     ObjSelector *GetMasterSelector(ObjSelector *selector); // 0x254718
 
     // The game has this both inline (SetToNext, TestObjectType) and as a function (0x254590,
@@ -264,19 +389,28 @@ public:
 
     // Wii's names.
     ObjSelector *CreateNewUserSelector(bool a);                   // 0x254948
-    ObjSelector *AddUserSelector(int guid, s16 number, bool a);   // 0x21C5A0
-    void RemoveSelector(ObjSelector *selector);                   // 0x21E058
+    // Wii's names: the GUIDs in use, a hash set at 0x6a4.
+    bool GuidAlreadyExists(int guid);                             // 0x21D468
+    void AddNewGuid(int guid);                                    // 0x21D548
+    // Wii: AddSelector, for one definition of an object file. False when the type is left out.
+    bool AddSelector(ObjDefinition *definition, const char *name, const char *filename,
+                     struct ResFileData *data, s16 id, struct ServiceNPCData *npc); // 0x21CA30
+    ObjSelector *AddUserSelector(int guid, s16 number, bool pet); // 0x21C5A0
+    int RemoveSelector(ObjSelector *selector);                    // 0x21E058
     void DeleteUserSelectors();                                   // 0x21EE60
     void DestroySelector(ObjSelector *selector);                  // 0x21C338
     void DeleteSelectorAnimLists();                               // 0x21F158
     void DeletingInstance(ObjSelector *selector);                 // 0x254AB8
+    // Wii's name, by cXObject's constructor: asks for the type's data when it isn't loaded.
+    void CreatingInstance(ObjSelector *selector);                 // 0x21E318
     void forceDataPreload(ObjSelector *selector, bool a);         // 0x2549C0
+    inline void ForceDataPreloadInline(ObjSelector *selector, bool a); // its body
     // The nth part of the selector's multi-tile object, from 0 and without the master, or
     // null. Name ours.
     void UnloadData(ObjSelector *selector);                       // 0x21F340
     u32 GetSemiGlobalID(u32 namespaceID);                         // 0x2547E0
     int Save(iResFile *file);                                     // 0x254BD8
-    int SaveUserData(iResFile *file);                             // 0x21DC98  Wii's name (Neighborhood::Save)
+    void SaveUserData(iResFile *file);                            // 0x21DC98  Wii's name (Neighborhood::Save)
     int Load(iResFile *file);                                     // 0x254C00
 };
 

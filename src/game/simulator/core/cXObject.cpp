@@ -17,6 +17,7 @@
 #include "game/simulator/core/PassiveInfluenceSystem.h"
 #include "game/simulator/objectdata/XObjLang.h"
 #include "game/simulator/core/CatalogResourceImpl.h"
+#include "game/ISimInstance.h"
 
 // UserCanPlace's placement check is inside a do { } while (0), so the original had a macro
 // of this shape there: references inside one weigh extra in register priority, which is
@@ -106,6 +107,19 @@ inline int cXObject::CanPlaceSingleTileInline(const FTilePt &tile, int level, cX
 {
     PlacementSpec spec(tile, level, object, slot);
     return TestPlace(&spec);
+}
+
+Behavior *cXObject::GetBehaviorOutOfLine()
+{
+    return GetBehavior();
+}
+
+int cXObject::RunTree(Behavior *behavior, s16 a, const char *name, s16 *params)
+{
+    int tree = behavior->GetTreeIDByName(name);
+    if (tree)
+        return RunCheckTree(behavior, a, tree, params);
+    return 0;
 }
 
 // Runs the tree at an entry point to its end, with `a` as the stack object. 0 when the
@@ -647,10 +661,10 @@ f32 cXObject::CalcShortDistanceIn16thsOfTiles(cXObject *object)
 
 inline void cXObject::ReconHeader(ReconBuffer *buffer, int version)
 {
-    buffer->Recon32(&((FTileRect *)mRect)->mMinY, 1);
-    buffer->Recon32(&((FTileRect *)mRect)->mMinX, 1);
-    buffer->Recon32(&((FTileRect *)mRect)->mMaxY, 1);
-    buffer->Recon32(&((FTileRect *)mRect)->mMaxX, 1);
+    buffer->Recon32(&mRect.mMinY, 1);
+    buffer->Recon32(&mRect.mMinX, 1);
+    buffer->Recon32(&mRect.mMaxY, 1);
+    buffer->Recon32(&mRect.mMaxX, 1);
     buffer->Recon32(&mTileX, 1);
     buffer->Recon32(&mTileY, 1);
     if (version >= 0x19)
@@ -763,7 +777,7 @@ void cXObject::ReconStream(ReconBuffer *buffer, int version, bool rebuild)
     if (rebuild)
         SetData(1, 0);
     if (GetISimInstance() != 0 && GetColorIndex() != 0)
-        GetISimInstance()->SetColorIndex(GetColorIndex());
+        GetISimInstance()->ModifyColor(GetColorIndex());
 }
 
 // 0x2137D8. Wii: ReconSlots. The slot count, then for each slot a short that is always 0
@@ -1054,7 +1068,7 @@ int cXObject::TestIntersection(FTilePt &tile, int level)
                 continue;
             if (object->RunTree(kObjEntryAllowIntersection, GetID(), 0))
                 continue;
-            if (((FTileRect *)object->mRect)->Sect(rect)) {
+            if (object->mRect.Sect(rect)) {
                 gPlacementError = 0xb;
                 gPlacementConflict = object;
                 return 0;

@@ -7,12 +7,14 @@
 #include "game/interactor/WallPainter.h"
 #include "game/level/EResourceManager.h"
 #include "game/simulator/core/Family.h"
+#include "game/simulator/core/IFFResFile2.h"
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core/NghResFile.h"
 #include "game/simulator/core/OwnableItem.h"
 #include "game/simulator/core/cXObject.h"
 #include "game/simulator/core2/PassiveInfluenceTileVector.h"
 #include "game/simulator/core2/cXPerson.h"
+#include "game/simulator/core2/SpacePartition.h"
 #include "engine/resource/ERDataset.h"
 #include "engine/resource/ERSocialAnimationSet.h"
 
@@ -21,9 +23,6 @@
 namespace InteractorModule {
 // InvStock, PatternSellCount and FenceSellCount are in Interactor.h.
 }
-struct IPoint {
-    int x, y;
-};
 struct TypedMotiveInc {
     int field_0x0, field_0x4, field_0x8, field_0xc;
 };
@@ -47,6 +46,8 @@ public:
     };
 };
 
+VECTOR_INSERT(PenaltyRect, AlignedAllocate, ElementCopy)
+VECTOR_INSERT(ASTNode, AlignedAllocate, ElementCopy)
 VECTOR_INSERT(WeatherManager::WindyPlantInfo, InlineAllocate, ElementCopy)
 VECTOR_RESERVE(ModelPair, AlignedAllocate, ElementCopy)
 VECTOR_RESERVE(ShaderPair, AlignedAllocate, ElementCopy)
@@ -79,7 +80,13 @@ VECTOR_INSERT(SpriteSlot, InlineAllocate, ElementCopy)
 VECTOR_INSERT(cSimulator::ListenPacket, InlineAllocate, ElementCopy)
 VECTOR_INSERT(RoutingSlot, InlineAllocate, ElementCopy)
 VECTOR_INSERT(SlotDescriptor, InlineAllocate, ElementCopy)
+VECTOR_INSERT_N(SlotDescriptor, InlineAllocate, ElementCopy)
 VECTOR_INSERT(FamilyMember, AlignedAllocate, ElementCopy)
+VECTOR_INSERT_N(FamilyMember, AlignedAllocate, ElementCopy)
+VECTOR_INSERT(IFFResNode, AlignedAllocate, ElementCopy)
+VECTOR_ASSIGN(IFFResNode, AlignedAllocate, ElementCopy)
+VECTOR_INSERT(IFFResList, InlineAllocate, ElementCopy)
+VECTOR_INSERT_N(IFFResList, InlineAllocate, ElementCopy)
 VECTOR_INSERT(OwnableItem::OwnerInfo, InlineAllocate, ElementCopy)
 VECTOR_INSERT(ERDataset::ResourceInfo, AlignedAllocate, ElementCopy)
 VECTOR_INSERT(NghResFile::RegistryNode, InlineAllocate, ElementCopy)
@@ -105,6 +112,10 @@ VECTOR_RESERVE(MotiveInc, InlineAllocate, ElementCopy)
 VECTOR_RESERVE(EResourceManager::ResourceIndexRecord, InlineAllocate, ElementCopy)
 VECTOR_RESERVE(ERDataset::ResourceInfo, AlignedAllocate, ElementCopy)
 #ifdef NON_MATCHING
+
+// 33 of 367 words differ (355 in line): the game keeps the address of the copied value's name in
+// a register, and this works it out twice.
+VECTOR_INSERT_N(IFFResNode, AlignedAllocate, ElementCopy)
 
 // 18 of 247 words differ: the game copies the value's extents through a pointer.
 VECTOR_INSERT_N(InteractorModule::InteractorInfo, InlineAllocate, ElementCopy)

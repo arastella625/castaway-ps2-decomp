@@ -9,6 +9,7 @@
 #include "game/simulator/core/cXMTObject.h"
 #include "game/simulator/objectdata/XObjLang.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
+#include "game/ISimInstance.h"
 
 // The object a build tool carries, and the grid object that shows where it would stand.
 
@@ -25,9 +26,9 @@ int InteractorModule::PlacementObject::SetObjectColor(cXObject *object, u8 color
 {
     if (!object)
         return 0;
-    IBaseSimInstance *instance = object->GetISimInstance();
+    ISimInstance *instance = object->GetISimInstance();
     if (instance)
-        instance->SetColorIndex(color);
+        instance->ModifyColor(color);
     object->SetColorIndex(color);
     cXMTObject *part = object->GetMTObject();
     if (!part)
@@ -36,7 +37,7 @@ int InteractorModule::PlacementObject::SetObjectColor(cXObject *object, u8 color
         part->SetColorIndex(color);
         instance = part->GetISimInstance();
         if (instance)
-            instance->SetColorIndex(color);
+            instance->ModifyColor(color);
     }
     return 1;
 }

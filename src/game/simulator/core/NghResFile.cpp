@@ -8,6 +8,7 @@
 #include "base/core/EFileSystem.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "engine/resource/EResourceLoader.h"
+#include "game/simulator/core/NghResFileInline.h"
 
 inline int NghResFile::GetNghIndex(u32 type)
 {
@@ -84,15 +85,6 @@ NghResFile::~NghResFile()
     delete[] mThumbnails;
     delete mCache;
     mCache = 0;
-}
-
-inline void NghResFile::DeleteList(NghResNode *node)
-{
-    NghResNode *cur;
-    while ((cur = node) != 0) {
-        node = node->mNext;
-        delete cur;
-    }
 }
 
 // Empties every resource list and the thumbnails, and goes back to house 0.
@@ -328,24 +320,12 @@ void NghResFile::FlushHouseData(u32 house) const
 
 void NghResFile::FlushCharacterData(bool all)
 {
-    for (int i = 0; i < 2; i++) {
-        if (all || i != 1) {
-            DeleteList(mUserLists[i]);
-            mUserLists[i] = 0;
-        }
-    }
-    if (all) {
-        for (u32 i = 0; i < (u32)s_nNumThumbnails; i++)
-            mThumbnails[i] = 0;
-    }
+    FlushCharacterDataInline(all);
 }
 
 void NghResFile::FlushNeighborData()
 {
-    for (int i = 0; i < 4; i++) {
-        DeleteList(mNghLists[i]);
-        mNghLists[i] = 0;
-    }
+    FlushNeighborDataInline();
 }
 
 u16 NghResFile::GetResIDFromThumbGUID(u32 guid) const
@@ -355,12 +335,6 @@ u16 NghResFile::GetResIDFromThumbGUID(u32 guid) const
             return i + 1;
     }
     return 0;
-}
-
-inline void NghResFile::FlushAllHouseContentsInline()
-{
-    for (u32 i = 0; i < sNumHouses; i++)
-        FlushHouseContents(i + 1);
 }
 
 void NghResFile::FlushAllHouseContents()
@@ -405,29 +379,6 @@ bool NghResFile::AreHouseContentsLoaded(u32 house) const
     return AreHouseContentsLoadedInline(house);
 }
 
-inline EMC_OpStatus MemoryCardCache::GetSection(const NghLayout *layout, char *buffer, u32 offset, u32 size)
-{
-    if (!field_0x14) {
-        mError = 1;
-        return kEMC_Failed;
-    }
-    int index = layout->GetSubSectionNumberForOffset(offset);
-    if (mSubsections) {
-        NghResFileSectionHeader *header = (NghResFileSectionHeader *)mSubsections[index];
-        if (header) {
-            u32 count = size;
-            if (offset != 0 && offset != layout->GetSectionOffset(1) && size > header->GetSize()) {
-                count = header->GetSize();
-                memset(buffer, 0, size);
-            }
-            memcpy(buffer, mSubsections[index], count);
-            return kEMC_Ok;
-        }
-    }
-    mError = 3;
-    return kEMC_Failed;
-}
-
 // Wii: ReadSection. The block is freed again unless the read worked.
 char *NghResFile::ReadSection(u32 offset, u32 size, bool &cached, EMC_OpStatus &status)
 {
@@ -454,24 +405,6 @@ char *NghResFile::ReadSection(u32 offset, u32 size, bool &cached, EMC_OpStatus &
         buffer = 0;
     }
     return buffer;
-}
-
-inline int NghResFile::WriteThumbSectionInline(void *buffer)
-{
-    int result = 0;
-    u32 size = mLayout->GetSubSectionSize(4);
-    s16 count = s_nNumThumbnails;
-    for (int i = 0; i < count; i++) {
-        void *at = 0;
-        if (buffer)
-            at = (u8 *)buffer + i * size;
-        u32 a = 0;
-        u32 b = 0;
-        result = WriteThumbSubSection(at, i, a, b);
-        if (result != 1)
-            break;
-    }
-    return result;
 }
 
 // Not matched: 17 of 118 words differ (aligned), all register choice. GCC keeps the address of
@@ -625,31 +558,6 @@ void NghResFile::FlushHouseContents(u32 house) const
     mHouseLists[house - 1][4] = 0;
     DeleteList(mHouseLists[house - 1][5]);
     mHouseLists[house - 1][5] = 0;
-}
-
-inline int MemoryCardCache::Init(NghLayout *layout)
-{
-    if (mInitialized)
-        return 1;
-    field_0x14 = false;
-    mHasConfig = false;
-    mLayout = layout;
-    DestroySubsectionCache();
-    int size = layout->GetSubSectionCnt() * sizeof(void *);
-    mSubsections = (void **)MainHeap()->MallocAlignedWrapper(size, 4, 0, 0);
-    memset(mSubsections, 0, size);
-    mSubsectionSizes = (u32 *)MainHeap()->MallocWrapper(layout->GetSubSectionCnt() * sizeof(u32), 0);
-    memset(mSubsectionSizes, 0, layout->GetSubSectionCnt() * sizeof(u32));
-    if (!mBuffer) {
-        mBuffer = ResourceHeap()->MallocAlignedWrapper(0x2000, 0x40, 0, 0);
-        if (!mBuffer) {
-            mError = 2;
-            return 0;
-        }
-    }
-    mInitialized = true;
-    mError = 0;
-    return 1;
 }
 
 MemoryCardCache *NghResFile::GetMemoryCardCache()

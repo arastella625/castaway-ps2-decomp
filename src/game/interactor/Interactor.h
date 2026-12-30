@@ -20,7 +20,6 @@ class ENodeList;
 class ERLevel;
 class ISimInstance;
 class Interaction;
-class IBaseSimInstance;
 class cXObject;
 
 namespace InteractorModule {
@@ -244,7 +243,7 @@ public:
     void FreeSimsObjectInstance(ISimInstance *instance); // 0x34D178
     void PostLoad();                                   // 0x34D230
     void ReOrientHouse(bool a);                        // 0x34D250
-    void GetObjectsWithCursorHighlight(u32 flags, TNodeList<IBaseSimInstance *> &objects); // 0x337308
+    void GetObjectsWithCursorHighlight(u32 flags, TNodeList<ISimInstance *> &objects); // 0x337308
 };
 
 #endif

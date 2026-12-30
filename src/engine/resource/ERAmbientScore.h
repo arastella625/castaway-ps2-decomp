@@ -16,8 +16,10 @@ struct ERSoundVec {
 // names are ours, from how AmbientSoundPlayer (game/simulator/core) uses them.
 class ERAmbientSound {
 public:
+    // mPosition is one corner of the sound's box, with the least x and the greatest y and z.
+    // mOtherCorner has the others (AmbientSoundPlayer::UpdateLoopingSoundPosition).
     ERSoundVec mPosition;   // 0x00
-    ERSoundVec field_0xc;   // 0x0C
+    ERSoundVec mOtherCorner;   // 0x0C
     u8 mVolume;             // 0x18  percent
     u8 mFlags;              // 0x19  1 looping, 2 only in a room
     u8 mPlacement;          // 0x1A  SetInitialSoundPosition switches on it
@@ -35,9 +37,9 @@ public:
         mPosition.x = 0;
         mPosition.y = 0;
         mPosition.z = 0;
-        field_0xc.x = 0;
-        field_0xc.y = 0;
-        field_0xc.z = 0;
+        mOtherCorner.x = 0;
+        mOtherCorner.y = 0;
+        mOtherCorner.z = 0;
         mVolume = 0;
         mFlags = 0;
         mPlacement = 0;

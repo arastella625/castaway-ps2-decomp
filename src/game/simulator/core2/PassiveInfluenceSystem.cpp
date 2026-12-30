@@ -1,5 +1,6 @@
 #include "game/simulator/core/PassiveInfluenceSystem.h"
 
+#include "game/simulator/core2/PassiveInfluenceMap.h"
 #include "game/simulator/core2/PassiveInfluencePerson.h"
 #include "game/simulator/core2/cXPerson.h"
 
@@ -39,4 +40,21 @@ int PassiveInfluenceSystem::ShouldItemAffectPerson(PassiveInfluenceItem *item, c
             return 0;
     }
     return 1;
+}
+
+void PassiveInfluenceSystem::FlushSystem()
+{
+    if (s_passiveInfluenceSystem == this) {
+        if (PassiveInfluenceMap::s_passiveInfluenceMap)
+            PassiveInfluenceMap::s_passiveInfluenceMap->EmptyMap();
+    }
+}
+
+PassiveInfluenceSystem::~PassiveInfluenceSystem()
+{
+    if (s_passiveInfluenceSystem == this) {
+        s_passiveInfluenceSystem = 0;
+        if (PassiveInfluenceMap::s_passiveInfluenceMap)
+            PassiveInfluenceMap::s_passiveInfluenceMap->EmptyMap();
+    }
 }

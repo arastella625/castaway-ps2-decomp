@@ -8,17 +8,13 @@
 #include "common/EVec3.h"
 #include "common/eastl.h"
 #include "game/simulator/core/Commander.h"
+#include "game/simulator/utility/IRect.h"
 
 class CTilePt;
 namespace Weather {
 struct DamageEvent;
 }
 
-// Wii: PenaltyRect, one entry of a room's partition. Only its size is known.
-class PenaltyRect {
-public:
-    u32 pad_0x0[5];
-};
 
 // Wii: Room and RoomManager.
 class Room {
@@ -101,10 +97,13 @@ struct RoomMapIterator {
 struct RoomMapConstIterator {
     const void *mpNode;
 
+    RoomMapConstIterator();                  // 0x1E5620
     RoomMapConstIterator(const void *node);  // 0x17BF68
+    RoomMapConstIterator(const RoomMapIterator &other); // 0x1E5640
     const RoomMapEntry &operator*() const;   // 0x17BEC0
     RoomMapConstIterator &operator++();      // 0x1E5650
     bool operator!=(const RoomMapConstIterator &other) const { return mpNode != other.mpNode; }
+    bool operator!=(const RoomMapIterator &other) const { return mpNode != other.mpNode; }
 };
 struct RoomMap {
     u32 pad_0x0;
@@ -142,6 +141,20 @@ public:
     static RoomManager *GetRoomManager() { return sRoomMgr; }
 
     Room *GetRoom(u16 id);     // 0x1DFEA0
+    // Wii's name, inlined on PS2 (GoalUnlock::CheckBook6): the highest ID of a room indoors.
+    u16 GetMaxRoomId()
+    {
+        u32 last = 0;
+        RoomMapConstIterator it;
+        for (it = mRooms.begin(); it != mRooms.end(); ++it) {
+            Room *room = (*it).second;
+            if (room && room->mUsed && !room->IsOutside()) {
+                u16 id = (*it).first;
+                last = id > last ? id : last;
+            }
+        }
+        return last;
+    }
     // Wii: the last two are Room::Sides. Declared for InteractorModule::GetRoomIdFromPoint.
     int ResolveDiagonal(const class CTilePt &tile, Room **a, Room **b, int *sideA, int *sideB); // 0x1B9498
     void ResetRoomManager();             // 0x1B97A0
@@ -232,6 +245,7 @@ public:
     int GetDeltaSeconds(GameTime later); // 0x1E3338
     // Wii keeps it as a function; PS2 inlines it (WeatherManager::GetDamageEvents).
     bool operator>=(const GameTime &other) const { return mSeconds >= other.mSeconds; }
+    bool operator<(const GameTime &other) const { return mSeconds < other.mSeconds; }
     static GameTime Now();               // 0x1E3348
     static GameTime GetGameStartTime();  // 0x1E3380  Wii's name
     // Wii keeps it as a function; PS2 inlines it (WeatherManager::SetWaitTimes).
@@ -267,6 +281,7 @@ class EController;
 class cSimulator : public Commander {
 public:
     void NotifySimOfCancel(); // 0x1E1200
+    void DoStream(class ReconBuffer *buffer, int version); // 0x1BEBE8  Wii's name
     // Wii: cSimulator::ListenPacket, an object listening for a controller command for a Sim.
     // 0x14 bytes: the Wii's two flag bytes are 4-byte bools here.
     struct ListenPacket {
@@ -288,7 +303,7 @@ public:
     int mListeningForInput; // 0x28  Wii: a byte at 0x24
     int mListenCount;  // 0x2c  commands turned on (Wii 0x28)
     u32 mListenerFilter; // 0x30  the controller filter's handle, 0 for none (Wii 0x2c)
-    u32 pad_0x34;      // 0x34
+    int mFilterStopped; // 0x34  ListenForInputs took the filter away for a pause (Wii: a byte at 0x30). Our name
     s16 mGlobals[0x30]; // 0x38  scope 6
     f32 field_0x98;    // 0x98  Wii +0x94; Pause clears it
     // Wii: GetSpeedMultiplier, what cGZSnd sets a voice's pitch to.
@@ -324,6 +339,7 @@ public:
     void Init();           // 0x1BEAB8
     bool SimulateOneTick(); // 0x1BEF10  Wii's names, all three
     bool TickAllObjects();  // 0x1BF1B8
+    void ListenForInputs(); // 0x1BFB40  Wii's name
     void CheckForEvent(ListenPacket &packet); // 0x1E1000  Wii's name
     void UpdateGameTime(s16 seconds, bool &timeOfDay, bool &lotData); // 0x1BF480
     // Wii's names. The first is out of line once, for Resume.
@@ -359,6 +375,14 @@ public:
     void RestoreTrueDt();       // 0x1E0948
     // Wii: cSimulator::SimSpeed. Our names for the values; 0 is normal speed.
     enum SimSpeed { kSpeedThirty = -3, kSpeedFive = -2, kSpeedHalf = -1, kSpeedNormal = 0 };
+    // Wii's names, both inlined on PS2 (DoStream).
+    int IsValidSpeed(int speed) { return speed <= 0 && speed >= -3; }
+    void SetSpeed(SimSpeed speed)
+    {
+        mGlobals[0x10] = speed;
+        UpdateSpeed();
+        field_0xa0 = 0.0f;
+    }
     f32 TranslateSpeedToFloat(SimSpeed speed); // 0x1E0CD8
     EController *GetPlayersController(); // 0x1E11D0: a member, TurnOnEvent passes this
     void StartListenerFilter();                 // 0x1E1118
@@ -373,6 +397,8 @@ public:
     int GetLotValue() { return mLotValue; }
     int GetArchValue() { return mArchValue; }
     int GetObjectsValue() { return mObjectsValue; }
+    void SetObjectsValue(int value) { mObjectsValue = value; } // Wii's names, both inlined on PS2
+    void SetArchValue(int value) { mArchValue = value; }
     // Wii: RemoveAllForListener, the pending events an object was listening for.
     void RemoveAllForListener(u16 listenerID); // 0x1BF890
     // Wii: AddListener and RemoveListener, an object listening for a controller command on
@@ -490,6 +516,7 @@ public:
     LotToLotTransition *mTransition; // 0x124  the lot graph CanSimGetToLot searches
 
     LotManager();
+    inline void DoStream(class ReconBuffer *buffer, int version); // NeighborhoodStream.cpp
 
     static LotManager *s_LotManager;
 
@@ -547,6 +574,19 @@ public:
     }
     bool CanSimGetToLotOutOfLine(s16 id, s8 from, s8 to, s16 &steps, float &distance,
         u8 *path); // 0x24FD60
+
+    // Wii's name, inlined on PS2: when the tribe last left the lot, now if it never came.
+    int GetEpochSecondsAtLastExit(s16 lot)
+    {
+        if (lot <= 0 || lot > 0x1b)
+            return 0;
+        if ((mLots[lot - 1].mFlags & 1) == 0) {
+            GameTime now;
+            now.SetToCurrentTime();
+            mLots[lot - 1].mExitTime = now.GetSecondsSinceEpoch();
+        }
+        return mLots[lot - 1].mExitTime;
+    }
 
     // Out-of-line copies and the functions PlanManager::SendNotification calls.
     static LotManager *InstanceOutOfLine(); // 0x24FBC0

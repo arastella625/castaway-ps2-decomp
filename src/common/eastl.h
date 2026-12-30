@@ -260,13 +260,28 @@ public:
 
     list() {}
     list(const Allocator &allocator) : mNode(), mAllocator(allocator) { DoInit(); }
+#ifdef EASTL_COPY_CONSTRUCTORS
+    // Behind a macro, because every other file so far has the compiler's own (NamespaceSelector).
+    list(const list &other) : mNode(), mAllocator(other.mAllocator)
+    {
+        DoInit();
+        for (const ListNodeBase *node = other.mNode.mpNext; node != &other.mNode; node = node->mpNext)
+            push_back(((const ListNode<T> *)node)->mValue);
+    }
+#endif
     ~list() { DoClear(); }
+    list &operator=(const list &other);
 
     ListNode<T> *DoAllocateNode()
     {
         return (ListNode<T> *)mAllocator.allocate(sizeof(ListNode<T>), 4, 0);
     }
-    void DoFreeNode(ListNode<T> *node) { mAllocator.deallocate(node); }
+    // The value's destructor first (NamespaceSelector's caches are counted references).
+    void DoFreeNode(ListNode<T> *node)
+    {
+        node->mValue.~T();
+        mAllocator.deallocate(node);
+    }
     ListNode<T> *DoCreateNode(const T &value)
     {
         ListNode<T> *const node = DoAllocateNode();
@@ -303,6 +318,7 @@ public:
     {
         return distance(begin(), end());
     }
+    bool empty() const { return mNode.mpNext == &mNode; }
     void DoInit()
     {
         mNode.mpNext = &mNode;
@@ -553,6 +569,7 @@ inline T *erase_by_copy(vector<T, Allocator> &v, T *position)
     if (next < v.mpEnd)
         eastl::copy(next, v.mpEnd, position);
     --v.mpEnd;
+    v.mpEnd->~T();
     return position;
 }
 
@@ -728,6 +745,20 @@ inline bool rbtree_compare(const greater<T> &, const T &a, const T &b)
     return a > b;
 }
 
+// EASTL's, the ends of a subtree.
+inline rbtree_node_base *RBTreeGetMaxChild(rbtree_node_base *node)
+{
+    while (node->mpNodeRight)
+        node = node->mpNodeRight;
+    return node;
+}
+inline rbtree_node_base *RBTreeGetMinChild(rbtree_node_base *node)
+{
+    while (node->mpNodeLeft)
+        node = node->mpNodeLeft;
+    return node;
+}
+
 // EASTL's red-black tree, the base of map and multimap. Its out-of-line members are explicit
 // specializations, EASTLTree.h's for most instances and the owner's file's for the rest.
 template <class Key, class Value, class Compare, class Allocator, class ExtractKey, bool isMap,
@@ -758,7 +789,37 @@ public:
     {
         DoReset();
     }
+#ifdef EASTL_COPY_CONSTRUCTORS
+    rbtree(const rbtree &other)
+        : mCompare(other.mCompare), mAnchor(), mnSize(0), mAllocator(other.mAllocator)
+    {
+        DoReset();
+        if (other.mAnchor.mpNodeParent) {
+            mAnchor.mpNodeParent = DoCopySubtree((const node_type *)other.mAnchor.mpNodeParent,
+                                                 (node_type *)&mAnchor);
+            mAnchor.mpNodeRight = RBTreeGetMaxChild(mAnchor.mpNodeParent);
+            mAnchor.mpNodeLeft = RBTreeGetMinChild(mAnchor.mpNodeParent);
+            mnSize = other.mnSize;
+        }
+    }
+#endif
     ~rbtree() { DoNukeSubtree((node_type *)mAnchor.mpNodeParent); }
+    rbtree &operator=(const rbtree &other)
+    {
+        if (this != &other) {
+            clear();
+            mCompare = other.mCompare;
+            if (other.mAnchor.mpNodeParent) {
+                mAnchor.mpNodeParent = DoCopySubtree((const node_type *)other.mAnchor.mpNodeParent,
+                                                     (node_type *)&mAnchor);
+                mAnchor.mpNodeRight = RBTreeGetMaxChild(mAnchor.mpNodeParent);
+                mAnchor.mpNodeLeft = RBTreeGetMinChild(mAnchor.mpNodeParent);
+                mnSize = other.mnSize;
+            }
+        }
+        return *this;
+    }
+    node_type *DoCopySubtree(const node_type *source, node_type *parent);
     void swap(rbtree &other); // the RoomManager's: 0x1D4E98
     void DoReset()
     {
@@ -979,6 +1040,20 @@ public:
         if (i == end() || mCompare(key, (*i).first))
             i = insert(i, value_type(key, T()));
         return (*i).second;
+    }
+    // Through the base's, which copies the positions again (FileList::ReleaseRef,
+    // cHitMan::Shutdown).
+    iterator erase(iterator position) { return base_type::erase(position); }
+    iterator erase(iterator first, iterator last) { return base_type::erase(first, last); }
+    // By key (cHitMan::DuckMapSetSndobPri).
+    unsigned int erase(const Key &key)
+    {
+        iterator it(find(key));
+        if (it != end()) {
+            base_type::erase(it);
+            return 1;
+        }
+        return 0;
     }
 };
 

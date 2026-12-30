@@ -45,11 +45,11 @@ enum StdAnimIdx {
 };
 // Wii: the Sim's own clip for an index, and whether to mirror it.
 // Not void: the code after a call leaves v0 alone (LoadSMOptionalMotionAnims).
-int GetMiscAnimRef(cXPerson *person, int index, const AnimRef *&ref, bool &mirrored); // 0x1C0490
-int GetObjectAnimRef(cXObject *object, cXPerson *person, int index, bool a, const AnimRef *&ref,
+long GetMiscAnimRef(cXPerson *person, int index, const AnimRef *&ref, bool &mirrored); // 0x1C0490
+long GetObjectAnimRef(cXObject *object, cXPerson *person, int index, bool a, const AnimRef *&ref,
                      bool &mirrored);                                           // 0x1C05E8
-int GetPersonStockAnimRef(cXPerson *person, int index, const AnimRef *&ref);    // 0x1E1498
-int GetGlobalAnimRef(cXPerson *person, int index, const AnimRef *&ref);         // 0x1E1520
+long GetPersonStockAnimRef(cXPerson *person, int index, const AnimRef *&ref);    // 0x1E1498
+long GetGlobalAnimRef(cXPerson *person, int index, const AnimRef *&ref);         // 0x1E1520
 int GetStdAnimRef(cXPerson *person, StdAnimIdx index, const AnimRef *&ref, bool &mirrored); // 0x1C0238
 
 // The library's, called for real: under their own names GCC turns fabsf into abs.s.
@@ -531,6 +531,7 @@ public:
     int mUpdateModel;         // 0x7a0  Wii: a byte at 0x744, set by UpdateSimModel
 
     int HasQueuedOperation() const;
+    void CreateThumbnail(); // 0x322268  Wii's name
     cXObject *GetXOb() { return mObject; }
     RaycastLastHit *GetLastHit() { return (RaycastLastHit *)mLastHit; }
     // Wii's names (game/unity), in src/game/ESim.cpp.

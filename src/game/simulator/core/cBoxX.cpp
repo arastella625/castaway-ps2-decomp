@@ -280,7 +280,7 @@ void cBoxX::Update(u32 time)
 {
     if (!g_bBoxXIsInitted)
         return;
-    mTimer->Update();
+    mTimer->UpdateInline();
     g_pHitMan->TimerCallback();
     if ((GetSoundPlayer()->GetGameMode() == 1 || GetSoundPlayer()->GetGameMode() == 4) && mAmbientScore) {
         ELiveMode *live = _gd.mLoadInfo;
@@ -382,4 +382,12 @@ int cBoxX::GetSndobSurroundVols(ERSoundEvent *event, int &a, int &b, int &c, int
         a = 1;
     }
     return 1;
+}
+
+bool BoxxGlobalGetSourceParamValue(int source, int param, int *value)
+{
+    if (param >= 0x15)
+        return false;
+    *value = cAudioInfo::GetObjectData(source, param);
+    return true;
 }

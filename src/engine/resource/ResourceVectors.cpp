@@ -17,7 +17,7 @@ inline eastl::vector<u32, eastl::allocator>::vector(const eastl::vector<u32, eas
 
 // Compiler-generated in the original: one member after another.
 ERAmbientSound::ERAmbientSound(const ERAmbientSound &other)
-    : mPosition(other.mPosition), field_0xc(other.field_0xc), mVolume(other.mVolume), mFlags(other.mFlags),
+    : mPosition(other.mPosition), mOtherCorner(other.mOtherCorner), mVolume(other.mVolume), mFlags(other.mFlags),
       mPlacement(other.mPlacement), mProbability(other.mProbability), mDistance(other.mDistance),
       mStartHour(other.mStartHour), mEndHour(other.mEndHour), mDirection(other.mDirection),
       mDirectionRange(other.mDirectionRange), mSpeed(other.mSpeed), mSounds(other.mSounds)

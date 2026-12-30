@@ -208,3 +208,23 @@ void House::DoStream(ReconBuffer *buffer, int version)
         buffer->Recon32(&unused, 1);
     }
 }
+
+// Wii: ComputeAndStoreLotData. What the lot is worth, for the simulator, and what it has, for the
+// family.
+void House::ComputeAndStoreLotData()
+{
+    int objects;
+    int arch;
+    bool hasPhone;
+    bool hasBaby;
+    bool hasIndoors;
+    bool archOther;
+    gObjectModule->ComputeStats(&objects, &arch, &hasPhone, &hasBaby, &hasIndoors);
+    int value = GetFixedWorld()->ComputeArchValue(&archOther);
+    if (mFamily) {
+        mFamily->SetHasPhone(hasPhone);
+        mFamily->SetHasBaby(hasBaby);
+    }
+    GetSimulator()->SetObjectsValue(objects);
+    GetSimulator()->SetArchValue(value + arch);
+}

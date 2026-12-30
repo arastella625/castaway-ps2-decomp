@@ -1,3 +1,5 @@
+#include "game/simulator/core/AnimTable.h"
+#include "game/simulator/core2/cXPerson.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core2/ObjFnTable.h"
 
@@ -23,7 +25,7 @@ inline int TypeAttrID(const s16 *definition)
 
 int ObjSelector::CountTypeAttributes()
 {
-    ObjectTypeAttrBlock *block = mFolder->GetTypeAttrBlock(TypeAttrID(mDefinition));
+    ObjectTypeAttrBlock *block = mFolder->GetTypeAttrBlock(TypeAttrID(GetDefinition()));
     if (block == 0)
         return 0;
     return block->mNumAttr;
@@ -31,7 +33,7 @@ int ObjSelector::CountTypeAttributes()
 
 s16 *ObjSelector::GetTypeAttributes()
 {
-    ObjectTypeAttrBlock *block = mFolder->GetTypeAttrBlock(TypeAttrID(mDefinition));
+    ObjectTypeAttrBlock *block = mFolder->GetTypeAttrBlock(TypeAttrID(GetDefinition()));
     if (block == 0)
         return 0;
     return block->mAttrs;
@@ -50,18 +52,11 @@ TreeTab *ObjSelector::GetTreeTab()
 ObjectFunctionTable *ObjSelector::GetFnTable()
 {
     if (mFnTable == 0) {
-        ObjFnTable *table = ObjFnTable::CreateInstance();
-        if (table != mFnTable) {
-            if (table)
-                table->AddRef();
-            if (mFnTable)
-                mFnTable->Release();
-            mFnTable = table;
-        }
+        mFnTable = ObjFnTable::CreateInstance();
         if (mFnTable->Load(mNamespaceID, GetDefID()) == -98)
-            mFnTable->BuildFromOldEntries((const ObjDefinition *)mDefinition);
+            mFnTable->BuildFromOldEntries((const ObjDefinition *)GetDefinition());
     }
-    return (ObjectFunctionTable *)mFnTable;
+    return (ObjectFunctionTable *)(ObjFnTable *)mFnTable;
 }
 
 // Wii: GetMasterSelector, asked of the folder once and kept.
@@ -75,7 +70,7 @@ ObjSelector *ObjSelector::GetMasterSelector()
 // Wii: the definition's word at 0x1C.
 int ObjSelector::GetGUID() const
 {
-    return ((const int *)mDefinition)[0x1c / 4];
+    return ((const int *)GetDefinition())[0x1c / 4];
 }
 
 ELocString ObjSelector::GetSelectorCatalogName()
@@ -91,14 +86,14 @@ ELocString ObjSelector::GetSelectorCatalogDescription()
 // Wii: GetIsPerson, the definition's word 9 (the object type) being 2.
 bool ObjSelector::GetIsPerson()
 {
-    return mDefinition[9] == 2;
+    return GetDefinition()[9] == 2;
 }
 
 // Wii: GetIsMultiTileSubObject: not single-tile (definition word 10) and not the master
 // object (word 11 is -1 for it).
 int ObjSelector::GetIsMultiTileSubObject()
 {
-    return mDefinition[10] != 0 && mDefinition[11] != -1;
+    return GetDefinition()[10] != 0 && GetDefinition()[11] != -1;
 }
 
 // Wii: GetInitTreeVersion and GetMainTreeVersion, the cumulative version of the tree at entry
@@ -157,4 +152,46 @@ void ObjSelector::SetSimDescription(CasSimDescription *description)
         mSimDescription = 0;
     }
     mSimDescription = description;
+}
+
+void *ObjSelector::GetSimDescription() const
+{
+    return mSimDescription;
+}
+
+bool ObjSelector::TestFromSameFile(const ObjSelector *other) const
+{
+    return mNamespaceID == other->mNamespaceID;
+}
+
+void ObjSelector::ResetAnimTables()
+{
+    for (int i = 0; i < 8; i++) {
+        if (mAnimTables[i]) {
+            AnimTable::DestroyInstanceOutOfLine(mAnimTables[i]);
+            mAnimTables[i] = 0;
+        }
+        if (field_0x60[i]) {
+            AnimTable::DestroyInstanceOutOfLine(field_0x60[i]);
+            field_0x60[i] = 0;
+        }
+    }
+}
+
+// The definition's word 7, or for -1 the master's; 0 when that has none either.
+s16 ObjSelector::GetEffectiveTreeTableID()
+{
+    s16 id = GetDefinition()[7];
+    if (id >= 0)
+        return id;
+    if (id == -1)
+        return GetMasterSelector()->GetDefinition()[7];
+    return 0;
+}
+
+CasSimDescription *ObjSelector::GetNonCostumedSimDescription() const
+{
+    if (mSimulatorPerson)
+        return ((cXPerson *)mSimulatorPerson)->GetNonCostumedSimDescription();
+    return (CasSimDescription *)mSimDescription;
 }

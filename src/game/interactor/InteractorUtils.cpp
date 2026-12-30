@@ -133,26 +133,26 @@ int InteractorModule::GetRoomIdFromPoint(const CTilePt &tile)
 }
 
 // Every part's instance, once each; a dynamic object has one for all its parts.
-void InteractorModule::GetObjectInstancesList(cXObject *object, TNodeList<IBaseSimInstance *> &instances)
+void InteractorModule::GetObjectInstancesList(cXObject *object, TNodeList<ISimInstance *> &instances)
 {
     instances.RemoveAll();
     if (object) {
         if (object->IsMultiTile()) {
             cXMTObject *part = object->GetMTObject();
             if (part->IsDynamic()) {
-                IBaseSimInstance *instance = object->GetISimInstance();
+                ISimInstance *instance = object->GetISimInstance();
                 if (instance)
                     instances.AddTail(instance);
             } else {
                 for (part = part->GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject()) {
-                    IBaseSimInstance *instance = part->GetISimInstance();
+                    ISimInstance *instance = part->GetISimInstance();
                     NLIteratorPtrType *found = instances.Search(instance);
                     if (instance && !found)
                         instances.AddTail(instance);
                 }
             }
         } else {
-            IBaseSimInstance *instance = object->GetISimInstance();
+            ISimInstance *instance = object->GetISimInstance();
             if (instance)
                 instances.AddTail(instance);
         }

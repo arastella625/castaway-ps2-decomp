@@ -46,20 +46,6 @@ rbtree_node_base *RBTreeDecrement(const rbtree_node_base *node)
     return parent;
 }
 
-static inline rbtree_node_base *RBTreeGetMinChild(rbtree_node_base *node)
-{
-    while (node->mpNodeLeft)
-        node = node->mpNodeLeft;
-    return node;
-}
-
-static inline rbtree_node_base *RBTreeGetMaxChild(rbtree_node_base *node)
-{
-    while (node->mpNodeRight)
-        node = node->mpNodeRight;
-    return node;
-}
-
 static inline rbtree_node_base *RBTreeRotateLeft(rbtree_node_base *node, rbtree_node_base *root)
 {
     rbtree_node_base *const other = node->mpNodeRight;
