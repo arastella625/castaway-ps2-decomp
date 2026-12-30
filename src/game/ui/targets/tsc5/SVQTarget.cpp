@@ -78,26 +78,6 @@ void SVQTarget::OnCancelDialog()
     }
 }
 
-// Selections 0 and 2 save first, to the memory card source 4 or 9 (UIDB's MEM_source);
-// 1 asks to quit without saving, 3 shuts the screen and any other closes it.
-void SVQTarget::OnSaveQuitDialogClose(int selection)
-{
-    if (selection == 0) {
-        UIDB::UIDBSetInt("MEM_source", 4);
-        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x1F);
-    } else if (selection == 1) {
-        SpawnSaveQuitDialogBox(3);
-        mDialogState = 0;
-    } else if (selection == 2) {
-        UIDB::UIDBSetInt("MEM_source", 9);
-        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x1F);
-    } else if (selection == 3) {
-        Shutdown();
-    } else {
-        UIObjectBase::AptViewer_CallFunction("O2T_GameSaveDone", 0, 0, 0, 0);
-    }
-}
-
 void SVQTarget::OnPetPlazaQuitDialogClose(int selection)
 {
     if (selection == 1) {
@@ -168,16 +148,4 @@ void SVQTarget::Setup_MainMenuPetPlazaDialog()
     mDialog.field_0x38 = _globals.GetNewUIString("yes", 0);
     mDialog.mSelectionFunctor =
         makeFunctor((CBFunctor1<int> *)0, *this, &SVQTarget::OnPetPlazaQuitDialogClose);
-}
-
-void SVQTarget::GetWantToSaveString()
-{
-    mDialog.field_0x30 = _globals.GetPDAString("header_options_savequit");
-    mDialog.field_0x2c = _globals.GetNewUIString("pause_save_quit_body", 0);
-    mDialog.mNumButtons = 3;
-    mDialog.field_0x34 = _globals.GetNewUIString("pause_save", 0);
-    mDialog.field_0x38 = _globals.GetNewUIString("pause_quit", 0);
-    mDialog.field_0x3c = _globals.GetNewUIString("pause_save_and_quit", 0);
-    mDialog.mSelectionFunctor =
-        makeFunctor((CBFunctor1<int> *)0, *this, &SVQTarget::OnSaveQuitDialogClose);
 }
