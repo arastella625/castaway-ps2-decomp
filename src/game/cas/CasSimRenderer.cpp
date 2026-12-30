@@ -222,3 +222,8 @@ void CasSimRenderer::DrawFaceImage(ERC *erc)
         erc->Texture(0, 0);
     }
 }
+
+void CasSimRenderer::CharacterModelCached()
+{
+    mFlags.setFlag(4, true);
+}

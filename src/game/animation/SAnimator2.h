@@ -60,6 +60,7 @@ f32 CallFloorf(f32 x) __asm__("floorf"); // 0x35D708
 class TileList : public eastl::vector<FTilePt, eastl::allocator> {
 public:
     void FindNearestPoint(FTilePt *tile, int index); // 0x1CD6A8
+    inline FTilePt *erase(FTilePt *position); // defined in SmoothRoute.cpp
 };
 
 // Wii: eTrackFlags, which of an EAnimController's tracks. 0x20000 is the main one.
@@ -80,8 +81,8 @@ public:
     enum BoneIdx {
     };
 
-    virtual ~SAnimator();
-    virtual void Initialize(cXPerson *person) = 0;
+    virtual ~SAnimator() {}
+    virtual int Initialize(cXPerson *person) = 0;
     virtual void Render(int pass) = 0;
     virtual void Update() = 0;
     virtual void Reset() = 0;
@@ -140,6 +141,7 @@ public:
     u8 mFlags;    // 0x05  bit 0 background, 1 backwards, 2 anim in parameter 0, 4 carry,
                   //       5 events to a local, 7 preload only
     s8 mTableIndex; // 0x06  Wii: IdleAnimateParam's GetAnimTableIndex; only 5 is tested
+    u8 mSyncCombo; // 0x07  not 0: wait for the object the Sim is in step with. Name ours
 
     int GetBehavior() const
     {
@@ -155,6 +157,7 @@ public:
         }
         return behavior;
     }
+    int GetBackwards() const { return (mFlags >> 1) & 1; }
     int GetUsesStackVar() const { return (mFlags >> 2) & 1; }
     int GetMirrored() const { return mAnimType >> 7; }
 };
@@ -165,7 +168,7 @@ class IdleAnimateParam {
 public:
     s16 mAnim;     // 0x00
     s8 mDecParam;  // 0x02  the parameter that holds the count
-    u8 pad_0x3;
+    s8 mSyncObject; // 0x03  above 0: wait for the object the Sim is in step with
     s8 mSource;    // 0x04  as AnimateNewParam's
     u8 mFlags;     // 0x05  bit 1 anim in a parameter, bit 4 the count is mLoops, bits 5 to 7 the
                    //       table index
@@ -176,7 +179,12 @@ public:
     s8 GetDecParam() { return mDecParam; }
     u8 GetLiteralLoopCount() { return mLoops; }
     bool GetLoopsStoredInLiteralField() const { return (mFlags >> 4) & 1; }
+    int GetBackwards() const { return mFlags & 1; }
     int GetUsesStackVarForAnimID() const { return (mFlags >> 1) & 1; }
+    int GetUseAlgorithmicSelection() const { return (mFlags >> 2) & 1; }
+    int GetUseIdleOverlays() const { return (mFlags >> 3) & 1; }
+    // The game reads the halfword at 2, masks it and shifts it.
+    s8 GetSyncObject() { return (*(s16 *)&mDecParam & 0xff00) >> 8; }
     int GetAnimTableIndex() const { return mFlags >> 5; }
 };
 
@@ -555,6 +563,7 @@ public:
     RaycastLastHit *GetLastHit() { return (RaycastLastHit *)mLastHit; }
     // Wii's names (game/unity), in src/game/ESim.cpp.
     bool IsPet();                    // 0x348978
+    bool IsAdult();                  // 0x348930
     void DoAnimation();              // 0x348B68
     bool CreateSkinAsync();          // 0x348CA0
     void tProcessCommand(u32 cmd);   // 0x348CE8
@@ -633,7 +642,10 @@ public:
     const AnimRef *mFXAnim; // 0x184  the overlay clip, on track 0x8000. Name ours
     eastl::vector<int, eastl::allocator> mAnimEvents; // 0x188  events waiting for DequeueAnimEvent
     int field_0x198;     // 0x198
-    u32 pad_0x19c[3];    // 0x19c
+    // Negative once a clip has ended but events are left over: ProcessNoDequeueEvent hands the
+    // tree one of them a call.
+    int field_0x19c;     // 0x19c
+    u32 pad_0x1a0[2];    // 0x1a0
     f32 mPlayRate;       // 0x1a8  the rate the tracks should play at
     f32 mAppliedPlayRate; // 0x1ac  the rate last given to the tracks
     f32 mPauseMultiplier; // 0x1b0
@@ -654,13 +666,18 @@ public:
     EVec3 mBone3Pos;     // 0x204  the centre of the Sim's animated sphere
     s16 field_0x210;     // 0x210
     eastl::vector<EPropItem *, eastl::allocator> mProps; // 0x214
-    u32 pad_0x224[4];    // 0x224
+    int mMoodClip;       // 0x224  Wii +0x21c: the clip handleMoodAnimations holds. Name ours
+    u32 pad_0x228[3];    // 0x228
     int mMinMovementIndex; // 0x234  Wii: GetMinMovementIndex; the route is smoothed from here on
     int mAnimating;      // 0x238
     u32 pad_0x23c[0x100]; // 0x23c
     ParticleTrees mParticles; // 0x63c  Wii +0x634
     ParticleTrees mFXParticles; // 0x648  used while bit 7 of mAnimFlags is set (Wii +0x640)
-    u32 pad_0x654[3];    // 0x654
+    // The main clip's id, until it ends. A clip that is started while mResume is set and has the
+    // id in mResumeClip goes on from mEventFrame instead of the start. Names ours.
+    u32 mMainClip;       // 0x654  Wii +0x64c
+    u32 mResumeClip;     // 0x658
+    int mResume;         // 0x65c
     int mCheckDrawCurtain; // 0x660  Wii: a byte at 0x655
     // UpdatePortalMode: 1 once the next-to-last path tile is outside the current room,
     // 2 after that tile is back inside (the Sim went through the door), 0 otherwise.
@@ -689,21 +706,24 @@ public:
     f32 mSmoothTurnRate; // 0x6c0
     int field_0x6c4;     // 0x6c4  setFollowDone sets it
     IKData *mIKData[4];  // 0x6c8  by eIKBones
-    u32 pad_0x6d8;       // 0x6d8
-    f32 field_0x6dc;     // 0x6dc  ComputeOffset returns the smaller of these two (Wii +0x6c8, +0x6d0)
-    u32 pad_0x6e0;       // 0x6e0
-    f32 field_0x6e4;     // 0x6e4
-    u32 pad_0x6e8[0x33]; // 0x6e8
+    // How high the ground is under the four feet: front, one side, back, the other. ComputeOffset
+    // takes the lower side (Wii +0x6c4; IsFrontBackLower, GetFootOrientation). Name ours.
+    f32 mFootHeights[4]; // 0x6d8
+    u32 mFootHits[4][0xc]; // 0x6e8  Wii: a RaycastLastHit each (UpdateRaycastElevations)
+    EVec2 mRaycastPos;   // 0x7a8  where and facing which way the heights were last measured
+    f32 mRaycastDir;     // 0x7b0
     // Wii: eLocomotionState. 1 while the Sim wades: smooth routes are off, and the standard clips
     // are swapped for others (GetLocomotionAnimIndex).
     int mLocomotionState; // 0x7b4
     f32 field_0x7b8;     // 0x7b8
-    u32 pad_0x7bc[0x31]; // 0x7bc
+    u32 pad_0x7bc[0xd];  // 0x7bc
+    u32 mRoutingSlot[0x10]; // 0x7f0  Wii: a RoutingSlot
+    u32 mInteraction[0x14]; // 0x830  Wii: an Interaction
     EBoneParticle *mWaterParticle; // 0x880  the wake, from "isWaterWake"
 
     // SAnimator's slots, in order.
     virtual ~SAnimator2();
-    virtual void Initialize(cXPerson *person);
+    virtual int Initialize(cXPerson *person);
     virtual void Render(int pass);
     static void SetIsRaining(bool raining); // 0x11D480
     virtual void Update();
@@ -749,7 +769,7 @@ public:
     virtual cXObject *GetAwareOfObject();
     virtual f32 GetZRotation();
     virtual f32 GetXRotation();
-    virtual void rotateAnimation(f32 x, f32 y, f32 z);
+    virtual int rotateAnimation(f32 time, f32 desired, f32 delta);
     virtual void handleSitToIdleAnimation();
     virtual void handleMoodAnimations();
     virtual void PlayBySource(const char *source, s16 anim, int a);
@@ -816,6 +836,11 @@ public:
     long BackgroundBehavior(const AnimateNewParam *param, s16 anim, const AnimRef *&ref);
     long FXAnimationBehavior(const AnimateNewParam *param, s16 anim, const AnimRef *&ref, StackElem *elem);
     long TurnOffAnim();
+    // Wii: isAnimationDone, ShouldEndSkillTrack and clearSuspendedCarry, inlined on PS2.
+    inline bool isAnimationDone();
+    inline bool ShouldEndSkillTrack();
+    inline void clearSuspendedCarry();
+    bool startSkill(const AnimRef *ref, bool backwards, u32 track, bool mirrored, f32 time, bool a); // 0x10BBD8
     int ProcessAnimatePrimitiveNotEntered(long &result, const AnimateNewParam *param, const AnimRef *&ref,
                                           StackElem *elem, bool a, bool mirrored);
     long ProcessDequeueEvent(const AnimateNewParam *param, int event, StackElem *elem);
@@ -875,6 +900,8 @@ public:
     inline void SetPendingLowMotiveAnimInline(const AnimRef *&ref);
     inline bool MakeSureAllAnimEventsAreDoneInline(const AnimRef *ref, int &frame);
     f32 getDeltaDirFromDesiredDir(f32 direction); // 0x11E318
+    inline f32 getDeltaDirInline(f32 direction);
+    inline int shouldUseLowMotiveWalkInline();
     f32 getPersonZ();                    // 0x11DD90
     void setFirstFollowMode(eFollowMode mode); // 0x11DE48
     void advanceAlongNode(f32 &time);    // 0x106A10
@@ -897,19 +924,51 @@ public:
     void removeAllProps();               // 0x10C6B8
     void cleanupParticles(ParticleTrees *particles);        // 0x10BAC8
     void cleanupParticlesDelayed(ParticleTrees *particles); // 0x10BA00
+    void cleanupParticlesImmediate(ParticleTrees *particles); // 0x10BA60
     void updateParticles();              // 0x1079D8
     void procBoneParticleEvt(const AnimParticleData *data, anim::PropKind kind); // 0x10B800
     void _handleParticleEvent(const REffectsAttachment *attachment, anim::PropKind kind); // 0x11FB48
     void playRumble(const RumbleDataElement *rumble); // 0x11FC48
     void HandleIKEvent(const EAnimNote &note);        // 0x121178
+    void initShuffleRotation(f32 delta); // 0x11DF60
+    inline void setAwarenessFollowStart(f32 angle); // Wii: a function, inlined on PS2
+    void setAwarenessFollowMiddle();     // 0x120800
+    void setAwarenessFollowEnd();        // 0x120568
     void exitAwarenessFollow();          // 0x120920
     int StartAutoRun(f32 distance);      // 0x120C50
     inline void setFollowMiddle();
+    inline void setFollowEnd();
+    inline void setFollowDoneInline();
     inline void determineWalkRunStyleInline(f32 distance);
     void UpdateRaycastElevations();      // 0x10EB58
     inline bool GetOffSetForSocialMode(f32 &offset);
-    inline bool IsIKEnabled();
+    inline bool IsIKEnabledInline();
+    bool IsIKEnabled();                  // 0x121230
+    bool IsLeftBoneLower();              // 0x121290
+    // Wii: SAnimator2::eRaycastLocation, one of the four feet.
+    enum eRaycastLocation {
+    };
+    EVec2 GetRaycastPosition(eRaycastLocation location); // 0x10E808
+    // Wii: functions, inlined on PS2 (AdjustIKTargetHeight, DisableSmoothRoute).
+    inline f32 GetSocialModeDelta();
+    inline f32 GetIKLeftRightDelta();
+    inline f32 GetIKFrontBackDelta();
+    inline bool IsFrontBoneLower();
+    inline bool IsLeftBoneLowerInline();
+    inline void UpdateWalkRunMonitoredTrack(f32 intensity);
     void handleImpatientIdleAnimation(); // 0x10A618
+    void updateCarryAnimation();         // 0x10C1D8
+    void updateIKAnimation();            // 0x10E5A8
+    void updateCensor();                 // 0x10C7D0
+    // Wii: functions, inlined on PS2.
+    EAnimController *GetAnimController() const { return &mESim->mAnimController; }
+    EAnimController *GetAnimControllerOutOfLine() const; // 0x120CC8, the same body
+    s8 GetPortalMode() { return mPortalState; }
+    inline int getIndexOfPropID(u32 id);
+    inline void checkParticleCleanup();
+    inline void UpdateInline();
+    inline bool IsFrontBackLower();
+    static void operator delete(void *block) { MainHeap()->Free(block); }
 
     static int s_bwallArrayDirty; // 0x491E94
     static void SetWallArrayDirty() { s_bwallArrayDirty = true; } // Wii's name, inlined on PS2
@@ -920,6 +979,12 @@ public:
     void stopCurAnim(bool restart);      // 0x10C0B8
     void setPersonDirection(f32 direction); // 0x11FDF0
     inline f32 getPersonDirectionInline();
+    inline void CountBlendNodes();
+    inline f32 GetMotiveMag(f32 motive);
+    inline void setPersonDirectionInline(f32 direction);
+    // Wii: functions, inlined on PS2 (awarenessMove, rotateAnimation).
+    inline int followMoveToTurnUpdate(f32 &desired, f32 &delta, f32 time);
+    inline int followStandToTurnUpdate(f32 &desired, f32 &delta, f32 time);
     int wearNormal();                    // 0x11FEC0
     int setNewModel(const char *name, bool a, bool b); // 0x11FF60
     int setJobModel();                   // 0x11FEA0
@@ -931,10 +996,15 @@ public:
     void endMoveAnimation();             // 0x1053D0
     void DetachMonitoredTrack();         // 0x11DDF8
     inline void DetachMonitoredTrackInline();
-    int SelectAlgorithmicIdle(const AnimRef *&ref, bool &mirrored); // 0x103E60
+    long SelectAlgorithmicIdle(const AnimRef *&ref, bool &mirrored); // 0x103E60
     void UpdateProcessSkillEvents();     // 0x103370
     int endFollowDone();                 // 0x104BB8
     int followSidestepUpdate(f32 &direction, f32 &delta, f32 time); // 0x104E20
+    // Wii: functions, inlined on PS2 (moveAnimation).
+    inline void updateDesiredAndDeltaDir(f32 &desired, f32 &delta);
+    inline int followMiddleUpdate(f32 &desired, f32 &delta, f32 time);
+    inline int followDoneUpdate(f32 &desired, f32 &delta, f32 time);
+    void SetMovingTurnRate(int count, f32 turn); // 0x105040  Wii's name
     void CheckCollision(EVec2 &from, EVec2 &to); // 0x108BC8
     void sidestepAlongNode(f32 &time);   // 0x106860
     f32 getDesiredDir();                 // 0x11E410
@@ -950,7 +1020,7 @@ public:
     void handleTurnAnimation();          // 0x10AE38
     void handleFreeMoveWalkRunAnimation(); // 0x108DE0
     void positionCharacter(EMat4 *mat);  // 0x491860
-    inline int loadSkillAnim(const AnimRef *ref);
+    inline long loadSkillAnim(const AnimRef *ref);
     inline void SetIdleAnimPlaybackParameters(EACTrack *track);
     void setFollowDone();                // 0x11DEC8
     int shouldUseLowMotiveIdle();        // 0x10C888

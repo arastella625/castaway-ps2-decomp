@@ -32,6 +32,7 @@ public:
     virtual ~CasEventChangeFocus(); // 0x292998
     virtual void Log() const;       // 0x2929C0, empty on PS2
     int GetNewFocus() const { return mNewFocus; }
+    int GetCurUIFocus() const { return mUIFocus; } // Wii's name
 };
 
 // Wii: CasEventInitCharacter, one slot's Sim starts from a description.

@@ -109,6 +109,7 @@ public:
     static int DirToWallSeg(int dir);                     // 0x1E2948
     static int GetWallBetween(int dir);                   // 0x1E2998
     static int GetOppositeSegment(int segment);           // 0x1E28E8
+    // Wii's name: moves the tile to the one across the segment.
     static void GetAdjacentTile(int segment, CTilePt *tile); // 0x1E2830  Wii's name: moves the tile across it
     ~TileWalls();                                         // 0x1E2B20
     int HasWall(int segment) const;                       // 0x1E2B78
@@ -290,6 +291,15 @@ public:
         if (tile.mX < 1 || tile.mX >= mXSize - 1 || tile.mY < 1 || tile.mY >= mYSize - 1)
             return 1;
         return 0;
+    }
+    // Wii's name: flag 1 and neither 0x20 nor 0x80.
+    int IsBuildable(const CTilePt &tile) const
+    {
+        u8 flags = mFlags->Get(tile);
+        int buildable = 0;
+        if ((flags & 1) && !(flags & 0x20) && !(flags & 0x80))
+            buildable = 1;
+        return buildable;
     }
     TileWalls GetWall(const CTilePt &tile);              // 0x1C5470
     void SetWall(const CTilePt &tile, TileWalls walls);  // 0x1C5910

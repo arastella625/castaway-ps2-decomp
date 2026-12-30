@@ -71,3 +71,24 @@ void CasMediator::SetScene(CasScene *scene)
     if (scene)
         scene->AddRef();
 }
+
+CasSimDescription *CasMediator::GetEditSimDescription()
+{
+    return mEditSimState ? mEditSimState->GetSimDescription() : 0;
+}
+
+void CasMediator::RemoveAllListeners()
+{
+    for (CasListener **it = mListeners.begin(); it != mListeners.end(); ++it)
+        (*it)->SetMediator(0);
+    mListeners.resize(0);
+}
+
+CasMediator::~CasMediator()
+{
+    RemoveAllListeners();
+    if (mScene) {
+        mScene->Release();
+        mScene = 0;
+    }
+}

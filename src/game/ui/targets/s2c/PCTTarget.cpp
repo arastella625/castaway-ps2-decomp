@@ -932,15 +932,11 @@ bool PCTTarget::WallPainterCallback(const InteractorModule::Interactor::Callback
     return false;
 }
 
-// FloorPainter's report with what state 9 adds: the floor picked up from the lot.
-struct FloorPickedData : InteractorModule::FloorPainter::CallbackData {
-    InteractorModule::FloorPaintShader **mPicked; // 0x1c
-};
-
 // The same for the floor tool. 5 goes round to the fences.
 bool PCTTarget::FloorPainterCallback(const InteractorModule::Interactor::CallbackData *callback)
 {
-    FloorPickedData *data = (FloorPickedData *)callback;
+    InteractorModule::FloorPainter::CallbackData *data =
+        (InteractorModule::FloorPainter::CallbackData *)callback;
     if (data) {
         switch (data->mState) {
         case 4:

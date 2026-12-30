@@ -1,5 +1,10 @@
 #include "game/animation/ChimpAnimator.h"
 
+#include "engine/resource/ERAnim.h"
+#include "game/animation/SAnimator2Inlines.h"
+#include "game/simulator/core/Interaction.h"
+#include "game/simulator/core2/cXPerson.h"
+
 void ChimpAnimator::DrawCensor(ERC *erc)
 {
 }
@@ -100,3 +105,319 @@ void ChimpAnimator::GetAllIKBoneIndices(SAnimator2::eIKBones bones, u32 &a, u32 
         break;
     }
 }
+
+void ChimpAnimator::lockCarryArmNodes(f32 *weights, int a)
+{
+    CountBlendNodes();
+    GetAnimController()->SetTrackBlendFactors((eTrackFlags)a, weights);
+}
+
+#ifdef NON_MATCHING
+// Every word matches, but it needs EAnimController's SetTrackBlendFactors(EACTrack *, f32 *),
+// 0x403E60, which the class doesn't declare yet.
+void ChimpAnimator::lockCarryArmNodes(f32 *weights, EACTrack *track)
+{
+    CountBlendNodes();
+    GetAnimController()->SetTrackBlendFactors(track, weights);
+}
+#endif
+
+ChimpAnimator::~ChimpAnimator()
+{
+    for (u32 i = 0; i < 4; i++) {
+        if (mIKData[i]) {
+            delete mIKData[i];
+            mIKData[i] = 0;
+        }
+    }
+}
+
+void ChimpAnimator::Update()
+{
+    UpdateInline();
+}
+
+// One of the sitting clips, 0x3d to 0x41, plays on the main track.
+bool ChimpAnimator::IsCurrentlySitting()
+{
+    if (!(GetAnimController()->ExecutingFlags() & 0x21))
+        return false;
+    u32 id = GetAnimController()->GetMainTrack()->mAnim->GetResId();
+    const AnimRef *ref;
+    bool mirrored;
+    for (u32 i = 0x3d; i < 0x41; i++) {
+        GetStdAnimRef(mPerson, (StdAnimIdx)i, ref, mirrored);
+        if (id == ref->mId)
+            return true;
+    }
+    GetStdAnimRef(mPerson, (StdAnimIdx)0x41, ref, mirrored);
+    return id == ref->mId;
+}
+
+// The clip for sitting down, 0x41, or one of four sitting idles.
+StdAnimIdx ChimpAnimator::SelectRandomIdleSit(bool stood)
+{
+    int index;
+    if (stood) {
+        index = 0x41;
+    } else {
+        int pick = rand() % 4;
+        index = pick + 0x3d;
+    }
+    return (StdAnimIdx)index;
+}
+
+// The clip for standing up, 0x42, or one of three standing idles.
+StdAnimIdx ChimpAnimator::SelectRandomIdleStand(bool sat)
+{
+    int index;
+    if (sat)
+        index = 0x42;
+    else
+        index = rand() % 3 + 0x3a;
+    return (StdAnimIdx)index;
+}
+
+// Sits down after 4 idles, unless its action is about a person, and stands up after 5.
+StdAnimIdx ChimpAnimator::selectRandomIdle()
+{
+    StdAnimIdx index;
+    int sitting = IsCurrentlySitting();
+    if (mSitting != sitting)
+        mSitting = sitting;
+    cXObject *icon = mPerson->GetCurrentAction()->GetIconObject();
+    cXPerson *person = 0;
+    if (icon)
+        person = icon->GetPerson();
+    if (mSitting) {
+        if (mIdleCount > 4 || person) {
+            mIdleCount = 0;
+            index = SelectRandomIdleStand(true);
+            mSitting = 0;
+        } else {
+            index = SelectRandomIdleSit(false);
+        }
+    } else if (mIdleCount > 3 && !person) {
+        mIdleCount = 0;
+        index = SelectRandomIdleSit(true);
+        mSitting = 1;
+    } else {
+        index = SelectRandomIdleStand(false);
+    }
+    mIdleCount++;
+    return index;
+}
+
+// Whether the clip for standing up plays, and whether it has finished.
+inline bool ChimpAnimator::IsInSitToStandTransitionInline(bool &done)
+{
+    done = false;
+    EACTrack *track = GetAnimController()->GetMainTrack();
+    if (track) {
+        const AnimRef *ref;
+        bool mirrored;
+        u32 id = track->mAnim->GetResId();
+        GetStdAnimRef(mPerson, (StdAnimIdx)0x42, ref, mirrored);
+        if (ref->mId == id) {
+            done = GetAnimController()->IsTrackAnimComplete((eTrackFlags)0x21);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool ChimpAnimator::IsInSitToStandTransition(bool &done)
+{
+    done = false;
+    EACTrack *track = GetAnimController()->GetMainTrack();
+    const AnimRef *ref;
+    bool mirrored;
+    u32 id;
+    if (!track
+        || (id = track->mAnim->GetResId(),
+            GetStdAnimRef(mPerson, (StdAnimIdx)0x42, ref, mirrored), ref->mId != id))
+        return false;
+    done = GetAnimController()->IsTrackAnimComplete((eTrackFlags)0x21);
+    return true;
+}
+
+// A sitting chimp stands up first; 2 means try again.
+long ChimpAnimator::TryAnimate(StackElem *elem, const AnimateNewParam *param)
+{
+    if (IsCurrentlySitting()) {
+        const AnimRef *ref;
+        bool mirrored;
+        GetStdAnimRef(mPerson, (StdAnimIdx)0x42, ref, mirrored);
+        mESim->mAnimController.SetTrackAnim((eTrackFlags)1, ref->mId, -1, 0.3f, 0);
+        return 2;
+    }
+    bool done;
+    if (IsInSitToStandTransition(done) && !done)
+        return 2;
+    return SAnimator2::TryAnimate(elem, param);
+}
+
+bool ChimpAnimator::IsPlayingSittingAnim()
+{
+    bool done;
+    if (IsInSitToStandTransitionInline(done))
+        return (int)done == 0;
+    return IsCurrentlySitting();
+}
+
+void ChimpAnimator::handleSitToIdleAnimation()
+{
+    if (IsCurrentlySitting()) {
+        const AnimRef *ref;
+        bool mirrored;
+        GetStdAnimRef(mPerson, (StdAnimIdx)0x42, ref, mirrored);
+        mESim->mAnimController.SetTrackAnim((eTrackFlags)1, ref->mId, -1, 0.3f, 0);
+    }
+}
+
+// Moves a hand's or a foot's target by how uneven the ground is under it. An animal on all
+// fours leans both ways: sideways by the left and right heights, and front to back.
+void ChimpAnimator::AdjustIKTargetHeight(IKData *data, EMat4 &mat)
+{
+    f32 delta = GetSocialModeDelta();
+    bool frontBack = IsFrontBackLower();
+    f32 leftRightDelta = GetIKLeftRightDelta();
+    f32 frontBackDelta = GetIKFrontBackDelta();
+    if (data->IsLeft()) {
+        if (!IsLeftBoneLowerInline()) {
+            if (data->IsArm()) {
+                f32 total = delta + leftRightDelta;
+                if (frontBack && !IsFrontBoneLower())
+                    total += frontBackDelta;
+                data->AdjustTargetHeight(*(EVec3 *)&mat.m[3][0], total * 0.0625f);
+            } else {
+                f32 total = delta + leftRightDelta;
+                if (frontBack && IsFrontBoneLower())
+                    total += frontBackDelta;
+                data->AdjustTargetHeight(*(EVec3 *)&mat.m[3][0], total * 0.0625f);
+            }
+        } else {
+            if (data->IsArm()) {
+                f32 total = delta;
+                if (frontBack && !IsFrontBoneLower())
+                    total += frontBackDelta;
+                data->AdjustTargetHeight(*(EVec3 *)&mat.m[3][0], total * 0.0625f);
+            } else {
+                f32 total = delta;
+                if (frontBack && IsFrontBoneLower())
+                    total += frontBackDelta;
+                data->AdjustTargetHeight(*(EVec3 *)&mat.m[3][0], total * 0.0625f);
+            }
+        }
+    } else {
+        if (IsLeftBoneLowerInline()) {
+            if (data->IsArm()) {
+                f32 total = delta + leftRightDelta;
+                if (frontBack && !IsFrontBoneLower())
+                    total += frontBackDelta;
+                data->AdjustTargetHeight(*(EVec3 *)&mat.m[3][0], total * 0.0625f);
+            } else {
+                f32 total = delta + leftRightDelta;
+                if (frontBack && IsFrontBoneLower())
+                    total += frontBackDelta;
+                data->AdjustTargetHeight(*(EVec3 *)&mat.m[3][0], total * 0.0625f);
+            }
+        } else {
+            if (data->IsArm()) {
+                f32 total = delta;
+                if (frontBack && !IsFrontBoneLower())
+                    total += frontBackDelta;
+                data->AdjustTargetHeight(*(EVec3 *)&mat.m[3][0], total * 0.0625f);
+            } else {
+                f32 total = delta;
+                if (frontBack && IsFrontBoneLower())
+                    total += frontBackDelta;
+                data->AdjustTargetHeight(*(EVec3 *)&mat.m[3][0], total * 0.0625f);
+            }
+        }
+    }
+}
+
+// Starts the clip for something held in one hand, or fades it out when there is none. 2 while
+// the clip loads.
+long ChimpAnimator::CarryBehavior(const AnimateNewParam *param, s16 anim, const AnimRef *&ref, StackElem *elem)
+{
+    f32 blendTime = 0.0f;
+    if (param->GetBehavior() == 5)
+        blendTime = 0.6f;
+    if (anim == 0) {
+        if (mESim->mAnimController.IsTrackValid((eTrackFlags)0x800))
+            mESim->mAnimController.SetTrackBlendSmooth((eTrackFlags)0x800, 0.0f, blendTime, 0.01f);
+        if (mAnimFlags & 0x800) {
+            mAnimFlags |= 0x8000;
+            mAnimFlags &= ~0x800;
+        } else {
+            mAnimFlags &= ~0x4000;
+        }
+        UpdateAnimationValidityInline();
+        return 1;
+    }
+    bool mirrored;
+    long result = resolveSkillForPrimitive(elem, param, ref, mirrored);
+    if (result == 1)
+        result = loadSkillAnim(ref);
+    if (result != 1) {
+        UpdateAnimationValidityInline();
+        return result;
+    }
+    EACTrack *track = mESim->mAnimController.SetTrackAnim((eTrackFlags)0x800, ref->mId, -1, -1.0f, 0);
+    if (mirrored)
+        mESim->mAnimController.SetTrackScale(track, MiscTweakTool::kTrackScale);
+    mESim->mAnimController.SetTrackIntensity(track, 0.0001f, true);
+    mESim->mAnimController.SetTrackBlendSmooth(track, 1.0f, blendTime, 0.01f);
+    lockCarryArmNodes(s_RightArmCarryIndexArray, track);
+    if (param->GetBackwards() == 1) {
+        mESim->mAnimController.SetTrackSpeed(track, -mPlayRate);
+        mESim->mAnimController.SetTrackPos(track, 1.0f, true);
+    } else {
+        mESim->mAnimController.SetTrackSpeed(track, mPlayRate);
+    }
+    mAnimFlags |= 0x4000;
+    mAnimFlags &= ~0x800;
+    UpdateAnimationValidityInline();
+    return 1;
+}
+
+#ifdef NON_MATCHING
+// All 237 words are the game's; two nops are missing. One stands between c.le.s and bc1t in the
+// loop that adds a turn: asm_filter.py hides the branch of a loop this short, as in SAnimator2's
+// rotateAnimation. The other pads the second loop of setPersonDirection and follows from it.
+// Turns towards a direction; 1 when it faces it. Standing, the turning clip does it.
+int ChimpAnimator::rotateAnimation(f32 time, f32 desired, f32 delta)
+{
+    int done = 0;
+    if ((mAnimState != 2 && mAnimState != 3) || mPortalState) {
+        f32 step = time * GetTurnRate();
+        if (step >= CallFabsf(delta)) {
+            mRealDir = desired;
+            setPersonDirectionInline(desired);
+            done = 1;
+        } else {
+            mRealDir += SignOf(delta) * step;
+            while (mRealDir > 3.1415927f)
+                mRealDir -= 6.2831855f;
+            while (mRealDir <= -3.1415927f)
+                mRealDir += 6.2831855f;
+        }
+    } else if (mESim->mAnimController.ExecutingFlags() & 0xc) {
+        if (mESim->mAnimController.IsTrackAnimComplete((eTrackFlags)0xc)) {
+            done = 1;
+            mRealDir = desired;
+            if (mAnimState == 3)
+                setPersonDirectionInline(desired);
+        }
+        field_0x6c4 = 1;
+    }
+    if (mPlayRate * mPauseMultiplier >= 2.0f) {
+        mRealDir = desired;
+        setPersonDirectionInline(desired);
+        done = 1;
+    }
+    return done;
+}
+#endif

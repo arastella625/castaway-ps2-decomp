@@ -10,8 +10,15 @@ inline CasEvent::~CasEvent()
 
 #include "game/cas/CasEvents.h"
 #include "game/cas/CasMediatorInline.h"
+#include "common/EGlobal.h"
+#include "game/cas/CasUtils.h"
+#include "game/cas/SimBodyPart.h"
+#include "game/simulator/core/ClothingItem.h"
+#include "game/ui/targets/cas/CasEventResetCharacter.h"
 #include "game/cas/CasSimDescription.h"
 #include "game/cas/LatticeParam.h"
+
+inline CasEventResetCharacterDraw::~CasEventResetCharacterDraw() {}
 
 inline CasListener::~CasListener()
 {
@@ -52,6 +59,53 @@ void CasSimState::HandleEventChangeCharacter(const CasEventChangeCharacter &even
         mMediator->PostEventInline(CasEventChangeCharacter(
             event.GetPart(), CasEventChangeCharacter::CHANGE_TYPE_DONE, b, a, 0));
     }
+}
+
+// Goes back to the stored Sim, as the species the event names: the names stay, the look is
+// cleared. Clothes that aren't the stored Sim's own go back to nobody.
+void CasSimState::HandleEventResetCharacter(const CasEventResetCharacter &event)
+{
+    if (!mSimDescription || !mStoredDescription)
+        return;
+    Character::eSpecies oldSpecies = mSimDescription->GetSpecies();
+    Character::eSpecies species = event.GetSpecies();
+    if (oldSpecies != species) {
+        bool male = true;
+        switch (species) {
+        case 0:
+            male = true;
+            break;
+        case 1:
+            male = false;
+            break;
+        }
+        u16 firstName[32];
+        u16 lastName[32];
+        ewcsncpy(firstName, mStoredDescription->firstName, 32);
+        ewcsncpy(lastName, mStoredDescription->lastName, 32);
+        mStoredDescription->ClearSim(male, false, true);
+        ewcsncpy(mStoredDescription->firstName, firstName, 32);
+        ewcsncpy(mStoredDescription->lastName, lastName, 32);
+    }
+    if (!CasUtils::UseArchetypeInline()) {
+        s16 neighborID = UIDB::UIDBGetInt("CAS_neighborID");
+        for (u8 part = Character::BODY_PART_FIRST; part <= 0x28; part++) {
+            SimBodyPart *edited = mSimDescription->GetBodyPart((Character::eBodyPart)part);
+            SimBodyPart *stored = mStoredDescription->GetBodyPart((Character::eBodyPart)part);
+            if (edited && stored) {
+                ClothingItem *editedItem = edited->GetClothingItem();
+                ClothingItem *storedItem = stored->GetClothingItem();
+                if (editedItem != storedItem || (storedItem && storedItem->field_0xc == 0)) {
+                    if (editedItem)
+                        editedItem->SetNeighborID(0);
+                    if (storedItem)
+                        storedItem->SetNeighborID(neighborID);
+                }
+            }
+        }
+    }
+    mSimDescription->CopyFrom(*mStoredDescription);
+    mMediator->PostEventInline(CasEventResetCharacterDraw(oldSpecies != species, true, 0, false));
 }
 
 void CasSimState::HandleEventInitCharacter(const CasEventInitCharacter &event)
@@ -97,4 +151,9 @@ void CasSimState::HandleEventMorphCharacter(const CasEventMorphCharacter &event)
         }
         }
     }
+}
+
+CasSimDescription *CasSimState::GetSimDescription()
+{
+    return mSimDescription;
 }

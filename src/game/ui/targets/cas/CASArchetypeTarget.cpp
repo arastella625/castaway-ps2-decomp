@@ -6,6 +6,27 @@
 #include "game/ui/core/UIQDTarget.h"
 #include "common/EGlobal.h"
 #include "game/cas/CasMediator.h"
+#include "game/cas/CasSimState.h"
+#include "engine/manager/EControllerManager.h"
+#include "engine/utility/EController.h"
+#include "game/ui/core/UIScreenManager.h"
+
+// Inlined in the target's destructor.
+inline CasSimDescription::~CasSimDescription()
+{
+}
+
+inline CasListener::~CasListener()
+{
+}
+
+CASArchetypeTarget::~CASArchetypeTarget()
+{
+    mMediator->RemoveListener(this);
+    _globals.mScreenManager->UnloadUIScreen((UIScreenID)0x14);
+    _pCtrlMan->GetController(_pCtrlMan->GetPlayerControllerIndex())->RemoveFilter(mFilter);
+    UIObjectBaseClean();
+}
 
 // "CHT_InitCell" asks which archetype cell to highlight: the edited Sim's. Without a Sim the
 // empty buffer goes back at once, as on the Wii.
@@ -157,4 +178,30 @@ void CASArchetypeTarget::ParseNameText(Sim::eArchetype archetype, u16 *text)
             break;
         }
     }
+}
+
+CASArchetypeTarget::CASArchetypeTarget(CasMediator &mediator)
+    : mArchetype(0), mTypeIcons("CHT_TypeIcon%s", 7, 1), mFilter(0), mSimDescription(false)
+{
+    UI_OBJECT_FUNCTORS(CASArchetypeTarget);
+    mBankName = "CASArchetypeTarget";
+    UIObjectBaseInit();
+    InstallGetLocalizableCommand("CHT_Title");
+    InstallGetLocalizableCommand("CHT_Name");
+    InstallGetLocalizableCommand("CHT_Desc");
+    InstallGetVariableCommand("CHT_InitCell");
+    InstallSetVariableCommand("CHT_Cancel");
+    InstallSetVariableCommand("CHT_CurrCell");
+    Install2DObject(mTypeIcons.GetString(0), 0x2BFAB9A4, 0);
+    Install2DObject(mTypeIcons.GetString(1), 0x7EDF2272, 0);
+    Install2DObject(mTypeIcons.GetString(2), 0x0225E17E, 0);
+    Install2DObject(mTypeIcons.GetString(3), 0xAB0B00FE, 0);
+    Install2DObject(mTypeIcons.GetString(4), 0xF1D13CE0, 0);
+    Install2DObject(mTypeIcons.GetString(5), 0x42637E20, 0);
+    Install2DObject(mTypeIcons.GetString(6), 0x57A0CB3D, 0);
+    Install2DObject("CHT_TitleIcon", 0xF93864EC, 0);
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x14);
+    mediator.AddListener(this);
+    mFilter = _pCtrlMan->GetController(_pCtrlMan->GetPlayerControllerIndex())->AddFilter(0, "Cas_Archetype_Filter", 100);
+    mSimDescription.CopyFrom(*GetMediator()->GetSimState()->GetSimDescription());
 }

@@ -1,6 +1,25 @@
 #include "game/interactor/Interactor.h"
 #include "game/interactor/CameraManager.h"
 
+InteractorModule::Interactor::Interactor()
+    : mPlayer(0),
+      mCamera(0),
+      mPos(0.0f),
+      mLastPos(0.0f),
+      mSnapPos(0.0f),
+      mSnapPending(0),
+      field_0x30(0),
+      field_0x4c(0),
+      mExtents(0.0f),
+      mIdleTime(0.0f),
+      mInterestFade(0),
+      mBaseCursorState(0),
+      field_0x64(0)
+{
+    mAxis[0] = mAxis[1] = EVec2(0.0f);
+    field_0x44 = field_0x48 = 0;
+}
+
 void InteractorModule::Interactor::OnCommandPressed(InteractorInputManager::InteractorCommand command, float value)
 {
 }
@@ -43,8 +62,8 @@ ESimsCam *InteractorModule::Interactor::GetAttachedCamera()
 
 void InteractorModule::Interactor::GetInteractorInfo(InteractorInfo &info)
 {
-    info.x = mPos.x;
-    info.y = mPos.y;
+    info.pos.x = mPos.x;
+    info.pos.y = mPos.y;
     info.extents = mExtents;
 }
 
@@ -136,4 +155,16 @@ const char *InteractorModule::Debug_GetNameFromCommand(InteractorInputManager::I
         return "InteractorInputManager::EICMD_CAMERA_TRANSLATE_Y";
     }
     return "InteractorInputManager::unknown cmd";
+}
+
+// Update's copy.
+void InteractorModule::Interactor::UpdateOutOfLine(float seconds)
+{
+    mLastPos = mPos;
+    g_pyramidFade.SetInterestFade(mInterestFade);
+}
+
+EVec3 *InteractorModule::Interactor::GetPosOutOfLine()
+{
+    return &mPos;
 }

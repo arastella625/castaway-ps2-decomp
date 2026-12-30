@@ -29,7 +29,9 @@ struct CameraWindow {
 // at +0x54 and RayManipulator::ParseControls the one at +0x4C, through the block's address
 // 0x513978.
 struct ESimsCamControlParms {
-    u8 pad_0x0[0x4c];
+    u8 pad_0x0[0x10];
+    f32 mCursorHeightRate; // 0x10  how much of the way the cursor rises a frame; our name
+    u8 pad_0x14[0x38];
     f32 mDeadZone;   // 0x4c  a stick inside it is centred; our name
     u32 pad_0x50;
     f32 mSnapTime;   // 0x54
@@ -212,7 +214,7 @@ public:
     u32 pad_0x750;
     int field_0x754;               // 0x754  Wii +0x746 and +0x747, bytes: either stops the controls
     int field_0x758;               // 0x758
-    u32 pad_0x75c;
+    int mInterpolatingInLivemode;  // 0x75c  Wii: InterpolatingInLivemode
     int field_0x760;               // 0x760  Wii +0x749, a byte: GetStateFromFlag looks at the ground only with it
     f32 field_0x764;               // 0x764  Wii +0x74C: ResetPos clears it
     int mEyeAdjusted;              // 0x768  Wii +0x750, a byte: the eye was moved to a legal place. Name ours
@@ -265,6 +267,7 @@ public:
     void SetUp(const EVec3 &up) { mUp = up; }
     const EVec3 &GetUp() const { return mUp; }
     f32 GetRotAng() const { return mRotAng; }
+    int InterpolatingInLivemode() const { return mInterpolatingInLivemode; }
     CameraMode GetMode() const { return (CameraMode)mMode; }
     void AlignCameraToWorld();          // 0x345838  turns it to the nearest quarter
     void SetMode(CameraMode mode);      // 0x3457E8
@@ -291,6 +294,7 @@ public:
     float GetFarPlane() const;               // 0x3455C0
     float GetFov();                          // 0x3455D0
     void SetFov(f32 fov);                    // 0x345618
+    float GetCursorSpeed() const;            // 0x30DE78
     void ForceFullScreenViewport();          // 0x3456A8
     int IsCameraOnWater();                   // 0x345B00  its callers pass nothing: not IsSimOnWater
     // By its body, the Wii's too, and its place in SetTrackSimCameraState.
@@ -332,6 +336,7 @@ public:
     void ForcePosition(const EVec3 &eye, const EVec3 &target, const EVec3 &up); // 0x30CF40
     float CalcTiltFromZoom(f32 zoom) const;  // 0x3099D0
     int SetControllerFilterId(u32 id);  // 0x3460D0  stores it at +0x6E4, returns 1
+    void ValidateCursorPosition(EVec3 *pos); // 0x30D118  Wii's name
     int ClearControllerFilterId();      // 0x3460E0  clears the word at +0x6E4, returns 1
 
     static ESimsCamControlParms s_newControlParms;
@@ -345,9 +350,9 @@ public:
     CameraManager() : mCamera(0) {}
     static CameraManager *s_pSingleton; // 0x49A7A0  name ours
     static CameraManager *GetSingleton(); // 0x346710
+    void SetCamera(ESimsCam *camera);     // 0x346750
     ESimsCam *GetCamera() const;          // 0x346758
     void Update() const;                  // 0x346690
-    void SetCamera(ESimsCam *camera);     // 0x346750
 };
 
 // Wii: BlendFloat(t, a, b); inlined on PS2.

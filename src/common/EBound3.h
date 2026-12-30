@@ -39,6 +39,12 @@ struct EBound3 {
     }
     // The box that holds the other one's eight corners after the matrix. Name ours.
     void Transform(const EBound3 &box, const EMat4 &mat); // 0x3C5930
+    // Wii: Overlap, inlined on PS2 (ObjectManipulator::UpdateObjectHighlights). Touching counts.
+    int Overlap(const EBound3 &other) const
+    {
+        return mMin.x <= other.mMax.x && mMax.x >= other.mMin.x && mMin.y <= other.mMax.y && mMax.y >= other.mMin.y
+            && mMin.z <= other.mMax.z && mMax.z >= other.mMin.z;
+    }
     EBound3 &operator=(const EBound3 &other)
     {
         mMin = other.mMin;

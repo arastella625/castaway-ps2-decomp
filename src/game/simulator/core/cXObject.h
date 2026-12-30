@@ -152,6 +152,8 @@ public:
         SetFrac(&mY, 0);
     }
 
+    // Wii: ToWorldSpace3, the same with 0 for the height.
+    EVec3 ToWorldSpace3() const { return EVec3(mY * 0.0625f, mX * 0.0625f, 0.0f); }
     // Wii: ToWorldSpace2, the position in tiles as floats. The Wii builds EVec2(y, x).
     EVec2 ToWorldSpace2() const { return EVec2(mY * 0.0625f, mX * 0.0625f); }
 
@@ -376,6 +378,15 @@ public:
     {
         return point.mX < mMaxX && point.mX >= mMinX && point.mY < mMaxY && point.mY >= mMinY;
     }
+    // Wii's name, inlined on PS2 (ObjectManipulator::Update).
+    void Offset(const FTilePt &by)
+    {
+        mMinX += by.mX;
+        mMinY += by.mY;
+        mMaxX += by.mX;
+        mMaxY += by.mY;
+    }
+
     // Wii: Sect, whether two footprints overlap; touching edges do not count.
     int Sect(const FTileRect &other) const
     {
@@ -488,6 +499,8 @@ public:
     void Reset(); // 0x1E1C00
     int Tick(); // 0x1C0AD8  1 when the animation moved to another frame
     void ChangeToSprite(int sprite); // Wii's name, inlined on PS2 (SpriteSlot.cpp)
+    void SetSprite(int id, int frames, bool backward); // 0x1E1A98  Wii's name
+    void ActivateForTicks(int ticks);                  // 0x1E1B80  Wii's name, -1 for ever
 };
 STATIC_ASSERT(SpriteSlot_size, sizeof(SpriteSlot) == 0x6c);
 

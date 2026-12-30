@@ -21,6 +21,7 @@ public:
     }
     virtual ~CasEventResetCharacter(); // 0x2937B0
     virtual void Log() const; // 0x2937D8, empty on PS2
+    Character::eSpecies GetSpecies() const { return mSpecies; }
 };
 
 #endif

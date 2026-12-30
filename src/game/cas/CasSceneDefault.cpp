@@ -221,3 +221,8 @@ EMidLotInstance *CasSceneDefault::GetPropForSim(u32 index)
     }
     return 0;
 }
+
+void CasSceneDefault::DrawRoom(ERC *erc, const EMat4 &orient)
+{
+    CAS_SCENE_DRAW_ROOM(erc, orient)
+}

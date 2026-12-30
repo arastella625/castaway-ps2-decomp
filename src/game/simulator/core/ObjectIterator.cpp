@@ -2,6 +2,13 @@
 #include "game/simulator/core/ObjectModule.h"
 #include "game/simulator/core/cXObject.h"
 
+void ObjectIterator::init(const CTilePt &tile, IterateType type)
+{
+    s16 id = GetObjectModule()->GetTileObjectID(tile);
+    mObject = mStart = GetObjectModule()->GetObjectFromID(id);
+    mType = type;
+}
+
 // 0x254CA8
 ObjectIterator::ObjectIterator(cXObject *object, IterateType type)
 {

@@ -251,7 +251,7 @@ void CASTargetTSC6::Shutdown()
 void CASTargetTSC6::DialogOKSelectionCallback(int selection)
 {
     SetHandleInput(true);
-    ((UIDialog *)mDialog)->HideDialog();
+    mDialog.HideDialog();
 }
 
 // The dialog's "no" does nothing here; SpawnOKDialog passes it as the functor.
@@ -923,4 +923,151 @@ bool CASTargetTSC6::SaveCASDataToNeighborhood()
         }
     }
     return result;
+}
+
+// Every button of every screen has a number of its own, which the camera and the grid go by. A
+// button the screen doesn't have falls into the next screen's numbers, as in the original.
+int CASTargetTSC6::GetCurrentUIFocus(CASUIScreenState state) const
+{
+    switch (state.mScreenID) {
+    case 1:
+        switch (state.mScreen) {
+        case 0:
+            return 2;
+        case 1:
+            return 3;
+        case 2:
+            return 5;
+        case 3:
+            return 6;
+        case 4:
+            return 7;
+        }
+    case 2:
+        switch (state.mScreen) {
+        case 0:
+            return 8;
+        case 1:
+            return 9;
+        case 2:
+            return 10;
+        case 3:
+            return 11;
+        case 4:
+            return 12;
+        case 5:
+            return 13;
+        }
+    case 3:
+        switch (state.mScreen) {
+        case 0:
+            return 14;
+        case 1:
+            return 15;
+        case 2:
+            return 16;
+        case 3:
+            return 17;
+        }
+    case 4:
+        switch (state.mScreen) {
+        case 0:
+            return 18;
+        case 1:
+            return 19;
+        case 2:
+            return 21;
+        case 3:
+            return 20;
+        case 4:
+            return 22;
+        case 5:
+            return 23;
+        }
+    case 6:
+        switch (state.mScreen) {
+        case 0:
+            return 24;
+        case 1:
+            return 25;
+        case 2:
+            return 26;
+        case 3:
+            return 27;
+        case 4:
+            return 28;
+        }
+    case 7:
+        if (mMediator->GetCasMode() == 1 || mMediator->GetCasMode() == 9) {
+            switch (state.mScreen) {
+            case 0:
+                return 29;
+            case 1:
+                return 30;
+            case 2:
+                return 31;
+            case 3:
+                return 33;
+            case 4:
+                if (mSimStates[0]->GetSimDescription()->GetFlag(0))
+                    return 0x20;
+                return 0x22;
+            case 5:
+                return 34;
+            }
+        } else {
+            switch (state.mScreen) {
+            case 0:
+                return 30;
+            case 1:
+                return 31;
+            case 2:
+                return 33;
+            case 3:
+                if (mSimStates[0]->GetSimDescription()->GetFlag(0))
+                    return 0x20;
+                return 0x22;
+            case 4:
+                return 34;
+            }
+        }
+        break;
+    case 8:
+        switch (state.mScreen) {
+        case 0:
+            return 35;
+        case 1:
+            return 36;
+        }
+    case 9:
+        switch (state.mScreen) {
+        case 0:
+            return 37;
+        case 1:
+            return 38;
+        case 2:
+            return 39;
+        }
+    case 10:
+        switch (state.mScreen) {
+        case 0:
+            return 40;
+        case 1:
+            return 41;
+        case 2:
+            return 42;
+        case 3:
+            return 43;
+        }
+        return 0;
+    case 0:
+    case 5:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+    case 15:
+        break;
+    }
+    return 0;
 }

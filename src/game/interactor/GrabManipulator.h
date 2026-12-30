@@ -55,6 +55,7 @@ public:
     void TryGrabbingWorldObjectFromId(s16 id); // 0x15BB18
     bool OnUndoButton();                    // 0x15C3D8  Wii's name, from OnCommandPressed
 
+    GrabManipulator(); // 0x15B550
     virtual void OnCreate();
     virtual void OnStart(const InteractorParams *params);
     virtual void OnCommandPressed(InteractorInputManager::InteractorCommand command, float value);

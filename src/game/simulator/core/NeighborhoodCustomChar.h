@@ -26,6 +26,10 @@ public:
     ENeighborhoodCustomChar();           // 0x250860
     int IsSimInSlot() const { return mInSlot; } // Wii's name
     void SetSimInSlot(bool in) { mInSlot = in; } // Wii's name
+    // Wii's names, inlined on PS2 (CAFTarget::SaveCharToFamilySlot and CASTargetTSC6's twin).
+    void SetNeighborData(int index, s16 value) { mPersonData[index] = value; }
+    void SetThumbnailTexture(class ETexture *texture) { mThumbnailTexture = texture; }
+    int GetNeighborID() const { return field_0x24[1]; } // 0x28
     virtual ~ENeighborhoodCustomChar();  // 0x250928
     // Takes the description over and deletes the one it had.
     void SetCustomSimDescription(CasSimDescription *description); // 0x2509A8

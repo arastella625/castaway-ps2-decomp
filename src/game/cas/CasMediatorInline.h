@@ -3,6 +3,7 @@
 
 #include "game/cas/CasListener.h"
 #include "game/cas/CasMediator.h"
+#include "game/cas/CasSimRenderer.h"
 #include "game/cas/CasSimState.h"
 
 // Wii: PostEvent. PS2 has it out of line (CasMediator.cpp) and inlined into the senders.
@@ -17,6 +18,13 @@ inline void CasMediator::PostEventInline(const CasEvent &event) const
 inline CasSimDescription *CasMediator::GetEditSimDescriptionInline()
 {
     return mEditSimState ? mEditSimState->GetSimDescription() : 0;
+}
+
+// Wii: a function, inlined on PS2 (the scenes' DrawRoom).
+inline void CasMediator::DrawSim(ERC *erc)
+{
+    if (mSimRenderer)
+        mSimRenderer->Draw(erc);
 }
 
 #endif

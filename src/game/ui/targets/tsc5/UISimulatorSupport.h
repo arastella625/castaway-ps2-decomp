@@ -176,7 +176,9 @@ struct ObjectAnimDef { // Wii: ObjAnimDef, with these two getters
 };
 struct ObjectResData {
     ObjectAnimDef *mAnims; // 0x0  a VECTOR's array: its count is in the word before it
-    u32 pad_0x4[6];
+    u8 pad_0x4[3];
+    u8 field_0x7;    // 0x07  PlacementObject::Rotate puts it in PlacementData::field_0x8
+    u32 pad_0x8[5];
     u32 mIconShader;  // 0x1c  the catalog icon. Name ours.
     u32 field_0x20;   // 0x20  GetObjSelector3dDisplayInfo's first word
 

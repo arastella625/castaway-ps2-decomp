@@ -45,16 +45,21 @@ public:
     void InitDirectControlData() { mDirectControl.Init(); }
     // Wii's name, inlined on PS2 (DirectInteractor::Update).
     bool IsExpandedMenuLocked() const { return mDirectControl.field_0x8; }
-    bool CreateObjectMenuFromObjList(TNodeList<ISimInstance *> &objects); // 0x324CB8
-    void DirectControlCreateObjectMenuFromObjList(TNodeList<ISimInstance *> &objects, bool a, bool b, bool c); // 0x349418
+    int CreateObjectMenuFromObjList(TNodeList<ISimInstance *> &objects); // 0x324CB8
+    int DirectControlCreateObjectMenuFromObjList(TNodeList<ISimInstance *> &objects, bool a, bool b, bool c); // 0x349418
     // Wii's names (game/unity), in src/game/FlashPiMenu.cpp.
     void SwitchToNextObject();     // 0x3492F8
     void SwitchToPreviousObject(); // 0x349358
     void SwitchToExpandedMenu();   // 0x3493B8
     void CleanupGoHereObject();    // 0x349500
-    int CreateInteractionMenu(cXObject *object, class InteractionList &list); // 0x3250B0, returns 1
-    void ChooseAction(cXObject *object, class Interaction *action, bool a); // 0x325F18
     void BackedOutOfMenu();        // 0x349578
+    inline void CleanupGoHereObjectInline(); // its body, in Die
+    void CreateGoHereObjectForMenu();        // 0x325CC0
+    int ChooseAction(cXObject *object, class Interaction *action, bool close); // 0x325F18
+    void Die();                    // 0x325B60
+    void AddObjectInteractionsToMenu(cXObject *object, bool a, bool b); // 0x324D78
+    void CreateInteractionMenu(cXObject *object, class InteractionList &list); // 0x3250B0
+    bool CreateMenuForGoHere(bool a); // 0x324B90
 };
 
 #endif

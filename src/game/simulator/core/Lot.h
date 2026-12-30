@@ -156,6 +156,8 @@ public:
         }
         return last;
     }
+    // Wii's name, inlined on PS2 (WallManipulator::PreviewNRooms).
+    const RoomMap &GetRoomCollection() const { return mRooms; }
     // Wii: the last two are Room::Sides. Declared for InteractorModule::GetRoomIdFromPoint.
     int ResolveDiagonal(const class CTilePt &tile, Room **a, Room **b, int *sideA, int *sideB); // 0x1B9498
     void ResetRoomManager();             // 0x1B97A0

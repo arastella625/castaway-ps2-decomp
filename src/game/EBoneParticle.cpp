@@ -33,7 +33,7 @@ EBoneParticle::EBoneParticle(cXPerson *person, const AnimParticleData *data, boo
     params->field_0x40 = data->field_0xa;
     params->field_0x4c = GetFlag(data, AttachmentNode::kUseEmitterPosForAlphaSort);
     params->field_0x48 = GetFlag(data, AttachmentNode::kSendEmitterPosToForeground);
-    field_0x74 = a;
+    mContinueOnSkillStart = a;
     mStopImmediate = 0;
     if (mLoadState == 1) {
         if (mPerson)

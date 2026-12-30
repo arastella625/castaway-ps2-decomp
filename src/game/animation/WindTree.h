@@ -90,6 +90,12 @@ public:
     EVec3 mAccel;      // 0x38
     EVec3 mForce;      // 0x44
 
+    // Wii: a function, inlined on PS2 (TreeManager::Init).
+    LinearSpring2D(f32 length, f32 girth, f32 mass)
+        : mLength(length), mGirth(girth), mMass(mass), mPosition(0.0f), mVelocity(0.0f), mAccel(0.0f)
+    {
+        Init();
+    }
     virtual ~LinearSpring2D(); // 0x123F00
 
     void Init();                                                  // 0x123F30
@@ -199,7 +205,8 @@ class TreeManager {
 public:
     LinearSpring2D *mSprings[4]; // 0x00
     f32 mWindForceMultiplier;    // 0x10  Wii: GetWindForceMultiplier
-    u8 pad_0x14[8];              // 0x14  size 0x1c from GetManager's new
+    f32 field_0x14;              // 0x14  Init sets 20
+    f32 field_0x18;              // 0x18  Init sets 10
 
     static TreeManager *s_pTreeManager; // 0x491EE4
 

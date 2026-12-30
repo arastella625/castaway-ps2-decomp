@@ -1,7 +1,11 @@
 #include "game/cas/SimImageMaker.h"
 
+#include "base/core/engine/dependencies/ERTQuantize.h"
 #include "engine/manager/ETextureManager.h"
+#include "engine/graphics/EGraphics.h"
+#include "engine/graphics/ETexture.h"
 #include "engine/resource/ERTexture.h"
+#include "engine/utility/TextureUtils.h"
 #include "game/cas/ReleaseMacros.h"
 #include "game/cas/SimRenderer.h"
 
@@ -52,4 +56,227 @@ CharacterImageMaker::CharacterImageMaker()
     mAnimID = SimImageMaker::kDefaultAnimID[0];
     mBackground = 0;
     mModel = 0;
+}
+
+// TextureUtils::ColorToArray32 with a local for each channel, which is how the two loops that then
+// test for pink have it; with either form in all of them the registers differ.
+static inline void UnpackDrawnColor(u32 color, u8 *array)
+{
+    u32 red = color & 0xff;
+    u32 green = (color & 0xff00) >> 8;
+    u32 blue = (color & 0xff0000) >> 16;
+    u32 alpha = (color & 0xff000000) >> 24;
+    array[0] = red;
+    array[1] = green;
+    array[2] = blue;
+    array[3] = alpha;
+}
+
+// 5 bits a channel and one of alpha. Wii: TextureUtils::ArrayToColor16.
+static inline void ArrayToColor16(const u8 *array, u16 *color)
+{
+    *color = array[2] << 10 | array[1] << 5 | array[0] | array[3] << 15;
+}
+
+// The pink that stands for no picture, bright or dark. Names ours.
+static inline bool IsClearPink(const u8 *color)
+{
+    bool pink = false;
+    if (color[0] >= 0xfd && color[1] <= 2 && color[2] >= 0xfd)
+        pink = true;
+    return pink;
+}
+
+static inline bool IsHalfClearPink(const u8 *color)
+{
+    bool pink = false;
+    if (color[0] >= 0x80 && color[1] <= 0x7f && color[2] >= 0x80 && color[3] < 0x80)
+        pink = true;
+    return pink;
+}
+
+// Copies the drawn picture into a texture of the final depth, with the background, the
+// catalogue's colour or nothing where the picture is pink. An 8-bit picture gets a palette of
+// its own, whose last entry is the clear one.
+ETexture *CharacterImageMaker::CopyToFinalImage(ETexture *image, bool catalog)
+{
+    int backgroundBits = 0;
+    if (mBackground && (mBackground->mTexture->mDef.mWidth != mWidth || mBackground->mTexture->mDef.mHeight != mHeight))
+        RELEASE_RESOURCE(mBackground);
+    ETextureDef def;
+    def.mWidth = mWidth;
+    def.mHeight = mHeight;
+    def.mBitsPerPixel = mDepth;
+    def.field_0x14 = 0x100;
+    def.mName = "*SimImageMaker_final*";
+    if (mDepth == 8) {
+        def.field_0x18 = 0;
+        def.mFlags = 0;
+        def.field_0x19 = 2;
+        def.field_0x1b = 0x20;
+    } else {
+        def.field_0x18 = 1;
+        def.mFlags = 0;
+        def.field_0x19 = 0;
+        def.field_0x1b = 0;
+    }
+    ETexture *result = _pGfx->CreateTexture(def);
+    if (!result)
+        return 0;
+    bool swizzled = false;
+    image->UpdateBegin(1);
+    result->UpdateBegin(2);
+    if (mBackground) {
+        backgroundBits = mBackground->mTexture->mDef.mBitsPerPixel;
+        swizzled = TextureUtils::PrepareTextureForUpdateBegin(mBackground->mTexture);
+        mBackground->mTexture->UpdateBegin(1);
+    }
+    u32 count = mWidth * mHeight;
+    void *background = 0;
+    u32 *backgroundPalette = 0;
+    int a;
+    int b;
+    if (mBackground) {
+        background = mBackground->mTexture->UpdateMipLevel(0, a, b);
+        if (backgroundBits == 8)
+            backgroundPalette = (u32 *)mBackground->mTexture->UpdatePalette();
+    }
+    u8 pixel[4];
+    u32 i;
+    if (mDepth == 0x20) {
+        u32 *from = (u32 *)image->UpdateMipLevel(0, a, b);
+        u32 *to = (u32 *)result->UpdateMipLevel(0, a, b);
+        for (i = 0; i < count; i++) {
+            UnpackDrawnColor(from[i], pixel);
+            bool clear = IsClearPink(pixel);
+            bool halfClear = IsHalfClearPink(pixel);
+            if (clear || halfClear) {
+                if (background) {
+                    switch (backgroundBits) {
+                    case 8:
+                        to[i] = backgroundPalette[((u8 *)background)[i]];
+                        break;
+                    case 0x20:
+                        to[i] = ((u32 *)background)[i];
+                        break;
+                    default:
+                        to[i] = 0;
+                        break;
+                    }
+                } else if (catalog) {
+                    TextureUtils::ArrayToColor32(kCatalogBackgroundColorArray, &to[i]);
+                } else {
+                    to[i] = 0;
+                }
+            } else {
+                pixel[3] = TextureUtils::s_fullAlphaValue;
+                TextureUtils::ArrayToColor32(pixel, &to[i]);
+            }
+        }
+    } else if (mDepth == 0x10) {
+        u16 *from = (u16 *)image->UpdateMipLevel(0, a, b);
+        u16 *to = (u16 *)result->UpdateMipLevel(0, a, b);
+        for (i = 0; i < count; i++) {
+            pixel[0] = (from[i] & 0x1f) << 3;
+            pixel[1] = (from[i] & 0x3e0) >> 2;
+            pixel[2] = (from[i] & 0x7c00) >> 7;
+            pixel[3] = TextureUtils::s_fullAlphaValue;
+            if (pixel[0] >= 0xf8 && pixel[1] <= 8 && pixel[2] >= 0xf8) {
+                if (background) {
+                    u16 color;
+                    switch (backgroundBits) {
+                    case 8:
+                        TextureUtils::ColorToArray32(backgroundPalette[((u8 *)background)[i]], pixel);
+                        ArrayToColor16(pixel, &color);
+                        to[i] = color;
+                        break;
+                    case 0x20:
+                        TextureUtils::ColorToArray32(((u32 *)background)[i], pixel);
+                        ArrayToColor16(pixel, &color);
+                        to[i] = color;
+                        break;
+                    default:
+                        to[i] = 0;
+                        break;
+                    }
+                } else {
+                    to[i] = 0;
+                }
+            } else {
+                to[i] = from[i];
+            }
+        }
+    } else if (mDepth == 8) {
+        ERTQuantize *quantize = new ERTQuantize();
+        if (!quantize->Init(0xff, 0x7c00, 0, 0, true)) {
+            if (mBackground) {
+                mBackground->mTexture->UpdateEnd();
+                TextureUtils::PostUpdateEnd(mBackground->mTexture, swizzled);
+            }
+            delete quantize;
+            return 0;
+        }
+        u32 *from = (u32 *)image->UpdateMipLevel(0, a, b);
+        u32 *palette = (u32 *)result->UpdatePalette();
+        u8 *to = (u8 *)result->UpdateMipLevel(0, a, b);
+        for (i = 0; i < count; i++) {
+            TextureUtils::ColorToArray32(from[i], pixel);
+            quantize->AddPixel(pixel);
+        }
+        quantize->Compute();
+        // The palette's size, and below the column: with a variable for each the game's copy of the
+        // size into clearIndex goes away.
+        u32 n = quantize->GetFullPaletteSize();
+        for (i = 0; i < n; i++) {
+            quantize->GetPaletteEntry(i, pixel);
+            pixel[3] = TextureUtils::s_fullAlphaValue;
+            TextureUtils::ArrayToColor32(pixel, &palette[i]);
+        }
+        u32 clearIndex = n;
+        palette[clearIndex] = 0;
+        for (u32 y = 0; y < mHeight; y++) {
+            for (n = 0; n < mWidth; n++) {
+                u32 index = y * mWidth + n;
+                UnpackDrawnColor(from[index], pixel);
+                if (pixel[0] >= 0xfd && pixel[1] <= 2 && pixel[2] >= 0xfd)
+                    to[index] = clearIndex;
+                else
+                    to[index] = quantize->GetClosestColor(pixel);
+            }
+        }
+        delete quantize;
+    }
+    image->UpdateEnd();
+    result->UpdateEnd();
+    if (mBackground) {
+        mBackground->mTexture->UpdateEnd();
+        TextureUtils::PostUpdateEnd(mBackground->mTexture, swizzled);
+    }
+    return result;
+}
+
+// Draws the picture at 64 by 64 and halves it.
+ETexture *CharacterImageMaker::CreateImage32x32(bool a)
+{
+    u32 depth = mDepth;
+    OverrideImageSizeInline(0x40, 0x40, 0x20);
+    ETexture *image = CreateImage(a);
+    if (!image)
+        return 0;
+    ETextureDef def(image->mDef);
+    def.mHeight = 0x20;
+    def.mWidth = 0x20;
+    ETexture *half = _pGfx->CreateTexture(def);
+    if (!half) {
+        DESTROY_GFX(image);
+        return 0;
+    }
+    u32 clear;
+    TextureUtils::ArrayToColor32(kClearPinkArray, &clear);
+    TextureUtils::CopyTexture32To32Half(image, half, 0x20, clear);
+    DESTROY_GFX(image);
+    OverrideImageSizeInline(0x20, 0x20, depth);
+    ETexture *result = CopyToFinalImage(half, a);
+    DESTROY_GFX(half);
+    return result;
 }

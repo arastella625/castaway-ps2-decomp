@@ -41,6 +41,9 @@ struct TRect {
         return !(left == other.left && top == other.top && right == other.right &&
                  bottom == other.bottom);
     }
+    // Wii: Width__9TRect<Us>CFv and Height; inlined on PS2 (SkinCompositor::BlendTexture).
+    T Width() const { return right - left; }
+    T Height() const { return bottom - top; }
 };
 STATIC_ASSERT(TRect_u16_size, sizeof(TRect<u16>) == 0x8);
 

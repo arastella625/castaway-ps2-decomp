@@ -342,9 +342,9 @@ f32 SAnimator2::GetRunToWalkDistance()
 
 f32 SAnimator2::ComputeOffset()
 {
-    if (field_0x6dc < field_0x6e4)
-        return field_0x6dc;
-    return field_0x6e4;
+    if (mFootHeights[1] < mFootHeights[3])
+        return mFootHeights[1];
+    return mFootHeights[3];
 }
 
 // Wii +0x698: the top bit of the flags turns smoothing off.

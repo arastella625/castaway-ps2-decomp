@@ -5,11 +5,14 @@
 #define CASSCENE_DESTRUCTOR_OUT_OF_LINE
 #include "game/cas/CasSceneInline.h"
 #include "game/cas/CasTweakTool.h"
+#include "game/UIDB.h"
+#include "game/cas/CasEvents.h"
 
 // Wii: in the file's unnamed namespace. A static initializer fills the two tables of vectors.
 extern const EVec3 kSimPosDefault;      // 0x50A988
 extern const EVec3 kPosSimCAR[6];       // 0x50A998
 extern const f32 kRotationSimCAR[6];    // 0x4AF800
+extern const EVec3 kListenerDir;        // 0x50A9E0
 
 CasScene::CasScene()
     : mLevel(0), mCameraPos(0.0f), mCameraTarget(0.0f), mMoveProgress(1.0f), mMoveDelay(0.0f),
@@ -174,5 +177,90 @@ void CasScene::InitCamera(u32 angle)
         mToTarget = target;
         mCameraTarget = mToTarget;
         mMoveProgress = 1.0f;
+    }
+}
+
+// Moves the camera to the part the screen is about; the family's screens only have two places.
+void CasScene::HandleEventChangeFocus(const CasEventChangeFocus &event)
+{
+    if (UIDB::UIDBGetInt("CAS_mode") == 6) {
+        switch (event.GetCurUIFocus()) {
+        case 0:
+            RepositionCamera(8, 1.0f, 0.0f);
+            mAmbientScore->UpdateListener(0, kPosSimCAR[1], kListenerDir);
+            break;
+        case 1:
+        case 2:
+            RepositionCamera(0, 1.0f, 0.0f);
+            mAmbientScore->UpdateListener(0, kSimPosDefault, kListenerDir);
+            break;
+        default:
+            RepositionCamera(0, 1.0f, 0.0f);
+            mAmbientScore->UpdateListener(0, kSimPosDefault, kListenerDir);
+            break;
+        }
+        return;
+    }
+    switch (event.GetCurUIFocus()) {
+    case 0x2:
+    case 0x3:
+    case 0x4:
+    case 0x5:
+    case 0x6:
+    case 0x7:
+    case 0x8:
+    case 0x9:
+    case 0xa:
+    case 0xb:
+    case 0x18:
+    case 0x19:
+    case 0x1a:
+    case 0x1b:
+    case 0x1c:
+        RepositionCamera(1, 1.0f, 0.4f);
+        mAmbientScore->UpdateListener(0, kSimPosDefault, kListenerDir);
+        break;
+    case 0xc:
+    case 0x12:
+    case 0x13:
+    case 0x14:
+    case 0x15:
+    case 0x16:
+    case 0x1d:
+    case 0x1e:
+    case 0x1f:
+    case 0x20:
+    case 0x21:
+        RepositionCamera(4, 1.0f, 0.4f);
+        mAmbientScore->UpdateListener(0, kSimPosDefault, kListenerDir);
+        break;
+    case 0xe:
+    case 0xf:
+    case 0x23:
+    case 0x28:
+        RepositionCamera(2, 1.0f, 0.4f);
+        mAmbientScore->UpdateListener(0, kSimPosDefault, kListenerDir);
+        break;
+    case 0x10:
+    case 0x25:
+        RepositionCamera(3, 1.0f, 0.4f);
+        mAmbientScore->UpdateListener(0, kSimPosDefault, kListenerDir);
+        break;
+    case 0x26:
+        RepositionCamera(5, 1.0f, 0.4f);
+        mAmbientScore->UpdateListener(0, kSimPosDefault, kListenerDir);
+        break;
+    case 0x29:
+        RepositionCamera(6, 1.0f, 0.4f);
+        mAmbientScore->UpdateListener(0, kSimPosDefault, kListenerDir);
+        break;
+    case 0x2a:
+        RepositionCamera(7, 1.0f, 0.4f);
+        mAmbientScore->UpdateListener(0, kSimPosDefault, kListenerDir);
+        break;
+    case 0:
+    case 1:
+    case 0x33:
+        break;
     }
 }

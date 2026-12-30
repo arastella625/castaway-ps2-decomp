@@ -83,6 +83,7 @@ public:
     virtual ~CasEventChangeCharacter() {}
     virtual void Log() const; // 0x145418, empty on PS2
     CharacterPart GetPart() const { return mPart; }
+    int GetBlockOnLoad() const { return field_0x18; } // Wii's name
     ChangeType GetChangeType() const { return mChangeType; }
 
     static Character::eBodyPart GetBodyPart(CharacterPart part);          // 0x145420
@@ -109,7 +110,8 @@ STATIC_ASSERT(BodyPartSkinTSC6_size, sizeof(BodyPartSkinTSC6) == 0xc);
 
 // Wii: Sim::LatticeMorphTSC6, one body shape slider's numbers (LatticeParam reads them).
 struct LatticeMorphTSC6 {
-    u8 field_0x0[0x8];         // 0x00
+    s32 numKeyframes;          // 0x00  name ours: MorphUtilities clears the weights of this many
+    u8 field_0x4[0x4];         // 0x04
     s32 lastKeyframe;          // 0x08  name ours
     VECTOR<s32> normalKeyframe; // 0x0c  [0] is the one with no change, which has no mesh. Name ours
     f32 start;                 // 0x10
@@ -196,7 +198,11 @@ public:
     }
     u32 GetSkinTexturesDatasetID(bool a) const; // 0x12CC00
 
+    // Wii's name: "ul", "ur", "ll" and "lr", the skin maps by eSimPartsMapLocation.
+    static const char s_SimPartsMapNames[4][4]; // 0x4A9940
+
     CasSimDescription(bool a); // 0x12A6B8
+    CasSimDescription(const CasSimDescription &other); // 0x12A998
 
     virtual ~CasSimDescription();
     virtual Character::eSpecies GetSpecies() const;
@@ -242,7 +248,7 @@ public:
     virtual EString GetSkinTextureName(Sim::eSimPartsMapLocation location, bool a) const;
     virtual EString GetTattooClothingSetName(Sim::eTattooLocation location) const;
     virtual u32 GetTattooTextureID(Sim::eTattooLocation location, bool a) const;
-    virtual void GetTattooTextureInfo(Sim::eSimPartsMapLocation location, TextureBlendInfo *info, bool a) const;
+    virtual int GetTattooTextureInfo(Sim::eSimPartsMapLocation location, TextureBlendInfo *info, bool a) const; // how many it fills in
     virtual int GetClothingTextureInfo(Sim::eSimPartsMapLocation location, TextureBlendInfo *info, bool a) const;
     virtual EString GetCompositeTextureBaseName() const;
     virtual EString GetCompositeTextureName(const char *base, Sim::eSimPartsMapLocation location) const;
@@ -300,6 +306,7 @@ public:
     void FillInTextureBlendInfo(Character::eBodyPart part, bool a, TextureBlendInfo *info) const;
     void InitQuickdataPointers();
     void Init(); // 0x12ABC0
+    u8 GetAdjacentIndex(const CasEventChangeCharacter &event, bool next); // 0x12D638
     bool WearClothingItem(u8 part, s16 neighborID, s16 itemID); // 0x12EC48  Wii's name
     void AssertWithInfoOutOfLine(const char *info) const; // 0x143D80
 

@@ -110,6 +110,12 @@ public:
     void GetPoints(CTilePt &first, CTilePt &second, bool acrossDiagonal); // 0x31B508
     void GetPoints(EVec2 &start, EVec2 &end);  // 0x3480B8
     void GetNormal(EVec2 &normal);             // 0x348140
+    // Wii: an out-of-line const getter; inlined on PS2 (DrawBPWallCaps).
+    bool IsDiagonal() const { return (mSegment & 0x30) != 0; }
+    // Wii: isDiagonal, static.
+    static int isDiagonal(int segment) { return segment & 0x30; }
+    // Wii's name.
+    void SetForceFadeOff(bool on) { mNoFade = on; }
     void ChangeWallpaper(u32 shader);          // 0x348218
     EResource *GetWallpaperShader();           // 0x3482A8  Wii's name
     void GetShadowModel();                     // 0x347F40

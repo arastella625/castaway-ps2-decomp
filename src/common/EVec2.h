@@ -19,8 +19,11 @@ struct EVec2 {
         y = y_;
     }
     EVec2 operator*(f32 s) const { return EVec2(x * s, y * s); }
+    // Wii: __pl, __mi and __amu of EVec2 (DrawBPWallCaps).
+    EVec2 operator+(const EVec2 &v) const { return EVec2(x + v.x, y + v.y); }
     EVec2 operator-(const EVec2 &v) const { return EVec2(x - v.x, y - v.y); }
-    // Wii: __amu__5EVec2Ff.
+    // Wii: __eq__5EVec2CFRC5EVec2 (UpdateRaycastElevations).
+    bool operator==(const EVec2 &v) const { return x == v.x && y == v.y; }
     EVec2 &operator*=(f32 s)
     {
         x *= s;

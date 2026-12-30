@@ -68,3 +68,7 @@ Sim::eTattooLocation CasEventChangeCharacter::GetTattooLocation(CharacterPart pa
     }
     return (Sim::eTattooLocation)0;
 }
+
+void CasEventChangeCharacter::Log() const
+{
+}

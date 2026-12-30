@@ -31,8 +31,8 @@ struct EQuat {
     void ToMat4(EMat4 &out) const;              // 0x3DD280
     EQuat &SetEuler(f32 a, f32 b, f32 c);       // 0x3DD348
     EQuat &Scale(f32 amount, const EQuat &q);   // 0x3DD458
+    EQuat &Set(f32 a, f32 b, f32 c);            // 0x3CB2D8  Wii's name
     EQuat &Set(const EVec3 &axis, f32 angle);   // 0x3DD550
-    EQuat &Set(f32 a, f32 b, f32 c);            // 0x3CB2D8
     void Interpolate(f32 t, const EQuat &a, const EQuat &b); // 0x3CB860, our name
     EQuat &Slerp(f32 t, const EQuat &a, EQuat b); // 0x3CB4E0
 };

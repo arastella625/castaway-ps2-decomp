@@ -59,8 +59,8 @@ void InteractorModule::DirectInteractor::GetInteractorInfo(InteractorInfo &info)
 {
     PlumbBob *bob = mPlumbBob;
     if (bob) {
-        info.x = bob->mPos.x;
-        info.y = bob->mPos.y;
+        info.pos.x = bob->mPos.x;
+        info.pos.y = bob->mPos.y;
     }
     info.extents = mExtents;
 }
@@ -993,4 +993,74 @@ void InteractorModule::DirectInteractor::Update(float seconds)
     if (mCamera && mCamera->GetMode() == 2)
         mCamera->SetMode((ESimsCam::CameraMode)1);
     field_0xa4 = 0;
+}
+
+// The pie menu for the highlighted objects, nearest to the Sim first (a bubble sort of the list).
+// Not while the Sim is asleep, or still has something to do.
+void InteractorModule::DirectInteractor::ExecuteActionMenu()
+{
+    if (!_gd.mHudTarget || !_gd.mHudTarget->IsMenuAvailable() || (mPerson && mPerson->GetIdleState() == 3)) {
+        field_0x30 = 0;
+        return;
+    }
+    if (mPerson && mPerson->CountActions(true) > 0) {
+        field_0x30 = 0;
+        return;
+    }
+    TNodeList<ISimInstance *> objects(true);
+    _globals.mHouse->mObjects->GetObjectsWithCursorHighlight(8, objects);
+    ObjectSlot *slot = _globals.mPlayerPerson->GetObjectSlotOutOfLine(0);
+    if (slot && slot->mObjectID) {
+        cXObject *carried = GetObjectModule()->GetObjectFromID(slot->mObjectID);
+        ISimInstance *first = carried->GetISimInstance();
+        if (first && first->HasInteractions()) {
+            ISimInstance *instance = carried->GetISimInstance();
+            for (NLIteratorPtrType *node = objects.Head(); node; node = node->mNext) {
+                if (objects.GetValue(node) == instance) {
+                    objects.Remove(node);
+                    break;
+                }
+            }
+            objects.AddHead(carried->GetISimInstance());
+        }
+    }
+    if (!objects.IsEmpty() && objects.Head() != objects.Tail()) {
+        ISimInstance *sim = (ISimInstance *)_globals.mPlayerPerson->GetISimInstance();
+        EVec3 pos;
+        sim->GetPos(pos);
+        int swapped;
+        do {
+            swapped = 0;
+            NLIteratorPtrType *node = objects.Head();
+            NLIteratorPtrType *next = node->mNext;
+            while (node && next && node != next) {
+                ISimInstance *a = (ISimInstance *)objects.GetValue(node);
+                ISimInstance *b = (ISimInstance *)objects.GetValue(next);
+                EVec3 posA;
+                EVec3 posB;
+                a->GetPos(posA);
+                b->GetPos(posB);
+                EVec3 offset = pos - posA;
+                f32 distance = offset.MagSq();
+                offset = pos - posB;
+                if (offset.MagSq() < distance) {
+                    ISimInstance *value = objects.GetValue(node);
+                    objects.Remove(node);
+                    objects.InsertAfter(next, (u32)value);
+                    node = next;
+                    swapped = 1;
+                }
+                node = node->mNext;
+                if (node)
+                    next = node->mNext;
+            }
+        } while (swapped);
+    }
+    if (!objects.IsEmpty()) {
+        FlashPiMenu *menu = _gd.GetPlayerPiMenu();
+        if (menu)
+            menu->DirectControlCreateObjectMenuFromObjList(objects, true, mMoved, field_0xc8);
+        field_0xc8 = 0;
+    }
+    ResetInputState();
 }

@@ -559,9 +559,6 @@ static inline int HasZeroExtentOverride(cXObject *object)
     return (object->GetDef()[0x5b] & 6) != 0;
 }
 
-// 2 of 29 words differ: the first test of the iterator is in v0 in the game, v1 here. Tried: while
-// and do loops, a result variable, the test of the pointer itself, with and without the local.
-#ifdef NON_MATCHING
 int EGlobal::CheckForZeroExtentOverride(const CTilePt &tile, const cXObject *object) const
 {
     for (ObjectIterator it(tile, ObjectIterator::kAll); !it.finished(); ++it) {
@@ -571,7 +568,6 @@ int EGlobal::CheckForZeroExtentOverride(const CTilePt &tile, const cXObject *obj
     }
     return 0;
 }
-#endif
 
 int EGlobal::CheckForZeroExtentOverride(const cXObject *object) const
 {

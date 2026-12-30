@@ -5,6 +5,7 @@
 #include "common/types.h"
 
 class PassiveInfluenceItem;
+class cXPerson;
 class PassiveInfluenceObject;
 class PassiveInfluenceTarget;
 
@@ -26,6 +27,7 @@ public:
     // Wii: FilledArc, eighths of a circle round a tile. Names of the parameters ours.
     void FilledArc(int eighths, int distance, int angle, int x, int y, PassiveInfluenceItem *item); // 0x1A2888
     void FilledArc_Line(int x0, int x1, int y, PassiveInfluenceItem *item); // 0x1A26F0
+    class PassiveInfluencePerson *NotifySimulator(cXPerson *person, int x, int y); // 0x1DB370
     void EmptyMap();                                        // 0x1A0380
     PassiveInfluenceMap(int xSize, int ySize)
     {

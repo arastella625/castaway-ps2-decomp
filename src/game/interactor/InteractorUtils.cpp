@@ -1,6 +1,7 @@
 #include "game/CameraDirector.h"
 #include "game/interactor/InteractorManager.h"
 #include "game/interactor/CreateObject.h"
+#include "game/ISimInstance.h"
 
 
 #include "common/EGlobal.h"
@@ -108,7 +109,7 @@ void InteractorModule::UpdateAllObjectsInWorldAfterFirstPickupOrFinalPlace(cXObj
 }
 
 // A tile cut by a diagonal wall has the room on its first side.
-int InteractorModule::GetRoomIdFromPoint(const CTilePt &tile)
+u16 InteractorModule::GetRoomIdFromPoint(const CTilePt &tile)
 {
     cFixedWorld *world = GetFixedWorld();
     u16 id = world->GetRoom(tile);
@@ -130,6 +131,26 @@ int InteractorModule::GetRoomIdFromPoint(const CTilePt &tile)
         }
     }
     return id;
+}
+
+static inline f32 Clamp(f32 value, f32 low, f32 high)
+{
+    return value >= low ? (value <= high ? value : high) : low;
+}
+
+// BUG: as in IsPosOutsideWorld, x is held to the lot's height and y to its width.
+void InteractorModule::ClampPosToWorld(EVec3 &pos)
+{
+    f32 height = GetFixedWorld()->GetYSize() - 1.0f;
+    f32 width = GetFixedWorld()->GetXSize() - 1.0f;
+    Component(pos, 0) = Clamp(Component(pos, 0), 1.0f, height);
+    Component(pos, 1) = Clamp(Component(pos, 1), 1.0f, width);
+}
+
+int InteractorModule::IsLegalToPlaceMultiTileAtLocation(cXObject *object, FTilePt &tile)
+{
+    int level;
+    return CoreIsLegalToPlace(GetLeadObjectImpl(object), tile, level);
 }
 
 // Every part's instance, once each; a dynamic object has one for all its parts.
@@ -155,6 +176,51 @@ void InteractorModule::GetObjectInstancesList(cXObject *object, TNodeList<ISimIn
             ISimInstance *instance = object->GetISimInstance();
             if (instance)
                 instances.AddTail(instance);
+        }
+    }
+}
+
+// Shades one instance the way the last check of the place came out.
+static inline void ShadeInstance(ISimInstance *instance, bool error)
+{
+    instance->SetObjOrient();
+    instance->SetPlacementError(error);
+}
+
+// Wii: the free function game/unity has. 0 without an object.
+ISimInstance *GetObjectInstance(cXObject *object); // 0x34B0A0
+
+// An object's own instance and those of what stands in its first slot, one on another; every
+// part's, for an object of several tiles. Parts of one model are shaded each by itself.
+void InteractorModule::ShadeModelToShowValidState(cXObject *object, bool valid)
+{
+    ISimInstance *instance = GetObjectInstance(object);
+    if (instance && !instance->IsMultiTilePart()) {
+        instance->SetPlacementError(!valid);
+        if (!object->IsMultiTile()) {
+            for (cXObject *held = object->GetContainedObject(0); held; held = held->GetContainedObject(0)) {
+                ISimInstance *model = (ISimInstance *)held->GetISimInstance();
+                if (model)
+                    ShadeInstance(model, !valid);
+            }
+        } else {
+            cXMTObject *part = object->GetMTObject();
+            if (!part->IsDynamic()) {
+                for (part = part->GetFirstMultiTileObject(); part; part = part->GetNextMultiTileObject()) {
+                    for (cXObject *held = part->GetContainedObject(0); held; held = held->GetContainedObject(0)) {
+                        ISimInstance *model = (ISimInstance *)held->GetISimInstance();
+                        if (model)
+                            ShadeInstance(model, !valid);
+                    }
+                }
+            }
+        }
+    } else if (instance) {
+        TNodeList<ISimInstance *> instances(true);
+        GetObjectInstancesList(object, instances);
+        for (NLIteratorPtrType *it = instances.Head(); it; it = it->mNext) {
+            ISimInstance *model = (ISimInstance *)instances.GetValue(it);
+            ShadeInstance(model, !valid);
         }
     }
 }
@@ -188,4 +254,30 @@ void InteractorModule::SnapPositionToTile(const EVec3 &pos, EVec3 &snapped, IMSn
         snapped.y = pos.y;
     }
     snapped.z = pos.z;
+}
+
+bool FTilePt::operator==(const FTilePt &other) const
+{
+    return mX == other.mX && mY == other.mY;
+}
+
+// Tiles to sixteenths of one.
+void FTilePt::SetOutOfLine(int x, int y)
+{
+    mX = x << 4;
+    mY = y << 4;
+}
+
+RoomMapConstIterator::RoomMapConstIterator(const void *node) : mpNode(node)
+{
+}
+
+const RoomMapEntry &RoomMapConstIterator::operator*() const
+{
+    return *(const RoomMapEntry *)((const char *)mpNode + 0x10);
+}
+
+EMat4::EMat4(const EMat4 &other)
+{
+    *this = other;
 }

@@ -356,3 +356,44 @@ CASGridTarget::~CASGridTarget()
     RELEASE_RESOURCE(mLastSelectionShader);
     UIObjectBaseClean();
 }
+
+CASGridTarget::CASGridTarget(CasMediator &mediator)
+    : mHighlighted(0), field_0x94(0), mTotalItems(0), mFocus(0), mFilter(0), mLastSelectionShader(0),
+      mIndexes(static_cast<const eastl::allocator &>(eastl::allocator())), mFemale(false)
+{
+    UI_OBJECT_FUNCTORS(CASGridTarget);
+    mBankName = "CASGridTarget";
+    UIObjectBaseInit();
+    memset(mSelectionShaders, 0, sizeof(mSelectionShaders));
+    InstallGetVariableCommand("CGR_firstSelect");
+    InstallGetVariableCommand("CGR_showKissCode");
+    InstallGetVariableCommand("CGR_TotInv");
+    InstallGetVariableCommand("CGR_NewInv");
+    InstallGetVariableCommand("CGR_UnavInv");
+    InstallSetVariableCommand("CGR_Hi");
+    InstallSetVariableCommand("CGR_ScrollCB");
+    InstallSetVariableCommand("CGR_ShadMax");
+    InstallSetVariableCommand("CGR_ShadToItem");
+    InstallGetLocalizableCommand("CGR_kissingCode");
+    InstallGetLocalizableCommand("CGR_itemTag");
+    CreateSelectionShaders();
+    Install2DObject("CGR_item00", 0x9F93FF74, 0);
+    Install2DObject("CGR_item01", 0x9F93FF74, 0);
+    Install2DObject("CGR_item02", 0x9F93FF74, 0);
+    Install2DObject("CGR_item03", 0x9F93FF74, 0);
+    Install2DObject("CGR_item04", 0x9F93FF74, 0);
+    Install2DObject("CGR_item05", 0x9F93FF74, 0);
+    Install2DObject("CGR_item06", 0x9F93FF74, 0);
+    Install2DObject("CGR_item07", 0x9F93FF74, 0);
+    Install2DObject("CGR_item08", 0x9F93FF74, 0);
+    Install2DObject("CGR_item09", 0x9F93FF74, 0);
+    Install2DObject("CGR_item10", 0x9F93FF74, 0);
+    Install2DObject("CGR_item11", 0x9F93FF74, 0);
+    Install2DObject("CGR_item12", 0x9F93FF74, 0);
+    Install2DObject("CGR_item13", 0x9F93FF74, 0);
+    Install2DObject("CGR_item14", 0x9F93FF74, 0);
+    Install2DObject("CGR_item15", 0x9F93FF74, 0);
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x1d);
+    mediator.AddListener(this);
+    Initialize();
+}

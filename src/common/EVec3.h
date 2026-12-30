@@ -13,6 +13,9 @@ struct EVec3 {
     EVec3(const EVec3 &other) : x(other.x), y(other.y), z(other.z) {}
     // Wii: __ct__5EVec3Ff, all three components the same.
     explicit EVec3(f32 v) { x = y = z = v; }
+    // Wii: functions, inlined on PS2 (AwarenessManager::GetFirstNodeRotation).
+    f32 &operator[](int i) { return (&x)[i]; }
+    const f32 &operator[](int i) const { return (&x)[i]; }
     EVec3 &operator+=(const EVec3 &other)
     {
         x += other.x;
@@ -95,6 +98,7 @@ struct EMat4 {
     void GetLookAtPos(EVec3 &eye, EVec3 &at, EVec3 &up); // 0x3C7E70  Wii's name
     EMat4 &LookAtPos(const EVec3 &eye, const EVec3 &at, const EVec3 &up); // 0x3C7F50
     f32 GetMaxScale() const;                  // 0x3DBE18
+    EVec3 ToEulerXYZ() const;                 // 0x3C8490
     void GetHPR(f32 &heading, f32 &pitch, f32 &roll); // 0x3DBEB8
     EMat4() {}
     EMat4(const EMat4 &other); // 0x11D0B8  out of line on PS2 too

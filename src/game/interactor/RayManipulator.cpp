@@ -19,8 +19,8 @@ void InteractorModule::RayManipulator::UpdateObjectGrabOffset(const EVec3 &a)
 // writes the same offset.
 void InteractorModule::RayManipulator::GetInteractorInfo(InteractorInfo &info)
 {
-    info.x = mPos.x;
-    info.y = mPos.y;
+    info.pos.x = mPos.x;
+    info.pos.y = mPos.y;
     info.extents = mExtents;
     info.extents.y = mPos.z;
 }
@@ -82,7 +82,7 @@ void InteractorModule::RayManipulator::SetCameraRotationPoint(const EVec3 &point
 }
 
 // Whether each stick is centred.
-void InteractorModule::RayManipulator::ParseControls()
+inline void InteractorModule::RayManipulator::ParseControlsInline()
 {
     field_0x44 = field_0x48 = 0;
     if (CallFabsf(mAxis[0].x) < ESimsCam::s_newControlParms.mDeadZone
@@ -91,6 +91,11 @@ void InteractorModule::RayManipulator::ParseControls()
     if (CallFabsf(mAxis[1].x) < ESimsCam::s_newControlParms.mDeadZone
         && CallFabsf(mAxis[1].y) < ESimsCam::s_newControlParms.mDeadZone)
         field_0x48 = 1;
+}
+
+void InteractorModule::RayManipulator::ParseControls()
+{
+    ParseControlsInline();
 }
 
 void InteractorModule::RayManipulator::SetNewArrowPosition(const EVec2 &position)
@@ -183,4 +188,62 @@ EVec3 InteractorModule::RayManipulator::GetPositionAlongCamZ(f32 distance)
     result += EVec3(direction.x * distance, direction.y * distance, direction.z);
     result.z = 0.0f;
     return EVec3(result.x, result.y, result.z);
+}
+
+// Steers the cursor by the first stick, and the camera with it.
+void InteractorModule::RayManipulator::Update(float seconds)
+{
+    Interactor::Update(seconds);
+    if (field_0x88)
+        ResetCursor();
+    CastRay();
+    CalculateCameraRotationPoint();
+    ParseControlsInline();
+    int scroll = IsCmdDown(0x14);
+    mScrollCamera = scroll;
+    EVec2 cursor(0.0f); // unused; the Wii passes its own cursor position here
+    mTracker.UpdateInline(mAxis[0], mArrowPos, field_0x17c, scroll);
+    if (mScrollCamera)
+        CURTarget::Instance()->SetCursorState(0xb);
+    else
+        CURTarget::Instance()->SetCursorState(mBaseCursorState);
+    UpdateCameraPosition();
+    UpdateInteractorOnFloorPosition();
+}
+
+// Moves the camera's target along the ground by what the tracker passed on of the stick. The
+// matrix's first row is the camera's right and its third its line of sight reversed.
+void InteractorModule::RayManipulator::UpdateCameraPosition()
+{
+    CameraWindow *window = (CameraWindow *)_globals.GetWin();
+    if (window && mCamera) {
+        f32 speed = field_0x134 * _dt;
+        f32 x = field_0x17c.x * speed;
+        f32 y = field_0x17c.y * speed;
+        EMat4 matrix;
+        CopyMat4(&matrix, window->mCameraMat);
+        EVec3 right;
+        EVec3 back;
+        right = *(EVec3 *)matrix.m[0];
+        back = *(EVec3 *)matrix.m[2];
+        f32 scale = GetCameraSpeedScaledByZoom();
+        y = -y;
+        EVec3 across;
+        across = right * (scale * x);
+        across.z = 0.0f;
+        EVec3 along;
+        along = back * (scale * y);
+        along.z = 0.0f;
+        EVec3 move(across.x + along.x, across.y + along.y, across.z);
+        EVec3 target(*mCamera->GetTarget());
+        target += move;
+        ClampPosToLot(target, 0);
+        if (field_0x44 != 1 || field_0x48)
+            mCamera->SetTarget(target);
+    }
+}
+
+void InteractorModule::RayManipulator::UpdateFloorOffset(f32 offset)
+{
+    field_0x184 = offset;
 }

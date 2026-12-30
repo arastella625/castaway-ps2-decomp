@@ -174,3 +174,60 @@ Sim::eLatticeMorphRegion LatticeParam::ConvertEventRegionToLatticeParamRegion(
     }
     return (Sim::eLatticeMorphRegion)5;
 }
+
+// PS2 has the getters inlined here too.
+static inline f32 GetLatticeStart(const CasSimTypeInfo *const &info, Character::eSpecies species, int region)
+{
+    switch (species) {
+    case 0:
+    case 1:
+        switch (region) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+            return info->latticeMorphs[region].start;
+        }
+        return 0.0f;
+    }
+    return 0.0f;
+}
+
+static inline f32 GetLatticeEnd(const CasSimTypeInfo *const &info, Character::eSpecies species, int region)
+{
+    switch (species) {
+    case 0:
+    case 1:
+        switch (region) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+            return info->latticeMorphs[region].end;
+        }
+        return 0.0f;
+    }
+    return 0.0f;
+}
+
+f32 LatticeParam::ConvertScaleToMorphVal(f32 scale, Character::eSpecies species, Sim::eLatticeMorphRegion region) const
+{
+    f32 range = GetLatticeEnd(mInfo, species, region) - GetLatticeStart(mInfo, species, region);
+    f32 value = scale * range + GetLatticeStart(mInfo, species, region);
+    if (value < GetLatticeStart(mInfo, species, region))
+        value = GetLatticeStart(mInfo, species, region);
+    else if (value > GetLatticeEnd(mInfo, species, region))
+        value = GetLatticeEnd(mInfo, species, region);
+    return value;
+}
+
+f32 MorphTargetParam::ConvertScaleToMorphVal(f32 scale, Character::eSpecies species, Sim::eMorphTargetRegion region) const
+{
+    f32 range = GetMorphTargetRangeValue(mInfo, species, 2) - GetMorphTargetRangeValue(mInfo, species, 0);
+    f32 value = scale * range + GetMorphTargetRangeValue(mInfo, species, 0);
+    if (value < GetMorphTargetRangeValue(mInfo, species, 0))
+        value = GetMorphTargetRangeValue(mInfo, species, 0);
+    else if (value > GetMorphTargetRangeValue(mInfo, species, 2))
+        value = GetMorphTargetRangeValue(mInfo, species, 2);
+    return value;
+}

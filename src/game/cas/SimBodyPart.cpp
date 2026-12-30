@@ -859,6 +859,21 @@ SimBodyPart::SimBodyPart()
 {
 }
 
+void SimBodyPart::Init(CasSimDescription *sim)
+{
+    if (!sim) {
+        Init(false);
+        return;
+    }
+    description = sim;
+    if (GetBodyPartDBIndex() != 0x7f)
+        geometryVector =
+            (VECTOR<Sim::BodyPartGeometryTSC6> *)CasUtils::GetBodyData(description->GetFlag(0)) + GetBodyPartDBIndex();
+    bodyPartTypeInfo = &CasUtils::GetBodyPartTypeInfoTableInline()->bodyPartTypes[GetBodyPartIndex()];
+    characterFlags.setFlag(0, description->GetFlag(0));
+    SetClothingSetIndex(clothingSetIndex);
+}
+
 // For a part that belongs to no Sim: an icon's, or a picture's.
 void SimBodyPart::Init(bool male)
 {
@@ -868,4 +883,74 @@ void SimBodyPart::Init(bool male)
     bodyPartTypeInfo = &CasUtils::GetBodyPartTypeInfoTableInline()->bodyPartTypes[GetBodyPartIndex()];
     characterFlags.setFlag(0, male);
     SetClothingSetIndex(clothingSetIndex);
+}
+
+// A patch covers the damage while there is one; else the style goes back to the one the row
+// gives. Bit 0: the model changed, bit 1: the texture.
+BitFlags<u32> SimBodyPart::Repair()
+{
+    BitFlags<u32> changed(0);
+    if (!IsValidModelCodeIndex(false, true) || !IsValidStyleIndex(false, true)
+        || !(bodyPartTypeInfo->field_0xc & 2))
+        return changed;
+    BodyPartStyleInfo &style =
+        bodyPartTypeInfo->modelCodes[GetDegradationModelCodeIndex()].styles[styleIndex];
+    if (degradationState) {
+        degradationState = 0;
+        changed.setFlag(1, true);
+        return changed;
+    }
+    u8 oldStyle = styleIndex;
+    if (oldStyle == style.field_0x6 || oldStyle - 1 < 0)
+        return changed;
+    styleIndex = style.field_0x6;
+    if (!IsValidModelCodeIndex(false, true) || !IsValidStyleIndex(false, true)) {
+        styleIndex = oldStyle;
+        return changed;
+    }
+    modelIndex = CalculateModelIndexFromModelCodeIndexAndStyleIndex(modelCodeIndex, styleIndex);
+    changed.setFlag(0, true);
+    return changed;
+}
+
+// One step worse: the next patch of the style while it has one, else the style the row names.
+BitFlags<u32> SimBodyPart::Degrade()
+{
+    BitFlags<u32> changed(0);
+    if (!IsValidModelCodeIndex(false, true) || !IsValidStyleIndex(false, true))
+        return changed;
+    if (!(bodyPartTypeInfo->field_0xc & 2))
+        return changed;
+    BodyPartStyleInfo &style =
+        bodyPartTypeInfo->modelCodes[GetDegradationModelCodeIndex()].styles[styleIndex];
+    if (degradationState + 1 < GetNumPossibleDegradationStates()) {
+        degradationState = degradationState + 1;
+        changed.setFlag(1, true);
+        return changed;
+    }
+    if (styleIndex == style.field_0x5)
+        return changed;
+    if (styleIndex + 1 >= bodyPartTypeInfo->modelCodes[GetDegradationModelCodeIndex()].styles.size())
+        return changed;
+    u8 oldStyle = styleIndex;
+    styleIndex = style.field_0x5;
+    if (!IsValidModelCodeIndex(false, true) || !IsValidStyleIndex(false, true)) {
+        styleIndex = oldStyle;
+        return changed;
+    }
+    u8 oldModel = modelIndex;
+    modelIndex = CalculateModelIndexFromModelCodeIndexAndStyleIndex(modelCodeIndex, styleIndex);
+    if (clothingSetData->modelIDs.size() <= modelIndex || clothingSetData->modelIDs[modelIndex] == 0) {
+        styleIndex = oldStyle;
+        modelIndex = oldModel;
+        return changed;
+    }
+    changed.setFlag(0, true);
+    BodyPartStyleInfo &newStyle =
+        bodyPartTypeInfo->modelCodes[GetDegradationModelCodeIndex()].styles[styleIndex];
+    if (degradationState == 0 && newStyle.numDegradationStates > 1) {
+        degradationState = degradationState + 1;
+        changed.setFlag(1, true);
+    }
+    return changed;
 }

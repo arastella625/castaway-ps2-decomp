@@ -4,10 +4,14 @@
 #pragma interface
 
 #include "common/types.h"
+#include "base/core/EQuat.h"
 #include "common/EVec3.h"
 
 class AnimRef;
 class EAnimController;
+class EACTrack;
+class ERCharacter;
+struct EACNodeState;
 class ESim;
 class SAnimator2;
 class cXObject;
@@ -40,17 +44,16 @@ public:
     int field_0x50;       // 0x50
     int field_0x54;       // 0x54  -1 at rest
     f32 field_0x58;       // 0x58
-    int field_0x5c;       // 0x5c
+    const AnimRef *mInfluenceAnim; // 0x5c  the passive influence clip. Name ours
     // vptr                  0x60
 
     // The order is the vtable's, the same as the Wii's.
     virtual void Init(SAnimator2 *animator, EAnimController *controller); // 0x121940
     virtual ~AwarenessManager();                                          // 0x121B88
-    // These two return a rotation through a hidden pointer; its type isn't known.
-    virtual void GetFirstNodeRotation(f32 time, const EVec3 &limit);      // 0x110A08
-    virtual void GetSecondNodeRotation(const EVec3 &limit) const;         // 0x110B68
+    virtual EQuat GetFirstNodeRotation(f32 time, const EVec3 &limit);      // 0x110A08
+    virtual EQuat GetSecondNodeRotation(const EVec3 &limit) const;         // 0x110B68
     virtual void handleAwarenessTurningAnimation();                       // 0x121E88
-    virtual void SetAwarenessTargetAngle(cXObject *object);               // 0x1111D8
+    virtual int SetAwarenessTargetAngle(cXObject *object);               // 0x1111D8
     virtual void RelationshipAwarenessCheck(u32 time);                    // 0x122198
     virtual void RainAwarenessCheck();                                    // 0x1221B8
     virtual void PassiveInfluenceAwarenessCheck(u32 time);                // 0x1127D8
@@ -69,11 +72,40 @@ public:
     void UpdateAwarenessAngle(u32 time);  // 0x1120E0
     bool AwarenessAutoRunCheck(f32 distance) const; // 0x121DA0, Wii's name
     void SetPlayerControl(bool control); // 0x121DF8
+    bool IsMemoryAwarenessAnimDone(); // 0x122140
     void SetTimeMultiplier(f32 multiplier) { mTimeMultiplier = multiplier; }
     int SetAwareOfObject(cXObject *object);       // 0x121F48
     int SetAwareOfObjectKilled(cXObject *object); // 0x121F90
     int ClearAwareOfObject(cXObject *object);     // 0x121FC0
     cXObject *GetAwareOfObject() { return mObject; } // Wii: a function, inlined on PS2
+    static f32 kAwarenessSmallEpsilon; // 0x491ED8
+    // Wii's names.
+    void MemoryAwarenessCheck(u32 state);              // 0x112260
+    bool shouldAutoCarry();                            // 0x122448
+    f32 GetDeltaAngleToTargetObject(cXObject *object); // 0x112A90
+    void handleMemoryAwarenessAnimation(u32 state);    // 0x121E30
+    void handlePassiveInfluenceAnimation(u32 state);   // 0x1113C0
+    void StartMemoryAwarenessAnimation(int action, int index); // 0x111720  the Wii's first is an eAwarenessAction
+    static void AwarenessAnimateHeadLeadsMotion(u32 frame, EACTrack *track, const EMat4 &mat,
+        ERCharacter *character, EACNodeState *nodes);  // 0x110C38
+    static void AwarenessAnimateTorsoLeadsMotion(u32 frame, EACTrack *track, const EMat4 &mat,
+        ERCharacter *character, EACNodeState *nodes);  // 0x110F20
+    // Wii's names.
+    bool IsTimeToCheckMemoryAwareness(u32 state);       // 0x1114A8
+    void StartMemoryAwarenessSprite();                 // 0x1115B8
+    void SetMemoryAwarenessActionToTry(cXObject *object); // 0x111900
+    void ClearPendingMemoryAwarenessAnim();            // 0x1220E0
+    cXObject *GetPlayerObject(int index) const;        // 0x122280
+    void getPassiveInfluenceSkillID(s8 kind, const AnimRef *&ref);      // 0x122290
+    void getAwarenessSkillID(int action, int index, const AnimRef *&ref); // 0x122308
+    // Wii: functions, inlined on PS2.
+    inline int SetPendingMemoryAwarenessAnim(int action, int index);
+    inline void GetActiveMemoryCategory(cXObject *object, int &memory, int &category);
+    inline bool ShouldAwarenessBeActive(u32 state);
+    inline bool IsMemoryAwarenessAnimDoneInline();
+    int GetAwarenessAction() const { return field_0x20; }
+    bool IsAutoCarryActive() const { return ((int)mFlags >> 9) & 1; } // Wii's name
+    bool IsMemoryAwarenessAnimPending() const { return ((int)mFlags >> 4) & 1; }
     // Up to kAwarenessLookupDelay seconds, at random.
     void SetRandomLookupDelay();
 };

@@ -30,6 +30,7 @@ class ETexture;
 // Wii: TextureUtils (engine/utility), helpers that copy and recolour textures on the CPU.
 class TextureUtils {
 public:
+    static const u8 s_fullAlphaValue; // 0x505F4A  0x80, the PS2's opaque
     // Both inlined on PS2 (SkinCompositor), where the first byte is red and not alpha.
     static void ColorToArray32(u32 color, u8 *array)
     {
@@ -38,6 +39,8 @@ public:
         array[2] = (color & 0xff0000) >> 16;
         array[3] = (color & 0xff000000) >> 24;
     }
+    // Wii's name; inlined on PS2.
+    static u8 GetAlpha(u32 color) { return (color & 0xff000000) >> 24; }
     static void ArrayToColor32(const u8 *array, u32 *color)
     {
         *color = array[3] << 24 | array[2] << 16 | array[1] << 8 | array[0];
@@ -70,9 +73,10 @@ public:
     static bool CopyTexture32To8(ETexture *from, ETexture *to);              // 0x45E5C8
     static bool CopyTexture8To32(ETexture *from, ETexture *to, f32 *scale);  // 0x45EA18
     static bool CopyTexture32To32(ETexture *from, ETexture *to, f32 *scale); // 0x45ECF8
+    // Half the size each way; pixels of the clear colour stay clear.
+    static bool CopyTexture32To32Half(ETexture *from, ETexture *to, u8 alpha, u32 clear); // 0x45F2F8
     static bool CopyTexture8To8(ETexture *from, ETexture *to);               // 0x45F040
     // Averages each 2 by 2 block; a pixel fainter than minAlpha becomes background.
-    static bool CopyTexture32To32Half(ETexture *from, ETexture *to, u8 minAlpha, u32 background); // 0x45F2F8
     static void VerticalFlip(ETexture *texture);                             // 0x45F648
     static void MakeTextureSepiaTone(ETexture *texture);                     // 0x45F898
     static void ConvertColorArrayToSepia(const u8 *from, u8 *to);            // 0x464238

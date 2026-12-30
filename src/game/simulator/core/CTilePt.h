@@ -83,6 +83,8 @@ public:
     void Set(f32 x, f32 y, int level);
     void SetLevel(int level);
 
+    // Wii's name: which of the eight neighbours `to` is of `from`, 8 for none.
+
     // Inline in FixedWorld.h, with no copy in the game's block.
     CTilePt(const cXObject *object, int level);
     CTilePt(const PlacementSpec *spec, int level);

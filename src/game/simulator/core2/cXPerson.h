@@ -478,6 +478,9 @@ public:
     u32 ReconType();
 
     s16 *GetPersonDataArray() { return mPersonData; }
+    // Wii's names: the strongest memory of a Sim of the kind asked for, -1 for none, and its value.
+    int GetDominantMemory(cXPerson *person, int kind); // 0x1E06F8
+    int GetSimMemory(cXPerson *person, int memory);    // 0x1E0680
     void SetAwareOfObject(cXObject *object);
     void SetAwareOfObjectKilled(cXObject *object);
     void ClearAwareOfObject(cXObject *object);
@@ -506,7 +509,7 @@ public:
     int RemoveAction(int id);                       // 0x1AE7C8
     bool CancelAllActions();                        // 0x1AEA10, Wii's name
     bool CancelAllButLastActions();                 // 0x1DCAB8, Wii's name
-    virtual int CancelLastAction(); // slot 56, the first after cXObject's
+    virtual int CancelLastAction();                 // the class's one new slot, 0x1c8
     void StackJustPopped(); // 0x1B0978
     long FollowGetRoutingSlot(StackElem *elem, XPrimParam *param, cXObject *object, RoutingSlot **slot); // 0x1A8F08  Wii's name
     int FollowIsPathUpdated(cXObject *object); // 0x1A9108  Wii's names, both

@@ -96,7 +96,7 @@ SimModelPart *SimModelPart::GetSimModelPart(Character::eBodyPart part)
     return mModel->GetSimModelPartInline(part);
 }
 
-void *SimModelPart::GetModelPart(Character::eBodyPart part)
+EIStaticModel *SimModelPart::GetModelPart(Character::eBodyPart part)
 {
     if (!mModel)
         return 0;
@@ -209,5 +209,88 @@ bool SimModelPartSleeves::VerifyRequiredModels() const
     } else if (!mStaticModel) {
         return false;
     }
+    return true;
+}
+
+// Wii: TRect's Width and Height and EVec2's Set.
+static inline u16 RectWidth(const TRect<u16> &rect) { return rect.right - rect.left; }
+static inline u16 RectHeight(const TRect<u16> &rect) { return rect.bottom - rect.top; }
+static inline void SetVec2(EVec2 &v, f32 x, f32 y)
+{
+    v.x = x;
+    v.y = y;
+}
+
+// GetCurrentModelID, inlined here.
+static inline u32 GetCurrentModelIDInline(const SimModelPart *part)
+{
+    if (part->mStaticModel == 0 || part->mStaticModel->mData.mModel == 0)
+        return 0;
+    return part->mStaticModel->mData.mModel->field_0x8;
+}
+
+// Where the part's corner of the skin map lies, as a size and an origin from 0 to 1, and the
+// same for the map the second shader takes.
+void SimModelPart::GetModelUVTransformParameters(EVec2 &a, EVec2 &b, u32 &c, EVec2 &d, EVec2 &e)
+{
+    TRect<u16> rect = mBodyPart->GetLayoutMapRect();
+    SetVec2(a, RectWidth(rect) * 0.0078125f, RectHeight(rect) * 0.0078125f);
+    SetVec2(b, rect.left * 0.0078125f, rect.top * 0.0078125f);
+    c = GetAltShaderID();
+    if (!c) {
+        SetVec2(d, 0.0f, 0.0f);
+        SetVec2(e, 0.0f, 0.0f);
+    } else {
+        SimModelPart *other = mModel->GetSimModelPartInline((Character::eBodyPart)GetAltBodyPart());
+        TRect<u16> otherRect = other->mBodyPart->GetLayoutMapRect();
+        SetVec2(d, RectWidth(otherRect) * 0.0078125f, RectHeight(otherRect) * 0.0078125f);
+        SetVec2(e, otherRect.left * 0.0078125f, otherRect.top * 0.0078125f);
+    }
+}
+
+// EIStaticModel's operator new, which PS2 inlines here.
+static inline void *operator new(unsigned int size, EAHeap *heap)
+{
+    return heap->MallocAlignedWrapper(size, 0x10, 0, 0);
+}
+
+// Swaps the part's model for the one with this resource ID, 0 for none. Returns whether anything
+// changed.
+bool SimModelPart::ChangeModel(u32 id, bool a, bool b, bool c)
+{
+    if (id == 0) {
+        if (mStaticModel) {
+            DeallocateModel();
+            return true;
+        }
+        return false;
+    }
+    if (GetCurrentModelIDInline(this) == id)
+        return false;
+    DeallocateModel();
+    SetModelFlag(4, true);
+    mStaticModel = ::new (MainHeap()) EIStaticModel;
+    if (mStaticModel) {
+        mStaticModel->SetModel(id, false, 0, 0);
+        mStaticModel->Init();
+        if (mStaticModel->mData.mModel && mStaticModel->mData.mModel->mManager)
+            mStaticModel->mData.mModel->Detach();
+        if (GetModelFlag(8) && ClothingSetHasMorphTargets()) {
+            ERModel *model = (ERModel *)mStaticModel->mData.mModel;
+            if (model) {
+                u32 count = GetMaxNumMorphTargetsInAnyRegion();
+                model->AllocateMorphTargetArray(count, GetNumMorphTargetRegions());
+            }
+        }
+        SetModelFlag(1, true);
+    }
+    if (b) {
+        ApplyLatticeMorphing();
+        if (GetModelFlag(8))
+            ApplyMorphTargets(false);
+    }
+    ApplySkin();
+    if (a)
+        mModel->CompositeSkinPart(GetLayoutMapNumber());
     return true;
 }
