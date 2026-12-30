@@ -430,30 +430,6 @@ void CASTargetTSC6::SetVariable_CMU_sexSet(const char *value)
     }
 }
 
-#ifdef NON_MATCHING
-// 0 of 126 words differ, but the two pointers to member functions in .rodata can be linked only
-// with a `ptmf` line in rebuild/exceptions.txt, which is the owner's to add.
-// The rebuild does not ask for one here: the callbacks are in another file, so it takes the
-// pointers for text and compares one zero byte.
-void CASTargetTSC6::SpawnOKDialog(const u16 *text, const u16 *title)
-{
-    SetHandleInput(false);
-    mDialog.field_0x4 = 0;
-    mDialog.field_0xc = 1;
-    mDialog.mNumButtons = 1;
-    mDialog.field_0x34 = _globals.GetNewUIString("ok", 0);
-    mDialog.field_0x2c = text;
-    mDialog.field_0x30 = title;
-    mDialog.field_0x20 = 0;
-    mDialog.mSelectionFunctor =
-        makeFunctor((CBFunctor1<int> *)0, *this, &CASTargetTSC6::DialogOKSelectionCallback);
-    mDialog.mZeroInputFunctor =
-        makeFunctor((CBFunctor0 *)0, *this, &CASTargetTSC6::DialogNoSelectionCallback);
-    mDialog.mClosedFunctor = makeFunctor((CBFunctor0 *)0, mDialog, &UIDialog::DialogClosedCallback);
-    mDialog.SpawnDialog();
-}
-#endif
-
 // The grid's delete button: with a value, ask before deleting the highlighted clothing item
 // (only one nobody wears); without one, close the grid and show the screen again.
 void CASTargetTSC6::SetVariable_CGR_Delete(const char *value)

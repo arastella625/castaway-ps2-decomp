@@ -104,18 +104,16 @@ void InteractorModule::RayManipulator::SetNewArrowPosition(const EVec2 &position
     mArrowPos = position;
 }
 
-#ifdef NON_MATCHING
-// 22 of 33 words differ: the original assembler's two nops before div.s, and f12 used for the
-// whole product where the game keeps it in f0 until the last add.
 void InteractorModule::RayManipulator::CalculateCameraRotationPoint()
 {
     if (mCamera) {
-        f32 radius = 1.0f / (mCamera->GetCurZoomRatio() + 1.0f) * mMinimumCameraTurnRadius;
+        f32 radius = mCamera->GetCurZoomRatio() + 1.0f;
+        radius = 1.0f / radius;
+        radius = radius * mMinimumCameraTurnRadius;
         mCameraRotationPoint = GetPositionAlongCamZ(radius + radius);
         ClampPosToLot(mCameraRotationPoint, 0);
     }
 }
-#endif
 
 f32 InteractorModule::RayManipulator::GetCameraSpeedScaledByZoom()
 {

@@ -746,8 +746,8 @@ void SAnimator2::awarenessMove()
 }
 
 #ifdef NON_MATCHING
-// 144 words differ by position and 162 of 219 align. The game has two nops before each sqrt.s, as
-// EMat4.cpp tells, which the assembler step does not add yet; the rest is s0 and s1 swapped between
+// 144 words differ by position and 162 of 219 align. (Counted before the build
+// had line labels, which add the nops before each sqrt.s.) The rest is s0 and s1 swapped between
 // `this` and the mirror flag. It also needs EAnimController's UpdateMirrorForTrack (0x3F51E0) and
 // UpdateTrackPhaseLockOffset (0x3F5390) declared. Tried: the length as a function and a local, the
 // asm volatile and not, the root's argument by reference, the flag from an if.

@@ -730,9 +730,6 @@ void CAFTarget::DrawPlumbBob(ERC *rc)
     }
 }
 
-#ifdef NON_MATCHING
-// 0 of 126 words differ, but the two pointers to member functions in .rodata can be linked only
-// with a `ptmf` line in rebuild/exceptions.txt, which is the owner's to add.
 void CAFTarget::SpawnOKDialog(const u16 *text, const u16 *title)
 {
     mCAFMode = CAF_MODE_DIALOG;
@@ -751,4 +748,3 @@ void CAFTarget::SpawnOKDialog(const u16 *text, const u16 *title)
     mDialog.mClosedFunctor = makeFunctor((CBFunctor0 *)0, mDialog, &UIDialog::DialogClosedCallback);
     mDialog.SpawnDialog();
 }
-#endif

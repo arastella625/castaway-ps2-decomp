@@ -131,9 +131,6 @@ void ERTQuantize::Reduction()
     }
 }
 
-#ifdef NON_MATCHING
-// 0x3BEC70: all 83 words are here in the game's order; the game has 2 nops more before its
-// div.s, which the assembler filter doesn't add yet (HANDOFF.md, float division).
 void ERTQuantize::MColormap(ERTQNode *node)
 {
     if (node->mChildMask) {
@@ -148,7 +145,6 @@ void ERTQuantize::MColormap(ERTQNode *node)
         node->mPaletteIndex = mPaletteSize++;
     }
 }
-#endif
 
 int ERTQuantize::GetPaletteSize()
 {
@@ -269,9 +265,6 @@ void ERTQuantize::TransformFromYuv(const EVec3 &color, u8 *pixel)
     }
 }
 
-#ifdef NON_MATCHING
-// 0x3BB890: all 233 words are here in the game's order; the game has 2 nops more before its
-// div.s, as in MColormap.
 void ERTQuantize::Classify(const EVec3 &color, int count)
 {
     while (mNodeCount >= mMaxNodes - 10) {
@@ -302,7 +295,6 @@ void ERTQuantize::Classify(const EVec3 &color, int count)
     node->mPixelCount += count;
     node->mSum += color * count;
 }
-#endif
 
 void ERTQuantize::Reduce(ERTQNode *node)
 {

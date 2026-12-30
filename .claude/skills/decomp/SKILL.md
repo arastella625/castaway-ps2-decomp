@@ -110,7 +110,7 @@ with it.
   and `ClothingItem.h` came from generators that would overwrite hand edits. Never rerun
   the generators on them.
 - **`asm_filter.py` stays narrow.** It imitates one behaviour of an assembler nobody has.
-  A new difference, such as the `nop`s before `div.s`, gets evidence in `HANDOFF.md` first
+  A new difference gets evidence in `HANDOFF.md` first
   and its own discussion with the owner before any code.
 - **The rebuild's exceptions stay few and get paid off.** `rebuild/exceptions.txt` names
   every function linked on a weaker check than byte comparison. Adding a line or a kind needs

@@ -612,10 +612,10 @@ void cXObject::UpdateChairFacing()
     }
 }
 
-// Not matched: 9 of 133 words differ (aligned), all in ApproxSqrt's float block. Four are the
-// two nops the game has before each div.s (HANDOFF: "float division"; this is the first
-// function with one), the rest that the game keeps the root in f0 throughout where ours uses
-// f1 and f2. Tried: the root assigned to the end and returned, and returned as an expression.
+// Not matched: 9 of 137 words differ, all in ApproxSqrt's float block: the game keeps the root in
+// f0 throughout where ours uses f1 and f2. Tried: the root assigned to the end and returned, and
+// returned as an expression; one exit with the root starting at 0, an if and else, and a step per
+// statement (18 to 20 words).
 // The logic is complete, and bhav.md describes it.
 #ifdef NON_MATCHING
 // Wii: ApproxSqrt, inlined on PS2: two Newton steps from x / 20 + 1, and 0 for x <= 0.

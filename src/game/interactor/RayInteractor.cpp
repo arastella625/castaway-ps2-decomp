@@ -305,18 +305,17 @@ f32 InteractorModule::RayInteractor::GetCameraSpeedScaledByZoom()
     return m_CameraSpeedScaleFactor * ((camera->GetCurZoomRatio() + 1.0f) * 0.5f);
 }
 
-#ifdef NON_MATCHING
-// 22 of 36 words differ, as RayManipulator's: two nops before div.s, and f12 for the product.
 void InteractorModule::RayInteractor::CalculateCameraRotationPoint()
 {
     ESimsCam *camera = CameraManager::GetSingleton()->GetCamera();
     if (camera) {
-        f32 radius = 1.0f / (camera->GetCurZoomRatio() + 1.0f) * m_sMinimumCameraTurnRadius;
+        f32 radius = camera->GetCurZoomRatio() + 1.0f;
+        radius = 1.0f / radius;
+        radius = radius * m_sMinimumCameraTurnRadius;
         mCameraRotationPoint = GetPositionAlongCamZ(radius + radius);
         ClampPosToLot(mCameraRotationPoint, 0);
     }
 }
-#endif
 
 // Keeps a position inside the lot by a fraction of its size.
 void InteractorModule::RayInteractor::ClampPosToLot(EVec3 &pos, f32 *scale)

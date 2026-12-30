@@ -254,6 +254,26 @@ void CASTargetTSC6::DialogNoSelectionCallback()
 {
 }
 
+// Beside its callbacks: from another file the rebuild doesn't see the pointers to them as such
+// (rebuild/README.md, "Exceptions").
+void CASTargetTSC6::SpawnOKDialog(const u16 *text, const u16 *title)
+{
+    SetHandleInput(false);
+    mDialog.field_0x4 = 0;
+    mDialog.field_0xc = 1;
+    mDialog.mNumButtons = 1;
+    mDialog.field_0x34 = _globals.GetNewUIString("ok", 0);
+    mDialog.field_0x2c = text;
+    mDialog.field_0x30 = title;
+    mDialog.field_0x20 = 0;
+    mDialog.mSelectionFunctor =
+        makeFunctor((CBFunctor1<int> *)0, *this, &CASTargetTSC6::DialogOKSelectionCallback);
+    mDialog.mZeroInputFunctor =
+        makeFunctor((CBFunctor0 *)0, *this, &CASTargetTSC6::DialogNoSelectionCallback);
+    mDialog.mClosedFunctor = makeFunctor((CBFunctor0 *)0, mDialog, &UIDialog::DialogClosedCallback);
+    mDialog.SpawnDialog();
+}
+
 void CASTargetTSC6::PreloadGridIconShaders()
 {
     for (int i = 0; i < GRID_SHADER_COUNT; i++)

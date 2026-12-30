@@ -28,8 +28,6 @@ AngularSpring::~AngularSpring()
 {
 }
 
-#ifdef NON_MATCHING
-// 3 words short of 41: the only difference is the nops the game has before div.s.
 // The torsion a round bar gives: modulus and area over length squared, and the damping that
 // follows from the natural frequency.
 void AngularSpring::CalculateConstants(f32 modulus, f32 scale, f32 damping)
@@ -41,7 +39,6 @@ void AngularSpring::CalculateConstants(f32 modulus, f32 scale, f32 damping)
     f32 frequency = LibSqrtf(mStiffness / mMass) * kInverseTwoPi;
     mDamping = 2.0f * damping * frequency;
 }
-#endif
 
 void AngularSpring::UpdateAngle(f32 dt)
 {
@@ -61,8 +58,6 @@ LinearSpring2D::~LinearSpring2D()
 {
 }
 
-#ifdef NON_MATCHING
-// 2 words short of 42: the only difference is the nops the game has before div.s.
 void LinearSpring2D::Init()
 {
     f32 radius = mGirth * kInversePi;
@@ -71,10 +66,7 @@ void LinearSpring2D::Init()
     mForce = EVec3(0.0f);
     CalculateConstants(100000.0f, 100.0f, 90.0f);
 }
-#endif
 
-#ifdef NON_MATCHING
-// 2 words short of 32: the only difference is the nops the game has before div.s.
 void LinearSpring2D::CalculateConstants(f32 modulus, f32 scale, f32 damping)
 {
     mModulus = modulus;
@@ -82,7 +74,6 @@ void LinearSpring2D::CalculateConstants(f32 modulus, f32 scale, f32 damping)
     f32 frequency = LibSqrtf(mStiffness / mMass) * kInverseTwoPi;
     mDamping = 2.0f * damping * frequency;
 }
-#endif
 
 void LinearSpring2D::UpdatePosition(f32 dt)
 {

@@ -307,8 +307,8 @@ void ERTQuantize4D::GetPaletteEntry(int index, u8 *pixel)
 
 #ifdef NON_MATCHING
 // 0x3BC878: 212 of 230 words line up. The four conversions in fixed.Set take other float
-// registers and the last loop forms its two addresses in the other order; the game also has 2
-// nops before its div.s. Tried: one i for both loops (this one, the closest) or one each, float
+// registers and the last loop forms its two addresses in the other order.
+// Tried: one i for both loops (this one, the closest) or one each, float
 // temporaries for the conversions, pointers for the last loop's two vectors, fixed declared
 // before node, no weight local, and from declared before center.
 // Wii: walks from the root to the deepest level, making the nodes a colour needs, and adds the

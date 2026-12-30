@@ -16,8 +16,7 @@ inline void *EWindow::operator new(unsigned int size)
 void StartScreenVars::Startup()
 {
     mWindow = new EWindow;
-    f32 half = field_0x18 * 0.5f;
-    mWindow->SetClip(TRect<f32>(field_0x10.x - half, field_0x10.y, field_0x10.x + half,
+    mWindow->SetClip(TRect<f32>(field_0x10.x - field_0x18 * 0.5f, field_0x10.y, field_0x10.x + field_0x18 * 0.5f,
                                 field_0x10.y + 32.0f / _pGfx->mActualScreenYSize));
 }
 
