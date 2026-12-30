@@ -2,16 +2,23 @@
 
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
+#include "game/GameData.h"
+#include "game/SimCache.h"
 #include "game/UIDB.h"
 #include "game/cas/CasEvents.h"
 #include "game/cas/CasSimDescription.h"
 #include "game/cas/CasSimRenderer.h"
+#include "game/cas/CasNpcEditor.h"
 #include "game/cas/CasSimState.h"
 #include "game/cas/SimModelPart.h"
 #include "game/cas/SimModelTSC6.h"
 #include "game/cas/CasUtils.h"
 #include "engine/manager/EDatasetManager.h"
 #include "game/simulator/core/InventoryItems.h"
+#include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core/NghResFile.h"
+#include "game/simulator/core/SoundPlayer.h"
+#include "game/simulator/utility/StringBuffer2.h"
 #include "game/simulator/core/UIDialog.h"
 #include "game/ui/core/UIAUDIO.h"
 #include "game/ui/targets/cas/CasEventResetCharacter.h"
@@ -396,9 +403,6 @@ void CASTargetTSC6::OnButtonSelect_FashionDesignScreen(eCASMenuButtons button)
     }
 }
 
-#ifdef NON_MATCHING
-// 2 of 114 words differ: the second event's category and vtable are stored in the other order.
-// Tried: the mediator as a local and read in the call (6 words).
 // Picks the sex. The costume's dataset for it is looked up and let go at once, which loads it.
 void CASTargetTSC6::SetVariable_CMU_sexSet(const char *value)
 {
@@ -425,31 +429,6 @@ void CASTargetTSC6::SetVariable_CMU_sexSet(const char *value)
         }
     }
 }
-#endif
-
-#ifdef NON_MATCHING
-// 0 of 126 words differ, but the two pointers to member functions in .rodata can be linked only
-// with a `ptmf` line in rebuild/exceptions.txt, which is the owner's to add.
-// The rebuild does not ask for one here: the callbacks are in another file, so it takes the
-// pointers for text and compares one zero byte.
-void CASTargetTSC6::SpawnOKDialog(const u16 *text, const u16 *title)
-{
-    SetHandleInput(false);
-    ((UIDialog *)mDialog)->field_0x4 = 0;
-    ((UIDialog *)mDialog)->field_0xc = 1;
-    ((UIDialog *)mDialog)->mNumButtons = 1;
-    ((UIDialog *)mDialog)->field_0x34 = _globals.GetNewUIString("ok", 0);
-    ((UIDialog *)mDialog)->field_0x2c = text;
-    ((UIDialog *)mDialog)->field_0x30 = title;
-    ((UIDialog *)mDialog)->field_0x20 = 0;
-    ((UIDialog *)mDialog)->mSelectionFunctor =
-        makeFunctor((CBFunctor1<int> *)0, *this, &CASTargetTSC6::DialogOKSelectionCallback);
-    ((UIDialog *)mDialog)->mZeroInputFunctor =
-        makeFunctor((CBFunctor0 *)0, *this, &CASTargetTSC6::DialogNoSelectionCallback);
-    ((UIDialog *)mDialog)->mClosedFunctor = makeFunctor((CBFunctor0 *)0, *(UIDialog *)mDialog, &UIDialog::DialogClosedCallback);
-    ((UIDialog *)mDialog)->SpawnDialog();
-}
-#endif
 
 // The grid's delete button: with a value, ask before deleting the highlighted clothing item
 // (only one nobody wears); without one, close the grid and show the screen again.
@@ -480,4 +459,119 @@ void CASTargetTSC6::SetVariable_CGR_Delete(const char *value)
         mGridTarget = 0;
         RefreshFlashUIScreen(mCurrentState);
     }
+}
+
+// Starts the screen: with `a` the mediator is somebody else's and no Sim is made. The first two
+// modes begin with the default names and a woman; the pet screens take the edited Sim's kind.
+void CASTargetTSC6::Init(bool a)
+{
+    if (!_gd.mCAFTarget) {
+        PreloadGridIconShaders();
+        PreloadIdleAnimations();
+    }
+    // Wii: ENeighborhoodCustomChar::GetGUID.
+    Globs::pNeighborhood->GetSimCache()->ClearOneSimFromCache(_gd.mCustomChars[mSlot].field_0x24[0]);
+    field_0xb8 = new CasMediator;
+    StartupMediator(a);
+    Globs::pSound->SetGameMode(4);
+    Globs::pSound->ResumeSounds();
+    if (!a && (_globals.mEnableSimNpcEditing || _globals.mEnableCasIconEditing))
+        mNpcEditor = new CasNpcEditor;
+    if (mNpcEditor) {
+        field_0xb8->AddListener(mNpcEditor);
+        if (_globals.mEnableSimNpcEditing)
+            mNpcEditor->Enable(CasNpcEditor::EDIT_NPC);
+        else if (_globals.mEnableCasIconEditing)
+            mNpcEditor->Enable(CasNpcEditor::EDIT_ICON);
+    }
+    UIDB::UIDBSetInt("MEM_source", 2);
+    for (u32 i = 0; i < NghResFile::GetNumSimsPerFamily(); i++) {
+        mSimStates[i] = 0;
+        mRenderers[i] = 0;
+    }
+    mSlot = 0;
+    GetFamilyName().erase();
+    SetHasCharacterInSlot(mSlot, false);
+    ChangeMediator(mSlot, 0);
+    if (field_0xb8->GetCasMode() == 0 || field_0xb8->GetCasMode() == 7) {
+        UIDB::UIDBSetString("Player1FirstName", _globals.GetNewUIString("default_player1_first_name", 0));
+        UIDB::UIDBSetString("Player1LastName", _globals.GetNewUIString("default_player1_last_name", 0));
+        UIDB::UIDBSetInt("CAS_gender", SimModelTSC6::ConvertSpeciesToGenderIndex(Character::SPECIES_1));
+        if (!a)
+            field_0xb8->PostEvent(CasEventInitCharacter(*field_0xb8->GetEditSimDescription(), false, 0, false));
+    } else if (field_0xb8->GetCasMode() == 1 || field_0xb8->GetCasMode() == 9) {
+        UIDB::UIDBSetInt("CAS_gender", SimModelTSC6::ConvertSpeciesToGenderIndex(
+                                           GetMediator()->GetEditSimDescription()->GetSpecies()));
+        InitializeToScreen(mCurrentState, SCREEN_PET_MAIN);
+    }
+    if (!a)
+        mFlags.setFlag(8, true);
+    mFlags.setFlag(15, true);
+}
+
+// Makes another slot the one being edited. A state given is another screen's Sim, which the slot
+// takes a copy of; otherwise an empty slot gets its state and renderer.
+void CASTargetTSC6::ChangeMediator(int slot, CasSimState *state)
+{
+    if (!mFlags[6])
+        return;
+    if (state) {
+        field_0xb8->PostEvent(CasEventInitCharacter(*state->GetSimDescription(), false, 0, false));
+        mRenderers[slot]->SetPositionNum(slot);
+        mRenderers[slot]->SetMediator(field_0xb8);
+        SetHasCharacterInSlot(slot, true);
+        CasSimDescription *sim = field_0xb8->GetEditSimDescription();
+        UIDB::UIDBSetString("Player1FirstName", sim->firstName);
+        if (slot == mSlot && mFlags[7])
+            return;
+    } else if (!mSimStates[slot] && !mRenderers[slot]) {
+        mSimStates[slot] = new CasSimState;
+        mRenderers[slot] = new CasSimRenderer(0, false);
+        mRenderers[slot]->SetPositionNum(slot);
+        mRenderers[slot]->SetMediator(field_0xb8);
+    } else if (slot == mSlot && mFlags[7]) {
+        return;
+    }
+    if (mFlags[7]) {
+        field_0xb8->RemoveListener(mRenderers[mSlot]);
+        field_0xb8->RemoveListener(mSimStates[mSlot]);
+    }
+    field_0xb8->AddListener(mSimStates[slot]);
+    field_0xb8->AddListener(mRenderers[slot]);
+    field_0xb8->SetSimState(mSimStates[slot]);
+    field_0xb8->SetSimRenderer(mRenderers[slot]);
+    mRenderers[mSlot]->SetMediator(field_0xb8);
+    mRenderers[slot]->SetMediator(field_0xb8);
+    switch (field_0xb8->GetCasMode()) {
+    case 0:
+    case 7:
+        SetHasCharacterInSlot(slot, true);
+        break;
+    case 1: {
+        // The Sim whose neighbour ID the movie left.
+        int found = 0;
+        int id = UIDB::UIDBGetInt("CAS_neighborID");
+        for (u32 i = 0; i < NghResFile::GetNumSimsPerFamily(); i++) {
+            if ((int)_gd.mCustomChars[i].field_0x24[1] == id) {
+                found = i;
+                break;
+            }
+        }
+        field_0xb8->PostEvent(
+            CasEventInitCharacter(*_gd.mCustomChars[found].GetCustomSimDescription(), false, 0, false));
+        SetHasCharacterInSlot(slot, true);
+        break;
+    }
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 8:
+    case 9:
+        break;
+    }
+    mSlot = slot;
+    mFlags.setFlag(7, true);
+    field_0xb8->PostEvent(CasEventStoreCharacter());
 }

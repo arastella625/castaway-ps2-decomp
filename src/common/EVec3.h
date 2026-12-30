@@ -13,11 +13,22 @@ struct EVec3 {
     EVec3(const EVec3 &other) : x(other.x), y(other.y), z(other.z) {}
     // Wii: __ct__5EVec3Ff, all three components the same.
     explicit EVec3(f32 v) { x = y = z = v; }
+    // Wii: functions, inlined on PS2 (AwarenessManager::GetFirstNodeRotation).
+    f32 &operator[](int i) { return (&x)[i]; }
+    const f32 &operator[](int i) const { return (&x)[i]; }
     EVec3 &operator+=(const EVec3 &other)
     {
         x += other.x;
         y += other.y;
         z += other.z;
+        return *this;
+    }
+    // Wii: __amu__5EVec3Ff.
+    EVec3 &operator*=(f32 s)
+    {
+        x *= s;
+        y *= s;
+        z *= s;
         return *this;
     }
     // Wii: Set__5EVec3Ffff.
@@ -37,11 +48,15 @@ struct EVec3 {
 
 inline EVec3 operator+(const EVec3 &a, const EVec3 &b) { return EVec3(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline EVec3 operator-(const EVec3 &a, const EVec3 &b) { return EVec3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline EVec3 operator-(const EVec3 &v) { return EVec3(-v.x, -v.y, -v.z); }
 inline bool operator!=(const EVec3 &a, const EVec3 &b) { return !(a.x == b.x && a.y == b.y && a.z == b.z); }
 inline bool operator==(const EVec3 &a, const EVec3 &b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 inline EVec3 operator*(f32 s, const EVec3 &v) { return EVec3(s * v.x, s * v.y, s * v.z); }
 // Wii: __ml__5EVec3CFf.
 inline EVec3 operator*(const EVec3 &v, f32 s) { return EVec3(v.x * s, v.y * s, v.z * s); }
+
+// Wii: __ml__5EVec3CFRC5EVec3, component by component.
+inline EVec3 operator*(const EVec3 &a, const EVec3 &b) { return EVec3(a.x * b.x, a.y * b.y, a.z * b.z); }
 
 STATIC_ASSERT(EVec3_size, sizeof(EVec3) == 0xc);
 
@@ -66,18 +81,24 @@ struct EMat4 {
     EMat4 &PostRotateX(f32 angle);            // 0x3DBA40
     EMat4 &PostRotateY(f32 angle);            // 0x3DBB38
     EMat4 &PreRotateZ(f32 angle);             // 0x3DBC28
+    EMat4 &PreTranslate(const EVec3 &offset); // 0x3DB380
     EMat4 &PostRotateZ(f32 angle);            // 0x3DBCF0
     EMat4 &PostTranslate(const EVec3 &offset); // 0x3DBDE0
     EMat4 &Rotate(const EVec3 &axis, f32 angle); // 0x3C7C98
     EMat4 &PostScale(const EVec3 &scale);     // 0x3C7DA8
+    // Wii's three-float forms, inlined on PS2 (H2DTarget::Draw).
+    EMat4 &PostScale(f32 x, f32 y, f32 z) { return PostScale(EVec3(x, y, z)); }
+    EMat4 &PostTranslate(f32 x, f32 y, f32 z) { return PostTranslate(EVec3(x, y, z)); }
     EMat4 &BlendQuat(f32 amount, const EMat4 &from, const EMat4 &to); // 0x3C8320
     f32 ExtractAxisRotation(const EVec3 &axis) const; // 0x3DBF58
     void Mult4x4(const EMat4 &a, const EMat4 &b); // 0x3DB2C8
     // Wii: the angle in degrees, the aspect, and the near and far distances. Return type unproven.
     void Projection(f32 fieldOfView, f32 aspect, f32 nearPlane, f32 farPlane); // 0x3DBFD0
     EMat4 &Invert(const EMat4 &source);       // 0x3C7878
+    void GetLookAtPos(EVec3 &eye, EVec3 &at, EVec3 &up); // 0x3C7E70  Wii's name
     EMat4 &LookAtPos(const EVec3 &eye, const EVec3 &at, const EVec3 &up); // 0x3C7F50
     f32 GetMaxScale() const;                  // 0x3DBE18
+    EVec3 ToEulerXYZ() const;                 // 0x3C8490
     void GetHPR(f32 &heading, f32 &pitch, f32 &roll); // 0x3DBEB8
     EMat4() {}
     EMat4(const EMat4 &other); // 0x11D0B8  out of line on PS2 too
@@ -92,6 +113,10 @@ struct EMat4 {
         to[3] = from[3];
         return *this;
     }
+
+    // Wii: __vc__5EMat4Fi and its const form, a row. Defined in EVec4.h.
+    inline struct EVec4 &operator[](int row);
+    inline const struct EVec4 &operator[](int row) const;
 
     EVec3 operator*(const EVec3 &v) const
     {
@@ -119,6 +144,13 @@ inline EVec3 operator*(const EVec3 &v, const EMat4 &mat)
     return EVec3(v.x * mat.m[0][0] + v.y * mat.m[1][0] + v.z * mat.m[2][0] + mat.m[3][0],
                  v.x * mat.m[0][1] + v.y * mat.m[1][1] + v.z * mat.m[2][1] + mat.m[3][1],
                  v.x * mat.m[0][2] + v.y * mat.m[1][2] + v.z * mat.m[2][2] + mat.m[3][2]);
+}
+
+// Wii: __amu__FR5EVec3RC5EMat4.
+inline EVec3 &operator*=(EVec3 &v, const EMat4 &mat)
+{
+    v = v * mat;
+    return v;
 }
 
 #endif

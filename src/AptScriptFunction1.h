@@ -13,7 +13,7 @@ struct AptAction_DefineFunction {
     const char **mArguments;       // 0x08: their names
     int mByteCodeSize;             // 0x0C
     AptConstantPool mConstantPool; // 0x10
-    unsigned char mByteCode[4];    // 0x18: the body follows the record
+    unsigned char mByteCode[0];    // 0x18: the body follows the record
 };
 
 // Wii: AptScriptFunction1, a function from ActionDefineFunction (value type 0x2B). PS2 vtable

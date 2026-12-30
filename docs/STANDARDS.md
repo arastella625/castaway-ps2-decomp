@@ -22,6 +22,16 @@ the game's way before the assembler runs. It is the only place where the build i
 tool instead of running it. Keep it that narrow: a new difference gets its own evidence in
 `HANDOFF.md` before any code.
 
+`tools/line_labels.py` is part of the build too. The game was compiled with debug information, so
+its assembler saw a label at every source line, and it puts up to two `nop`s between a label and a
+`div.s` or `sqrt.s`. The module copies those labels over from a second compile with `-g`. **So line
+breaks matter in a function that divides floats:** two divisions on one line and on two lines are
+different code. Don't reflow such a statement without running the verifier.
+
+The Apt library has its own build setting, `APT` in `tools/verify.py`: GNU `as`, no filter and
+one more compiler option. `APT_SOURCE` there says which files it covers. A new Apt source goes
+directly under `src/` with a name that pattern matches; nothing else may use the setting.
+
 ## Repo layout
 
 | Path | Holds |

@@ -3,6 +3,8 @@
 #include "game/simulator/core/Plan.h"
 #include "game/cas/CasUtils.h"
 #include "game/simulator/core/ClothingItem.h"
+#include "game/simulator/core/Behavior.h"
+#include "game/simulator/objectdata/XObjLang.h"
 
 // The status table's accessors. The bodies follow the Wii build, where GetUnlockIndex(int,
 // int, int) is a function; PS2 inlines it.
@@ -353,5 +355,52 @@ int GoalUnlock::GetUnlockIndex(UnlockType type, s16 id)
         return id / 8 + 0x60;
     }
     return -1;
+}
+#endif
+
+#ifdef NON_MATCHING
+// 0x1EF7A8, 3 of 230 words differ: the first loop adds to a second copy of mStatus's address (a1),
+// ours to s0 in both loops, so the second loop also sets its 1 again where the game has a nop.
+// Tried: one counter and two, while and do loops, u32 and s16 counters, a pointer to either
+// loop's bytes, <= limits, do { } while (0) round either loop.
+// A new game: all but the first pages and goals locked, and the goals the game has no use for marked.
+void GoalUnlock::ClearGoalsAndUnlocks()
+{
+    memset(mStatus, 0, sizeof(mStatus));
+    for (int i = 0x18; i < 0x60; i++)
+        mStatus[i] = 1;
+    for (int i = 0x68; i < 0x7f; i++)
+        mStatus[i] = 1;
+    SetStatus(kPage, 0xc, -1);
+    SetStatus(kGoal, 0x86, -1);
+    SetStatus(kGoal, 0xd5, -1);
+    SetStatus(kGoal, 0xd6, -1);
+    SetStatus(kGoal, 0xe9, -1);
+    SetStatus(kGoal, 0xea, -1);
+    SetStatus(kGoal, 0x144, -1);
+    SetStatus(kPage, 0x21, -1);
+    SetStatus(kGoal, 0x19e, -1);
+    SetStatus(kGoal, 0x1a7, -1);
+    SetStatus(kGoal, 0x1a8, -1);
+    SetStatus(kPage, 0x2b, -1);
+    SetStatus(kGoal, 0x214, -1);
+    SetStatus(kGoal, 0x215, -1);
+    SetStatus(kGoal, 0x216, -1);
+    SetStatus(kGoal, 0x265, -1);
+    SetStatus(kGoal, 0x266, -1);
+    SetStatus(kGoal, 0x278, -1);
+    SetStatus(kGoal, 0x279, -1);
+    SetStatus(kGoal, 0x27a, -1);
+    NamespaceSelector *names = GetObjectFolder()->GetNamespaceSelector(sGlobNamespaceID);
+    if (names) {
+        ObjectDataBehaviorConstants *table = names->GetBehaviorConstants(0x13c);
+        ConsoleAutoRefCount<ObjectDataBehaviorConstants> constants(table);
+        if (table)
+            table->AddRef();
+        if (constants)
+            field_0x84 = constants->GetValue(2);
+        else
+            field_0x84 = 30;
+    }
 }
 #endif

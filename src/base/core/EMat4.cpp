@@ -257,10 +257,6 @@ f32 EMat4::GetMaxScale() const
     return largest;
 }
 
-// NON_MATCHING: only the two nops before sqrt.s differ, in all three (GetHPR also wants the asm
-// volatile, which keeps the next load after it). The game has two nops before 260 of its 272 sqrt.s,
-// the same open question as the ones before div.s (HANDOFF.md), so they are not written out here.
-#ifdef NON_MATCHING
 // The length of a column, so the scale only if no shear got in.
 f32 EMat4::GetScaleX()
 {
@@ -283,8 +279,6 @@ void EMat4::GetHPR(f32 &heading, f32 &pitch, f32 &roll)
     pitch = -atan2f(m[2][1], Sqrt(m[2][0] * m[2][0] + m[2][2] * m[2][2]));
     roll = -atan2f(-m[0][1], m[1][1]);
 }
-
-#endif
 
 EStream &operator<<(EStream &stream, const EMat4 &mat)
 {

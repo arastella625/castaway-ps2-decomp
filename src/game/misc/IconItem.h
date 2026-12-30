@@ -16,6 +16,8 @@ void DrawIcon(ERC *rc, EVec2 &pos, EVec2 &size, EVec4 &color, ERShader *shader);
 // (0x19C418) is PaneItem's body only, so it stores PaneItem's vtable.
 class IconItem : public PaneItem {
 public:
+    IconItem(); // Wii: PaneItem(3)
+
     EVec3 mColor;       // 0x20
     f32 mAlpha;         // 0x2C
     ERShader *mShader;  // 0x30  a resource: ReleaseShader drops its reference

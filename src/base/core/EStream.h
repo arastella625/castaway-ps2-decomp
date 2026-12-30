@@ -32,6 +32,7 @@ public:
     EStorable **mObjects;        // 0x14  reading
     // vptr 0x18
 
+    EStream() { mInStructure = false; }
     virtual ~EStream() {}
     virtual int ReadString(char *buffer, int size);
     virtual int WriteString(const char *text);
@@ -41,7 +42,7 @@ public:
     virtual int Write(const void *buffer, int size) = 0;
 
     EStorable *ReadStructure(u32 count); // 0x3D1588
-    void WriteStructure(EStorable &root); // 0x3D0C68
+    int WriteStructure(EStorable &root);  // 0x3D0C68  returns how much it wrote
 };
 
 EStream &operator<<(EStream &stream, EStorable *object);
@@ -72,6 +73,16 @@ inline EStream &operator<<(EStream &stream, u32 value)
     return stream;
 }
 inline EStream &operator>>(EStream &stream, u32 &value)
+{
+    stream.Read(&value, 4);
+    return stream;
+}
+inline EStream &operator<<(EStream &stream, int value)
+{
+    stream.Write(&value, 4);
+    return stream;
+}
+inline EStream &operator>>(EStream &stream, int &value)
 {
     stream.Read(&value, 4);
     return stream;

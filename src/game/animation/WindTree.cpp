@@ -9,6 +9,12 @@ extern "C" int rand(); // 0x47DC18
 // before the call, so the declaration has a name the compiler does not know.
 f32 LibSqrtf(f32 x) __asm__("sqrtf");
 
+// Wii: ANGLE_DTOR; the constant is one step above pi / 180, as in EMidLotInstance.cpp.
+static inline f32 ANGLE_DTOR(f32 degrees)
+{
+    return degrees * (3.14159265f * (1.0f / 180.0f));
+}
+
 static const f32 kInversePi = 0.318309886f;
 static const f32 kQuarterPi = 0.785398163f;
 static const f32 kInverseTwoPi = 0.159154943f;
@@ -22,8 +28,6 @@ AngularSpring::~AngularSpring()
 {
 }
 
-#ifdef NON_MATCHING
-// 3 words short of 41: the only difference is the nops the game has before div.s.
 // The torsion a round bar gives: modulus and area over length squared, and the damping that
 // follows from the natural frequency.
 void AngularSpring::CalculateConstants(f32 modulus, f32 scale, f32 damping)
@@ -35,7 +39,6 @@ void AngularSpring::CalculateConstants(f32 modulus, f32 scale, f32 damping)
     f32 frequency = LibSqrtf(mStiffness / mMass) * kInverseTwoPi;
     mDamping = 2.0f * damping * frequency;
 }
-#endif
 
 void AngularSpring::UpdateAngle(f32 dt)
 {
@@ -55,8 +58,6 @@ LinearSpring2D::~LinearSpring2D()
 {
 }
 
-#ifdef NON_MATCHING
-// 2 words short of 42: the only difference is the nops the game has before div.s.
 void LinearSpring2D::Init()
 {
     f32 radius = mGirth * kInversePi;
@@ -65,10 +66,7 @@ void LinearSpring2D::Init()
     mForce = EVec3(0.0f);
     CalculateConstants(100000.0f, 100.0f, 90.0f);
 }
-#endif
 
-#ifdef NON_MATCHING
-// 2 words short of 32: the only difference is the nops the game has before div.s.
 void LinearSpring2D::CalculateConstants(f32 modulus, f32 scale, f32 damping)
 {
     mModulus = modulus;
@@ -76,7 +74,6 @@ void LinearSpring2D::CalculateConstants(f32 modulus, f32 scale, f32 damping)
     f32 frequency = LibSqrtf(mStiffness / mMass) * kInverseTwoPi;
     mDamping = 2.0f * damping * frequency;
 }
-#endif
 
 void LinearSpring2D::UpdatePosition(f32 dt)
 {
@@ -138,6 +135,30 @@ u32 TreeBranchManager::GetBranchModelID(WindTree::eBranchAnimControllers control
 AngularSpring *TreeBranchManager::CreateAngularSpring(EVec3 &direction, f32 mass, f32 girth, bool active)
 {
     return new AngularSpring(direction, mass, girth, active);
+}
+
+// Three branches to a direction, one every 30 degrees; the outer two lean 30 degrees each way.
+EVec3 TreeBranchManager::GetBranchCompositeEulerRotation(WindTree::eBranchOrientation orientation)
+{
+    u32 step = (u32)orientation / 3;
+    int side = (u32)orientation % 3;
+    f32 turn = ANGLE_DTOR((f32)(step * 30));
+    f32 lean = 0.0f;
+    switch (side) {
+    case 0:
+        lean = ANGLE_DTOR(-30.0f);
+        break;
+    case 1:
+        break;
+    case 2:
+        lean = ANGLE_DTOR(30.0f);
+        break;
+    }
+    EMat4 matrix;
+    matrix.RotateY(lean);
+    matrix.PostRotateZ(turn);
+    EVec3 rotation = matrix.ToEulerXYZ();
+    return rotation;
 }
 
 AngularSpring *TreeBranchManager::GetBranchSpring(WindTree::eBranchOrientation orientation)
@@ -279,6 +300,17 @@ void TreeBranchManager::Reset()
 {
     for (u32 i = 0; i < 36; i++)
         mSprings[i]->Reset();
+}
+
+void TreeManager::Init()
+{
+    mWindForceMultiplier = 50.0f;
+    field_0x14 = 20.0f;
+    field_0x18 = 10.0f;
+    mSprings[0] = new LinearSpring2D(13.0f, 4.0f, 500.0f);
+    mSprings[1] = new LinearSpring2D(15.0f, 4.0f, 600.0f);
+    mSprings[2] = new LinearSpring2D(10.0f, 4.0f, 800.0f);
+    mSprings[3] = new LinearSpring2D(12.0f, 4.0f, 600.0f);
 }
 
 TreeManager *TreeManager::GetManager()

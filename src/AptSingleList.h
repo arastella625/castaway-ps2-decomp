@@ -28,11 +28,19 @@ public:
             mNode = mNode->mNext;
             return *this;
         }
+        Iterator operator++(int)
+        {
+            Iterator before(*this);
+            ++*this;
+            return before;
+        }
+        bool operator==(const Iterator &other) const { return mNode == other.mNode; }
         bool operator!=(const Iterator &other) const { return mNode != other.mNode; }
     };
 
     Node *mHead; // 0x0
 
+    AptSingleList() : mHead(0) {}
     ~AptSingleList()
     {
         while (!Empty())

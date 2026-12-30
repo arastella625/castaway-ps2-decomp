@@ -38,9 +38,6 @@ int _getCharacterGridPosition(const EAStringC &name, int *x, int *y);           
 float _getButtonScore(AptInputType type, int fromX, int fromY, int x, int y);        // 0x395EF0
 AptCIH *_getBestButton(AptInputType type, AptCIH *parent, AptCIH *from);              // 0x396020
 
-#ifdef NON_MATCHING
-// 69 of 72 words aligned: the game pads the two loops to seven instructions.
-// Matches with the tools Apt was built with: GNU as, and -mvu0-use-vf0-vf31 for the compiler.
 // A button that takes part in moving the focus has its place in its name, "..._<x>_<y>".
 int _getCharacterGridPosition(const EAStringC &name, int *x, int *y)
 {
@@ -63,11 +60,7 @@ int _getCharacterGridPosition(const EAStringC &name, int *x, int *y)
         *x = atoi(text + 1);
     return 1;
 }
-#endif
 
-#ifdef NON_MATCHING
-// 75 of 75 words aligned (ours has 79): the game has no nop between the two mtc1.
-// Matches with the tools Apt was built with: GNU as, and -mvu0-use-vf0-vf31 for the compiler.
 // How far a button is from another in the direction of the key; the lowest wins, and -1 is on
 // the wrong side.
 float _getButtonScore(AptInputType type, int fromX, int fromY, int x, int y)
@@ -94,11 +87,7 @@ float _getButtonScore(AptInputType type, int fromX, int fromY, int x, int y)
     }
     return -1.0f;
 }
-#endif
 
-#ifdef NON_MATCHING
-// 149 of 157 words aligned: three pairs of instructions around the calls are in the other order.
-// Matches with the tools Apt was built with: GNU as, and -mvu0-use-vf0-vf31 for the compiler.
 AptCIH *_getBestButton(AptInputType type, AptCIH *parent, AptCIH *from)
 {
     if (!parent)
@@ -141,7 +130,6 @@ AptCIH *_getBestButton(AptInputType type, AptCIH *parent, AptCIH *from)
     }
     return _getBestButton(type, parent->mParent, parent);
 }
-#endif
 
 // From the conditions a button's actions are stored with to the clip events.
 int _ActionConditionFlagToActionEventFlags(int conditions)
@@ -240,9 +228,6 @@ void AptAnimationPoolData::setValidFocusButton()
     }
 }
 
-#ifdef NON_MATCHING
-// 130 of 181 words aligned (ours has 177): the game takes four more values out of the first loop.
-// Matches with the tools Apt was built with: GNU as, and -mvu0-use-vf0-vf31 for the compiler.
 // Sends the input to the clips with key handlers and, when none of them takes it, a key to the
 // button whose action waits for it.
 void AptAnimationPoolData::ProcessInputSet(AptInputType type, AptInputState state, unsigned int input,
@@ -294,7 +279,6 @@ void AptAnimationPoolData::ProcessInputSet(AptInputType type, AptInputState stat
         }
     }
 }
-#endif
 
 void AptAnimationPoolData::ProcessListenerEvents(AptInputType type, AptInputState state, unsigned int input,
                                                  AptInputController controller)

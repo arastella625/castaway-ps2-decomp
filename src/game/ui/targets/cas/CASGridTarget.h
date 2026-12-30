@@ -19,7 +19,7 @@ class CASGridTarget : public UIObjectBase, public CasListener {
 public:
     // 0x88 CasListener (the mediator at 0x88, its vptr at 0x8c)
     int mHighlighted; // 0x90  Wii 0xAC: the grid cell under the cursor, an index into mIndexes
-    u8 pad_0x94[0x4];
+    int field_0x94;   // 0x94
     int mTotalItems; // 0x98  Wii 0xB4: the grid's item count ("CGR_TotInv")
     u32 mFocus;      // 0x9c  Wii 0xB8: the CAS screen's UI focus when the grid opened
     u32 mFilter;     // 0xa0  Wii 0xBC: "Cas_Grid_Filter", which the destructor removes
@@ -60,6 +60,13 @@ public:
         if (mHighlighted >= 0 && mHighlighted < (int)mIndexes.size())
             return mIndexes[mHighlighted].itemID;
         return 0;
+    }
+    // Wii's name (CASTargetTSC6::GetVariable): the set's flag 0 says it can't be deleted.
+    bool GetIsHighlightedOptionDeletable() const
+    {
+        if (mHighlighted >= 0 && mHighlighted < (int)mIndexes.size())
+            return !(mIndexes[mHighlighted].flags & 1);
+        return false;
     }
     // Each focus's CasEventChangeCharacter change; false when it has none.
     bool ConvertCurUIFocusToChangeEvent(int &change); // 0x2910A0

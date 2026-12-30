@@ -29,7 +29,10 @@ public:
     static FTilePt GetFTilePt(EVec2 &point);                // 0x123498
     EVec2 ConvertFTilePtToEVec2(FTilePt &tile);             // 0x1235E8
     static void FixAngle(f32 &angle);                       // 0x123618
-    void MomentumSmooth(TileList *route, eastl::vector<int, eastl::allocator> &skip, int start); // 0x1154F0
+    // Walks from one point to the next. Returns the facing at the end; `ok` turns 0 when the Sim
+    // can't turn fast enough or meets something.
+    f32 SimulateWalk(EVec2 &from, EVec2 &to, f32 direction, f32 step, bool &ok); // 0x115728
+    bool MomentumSmooth(TileList *route, eastl::vector<int, eastl::allocator> &skip, int start); // 0x1154F0
 };
 
 // Wii: SmoothRouteInterpolator, what turns a route of tile points into one a Sim can walk
@@ -50,6 +53,7 @@ public:
     void SmoothRouteList(TileList *route);                             // 0x1232E0
     EVec2 ConvertFTilePtToEVec2(FTilePt &tile);                        // 0x1233C8
     bool SmoothThisSegment(int index);                                 // 0x1233F8
+    bool ShouldRemoveMiddle(EVec2 &from, EVec2 &middle, EVec2 &to);    // 0x1151F0
     void TrimNearPoints(int start, TileList *route);                   // 0x114A68
     void TrimNearLinearSegments(int start, TileList *route);           // 0x114D48
     void TrimTileList(int start, TileList *route)

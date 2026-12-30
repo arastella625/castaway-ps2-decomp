@@ -1,5 +1,6 @@
 #include "engine/core/EEngine.h"
 #include "base/core/EFileSystem.h"
+#include "base/ngc/ENgcFileSystem.h"
 #include "common/EVec3.h"
 #include "engine/core/Background.h"
 #include "engine/core/EAudio.h"
@@ -65,15 +66,8 @@ extern EffectsSequencerManager g_effectsSequencerMan;         // 0x583AF0
 extern EAmbientScoreManager g_ambientscoreman;                // 0x584828
 extern EFontManager _fontman;                                 // 0x58B208
 extern ESocialAnimationSetManager g_socialanimationsetman;    // 0x58F448
-extern ESoundTrackDataManager g_soundtrackdataman;            // 0x590EB8
 
 extern EResPrefetch _resPrefetch;           // 0x5A81F8
-
-// Wii: ENgcFileSystem, what _eorFileSys really is; the PS2 class's name is not known.
-class ENgcFileSystem : public EFileSystem {
-public:
-    virtual bool Init(EFile::DeviceType device); // 0x3E1B68
-};
 
 // Wii: _pMemoryCard, the memory card interface. Only the slot InitSubsystems calls.
 class EMemoryCard {
@@ -376,3 +370,14 @@ void EEngine::GetSystemHeapInfo(HeapInfo *info)
     info->field_0x24 = 0;
     info->mHeapId = 0x17;
 }
+
+// Not checked: tools/asm_filter.py refuses a short loop whose branch the compiler leaves outside
+// .set noreorder, and this one is only that branch. The game has 4 nops before it, as in every
+// short loop.
+#ifdef NON_MATCHING
+void EEngine::Idle()
+{
+    for (;;)
+        ;
+}
+#endif

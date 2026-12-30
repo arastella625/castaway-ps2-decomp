@@ -6,7 +6,10 @@
 #include "game/CameraDirector.h"
 #include "game/GameData.h"
 #include "game/PlumbBob.h"
+#include "game/interactor/FlashPiMenu.h"
 #include "game/ui/core/CURTarget.h"
+#include "game/ui/core/UIAUDIO.h"
+#include "game/EHouse.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 #include "game/interactor/InteractorManager.h"
 #include "game/interactor/InteractorVisualizer.h"
@@ -110,8 +113,8 @@ void InteractorModule::RayInteractor::GetInteractorInfo(InteractorInfo &info)
 {
     if (mPos.x < 0.0f || mPos.y < 0.0f)
         return;
-    info.x = mPos.x;
-    info.y = mPos.y;
+    info.pos.x = mPos.x;
+    info.pos.y = mPos.y;
     info.extents = mExtents;
 }
 
@@ -302,18 +305,17 @@ f32 InteractorModule::RayInteractor::GetCameraSpeedScaledByZoom()
     return m_CameraSpeedScaleFactor * ((camera->GetCurZoomRatio() + 1.0f) * 0.5f);
 }
 
-#ifdef NON_MATCHING
-// 22 of 36 words differ, as RayManipulator's: two nops before div.s, and f12 for the product.
 void InteractorModule::RayInteractor::CalculateCameraRotationPoint()
 {
     ESimsCam *camera = CameraManager::GetSingleton()->GetCamera();
     if (camera) {
-        f32 radius = 1.0f / (camera->GetCurZoomRatio() + 1.0f) * m_sMinimumCameraTurnRadius;
+        f32 radius = camera->GetCurZoomRatio() + 1.0f;
+        radius = 1.0f / radius;
+        radius = radius * m_sMinimumCameraTurnRadius;
         mCameraRotationPoint = GetPositionAlongCamZ(radius + radius);
         ClampPosToLot(mCameraRotationPoint, 0);
     }
 }
-#endif
 
 // Keeps a position inside the lot by a fraction of its size.
 void InteractorModule::RayInteractor::ClampPosToLot(EVec3 &pos, f32 *scale)
@@ -545,4 +547,106 @@ void InteractorModule::RayInteractor::Update(float seconds)
         else
             IsSimulatorPaused();
     }
+}
+
+// The pie menu for everything under the cursor. What the Sim carries goes to the head of the list.
+void InteractorModule::RayInteractor::ExecuteActionMenu()
+{
+    if (!_gd.mHudTarget || !_gd.mHudTarget->IsMenuAvailable()) {
+        UIAUDIO::Instance()->PlaySound(0x3804219F);
+        field_0x30 = 0;
+        return;
+    }
+    TNodeList<ISimInstance *> objects(true);
+    _globals.mHouse->mObjects->GetObjectsWithCursorHighlight(1, objects);
+    if (objects.Head() && _globals.mPlayerPerson) {
+        ObjectSlot *slot = _globals.mPlayerPerson->GetObjectSlotOutOfLine(0);
+        if (slot && slot->mObjectID) {
+            cXObject *carried = GetObjectModule()->GetObjectFromID(slot->mObjectID);
+            ISimInstance *instance = carried->GetISimInstance();
+            NLIteratorPtrType *node = objects.Head();
+            if (node) do {
+                if (objects.GetValue(node) == instance) {
+                    objects.Remove(node);
+                    objects.AddHead(carried->GetISimInstance());
+                    break;
+                }
+                node = node->mNext;
+            } while (node);
+        }
+    }
+    FlashPiMenu *menu = _gd.GetPlayerPiMenu();
+    if (menu && menu->CreateObjectMenuFromObjList(objects))
+        UIAUDIO::Instance()->PlaySound(0x374BDCEA);
+    ResetInputState();
+}
+
+// Wii: CurrentHitPointisValid, inlined on PS2.
+inline bool InteractorModule::RayInteractor::CurrentHitPointisValid() const
+{
+    if (!CURTarget::Instance()->GetCursorHighlight() && !CURTarget::Instance()->mCursorState)
+        return false;
+    return mFloorPos.z >= 0.0f;
+}
+
+// Command 0 asks for the pie menu, 0x14 changes to the social or the direct interactor and stops
+// what the Sim does, 0x12 opens the Sim switcher and 4 drops the last action queued.
+void InteractorModule::RayInteractor::OnCommandPressed(InteractorInputManager::InteractorCommand command, float value)
+{
+    if (mSimSwitcherOpen && command == 0x14)
+        return;
+    cXPerson *person = _globals.mPlayerPerson;
+    if (!person)
+        return;
+    if (command == 0 && (!person->IsPet() || _globals.mEnablePlayerSelectablePets)) {
+        if (CurrentHitPointisValid() || field_0xf0 == 1)
+            field_0x30 = 1;
+    } else if (command == 1) {
+        field_0x78 = 1;
+    } else if (command == 2) {
+        field_0xe8 = 1;
+    } else if (command == 0x14) {
+        if (!_gd.field_0x64) {
+            InteractorParams params;
+            if (_globals.mEnableAllInteractors)
+                params.field_0x0 = 2;
+            else
+                params.field_0x0 = 0;
+            params.mPlayer = mPlayer;
+            params.mCallback = 0;
+            params.mUserData = 0;
+            InteractorManager::GetSingletonInline()->ChangeActiveInteractorInline(&params);
+            if (_gd.mHudTarget)
+                _gd.mHudTarget->CloseMenu(false);
+            if (!_globals.mEnableAllInteractors && person && (!person->IsPet() || _globals.mEnablePlayerSelectablePets)) {
+                if (person->IsSleeping())
+                    person->CancelAllButLastActions();
+                else
+                    person->CancelAllActions();
+            }
+        }
+    } else if (command == 0x12) {
+        bool free = true;
+        CameraDirector *director = _globals.mCameraDirector;
+        if (director && IsDirectorInControl(director)) {
+            if (director->mMode)
+                director->ReleaseCurrentCamera();
+            else
+                free = false;
+        }
+        if (free && _gd.mHud && !_gd.mG2DShown && !mSimSwitcherOpen) {
+            mSimSwitcherOpen = 1;
+            mRepeatDelay = 0x1e;
+            _gd.mHud->ActivateSimSwitcher();
+        }
+    } else if (command == 4) {
+        if (!UISimulatorSupport::SelectedSimIsPet() || _globals.mEnablePlayerSelectablePets)
+            person->CancelLastAction();
+    }
+}
+
+// Wii: ReturnPlumbobToSim, which only turns the cursor off here.
+void InteractorModule::RayInteractor::ReturnPlumbobToSim(PlumbBob *bob, EVec3 &pos)
+{
+    mActive = 0;
 }

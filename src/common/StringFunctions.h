@@ -12,6 +12,10 @@ int Printf(const char *format, ...); // 0x3D68C0  formats into a 512-byte buffer
 int Sscanf(const char *text, const char *format, ...); // 0x3D6C98
 // Wii: Snprintf__FPcUlPCce, from base/core (Ul is 64 bits on the EE). The return type is a guess.
 int Snprintf(char *buffer, unsigned int size, const char *format, ...); // 0x3D6A70
+// As SPRINTF_FLOAT (CASTargetTSC6::GetVariable).
+#define SNPRINTF_FLOAT(buffer, size, format, value) \
+    ((int (*)(char *, unsigned int, const char *, float))(int (*)(char *, unsigned int, const char *, ...))Snprintf)( \
+        buffer, size, format, value)
 // The same with an argument list (common/VarArgs.h).
 int Vsnprintf(char *buffer, unsigned int size, const char *format, void *args); // 0x3E0060
 int Vsprintf(char *buffer, const char *format, void *args);                     // 0x3E00D8

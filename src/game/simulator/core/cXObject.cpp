@@ -17,6 +17,7 @@
 #include "game/simulator/core/PassiveInfluenceSystem.h"
 #include "game/simulator/objectdata/XObjLang.h"
 #include "game/simulator/core/CatalogResourceImpl.h"
+#include "game/ISimInstance.h"
 
 // UserCanPlace's placement check is inside a do { } while (0), so the original had a macro
 // of this shape there: references inside one weigh extra in register priority, which is
@@ -106,6 +107,19 @@ inline int cXObject::CanPlaceSingleTileInline(const FTilePt &tile, int level, cX
 {
     PlacementSpec spec(tile, level, object, slot);
     return TestPlace(&spec);
+}
+
+Behavior *cXObject::GetBehaviorOutOfLine()
+{
+    return GetBehavior();
+}
+
+int cXObject::RunTree(Behavior *behavior, s16 a, const char *name, s16 *params)
+{
+    int tree = behavior->GetTreeIDByName(name);
+    if (tree)
+        return RunCheckTree(behavior, a, tree, params);
+    return 0;
 }
 
 // Runs the tree at an entry point to its end, with `a` as the stack object. 0 when the
@@ -598,10 +612,10 @@ void cXObject::UpdateChairFacing()
     }
 }
 
-// Not matched: 9 of 133 words differ (aligned), all in ApproxSqrt's float block. Four are the
-// two nops the game has before each div.s (HANDOFF: "float division"; this is the first
-// function with one), the rest that the game keeps the root in f0 throughout where ours uses
-// f1 and f2. Tried: the root assigned to the end and returned, and returned as an expression.
+// Not matched: 9 of 137 words differ, all in ApproxSqrt's float block: the game keeps the root in
+// f0 throughout where ours uses f1 and f2. Tried: the root assigned to the end and returned, and
+// returned as an expression; one exit with the root starting at 0, an if and else, and a step per
+// statement (18 to 20 words).
 // The logic is complete, and bhav.md describes it.
 #ifdef NON_MATCHING
 // Wii: ApproxSqrt, inlined on PS2: two Newton steps from x / 20 + 1, and 0 for x <= 0.
@@ -647,10 +661,10 @@ f32 cXObject::CalcShortDistanceIn16thsOfTiles(cXObject *object)
 
 inline void cXObject::ReconHeader(ReconBuffer *buffer, int version)
 {
-    buffer->Recon32(&((FTileRect *)mRect)->mMinY, 1);
-    buffer->Recon32(&((FTileRect *)mRect)->mMinX, 1);
-    buffer->Recon32(&((FTileRect *)mRect)->mMaxY, 1);
-    buffer->Recon32(&((FTileRect *)mRect)->mMaxX, 1);
+    buffer->Recon32(&mRect.mMinY, 1);
+    buffer->Recon32(&mRect.mMinX, 1);
+    buffer->Recon32(&mRect.mMaxY, 1);
+    buffer->Recon32(&mRect.mMaxX, 1);
     buffer->Recon32(&mTileX, 1);
     buffer->Recon32(&mTileY, 1);
     if (version >= 0x19)
@@ -763,7 +777,7 @@ void cXObject::ReconStream(ReconBuffer *buffer, int version, bool rebuild)
     if (rebuild)
         SetData(1, 0);
     if (GetISimInstance() != 0 && GetColorIndex() != 0)
-        GetISimInstance()->SetColorIndex(GetColorIndex());
+        GetISimInstance()->ModifyColor(GetColorIndex());
 }
 
 // 0x2137D8. Wii: ReconSlots. The slot count, then for each slot a short that is always 0
@@ -789,15 +803,8 @@ void cXObject::ReconSlots(ReconBuffer *buffer, int version)
     }
 }
 
-#ifdef NON_MATCHING
 // 0x2104C8. Wii: TestPlace, the checks behind CanPlace and UserCanPlace. Each failure sets
 // gPlacementError; the order of the checks is the order of the codes below.
-// Parked 2 of 891 words off: the entry test of the third loop (the one that sets found)
-// loads the iterator into v1 where the game uses v0; the bottom test and everything else
-// match. Tried: for, while, a guarded do-while, *it != 0, copy-initialisation, found as
-// bool, int or a pointer, declared after the iterator or at the top, the test split or
-// written as continue, object declared outside, and the condition inverted. The roof and
-// part loops, built through a copy, get v0 with the same for.
 int cXObject::TestPlace(PlacementSpec *spec)
 {
     cFixedWorld *world = GetFixedWorld();
@@ -984,7 +991,6 @@ int cXObject::TestPlace(PlacementSpec *spec)
     }
     return 1;
 }
-#endif
 
 // 0x211C50. Wii: TestIntersection. A ghost fits anywhere. Otherwise each object on the tile
 // and the eight around it is checked: a Sim ignores what Sims can walk through and the object
@@ -1054,7 +1060,7 @@ int cXObject::TestIntersection(FTilePt &tile, int level)
                 continue;
             if (object->RunTree(kObjEntryAllowIntersection, GetID(), 0))
                 continue;
-            if (((FTileRect *)object->mRect)->Sect(rect)) {
+            if (object->mRect.Sect(rect)) {
                 gPlacementError = 0xb;
                 gPlacementConflict = object;
                 return 0;

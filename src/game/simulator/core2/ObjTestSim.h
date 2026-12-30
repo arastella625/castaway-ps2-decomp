@@ -92,6 +92,13 @@ public:
         mTempObject = 0;
         SetStackObject(object);
     }
+    // Wii: ObjTestSim(cXPerson *), inline in TryFindBestAction.
+    ObjTestSim(cXPerson *person)
+    {
+        mPerson = person;
+        mStackObject = 0;
+        mTempObject = 0;
+    }
     ~ObjTestSim()
     {
         if (mTempObject) {
@@ -109,6 +116,7 @@ public:
         mStackObject = object;
     }
     void AppendInteractionsForAuto(class InteractionList &list); // 0x19FCC0  Wii's name
+    void AppendInteractionsForMenu(class InteractionList &menu, int count, bool nearOnly); // 0x19F968  Wii's name
     void TestInteraction(Interaction *action, bool a, bool b, bool c, TTabScratchEntry **entry); // 0x19F548
     static int IsMenuInProgress();
     // Its body, for MakeNewMenuItem, which has it inlined.

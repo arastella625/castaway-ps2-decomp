@@ -86,6 +86,6 @@ void cSimulator::Init()
     mListeningForInput = 0;
     mListenCount = 0;
     mListenerFilter = 0;
-    pad_0x34 = 0;
+    mFilterStopped = 0;
     cXObject::overrideDialogReturnCode = 4;
 }

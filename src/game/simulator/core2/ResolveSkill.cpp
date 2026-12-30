@@ -4,10 +4,10 @@
 class cXObject;
 
 // Wii's names. The clip each kind of animation number stands for; -1 when there is none.
-int GetObjectAnimRefPassiveInfluence(cXObject *object, int anim, const AnimRef *&ref);    // 0x1C0A20
-int GetPersonStockAnimRef(cXPerson *person, int anim, const AnimRef *&ref);               // 0x1E1498
-int GetGlobalAnimRef(cXPerson *person, int anim, const AnimRef *&ref);                    // 0x1E1520
-int GetMiscAnimRef(cXPerson *person, int anim, const AnimRef *&ref, bool &mirrored);      // 0x1C0490
+long GetObjectAnimRefPassiveInfluence(cXObject *object, int anim, const AnimRef *&ref);    // 0x1C0A20
+long GetPersonStockAnimRef(cXPerson *person, int anim, const AnimRef *&ref);               // 0x1E1498
+long GetGlobalAnimRef(cXPerson *person, int anim, const AnimRef *&ref);                    // 0x1E1520
+long GetMiscAnimRef(cXPerson *person, int anim, const AnimRef *&ref, bool &mirrored);     // 0x1C0490
 
 // Wii's name. 1 with the clip that an Animate primitive's operands name, or -1.
 int resolveSkillForPassiveInfluence(cXObject *object, StackElem *elem, const AnimateNewParam *param,

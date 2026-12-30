@@ -5,6 +5,7 @@
 #include "game/simulator/core/Lot.h"
 #include "engine/graphics/E3DWindow.h"
 #include "base/core/EThreadMutex.h"
+#include "base/core/engine/dependencies/EAHeap.h"
 
 class EController;
 class EClock; // engine/core/EClockMan.h, which SoundPlayer.h users cannot include
@@ -14,6 +15,8 @@ class UIObjectBase;
 // _globals.mAptViewer is the one instance. Only what the UI code calls is declared, with Wii's
 // names. game/simulator/core2/cSimulator.cpp has its own view of the class from before this
 // header.
+void StartItAll(); // 0x3063D0
+
 class AptViewer {
 public:
     // A member, not a base: the constructor stores no vtable of AptViewer's on either build.
@@ -24,7 +27,7 @@ public:
     EClock *mClock;              // 0x370  Wii +0x378: new EClock, started at construction
     f32 field_0x374;             // 0x374  Wii +0x37C, a float set to 0
     f32 field_0x378;             // 0x378  Wii +0x380
-    u8 pad_0x37c[0x20];
+    char mFile[0x20];            // 0x37C  the movie Load started
     int field_0x39c;             // 0x39c
     int mAllowControllerReading; // 0x3a0  AllowControllerReading stores it
     int mUseButtonFilters;       // 0x3a4  Wii: a byte at +0x3A4, // SetUseButtonFilters
@@ -41,18 +44,54 @@ public:
     int field_0x408;             // 0x408
     int field_0x40c;             // 0x40c
 
+    static f32 repeatSeconds; // 0x49A760: how long since the last update ended, Wii's name
+
+    static int repeatRate[4];  // 0x49A768  Wii's names, these two
+    static int repeatCount[4]; // 0x49A778
+
     AptViewer(); // 0x344A08
+    ~AptViewer(); // 0x3064A0
+    static void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0); }
+    static void operator delete(void *viewer) { MainHeap()->Free(viewer); }
 
     // Wii's names.
+    // Wii: a function; inlined on PS2 (EGlobal::LoadIntroRequirements).
+    void Init()
+    {
+        if (!field_0x39c) {
+            StartItAll();
+            field_0x39c = true;
+        } else {
+            field_0x39c = true;
+        }
+        mButtonFilter = 0;
+    }
     void UnLoad();                                           // 0x344C08
+    // Plays a movie; wait: until it says it is ready.
+    void Load(const char *file, bool wait);                  // 0x306BD8
     int NewReadController(int a, bool b, int c, bool d);     // 0x344C78
-    void OnePlayerReadController(int controller, int pad);   // 0x306DF8
+    void UpdateAll();                                        // 0x306690  Wii's name
+    void Draw(class ERC *rc);                                // 0x306820  Wii's name
+    int OnePlayerReadController(int player, int pad);   // 0x306DF8
     u32 GetCurrentAptButtonFilter() const;                   // 0x344E98
+    // Wii's names: whether a held direction (up, down, left, right) repeats now. The frame time it
+    // adds up is a function's own static.
+    bool RepeatCheck(int direction) const;                   // 0x306D10
+    void RepeatClear(int direction) const
+    {
+        repeatCount[direction] = 0;
+        repeatRate[direction] = 22;
+    }
+
+    // Wii: a function; inlined on PS2 (customControlRender).
+    const EMat4 &GetNormalizedProjection() const { return mWindow.mUnitProjection; }
 
     // Wii: a function; inlined on PS2 as a word store (LiveModeInitState::Reset).
     void SetUseButtonFilters(bool use) { mUseButtonFilters = use; }
 
-    void NewRemoveMessageHandler(UIObjectBase *object) const; // 0x344FF8
+    // Puts the object first in the list of those the movies talk to.
+    UIObjectBase *NewSetMessageHandler(UIObjectBase *object) const; // 0x344F68
+    int NewRemoveMessageHandler(UIObjectBase *object) const; // 0x344FF8
     EController *GetPlayersController() const; // 0x344EC8
     // Stores the flag at +0x3A0 and returns the old one.
     int AllowControllerReading(bool allow); // 0x345080
@@ -84,6 +123,7 @@ extern AptViewer *_gpAptViewer; // 0x52570C
 // size_t: unsigned long on Wii, but a 32-bit unsigned int here, where long is 64 bits (a size
 // computed with sizeof is not zero-extended in FCMTarget::GetLocalizable, and
 // MMUTarget::GetLotListItemName passes (length + 1) << 1 with no widening).
+FPHeap *AptHeap(); // 0x3BF960
 void *SimsAptMalloc(unsigned int size); // 0x344028
 void SimsAptFreeFunc(void *memory);      // 0x344060
 // Wii: UTF8ToUCS2, length bytes of text into 16-bit characters at out.
@@ -96,6 +136,8 @@ void UCS2ToUTF8(u16 *text, int length, char *out); // 0x302AF0
 // load (a word on PS2).
 extern bool bAptAuxAsyncFlashLoadQueueEmpty; // 0x49A704
 bool GetAptAuxAsyncFlashLoadQueueEmpty();     // 0x344010
+
+// Wii's name: starts Apt.
 
 class AptValue;
 // Wii: loadVariables__FPCc and loadVariablesNULL__Fv, Flash's loadVariables callbacks. Both

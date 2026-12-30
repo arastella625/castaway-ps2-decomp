@@ -130,6 +130,44 @@ void PPCTarget::UpdateSwfArrowState(PPCArrowState left, PPCArrowState right, boo
         mReflow.SubmitReflowBlock();
 }
 
+PPCTarget::PPCTarget()
+    : field_0xa0(false), field_0xa4(false), field_0xa8(false), field_0xac(false), mMenuShown(false),
+      mFilter(0), mPetPoints(0)
+{
+    UI_OBJECT_FUNCTORS(PPCTarget);
+    mBankName = "PPCTarget";
+    UIObjectBaseInit();
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    InstallGetVariableCommand("PPC_exists");
+    InstallGetVariableCommand("PPC_swf_boxWidth");
+    InstallGetVariableCommand("PPC_swf_Type");
+    InstallGetVariableCommand("PPC_swf_boxHeight1");
+    InstallGetVariableCommand("PPC_swf_boxHeight2");
+    InstallGetVariableCommand("PPC_swf_boxHeight3");
+    InstallSetVariableCommand("PPC_ready");
+    InstallSetVariableCommand("PPC_loaded");
+    InstallSetVariableCommand("show_callback_PPC");
+    InstallSetVariableCommand("hide_callback_PPC");
+    InstallSetVariableCommand("PPC_DPAD_UP");
+    InstallSetVariableCommand("PPC_DPAD_DOWN");
+    InstallSetVariableCommand("PPC_DPAD_RIGHT");
+    InstallSetVariableCommand("PPC_DPAD_LEFT");
+    InstallSetVariableCommand("PPC_X");
+    InstallSetVariableCommand("PPC_CANCEL");
+    InstallGetLocalizableCommand("PPC_Simoleons");
+    InstallGetLocalizableCommand("PPC_Petpoints");
+    Install2DObject("PPC_Taxi", 0x574E9CEA, 0);
+    Install2DObject("PPC_SimoleonsIcon", 0xB21AA7AC, 0);
+    Install2DObject("PPC_PetPointsIcon", 0xACEA2418, 0);
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x45);
+    ShowPPCMenu();
+    UpdateSelectionState(0);
+    StackString2<256> money;
+    GetMoneyString(GetSimulatorFunds(), money, MONEY_STRING_1);
+    UIDB::UIDBSetString("simoleons", money.c_str());
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "ATM Init (PPCTarget::PPCTarget)");
+}
+
 // Unloads the screen (0x45), lets go of the base's tables, and gives back its cursor reference.
 PPCTarget::~PPCTarget()
 {

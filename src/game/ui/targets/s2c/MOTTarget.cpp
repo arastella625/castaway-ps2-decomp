@@ -2,6 +2,10 @@
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
 #include "common/EGlobal.h"
+#include "game/GameData.h"
+#include "game/simulator/core/Lot.h"
+#include "game/ui/targets/s2c/H2DTarget.h"
+#include "game/ui/targets/tsc6/MODTarget.h"
 #include "game/ui/core/UIScreenManager.h"
 #include "game/ui/core/UIQDTarget.h"
 #include "game/simulator/core2/cXPerson.h"
@@ -93,7 +97,7 @@ int MOTTarget::GetVariable(const char *name)
         Sprintf(result, "%d", 0);
     } else if (strcmp("MOT_icon_alarm", name) == 0) {
         strcpy(result, sZero);
-        if (mPerson != 0 && mAlarmLevel < 2)
+        if (mPerson != 0 && mBarLevels[7] < 2)
             strcpy(result, sOne);
     }
     strlen(result);
@@ -285,4 +289,155 @@ void MOTTarget::ShowMotives()
         }
         mReflow.SubmitReflowBlock();
     }
+}
+
+inline void H2DTarget::MOTInWarning(int bar) const
+{
+    if (mMood)
+        mMood->SetWarning(bar);
+}
+
+// A macro: the game works the difference out on each side of the test.
+#define ABS(x) ((x) < 0 ? -(x) : (x))
+
+// Moves each bar a step towards its motive, or straight to it when the Sim changed or it is far
+// off, and warns the mood panel about the lowest motive.
+// Not matched: 1 of 264 words. Where the level hasn't changed the game copies base's 0 into step
+// (move a3, a2) and this build loads 0 again. Tried: step = base, both chained in either order and
+// place, 0 written twice, long, s16, u32 and bool types, and a named zero.
+#ifdef NON_MATCHING
+void MOTTarget::UpdateMotiveBars(bool force)
+{
+    if (force)
+        field_0x18c = force;
+    if (!mExists || !mShown)
+        return;
+    if (!GetSimulator() || GetSimulator()->IsPausedAtAllOutOfLine())
+        return;
+    bool changed = false;
+    cXPerson *person = _globals.mPlayerPerson;
+    if (!person)
+        return;
+    if (person != mPerson || mPersonChanged || field_0x18c) {
+        mPerson = person;
+        changed = true;
+        mPersonChanged = false;
+        for (int i = 0; i < 8; i++)
+            field_0x100[i] = 0;
+        ResetRealMotiveValues();
+        mReflow.ResetSwfFileName("MOT_icon7", "s2c_comp_room.swf");
+    }
+    for (int i = 0; i < 8; i++) {
+        if (field_0x100[i] != 0 && !field_0x18c) {
+            field_0x100[i]--;
+        } else {
+            field_0x100[i] = 4;
+            mTargetLevels[i] = ReadMotiveBar(i);
+            int base = 0;
+            int step;
+            if (mTargetLevels[i] == mBarLevels[i]) {
+                step = base;
+                base = 0x16;
+                if (mBarTrends[i] == 0)
+                    field_0x100[i] = 0;
+                else if (mBarTrends[i] == 2)
+                    base = 0xB;
+                else if (mBarTrends[i] == 1)
+                    base = 0;
+            } else if (mTargetLevels[i] > mBarLevels[i]) {
+                step = 1;
+            } else {
+                step = -1;
+                base = 0xB;
+            }
+            if (changed || mTargetLevels[i] == 0 || ABS(mTargetLevels[i] - mBarLevels[i]) >= 4) {
+                field_0x100[i] = 0;
+                base = 0x16;
+                mBarLevels[i] = mTargetLevels[i];
+            } else {
+                mBarLevels[i] += step;
+            }
+            int colour = base + mBarLevels[i];
+            if (mShown && (colour != mBarColours[i] || field_0x18c)) {
+                char name[64];
+                char animation[64];
+                mBarColours[i] = colour;
+                Sprintf(name, "MOT_bar%1d", i);
+                Sprintf(animation, "a%d", colour);
+                mReflow.OpenReflowBlock();
+                mReflow.Reflow_Id(name);
+                mReflow.Reflow_SwfAnimation(animation);
+                Sprintf(name, "MOT_icon%1d", i);
+                mReflow.Reflow_Id(name);
+                if (mBarLevels[i] < 2)
+                    mReflow.Reflow_SwfAnimation("a1");
+                else
+                    mReflow.Reflow_SwfAnimation("a0");
+                mReflow.SubmitReflowBlock();
+            }
+        }
+    }
+    field_0x18c = false;
+    if (_gd.mHud) {
+        int lowest = 99;
+        int bar = -1;
+        for (int i = 0; i < 8; i++) {
+            if (UISimulatorSupport::IsMotiveUnlocked(MapMotiveIDFromBar(i)) && mTargetLevels[i] < lowest) {
+                lowest = mTargetLevels[i];
+                bar = i;
+            }
+        }
+        if (lowest < 2)
+            _gd.mHud->MOTInWarning(bar);
+        else
+            _gd.mHud->MOTInWarning(-1);
+    }
+    if (mNumUnlocked != CountUnlockedMotives()) {
+        ShowMotives();
+        mNumUnlocked = CountUnlockedMotives();
+    }
+}
+#endif
+
+MOTTarget::MOTTarget()
+    : mExists(false), mShown(false), mLoaded(false), mTweening(false), mWantShown(false),
+      field_0x18c(true)
+{
+    UI_OBJECT_FUNCTORS(MOTTarget);
+    mBankName = "MOTTarget";
+    UIObjectBaseInit();
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    InstallGetVariableCommand("MOT_exists");
+    InstallGetVariableCommand("MOT_bkg_sidePanelHeight");
+    InstallGetVariableCommand("MOT_bkg_sidePanelWidth");
+    InstallGetVariableCommand("MOT_icon_alarm");
+    InstallSetVariableCommand("MOT_show_callback");
+    InstallSetVariableCommand("MOT_hide_callback");
+    InstallSetVariableCommand("MOT_text_show_callback");
+    InstallSetVariableCommand("MOT_text_hide_callback");
+    InstallSetVariableCommand("MOT_loaded");
+    InstallGetLocalizableCommand("MOT_icon_text7");
+    Install2DObject("MOT_textBG0", 0x94FCBA6B, 0);
+    Install2DObject("MOT_textBG1", 0x94FCBA6B, 0);
+    Install2DObject("MOT_textBG2", 0x94FCBA6B, 0);
+    Install2DObject("MOT_textBG3", 0x94FCBA6B, 0);
+    Install2DObject("MOT_textBG4", 0x94FCBA6B, 0);
+    Install2DObject("MOT_textBG5", 0x94FCBA6B, 0);
+    Install2DObject("MOT_textBG6", 0x94FCBA6B, 0);
+    Install2DObject("MOT_textBG7", 0x94FCBA6B, 0);
+    mTextShown = false;
+    mWantTextShown = false;
+    mTextTweening = false;
+    mPersonChanged = true;
+    mPerson = 0;
+    for (int i = 0; i < 8; i++) {
+        mBarLevels[i] = mTargetLevels[i] = ReadMotiveBar(i);
+        field_0x100[i] = 0;
+        mBarColours[i] = 0x16;
+        mBarTrends[i] = 0;
+        mBarValues[i] = 0;
+    }
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x3B);
+    mNumUnlocked = CountUnlockedMotives();
+    UpdateMotiveBars(true);
 }

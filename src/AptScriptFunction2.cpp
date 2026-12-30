@@ -58,17 +58,10 @@ int AptScriptFunction2::GetByteCodeSize()
     return mDefinition->mByteCodeSize;
 }
 
-// NON_MATCHING: 1 of 19 words (dr.ps1), and not from the source. The compiler writes the mask
-// as one macro, `dli $6,0xffffffff`; our assembler expands it to `addiu -1; dsrl32` and the
-// game's to `lui 0xffff; dsrl32`, the same value. An assembler habit like the loop padding
-// in AptArray::_reserve. Tried: the struct as unsigned, pointers, ints, shorts and an array;
-// the copy through a local, a pointer and field by field.
-#ifdef NON_MATCHING
 AptConstantPool AptScriptFunction2::GetConstantPool()
 {
     return mDefinition->mConstantPool;
 }
-#endif
 
 AptScriptFunctionBase *AptScriptFunction2::Duplicate(AptCIH *cih)
 {

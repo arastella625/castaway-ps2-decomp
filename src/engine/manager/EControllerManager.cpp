@@ -8,6 +8,10 @@ EControllerManager::EControllerManager()
     mPlayerMapped = false;
 }
 
+EControllerManager::~EControllerManager()
+{
+}
+
 // The player starts on the first pad.
 bool EControllerManager::Init()
 {

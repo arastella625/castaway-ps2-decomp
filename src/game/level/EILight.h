@@ -48,6 +48,11 @@ public:
     // Wii's names; inlined on PS2.
     void SetIntensity(f32 intensity) { mIntensity = intensity; }
     void SetColor(const EVec3 &color) { mColor = color; }
+    void SetIntensityScale(const EVec3 &scale) { mIntensityScale = scale; }
+    void UseScaleIntensity(bool use) { field_0xac = use; }
+    f32 GetIntensity() const { return mIntensity; }
+    const EVec3 &GetColor() const { return mColor; }
+    EVec3 GetIntensityScale() const { return mIntensityScale; }
 };
 
 #endif

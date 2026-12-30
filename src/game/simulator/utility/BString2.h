@@ -18,6 +18,8 @@ public:
     // The copy constructor too: operator+ passes the defaults.
     BString2(const BString2 &other, u32 position = 0, u32 count = 0xFFFFFFFFUL); // 0x25E8B0
     ~BString2();                                                 // 0x261698
+    static BString2 s_empty; // 0x5112D0  Wii's name
+
     BString2 &operator=(const BString2 &other);                  // 0x25EB10
     BString2 &operator=(const u16 *text);                        // 0x261738
     BString2 &operator+=(const BString2 &other);                 // 0x261790
@@ -65,5 +67,8 @@ public:
 };
 
 BString2 operator+(const BString2 &string, u16 c); // 0x25F7D8
+bool operator==(const BString2 &a, const BString2 &b); // 0x25F9A0
+
+bool operator!=(const BString2 &a, const BString2 &b); // 0x25FA98
 
 #endif

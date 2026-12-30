@@ -14,6 +14,7 @@ struct PiecewisePt {
 class PiecewiseFn {
 public:
     PiecewiseFn();                             // 0x1DDC18
+    ~PiecewiseFn();                            // 0x1DDC30
     void Reset();                              // 0x1DDC78
     void AddPoint(const PiecewisePt &point);   // 0x1B19C8
     void AddPointsFromText(const char *text);  // 0x1B1B20

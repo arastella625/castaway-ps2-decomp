@@ -102,6 +102,49 @@ const void *ERQuickdata::GetRow(const ERQTable *table, const char *rowName)
     return row;
 }
 
+#ifdef NON_MATCHING
+// 68 of 76 words match, and the game has 87: its one `return -1` sits in the middle of the
+// function, and it tests a table's row size with branches where we get a conditional move. Tried
+// fourteen shapes: nested and flat tests, the size and the end of a table as inline functions, and
+// the table's fields through a pointer or read directly.
+int ERQuickdata::findTableIndex(int low, int high, const void *row)
+{
+    int difference = high - low;
+    if (difference < 0)
+        return -1;
+    if (difference == 0) {
+        ERQImage *image = mImage;
+        u32 start = (u32)image->mTables[low].rows;
+        if (!start || (u32)row < start)
+            return -1;
+        u32 size = image->mTables[low].field_0x10 ? image->mTables[low].field_0x10 : 1;
+        if ((u32)row < size * image->mTables[low].count + start)
+            return low;
+        return -1;
+    }
+    int middle = low + difference / 2;
+    ERQImage *image = mImage;
+    u32 start = (u32)image->mTables[middle].rows;
+    if (!start) {
+        // A table without rows: use the end of the last one before it that has some.
+        for (int i = middle - 1; i >= 0; i--) {
+            start = (u32)image->mTables[i].rows;
+            if (start) {
+                u32 size = image->mTables[i].field_0x10 ? image->mTables[i].field_0x10 : 1;
+                start = size * image->mTables[i].count + start;
+                break;
+            }
+        }
+    }
+    if ((u32)row < start)
+        return findTableIndex(low, middle - 1, row);
+    u32 size = image->mTables[middle].field_0x10 ? image->mTables[middle].field_0x10 : 1;
+    if ((u32)row < size * image->mTables[middle].count + start)
+        return middle;
+    return findTableIndex(middle + 1, high, row);
+}
+#endif
+
 const ERQTable *ERQuickdata::findRow(const void *row, u32 *index)
 {
     int tableIndex = findTableIndex(0, mImage->mTableCount - 1, row);

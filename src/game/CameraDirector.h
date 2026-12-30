@@ -2,12 +2,14 @@
 #define GAME_CAMERADIRECTOR_H
 
 #include "common/types.h"
+#include "base/core/engine/dependencies/EAHeap.h"
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
 #include "base/core/ENDummy.h"
 #include "game/animation/SAnimator2.h" // EAnimController
 
 class AnimRef;
+struct EAnimNote;
 class EMat4;
 class ESimsCam;
 
@@ -17,20 +19,30 @@ class ESimsCam;
 // Field offsets are PS2's, Wii + 4 from 0x24C on (AttachDummy).
 class CameraDirector {
 public:
-    u8 pad_0x0[0x80];
+    u8 field_0x0[0x40];      // 0x00  an EMat4: InitSimsCamera points it where the camera looks
+    u8 pad_0x40[0x40];
     u8 field_0x80[0x40];     // 0x80  an EMat4
     u8 mDefaultMat[0x40];    // 0xc0  an EMat4; AttachDummy falls back to it
     u8 field_0x100[0x40];    // 0x100  an EMat4
     u8 field_0x140[0x40];    // 0x140  an EMat4
-    EAnimController mAnimator; // 0x180  InitAnim, StopAllTracks; 0xC8 bytes here
-    u8 pad_0x1fc[0x4c];      // the rest of the controller; SAnimator2.h declares 0x7C
+    EAnimController mAnimator; // 0x180  InitAnim, StopAllTracks
+    EVec3 mTarget;           // 0x230  Wii +0x22C, what the camera looks at. Names ours
+    EVec3 mUp;               // 0x23c  Wii +0x238
     class FrameEffectsManager *mFrameEffects; // 0x248  Wii +0x244; GetFrameEffectsManager
     EMat4 *mDummyMat;        // 0x24c  Wii +0x248
     EMat4 *mOffsetMat;       // 0x250  Wii +0x24C
     ESimsCam *mCamera;       // 0x254  Wii +0x250; RegisterCurrentCamera stores it
     const AnimRef *mAnim;    // 0x258  Wii +0x254; the animation StartAnim started
     f32 mHoldTime;           // 0x25c  what SetHoldState takes. Name ours
-    u32 pad_0x260[7];
+    f32 mFov;                // 0x260  Wii +0x25C, radians. Name ours
+    // The Sims camera's own values while the director has it: InitSimsCamera saves them and
+    // ReleaseCurrentCamera puts them back. Names ours.
+    f32 mSavedMinFov;        // 0x264
+    f32 mSavedMaxFov;        // 0x268
+    f32 mSavedParam_0x6c;    // 0x26c
+    f32 mSavedParam_0x68;    // 0x270
+    f32 mSavedTilt;          // 0x274
+    f32 field_0x278;         // 0x278
     f32 field_0x27c;         // 0x27c
     f32 field_0x280;         // 0x280
     u32 pad_0x284;
@@ -86,10 +98,13 @@ public:
     int GetLetterBox() const { return mLetterBox; }
     // Wii: IsLockedState, inlined on PS2 (EGlobal::IsSaveGameEnabled).
     bool IsLockedState() const { return mState == 1; }
+    // Wii: a function; inlined on PS2 (ELiveMode::UpdateIntroCamera).
+    bool IsHoldState() const { return mState == 2; }
     // Wii's name; out of line in HUDTarget::ShouldHUDBeVisible. Reads +0x29C.
     bool IsForceDisableHud() const; // 0x346670
     void ForceDisableHud(bool disable);
     void ReleaseCurrentCamera();              // 0x30ED20
+    int AnimEventHandler(const AnimRef *anim, const EAnimNote &note, int arg); // 0x311698
     FrameEffectsManager *GetFrameEffectsManager(); // 0x3464F0  Wii's name
     bool ReleaseToGameCamera();               // 0x30F970  Wii's name
     void CalcSimsCam();                       // 0x30FD30  Wii's name
@@ -100,6 +115,10 @@ public:
     void Reset();
     void Update(); // 0x310B38  Wii's name
     CameraDirector(); // 0x30EB40
+    void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0); }
+    void SetCameraCutAnim(int anim);          // 0x30EFF0  Wii's name
+    void UpdateCameraPosAndFOV();             // 0x310FE8  Wii's name
+    void SetFOV(f32 radians);                 // 0x310820  Wii's name
 
     // Wii's names.
     void Enable() { mFlags &= ~1; }
@@ -112,8 +131,16 @@ public:
     bool StartAnim(int anim, bool a, bool b);                     // 0x3108F0
     bool StartAnim(const AnimRef *anim, bool a, bool b);          // 0x346528
     void LetterBox(bool on);                                      // 0x346590
-    void ProcessAnimEvents(const AnimRef *anim, int from, int ticks); // 0x311570
+    int ProcessAnimEvents(const AnimRef *anim, int from, int ticks); // 0x311570
     void ProcessPropertyEventTags();                              // 0x3465B0
-};
+    // Wii's names. The camera that hands back to the player: where it goes, how, and a step of it.
+    enum CamDirInterpType { kCamDirInterp0 };
+    void CalcCancelCam();                                         // 0x310088
+    void SetUpInterpCamera(f32 time, CamDirInterpType type);      // 0x30F6E8
+    bool Interp();                                                // 0x310308
+    void UpdateAnimNoteTrack();                                   // 0x346570
+    inline bool CheckCancelled();
+    inline void ResetFromDummy(); // name ours
+} __attribute__((aligned(16)));
 
 #endif

@@ -1,9 +1,24 @@
 #include "game/statemachine/TheSimsStartScreenStateMachine.h"
+#include "base/core/engine/dependencies/EAHeap.h"
 #include "common/EGlobal.h"
+#include "engine/graphics/EGraphics.h"
 #include "engine/manager/EControllerManager.h"
 #include "engine/manager/EDatasetManager.h"
 #include "game/statemachine/StartScreenStartState.h"
 #include "game/statemachine/LoadingScreenStateMachine.h"
+
+inline void *EWindow::operator new(unsigned int size)
+{
+    return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0);
+}
+
+// The window the start screen's text scrolls in is 32 lines high.
+void StartScreenVars::Startup()
+{
+    mWindow = new EWindow;
+    mWindow->SetClip(TRect<f32>(field_0x10.x - field_0x18 * 0.5f, field_0x10.y, field_0x10.x + field_0x18 * 0.5f,
+                                field_0x10.y + 32.0f / _pGfx->mActualScreenYSize));
+}
 
 TheSimsStartScreenStateMachine::~TheSimsStartScreenStateMachine()
 {

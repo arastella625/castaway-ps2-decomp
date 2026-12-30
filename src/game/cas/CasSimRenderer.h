@@ -22,7 +22,6 @@ class CasSimRenderer : public CasListener {
 public:
     EMat4 *mBaseOrient;               // 0x08  from the main heap; Wii: SetBaseOrient
     EAnimController mAnimController;  // 0x0c
-    u8 pad_0x88[0x34];                // 0x88  the rest of the controller
     f32 field_0xbc;                   // 0xbc
     int field_0xc0;                   // 0xc0  cleared when the track restarts
     SimModelTSC6 *mModel;             // 0xc4
@@ -50,6 +49,7 @@ public:
     int mClothingChange;              // 0x120  -1 when there is none
     int mAnimationsFrozen;            // 0x124
 
+    static CasSimRenderer *s_changingSim;         // 0x491EFC  the one whose clothes are being changed
     static const u32 s_nCasMaleSimAnimations[];   // 0x4A9EC8
     static const u32 s_nCasFemaleSimAnimations[]; // 0x4A9E28
 
@@ -66,6 +66,9 @@ public:
     void processEvents(u32 anim, int from, int count); // 0x12F948
     void DoSoundEvents(f32 dt);     // 0x144B28
     void DrawFaceImage(ERC *erc);   // 0x12FA30
+    void SetupSimCommon(bool newSpecies); // 0x12FC20  Wii's name
+    void UpdateClothingChange();        // 0x130D10  Wii's names, both
+    void SelectNextStandingAnimation(); // 0x130590
     void Update(f32 dt);            // 0x12F458
     void Draw(ERC *erc);            // 0x12F710
     static u32 GetNumAnimationsPerGender(); // 0x1451D0
@@ -86,6 +89,8 @@ public:
     void ProcessDataManagerCommand(int command);   // 0x145160
     void ChangeClothingOnOtherThread();            // 0x145188
     void FreezeSimAnimations(); // 0x1451C0
+    SimModelTSC6 *GetSimModel() { return mModel; } // Wii's name
+    void CharacterModelCached(); // 0x144AD8  Wii's name: the model now belongs to the cache
     void SetCharacterRotation(f32 rotation) { mRotation = rotation; }
     void SetUseFidgetAnimations(bool use) { mFlags.setFlag(2, use); }
     // Wii: a function, inlined on PS2 (CAFTarget::HandleCAS): clothes wanted, queued or a model

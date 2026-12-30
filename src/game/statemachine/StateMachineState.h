@@ -41,6 +41,9 @@ public:
     virtual void Draw(ERC *a);
     virtual void DrawTopmost(ERC *a);
 
+    // Wii's name; EnableValidateHeapCheck sets 1 and EnableAutoTestLog 2, both inlined on PS2.
+    // Returns the flags from before.
+    u32 SetFlag(u32 flag); // 0x343398
     int GetStateId() const { return mStateId; }
     // Wii: SetStage, inlined on PS2 (CreateASimBaseState::Reset).
     void SetStage(int stage) { mStage = stage; }

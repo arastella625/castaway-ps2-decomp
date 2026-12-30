@@ -69,7 +69,7 @@ void cHitMan::UpdateActiveTrackVolumes()
 void cHitMan::TimerCallback()
 {
     if (mReady) {
-        mTimer.Update();
+        mTimer.UpdateInline();
         for (mUpdatePos = mActiveTracks.begin(); mUpdatePos != mActiveTracks.end();) {
             TrackList::iterator current = mUpdatePos;
             cTrack *track = *current;
@@ -93,5 +93,11 @@ int cHitMan::RemoveFromUpdateList(const cTrack *track)
     if (i == mUpdatePos)
         mUpdatePos++;
     mActiveTracks.erase(i);
+    return 1;
+}
+
+int cHitMan::RegisterSourceDataRequestHandler(bool (*handler)(int, int, int *))
+{
+    mDataHandler = handler;
     return 1;
 }

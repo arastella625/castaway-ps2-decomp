@@ -70,6 +70,7 @@ public:
     bool mUseYuv;                // 0x1CFC  false: the tree works on RGB as it is
 
     ERTQuantize(); // 0x3BE4D8
+    static void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 0x10, 0, 0); }
     // The deleting destructor frees the object on the main heap.
     static void operator delete(void *block) { MainHeap()->Free(block); }
 

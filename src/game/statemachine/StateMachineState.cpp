@@ -23,3 +23,10 @@ void StateMachineState::Draw(ERC *a)
 void StateMachineState::DrawTopmost(ERC *a)
 {
 }
+
+u32 StateMachineState::SetFlag(u32 flag)
+{
+    u32 old = mBaseCallFlags;
+    mBaseCallFlags = old | flag;
+    return old;
+}

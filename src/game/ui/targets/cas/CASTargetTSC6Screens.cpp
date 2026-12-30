@@ -220,17 +220,12 @@ bool CASTargetTSC6::UnloadLastScreen()
     return unloaded;
 }
 
-#ifdef NON_MATCHING
-// 5 of 16 words differ: v0 and v1 are swapped between the flags word and the request's address.
-// Tried: the two calls swapped, do { } while (0), the bits cleared directly, a reference to the
-// flags, and locals for the flag and the request.
 void CASTargetTSC6::GotoGame()
 {
     SaveCASDataToNeighborhood();
     StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x21);
     SetHandleInput(false);
 }
-#endif
 
 void CASTargetTSC6::Shutdown()
 {
@@ -251,12 +246,32 @@ void CASTargetTSC6::Shutdown()
 void CASTargetTSC6::DialogOKSelectionCallback(int selection)
 {
     SetHandleInput(true);
-    ((UIDialog *)mDialog)->HideDialog();
+    mDialog.HideDialog();
 }
 
 // The dialog's "no" does nothing here; SpawnOKDialog passes it as the functor.
 void CASTargetTSC6::DialogNoSelectionCallback()
 {
+}
+
+// Beside its callbacks: from another file the rebuild doesn't see the pointers to them as such
+// (rebuild/README.md, "Exceptions").
+void CASTargetTSC6::SpawnOKDialog(const u16 *text, const u16 *title)
+{
+    SetHandleInput(false);
+    mDialog.field_0x4 = 0;
+    mDialog.field_0xc = 1;
+    mDialog.mNumButtons = 1;
+    mDialog.field_0x34 = _globals.GetNewUIString("ok", 0);
+    mDialog.field_0x2c = text;
+    mDialog.field_0x30 = title;
+    mDialog.field_0x20 = 0;
+    mDialog.mSelectionFunctor =
+        makeFunctor((CBFunctor1<int> *)0, *this, &CASTargetTSC6::DialogOKSelectionCallback);
+    mDialog.mZeroInputFunctor =
+        makeFunctor((CBFunctor0 *)0, *this, &CASTargetTSC6::DialogNoSelectionCallback);
+    mDialog.mClosedFunctor = makeFunctor((CBFunctor0 *)0, mDialog, &UIDialog::DialogClosedCallback);
+    mDialog.SpawnDialog();
 }
 
 void CASTargetTSC6::PreloadGridIconShaders()
@@ -923,4 +938,151 @@ bool CASTargetTSC6::SaveCASDataToNeighborhood()
         }
     }
     return result;
+}
+
+// Every button of every screen has a number of its own, which the camera and the grid go by. A
+// button the screen doesn't have falls into the next screen's numbers, as in the original.
+int CASTargetTSC6::GetCurrentUIFocus(CASUIScreenState state) const
+{
+    switch (state.mScreenID) {
+    case 1:
+        switch (state.mScreen) {
+        case 0:
+            return 2;
+        case 1:
+            return 3;
+        case 2:
+            return 5;
+        case 3:
+            return 6;
+        case 4:
+            return 7;
+        }
+    case 2:
+        switch (state.mScreen) {
+        case 0:
+            return 8;
+        case 1:
+            return 9;
+        case 2:
+            return 10;
+        case 3:
+            return 11;
+        case 4:
+            return 12;
+        case 5:
+            return 13;
+        }
+    case 3:
+        switch (state.mScreen) {
+        case 0:
+            return 14;
+        case 1:
+            return 15;
+        case 2:
+            return 16;
+        case 3:
+            return 17;
+        }
+    case 4:
+        switch (state.mScreen) {
+        case 0:
+            return 18;
+        case 1:
+            return 19;
+        case 2:
+            return 21;
+        case 3:
+            return 20;
+        case 4:
+            return 22;
+        case 5:
+            return 23;
+        }
+    case 6:
+        switch (state.mScreen) {
+        case 0:
+            return 24;
+        case 1:
+            return 25;
+        case 2:
+            return 26;
+        case 3:
+            return 27;
+        case 4:
+            return 28;
+        }
+    case 7:
+        if (mMediator->GetCasMode() == 1 || mMediator->GetCasMode() == 9) {
+            switch (state.mScreen) {
+            case 0:
+                return 29;
+            case 1:
+                return 30;
+            case 2:
+                return 31;
+            case 3:
+                return 33;
+            case 4:
+                if (mSimStates[0]->GetSimDescription()->GetFlag(0))
+                    return 0x20;
+                return 0x22;
+            case 5:
+                return 34;
+            }
+        } else {
+            switch (state.mScreen) {
+            case 0:
+                return 30;
+            case 1:
+                return 31;
+            case 2:
+                return 33;
+            case 3:
+                if (mSimStates[0]->GetSimDescription()->GetFlag(0))
+                    return 0x20;
+                return 0x22;
+            case 4:
+                return 34;
+            }
+        }
+        break;
+    case 8:
+        switch (state.mScreen) {
+        case 0:
+            return 35;
+        case 1:
+            return 36;
+        }
+    case 9:
+        switch (state.mScreen) {
+        case 0:
+            return 37;
+        case 1:
+            return 38;
+        case 2:
+            return 39;
+        }
+    case 10:
+        switch (state.mScreen) {
+        case 0:
+            return 40;
+        case 1:
+            return 41;
+        case 2:
+            return 42;
+        case 3:
+            return 43;
+        }
+        return 0;
+    case 0:
+    case 5:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+    case 15:
+        break;
+    }
+    return 0;
 }

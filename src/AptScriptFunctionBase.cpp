@@ -168,6 +168,10 @@ void AptFrameStack::RegisterReferences() const
     AptValueWithHash::RegisterReferences();
 }
 
+AptScriptFunctionBase::~AptScriptFunctionBase()
+{
+}
+
 AptFrameStack::~AptFrameStack()
 {
 }

@@ -53,7 +53,7 @@ def build_probe(tool_dir, name, header):
     # arguments can still be a base: nothing here ever constructs a Probe.
     src.write_text('#include "%s"\n\nstruct Probe : public %s {\n    Probe();\n    virtual void probe_();\n};\n\n'
                    'void Probe::probe_()\n{\n}\n' % (header, name))
-    key = verify.source_key(src, verify.BUILD_KEY)
+    key = verify.source_key(src, verify.GAME.key)
     if not (obj.is_file() and stamp.is_file() and stamp.read_text() == key):
         stamp.unlink(missing_ok=True)
         r = lambda p: p.relative_to(verify.ROOT).as_posix()

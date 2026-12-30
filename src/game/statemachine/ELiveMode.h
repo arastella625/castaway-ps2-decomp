@@ -33,14 +33,21 @@ public:
     void SetInitialized(bool initialized) { mInitialized = initialized; }
     int GetIntroCameraState() const { return field_0xc; }
 
+    ELiveMode();                        // 0x26FBC0
     virtual ~ELiveMode();
     virtual void Init(int a);           // 0x26FC70
-    virtual void Update();              // 0x268F80, not written yet
+    virtual void Update();              // 0x268F80
     virtual void Draw(ERC *erc);        // 0x269398, not written yet
-    virtual void Reset(int a);          // 0x267830, not written yet
+    virtual void Reset(int a);          // 0x267830
     virtual void PauseAllSounds();
 
     void TriggerIntroCamera(CameraDirector *camera);
+    // Wii's names.
+    void QuitToMainMenu();    // 0x268898
+    bool IsReadyForUpdate();  // 0x268970
+    void UpdateIntroCamera(); // 0x268B68
+    inline void GotoStartMode();
+    inline void ChangeHouse() const;
     bool StartIntroCamera(CameraDirector *camera, class ESimsCam *cam); // 0x269B40
     bool EndIntroCamera(CameraDirector *camera, class ESimsCam *cam) const; // 0x2701F0
 };

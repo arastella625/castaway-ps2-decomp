@@ -15,6 +15,7 @@ public:
 
     ERAudioStream(EFile *file, u32 start, u32 end) : mFile(file), mStart(start), mEnd(end) {}
     virtual ~ERAudioStream(); // 0x414320
+    static void operator delete(void *block); // 0x414378
 };
 
 #endif

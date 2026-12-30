@@ -8,11 +8,11 @@
 ENeighborhoodCustomChar::ENeighborhoodCustomChar()
     : mSimDescription(0), mPersonData(eastl::less<int>(), eastl::allocator())
 {
-    field_0x20[0] = 0;
-    field_0x20[1] = 0;
-    field_0x20[2] = 0;
-    field_0x20[3] = 0;
-    field_0x20[4] = 0;
+    mThumbnailTexture = 0;
+    field_0x24[0] = 0;
+    field_0x24[1] = 0;
+    field_0x24[2] = 0;
+    field_0x24[3] = 0;
     mInSlot = 0;
     mNewSimInSlot = 0;
     mPersonData.clear();

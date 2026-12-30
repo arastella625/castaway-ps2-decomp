@@ -12,9 +12,11 @@
 #include "game/simulator/core/Family.h"
 #include "game/simulator/core/GoalUnlock.h"
 #include "game/simulator/core/LotHelper.h"
+#include "game/simulator/core/PersistentData.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "game/simulator/core2/RelMatrix.h"
 #include "game/simulator/utility/BString.h"
+#include "game/simulator/utility/StringBuffer2.h"
 
 class ObjSelector;
 
@@ -22,14 +24,6 @@ class ObjSelector;
 // of the values aren't known; RelCountsAsRel has which count as which.
 enum tRelationshipType {
     kRelationshipAny = 0
-};
-
-// Wii: PersistentData::tSimType, person data 0x2C (Neighbor::GetSimType has the values).
-class PersistentData {
-public:
-    enum tSimType {
-        kSimTypeHuman = 0
-    };
 };
 
 // Wii: Interests, the fourteen interest values in a Sim's person data.
@@ -79,7 +73,9 @@ public:
     static int sLoverMemoryThreshold;     // 0x50A6F4
 
     Family *GetFamily();
+    void DoStream(class ReconBuffer *buffer, int version); // 0x201A90  Wii's name
     void LoadFromCharacter(class ENeighborhoodCustomChar &character); // 0x202330  Wii's name
+    void SaveToCharacter(class ENeighborhoodCustomChar &character);   // 0x202900  Wii's name
     int GetGUID() const; // 0x250DE0, Wii's name (FamilyImpl::RemoveFamilyFromLot)
     int GetGUIDInline() const { return field_0x8; } // ObjectModule::SelectPlayerSims
     // Wii: GetSimType and the tests on it, in the Wii's order (0x2513A8 to 0x2513F0). Person
@@ -106,6 +102,8 @@ public:
     void SetNeighborPersonData(int index, s16 value);
     void SetNeighborPersonDataInline(int index, s16 value) { mPersonData[index] = value; }
     s16 GetNeighborPersonData(int index) const { return mPersonData[index]; }
+    // Wii: IsGhost, inlined on PS2 (SWSTarget::InitSimSwitcher).
+    bool IsGhost() { return ((u16)GetNeighborPersonData(0x2a) >> 2) & 1; }
     // Wii: SetIsGhost(bool), inlined on PS2. Bit 2 of word 0x2A is the ghost flag IsGhost reads.
     void SetIsGhost(bool ghost)
     {
@@ -197,12 +195,32 @@ public:
     void DeleteAll(); // 0x203430
 };
 
+class Neighborhood;
+
+// Wii: pNeighborhood__5Globs, read through GetNeighborhood__Fv, which the PS2 build inlines.
+class Globs {
+public:
+    enum TransitionType { };
+    static Neighborhood *pNeighborhood;
+    static class House *pHouse;
+    static class EGlobal *pEORGlobals; // 0x50A6A8  Wii: GetEORGlobals
+    static class EORCheats *pEORCheats; // 0x50A6E8  Wii: GetEORCheats
+    static class cSoundPlayer *pSound; // 0x50A694  Wii: GetSoundPlayer
+    static class WeatherManager *pWeatherManager; // 0x50A6A4  Wii: GetWeatherManager
+    static int s_handlingPlacementObject; // 0x4924BC  Wii's name: a build tool moves the object
+    static class NghResFile *pNghResFile; // 0x4924B8  Wii: GetNghResFile
+
+    void Startup();  // 0x1EF428  Wii's name
+    void Shutdown(); // 0x1EF588
+};
+extern Globs *globs; // 0x4924B4  Wii's name
+
 // Wii: Neighborhood. Its vptr comes after the fields, at 0x21ec.
 class Neighborhood {
 public:
     NeighborList mNeighbors;   // 0x00
     s16 mVars[0x24];           // 0x10  scope 0x22
-    u32 pad_0x58[0x12];        // 0x58
+    StackString2<32> mName;    // 0x58  name ours
     eastl::vector<int, eastl::allocator> mHouses; // 0xa0  lot numbers
     eastl::vector<Family *, eastl::allocator> mFamilies; // 0xb0
     // The house number of the lot being played: GetFamilyNetWorth counts the live lot's values
@@ -210,7 +228,6 @@ public:
     int mCurrentHouse;         // 0xc0
     // A GoalUnlock: its inline destructor stores GoalUnlock's vptr (0x4BC0B0) in ~Neighborhood.
     GoalUnlock mGoals;         // 0xc4
-    u32 pad_0x148;             // 0x148
     // Wii: GetEventFlag(0) reads the first and GetEventFlag(1) the second. Names ours.
     BitFlags<u32> mEventFlags;     // 0x14c
     BitFlags<u32> mMoreEventFlags; // 0x150
@@ -224,19 +241,27 @@ public:
     // Wii +0x188: which lots use which data set. ObjectModule::Save reaches it through
     // Neighborhood's ResetFlagsForLot and FlagDatasetForLot, both inlined on PS2.
     LotHelper mLotHelper;      // 0x180
-    u32 pad_0x2188[0x19];      // 0x2188
+    u32 pad_0x2188[0x18];      // 0x2188
+    int mLastTransitionTime;   // 0x21e8  Wii: SetLastTransitionSimulatorTime, a GameTime's seconds
 
     virtual ~Neighborhood(); // 0x203650, slot 0 of the vtable (0x4BC090)
     virtual s16 GetStackObjectValue(int id, s16 data, const s16 **ref);
 
 
-    s16 GetHouseNumber(); // 0x251EB0  mCurrentHouse
+    int GetHouseNumber(); // 0x251EB0  mCurrentHouse
     // Wii's names; inlined on PS2 (ObjectModule::Save).
     void ResetFlagsForLot(int lot) { mLotHelper.ResetFlagsForLot(lot); }
     void FlagDatasetForLot(u32 guid, int lot, bool used) { mLotHelper.FlagDatasetForLot(guid, lot, used); }
+    void DoStream(class ReconBuffer *buffer, int version); // 0x204408  Wii's name
     void Unload();                                 // 0x203868  Wii's names
     int Load(class NghResFile *file);              // 0x203970
+    int GetHouseInfo(class NghResFile *file, int house, struct HouseInfo *info); // 0x251BC8  Wii's name
     int Save(class NghResFile *file, int version); // 0x204220
+    int SaveHouse(class NghResFile *file);         // 0x2063A8  (SaveGameTarget::PerformSaveGame)
+    // Wii's name: what a tree reads about a neighbour. ref, when given, is cleared.
+    int GetNeighborData(s16 id, s16 data, const s16 **ref); // 0x204DA0
+    // Wii's name. The return type is a guess: BGExec_LoadHouse drops it.
+    void LoadHouse(class NghResFile *file, int lot, Globs::TransitionType type); // 0x205D20
     // Wii's name. Its callers reach the goals through the interface's slots.
     IGoalUnlock *GetGoalAndUnlockData() { return &mGoals; }
     Neighbor *FindNeighborByID(int id);
@@ -286,6 +311,7 @@ public:
         mVars[12] = points % 10000;
         mVars[13] = points / 10000;
     }
+    int GetNumberOfPeopleOnIslands(); // 0x205AA0  Wii's name: characters in families 1 to 7
     Family *GetFamilyByIndex(int index);
 
     int *GetFamily(s16 id);
@@ -342,20 +368,6 @@ public:
     }
 };
 
-// Wii: pNeighborhood__5Globs, read through GetNeighborhood__Fv, which the PS2 build inlines.
-class Globs {
-public:
-    enum TransitionType { };
-    static Neighborhood *pNeighborhood;
-    static class House *pHouse;
-    static class EGlobal *pEORGlobals; // 0x50A6A8  Wii: GetEORGlobals
-    static class EORCheats *pEORCheats; // 0x50A6E8  Wii: GetEORCheats
-    static class cSoundPlayer *pSound; // 0x50A694  Wii: GetSoundPlayer
-    static class WeatherManager *pWeatherManager; // 0x50A6A4  Wii: GetWeatherManager
-    static int s_handlingPlacementObject; // 0x4924BC  Wii's name: a build tool moves the object
-    static class NghResFile *pNghResFile; // 0x4924B8  Wii: GetNghResFile
-};
-
 // Wii: House, the lot being played. A Commander (vtable 0x4BB900), so its first 0x10 bytes
 // are the command list link, a word, the ID and the vtable pointer.
 class House : public Commander {
@@ -369,6 +381,7 @@ public:
     void SetLotSize(int x, int y);                      // 0x1F4DB0
     int LoadFile(class iResFile *file, int *version);   // 0x1F4EB0
     void DoStream(class ReconBuffer *buffer, int version); // 0x24C2B8
+    inline int SaveFile(class iResFile *file); // NeighborhoodSave.cpp: SaveHouse inlines it
     void SetFamilyToNull() { mFamily = 0; }
     void ComputeAndStoreLotData();
     void RefreshHouse();

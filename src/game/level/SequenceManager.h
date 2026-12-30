@@ -2,6 +2,7 @@
 #define GAME_LEVEL_SEQUENCEMANAGER_H
 
 #include "common/types.h"
+#include "game/simulator/core/UIDialog.h"
 #include "game/ui/core/CommandTable.h"
 #include "game/cas/Fader.h"
 #include "game/SimCache.h"
@@ -32,7 +33,7 @@ public:
     int mRadioSlide;             // 0x0c  Name ours
     Fader mFader;                // 0x10  Wii +0x10; StartSequence activates it
     CachedSimRenderManager mRenderManager; // 0x20  Wii +0x20
-    u8 mDialog[0x94];            // 0x54  a dialog's settings, with a vtable pointer at +0x90
+    UIDialog mDialog;            // 0x54  Wii +0x40
     int field_0xe8;              // 0xe8  Wii +0xE0: the dialog callback acts only when it is 1
     EndGameCreditsManager mCredits; // 0xec  Wii +0xE4
     u8 pad_0x178[4];
@@ -60,7 +61,7 @@ public:
     bool mNeedCommon;                               // 0x48c Wii +0x494
     bool mCommonLoading[kNumCommonModels];          // 0x490
     u32 mButtonFilter;           // 0x4ac Wii +0x49C; the controller filter the sequence holds
-    u8 pad_0x4b0[0x4];
+    int field_0x4b0;             // 0x4b0 Wii +0x4A0, a byte: UpdateSequenceManager does nothing while set
     bool mStaticCamera;          // 0x4b4 Wii +0x4A1: the camera is in mode 5. Name ours
 
     SequenceManager();             // 0x18E018
@@ -73,6 +74,7 @@ public:
     void ReleaseAllBackgroundModels(); // 0x198008
     void LoadAllCommonModels();        // 0x198638
     void SwapBackgroundCache();
+    void UpdateSequenceManager(f32 seconds);              // 0x18E370
     void UpdateSequence(eSequenceType type, f32 seconds); // 0x197788
     void AdvanceSequence(eSequenceType type);             // 0x197818
     void AdvanceCatamaranSequence();                      // 0x18E588
@@ -106,6 +108,10 @@ public:
     void ReleaseCommonModel(eCommonModels model);         // 0x18FD58
     void SetCommonModelShaderState(eCommonModels model);  // 0x198698
     void PositionCommonModelsForNewSlide();               // 0x1986D8
+    bool AreCommonModelsLoaded();                         // 0x1985C8  Wii's names, all four
+    void UpdateCommonModels();                            // 0x1987E8
+    void RenderCommonModels(class ERC *erc);              // 0x1988D8
+    void RenderSequence(class ERC *erc);                  // 0x18EDC8
     // Asks a yes/no question; without a callback the answer goes to DialogYesNoSelectionCallback.
     void SpawnYesNoDialog(eDialogNavOptions nav, const u16 *text, const u16 *title, int selected,
                           CBFunctor1<int> *callback);     // 0x18F048

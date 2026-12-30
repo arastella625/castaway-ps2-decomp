@@ -14,13 +14,14 @@
 #include "game/interactor/InteractorInputManager.h"
 
 class ESimsCam;
+class ERC;
+class ERShader;
 class EHouse;
 class EIObjectMan;
 class ENodeList;
 class ERLevel;
 class ISimInstance;
 class Interaction;
-class IBaseSimInstance;
 class cXObject;
 
 namespace InteractorModule {
@@ -34,14 +35,40 @@ class InteractorVisualizer;
 // Wii: the same; the strings name the commands.
 const char *Debug_GetNameFromCommand(InteractorInputManager::InteractorCommand command); // 0x1775A0
 
-// Wii: BluePrintGrid, the grid drawn in blueprint mode. Only its destructor is declared.
+// Wii: GridSegment, up to 64 by 64 tiles of the blueprint grid with a texture of their own. Field
+// names ours: the first and last tile each way, counted from 1.
+struct GridSegment {
+    int mFirstY;             // 0x00
+    int mLastY;              // 0x04
+    int mFirstX;             // 0x08
+    int mLastX;              // 0x0c
+    ERShader *mShader;       // 0x10
+
+    inline GridSegment(); // both in BluePrintGrid.cpp
+    inline ~GridSegment();
+    ERShader *GetERShader() { return mShader; } // Wii's name
+};
+
+// Wii: BluePrintGrid, the grid drawn in blueprint mode: a texture with one texel a tile that
+// shows where the object in hand can go. Field names ours.
 class BluePrintGrid {
 public:
-    u8 pad_0x0[0x18];
+    int mYSize;             // 0x00  in tiles, without the outer edge
+    int mXSize;             // 0x04
+    int mColumns;           // 0x08  segments along y
+    int mRows;              // 0x0c  and along x
+    int mSegmentCount;      // 0x10
+    GridSegment *mSegments; // 0x14
 
     BluePrintGrid();  // 0x16D810
     ~BluePrintGrid(); // 0x17B980
 
+    void Draw(ERC *rc); // 0x16DEF8
+    void InitializeShader(ERShader *shader, char *name); // 0x16DA18
+    void BuildTextures();     // 0x16DC08
+
+    static const u8 m_Colors[8][4]; // 0x4B09F0  Wii's names, all four
+    static u32 m_Palette[7];        // 0x5B7ED0
     static int m_bGridModeHasChanged; // 0x4920B0  Wii's names, both
     static cXObject *m_pObjectInHand; // 0x4920B4
     static void SetObjectInHand(cXObject *object)
@@ -100,6 +127,7 @@ public:
     virtual void OnCommandRepeated(InteractorInputManager::InteractorCommand command, float value);
     virtual void ResetInputState();
     virtual void ResetIdleTime();
+    void AddIdleTime(float seconds) { mIdleTime += seconds; } // Wii's name
     virtual float GetSelectionRadius();
     virtual void UpdateOverlapIntersection(OverlapData *data);
     virtual void ExecuteObjectActionMenu(cXObject *a);
@@ -120,6 +148,7 @@ public:
     EVec3 *GetPosOutOfLine(); // 0x177530
     EVec3 &GetSnappedPos() { return mSnapPos; }
     int GetDrawState() const { return field_0x4c; }
+    void SetDrawState(int state) { field_0x4c = state; } // Wii's name
 
     // Wii: s_pBPG, the blueprint grid while one is shown.
     static BluePrintGrid *s_pBPG; // 0x491FD8
@@ -144,6 +173,8 @@ class Interactor::OverlapData {
 public:
     const EBound3 *mBound; // 0x00
     cXObject *mObject;     // 0x04
+
+    OverlapData(const EBound3 *bound, cXObject *object) : mBound(bound), mObject(object) {}
 };
 
 // Wii: Interactor::CallbackData, what an interactor tells its owner. PS2 vtable 0x4B16F0.
@@ -199,9 +230,10 @@ struct FenceSellCount {
 // Wii: InteractorInfo, what GetInteractorInfo reports: the cursor's x and y, then the extents.
 class InteractorInfo {
 public:
-    f32 x;            // 0x00
-    f32 y;            // 0x04
+    EVec2 pos;        // 0x00
     EVec2 extents;    // 0x08
+
+    InteractorInfo() : pos(0.0f, 0.0f), extents(0.0f, 0.0f) {}
 };
 
 // Wii: Interactor::Update, the body the subclasses call first; inlined on PS2
@@ -227,7 +259,12 @@ public:
 
         ISimInstanceHandleGenerator() { mNext = 0; }
         ~ISimInstanceHandleGenerator() { mNext = 0; }
-        u32 GetNewHandle() { return mNext++; }
+        u32 GetNewHandle()
+        {
+            u32 handle = mNext;
+            mNext = handle + 1;
+            return handle;
+        }
     };
 
     ISimInstanceHandleGenerator mHandleGenerator; // 0x00
@@ -241,10 +278,14 @@ public:
     void GetObjects(ENodeList &list);                  // 0x34D128
     ISimInstance *AddObject(cXObject *object, ERLevel *level); // 0x337538
     u32 GetHandle(const ISimInstance *instance);       // inlined on PS2
+    ISimInstance *AllocSimsObjectInstance(cXObject *object); // 0x3377E0
     void FreeSimsObjectInstance(ISimInstance *instance); // 0x34D178
+    void Init();                                       // 0x34D080  Wii's name; empty
     void PostLoad();                                   // 0x34D230
+    // Wii's name: what the lot's objects cost, in five sums.
+    void CountObjects(f32 &a, f32 &b, f32 &c, f32 &d, f32 &e); // 0x337BA0
     void ReOrientHouse(bool a);                        // 0x34D250
-    void GetObjectsWithCursorHighlight(u32 flags, TNodeList<IBaseSimInstance *> &objects); // 0x337308
+    void GetObjectsWithCursorHighlight(u32 flags, TNodeList<ISimInstance *> &objects); // 0x337308
 };
 
 #endif

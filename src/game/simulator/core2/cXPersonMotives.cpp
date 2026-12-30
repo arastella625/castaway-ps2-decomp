@@ -109,8 +109,8 @@ int cXPerson::CalcInteractionRandCount()
                 continue;
             if (motive == 12 && !IsDog())
                 continue;
-            if (mMotives[motive] < lowest)
-                lowest = mMotives[motive];
+            if (mMotives.mMotives[motive] < lowest)
+                lowest = mMotives.mMotives[motive];
         }
         lowest += 100.0f;
         lowest = lowest * 0.005f * gInteractionRandCount;

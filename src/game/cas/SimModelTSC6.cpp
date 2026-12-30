@@ -143,6 +143,10 @@ void SimTexturePart::Deallocate()
     }
 }
 
+SimTexturePart::SimTexturePart() : mModel(0), mTexture(0), mLocation(0), mHighRes(true)
+{
+}
+
 SimTexturePart::~SimTexturePart()
 {
     Deallocate();
@@ -324,19 +328,7 @@ void SimModelTSC6::HandleEventMorphCharacter(const CasEventMorphCharacter &event
     }
 }
 
-// The skin maps' sizes in units of 128 pixels, in play and in Create-a-Sim.
-extern u16 gSimPartsMapSizeMultiplier_Game;
-extern u16 gSimPartsMapSizeMultiplier_CAS;
-
-// What a skin map is made with: 8 bits a pixel and a palette of 256 32-bit colours.
 void SimTexturePart::GetSkinTextureDef(ETextureDef &def, bool highRes)
 {
-    def.mWidth = (highRes ? gSimPartsMapSizeMultiplier_CAS : gSimPartsMapSizeMultiplier_Game) << 7;
-    def.mHeight = (highRes ? gSimPartsMapSizeMultiplier_CAS : gSimPartsMapSizeMultiplier_Game) << 7;
-    def.mBitsPerPixel = 8;
-    def.field_0x14 = 0x100;
-    def.field_0x18 = 0;
-    def.mFlags |= 0x800;
-    def.field_0x19 = 2;
-    def.field_0x1b = 0x20;
+    GetSkinTextureDefInline(def, highRes);
 }

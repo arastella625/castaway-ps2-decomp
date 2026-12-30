@@ -49,6 +49,7 @@ public:
 class GoalUnlock : public IGoalUnlock {
 public:
     s8 mStatus[0x80]; // 0x04
+    s16 field_0x84;   // 0x84  constant 2 of the global file's table 0x13C, 30 without it
 
     virtual void ClearGoalsAndUnlocks();                   // 0x1EF7A8
     virtual int GetUnlockCount(UnlockType type);           // 0x24A8F8
@@ -100,7 +101,7 @@ public:
         return 0x18 + book * 12 + page * 4 + goal;
     }
 };
-STATIC_ASSERT(GoalUnlock_size, sizeof(GoalUnlock) == 0x84);
+STATIC_ASSERT(GoalUnlock_size, sizeof(GoalUnlock) == 0x88);
 
 // Inline in ~Neighborhood, which stores the vptr (0x4BC0B0) and nothing else: Neighborhood.cpp
 // defines GOALUNLOCK_DTOR_INLINE as inline. GoalUnlock.cpp has the out-of-line copy.

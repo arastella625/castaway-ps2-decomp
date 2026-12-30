@@ -51,7 +51,9 @@ struct ESampleHeader {
     u32 field_0x0[3]; // 0x00
     u32 mSize;        // 0x0C  in bytes of 4-bit ADPCM
     u32 mRate;        // 0x10  samples a second
-    u32 field_0x14[11];
+    u32 field_0x14[7];
+    u8 field_0x30;    // 0x30
+    u8 pad_0x31[0xf];
 };
 
 // In milliseconds: 16 bytes of ADPCM hold 28 samples, so 1.75 a byte.
@@ -78,4 +80,36 @@ bool EPS2AudioSampleManager::CanCache(EResource *resource)
     if (resource && ((ESampleResource *)resource)->mBlock->field_0x8 == 0x5000)
         return false;
     return true;
+}
+
+static inline u8 *GetIds(EResourceManager::ResourceIndex *index)
+{
+    int start = 4;
+    if (!index->mCount)
+        start = 0x14;
+    return (u8 *)index + start;
+}
+
+// Whether the archive's index holds sample headers: a word for each id (its low 24 bits the
+// sample's size, bits 24 to 30 the header's number), then the headers.
+static inline bool HasHeaders(EResourceManager::ResourceIndex *index)
+{
+    return index->mCount ? false : index->mExtraSize != 0;
+}
+
+int EPS2AudioSampleManager::ReadSampleHeader(u32 id, void *header)
+{
+    int index;
+    if (!field_0x48 || !HasHeaders(field_0x48) || (index = GetIdIndex(id)) == -1)
+        return 0;
+    u8 *extra = GetIds(field_0x48) + GetIdCount() * 12 + index * field_0x48->mExtraSize;
+    u32 word = *(u32 *)extra;
+    u32 number = (word >> 24) & 0x7F;
+    u32 size = word & 0xFFFFFF;
+    u8 *headers = GetIds(field_0x48) + GetIdCount() * 12;
+    headers += GetIdCount() * field_0x48->mExtraSize;
+    *(ESampleHeader *)header = ((ESampleHeader *)headers)[number];
+    ((ESampleHeader *)header)->mSize = size;
+    ((ESampleHeader *)header)->field_0x30 = 0;
+    return 1;
 }

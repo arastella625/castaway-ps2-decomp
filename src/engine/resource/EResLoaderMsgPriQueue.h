@@ -99,7 +99,9 @@ public:
         if (mCapacity)
             Destroy();
     }
-    void Destroy() // 0x4511D8
+    void Destroy(); // 0x4511D8
+    // Its body, which the loader and the prefetcher inline.
+    void DestroyInline()
     {
         mCapacity = 0;
         mFree.Destroy();

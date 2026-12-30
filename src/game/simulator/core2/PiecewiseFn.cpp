@@ -2,6 +2,11 @@
 
 #include "common/StringFunctions.h"
 
+PiecewiseFn::~PiecewiseFn()
+{
+    SetMaxPoints(0);
+}
+
 void PiecewiseFn::SetMaxPoints(int maxPoints)
 {
     if (mPoints)
@@ -46,4 +51,17 @@ void PiecewiseFn::AddPointsFromText(const char *text)
         }
         text += count;
     }
+}
+
+PiecewiseFn::PiecewiseFn()
+{
+    mNumPoints = 0;
+    mMaxPoints = 0;
+    mPoints = 0;
+    mReciprocals = 0;
+}
+
+void PiecewiseFn::Reset()
+{
+    mNumPoints = 0;
 }

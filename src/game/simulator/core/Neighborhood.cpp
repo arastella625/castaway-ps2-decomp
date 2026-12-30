@@ -178,6 +178,21 @@ bool Neighbor::IsCharacter()
     return IsCharacterInline();
 }
 
+// Everyone made from a character whose family lives on the islands: families 1 to 7.
+int Neighborhood::GetNumberOfPeopleOnIslands()
+{
+    int count = 0;
+    for (Neighbor **it = mNeighbors.begin(); it != mNeighbors.end(); ++it) {
+        Neighbor *neighbor = *it;
+        if (neighbor && neighbor->IsCharacterInline()) {
+            int number = neighbor->GetFamilyInline()->GetNumber();
+            if (number >= 1 && number <= 7)
+                count++;
+        }
+    }
+    return count;
+}
+
 // The copy is one conditional expression; written as an early return it adds a branch to the
 // epilogue. The inlined body (Neighborhood.h) sets one result on both sides of an else, which
 // the tests below need for the `& flag` both paths share.
@@ -806,4 +821,14 @@ void Neighborhood::SetEventFlag(int index, bool value)
         mEventFlags.setFlag(index, value);
     else if (index < 2)
         mEventFlags.setFlag(index - 1, value);
+}
+
+SimCache *Neighborhood::GetSimCache()
+{
+    return (SimCache *)mSimCache;
+}
+
+int Neighborhood::GetHouseNumber()
+{
+    return mCurrentHouse;
 }

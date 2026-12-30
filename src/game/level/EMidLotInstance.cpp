@@ -1,4 +1,5 @@
 #include "game/level/EMidLotInstance.h"
+#include "common/EGlobal.h"
 #include "common/EQuat.h"
 #include "engine/graphics/E3DWindow.h"
 #include "engine/manager/EModelManager.h"
@@ -6,6 +7,8 @@
 #include "game/level/EIStaticModel.h"
 #include "base/core/ENodeList.h"
 #include "engine/resource/ERAnim.h"
+#include "game/animation/EffectsAttachment.h"
+#include "game/simulator/core/Lot.h"
 #include "game/simulator/core/SoundPlayer.h"
 
 const EBound3 *EMidLotInstance::GetBounds() const
@@ -15,12 +18,12 @@ const EBound3 *EMidLotInstance::GetBounds() const
 
 void EMidLotInstance::GetBoundSphere(EBoundSphere &sphere)
 {
-    sphere = mBoundSphere;
+    sphere = mData.mBoundSphere;
 }
 
-void *EMidLotInstance::GetInstanceData()
+InstanceData *EMidLotInstance::GetInstanceData()
 {
-    return &mBoundSphere;
+    return &mData;
 }
 
 int EMidLotInstance::GetInstanceFlags()
@@ -32,18 +35,6 @@ void EMidLotInstance::FreezeAnimation()
 {
     mAnimationFrozen = 1;
 }
-
-// The wind callbacks the two kinds of tree part give their animation controllers.
-class TreeManager {
-public:
-    static void AnimateTree(u32 id, EACTrack *track, const EMat4 &mat, ERCharacter *character,
-        struct EACNodeState *nodes); // 0x11A8C8
-};
-class TreeBranchManager {
-public:
-    static void AnimateBranch(u32 id, EACTrack *track, const EMat4 &mat, ERCharacter *character,
-        struct EACNodeState *nodes); // 0x119E28
-};
 
 // The model's own scale, 1 without a model. Wii reads it at +0x70.
 static inline f32 GetModelScale(const ERModel *model)
@@ -86,7 +77,7 @@ void EMidLotInstance::MagicCookieInit(u32 cookie)
 void EMidLotInstance::Init()
 {
     MagicCookieInit(mObject->mMagicCookie);
-    mModelID = mObject->mModelID;
+    mData.mModelID = mObject->mModelID;
     mFade = 1.0f;
     mObject->mRotation = Scaled(mObject->mRotation, kDegreesToRadians);
     EQuat quat;
@@ -103,24 +94,24 @@ void EMidLotInstance::Init()
 
 void EMidLotInstance::SetupModel()
 {
-    if (mModelID) {
-        mModel = (ERModel *)_modelman.AddRef(mModelID, 0, 0);
-        if (mModel == 0)
+    if (mData.mModelID) {
+        mData.mModel = (ERModel *)_modelman.AddRef(mData.mModelID, 0, 0);
+        if (mData.mModel == 0)
             return;
         BuildDigests();
     }
     SetupBounds();
     if (mObject->mCharacterID == 0)
-        mMatrix.PreScale(GetModelScale(mModel));
-    if (mModel->HasModifiableColor())
-        mModifiableColor = 0;
+        mMatrix.PreScale(GetModelScale(mData.mModel));
+    if (mData.mModel->HasModifiableColor())
+        mData.mModifiableColor = 0;
 }
 
 void EMidLotInstance::SetupCharacter()
 {
     if (mObject->mCharacterID) {
         mAnim.Controller()->Init(mObject->mCharacterID, (eAnimatedObjectType)1, 0);
-        mAnim.SetModelScaler(mModel->mScale);
+        mAnim.SetModelScaler(mData.mModel->mScale);
     }
 }
 
@@ -128,8 +119,8 @@ void EMidLotInstance::SetupAnimation()
 {
     mAnim.Controller()->SetTrackAnim((eTrackFlags)1, mObject->mAnimID, -1, -1.0f, 0);
     mAnim.Controller()->Enable(true, mMatrix);
-    if (mModel)
-        mAnim.SetModelScaler(mModel->mScale);
+    if (mData.mModel)
+        mAnim.SetModelScaler(mData.mModel->mScale);
     mLastNoteTime = 0;
 }
 
@@ -151,29 +142,29 @@ int EMidLotInstance::VisibilityTest(E3DWindow &window)
 
 void EMidLotInstance::SetupBounds()
 {
-    if (mModel) {
-        f32 scale = GetModelScale(mModel);
+    if (mData.mModel) {
+        f32 scale = GetModelScale(mData.mModel);
         EMat4 mat(mMatrix);
         mat.PreScale(scale);
-        mModel->CalcOrientedBoundSphere(mat, mBoundSphere);
+        mData.mModel->CalcOrientedBoundSphere(mat, mData.mBoundSphere);
         EBound3 bounds;
         bounds.mMin = bounds.mMax = EVec3(0.0f);
-        bounds.Transform(mModel->mBound, mat); // Wii: ERModel::CalcOrientedBoundBox
+        bounds.Transform(mData.mModel->mBound, mat); // Wii: ERModel::CalcOrientedBoundBox
         mBounds = bounds;
     }
 }
 
 void EMidLotInstance::Deallocate()
 {
-    if (mModel) {
-        mModel->DelRef();
-        mModel = 0;
+    if (mData.mModel) {
+        mData.mModel->DelRef();
+        mData.mModel = 0;
     }
-    for (int i = 0; i < mNumDigests; i++)
-        mDigests[i].mShader->DelRef();
-    mNumDigests = 0;
-    MainHeap()->Free(mDigests);
-    mDigests = 0;
+    for (int i = 0; i < mData.mNumDigests; i++)
+        mData.mDigests[i].mShader->DelRef();
+    mData.mNumDigests = 0;
+    MainHeap()->Free(mData.mDigests);
+    mData.mDigests = 0;
 }
 
 void EMidLotInstance::SafeDelete()
@@ -223,7 +214,7 @@ void BranchInstance::SetupCharacter()
 {
     if (mObject->mCharacterID) {
         mAnim.Controller()->Init(mObject->mCharacterID, (eAnimatedObjectType)6, 0);
-        mAnim.SetModelScaler(mModel->mScale);
+        mAnim.SetModelScaler(mData.mModel->mScale);
         RegisterBranchInstance();
     }
 }
@@ -248,7 +239,7 @@ void TreeInstance::SetupCharacter()
 {
     if (mObject->mCharacterID) {
         mAnim.Controller()->Init(mObject->mCharacterID, (eAnimatedObjectType)6, 0);
-        mAnim.SetModelScaler(mModel->mScale);
+        mAnim.SetModelScaler(mData.mModel->mScale);
         RegisterTreeInstance();
         int style;
         switch (mObjectSubType) {
@@ -315,10 +306,166 @@ Effects::EParticleObj *EMidLotInstance::FindMidLotParticleEffect(const REffectsA
 {
     while (position) {
         Effects::EParticleObj *particle = (Effects::EParticleObj *)position->mValue;
-        // EParticleObj +0xc: the effect it was made from.
-        if (((const REffectsAttachment **)particle)[3] == effect)
+        if (particle->mAttachment == effect)
             return particle;
         position = position->mNext;
     }
     return 0;
+}
+
+void EMidLotInstance::BuildDigests()
+{
+    if (!mData.mModel)
+        return;
+    mData.mNumDigests = mData.mModel->GetShaderCount();
+    if (mData.mNumDigests) {
+        mData.mDigests = (Digest *)MainHeap()->MallocWrapper(mData.mNumDigests * sizeof(Digest), 0);
+        Digest *digest = mData.mDigests;
+        mMatsInDLs = mData.mModel->field_0x9c != 0;
+        for (int i = 0; i < mData.mModel->mSubModels.GetCount(); i++) {
+            ESubModel &sub = mData.mModel->mSubModels[i];
+            for (int j = 0; j < sub.mShaders.GetCount(); j++) {
+                ESubModelShader &shader = sub.mShaders[j];
+                shader.field_0x20 = (EResource *)&sub;
+                digest->mShader = (ERShader *)_shaderman.AddRef(shader.mShaderId, 0, 0);
+                digest->mSortKey = sub.field_0xc;
+                digest->field_0x2 = 0;
+                digest->mDL = shader.mDL;
+                digest->UpdateShaderFlags();
+                digest++;
+            }
+        }
+    }
+    // Wii: !DontFrontPlaneFade(), !DontInterestFade() and !DontCull() of the model.
+    mFrontPlaneFade = mData.mModel->mMdf.field_0x10 ^ 1;
+    mInterestFade = mData.mModel->mMdf.field_0x14 ^ 1;
+    field_0x10 = mData.mModel->mMdf.field_0x18 ^ 1;
+}
+
+// Wii: members of EAnimController, inlined on PS2.
+static inline EACTrack *GetExecutingTrack(EAnimController *anim)
+{
+    return anim->mMainTrack >= 0 ? &anim->mTracks[anim->mMainTrack] : 0;
+}
+
+static inline bool AnyNodesHidden(const EAnimController *anim)
+{
+    return ((int)anim->pad_0x4 >> 3) & 1;
+}
+
+EMidLotInstance::~EMidLotInstance()
+{
+    mObject = 0;
+    mLevel = 0;
+    mParticles.DeleteAll();
+}
+
+// Plays the notes the animation passed since the last frame. A sound counts as 400 earlier.
+void EMidLotInstance::ProcessAnimationNotes()
+{
+    EACTrack *track = GetExecutingTrack(mAnim.Controller());
+    if (track) {
+        ERAnim *anim = track->mAnim;
+        if (anim) {
+            f32 speed = 1.0f;
+            if (GetSimulator()->GetMode() == 1)
+                speed = GetSimulator()->GetSpeedMultiplier();
+            u32 elapsed = (u32)(_dt * (speed * 1000.0f) * mAnim.Controller()->GetTrackSpeed((eTrackFlags)1));
+            TArray<EAnimNote, TArrayERAnimAllocator> &notes = anim->mNotes;
+            u32 count = notes.GetCount();
+            u32 last = mLastNoteTime;
+            u32 now = last + elapsed;
+            u32 lead = 0;
+            bool wrapped = false;
+            if (now > anim->field_0x14) {
+                wrapped = true;
+                now %= anim->field_0x14;
+            }
+            for (u32 i = 0; i < count; i++) {
+                if (notes[i].mType == 5)
+                    lead = 400;
+                u32 time = notes[i].field_0x0 - lead;
+                bool play = false;
+                if (!wrapped && time > last && time <= now)
+                    play = true;
+                else if (wrapped && (time > last || time <= now))
+                    play = true;
+                if (play)
+                    HandleAnimationEvent(notes[i], 0);
+            }
+            mLastNoteTime = now;
+        }
+    }
+}
+
+void EMidLotInstance::HandleEffectsEvent(const EAnimNote &note)
+{
+    const REffectsAttachment *effect = (const REffectsAttachment *)g_effectsAttachmentMan.GetRef(note.mName.c_str());
+    Effects::EParticleObj *particle = 0;
+    NLIteratorPtrType *position = 0;
+    if (effect) {
+        position = mParticles.Head();
+        particle = FindMidLotParticleEffect(effect, position);
+    }
+    switch (note.mType) {
+    case 0x12:
+        if (particle)
+            mParticles.Delete(position);
+        break;
+    case 0xa:
+    case 0x10:
+    case 0x11:
+        if (!particle) {
+            Effects::EParticleObj *created = new Effects::EParticleObj;
+            if (created->CreateEffects(mTranslation, 0.0f, EResourceManager::CalcId(note.mName.c_str(), true)))
+                mParticles.AddTail(created);
+            else
+                delete created;
+        }
+        break;
+    }
+}
+
+extern u32 _framecount; // 0x49FDB8
+
+// Bit 3 of a digest's field_0x2 hides it: its node is hidden.
+void EMidLotInstance::DoAnimation()
+{
+    if (mAnim.Controller()->GetNodeCount()) {
+        mAnim.Controller()->Compute(mMatrix, _framecount);
+        Digest *digest = mData.mDigests;
+        int count = mData.mNumDigests;
+        if (AnyNodesHidden(mAnim.Controller())) {
+            EACNodeState *nodes = mAnim.Controller()->mStates.mNodes;
+            while (count) {
+                s16 flags = digest->field_0x2 & ~8;
+                s16 node = digest->mSortKey;
+                if (node != -1)
+                    flags |= *(u16 *)((u8 *)nodes + node * 0x40 + 0x3c) & 8;
+                digest->field_0x2 = flags;
+                digest++;
+                count--;
+            }
+        } else {
+            while (count) {
+                digest->field_0x2 &= ~8;
+                digest++;
+                count--;
+            }
+        }
+    }
+}
+
+// Where the last node of the tree is, which is where its branches hang.
+EVec3 TreeInstance::GetTreeTipPos()
+{
+    int count = mAnim.Controller()->GetNodeCount();
+    if (count) {
+        EMat4 mat;
+        mAnim.Controller()->CalcNodeOrient(count - 1, mat);
+        EVec3 &row = *(EVec3 *)mat.m[3];
+        EVec3 pos(row);
+        return pos;
+    }
+    return EVec3(0.0f);
 }

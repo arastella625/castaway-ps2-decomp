@@ -18,6 +18,11 @@ public:
     virtual void ManagedShutdown(); // 0x463648
 
     void Update(); // 0x463678
+
+    // From this frame's group. Name ours; inlined in EAnimController::AllocateNodeMatrices.
+    void *Alloc(u32 size, int alignment) { return mGroups[mCurrent].Alloc(size, alignment); }
 };
+
+extern EFrameAllocGroup _frag; // 0x5A86C8
 
 #endif

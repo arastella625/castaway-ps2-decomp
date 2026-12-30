@@ -95,3 +95,76 @@ void SmoothRouteTester::FixAngle(f32 &angle)
     while (angle <= -3.141592741f)
         angle += 6.283185482f;
 }
+
+static inline FTilePt *CopyTiles(FTilePt *first, FTilePt *last, FTilePt *result)
+{
+    for (; first != last; ++first, ++result)
+        *result = *first;
+    return result;
+}
+
+// eastl::vector's, with the copy a loop, because a tile point has members of its own.
+inline FTilePt *TileList::erase(FTilePt *position)
+{
+    FTilePt *const next = position + 1;
+    if (next < mpEnd)
+        CopyTiles(next, mpEnd, position);
+    --mpEnd;
+    return position;
+}
+
+// Drops the points that lie on a near enough straight and clear line between their neighbours.
+void SmoothRouteInterpolator::TrimNearLinearSegments(int start, TileList *route)
+{
+    int count = route->size();
+    FTilePt *tiles = route->begin();
+    int middle = start + 1;
+    int next = start + 2;
+    int removed[28];
+    int numRemoved = 0;
+    while (next < count - 1) {
+        EVec2 from = ConvertFTilePtToEVec2(tiles[start]);
+        EVec2 point = ConvertFTilePtToEVec2(tiles[middle]);
+        EVec2 to = ConvertFTilePtToEVec2(tiles[next]);
+        if (ShouldRemoveMiddle(from, point, to)) {
+            removed[numRemoved++] = middle;
+            middle++;
+            next++;
+        } else {
+            tiles[middle] = SmoothRouteTester::GetFTilePt(point);
+            start = middle;
+            middle = next;
+            next++;
+        }
+    }
+    for (int i = numRemoved - 1; i >= 0; i--)
+        route->erase(&tiles[removed[i]]);
+}
+
+extern "C" f32 atan2f(f32 y, f32 x);
+
+// Walks the route from `start` with the Sim's own turning speed; the points it can't pass that
+// way go into `skip` and keep their corner.
+bool SmoothRouteTester::MomentumSmooth(TileList *route, eastl::vector<int, eastl::allocator> &skip, int start)
+{
+    int last = (int)route->size() - 1;
+    if (last - start < 2)
+        return false;
+    EVec2 from = ConvertFTilePtToEVec2((*route)[start]);
+    EVec2 to = ConvertFTilePtToEVec2((*route)[start + 1]);
+    EVec2 delta = to - from;
+    f32 direction = atan2f(-delta.y, delta.x);
+    FixAngle(direction);
+    for (int i = start + 1; i < last - 1; i++) {
+        from = ConvertFTilePtToEVec2((*route)[i]);
+        to = ConvertFTilePtToEVec2((*route)[i + 1]);
+        delta = to - from;
+        bool ok = true;
+        direction = SimulateWalk(from, to, direction, 0.1f, ok);
+        if (!ok) {
+            skip.push_back(i - 1);
+            direction = atan2f(-delta.y, delta.x);
+        }
+    }
+    return true;
+}

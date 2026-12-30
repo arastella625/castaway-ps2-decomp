@@ -27,7 +27,6 @@ public:
     int field_0xc;                   // 0x00c
     int field_0x10;                  // 0x010
     EAnimController mAnimController; // 0x014
-    u8 pad_0x90[0x34];               // 0x090  the rest of the controller
     Character::eSpecies mSpecies;    // 0x0c4
     EShader *mShader;                // 0x0c8  0 for the models' own
     ELights mLights;                 // 0x0cc
@@ -51,8 +50,31 @@ public:
     virtual void PoseCharacter(ERC *erc) = 0;
 
     void OverrideImageSize(u32 width, u32 height, u32 depth); // 0x146E88
+    // Its body, inlined in CreateImage32x32.
+    void OverrideImageSizeInline(u32 width, u32 height, u32 depth)
+    {
+        mWidth = width;
+        mHeight = height;
+        mDepth = depth;
+    }
     void OverrideBackground(u32 background);                  // 0x146E98
+    // Wii: these four are functions, inlined on PS2 (SimBodyPart::CreateIcon).
+    void OverrideCamera(const EVec3 &pos, const EVec3 &target, const EVec3 &up, f32 a)
+    {
+        field_0x1c4 = pos;
+        field_0x1d0 = target;
+        field_0x1dc = up;
+        field_0x1e8 = a;
+    }
+    void OverridePose(u32 anim) { mAnimID = anim; }
+    void SetUseShadowMapAsRenderSurface(bool use) { field_0x10 = use; }
+    inline void OverrideBackgroundInline(u32 background);
     ETexture *CreateImage(bool a);                            // 0x134E78
+    ETexture *CreateImage32x32(bool a);                       // 0x135D70
+    ETexture *CopyToFinalImage(ETexture *image, bool a);      // 0x1353F0
+
+    static const u8 kClearPinkArray[4]; // 0x4AA680, Wii's name
+    static const u8 kCatalogBackgroundColorArray[4]; // 0x4AA688, Wii's name
 };
 
 // Wii: SimImageMaker, the one for Sims. PS2 vtable 0x4AB390.

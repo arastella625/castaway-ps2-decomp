@@ -54,6 +54,7 @@ public:
     EVec2 mCursor;           // 0x19c  the tracker's two answers: the cursor on the screen,
     EVec2 mCursorMove;       // 0x1a4  and the stick, which UpdateCameraPosition pans by
 
+    RayInteractor(); // 0x15F498
     virtual ~RayInteractor();
     virtual void OnCreate();
     virtual void OnDestroy();
@@ -77,6 +78,7 @@ public:
     void CastRay();                      // 0x160B50
     inline void ParseControls();
     inline bool ShouldCloseSimSwitcher();
+    inline bool CurrentHitPointisValid() const;
     void ExecuteActionMenu();            // 0x160978
     void ReturnPlumbobToSim(PlumbBob *bob, EVec3 &pos); // 0x17A368
     void ResetCursor();                  // 0x17A238

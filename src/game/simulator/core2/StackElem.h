@@ -27,6 +27,8 @@ public:
     void SetTreeID(s16 id);
     void SetBreak(bool on);
     void Setup(const StackElem *frame, const s16 *params);
+    // Wii's name; the finder as TreeStack::ReconStream passes it.
+    void ReconStream(class ReconBuffer *buffer, int version, class ObjectFolder *finder); // 0x1C2280
 
     // The header, then the parameters and locals rounded up to a multiple of four values.
     u32 GetSize() const

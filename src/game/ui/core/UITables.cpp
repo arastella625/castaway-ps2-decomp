@@ -9,6 +9,12 @@ UIUpdateTable::UIUpdateTable()
     MakeRecords(64);
 }
 
+UI3D::~UI3D()
+{
+    DeleteRecords();
+    UIUpdateTable::Instance()->UnInstallEntry(mUpdateFunctor);
+}
+
 UIUpdateTable::~UIUpdateTable()
 {
     DeleteRecords();
@@ -239,4 +245,78 @@ CUnlockDisplay *UI3D::GetDisplayObject(const char *name)
     if (record)
         return record->mDisplay;
     return 0;
+}
+
+// An entry already showing the same model only changes its colour.
+int UI3D::AddEntry(const char *name, u32 a, u32 b, u32 c, const char *bank, int d)
+{
+    if (mFree) {
+        Record *record = FindEntry(name);
+        if (record) {
+            if (record->field_0x14 == c && record->field_0xc == a && record->field_0x10 == b) {
+                record->mDisplay->SetMultiColorNumber(d);
+                return 1;
+            }
+            RemoveEntry(record);
+        }
+        record = TakeFree();
+        Append(record);
+        record->mName = name;
+        record->field_0x20 = d;
+        record->mBank = bank;
+        record->field_0xc = a;
+        record->field_0x10 = b;
+        record->field_0x14 = c;
+        if (record->mDisplay == 0) {
+            record->mDisplay = new CUnlockDisplay;
+            UnlockDisplayObjects objects;
+            objects.mIds[0] = a;
+            objects.mIds[1] = b;
+            objects.mIds[2] = c;
+            objects.mFlags = 0;
+            record->mDisplay->SetupForObject(&objects, EVec3(0.0f, 0.0f, 0.0f), EVec3(0.0f, 0.0f, 0.0f),
+                                             EVec3(0.0f, 0.0f, -0.052359883f));
+            record->mDisplay->SetDisplayBox(0.4f, 0.4f, 0.6f, 0.6f);
+            record->mDisplay->SetDirectLight(0.95f, 0.99f, 0.99f, 0);
+            record->mDisplay->SetAmbientLight(0.25f, 0.25f, 0.25f);
+            record->mDisplay->SetMultiColorNumber(record->field_0x20);
+        }
+        return 1;
+    }
+    return 0;
+}
+
+GetVariableCommandTableRecord::~GetVariableCommandTableRecord()
+{
+}
+
+SetVariableCommandTableRecord::~SetVariableCommandTableRecord()
+{
+}
+
+GetLocalizableCommandTableRecord::~GetLocalizableCommandTableRecord()
+{
+}
+
+UpdateTableRecord::~UpdateTableRecord()
+{
+}
+
+DrawTableRecord::~DrawTableRecord()
+{
+}
+
+UserDrawCBTableRecord::~UserDrawCBTableRecord()
+{
+}
+
+void UIDrawTable::ExecuteDrawsPostFlash(ERC *rc)
+{
+    Record *record = mHead;
+    while (record != 0) {
+        Record *next = record->mNext;
+        if (record->mPriority <= 0x32)
+            (*record->mFunctor)(rc);
+        record = next;
+    }
 }

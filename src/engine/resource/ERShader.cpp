@@ -2,10 +2,12 @@
 #include "base/core/EDataHeader.h"
 #include "base/core/EFile.h"
 #include "engine/graphics/EGraphics.h"
+#include "engine/graphics/ETexture.h"
 #include "engine/resource/ERTexture.h"
 #include "engine/resource/EResourceCtorInline.h"
 #include "engine/resource/EResourceInline.h"
 #include "engine/resource/EResourceRefInline.h"
+#include "base/core/EThreadMutex.h"
 
 // SafeDelete is the key function, so the vtable is emitted here.
 void ERShader::SafeDelete()
@@ -81,7 +83,7 @@ void EShaderStateList::Deallocate()
 ERShader::ERShader() : mShader(0), mOriginal(0), mIncoming(0), field_0x38(0), field_0x3c(0), field_0x40(0)
 {
     mState = 0;
-    field_0x5c = 0;
+    mUpdateNode = 0;
     mFlags = 0;
     mIncomingId = 0;
     mBlend = 0.0f;
@@ -379,8 +381,7 @@ u32 ERShader::GetMultiShaderStateID(int state)
     return mDef.mShaderIds[i];
 }
 
-// Starts loading the shader for a state. True when the state is the current one or on its way.
-int ERShader::SetShaderASyncForState(int state)
+inline int ERShader::StartState(int state)
 {
     if ((mFlags >> 1) & 1) {
         if (mState == (u8)state)
@@ -399,6 +400,17 @@ int ERShader::SetShaderASyncForState(int state)
         return true;
     }
     return false;
+}
+
+// Starts loading the shader for a state. True when the state is the current one or on its way.
+int ERShader::SetShaderASyncForState(int state)
+{
+    return StartState(state);
+}
+
+void ERShader::UpdateWeatherShader(int weather)
+{
+    StartState(weather);
 }
 
 // Takes another shader's textures as its own.
@@ -459,8 +471,8 @@ void ERShader::DoLoadMultiShader(char *data, EShaderDef &def)
         mFlags |= 0x40;
         break;
     }
-    CopyBytes(&mDef.field_0x4, data, sizeof(mDef.field_0x4));
-    data += sizeof(mDef.field_0x4);
+    CopyBytes(&mDef.mBlendTime, data, sizeof(mDef.mBlendTime));
+    data += sizeof(mDef.mBlendTime);
     CopyBytes(&mDef.mStateCount, data, sizeof(mDef.mStateCount));
     data += sizeof(mDef.mStateCount);
     mDef.Allocate();
@@ -798,3 +810,295 @@ void ERShader::SwapTexture(ERTexture *texture, int index)
     GetShader()->SetTexture(texture->mTexture, index);
 }
 #endif
+
+// Counts a reference without a call, as the game does here.
+static inline void AddReference(EResource *resource)
+{
+    if (resource->mManager)
+        resource->mManager->AddRef(resource);
+    else
+        resource->mRefCount++;
+}
+
+// Gives a shader made from a bare texture: one opaque pass, and an ERTexture of its own.
+#ifdef NON_MATCHING
+// 149 of 158 words the same with ETexture.h included. Two causes are left: `new ERTexture` is inlined in
+// the game (Alloc(0x18, 8) on _textureman's heap), and nNextID is a static local to the function,
+// which the rebuild can't place yet.
+void ERShader::CreateEShaderForTexture(ETexture *texture)
+{
+    static int nNextID = 1; // 0x4A418C  Wii's name
+    if (mTextures.mCount) {
+        if (mTextures[0])
+            mTextures[0]->DelRef();
+        mTextures[0] = 0;
+        mTextureIds[0] = 0;
+    }
+    if (mManager)
+        mManager->Detach(this);
+    EShaderDef def;
+    def.mTextureCount = 1;
+    def.mProperties = 3;
+    def.field_0x8 = 0;
+    def.mPasses[0].field_0x0 = (u32)texture;
+    def.mPasses[0].field_0xf = 0x44;
+    def.mPasses[0].mFlags = 0;
+    def.mPasses[0].field_0xc |= 0x40;
+    mShader = _pGfx->CreateShader(def);
+    if (!mTextures.GetCount()) {
+        mTextures.SetSize(1, 0);
+        mTextureIds.SetSize(1, 0);
+    }
+    mTextures[0] = new ERTexture;
+    mTextures[0]->field_0x8 = nNextID++;
+    if (texture) {
+        mTextures[0]->field_0x10_a = (texture->mDef.mBitsPerPixel >> 3) * texture->mDef.mWidth * texture->mDef.mHeight
+            + (texture->mDef.field_0x1b >> 3) * texture->mDef.field_0x14;
+    }
+    mTextures[0]->mTexture = texture;
+    mTextureIds[0] = mTextures[0]->field_0x8;
+}
+#endif
+
+// A second shader with an id of its own. It shares the textures, each with one more reference.
+ERShader *ERShader::Clone(u32 id)
+{
+    if (!GetRefCount() || mIncoming || mIncomingId || !id || id == field_0x8)
+        return 0;
+    if (_shaderman.IsLoaded(id))
+        return 0;
+    ERShader *copy = (ERShader *)CreateCopy();
+    if (!copy)
+        return 0;
+    copy->field_0x8 = id;
+    copy->field_0x10_a = field_0x10_a;
+    copy->mShader = 0;
+    copy->mOriginal = 0;
+    copy->mIncoming = 0;
+    copy->field_0x38 = field_0x38;
+    CopyBytes(&copy->mDef, (char *)&mDef, sizeof(mDef));
+    copy->mState = mState;
+    copy->mUpdateNode = 0;
+    copy->mFlags = mFlags;
+    copy->mIncomingId = 0;
+    copy->mBlend = 0.0f;
+    copy->mStateIndex = mStateIndex;
+    copy->mLastStateIndex = mLastStateIndex;
+    copy->field_0x6e = field_0x6e;
+    copy->field_0x6f = field_0x6f;
+    copy->mBlendData = 0;
+    copy->field_0x3c = 0;
+    copy->field_0x40 = 0;
+    u32 i;
+    if ((copy->mFlags >> 1) & 1) {
+        copy->mDef.mStates = 0;
+        copy->mDef.mShaderIds = 0;
+        copy->mDef.Allocate();
+        memcpy(copy->mDef.mStates, mDef.mStates, mDef.mStateCount);
+        memcpy(copy->mDef.mShaderIds, mDef.mShaderIds, mDef.mStateCount * sizeof(u32));
+        if (mOriginal)
+            AddReference(mOriginal);
+        if (mBlendData) {
+            copy->mBlendData = new EShaderBlend(mBlendData->field_0x18.mCount);
+            copy->mBlendData = mBlendData; // the new one is lost, on the Wii too
+        }
+    } else {
+        copy->mShader = GetShader()->Clone();
+        if (copy->HasExtraTextures()) {
+            if (copy->field_0x38) {
+                copy->field_0x40 = (u32 *)_shaderman.Alloc(copy->field_0x38 * sizeof(u32), 8);
+                memcpy(copy->field_0x40, field_0x40, copy->field_0x38 * sizeof(u32));
+                copy->field_0x3c = (ERTexture **)_shaderman.Alloc(copy->field_0x38 * sizeof(ERTexture *), 8);
+                memcpy(copy->field_0x3c, field_0x3c, copy->field_0x38 * sizeof(ERTexture *));
+                EShaderRenderPassDef *pass = copy->GetShader()->mDef.mPasses.mData;
+                pass->field_0x4 = (void **)_shaderman.Alloc(pass->field_0x1c * sizeof(void *), 8);
+                for (i = 0; i < copy->field_0x38; i++) {
+                    AddReference(copy->field_0x3c[i]);
+                    pass->field_0x4[i] = copy->field_0x3c[i]->mTexture;
+                }
+                if (pass->mFrameCount) {
+                    pass->field_0x8 = (u8 *)_shaderman.Alloc(pass->mFrameCount, 8);
+                    for (i = 0; i < pass->mFrameCount; i++)
+                        pass->field_0x8[i] = GetShader()->mDef.mPasses.mData->field_0x8[i];
+                } else {
+                    pass->field_0x8 = 0;
+                }
+            }
+        } else {
+            EShader *shader = copy->GetShader();
+            copy->mTextures.SetSize(shader->mDef.mTextureCount, 0);
+            copy->mTextureIds.SetSize(shader->mDef.mTextureCount, 0);
+            for (i = 0; i < shader->mDef.mTextureCount; i++) {
+                copy->mTextureIds[i] = mTextureIds[i];
+                if (mTextures[i]) {
+                    copy->mTextures[i] = mTextures[i];
+                    AddReference(copy->mTextures[i]);
+                    shader->mDef.mPasses[i].field_0x0 = (u32)copy->mTextures[i]->mTexture;
+                }
+            }
+        }
+    }
+    if ((copy->mFlags >> 1) & 1)
+        copy->AddToUpdateList();
+    return copy;
+}
+
+// The game calls the static mutex through its vtable, so it went through a pointer. Names ours.
+static inline void LockMutex(EMutex *mutex) { mutex->Acquire(0xFFFFFFFF); }
+static inline void UnlockMutex(EMutex *mutex) { mutex->Release(); }
+
+void ERShader::AddToUpdateList()
+{
+    if (!mUpdateNode) {
+        mUpdateNode = new ERShaderUpdateNode;
+        mUpdateNode->mShader = this;
+        LockMutex(&s_updateListMutex);
+        s_updateList.Add(mUpdateNode);
+        UnlockMutex(&s_updateListMutex);
+    }
+}
+
+void ERShader::RemoveFromUpdateList()
+{
+    if (mUpdateNode) {
+        LockMutex(&s_updateListMutex);
+        s_updateList.Remove(mUpdateNode);
+        UnlockMutex(&s_updateListMutex);
+        delete mUpdateNode;
+        mUpdateNode = 0;
+    }
+}
+
+// Wii: a shader that has arrived takes over at once when it has other textures or no blend
+// time; otherwise the two are blended over the next updates.
+void ERShader::Update(f32 dt, int hour, int minute, int weather)
+{
+    if ((mFlags >> 1) & 1) {
+        field_0x6e = hour;
+        field_0x6f = minute;
+        if ((mFlags >> 2) & 1) {
+            mIncoming = (ERShader *)_shaderman.GetRef(mIncomingId);
+            if (mIncoming) {
+                mIncomingId = 0;
+                mFlags &= 0xFFFFFFFB;
+                mState = mDef.mStates[mStateIndex];
+                if (mIncoming->HasExtraTextures() || !HasCommonTexture(mIncoming, mOriginal) || mDef.mBlendTime == 0.0f) {
+                    ChangeCurrentShader(mIncoming);
+                    mIncoming = 0;
+                } else {
+                    mBlend = 0.0f;
+                    mFlags |= 8;
+                    mBlendData = new EShaderBlend(GetShader()->mDef);
+                    InterpolateShaders(0.0f);
+                }
+            }
+        } else if (mFlags & 8) {
+            InterpolateShaders(dt);
+        } else if (mFlags & 0x20) {
+            UpdateTimeOfDayShader();
+        } else if (mFlags & 0x10) {
+            UpdateWeatherShader(weather);
+        }
+    }
+}
+
+// A state for each quarter of an hour.
+#ifdef NON_MATCHING
+// 56 of the game's 67 words are the same. The state is masked to a byte twice, and the game keeps
+// the second result in the register of the first; ours takes a new one, which moves the search's
+// registers along. Tried: a u8 local, an int local set from the cast or masked in a second
+// statement, the cast in the argument, the minutes' quarter in a u8 of its own, StartState masking its
+// parameter in place or in a local, and a call to SetShaderASyncForState (not inlined).
+void ERShader::UpdateTimeOfDayShader()
+{
+    int state = (u8)(field_0x6e * 4 + field_0x6f / 15);
+    StartState(state);
+}
+#endif
+
+// Names ours: the Wii inlines EVec4's operators.
+static inline EVec4 Subtract(const EVec4 &a, const EVec4 &b)
+{
+    return EVec4(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w);
+}
+static inline EVec4 Scale(const EVec4 &v, f32 s)
+{
+    return EVec4(v.x * s, v.y * s, v.z * s, v.w * s);
+}
+static inline EVec4 Add(const EVec4 &a, const EVec4 &b)
+{
+    return EVec4(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w);
+}
+static inline EVec4 Lerp(const EVec4 &a, const EVec4 &b, f32 t)
+{
+    return Add(a, Scale(Subtract(b, a), t));
+}
+static inline f32 Lerp(f32 a, f32 b, f32 t)
+{
+    return a + (b - a) * t;
+}
+
+// The colours and each pass's thresholds, t of the way from the saved ones to the incoming ones.
+void ERShader::BlendCurrentShader(f32 t)
+{
+    EShader *incoming = mIncoming->GetShader();
+    GetShader()->mDef.mMaterial.field_0x10 = Lerp(mBlendData->mMaterial.field_0x10, incoming->mDef.mMaterial.field_0x10, t);
+    GetShader()->mDef.mMaterial.field_0x0 = Lerp(mBlendData->mMaterial.field_0x0, incoming->mDef.mMaterial.field_0x0, t);
+    GetShader()->UpdateMaterialCoefficients();
+    for (int i = 0; i < incoming->mDef.mTextureCount; i++) {
+        GetShader()->SetAlphaTestThreshold(Lerp(mBlendData->field_0x0[i], incoming->mDef.mPasses[i].mAlphaTestThreshold, t), i);
+        GetShader()->mDef.mPasses[i].field_0x14 = Lerp(mBlendData->field_0xc[i], incoming->mDef.mPasses[i].field_0x14, t);
+        GetShader()->mDef.mPasses[i].field_0x18 = mBlendData->field_0x18[i]
+            + (int)((incoming->mDef.mPasses[i].field_0x18 - mBlendData->field_0x18[i]) * t);
+    }
+}
+
+typedef eastl::vector<ERShader *, eastl::allocator> ShaderVector;
+
+// Every listed shader is updated from a copy of the list, held by a reference, so that neither
+// lock is kept meanwhile.
+void ERShader::UpdateAll(f32 dt, int hour, int minute, int weather)
+{
+    _shaderman.mMutex.Acquire(0xFFFFFFFF);
+    LockMutex(&s_updateListMutex);
+    ShaderVector shaders = ShaderVector(eastl::allocator());
+    unsigned int count = 0;
+    for (ERShaderUpdateNode *node = s_updateList.mHead; node; node = node->mNext)
+        count++;
+    shaders.reserve(count);
+    for (ERShaderUpdateNode *node = s_updateList.mHead; node; node = node->mNext) {
+        if (node->mShader->GetRefCount() > 0) {
+            AddReference(node->mShader);
+            shaders.push_back(node->mShader);
+        }
+    }
+    UnlockMutex(&s_updateListMutex);
+    _shaderman.mMutex.Release();
+    for (ERShader **i = shaders.begin(); i != shaders.end(); ++i)
+        (*i)->Update(dt, hour, minute, weather);
+    for (ERShader **i = shaders.begin(); i != shaders.end(); ++i)
+        (*i)->DelRef();
+}
+
+void ERShader::InitDayNightShaders(int hour, int minute)
+{
+    _shaderman.mMutex.Acquire(0xFFFFFFFF);
+    LockMutex(&s_updateListMutex);
+    ShaderVector shaders = ShaderVector(eastl::allocator());
+    unsigned int count = 0;
+    for (ERShaderUpdateNode *node = s_updateList.mHead; node; node = node->mNext)
+        count++;
+    shaders.reserve(count);
+    for (ERShaderUpdateNode *node = s_updateList.mHead; node; node = node->mNext) {
+        AddReference(node->mShader);
+        shaders.push_back(node->mShader);
+    }
+    UnlockMutex(&s_updateListMutex);
+    _shaderman.mMutex.Release();
+    for (ERShader **i = shaders.begin(); i != shaders.end(); ++i) {
+        if (((*i)->mFlags >> 5) & 1)
+            (*i)->SetDayNightShaderToClosestTime(hour, minute);
+    }
+    for (ERShader **i = shaders.begin(); i != shaders.end(); ++i)
+        (*i)->DelRef();
+}

@@ -11,6 +11,7 @@
 // GetLocalizable, Update and Draw are UIObjectBase's. The fields are not laid out yet.
 class UIAUDIOTarget : public UIObjectBase {
 public:
+    UIAUDIOTarget(); // 0x277AD0
     virtual ~UIAUDIOTarget();                                      // 0x27F508
     virtual void SetVariable(const char *name, const char *value); // 0x27F640
     virtual int GetVariable(const char *name);                     // 0x27F798, a char *

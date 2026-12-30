@@ -9,6 +9,7 @@
 // The ones not defined in the .cpp are not decompiled yet.
 class SimBodyPartSleeves : public SimBodyPart {
 public:
+    SimBodyPartSleeves() : field_0x24(2) {} // the Wii keeps it, PS2 inlines it
     virtual ~SimBodyPartSleeves();
     u8 field_0x24; // 0x24
 

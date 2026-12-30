@@ -2,11 +2,22 @@
 
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
+#include "common/EString.h"
+#include "game/AptViewer.h"
 #include "game/cas/CasSimState.h"
+#include "game/cas/CasUtils.h"
+#include "game/simulator/core/ClothingItem.h"
+#include "game/simulator/core/InventoryItems.h"
 #include "game/ui/targets/cas/CASTargetTSC6Inline.h"
 #include "game/ui/targets/cas/CASArchetypeTarget.h"
+#include "game/ui/targets/cas/CASGridTarget.h"
 #include "game/ui/targets/cas/CASPersonalTarget.h"
 #include "game/ui/targets/cas/CasEventStoreCharacter.h"
+
+// String arrays, not literals: strcpy from a short literal is expanded inline, and the game calls it.
+static const char sLoaded[] = "loaded";
+static const char sTrue[] = "1";
+static const char sFalse[] = "0";
 
 inline CasEventStoreCharacter::~CasEventStoreCharacter()
 {
@@ -146,6 +157,134 @@ void CASTargetTSC6::HandleArrowButton(const char *value)
         }
         case 3:
         case 15:
+            break;
+        }
+    }
+}
+
+// What the Flash screens ask for.
+int CASTargetTSC6::GetVariable(const char *name)
+{
+    char *result = (char *)SimsAptMalloc(0x20);
+    result[0] = 0;
+    if (strcmp("CMU_exists", name) == 0 || strcmp("CAS_exists", name) == 0 || strcmp("CGR_exists", name) == 0) {
+        if (mFlags[8])
+            strcpy(result, sLoaded);
+    } else if (strcmp("CAS_AllowInput", name) == 0) {
+        strcpy(result, mFlags[10] ? sTrue : sFalse);
+    } else if (strcmp("CMU_init_choices", name) == 0) {
+        strcpy(result, mCurrentState.mScreenName);
+    } else if (strcmp("CGR_deleteEnabled", name) == 0) {
+        strcpy(result, sFalse);
+        if (!CasUtils::UseArchetype()) {
+            if (mGridTarget && mGridTarget->GetIsHighlightedOptionDeletable()) {
+                s16 id = mGridTarget->GetHighlightedClothingItemInstanceID();
+                InventoryItems *inventory = CasUtils::GetCASInventory();
+                if (inventory && id) {
+                    InventoryItem *item = inventory->GetItemByInstanceID(id);
+                    // Wii: IsWorn, the owner's neighbour ID.
+                    if (item && item->IsClothing() && !((ClothingItem *)item)->field_0xc)
+                        strcpy(result, sTrue);
+                }
+            }
+        }
+    } else if (strcmp("CMU_hideOnInit", name) == 0) {
+        strcpy(result, sFalse);
+    } else if (strcmp("CMU_genderMale", name) == 0) {
+        if (mFlags[16])
+            strcpy(result, sTrue);
+        else
+            strcpy(result, sFalse);
+    } else if (strncmp("CMU_iniMorph", name, 12) == 0) {
+        SNPRINTF_FLOAT(result, 0x20, "%f", GetVariable_CMU_iniMorph(name) * 100.0f);
+    } else if (strncmp("CAS_GetDyeCount", name, 15) == 0) {
+        InventoryItems *inventory = CasUtils::GetCASInventory();
+        if (inventory) {
+            s16 counts[10];
+            inventory->GetDyesInInventory(counts);
+            Sprintf(result, "%hi,%hi,%hi,%hi,%hi,%hi,%hi,%hi", counts[1], counts[2], counts[3], counts[4], counts[5],
+                    counts[6], counts[7], counts[8]);
+        } else {
+            Snprintf(result, 0x20, "%s", "?,?,?,?,?,?,?,?");
+        }
+    }
+    strlen(result);
+    return (int)result;
+}
+
+// Puts the clothes that shop bonus 5 to 8 unlocks into the inventory, redraws the grid when it
+// shows their body part, and says so.
+void CASTargetTSC6::AddBonusClothingItem(int item)
+{
+    if (CasUtils::UseArchetype())
+        return;
+    InventoryItems *inventory = CasUtils::GetCASInventory();
+    if (!inventory)
+        return;
+    int parts[5];
+    EString names[5];
+    int count;
+    int i;
+    for (int i = 0; i < 5; i++) {
+        parts[i] = 0x1e;
+        names[i] = "";
+    }
+    switch (item) {
+    case 5:
+        parts[0] = 0x1e;
+        names[0] = "bonusblouse1";
+        count = 1;
+        break;
+    case 6:
+        parts[0] = 0x1e;
+        names[0] = "bonusblouse2";
+        count = 1;
+        break;
+    case 7:
+        parts[0] = 0x1e;
+        names[0] = "bonusjumpsuit";
+        parts[1] = 0x1f;
+        names[1] = "bonusjumpsuit";
+        count = 2;
+        break;
+    case 8:
+        parts[0] = 0x21;
+        names[0] = "tikihead";
+        count = 1;
+        break;
+    default:
+        return;
+    }
+    bool added = false;
+    for (int i = 0; i < count; i++) {
+        s16 id = ClothingItem::FindClothingItemID(CasUtils::GetBodyPartName((Character::eBodyPart)parts[i]), names[i].c_str());
+        if (id > 0) {
+            inventory->AddClothingItem(id);
+            added = true;
+        }
+    }
+    if (added) {
+        if (mGridTarget) {
+            for (int i = 0; i < count; i++) {
+                if (mGridTarget->GetCurrentUIFocusBodyPart() == parts[i]) {
+                    mGridTarget->Initialize();
+                    AptViewer_CallFunction("cgrRefresh", 0, 0, 0, 0);
+                    break;
+                }
+            }
+        }
+        switch (item) {
+        case 5:
+            SpawnOKDialog(_globals.GetNewUIString("unlock_retailer1", 0), (const u16 *)L"");
+            break;
+        case 6:
+            SpawnOKDialog(_globals.GetNewUIString("unlock_retailer2", 0), (const u16 *)L"");
+            break;
+        case 7:
+            SpawnOKDialog(_globals.GetNewUIString("unlock_retailer4", 0), (const u16 *)L"");
+            break;
+        case 8:
+            SpawnOKDialog(_globals.GetNewUIString("unlock_retailer3", 0), (const u16 *)L"");
             break;
         }
     }

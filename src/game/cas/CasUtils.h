@@ -43,6 +43,10 @@ extern const u8 gDefaultTattooIndices[Sim::TATTOO_LOCATION_COUNT][2];
 // Wii: zodiacPersonalityValues, five values per star sign. A new sim gets the first row.
 extern u8 zodiacPersonalityValues[][PERSONALITY_COUNT];
 
+// Wraps an index at both ends: below 0 gives the last one, past the last gives 0. A macro, because
+// CasSimDescription::GetAdjacentIndex only matches with the expression written in place.
+#define WRAP_INDEX(index, last) ((index) < 0 ? (last) : ((index) > (last) ? 0 : (index)))
+
 // Static helpers. Only the functions the decompiled code uses are declared so far.
 class CasUtils {
 public:
@@ -168,6 +172,8 @@ public:
     }
     // Wii's name: how many textures a tattoo location has for one sex.
     static u8 GetNumTattooTextures(bool male, Sim::eTattooLocation location); // 0x12A1E8
+    static EString GetTattooIconTextureName(bool male, Sim::eTattooLocation location,
+                                            u8 index); // 0x12A2A8
     // One clothing set of one body part, or null. 0x129D30.
     static Sim::BodyPartGeometryTSC6 *GetClothingSetData(int male, Character::eBodyPart part,
                                                          u8 setIndex);
@@ -199,5 +205,22 @@ public:
         return flags;
     }
 };
+
+// The two branches build the same name; PS2 merges them into one block.
+inline u32 CasUtils::GetGameStateTextureID(const char *name, bool a)
+{
+    if (_globals.useGameStateTextures) {
+        EString full;
+        full.Format("%s%s", name, "_GAME");
+        u32 id = EResourceManager::CalcId(full.c_str(), true);
+        return id;
+    } else if (a) {
+        EString full;
+        full.Format("%s%s", name, "_GAME");
+        u32 id = EResourceManager::CalcId(full.c_str(), true);
+        return id;
+    }
+    return EResourceManager::CalcId(name, true);
+}
 
 #endif

@@ -9,13 +9,20 @@
 // order, are the Wii's; the PS2 table replaces the same slots.
 class BoarAnimator : public SAnimator2 {
 public:
+    // Wii's names: the animations ESim::InitAnimation loads.
+    static const u32 s_lRequiredAnimations[];  // 0x4A79C0
+    static const u32 s_nNumRequiredAnimations; // 0x4A79F0
+
+    static void InitStaticAnimationElements(); // 0x123A50
+    static f32 s_RightArmCarryIndexArray[]; // 0x5B7DF8
+
     virtual ~BoarAnimator();
-    virtual void Initialize(cXPerson *person);
+    virtual int Initialize(cXPerson *person);
     virtual void Update();
     virtual void DrawCensor(ERC *erc);
     virtual f32 GetZRotation();
     virtual f32 GetXRotation();
-    virtual void rotateAnimation(f32 x, f32 y, f32 z);
+    virtual int rotateAnimation(f32 time, f32 desired, f32 delta);
     virtual void handleMoodAnimations();
     virtual f32 GetMovementVelocityFromStyle(SAnimator2::eWalkRunStyle style);
     virtual f32 GetMinWalkTurnRadius() const;

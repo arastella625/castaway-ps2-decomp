@@ -28,3 +28,8 @@ bool OptionsRecon::GetIsSongEnabledByIndex(int genre, int song) const
         return false;
     return (mMusicSelections[genre] & (1 << song)) != 0;
 }
+
+OptionsRecon::OptionsRecon()
+{
+    ResetToDefaults();
+}

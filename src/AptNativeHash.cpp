@@ -5,6 +5,7 @@
 // when none of those is free.
 #include "AptNativeHash.h"
 #include "AptValue.h"
+#include "AptMembersIndex.h"
 #include "_Apt.h"
 #include "StringPool.h"
 
@@ -18,15 +19,6 @@ enum {
     kStringPrototype = 0x78 // "prototype", hash 0x699
 };
 
-// Wii: SpriteMembersIndex, gperf's table of a movie clip's member names.
-struct SpriteMember {
-    const char *mName; // 0x0
-    int mCode;         // 0x4: 200 and up are the clip events
-};
-class SpriteMembersIndex {
-public:
-    static const SpriteMember *in_word_set(const char *text, unsigned int length); // 0x3A46B0
-};
 // The event bit of each clip event, by code - 200; -1 for codes that aren't events.
 extern const int aSpriteGperfToActionFlag[]; // 0x4EACE0
 
@@ -68,10 +60,6 @@ inline void AptNativeHash::UnsetAt(AptHashItem *item)
 }
 
 // Rounds the size up to a power of two.
-// 23 of 24 words: the game's short power-of-two loop has one more nop of padding before its
-// branch than asm_filter gives this build (logic and registers are the same). Only the
-// Wii while shape was tried: padding follows from asm_filter, which stays as it is.
-#ifdef NON_MATCHING
 AptNativeHash::AptNativeHash(int size)
 {
     mTableSize = size;
@@ -86,7 +74,6 @@ AptNativeHash::AptNativeHash(int size)
         mTableSize = power;
     }
 }
-#endif
 
 // BUG: drops the values without releasing them; DestroyGCPointers is what releases them.
 AptNativeHash::~AptNativeHash()
@@ -229,10 +216,6 @@ void AptNativeHash::Expand()
 
 // Same search as HashFindKey; an unused slot (no buffer) ends it and takes the key, and the
 // first emptied slot met is kept for when the key is not found.
-// 283 of 324 words (aligned): the window clamp computes mTableSize - 1 before the compare in
-// the game (as in HashFindKey), and the game keeps &s_EmptyInternalData in a saved register
-// for the second loop only. Logic follows the Wii body.
-#ifdef NON_MATCHING
 void AptNativeHash::HashSet(const EAStringC *name, AptValue *value)
 {
     int empty = -1;
@@ -253,7 +236,7 @@ void AptNativeHash::HashSet(const EAStringC *name, AptValue *value)
     if (low < 0) {
         low = 0;
         high = 16;
-        if (mTableSize <= 16)
+        if (high >= mTableSize)
             high = mTableSize - 1;
     } else {
         high = index + 8;
@@ -306,12 +289,7 @@ void AptNativeHash::HashSet(const EAStringC *name, AptValue *value)
     mTable[empty].mKey = *name;
     OverwriteAt(empty, value);
 }
-#endif
 
-// 141 of 144 words: the game computes mTableSize - 1 before 16 < mTableSize in the window
-// clamp, and its movz takes them in the other order. Tried: if/assign, both ?: orders,
-// nested if/else, the size in a local, high assigned first, mTableSize - 1 first.
-#ifdef NON_MATCHING
 AptHashItem *AptNativeHash::HashFindKey(const EAStringC *name) const
 {
     int index = name->GetHashValue() & (mTableSize - 1);
@@ -324,7 +302,7 @@ AptHashItem *AptNativeHash::HashFindKey(const EAStringC *name) const
     if (low < 0) {
         low = 0;
         high = 16;
-        if (mTableSize <= 16)
+        if (high >= mTableSize)
             high = mTableSize - 1;
     } else {
         high = index + 8;
@@ -355,13 +333,12 @@ AptHashItem *AptNativeHash::HashFindKey(const EAStringC *name) const
     }
     return 0;
 }
-#endif
 
 void AptNativeHash::UpdateObjectMethods(AptValue *object, const EAStringC *name, int remove)
 {
     if (object->isCIH(false))
         return;
-    const SpriteMember *member = SpriteMembersIndex::in_word_set(name->c_str(), name->Size());
+    const AptMemberName *member = SpriteMembersIndex::in_word_set(name->c_str(), name->Size());
     if (member == 0)
         return;
     int code = member->mCode;

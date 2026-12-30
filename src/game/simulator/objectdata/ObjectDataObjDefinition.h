@@ -6,8 +6,8 @@
 
 #include "common/types.h"
 #include "common/eastl.h"
-#include "game/simulator/core/cXMTObject.h"
 #include "game/simulator/core/Behavior.h"
+#include "game/simulator/core/ObjDefinition.h"
 
 class StringBuffer;
 

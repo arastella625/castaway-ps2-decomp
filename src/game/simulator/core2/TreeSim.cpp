@@ -70,7 +70,7 @@ int TreeSim::Simulate(int a)
     }
 }
 
-int TreeSim::GetLastTransition()
+bool TreeSim::GetLastTransition()
 {
     if (mLastTransition == 0xfe)
         return 1;
@@ -127,9 +127,9 @@ int TreeSim::HandleBreakpoint(StackElem *elem, BehaviorNode *node)
     return DoNodeAction(elem);
 }
 
-IBaseSimInstance *TreeSim::GetISimInstance()
+ISimInstance *TreeSim::GetISimInstance()
 {
-    return mISimInstance ? mISimInstance->GetISimInstance() : 0;
+    return mISimInstance ? mISimInstance->GetSimInstance() : 0;
 }
 
 int TreeSim::Gosub(Behavior *behavior, const s16 *params, s16 treeID)
@@ -321,7 +321,7 @@ StackElem *TreeSim::GetHighLevelAction()
     return GetNthElem(0);
 }
 
-int TreeSim::RunCheckTree(Behavior *behavior, s16 stackObject, int treeIDIn, s16 *params)
+bool TreeSim::RunCheckTree(Behavior *behavior, s16 stackObject, int treeIDIn, s16 *params)
 {
     // The game sign-extends the ID at entry as it does an s16 parameter; see TreeSim.h.
     s16 treeID = treeIDIn;
@@ -365,7 +365,7 @@ int TreeSim::RunCheckTree(Behavior *behavior, s16 stackObject, int treeIDIn, s16
         elem->GetTreeID();
         mStack.Pop();
         StackJustPopped();
-        int result = GetLastTransition();
+        bool result = GetLastTransition();
         mIterations = iterations;
         field_0x1c = saved;
         sInMainSim = inMainSim;

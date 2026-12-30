@@ -1,9 +1,69 @@
 #include "engine/utility/ConfigReader.h"
+#include "base/core/EFileSystem.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "common/StringFunctions.h"
 
 extern "C" void *memcpy(void *to, const void *from, unsigned int count);
 extern "C" int strnicmp(const char *a, const char *b, unsigned int count); // 0x47DF90
+
+bool ConfigReader::Init(const char *name, u32 device)
+{
+    EFile *file = 0;
+    FlushCache(0);
+    if (!_eorFileSys.Create(file, name, "r", (EFile::DeviceType)device, EFile::AccessMode_Any, 0))
+        return false;
+    u32 size = file->mFileSize;
+    char *data = (char *)MainHeap()->MallocWrapper(size + 1, 0);
+    if (!data) {
+        _eorFileSys.Destroy(file);
+        return false;
+    }
+    u32 read = file->Read(data, size);
+    data[size] = 0;
+    _eorFileSys.Destroy(file);
+    if (read != size) {
+        MainHeap()->Free(data);
+        return false;
+    }
+    mSize = size;
+    mBuffer = (char *)MainHeap()->MallocWrapper(mSize, 0);
+    if (!mBuffer) {
+        MainHeap()->Free(data);
+        return false;
+    }
+    mWrite = mBuffer;
+    int section = -1;
+    char *text = data;
+    while (*text) {
+        AdvancePastWhiteSpace(text);
+        if (!*text)
+            break;
+        switch (*text) {
+        case '[':
+            if (AddSection(text))
+                section++;
+            break;
+        case ';':
+        case '\r':
+        case '\n':
+            AdvanceToNextLine(text);
+            break;
+        default:
+            if (section == -1) {
+                Section *first = new Section;
+                if (first) {
+                    first->mName = 0;
+                    mSections.push_back(first);
+                    section = 0;
+                }
+            }
+            AddItem(text, section);
+            break;
+        }
+    }
+    MainHeap()->Free(data);
+    return true;
+}
 
 inline bool IsWhiteSpace(char c)
 {
@@ -29,7 +89,15 @@ inline void ConfigReader::AdvancePastWhiteSpace(char *&text)
         text++;
 }
 
-inline const char *ConfigReader::GetValue(int section, int item)
+inline const char *ConfigReader::GetValueInline(int section, int item)
+{
+    if (section >= 0 && section < (int)mSections.size() && item >= 0 &&
+        item < (int)mSections[section]->mItems.size())
+        return mSections[section]->mItems[item].mValue;
+    return 0;
+}
+
+const char *ConfigReader::GetValue(int section, int item)
 {
     if (section >= 0 && section < (int)mSections.size() && item >= 0 &&
         item < (int)mSections[section]->mItems.size())
@@ -74,9 +142,66 @@ bool ConfigReader::AddSection(char *&text)
     return false;
 }
 
+// Reads a line of the form name=value into the section; both may be in quotes. A name that is
+// there already keeps its first value.
+// BUG: a line with neither a space nor an = after the name is read past the text's end.
+void ConfigReader::AddItem(char *&text, int section)
+{
+    char *start = text;
+    bool quoted = *start == '"';
+    char *end = 0;
+    if (quoted) {
+        start++;
+        text++;
+        while (*text && *text != '"')
+            text++;
+        end = text;
+    }
+    while (!IsWhiteSpace(*text) && *text != '=')
+        text++;
+    Item item;
+    if (*text) {
+        int length = text - start;
+        if (quoted)
+            length = end - start;
+        memcpy(mWrite, start, length);
+        item.mName = mWrite;
+        mWrite += length;
+        *mWrite = 0;
+        mWrite++;
+    }
+    AdvancePastWhiteSpace(text);
+    if (*text == '=')
+        text++;
+    AdvancePastWhiteSpace(text);
+    bool valueQuoted = false;
+    if (*text == '"') {
+        text++;
+        valueQuoted = true;
+    }
+    char *value = text;
+    while (*text != '\r' && *text != '\n' && *text)
+        text++;
+    int length = text - value;
+    while (length && IsWhiteSpace(value[length - 1]))
+        length--;
+    if (valueQuoted && length && *(value + length - 1) == '"')
+        length--;
+    if (length) {
+        memcpy(mWrite, value, length);
+        item.mValue = mWrite;
+        mWrite += length;
+        *mWrite = 0;
+        mWrite++;
+    }
+    if (item.mName && GetItemIndex(section, item.mName) == -1)
+        mSections[section]->mItems.push_back(item);
+    AdvanceToNextLine(text);
+}
+
 bool ConfigReader::GetBoolValue(int section, int item, bool &out)
 {
-    const char *value = GetValue(section, item);
+    const char *value = GetValueInline(section, item);
     if (!value)
         return false;
     if (strncmp(value, "1", 0x400) == 0 || strnicmp(value, "true", 0x400) == 0) {

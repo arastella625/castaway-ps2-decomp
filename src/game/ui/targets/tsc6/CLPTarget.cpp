@@ -12,7 +12,10 @@
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIScreenManager.h"
 #include "game/statemachine/UIObjectBase.h"
+#include "game/ui/core/UIAUDIO.h"
 #include "game/ui/core/UIQDTarget.h"
+#include "game/ui/core/UIAUDIO.h"
+#include "game/ui/targets/tsc6/KFTTarget.h"
 
 // Arrays, not literals, so that strcpy is called (see TIRTarget.cpp). The game's copies are
 // shared across the unity file: 0x4D4990, 0x4D49A0 and 0x4D49B8.
@@ -39,6 +42,41 @@ int CLPTarget::GetVariable(const char *name)
         strcpy(value, sFalse);
     strlen(value);
     return (int)value;
+}
+
+CLPTarget::CLPTarget()
+    : mFilter(0), mChild(0), mClosing(0)
+{
+    mSelection = CLPLastIndex;
+    UI_OBJECT_FUNCTORS(CLPTarget);
+    mBankName = "CLPTarget";
+    UIObjectBaseInit();
+    InstallGetVariableCommand("CLP_ItemCount");
+    InstallGetVariableCommand("CLP_SelectedCell");
+    InstallSetVariableCommand("tsc5_catalog_sections_ready");
+    InstallSetVariableCommand("BBS_Hilite");
+    InstallSetVariableCommand("BBS_Hit");
+    InstallSetVariableCommand("BBS_Cancel");
+    InstallGetVariableCommand("BBS_exists");
+    InstallGetVariableCommand("BBS_iniSelect");
+    InstallGetVariableCommand("BBS_config");
+    InstallGetVariableCommand("BBS_horiz");
+    InstallGetVariableCommand("BBS_noTitle");
+    InstallGetLocalizableCommand("BBS_title");
+    InstallGetLocalizableCommand("BBS_section0");
+    InstallGetLocalizableCommand("BBS_item");
+    Install2DObject("BBS_titleIcn", 0xF22615A1, 0);
+    InstallAudio("BBS_SndShow", 0x4C1C1203);
+    InstallAudio("BBS_SndHide", 0xA9FA57FC);
+    InstallAudio("BBS_SndBrowse", 0x0064AC15);
+    InstallAudio("BBS_SndHit", 0x374BDCEA);
+    InstallAudio("BBS_SndCancel", 0x2AAFF358);
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    mFilter = pushAptButtonFilterALL("CLPTarget");
+    for (int i = 0; i < 7; i++)
+        Install2DObject(CLPIconDataTable[i].mSubtitle, CLPIconDataTable[i].mIcon, 0);
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x30);
+    CURTarget::Instance()->DelVisibilityRef(mCursorRef, "CLPTarget::CLPTarget");
 }
 
 // The picker's titles from the PDA strings; the item title follows the selection. An unknown
@@ -96,4 +134,59 @@ void CLPTarget::Update()
 bool CLPTarget::FlashScreenReady()
 {
     return _globals.mScreenManager->IsScreenManaged((UIScreenID)0x30) == 0;
+}
+
+void CLPTarget::SetVariable(const char *name, const char *value)
+{
+    if (UIObjectBase::varcmp("BBS_Hit", name)) {
+        if (mChild)
+            return;
+        CLPLastIndex = mSelection;
+        mClosing = 0;
+        switch (CLPIconDataTable[mSelection].field_0xc) {
+        case 0:
+            mChild = new KFTTarget(18, this);
+            break;
+        case 1:
+            mChild = new KFTTarget(20, this);
+            break;
+        case 2:
+            mChild = new KFTTarget(21, this);
+            break;
+        case 3:
+            mChild = new KFTTarget(22, this);
+            break;
+        case 4:
+            mChild = new KFTTarget(23, this);
+            break;
+        case 5:
+            mChild = new KFTTarget(24, this);
+            break;
+        case 6:
+            mChild = new KFTTarget(25, this);
+            break;
+        case 7:
+        default:
+            UIAUDIO::Instance()->PlaySound(0x3804219f);
+            break;
+        }
+    } else if (UIObjectBase::varcmp("BBS_Cancel", name)) {
+        if (_gd.field_0xbc == 0 || _gd.field_0xbc == 1) {
+            StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x2c);
+        } else {
+            cXObject::overrideDialogReturnCode = 0;
+            H2DTarget::ReleasePause(false);
+            StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)10);
+        }
+    } else if (UIObjectBase::varcmp("tsc5_catalog_sections_ready", name)) {
+    } else if (UIObjectBase::varcmp("BBS_Hilite", name)) {
+        int column = 0;
+        int row = 0;
+        Sscanf(value, "%d_%d", &column, &row);
+        mSelection = row;
+        CLPLastIndex = row;
+    } else if (UIObjectBase::varcmp("KFTNotifyComplete", name)) {
+        Sscanf(value, "%d", &mClosing);
+        mClosing++;
+    }
 }

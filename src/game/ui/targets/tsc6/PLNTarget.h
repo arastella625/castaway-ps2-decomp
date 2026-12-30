@@ -11,7 +11,8 @@
 struct PLNIconData {
     u32 mIcon;           // 0x00
     const char *mTitle;  // 0x04
-    u32 field_0x8[2];    // 0x08  two more movie names
+    const char *mIconName;     // 0x08  the movie's name for the picture. Name ours.
+    const char *mVariableName; // 0x0c  and for a value it reads. Name ours.
     int field_0x10;      // 0x10
     int mMode;           // 0x14  the crafting screen's mode for it (KFTTarget::GetLocalizable)
 };
@@ -26,10 +27,12 @@ public:
     UIObjectBase *mChild; // 0x90  deleted when the picker closes, as in CLPTarget. Name ours.
     int mClosing;   // 0x94  how the picker closed; 1 accepts. Name ours.
 
+    static int PLNLastIndex; // 0x49A6E0, Wii's name: the entry last picked or highlighted
     static int m_object; // 0x49A6E4, Wii's name: the station AutolaunchCrafting was asked about
-    static PLNIconData PLNIconDataTable[]; // 0x4D5CC8
+    static const PLNIconData PLNIconDataTable[]; // 0x4D5CC8
 
-    bool FlashScreenReady(); // 0x2FB8E0
+    static bool FlashScreenReady(); // 0x2FB8E0
+    PLNTarget();          // 0x2F6308
     virtual ~PLNTarget(); // 0x2F6B08
     virtual void SetVariable(const char *name, const char *value); // 0x2F6C78
     virtual int GetVariable(const char *name);    // 0x2F6FA8, a char *

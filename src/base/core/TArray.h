@@ -34,6 +34,8 @@ public:
     void Insert(const T *items, int position, int count);
     void SetSize(int count, int capacity);
     void FreeAll();
+    int Search(const T &item) const; // Wii's name: the index, or -1
+    void RemoveAll(); // Wii's name: frees the items, and the array is empty again
     void SafeDeleteAll(); // an array of EStorable pointers: each is deleted through the first slot
 
     // Our names. PS2 takes the array's address before it reads the count
@@ -128,6 +130,15 @@ public:
         }
         if (count > oldCount)
             Construct(mData + oldCount, count - oldCount);
+    }
+
+    inline int SearchBody(const T &item) const
+    {
+        for (int i = 0; i < mCount; i++) {
+            if (mData[i] == item)
+                return i;
+        }
+        return -1;
     }
 
     inline void InsertBody(const T *items, int position, int count)

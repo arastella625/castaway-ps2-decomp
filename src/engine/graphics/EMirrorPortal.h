@@ -39,6 +39,7 @@ public:
     EMirrorPortal();  // 0x3F6690
     ~EMirrorPortal(); // 0x406470
 
+    void StartRendering(E3DWindow &window, ERC *erc); // 0x3F6780
     void StopRendering(E3DWindow &window, ERC *erc); // 0x3F6920
     void InitRC(ERC *erc);                           // 0x3F6DB8
     void BuildPortalGeometry();                      // 0x3F6EC0

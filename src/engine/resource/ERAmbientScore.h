@@ -5,16 +5,21 @@
 
 #include "game/level/EResource.h"
 #include "common/eastl.h"
-#include "common/EVec3.h"
+
+// Three floats with no constructors: ERAmbientSound's copy constructor moves each as a block,
+// where EVec3's goes component by component. The name is ours.
+struct ERSoundVec {
+    f32 x, y, z;
+};
 
 // Wii: ERAmbientSound, one sound of a score; 0x34 bytes. Load reads the fields in order. The
 // names are ours, from how AmbientSoundPlayer (game/simulator/core) uses them.
 class ERAmbientSound {
 public:
-    EVec3 mPosition;        // 0x00
-    u32 field_0xc;          // 0x0C
-    u32 field_0x10;         // 0x10
-    u32 field_0x14;         // 0x14
+    // mPosition is one corner of the sound's box, with the least x and the greatest y and z.
+    // mOtherCorner has the others (AmbientSoundPlayer::UpdateLoopingSoundPosition).
+    ERSoundVec mPosition;   // 0x00
+    ERSoundVec mOtherCorner;   // 0x0C
     u8 mVolume;             // 0x18  percent
     u8 mFlags;              // 0x19  1 looping, 2 only in a room
     u8 mPlacement;          // 0x1A  SetInitialSoundPosition switches on it
@@ -32,9 +37,9 @@ public:
         mPosition.x = 0;
         mPosition.y = 0;
         mPosition.z = 0;
-        field_0xc = 0;
-        field_0x10 = 0;
-        field_0x14 = 0;
+        mOtherCorner.x = 0;
+        mOtherCorner.y = 0;
+        mOtherCorner.z = 0;
         mVolume = 0;
         mFlags = 0;
         mPlacement = 0;
@@ -46,6 +51,7 @@ public:
         mDirectionRange = 0;
         mSpeed = 0;
     }
+    ERAmbientSound(const ERAmbientSound &other); // 0x44B430
     void Load(EFile *file); // 0x43C138
 };
 

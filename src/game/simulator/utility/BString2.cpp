@@ -373,6 +373,14 @@ int BString2::compare(const BString2 &other, u32 position, u32 count) const
     return compare_str(position, other.data(), other.length(), compared);
 }
 
+// The other compare from the start, inlined.
+bool operator==(const BString2 &a, const BString2 &b)
+{
+    u32 count = BSTRING2_NPOS;
+    u32 compared = count > a.length() ? a.length() : count;
+    return a.compare_str(0, b.data(), b.length(), compared) == 0;
+}
+
 int BString2::compare(const u16 *text, u32 position) const
 {
     u32 compared = length() - position;

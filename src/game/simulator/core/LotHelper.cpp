@@ -1,5 +1,7 @@
 #include "game/simulator/core/LotHelper.h"
 
+#include "engine/manager/EDatasetManager.h"
+
 // An insertion sort over the whole list, the sorted part included.
 void LotHelper::FinalizeQueuedResFileAdds()
 {
@@ -54,4 +56,27 @@ void LotHelper::FlagDatasetForLot(u32 guid, int lot, bool used)
         mLots[index] |= 1 << (lot - 1);
     else
         mLots[index] &= ~(1 << (lot - 1));
+}
+
+void LotHelper::ResetFlagsForLot(int lot)
+{
+    for (int i = 0; i < mCount; i++)
+        mLots[i] &= ~(1 << (lot - 1));
+}
+
+// Both go through all 1,024 entries, used or not.
+void LotHelper::AddRefObjectsInLot(int lot)
+{
+    for (int i = 0; i < 1024; i++) {
+        if (mLots[i] & (1 << (lot - 1)))
+            _datasetman.EResourceManager::AddRefAsync(mGuids[i]);
+    }
+}
+
+void LotHelper::DelRefObjectsInLot(int lot)
+{
+    for (int i = 0; i < 1024; i++) {
+        if (mLots[i] & (1 << (lot - 1)))
+            _datasetman.EResourceManager::DelRef(mGuids[i], 1);
+    }
 }

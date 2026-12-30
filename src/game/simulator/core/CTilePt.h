@@ -64,6 +64,8 @@ public:
     CTilePt &operator+=(const CTilePt &other);
     CTilePt &operator-=(const CTilePt &other);
     CTilePt operator+(const CTilePt &other) const;
+    // Wii's name: an index into sDirections, or 8 for the same tile.
+    static int GetTileDirection(const CTilePt &from, const CTilePt &to); // 0x1ED7E0
     // Wii: ToFTilePt, the tile's centre: each coordinate through SetInteger, then SetFrac(8).
     FTilePt ToFTilePt() const;
     // Wii: GetX and GetY. The game's copies (0x248DB8, 0x248DC0) are called from some files
@@ -80,6 +82,8 @@ public:
     void Set(int x, int y, int level);
     void Set(f32 x, f32 y, int level);
     void SetLevel(int level);
+
+    // Wii's name: which of the eight neighbours `to` is of `from`, 8 for none.
 
     // Inline in FixedWorld.h, with no copy in the game's block.
     CTilePt(const cXObject *object, int level);

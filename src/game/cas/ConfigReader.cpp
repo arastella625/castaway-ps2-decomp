@@ -1,4 +1,4 @@
-#include "game/cas/ConfigReader.h"
+#include "engine/utility/ConfigReader.h"
 
 bool ConfigReader::GetStringValue(int section, int item, const char *&value)
 {

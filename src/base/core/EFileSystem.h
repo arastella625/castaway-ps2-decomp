@@ -26,6 +26,8 @@ public:
         EFile::AccessMode mAccess; // 0x0c
         char mExtension[4];        // 0x10  without the dot; empty for any
 
+        // The game clears four bytes, the size of the pointer and not of the entry.
+        FileCreator() { memset(this, 0, sizeof(this)); }
         FileCreator(CreateFunction create, EFile::DeviceType device, EFile::IOMode mode, EFile::AccessMode access,
                     const char *extension)
         {
@@ -83,6 +85,7 @@ public:
     // Wii names. EResourceManager::GetArchiveFile opens from the HDD cache only when both hold.
     bool HDDInitialized();    // 0x3DA158
     bool HDDTmpInitialized(); // 0x3DA170
+    int GetHDDState();        // 0x3DA168, mHDDState. Name ours.
 
     CreateFunction FindCreator(EFile::DeviceType device, EFile::IOMode mode, EFile::AccessMode access,
                                const char *extension) const;

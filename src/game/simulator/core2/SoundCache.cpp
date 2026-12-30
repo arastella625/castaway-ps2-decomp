@@ -1,4 +1,6 @@
 #include "game/simulator/core2/HitMan.h"
+#include "engine/core/EClockMan.h"
+#include "engine/resource/ERSoundEvent.h"
 #include "game/simulator/core/cGZSnd.h"
 #include "engine/core/EClockMan.h"
 #include "engine/resource/ResourceTArray.h"
@@ -165,7 +167,7 @@ void cSoundCache::Shutdown()
 }
 
 // Wii: Pause. A track that isn't playing is only marked.
-int cTrack::Pause()
+inline int cTrack::PauseInline()
 {
     mPaused = 1;
     if (IsPlaying()) {
@@ -174,6 +176,80 @@ int cTrack::Pause()
         g_pHitMan->RemoveFromUpdateList(this);
     }
     return 1;
+}
+
+int cTrack::Pause()
+{
+    return PauseInline();
+}
+
+inline int cTrack::KillInline()
+{
+    mPlaying = 0;
+    NoteOff();
+    EClock *clock = &_sysclock;
+    SetPatch(0, _pClockMan->GetSec(clock));
+    mReader = mEvent->field_0x2c;
+    mStartCount = 0;
+    g_pHitMan->RemoveFromUpdateList(this);
+    g_pHitMan->DuckMapSetSndobPri(this, 0);
+    memset(mRegisters, 0, sizeof(mRegisters));
+    field_0x80 = 0;
+    field_0x88 = 0;
+    field_0x8c = 0;
+    field_0x90 = 0;
+    field_0x84 = 0;
+    return 1;
+}
+
+inline int cTrack::GetControlGroupInline()
+{
+    return mEvent->field_0x16_e;
+}
+
+// -1 is every group.
+void cSoundCache::PauseGroup(int group)
+{
+    for (int i = 0; i < 0x40; i++) {
+        cTrack *track = mTracks[i];
+        if (track && (group == -1 || (track->mEvent && track->GetControlGroupInline() == group)))
+            mTracks[i]->PauseInline();
+    }
+}
+
+#ifdef NON_MATCHING
+// 3 of 66 words differ, at the inlined Unpause's channel: the game loads it straight into the
+// argument register, ours loads it elsewhere and copies it in the branch's delay slot. Tried:
+// the channel and g_pHitMan in locals, the track from the local or the array, the tests nested,
+// split by continue and written as ?:, and an early return when the track isn't playing.
+inline int cTrack::UnpauseInline()
+{
+    mPaused = 0;
+    if (IsPlaying()) {
+        if (mChannel)
+            mChannel->Unpause();
+        mStartCount = g_pHitMan->Timer()->GetElapsedTime();
+        g_pHitMan->AddToUpdateList(this);
+    }
+    return 1;
+}
+
+void cSoundCache::UnpauseGroup(int group)
+{
+    for (int i = 0; i < 0x40; i++) {
+        cTrack *track = mTracks[i];
+        if (track && (group == -1 || (track->mEvent && track->GetControlGroupInline() == group)))
+            mTracks[i]->UnpauseInline();
+    }
+}
+#endif
+
+void cSoundCache::KillAll()
+{
+    for (int i = 0; i < 0x40; i++) {
+        if (mTracks[i])
+            mTracks[i]->KillInline();
+    }
 }
 
 // The event's track, or a new one in the next free slot when it may make one.
@@ -202,4 +278,25 @@ cTrack *cSoundCache::GetTrackObject(ERSoundEvent *event, bool create)
         printTrackList();
     }
     return 0;
+}
+
+bool cSoundCache::IsInMemory(const ERSoundEvent *event) const
+{
+    for (int i = 0; i < 0x40; i++) {
+        if (mTracks[i] && mTracks[i]->mEvent == event)
+            return true;
+    }
+    return false;
+}
+
+bool cSoundCache::IsInMemory(const cTrack *track) const
+{
+    return IsInMemory(track->mEvent);
+}
+
+// The printing is gone; its loop is left.
+void cSoundCache::printTrackList()
+{
+    for (int i = 0; i < 0x40; i++) {
+    }
 }

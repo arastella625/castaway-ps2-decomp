@@ -38,7 +38,7 @@ inline int CTilePt::GetLevel() const { return mLevel; }
 class TileWalls {
 public:
     u32 mSegments;        // 0x00  one bit per segment that has a wall or fence; 0x30 the diagonals
-    u32 pad_0x4;          // 0x04
+    int mPlacements;      // 0x04  two bits per straight segment (Wii: GetPlacement)
     u16 mStyles[6];       // 0x08  by segment index (Wii: GetStyle)
     u16 mPatterns[8];     // 0x14  by segment index and side (Wii: SetPattern)
     // Names ours, from CanAdd.
@@ -49,6 +49,8 @@ public:
     bool mBlocked2;       // 0x34
     u32 pad_0x38[2];      // 0x38
 
+    // Wii's constructor, inline in GetWall. The flags are what blocks each side.
+    TileWalls(const struct TileWallStorage &storage, bool blocked1, bool blocked2, bool blocked8, bool blocked4);
     // Wii core2; these bodies are in core2/TileWallsCore2.cpp and its neighbours. The
     // constructors and assignment move 0x38 bytes (the Wii's 0x2C).
     TileWalls();                                          // 0x1E2AC0
@@ -68,6 +70,27 @@ public:
     }
     // Wii's name: fills the tables Rotate and RotateDiagonal read.
     static void GenerateRotationLookups();                // 0x1C1928
+    static int SegmentToIndexOutOfLine(int segment, int side); // 0x1E29F8  the game's copy, by a second name
+    // Wii: GetPlacement and SetPlacement (TileWalls::SheerPlacement, TileWallsSegment), inlined on
+    // PS2 (Rotate). The two calls whose results go unused are what is left of their asserts.
+    int GetPlacement(int segment) const
+    {
+        HasWall(segment);
+        IsSingleWall(segment);
+        int index = SegmentToIndexOutOfLine(segment, 0);
+        if (index >= 4)
+            return 3;
+        index *= 2;
+        return (mPlacements & (3 << index)) >> index;
+    }
+    void SetPlacement(int placement, int segment)
+    {
+        HasWall(segment);
+        IsSingleWall(segment);
+        int index = SegmentToIndexOutOfLine(segment, 0);
+        if (index < 4)
+            mPlacements = (mPlacements & ~(3 << index * 2)) | (placement << index * 2);
+    }
     int CanAdd(int segment) const;                        // 0x1C1E78
     void RemoveWall(int segment);                         // 0x1E2F80
     void RemoveAllWalls();                                // 0x1E2FC0
@@ -76,6 +99,7 @@ public:
     enum DiagonalSideSelector { kDiagonalNone = 0 };
     // Wii's names. The table is bss: filled in at run time, five sides per rotation.
     static int sRotateDiagonalLookup[][5];                // 0x5B8548
+    static int sRotateSegmentLookup[][0x40];              // 0x5B8148
     static int RotateDiagonal(DiagonalSideSelector side, int rotation); // 0x1E3100
     int Next(int segment) const;                          // 0x1E3030
     // Wii: Get/SetFloorValue(DiagonalSideSelector): sides 1 and 2 use the first style word,
@@ -85,6 +109,8 @@ public:
     static int DirToWallSeg(int dir);                     // 0x1E2948
     static int GetWallBetween(int dir);                   // 0x1E2998
     static int GetOppositeSegment(int segment);           // 0x1E28E8
+    // Wii's name: moves the tile to the one across the segment.
+    static void GetAdjacentTile(int segment, CTilePt *tile); // 0x1E2830  Wii's name: moves the tile across it
     ~TileWalls();                                         // 0x1E2B20
     int HasWall(int segment) const;                       // 0x1E2B78
     int HasWall() const;                                  // 0x1E2B90  any segment
@@ -126,19 +152,39 @@ public:
     int AddWall(int segment);                             // 0x1E2EF0
     int SetStyle(int style, int segment);                 // 0x1E2EB8
     int SetPattern(int pattern, int segment, int side);  // 0x1E2D60
+    // Wii's name: moves the tile one step over a segment, but not over a diagonal.
     static int GetWallSegsBetweenTiles(CTilePt *a, CTilePt *b, int &segmentA, int &segmentB); // 0x1C1F98
 };
 
-class ERoom {
-public:
-    u8 pad_0x0[0xb4]; // EHouse's constructor allocates 0xB4 bytes for one
-    ERoom();                     // 0x31D028
-    static void DeleteWallAtTile(const CTilePt &tile, TileWalls &walls, int segment); // 0x31F8C8
-    // The walls' render instance, which EHouse owns.
-    ~ERoom();                    // 0x31D178
-    void SetWallState(int mode); // 0x348658  an EWallUpDownStateType
-    void UpdateWallFade(int a);  // 0x31DF00
-};
+#include "game/ERoom.h"
+
+// The game has these as functions (TileWallsCore2.cpp) and inlines them in cFixedWorld's code.
+// A file that needs them inline asks for it.
+#ifdef TILEWALLS_INLINE
+inline TileWalls::TileWalls() { memset(this, 0, 0x38); }
+inline TileWalls::TileWalls(const TileWalls &other)
+{
+    void *to = this;
+    const void *from = &other;
+    memcpy(to, from, 0x38);
+}
+inline TileWalls::~TileWalls() {}
+// Wii: IndexToSegment(int, DiagonalSideSelector *).
+inline int IndexToSegmentInline(int index, int *side)
+{
+    if (side)
+        *side = 0;
+    return 1 << index;
+}
+inline int TileWalls::SetStyle(int style, int segment)
+{
+    for (u32 i = 0; i < 6; i++) {
+        if (IndexToSegmentInline(i, 0) & segment)
+            mStyles[i] = style;
+    }
+    return segment;
+}
+#endif
 
 // The tile flag grid: row pointers by x, a byte for each y.
 struct TileFlagGrid {
@@ -149,6 +195,29 @@ struct TileFlagGrid {
     // inlined copy loads the grid pointer before the two index calls and keeps it across
     // them, the inline's copy of this.
     u8 Get(const CTilePt &tile) const { return mRows[tile.GetXOutOfLine()][tile.GetYOutOfLine()]; }
+};
+
+// Wii: TileWallStorage, a tile's walls packed into 8 bytes. Field names ours.
+struct TileWallStorage {
+    u8 mWalls;       // 0x00  TileWalls::mSegments
+    u8 mPlacements;  // 0x01
+    u8 mStyles[2];   // 0x02
+    u8 mPatterns[4]; // 0x04
+
+    // Wii's names.
+    bool HasDiagonal() const { return (mWalls & 0x30) != 0; }
+    void Clear() { memset(this, 0, sizeof(*this)); }
+};
+
+// Wii: cArrayRow<T>, what cArray<T>::operator[] returns. The copy constructor is what makes the
+// compiler keep each one on the stack (cFixedWorld::SetSize and GetWall).
+template <class T> struct cArrayRow {
+    T *mRow; // 0x00
+
+    cArrayRow(T *row) : mRow(row) {}
+    cArrayRow(const cArrayRow &other) : mRow(other.mRow) {}
+    ~cArrayRow() {}
+    T &operator[](int y) { return mRow[y]; }
 };
 
 // Wii: cArray<T> over _c2DArray, one T per tile, indexed by CTilePt. TileFlagGrid above is
@@ -162,13 +231,8 @@ template <class T> struct cArray {
     int GetXSize() const { return mXSize; }
     int GetYSize() const { return mYSize; }
     // Wii: operator()(const CTilePt &). Through GetX and GetY out of line, as every PS2 copy has.
+    cArrayRow<T> operator[](int x) const { return cArrayRow<T>(mRows[x]); }
     T &operator()(const CTilePt &tile) { return mRows[tile.GetXOutOfLine()][tile.GetYOutOfLine()]; }
-};
-
-// Wii: TileWallStorage, 8 bytes per tile. Only the first byte is known: HasWalls tests it.
-struct TileWallStorage {
-    u8 mWalls;      // 0x00
-    u8 pad_0x1[7];
 };
 
 // Wii: FloorPattern, the floor on a tile. An int-sized enum: SetFloor compares and stores
@@ -202,7 +266,8 @@ public:
     void OffsetWorld(const CTilePt &offset);                   // 0x1C8420  Wii's name
     void DeleteArrays();                                       // 0x1C4CB8
     void ComputeRooms(int a);                                  // 0x1C64E8
-    int SetSize(int x, int y, bool clear);                     // 0x1C4790  0 when it can't
+    // Wii's name. With keep, what fits of the old grids is copied. 0 when the size won't do.
+    int SetSize(int xSize, int ySize, bool keep);              // 0x1C4790
     static void CreateTheWorld();                              // 0x1E4C70
     static void DestroyTheWorld();                             // 0x1E4D00
     void Load(class iResFile *file, int version);              // 0x1C4E30
@@ -227,14 +292,35 @@ public:
             return 1;
         return 0;
     }
+    // Wii's name: flag 1 and neither 0x20 nor 0x80.
+    int IsBuildable(const CTilePt &tile) const
+    {
+        u8 flags = mFlags->Get(tile);
+        int buildable = 0;
+        if ((flags & 1) && !(flags & 0x20) && !(flags & 0x80))
+            buildable = 1;
+        return buildable;
+    }
     TileWalls GetWall(const CTilePt &tile);              // 0x1C5470
     void SetWall(const CTilePt &tile, TileWalls walls);  // 0x1C5910
     void CommitWallChanges();                            // 0x1E4998
     inline void CommitWallChangesInline();               // UndoWallChanges has it inlined
     int GetXSize() const; // 0x1E4378, +0x10
     int GetYSize() const; // 0x1E4380, +0x14
+    int ComputeArchValue(bool *other); // 0x1E4238  Wii's name: always 0 and false
     // Wii: GetRoom, the room a tile is in.
     u16 GetRoom(const CTilePt &tile); // 0x1E4540
+    // The same body for XRoute::EvalTileForGoal, which has it inline.
+    u16 GetRoomInline(const CTilePt &tile)
+    {
+        if (!mRooms)
+            return 0;
+        if (tile.GetXOutOfLine() < 0 || tile.GetXOutOfLine() >= mRooms->GetXSize()
+            || tile.GetYOutOfLine() < 0 || tile.GetYOutOfLine() >= mRooms->GetYSize())
+            return 0;
+        return (*mRooms)(tile);
+    }
+    int GetRoomIdFromPoint(CTilePt &tile); // 0x1CA1C8  Wii's name
     // Wii: IsGrassAt and IsOutside.
     int IsGrassAt(const CTilePt &tile); // 0x1C9560
     int ResolveRoomID(const FTilePt &tile, int a); // 0x1CA2F8  Wii's name

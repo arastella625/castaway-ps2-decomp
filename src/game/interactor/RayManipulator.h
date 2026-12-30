@@ -49,7 +49,7 @@ public:
     EVec2 mArrowPos;        // 0x174  the cursor on the screen, in pixels
     EVec2 field_0x17c;      // 0x17c
     f32 field_0x184;        // 0x184
-    u32 pad_0x188;          // 0x188
+    int mScrollCamera;      // 0x188  Wii byte +0x1A0: command 0x14 is down. Name ours
 
     RayManipulator();           // 0x16E410
 
@@ -64,14 +64,24 @@ public:
     void ResetCursor();                 // 0x17BBC0
     void SetCameraRotationPoint(const EVec3 &point);   // 0x17BA38
     void ParseControls();               // 0x17BA78
+    inline void ParseControlsInline();  // Update contains it
+    void CastRay();                     // 0x16EA30  Wii's name
+    void UpdateCameraPosition();        // 0x16F010  Wii's name
     EVec2 CalculateArrowPos(const EVec3 &pos);        // 0x170010
-    void SetArrowHeight(f32 height);                  // 0x17BD60  Name ours.
+    void UpdateFloorOffset(f32 offset);               // 0x17BD60  Wii's name
+    // Wii's name. Whether the ray from `from` along `direction` meets the instance's box, and where.
+    int SimInstanceHitAABB(const EVec3 &direction, const EVec3 &from, ISimInstance *instance, EVec3 &hit,
+                           f32 &distance); // 0x16F1F0
     void SetNewArrowPosition(const EVec2 &position);   // 0x17BB38
     void CalculateCameraRotationPoint(); // 0x17BC60
     f32 GetCameraSpeedScaledByZoom();   // 0x17BCF8
     int UpdateInteractorOnFloorPosition(); // 0x17BD40
     EVec2 GetArrowPos();                // 0x17BD70
+    void RaySceneObjectsIntersectTest(EIObjectMan *man); // 0x16F630
     int IsCmdDown(u32 command) const;   // 0x17BDA8
+    // Wii's name, inlined on PS2 (FloorPainter::Update).
+    bool CurrentHitPointisValid() const { return mFloorPos.z >= 0.0f; }
+    class EInstance *FindClosestWall(EVec3 &pos, bool now); // 0x16FBB8
     void ClampPosToLot(EVec3 &pos, f32 *scale); // 0x16EDB0
     EVec3 GetPositionAlongCamZ(f32 distance);   // 0x16EEF0
 };

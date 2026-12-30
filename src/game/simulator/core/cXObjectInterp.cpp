@@ -544,7 +544,7 @@ long cXObject::InterpValue(s16 scope, s16 data, const s16 **ref, f32 **floatRef,
         OBJECT_CHECK(data >= 0 && data < 0x62, 0x23);
         ObjSelector *selector = neighbor->mSelector;
         OBJECT_CHECK(selector || neighbor, 0x38);
-        value = selector->mDefinition[data];
+        value = selector->GetDefinition()[data];
         break;
     }
     case 0x2b:

@@ -27,3 +27,13 @@ int GetFamilyTotalPromotions()
     }
     return total;
 }
+
+int GetMaxedCareersPossible()
+{
+    return 10;
+}
+
+int GetFamilyTotalPromotionsPossible()
+{
+    return 90;
+}

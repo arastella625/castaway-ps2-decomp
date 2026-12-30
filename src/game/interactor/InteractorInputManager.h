@@ -5,6 +5,7 @@
 #include "common/eastl.h"
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
+#include "game/interactor/compact_map.h"
 
 namespace InteractorModule {
 
@@ -21,13 +22,19 @@ public:
         COMMAND_AXIS_1 = 8
     };
 
-    // One entry of the Wii's simstd::compact_map<InteractorCommand, pair<bool, ECTRL_CMD> >,
-    // a sorted vector (12 bytes an entry on PS2, from CloseSession's loop).
-    struct CommandMapping {
-        InteractorCommand mCommand;  // 0x0
-        int mIsStick;                // 0x4  Wii bool
-        int mCtrlCmd;                // 0x8  ECTRL_CMD
-    };
+    // Wii: the map from a command to what gives it: whether that is a stick, and its ECTRL_CMD
+    // or the stick and axis PackStickCommand made one number of.
+    typedef eastl::pair<bool, int> CommandSource;
+    typedef eastl::pair<InteractorCommand, CommandSource> CommandMapping;
+    typedef simstd::compact_map<InteractorCommand, CommandSource, eastl::less<InteractorCommand>,
+                                eastl::allocator> CommandMap;
+
+    static int PackStickCommand(int stick, int axis) { return (stick << 16) | axis; }
+    static void UnpackStickCommand(int command, int *stick, int *axis)
+    {
+        *stick = command >> 16;
+        *axis = command & 0xffff;
+    }
 
     // Wii: ButtonSemantic, a controller button and the command it gives.
     struct ButtonSemantic {
@@ -44,8 +51,7 @@ public:
     // Wii: InstanceData, one player's session (0x20 bytes: CloseSession indexes by player << 5).
     class InstanceData {
     public:
-        eastl::vector<CommandMapping, eastl::allocator> mCommands; // 0x00  Wii compact_map
-        int field_0x10;           // 0x10
+        CommandMap mCommands;     // 0x00
         int mFilter;              // 0x14  the controller filter OpenSession adds; -1 when closed
         Interactor *mInteractor;  // 0x18  Wii OpenSession stores it
         int field_0x1c;           // 0x1c  Wii OpenSession clears it
@@ -86,19 +92,21 @@ public:
                 _pCtrlMan->GetPlayerController()->RemoveFilter(mFilter);
                 mFilter = -1;
             }
-            mCommands.erase(mCommands.begin(), mCommands.end());
+            mCommands.clear();
             mInteractor = 0;
         }
         // The copy the destructor calls.
         void CloseSessionOutOfLine(); // 0x177678
         void Update(f32 seconds);     // 0x14F9C8
 
+        InstanceData() : mFilter(-1), mInteractor(0), field_0x1c(0) {}
         ~InstanceData() { CloseSessionOutOfLine(); }
     };
 
     InstanceData *mInstances; // 0x00  an array, one per player
     int mCount;               // 0x04
 
+    InteractorInputManager(int count) : mInstances(0), mCount(count) { mInstances = new InstanceData[count]; }
     ~InteractorInputManager()
     {
         delete[] mInstances;

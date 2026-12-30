@@ -22,9 +22,12 @@ public:
     UIButtonImages();          // 0x27FC58
     virtual ~UIButtonImages();
     void DefineIDs();          // 0x278530
+    static void LocalizeXBoxImages(); // 0x2788B8, Wii's name
+    static void LocalizePS2Images();  // 0x278AE0, not on the Wii; name ours
     void AddRefAll();          // 0x27FCE8
     void DelRefAll();          // 0x27FD58
     static void Startup();     // 0x27FBB0
+    static inline void StartupInline(); // the two Localize functions' copy
     static void Shutdown();    // 0x27FC00
     static EResource *GetButtonShader(int button); // 0x27FDC8
     static f32 GetButtonMinSize(int button);       // 0x27FE40

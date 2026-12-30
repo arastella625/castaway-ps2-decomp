@@ -5,6 +5,7 @@
 #include "game/animation/LowMotiveAnim.h"
 #include "game/animation/SAnimator2Inlines.h"
 #include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core/SoundPlayer.h"
 #include "game/simulator/core2/cXPerson.h"
 
 // What picks the clips for walking: the gait, the low-motive walks, and loading and dropping them.
@@ -158,26 +159,9 @@ void SAnimator2::UpdateSimDirection(f32 direction)
     }
 }
 
-// Motive 5 or 9, whichever is lower, when it is under kLowMotiveValue (-85); 0 otherwise, and
-// for a Sim that wades, carries with direct control, or is an animal.
 int SAnimator2::shouldUseLowMotiveWalk()
 {
-    if (mPerson->IsCarryingDCObject())
-        return 0;
-    if (mLocomotionState == 1)
-        return 0;
-    if (mPerson->IsChimp() || mPerson->IsBoar())
-        return 0;
-    f32 low = MiscTweakTool::kLowMotiveValue;
-    int motive = 5;
-    f32 value = mPerson->GetMotive(5);
-    if (mPerson->GetMotive(9) <= value) {
-        value = mPerson->GetMotive(9);
-        motive = 9;
-    }
-    if (value >= low)
-        motive = 0;
-    return motive;
+    return shouldUseLowMotiveWalkInline();
 }
 
 // The low-motive walk's clip for a route (Wii: SM), dropping the one for direct control (DC).
@@ -375,6 +359,14 @@ inline void SAnimator2::stopIdleOverlayInline()
 void SAnimator2::stopIdleOverlay()
 {
     stopIdleOverlayInline();
+}
+
+// The Sim has turned to what it is aware of.
+void SAnimator2::setAwarenessFollowMiddle()
+{
+    mFollowStage = 7;
+    stopIdleOverlayInline();
+    mAnimFlags &= ~0x5e;
 }
 
 // While the Sim idles: ends an overlay that has played, and starts the low-motive idle once its
@@ -776,3 +768,84 @@ void SAnimator2::handleRunStopAnimation()
     mAnimFlags |= 0x800000;
 }
 #endif
+
+// The game calls it out of line here; SoundPlayer.h has the inline body.
+void QuietBySourceIDOutOfLine(cSoundPlayer *player, int source) __asm__("QuietBySourceID__12cSoundPlayeri"); // 0x24A360
+
+// Wii: EAnimController::GetFirstOutgoingTrack, inlined on PS2.
+static inline EACTrack *GetFirstOutgoingTrack(EAnimController &controller)
+{
+    int index = controller.field_0x78[0];
+    return index != -1 ? &controller.mTracks[index] : 0;
+}
+
+// The states of a Sim that the player steers: turning on the spot, or on to the state asked for.
+// State 9 stands, 0xa is impatient, 0xb ends a walk, 0xc turns, 0xd and 0xe walk.
+void SAnimator2::updateFreeMoveState()
+{
+    f32 time = _dt * mPlayRate * mPauseMultiplier;
+    if (field_0x160 != -10000.0f) {
+        f32 delta = getDeltaDirFromDesiredDir(field_0x160);
+        if (delta != 0.0f) {
+            if (field_0x678 == -10000.0f)
+                field_0x678 = mRealDir;
+            if (mAnimState == 9 || mAnimState == 0xb) {
+                if (mAnimState == 9)
+                    QuietBySourceIDOutOfLine(GetSoundPlayer(), mPerson->GetID());
+                initShuffleRotation(delta);
+                LoadDCOptionalMotionAnims();
+                UnloadOptionalIdleAnim();
+                UnloadPendingLongIdleAnim();
+                mAnimState = 0xc;
+                if (mLocomotionState == 1)
+                    mTurnStartDir = mRealDir;
+            }
+            if (rotateAnimation(time, field_0x160, delta)) {
+                field_0x160 = -10000.0f;
+                field_0x678 = -10000.0f;
+                SetNextStateFromCompletedTurn();
+            }
+        } else {
+            SetNextStateFromCompletedTurn();
+        }
+        setPersonDirection(mRealDir);
+        return;
+    }
+    if (mAnimState == 0xa) {
+        if (mDesiredAnimState == 0xa) {
+            if ((mAnimFlags & 0x1000000) && mESim->mAnimController.IsTrackAnimComplete((eTrackFlags)1)) {
+                mAnimFlags &= ~0x1000000;
+                mDesiredAnimState = 9;
+                mAnimState = 9;
+                UnloadDCOptionalMotionAnims();
+                UnloadOptionalIdleAnim();
+                UnloadPendingLongIdleAnim();
+                mPerson->SetIdlePlayerSimAutonomous();
+            }
+            return;
+        }
+        mAnimFlags &= ~0x1000000;
+        clearImpatientIdleAnimation();
+    }
+    EACTrack *outgoing = GetFirstOutgoingTrack(mESim->mAnimController);
+    bool stopping = false;
+    if (outgoing && (outgoing->mFlags & 2))
+        stopping = true;
+    if (mDesiredAnimState == 9 && (mAnimState == 0xe || (mAnimState == 0xd && stopping))) {
+        mAnimState = 0xb;
+        mAnimFlags &= ~0x800000;
+        UnloadDCOptionalMotionAnims();
+    } else if (mDesiredAnimState == 9 && mAnimState == 0xb) {
+        if (mESim->mAnimController.IsTrackAnimComplete((eTrackFlags)1)) {
+            mAnimState = 9;
+            mAnimFlags &= ~0x800000;
+            UnloadDCOptionalMotionAnims();
+        }
+    } else if (mDesiredAnimState == 0xe && (mPerson->IsCarryingDCObject() || shouldUseLowMotiveWalk())) {
+        LoadDCOptionalMotionAnims();
+        mAnimState = 0xd;
+    } else if (mDesiredAnimState != mAnimState) {
+        CheckOptionalMotionAnimStatusOnStateChange((eAnimState)mDesiredAnimState);
+        mAnimState = mDesiredAnimState;
+    }
+}

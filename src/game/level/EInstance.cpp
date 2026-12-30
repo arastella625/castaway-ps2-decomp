@@ -4,6 +4,7 @@
 #include "base/core/EStream.h"
 #include "common/eastl.h"
 #include "game/EHouse.h"
+#include "game/level/ERLevel.h"
 #include "game/level/ERLevelStream.h"
 
 // Wii: a function; inlined on PS2 (Load).
@@ -288,4 +289,9 @@ void EInstance::RemoveFromLevel()
 {
     if (mLevel)
         mLevel->RemoveInstance(this);
+}
+
+void EInstance::InsertInOrderTable(EOrderTableData &data)
+{
+    mLevel->InsertInOrderTable(data);
 }

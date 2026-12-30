@@ -5,7 +5,10 @@
 
 #include "engine/graphics/EWindow.h"
 #include "game/statemachine/StateMachine.h"
+#include "common/EGlobal.h"
 #include "common/EVec2.h"
+#include "common/EVec4.h"
+#include "engine/graphics/ERFont.h"
 
 // Wii: StartScreenVars, the start screen's timers; the global s_pVars points to the one
 // instance. PS2 inlines Update into the machine's Update.
@@ -56,6 +59,20 @@ public:
         field_0x30 = 0;
         field_0x34 = 0.0f;
     }
+    // Inlined on PS2 (StartScreenStartState::Draw).
+    void DrawPressStart(ERC *erc) const
+    {
+        ERFont *font = _globals.mFont;
+        if (mBlinkOn) {
+            font->SetSize(25.0f, 1.0f, true);
+            font->Select(erc);
+            font->SetColor(s_press_start_color);
+            font->DrawDs(erc, _globals.GetNewUIString("press_start_ps2", 0), s_press_start_position,
+                         (EFontAlignX)2, (EFontAlignY)0, 0, 2.0f, 1.0f, true);
+        }
+    }
+    static EVec4 s_press_start_color;    // 0x511300
+    static EVec2 s_press_start_position; // 0x511310
     // Inlined on PS2 (TheSimsStartScreenStateMachine::Shutdown).
     void Shutdown()
     {
@@ -69,6 +86,9 @@ extern StartScreenVars *s_pVars; // 0x511318
 // Wii: TheSimsStartScreenStateMachine. PS2 vtable 0x4BEC30.
 class TheSimsStartScreenStateMachine : public StateMachine {
 public:
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    TheSimsStartScreenStateMachine(int id, int machineId) : StateMachine(id, machineId) {}
+
     virtual ~TheSimsStartScreenStateMachine();
     virtual void Startup();
     virtual void Shutdown();

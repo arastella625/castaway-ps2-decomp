@@ -1,6 +1,7 @@
 #include "game/simulator/core2/cXPerson.h"
 
 #include "common/EVec3.h"
+#include "game/simulator/utility/IRect.h"
 
 EMat4 ObjectRotationTf(int direction);
 EVec3 IsoFracsToWorld(const f32 &x, const f32 &y, const f32 &z);
@@ -200,10 +201,22 @@ int XRoute::ShouldIgnore(cXObject *object)
     if (field_0x94)
         return 1;
     if (object->GetPerson()) {
-        if (object == (cXObject *)field_0x80)
+        if (object == field_0x80)
             return 1;
         if (mStart->CalcShortDistance(object) > 3.0f)
             return 1;
     }
     return 0;
+}
+
+XRoute::XRoute() : mGoals(eastl::allocator())
+{
+    Construct(0, 0, 0);
+}
+
+void XRoute::DeallocateAllPathData()
+{
+    do {
+        FreeList(s_objPartition);
+    } while (0);
 }

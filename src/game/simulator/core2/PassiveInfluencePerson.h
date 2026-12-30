@@ -17,7 +17,9 @@ class PassiveInfluencePerson : public PassiveInfluenceItem {
 public:
     cXObject *mObject;                      // 0x04
     PassiveInfluenceTileVector mTileVector; // 0x08
-    u8 pad_0x18[3];                         // 0x18
+    s8 mShape;                              // 0x18  names ours; CalculateAffectedArea, 5 for none
+    s8 mDistance;                           // 0x19
+    s8 mKind;                               // 0x1a
     u8 mFlags;                              // 0x1b  bit 0 not its holder, 1 nobody while it is held
     const class AnimRef *mSkillName;        // 0x1c  PassiveInfluenceSystem::SetSkillNameID; name ours
     // What it does to its Sim's motives (PassiveInfluenceSystem::SetInfluenceMotiveDelta).

@@ -8,6 +8,8 @@
 #include "game/simulator/core/Interaction.h"
 #include "game/ui/core/CommandTable.h"
 
+class ERShader;
+
 // Wii: UIDialog, a dialog the tree primitives open. The slot order is EdithDialogPrimitive's
 // vtable (0x4BBD10), whose last two slots are this class's functions. GCC 2.95 puts the vptr
 // after the fields, at 0x90. PS2 offsets are the Wii constructor's less 4 (Wii's vptr is
@@ -25,25 +27,27 @@ public:
     int field_0x1c;         // 0x1c
     int field_0x20;         // 0x20
     int field_0x24;         // 0x24
-    int field_0x28;         // 0x28  Wii a byte
+    bool field_0x28;        // 0x28  Wii a byte
     BString2 field_0x2c;    // 0x2c  Wii 0x30
     BString2 field_0x30;    // 0x30  Wii 0x34
     BString2 field_0x34;    // 0x34  Wii 0x38
     BString2 field_0x38;    // 0x38  Wii 0x3C
     BString2 field_0x3c;    // 0x3c  Wii 0x40
-    u32 field_0x40;         // 0x40
+    // Three pictures, each a shader or a shader's id: the icon, its background, and the picture
+    // beside the text with its height and width (G2DTarget::SetShaders).
+    ERShader *field_0x40;   // 0x40
     u32 field_0x44;         // 0x44
-    u32 field_0x48;         // 0x48
+    ERShader *field_0x48;   // 0x48
     u32 field_0x4c;         // 0x4c
-    u32 field_0x50;         // 0x50
+    ERShader *field_0x50;   // 0x50
     u32 field_0x54;         // 0x54
-    u16 field_0x58;         // 0x58
-    u16 field_0x5a;         // 0x5a
+    s16 field_0x58;         // 0x58
+    s16 field_0x5a;         // 0x5a
     // The Wii's fire code dialog gives each one a callback of its own. Names ours.
     CBFunctor1<int> mSelectionFunctor; // 0x5c  Wii 0x60
     CBFunctor0 mZeroInputFunctor;      // 0x6c  Wii 0x74
     CBFunctor0 mClosedFunctor;         // 0x7c  Wii 0x88
-    u32 pad_0x8c;                      // 0x8c
+    const char *field_0x8c;            // 0x8c  MemCardSaveLoad sets its bank name
 
     // Inlined wherever a dialog is made (HelpDialog's constructor, 0x272230).
     // The empty 16-bit string is a literal: under #pragma interface a static const array here is

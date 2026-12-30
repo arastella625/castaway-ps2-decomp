@@ -167,13 +167,6 @@ void ESemaphore::Destroy()
     mSemaId = -1;
 }
 
-#ifdef NON_MATCHING
-// ESemaphore::Create (0x3E1E38): 6 of 25 words differ (the game has 24). The game copies
-// count into a new register and overrides it with movn when the second argument is not -1; every
-// spelling tried either does that into maxCount's own register (the ternary in either
-// order, a local set to count and then overridden, a u32 compare: 19 words) or keeps a
-// move more (this one), and the order of the statements or of the SemaParam stores
-// changes nothing.
 bool ESemaphore::Create(int maxCount, int count)
 {
     if (count == -1)
@@ -191,7 +184,6 @@ bool ESemaphore::Create(int maxCount, int count)
     mSemaId = id;
     return 1;
 }
-#endif
 
 // A volatile read: the game keeps the load out of the return's delay slot, as GCC does only
 // for a volatile access. GetCount, below, fills the slot.
@@ -336,4 +328,8 @@ void ESemaphore::ReleaseFromInterrupt()
         mWaiting--;
         iSignalSema(mSemaId);
     }
+}
+
+void EThread::ValidateStack()
+{
 }

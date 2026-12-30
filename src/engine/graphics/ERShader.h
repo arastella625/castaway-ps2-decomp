@@ -77,9 +77,9 @@ struct EShaderDef {
     EShaderDef()
     {
         mProperties = 0;
-        mSortOffset = 0;
         field_0x8 = 8;
         mTextureCount = 1;
+        mSortOffset = 0;
         mPasses.SetSize(1, 0);
     }
 };
@@ -119,11 +119,13 @@ public:
 
     ETexture *GetTexture(int pass) const; // 0x409AA8
     void ClearZTest();                    // 0x409B50
+    static void SetShadowAlpha(f32 alpha); // 0x409B30  Wii's name
     void AddToUpdateList();               // 0x3F8690
     void RemoveFromUpdateList();          // 0x3F87C0
 
     // Wii: m_gLastShaderSet__7EShader. EGraphics::DeselectTextures clears it.
     static EShader *m_gLastShaderSet; // 0x50A6B8
+    static void UpdateAll(f32 seconds); // 0x4099E8  Wii's name
     static EShaderUpdateList m_updateList; // 0x581DB0
     static EMutex m_updateListMutex;       // 0x581DB8
 };
@@ -134,7 +136,7 @@ public:
 // until round 13, which is the Wii's name for the struct above.
 struct EShaderStateList {
     int mKind;       // 0x0
-    int field_0x4;   // 0x4
+    f32 mBlendTime;  // 0x4  seconds a change of state takes; 0 changes at once
     u8 mStateCount;  // 0x8
     u8 *mStates;     // 0xC
     u32 *mShaderIds; // 0x10
@@ -142,7 +144,7 @@ struct EShaderStateList {
     EShaderStateList()
     {
         mKind = -1;
-        field_0x4 = 0;
+        mBlendTime = 0.0f;
         mStateCount = 0;
         mStates = 0;
         mShaderIds = 0;
@@ -165,8 +167,74 @@ struct EShaderBlend {
     TArray<f32, TArrayDefaultAllocator> field_0x0;  // 0x0
     TArray<f32, TArrayDefaultAllocator> field_0xc;  // 0xC
     TArray<u8, TArrayDefaultAllocator> field_0x18;  // 0x18
+    EMaterial mMaterial;                            // 0x30
 
+    EShaderBlend(int passes)
+    {
+        field_0x0.SetSize(passes, 0);
+        field_0x18.SetSize(passes, 0);
+        field_0xc.SetSize(passes, 0);
+        for (int i = 0; i < passes; i++) {
+            field_0x0[i] = 0.0f;
+            field_0xc[i] = 0.0f;
+            field_0x18[i] = 0;
+        }
+    }
+    EShaderBlend(EShaderDef &def)
+    {
+        field_0x0.SetSize(def.mTextureCount, 0);
+        field_0x18.SetSize(def.mTextureCount, 0);
+        field_0xc.SetSize(def.mTextureCount, 0);
+        for (int i = 0; i < def.mTextureCount; i++) {
+            field_0x0[i] = def.mPasses[i].mAlphaTestThreshold;
+            field_0x18[i] = def.mPasses[i].field_0x18;
+            field_0xc[i] = def.mPasses[i].field_0x14;
+        }
+        mMaterial.field_0x10 = def.mMaterial.field_0x10;
+        mMaterial.field_0x0 = def.mMaterial.field_0x0;
+    }
     ~EShaderBlend() {}
+    void *operator new(unsigned int size) { return _shaderman.Alloc(size, 0x10); }
+};
+
+class ERShader;
+
+// A resource shader's place on ERShader's own update list, 0xC bytes. Names ours.
+struct ERShaderUpdateNode {
+    ERShader *mShader;         // 0x0
+    ERShaderUpdateNode *mPrev; // 0x4
+    ERShaderUpdateNode *mNext; // 0x8
+
+    void *operator new(unsigned int size) { return _shaderman.Alloc(size, 8); }
+    void operator delete(void *block) { _shaderman.Free(block); }
+};
+
+// Name ours.
+struct ERShaderUpdateList {
+    ERShaderUpdateNode *mHead; // 0x0
+    ERShaderUpdateNode *mTail; // 0x4
+
+    void Add(ERShaderUpdateNode *node)
+    {
+        node->mPrev = mTail;
+        if (mTail)
+            mTail->mNext = node;
+        else
+            mHead = node;
+        node->mNext = 0;
+        mTail = node;
+    }
+    void Remove(ERShaderUpdateNode *node)
+    {
+        if (mHead == node)
+            mHead = node->mNext;
+        else
+            node->mPrev->mNext = node->mNext;
+        if (mTail == node)
+            mTail = node->mPrev;
+        else
+            node->mNext->mPrev = node->mPrev;
+    }
 };
 
 // Wii: ERShader, a resource (IconItem::ReleaseShader drops one with EResource::DelRef).
@@ -183,7 +251,7 @@ public:
     u32 *field_0x40;       // 0x40  and their ids
     EShaderStateList mDef; // 0x44  kind 2 when it has several states (Wii's SupportsMultiShaderStates)
     u8 mState;             // 0x58  the state in use
-    int field_0x5c;        // 0x5C
+    ERShaderUpdateNode *mUpdateNode; // 0x5C  set while it is on the update list
     int mFlags;            // 0x60  bit 1 with several states, bit 2 while a change is pending. Name ours.
     u32 mIncomingId;       // 0x64
     f32 mBlend;            // 0x68
@@ -208,6 +276,8 @@ public:
     virtual void AddRefSubResources();         // 0x445D00
     virtual int TryIncrementSubResources();    // 0x446090
     virtual void DetachClone();
+    // Starts, steps or ends a change of state.
+    virtual void Update(f32 dt, int hour, int minute, int weather); // 0x448070
 
     // Wii: GetShader and Select, inlined on PS2 (TheSimsMemCardCheckState::Draw).
     EShader *GetShader()
@@ -219,13 +289,22 @@ public:
         return 0;
     }
     void Select(ERC *erc, u32 a) { GetShader()->Select(erc, a); }
+    void SelectForShadowMask(ERC *erc) { GetShader()->SelectForShadowMask(erc); }
 
     // Wii's names; the first two are inlined on PS2 (UI2D::AddEntry).
     bool SupportsMultiShaderStates() { return mDef.mKind == 2; }
+    bool IsMultiShader() const;            // 0x44FEB8  mFlags bit 1
+    ERShader *GetCurrentShader() 
+    {
+        if (IsMultiShader())
+            return mOriginal;
+        return 0;
+    }
     bool IsStateChangePending() { return (mFlags >> 2) & 1; }
     int SetShaderASyncForState(int state); // 0x455638
     u32 GetMultiShaderStateID(int state);  // 0x4555B8
     static void SetDefaultShaderState(int state); // 0x4554C0
+    static void UpdateAll(f32 seconds, int hour, int minute, int weather); // 0x4489C0  Wii's name
     bool SetCurrentShaderForState(u8 state);      // 0x4554D0
     void ChangeCurrentShader(ERShader *shader);   // 0x4473C8
     void Deallocate();                            // 0x445830
@@ -236,6 +315,7 @@ public:
     void AddToUpdateList();                       // 0x447EE8
     void RemoveFromUpdateList();                  // 0x447FA0
     inline int FindState(u8 state);
+    inline int StartState(int state); // SetShaderASyncForState's body. Name ours.
     inline bool UseState(u8 state); // SetCurrentShaderForState's body. Name ours.
     void SetDayNightShaderToClosestTime(int hour, int minute); // 0x448E90
     bool HasCommonTexture(ERShader *a, ERShader *b);           // 0x4483E0
@@ -252,6 +332,14 @@ public:
             return (GetShader()->mDef.mProperties >> 26) & 1;
         return false;
     }
+    ERShader *Clone(u32 id);                      // 0x446960  Wii's name
+    void InterpolateShaders(f32 dt);              // 0x455818  Wii's name
+    void BlendCurrentShader(f32 t);               // 0x448630  Wii's name
+    void UpdateTimeOfDayShader();                 // 0x448520  Wii's name
+    void UpdateWeatherShader(int weather);        // 0x455730  Wii's name
+    static void InitDayNightShaders(int hour, int minute);            // 0x448C40
+    static ERShaderUpdateList s_updateList; // 0x5A8308
+    static EMutex s_updateListMutex;        // 0x5A8310
     static u8 m_defaultState;                     // 0x4A4188  Wii: m_defaultShaderState
 
     // New, Construct and Destruct are the type-info object's callbacks (Wii names): a new

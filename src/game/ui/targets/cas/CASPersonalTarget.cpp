@@ -258,3 +258,73 @@ void CASPersonalTarget::HandlePersonalityAnimation(const char *text)
 void CASPersonalTarget::SetVariableSubnav(UIScreenID screen, int row, int column)
 {
 }
+
+CASPersonalTarget::CASPersonalTarget(CasMediator &mediator, bool a) : field_0x98(a)
+{
+    UI_OBJECT_FUNCTORS(CASPersonalTarget);
+    mBankName = "CASPersonalTarget";
+    UIObjectBaseInit();
+    InstallSetVariableCommand("CAS_subnav");
+    InstallGetLocalizableCommand("CAS_ScreenTitle");
+    InstallGetLocalizableCommand("CAS_SubselectName");
+    InstallGetLocalizableCommand("CAS_done");
+    InstallGetVariableCommand("CAS_cpr_neatVal");
+    InstallGetVariableCommand("CAS_cpr_outgoingVal");
+    InstallGetVariableCommand("CAS_cpr_activeVal");
+    InstallGetVariableCommand("CAS_cpr_playfulVal");
+    InstallGetVariableCommand("CAS_cpr_niceVal");
+    InstallGetVariableCommand("CAS_cap_aspVal");
+    InstallGetVariableCommand("CAS_cpr_exportDone");
+    InstallSetVariableCommand("CAS_cpr_neatVal");
+    InstallSetVariableCommand("CAS_cpr_outgoingVal");
+    InstallSetVariableCommand("CAS_cpr_activeVal");
+    InstallSetVariableCommand("CAS_cpr_playfulVal");
+    InstallSetVariableCommand("CAS_cpr_niceVal");
+    InstallSetVariableCommand("CAS_cpr_exportDone");
+    InstallSetVariableCommand("CAS_cpr_animate");
+    InstallSetVariableCommand("CAS_cap_aspVal");
+    InstallGetLocalizableCommand("CAS_cpr_signName0");
+    InstallGetLocalizableCommand("CAS_cpr_signName1");
+    InstallGetLocalizableCommand("CAS_cpr_signName2");
+    InstallGetLocalizableCommand("CAS_cpr_signName3");
+    InstallGetLocalizableCommand("CAS_cpr_signName4");
+    InstallGetLocalizableCommand("CAS_cpr_signName5");
+    InstallGetLocalizableCommand("CAS_cpr_signName6");
+    InstallGetLocalizableCommand("CAS_cpr_signName7");
+    InstallGetLocalizableCommand("CAS_cpr_signName8");
+    InstallGetLocalizableCommand("CAS_cpr_signName9");
+    InstallGetLocalizableCommand("CAS_cpr_signName10");
+    InstallGetLocalizableCommand("CAS_cpr_signName11");
+    InstallGetLocalizableCommand("CAS_cpr_textSloppy");
+    InstallGetLocalizableCommand("CAS_cpr_textNeat");
+    InstallGetLocalizableCommand("CAS_cpr_textShy");
+    InstallGetLocalizableCommand("CAS_cpr_textOutgoing");
+    InstallGetLocalizableCommand("CAS_cpr_textLazy");
+    InstallGetLocalizableCommand("CAS_cpr_textActive");
+    InstallGetLocalizableCommand("CAS_cpr_textSerious");
+    InstallGetLocalizableCommand("CAS_cpr_textPlayful");
+    InstallGetLocalizableCommand("CAS_cpr_textGrouchy");
+    InstallGetLocalizableCommand("CAS_cpr_textNice");
+    InstallGetLocalizableCommand("CAS_cap_highScore");
+    InstallGetLocalizableCommand("CAS_cap_description0");
+    InstallGetLocalizableCommand("CAS_cap_description1");
+    InstallGetLocalizableCommand("CAS_cap_description2");
+    InstallGetLocalizableCommand("CAS_cap_description3");
+    InstallGetLocalizableCommand("CAS_cap_description4");
+    Install2DObject("CAS_cap_itemShader0", 0x9F93FF74, 0);
+    Install2DObject("CAS_cap_itemShader1", 0x9F93FF74, 0);
+    Install2DObject("CAS_cap_itemShader2", 0x9F93FF74, 0);
+    Install2DObject("CAS_cap_itemShader3", 0x9F93FF74, 0);
+    Install2DObject("CAS_cap_itemShader4", 0x9F93FF74, 0);
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    memset(mSavedPersVals, 0, sizeof(mSavedPersVals));
+    UIScreenManager *manager = _globals.mScreenManager;
+    if (field_0x98) {
+        Install2DObject("PER_titleIcon", 0x6CCC0246, 0);
+        manager->LoadUIScreen((UIScreenID)0x15);
+    } else {
+        Install2DObject("ASP_titleIcon", 0xA4EC73D5, 0);
+        manager->LoadUIScreen((UIScreenID)0x13);
+    }
+    mediator.AddListener(this);
+}

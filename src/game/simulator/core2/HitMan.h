@@ -30,10 +30,16 @@ public:
         mRunning = 0;
         return 1;
     }
-    int Start();    // 0x1E5D60
+    int Start() // inlined on PS2 (cBoxX::Init)
+    {
+        mRunning = 1;
+        return Update();
+    }
     int GetElapsedTime() const { return mCount; } // Wii's name
-    // Wii: Update, inlined on PS2 (cBoxX::Update): counts frames while running.
-    void Update()
+    // Wii's name: counts frames while running. The name list has it as Start, which cBoxX::Init
+    // has inlined with a call to this one. cBoxX::Update has it inlined.
+    int Update(); // 0x1E5D60
+    void UpdateInline()
     {
         if (mRunning)
             mCount++;
@@ -176,6 +182,12 @@ public:
     int PlayPause(int a, int b, int c, f32 d); // 0x1A3C40  Wii's name
     int Pause();                         // 0x1DB890  Wii's name
     int Unpause();                       // 0x1DB8F0
+    // The bodies of Pause, Unpause and Kill, for cSoundCache, which has them inlined
+    // (SoundCache.cpp).
+    inline int PauseInline();
+    inline int UnpauseInline();
+    inline int KillInline();
+    inline int GetControlGroupInline();
     // Stops the sound and rewinds the track.
     int Kill();                          // 0x1DBA30  Wii's name
     int RegisterVal(int reg);            // 0x1DBAF0  Wii's name
@@ -211,6 +223,7 @@ public:
     void KillAll();        // 0x1A5EE8  Wii's name
     void printTrackList(); // 0x1DC468  Wii's name
     bool IsInMemory(const cTrack *track) const;              // 0x1DC408
+    bool IsInMemory(const ERSoundEvent *event) const;        // 0x1DC428
 };
 
 // Wii: cHitMan, which runs the tracks (0x1088 bytes, from cBoxX::Init).
@@ -239,6 +252,7 @@ public:
     cHitControlGroup *ControlGroup(int id); // 0x1A3218
     int RegisterSourceDataRequestHandler(bool (*handler)(int, int, int *)); // 0x1DB508
     void DuckMapRemoveAll(); // 0x1DB700
+    int DuckMapMaxPri();     // 0x1DB668  Wii's name
     void TimerCallback();    // 0x1A36A0  Wii's name; cBoxX::Update calls it each frame
     void SetSequenceGroupTrackId(int group, ERSoundEvent *event); // 0x1DB640
     int RemoveFromUpdateList(const cTrack *track); // 0x1A3768  Wii's name; 0 when it wasn't there

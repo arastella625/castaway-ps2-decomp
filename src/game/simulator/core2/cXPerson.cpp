@@ -316,6 +316,23 @@ int ActionQueue::SetIconObject(cXObject *object, u32 index)
     return 1;
 }
 
+// Wii's name. Takes an action out. When the one that then comes first carries on from a visible one,
+// it is shown in its place.
+bool ActionQueue::Remove(u32 index)
+{
+    if (index >= Count())
+        return false;
+    RemoveActionFromHUD(index);
+    int visible = IsVisibleInline(*At(index));
+    if (!QueueRemove(index, 1))
+        return false;
+    if (index == 0 && Count() && At(0)->GetContinuation() && visible) {
+        At(0)->SetHidden(false);
+        AddActionToHUD(0);
+    }
+    return true;
+}
+
 extern Interaction *sImmediateAction;
 extern cXPerson *sImmediatePerson;
 
@@ -1547,12 +1564,12 @@ XRoute *cXPerson::GetCurrentRoute()
 
 f32 cXPerson::GetMotive(int index)
 {
-    return mMotives[index];
+    return mMotives.mMotives[index];
 }
 
 f32 *cXPerson::GetMotiveRef(int index)
 {
-    return &mMotives[index];
+    return &mMotives.mMotives[index];
 }
 
 // A pending action is left out unless all is set.
@@ -1614,7 +1631,7 @@ void cXPerson::SetNeighbor(Neighbor *neighbor)
 // Motive 11 below -30.
 bool cXPerson::IsSleeping()
 {
-    return mMotives[11] < -30.0f;
+    return mMotives.mMotives[11] < -30.0f;
 }
 
 int cXPerson::GetSimType()
@@ -1739,11 +1756,11 @@ int cXPerson::ShouldInterrupt()
         }
     }
     if (!interrupt) {
-        if (mMotives[7] < -99.0f)
+        if (mMotives.mMotives[7] < -99.0f)
             interrupt = 1;
-        else if (mMotives[9] < -99.0f)
+        else if (mMotives.mMotives[9] < -99.0f)
             interrupt = 1;
-        else if (mMotives[5] < -99.0f)
+        else if (mMotives.mMotives[5] < -99.0f)
             interrupt = 1;
     }
     if (!interrupt) {
@@ -1807,7 +1824,7 @@ long cXPerson::TryGosubFoundAction(StackElem *elem)
 
 void cXPerson::SetMotive(int index, f32 value)
 {
-    mMotives[index] = value;
+    mMotives.mMotives[index] = value;
 }
 
 // Wii body: removes the queued actions from the back, stopping at the first that won't go.
@@ -1886,7 +1903,7 @@ void cXPerson::SetHilite(int hilite)
     cXObject::SetHilite(hilite);
 }
 
-int cXPerson::IsPrimarySim(int which)
+bool cXPerson::IsPrimarySim(int which)
 {
     Neighbor *neighbor = _gd.GetPlayer()->GetPrimaryNeighbor();
     if ((u32)(which + 1) <= 1 && neighbor && GetNeighborID() == neighbor->mID)
@@ -2054,8 +2071,51 @@ void cXPerson::UpdateCurrentAction()
     mMotiveIncs.clear();
     if (GetPersonData(0x21)) {
         SetPersonData(0x21, 0);
-        ComputeRect(GetLocationRef(), (FTileRect *)mRect);
+        ComputeRect(GetLocationRef(), &mRect);
     }
     SetPersonData(0x20, 0);
     SetPersonData(0x1f, 0);
+}
+
+// Wii keeps SendActionToSimSwitcher as a function: AddActionToHUD for the other Sim's list.
+inline void ActionQueue::SendActionToSimSwitcher(int index)
+{
+    GameData *gd = &_gd;
+    if (!gd->mHud)
+        return;
+    Interaction *queued = At(index);
+    if (!IsVisibleAction(*queued))
+        return;
+    ERShader *shader;
+    u32 icon = GetShaderForObject(queued->GetIconObject(), &shader);
+    if (!icon && !shader)
+        return;
+    u32 guid = FindVisualInsertGUID(index);
+    gd->mHud->AddActionSimSwitcher(queued, queued->GetName(), icon, shader, guid);
+    if (shader)
+        shader->DelRef();
+}
+
+void ActionQueue::SendAllActionsToSimSwitcher()
+{
+    for (int i = 0; (u32)i < Count(); i++)
+        SendActionToSimSwitcher(i);
+}
+
+// Name ours; its test is written out here on the Wii too.
+static inline bool HUDAvailable()
+{
+    return _gd.mHud && _gd.mHud->IsActionQueueAvailable();
+}
+// The HUD's list is written again from the start.
+void ActionQueue::EnableHUDAccess()
+{
+    bool available = HUDAvailable();
+    if (available) {
+        mHudOff = 0;
+        if (_gd.mHud)
+            _gd.mHud->RemoveAllActions();
+        for (int i = 0; (u32)i < Count(); i++)
+            AddActionToHUD(i);
+    }
 }

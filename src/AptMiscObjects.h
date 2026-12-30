@@ -9,9 +9,11 @@
 // argument is how many arguments are on the stack; with too few they return undefined.
 class AptMathObj : public AptObject {
 public:
-    AptMathObj(); // not found yet
+    // Out of line on Wii; inlined on PS2 (AptValueInitialize).
+    AptMathObj() : AptObject((AptVirtualFunctionTable_Indices)0x17, 8) { setGCRoot(1); }
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x39B778
+    virtual ~AptMathObj(); // 0x3A14B0
 
     static AptValue *sMethod_sin(AptValue *self, int count); // 0x39C5C8
     static AptValue *sMethod_cos(AptValue *self, int count); // 0x39C6C8
@@ -59,9 +61,11 @@ public:
 // interpreter is handling, not the keyboard's state now.
 class AptKey : public AptObject {
 public:
-    AptKey(); // not found yet
+    // Out of line on Wii; inlined on PS2 (AptValueInitialize).
+    AptKey() : AptObject((AptVirtualFunctionTable_Indices)0x18, 8) { setGCRoot(1); }
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x39DB78
+    virtual ~AptKey(); // 0x3A1520
 
     static AptValue *sMethod_isDown(AptValue *self, int count);             // 0x39E3F0
     static AptValue *sMethod_isToggled(AptValue *self, int count);          // 0x39E5D0
@@ -85,14 +89,25 @@ public:
     static AptValue *psMethod_getAscii; // 0x49EAEC
 };
 
+// Wii: AptStage (AptMiscObjects.cpp), Flash's Stage object: the size of the screen.
+class AptStage : public AptObject {
+public:
+    // Out of line on Wii; inlined on PS2 (AptValueInitialize).
+    AptStage() : AptObject((AptVirtualFunctionTable_Indices)0x27, 8) { setGCRoot(1); }
+
+    virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x3A12D8
+    virtual ~AptStage(); // 0x3A1598
+};
+
 // Wii: AptLoadVars (AptMiscObjects.cpp), variables loaded from a file.
 class AptLoadVars : public AptObject {
 public:
     int mLoaded; // 0x24
 
-    AptLoadVars(); // not found yet
+    AptLoadVars() : AptObject((AptVirtualFunctionTable_Indices)0x23, 8) { mLoaded = 0; }
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x39F468
+    virtual ~AptLoadVars(); // 0x39FB10
 
     static AptValue *sMethod_load(AptValue *self, int count);           // 0x39FCF0
     static AptValue *sMethod_send(AptValue *self, int count);           // 0x3A00A8
@@ -118,10 +133,15 @@ public:
     EAStringC mMessage; // 0x24
     EAStringC mName;    // 0x28
 
-    AptError(); // not found yet
+    AptError() : AptObject((AptVirtualFunctionTable_Indices)0x29, 8), mMessage("Error"), mName("Error") {}
+    AptError(EAStringC message)
+        : AptObject((AptVirtualFunctionTable_Indices)0x29, 8), mMessage(message), mName("Error")
+    {
+    }
 
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x3A0C98
     virtual int objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value); // 0x3A0F60
+    virtual ~AptError(); // 0x3A1060
 
     static AptValue *sMethod_toString(AptValue *self, int count); // 0x3A1138
 
@@ -129,6 +149,14 @@ public:
 
     // The methods' objects, made as scripts ask for them.
     static AptValue *psMethod_toString; // 0x49EB18
+};
+
+// Wii: AptMovieClip (type 0x1E), what a script's own "new MovieClip" makes: an object with no
+// clip behind it.
+class AptMovieClip : public AptObject {
+public:
+    AptMovieClip() : AptObject((AptVirtualFunctionTable_Indices)0x1e, 8) {}
+    virtual ~AptMovieClip(); // 0x37B430
 };
 
 #endif

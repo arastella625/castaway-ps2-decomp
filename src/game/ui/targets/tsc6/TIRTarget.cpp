@@ -38,6 +38,20 @@ int TIRTarget::GetVariable(const char *name)
     return (int)value;
 }
 
+TIRTarget::TIRTarget()
+    : mTransInDone(false), mTransOutDone(false), mTransInProgress(false), mLoaded(false), mTransitioning(false)
+{
+    UI_OBJECT_FUNCTORS(TIRTarget);
+    mBankName = "TIRTarget";
+    UIObjectBaseInit();
+    InstallGetVariableCommand("TIR_exists");
+    InstallSetVariableCommand("TIR_TransInDone");
+    InstallSetVariableCommand("TIR_TransOutDone");
+    InstallSetVariableCommand("TIR_Loaded");
+    InstallSetVariableCommand("TIR_TransInProgress");
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x50);
+}
+
 // Unloads the screen (0x50) only if it is loaded and not already on its way out.
 TIRTarget::~TIRTarget()
 {

@@ -15,6 +15,13 @@ public:
     u32 mMenuId;        // 0x20
     char mMenuName[0x40]; // 0x24  "mainmenu", or "mainmenualt" with enable_new_main_menu
 
+    // Inlined on PS2 (TheSimsStateMachine::Startup).
+    TheSimsEnterMainMenuState() : StateMachineState(8, -1)
+    {
+        field_0x1c = 0;
+        mMenuId = 0;
+    }
+
     virtual ~TheSimsEnterMainMenuState();
     virtual void Startup();
     virtual void Shutdown();

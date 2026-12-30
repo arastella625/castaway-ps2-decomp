@@ -9,6 +9,8 @@
 #include "game/level/EResource.h"
 #include "common/StringFunctions.h"
 #include "engine/core/EApp.h"
+#include "base/ngc/ESleep.h"
+#include "game/GameData.h"
 
 // Wii: a service NPC's Sim drops its own dataset (named from the person's GUID) and takes
 // the NPC's model instead.
@@ -31,12 +33,53 @@ void ESim::InitServiceNPC(const Sim::NPC *npc)
     mNPCModel = _modelman.AddRef(npc->mModelId, 0, 0);
 }
 
+// Wii: cXObject::GetMiscFlag, a function there.
+static inline bool GetMiscFlag(const cXPerson *person, int flag) { return (person->mMiscFlags & flag) != 0; }
+
+// Waits for the person to be ready, bit 7 of its flags, on a thread of its own.
+void ESim::InitModel()
+{
+    while (!GetMiscFlag(mPerson, 0x80)) {
+        ESleep sleep;
+        sleep.Sleep(10);
+    }
+    InitShadow();
+    InitAnimation();
+    const Sim::NPC *npc = (const Sim::NPC *)mPerson->GetServiceNPC();
+    if (npc) {
+        InitServiceNPC(npc);
+    } else {
+        InitNormalSim();
+        field_0x730 = _modelman.AddRef(0x6D1F0956, 0, 0);
+        TryCacheModel(false);
+    }
+    RESOURCE_DELREF(field_0x740);
+    field_0x740 = _modelman.AddRef(0xC1A394FD, 0, 0);
+    field_0x750 = _modelman.AddRef(0x3887FCCD, 0, 0);
+    field_0x794 = 0;
+    mPendingAnim = -1;
+    mChangingSuit = 0;
+    field_0x798 = 1;
+    if (_gd.IsAuthorMode())
+        DrawSim(true);
+    else
+        DrawSim(false);
+    field_0x7a4 = 1;
+    mModelLoaded = 1;
+}
+
 extern u32 _framecount; // 0x49FDB8
+
+bool ESim::IsMale() { return mPerson->IsMale(); }
 
 bool ESim::IsPet()
 {
     return mPerson->IsPet();
 }
+
+bool ESim::IsChimp() { return mPerson->IsChimp(); }
+
+bool ESim::IsBoar() { return mPerson->IsBoar(); }
 
 void ESim::DoAnimation()
 {
@@ -78,10 +121,22 @@ void ESim::UpdateQueuedOperation()
 // Builds the model with its new clothes, then keeps the skin colour in the neighbour's data.
 void ESim::ChangeClothing()
 {
-    ((SimModelTSC6 *)pad_0x728[0])->ChangeClothing(false, false); // Wii +0x6F0
+    mSimModel->ChangeClothing(false, false); // Wii +0x6F0
     CasSimDescription *description = (CasSimDescription *)mPerson->GetSelector()->mSimDescription;
     if (description) {
         Neighbor *neighbor = mPerson->mNeighbor;
         neighbor->SetNeighborPersonData(0x26, description->GetSkinColor());
     }
+}
+
+int ESim::HasQueuedOperation() const
+{
+    if (field_0x76c > 0)
+        return 1;
+    return mQueuedOperation;
+}
+
+void ESim::DrawSim(bool draw)
+{
+    mDrawSim = mPerson->IsInvisible() ? false : draw;
 }

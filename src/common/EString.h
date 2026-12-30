@@ -1,15 +1,27 @@
 #ifndef COMMON_ESTRING_H
 #define COMMON_ESTRING_H
 
+#include "common/types.h"
+
 // Wii: EString. One pointer to the characters; an empty string points at the shared
 // EString::m_null. Only what the decompiled code uses is declared so far.
 //
 // The inline bodies below are the Wii build's, which keeps each one as a small function
 // (__ct__7EStringFv, __ct__7EStringFPCc, __ct__7EStringFRC7EString, __dt__7EStringFv).
 // The PS2 build inlines them, so only the helpers they call have addresses.
+#include "base/core/engine/dependencies/EAHeap.h"
+
+template <class T, class Allocator> class TArray;
+class TArrayDefaultAllocator;
+
 class EString {
 public:
     char *data; // 0x00
+
+    // Wii: __nw__7EStringFUl; inline on PS2, while the delete has a copy that is called.
+    static void *operator new(unsigned int size) { return MainHeap()->MallocWrapper(size, 0); }
+    static void *operator new(unsigned int size, void *place) { return place; }
+    static void operator delete(void *string); // 0x342F28
 
     EString() { SetToNull(); }
     EString(const char *text) { MakeCopy(text); }
@@ -41,6 +53,11 @@ public:
     EString &ReplaceReserved();              // 0x3DECB8, our name
     int Compare(const char *text) const;       // 0x3DE778: null text is empty text
     int CompareNoCase(const char *text) const; // 0x3DE7D8
+    // Wii: finds the next run of characters from `start` that are not in `separators`; false when
+    // there is none. PS2 inlines it in Tokenize.
+    inline bool GetNextTokenInString(const char *separators, u32 &start, u32 &end) const;
+    // Wii: adds each part of the string to the array and returns the array's new count.
+    int Tokenize(const char *separators, TArray<EString, TArrayDefaultAllocator> &tokens) const; // 0x3D1CB8
     // The name after the last '/' or ':', with backslashes read as slashes.
     EString ExtractFilename() const; // 0x3DEBD8
 
@@ -48,7 +65,7 @@ public:
     operator const char *() const;
     const char *c_str() const { return data; }
 
-    void Format(const char *format, ...);
+    const char *Format(const char *format, ...); // 0x3D1FB8  returns the text
     EString &MakeLegalSymbolName(); // 0x3DED30
     EString &Convert(int number); // 0x3DE9E8: the number as decimal text
 

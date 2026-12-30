@@ -23,39 +23,39 @@ int ObjSelector::GetCatalogRating(int which)
 {
     switch (which) {
     case 0:
-        return mDefinition[0x52];
+        return GetDefinition()[0x52];
     case 1:
-        return mDefinition[0x53];
+        return GetDefinition()[0x53];
     case 2:
-        return mDefinition[0x54];
+        return GetDefinition()[0x54];
     case 3:
-        return mDefinition[0x55];
+        return GetDefinition()[0x55];
     case 4:
-        return mDefinition[0x56];
+        return GetDefinition()[0x56];
     case 5:
-        return mDefinition[0x57];
+        return GetDefinition()[0x57];
     case 6:
     case 16:
-        return mDefinition[0x58];
+        return GetDefinition()[0x58];
     case 14:
     case 17:
-        return mDefinition[0x20];
+        return GetDefinition()[0x20];
     case 15:
-        return mDefinition[0x21];
+        return GetDefinition()[0x21];
     case 7:
-        return GetFlags(mDefinition)->mFlag0;
+        return GetFlags(GetDefinition())->mFlag0;
     case 8:
-        return GetFlags(mDefinition)->mFlag1;
+        return GetFlags(GetDefinition())->mFlag1;
     case 9:
-        return GetFlags(mDefinition)->mFlag2;
+        return GetFlags(GetDefinition())->mFlag2;
     case 10:
-        return GetFlags(mDefinition)->mFlag3;
+        return GetFlags(GetDefinition())->mFlag3;
     case 11:
-        return GetFlags(mDefinition)->mFlag4;
+        return GetFlags(GetDefinition())->mFlag4;
     case 12:
-        return GetFlags(mDefinition)->mFlag5;
+        return GetFlags(GetDefinition())->mFlag5;
     case 13:
-        return GetFlags(mDefinition)->mFlag6;
+        return GetFlags(GetDefinition())->mFlag6;
     }
     return 0;
 }

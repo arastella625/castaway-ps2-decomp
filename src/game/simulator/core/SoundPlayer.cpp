@@ -46,6 +46,14 @@ void cSoundPlayer::PlayBySource(const char *name, s16 source, int volume, bool l
     PlayBySourceInline(EResourceManager::CalcId(name, true), source, volume, looped);
 }
 
+// Wii's name. -2 is no object.
+void cSoundPlayer::PerhapsPlayFootstep(const char *name, s16 source)
+{
+    if (!mInitialized || !mEnabled || source == -2)
+        return;
+    PlayBySourceInline(EResourceManager::CalcId(name, true), source, -400, true);
+}
+
 // 0x24A3C0. Wii: PauseMusic.
 void cSoundPlayer::PauseMusic()
 {
@@ -218,4 +226,10 @@ void cSoundPlayer::Initialize()
             mInitialized = true;
         }
     }
+}
+
+void cSoundPlayer::EnableSound(bool enable)
+{
+    if (mInitialized && mEnabled)
+        g_pBoxX->Event(0x22, enable, 0, 0, 0.0f, false);
 }

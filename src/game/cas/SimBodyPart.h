@@ -55,6 +55,8 @@ STATIC_ASSERT(BodyPartGeometryTSC6_size, sizeof(BodyPartGeometryTSC6) == 0x18);
 struct BodyPartStyleInfo {
     const char *code;        // 0x00  returned by SimBodyPart::GetStyleCode
     u8 numDegradationStates; // 0x04
+    u8 field_0x5;            // 0x05
+    u8 field_0x6;            // 0x06  the style SimBodyPart::Repair goes back to
 };
 STATIC_ASSERT(BodyPartStyleInfo_size, sizeof(BodyPartStyleInfo) == 0x8);
 
@@ -161,8 +163,10 @@ public:
     virtual BitFlags<u32> ApplyDamage(const Weather::DamageEvent &event, s16 scale);
     virtual BitFlags<u32> Degrade();
     virtual BitFlags<u32> Repair();
-    virtual void CreateIcon(SimModelTSC6 *model, EVec3 *cameraPos, EVec3 *cameraTarget, f32 a, u32 b,
-                            u32 c, int d, int e, int f, bool g);
+    // Draws the part on the model. No position or target means the part's own. The caller owns
+    // the picture.
+    virtual class ETexture *CreateIcon(SimModelTSC6 *model, EVec3 *cameraPos, EVec3 *cameraTarget, f32 a,
+                                       u32 background, u32 c, int width, int height, int depth, bool g);
     virtual void GetRequiredDyesForTextureVariation(u8 textureIndex, s16 *dyes);
     virtual int GetValidClothingSetIndexes(
         eastl::vector<Sim::ClothingSetIndexInfo, eastl::allocator> &indexes);

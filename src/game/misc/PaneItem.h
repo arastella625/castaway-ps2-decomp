@@ -22,6 +22,10 @@ public:
     EVec2 mSize;     // 0x14
     // vptr             0x1C
 
+    PaneItem(ItemType type = 0)
+        : mType(type), mFlags(1), field_0x8(0), mPos(0.0f, 0.0f), mSize(0.0f, 0.0f)
+    {
+    }
     // Inline: the subclasses' destructors repeat this body after their own.
     virtual ~PaneItem()
     {
@@ -49,6 +53,21 @@ public:
     // Wii: IsDrawBeforeApt, flag 8. The game shifts the word signed (sra, in
     // WrapperPaneBase::DrawItems), although ClearDirtySize's mask shows mFlags is unsigned.
     bool IsDrawBeforeApt() { return ((int)mFlags >> 3) & 1; }
+    // Wii's names.
+    bool IsEnabled() const { return mFlags & 1; }
+    bool IsSelected() const { return ((int)mFlags >> 2) & 1; }
+    // Wii's names, inlined on PS2 (WrapperPaneBase::DrawBackground), with the same signed shift.
+    bool IsWaitingToReset() { return ((int)mFlags >> 23) & 1; }
+    bool IsGotAptPosX() { return ((int)mFlags >> 24) & 1; }
+    bool IsGotAptPosY() { return ((int)mFlags >> 25) & 1; }
+    void SetWaitingToReset(bool on)
+    {
+        if (on) {
+            mFlags |= 0x800000;
+        } else {
+            mFlags &= ~0x800000;
+        }
+    }
     // Wii: SetDirtySize(bool), inline on PS2.
     void SetDirtySize() { mFlags |= 2; }
     void ClearDirtySize() { mFlags &= ~2; }

@@ -137,7 +137,7 @@ struct ButtonHitTestRecord {
     static void operator delete[](void *block) { AptNonGCFreeSavedSize(block); }
 };
 
-// Wii: AptInitParmsT, the sizes the game gives AptInitialize. Only what is used is placed.
+// Wii: AptInitParmsT, the sizes the game gives AptInitialize. The constructor has the defaults.
 struct AptInitParmsT {
     int mButtonSetSize;     // 0x00
     int mInputSetSize;      // 0x04
@@ -149,8 +149,20 @@ struct AptInitParmsT {
     int mMaxInputs;         // 0x1C
     int mStackSize;         // 0x20: the interpreter's operand stack
     int mObjectStackSize;   // 0x24: and its three others
-    u8 pad_0x28[0x8];
+    int mValuesToRelease;   // 0x28: gpValuesToRelease's size
+    int mStringPoolSize;    // 0x2C
     int mRegisterBlockSize; // 0x30
+    int mMaxZombies;        // 0x34: gpZombieVector's size, 0 for no vector
+    bool field_0x38;        // 0x38
+    bool mPrintZombieReferences; // 0x3C
+
+    AptInitParmsT()
+        : mButtonSetSize(0x200), mInputSetSize(0x200), mKeyListenerCount(0x40), mActionQueueSize(0x100),
+          mMaxIntervalTimers(0x40), mMaxButtons(0x100), mMaxNewInsts(0x180), mMaxInputs(0x40),
+          mStackSize(0x180), mObjectStackSize(0x20), mValuesToRelease(0x100), mStringPoolSize(0x400),
+          mRegisterBlockSize(0x80), mMaxZombies(0x40), field_0x38(false), mPrintZombieReferences(false)
+    {
+    }
 };
 
 // Wii: AptInputType, AptInputState and AptInputController, the parts of one input event.
@@ -159,7 +171,8 @@ enum AptInputType {
     AptInputType_Left = 1,
     AptInputType_Right = 2,
     AptInputType_Up = 14,
-    AptInputType_Down = 15
+    AptInputType_Down = 15,
+    AptInputType_Last = 0x1000 // name and value ours: the game passes types up to 0x135
 };
 enum AptInputState { AptInputState_Pressed, AptInputState_Released };
 enum AptInputController { AptInputController_Unnamed };
@@ -211,6 +224,7 @@ public:
     int mMaxButtons;             // 0xA8
 
     AptAnimationPoolData(const AptInitParmsT &parms); // 0x37C7C0
+    static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
     ~AptAnimationPoolData();    // 0x37CA18
     void PreDestroy();          // 0x37CD10
     void tickIntervalTimers(int milliseconds); // 0x37D030
@@ -246,6 +260,10 @@ public:
     void addActionBack(AptActionBlock *block, AptCIH *cih, unsigned int input = gNullInput)
     {
         GetActionPool()->AddActionBack(block, cih, input);
+    }
+    void addActionFront(AptActionBlock *block, AptCIH *cih, unsigned int input)
+    {
+        GetActionPool()->AddActionFront(block, cih, input);
     }
     void addFunctionBack(AptCIH *context, AptValue *function, int count, unsigned int input)
     {

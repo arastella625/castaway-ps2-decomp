@@ -28,7 +28,12 @@ public:
         Interaction *mAction; // 0x00
         iterator(Interaction *action) : mAction(action) {}
         operator Interaction *() const { return mAction; }
+        iterator(const iterator &other) : mAction(other.mAction) {}
+        Interaction *operator++(); // 0x1DAB50, returns the one it leaves
     };
+    // Wii's names, inlined on PS2 (FlashPiMenu).
+    iterator begin() const { return iterator(mHead); }
+    iterator end() const { return iterator(0); }
     void remove(const iterator &position); // 0x19FFB0
 
     static Interaction *Next(const Interaction *action) { return (Interaction *)action->field_0x4; }
@@ -45,5 +50,23 @@ public:
         }
     }
 };
+
+// The game has these as functions (InteractionList.cpp) and inlines them in cXPerson's autonomy
+// code. A file that needs them inline asks for it.
+#ifdef INTERACTIONLIST_INLINE
+inline InteractionList::InteractionList()
+{
+    mHead = 0;
+    mTail = 0;
+}
+inline InteractionList::~InteractionList() { clear(); }
+inline int InteractionList::size() const
+{
+    int count = 0;
+    for (Interaction *action = mHead; action; action = Next(action))
+        count++;
+    return count;
+}
+#endif
 
 #endif

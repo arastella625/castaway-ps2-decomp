@@ -21,8 +21,10 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import NamedTuple
 
 import asm_filter
+import line_labels
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
@@ -41,8 +43,34 @@ CFLAGS = ['-quiet', '-O2', '-G0', '-fno-rtti', '-fno-exceptions']
 # It takes few options: -EL, -mips3 and -mcpu make this build crash while reporting them.
 ASSEMBLER = 'Ps2EeAs.exe'
 ASFLAGS = ['-G0']
-# Everything that decides what an object file holds, for the build cache.
-BUILD_KEY = CPPFLAGS + CFLAGS + [ASSEMBLER] + ASFLAGS + ['asm_filter ' + asm_filter.VERSION]
+
+
+class Tools(NamedTuple):
+    """How one part of the game was compiled and assembled."""
+    cflags: list
+    assembler: str
+    asflags: list
+    pad_loops: bool  # run asm_filter.py, which stands in for the game's own SN assembler
+    line_labels: bool  # give the assembler the labels that -g adds (line_labels.py)
+
+    @property
+    def key(self):
+        """Everything that decides what an object file holds, for the build cache."""
+        return (CPPFLAGS + self.cflags + [self.assembler] + self.asflags
+                + (['asm_filter ' + asm_filter.VERSION] if self.pad_loops else [])
+                + (['line_labels ' + line_labels.VERSION] if self.line_labels else []))
+
+
+# The game was compiled with debug information and stripped afterwards. It shows in the nops before
+# div.s and sqrt.s, which SN's assembler counts from the last label: with -g there is one at every
+# source line. So the line a division starts on matters. See "Float division" in HANDOFF.md.
+GAME = Tools(CFLAGS, ASSEMBLER, ASFLAGS, True, True)
+# The Apt library came to the game built with other tools. Its code (0x358000 to about 0x3BA000)
+# never has a nop after mtc1 and pads short loops to seven instructions, both of which GNU as does
+# by itself, and it was compiled with two more VU0 registers in use. The option's name is inferred:
+# another with the same effect would look the same. See "Apt" in HANDOFF.md.
+APT = Tools(CFLAGS + ['-mvu0-use-vf0-vf31'], 'as.exe', ASFLAGS, False, False)
+APT_SOURCE = re.compile(r'(_?Apt\w*|DogmaAllocator|EAString\w*)\.cpp')  # directly under src/ only
 TOOL_TIMEOUT = 120  # seconds; a hung Wine process must not hang the build
 JOBS = min(8, os.cpu_count() or 1)  # source files compiled at once
 INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
@@ -182,10 +210,32 @@ def source_key(source, flags):
     return digest.hexdigest()
 
 
-def assemble(tool_dir, asm, obj):
-    """Assemble compiler output, with its short loops padded as the game's are (asm_filter.py)."""
+def tools_for(source):
+    """The tools that built this source file."""
+    return APT if source.parent == SRC and APT_SOURCE.fullmatch(source.name) else GAME
+
+
+def compile_source(tool_dir, ii, asm, tools, extra=()):
+    """Compile preprocessed source to assembly, with a label at every source line if the tools ask for it."""
     r = lambda p: p.relative_to(ROOT).as_posix()
-    run = lambda src, dst: run_tool(tool_dir, ASSEMBLER, ASFLAGS + ['-o', r(dst), r(src)])
+    flags = tools.cflags + list(extra)
+    run_tool(tool_dir, 'cc1plus.exe', flags + [r(ii), '-o', r(asm)])
+    text = asm.read_bytes().decode('latin-1')
+    if not (tools.line_labels and line_labels.needed(text)):
+        return
+    debug = asm.with_suffix('.debug.s')
+    run_tool(tool_dir, 'cc1plus.exe', flags + ['-g', r(ii), '-o', r(debug)])
+    try:
+        text = line_labels.add_line_labels(text, debug.read_bytes().decode('latin-1'))
+    except line_labels.LabelError as error:
+        raise VerifyError('%s: %s' % (asm.name, error))
+    asm.write_bytes(text.encode('latin-1'))
+
+
+def assemble(tool_dir, asm, obj, tools=GAME):
+    """Assemble compiler output. The game's own code gets its short loops padded first (asm_filter.py)."""
+    r = lambda p: p.relative_to(ROOT).as_posix()
+    run = lambda src, dst: run_tool(tool_dir, tools.assembler, tools.asflags + ['-o', r(dst), r(src)])
 
     def measure(probe_text, markers):
         """Assemble a probe copy and return the instruction words after each marker symbol."""
@@ -203,6 +253,9 @@ def assemble(tool_dir, asm, obj):
             raise VerifyError('%s: the assembler dropped loop marker %s' % (probe_asm.name, missing[0]))
         return found
 
+    if not tools.pad_loops:
+        run(asm, obj)
+        return
     text = asm.read_bytes().decode('latin-1')
     try:
         padded = asm_filter.pad_short_loops(text, measure)
@@ -224,15 +277,16 @@ def build(tool_dir, source, defines):
     out = BUILD / rel.relative_to('src')
     out.parent.mkdir(parents=True, exist_ok=True)
     ii, asm, obj, stamp = (out.with_suffix(e) for e in ('.ii', '.s', '.o', '.key'))
-    key = source_key(source, BUILD_KEY + defines)
+    tools = tools_for(source)
+    key = source_key(source, tools.key + defines)
     if obj.is_file() and stamp.is_file() and stamp.read_text() == key:
         return obj
     stamp.unlink(missing_ok=True)
     # Paths are relative to ROOT, with forward slashes, so Wine never sees a Linux absolute path.
     r = lambda p: p.relative_to(ROOT).as_posix()
     run_tool(tool_dir, 'cpp.exe', CPPFLAGS + ['-D' + d for d in defines] + [rel.as_posix(), r(ii)])
-    run_tool(tool_dir, 'cc1plus.exe', CFLAGS + [r(ii), '-o', r(asm)])
-    assemble(tool_dir, asm, obj)
+    compile_source(tool_dir, ii, asm, tools)
+    assemble(tool_dir, asm, obj, tools)
     stamp.write_text(key)
     return obj
 

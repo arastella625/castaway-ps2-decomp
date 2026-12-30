@@ -17,14 +17,15 @@ public:
     // Bits 0, 4 and 8: bold, italic and underline. Bits 16, 20 and 24: whether each is given.
     // 2 for none.
     unsigned int mStyle;   // 0x10
-    int field_0x14;        // 0x14: -1 for none
-    int field_0x18;        // 0x18: -1 for none
-    int field_0x1C;        // 0x1C: -1 for none
+    int field_0x14;        // 0x14: the indent, from _createObject; -1 for none
+    int field_0x18;        // 0x18: the left margin; -1 for none
+    int field_0x1C;        // 0x1C: the right margin; -1 for none
 
     static void *operator new(unsigned int size) { return gpNonGCPoolManager->Allocate(size); }
+    static void operator delete(void *block, unsigned int size) { gpNonGCPoolManager->Deallocate(block, size); }
 
     TextFormat(AptValue *font, float size, unsigned int colour, int bold, int italic, int underline, int url,
-               int target, AptValue *align, int a, int b, int c, int d)
+               int target, AptValue *align, int leftMargin, int rightMargin, int indent, int leading)
     {
         mSize = size;
         mColour = colour;
@@ -41,9 +42,9 @@ public:
             mStyle |= 0x1000000;
         if (underline == 1)
             mStyle |= 0x1000100;
-        field_0x14 = a;
-        field_0x18 = b;
-        field_0x1C = c;
+        field_0x14 = indent;
+        field_0x18 = leftMargin;
+        field_0x1C = rightMargin;
         if (!font->isUndefined())
             font->toString(mFont);
         if (!align->isUndefined()) {
@@ -107,15 +108,18 @@ public:
     static void operator delete(void *block, unsigned int size) { AptObject::operator delete(block, size); }
 
     AptTextFormat(AptValue *font, float size, unsigned int colour, int bold, int italic, int underline, int url,
-                  int target, AptValue *align, int a, int b, int c, int d)
+                  int target, AptValue *align, int leftMargin, int rightMargin, int indent, int leading)
         : AptObject((AptVirtualFunctionTable_Indices)0x24, 8),
-          TextFormat(font, size, colour, bold, italic, underline, url, target, align, a, b, c, d)
+          TextFormat(font, size, colour, bold, italic, underline, url, target, align, leftMargin, rightMargin,
+                     indent, leading)
     {
     }
     AptTextFormat(const TextFormat *other) : AptObject((AptVirtualFunctionTable_Indices)0x24, 8), TextFormat(other)
     {
         copyTextFormatObj(other);
     }
+    virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const;       // 0x3A7988
+    virtual int objectMemberSet(AptValue *context, const AptNativeString *name, AptValue *value); // 0x3A7FC8
     virtual ~AptTextFormat();
 };
 

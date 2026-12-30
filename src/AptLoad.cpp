@@ -43,8 +43,7 @@ inline AptCharacter *AptFile::GetMainCharacter() const
 #undef EASTRINGC_DEFER_INLINES
 #include "EAStringC.h"
 #include "AptLinker.h"
-
-
+#include "_Apt.h"
 
 // Wii: AptFileNameCompare; upper and lower case are the same, and so are the slashes.
 bool AptFileNameCompare(const char *a, const char *b)
@@ -152,11 +151,6 @@ int AptLoader::AllImportsAvailable(AptSharedPtr<AptFile> file)
     return available;
 }
 
-#ifdef NON_MATCHING
-// 85 of 116 words aligned (ours has 113): the game loads the constants 1 to 4 before the inner
-// loop in the order they are used, and the high half of gAptFuncs before the outer one; ours
-// has 2, 4, 1, 3 and the address in between. Matches with -mvu0-use-vf0-vf31, as
-// AptCharacterAnimation::Unresolve does.
 void AptLoader::Update()
 {
     bool again;
@@ -186,7 +180,6 @@ void AptLoader::Update()
         }
     } while (again);
 }
-#endif
 
 void AptLoader::CompleteLoad(AptSharedPtr<AptFile> file, void *data, void *header, void *handle)
 {
@@ -221,6 +214,165 @@ void AptLoader::CancelPreloadedAnimation(const EAStringC &name)
         }
     }
     file.Dispose();
+}
+
+void AptLinker::Notify(AptSharedPtr<AptFile> file)
+{
+    for (AptStringVector<AptSharedPtr<AptFile> >::DbgIterator it = mLoadedFiles.Begin();
+         it != mLoadedFiles.End(); ++it) {
+        if (*it == file)
+            return;
+    }
+    mLoadedFiles.PushBack(file);
+}
+
+// NON_MATCHING: 44 of 684 words differ, all from three registers rotated where the old movie's
+// thingy is erased (s0, s1 and s2 for the list's node, the iterator's and the file). Tried: the
+// file and the new clip declared first, read through the pointer's field, by reference and in a
+// scope of its own; the state in a local; the calls in the other order; the thingy made by
+// constructor; ten spellings of the list's Erase, which CancelLoad matches with.
+#ifdef NON_MATCHING
+void AptLinker::Load(const AptNativeString &movie, EAStringC target)
+{
+    AptValue *value = gAptActionInterpreter.getVariable(_AptGetAnimationAtLevel(0), 0, &target, 1, 1, 0);
+    if (!value || !value->isCIH(false))
+        return;
+    AptSharedPtr<AptFile> file(0);
+    if (!movie.EqualsInline(EAStringC(""))) {
+        file = gpLoader->IsLoaded(movie);
+        if (file == 0)
+            file = gpLoader->Load(movie);
+        else
+            Notify(file);
+    }
+    AptCIH *clip = value->c_cih(false);
+    clip->ClearCIH(true);
+    if (clip->getZombieState() == 1) {
+        // The movie that was there is still referred to: a new clip takes its place.
+        AptSingleList<AptSharedPtr<AptLinkerThingy> >::Iterator it = findThingy(clip);
+        AptSharedPtr<AptLinkerThingy> thingy = *it;
+        AptFile *oldFile = thingy->GetFile().Get();
+        if (oldFile->GetState() != AptFile::State_5) {
+            mThingies.Erase(it);
+            oldFile->setState(AptFile::State_5);
+        }
+        AptCIH *newClip = new AptCIH((AptVirtualFunctionTable_Indices)0x13, 0, clip->mParent);
+        newClip->mDepth = clip->mDepth;
+        newClip->mName = clip->mName;
+        if (clip->mParent) {
+            newClip->mPrev = clip->mPrev;
+            newClip->mNext = clip->mNext;
+            clip->mParent->GetNativeHashVirtual()->Set(&clip->mName, newClip);
+            clip->mParent->getSpriteInstBase()->mDisplayList.removeObject(clip);
+            if (newClip->mPrev)
+                newClip->mPrev->mNext = newClip;
+            if (newClip->mNext)
+                newClip->mNext->mPrev = newClip;
+            clip->AddRef(__PRETTY_FUNCTION__, APT_SOURCE_DIR "AptLoad.cpp", 0x2d9);
+            newClip->mParent->getSpriteInstBase()->mDisplayList.placeObject(
+                newClip, newClip->mDepth, 0, &newClip->mName, newClip->mParent, 1, -1,
+                &newClip->mColorTransform, &newClip->mMatrix, 0, 0.0f, 0);
+            clip->setIsDefined(true);
+            newClip->mParent->Release(__PRETTY_FUNCTION__, APT_SOURCE_DIR "AptLoad.cpp", 0x2e6);
+            clip->mParent = 0;
+        } else {
+            newClip->mPrev = clip->mPrev;
+            newClip->mNext = clip->mNext;
+            AptDisplayListState::remove(clip);
+            if (newClip->mPrev)
+                newClip->mPrev->mNext = newClip;
+            if (newClip->mNext)
+                newClip->mNext->mPrev = newClip;
+            newClip->AddRef(__PRETTY_FUNCTION__, APT_SOURCE_DIR "AptLoad.cpp", 0x2f7);
+        }
+        clip->setGCRoot(1);
+        clip = newClip;
+    }
+    clip->setVtblIndex((AptVirtualFunctionTable_Indices)0x13);
+    clip->mCharacterInst = 0;
+    clip->setIsDefined(true);
+    AptSingleList<AptSharedPtr<AptLinkerThingy> >::Iterator it = findThingy(clip);
+    if (it == mThingies.End()) {
+        if (file != 0)
+            mThingies.PushFront(new AptLinkerThingy(file, clip));
+    } else {
+        mThingies.Erase(it);
+        if (file != 0)
+            mThingies.PushFront(new AptLinkerThingy(file, clip));
+    }
+}
+#endif
+
+// NON_MATCHING: 10 of 676 words differ (aligned): the game fills the delay slots of the last two
+// tests, of the playback and of the count, from where they jump to, and we from what follows;
+// the rest is the padding of two loops that moves with it. Tried: a return type with and without
+// a value, returning early, the size read again, do { } while (0) around either part, five
+// spellings of the string vector's constructor and Swap the other way round.
+#ifdef NON_MATCHING
+void AptLinker::Update()
+{
+    gpLoader->Update();
+    if (!gSIPlayback.mRecords || gpSavedInputCheckpoints->CanLinkPendingFiles()) {
+        int count = mLoadedFiles.Size();
+        AptStringVector<AptSharedPtr<AptFile> >::DbgIterator it = mLoadedFiles.Begin();
+        while (it != mLoadedFiles.End()) {
+            bool restarted = false;
+            AptSharedPtr<AptFile> file = *it;
+            for (AptSingleList<AptSharedPtr<AptLinkerThingy> >::Iterator node = mThingies.Begin();
+                 node != mThingies.End(); node++) {
+                AptSharedPtr<AptLinkerThingy> thingy = *node;
+                if (thingy->GetFile() == file && !thingy->IsAttachedToMovie()) {
+                    AptCharacterAnimationInst *inst = new AptCharacterAnimationInst(file);
+                    AptCIH *clip = thingy->GetTarget();
+                    if (AptGetSwfVersion() == 0)
+                        AptSetSwfVersion(inst->getSwfVersion());
+                    clip->ClearCIH(true);
+                    clip->setVtblIndex((AptVirtualFunctionTable_Indices)0x12);
+                    clip->mCharacterInst = inst;
+                    clip->setIsDefined(true);
+                    clip->getSpriteInstBase()->mCurrentFrame = -1;
+                    clip->getSpriteInstBase()->mFlag24 = 1;
+                    clip->tick();
+                    thingy->SetAttachedToMovie(true);
+                    if (gAptFuncs.mMovieAttached)
+                        gAptFuncs.mMovieAttached(file->GetName().c_str(), clip->mName.c_str());
+                    if (gbSavedInputsEnabled) {
+                        const EAStringC &name = file->GetName();
+                        int length = name.Size();
+                        AptSavedInputName record;
+                        record.mTick = gnCurTick;
+                        record.mType = 6;
+                        strcpy(record.mName, name.c_str());
+                        gAptFuncs.mSaveInput((AptSavedInputRecord *)&record, length + 6);
+                    }
+                    // The clip's first frame may have loaded more: start again.
+                    if (count != mLoadedFiles.Size()) {
+                        it = mLoadedFiles.Begin();
+                        count = mLoadedFiles.Size();
+                        restarted = true;
+                        break;
+                    }
+                }
+            }
+            if (!restarted)
+                ++it;
+        }
+        if (gSIPlayback.mRecords)
+            gpSavedInputCheckpoints->AllLinked();
+        if (count > 0) {
+            AptStringVector<AptSharedPtr<AptFile> > done;
+            mLoadedFiles.Swap(done);
+            gpPool->runActions();
+        }
+    }
+}
+#endif
+
+void GlobalNotificationFunction(AptSharedPtr<AptFile> file)
+{
+    gpLinker->Notify(file);
+    if (gSIPlayback.mRecords)
+        gpSavedInputCheckpoints->FileLoaded(file->GetName());
 }
 
 void AptLinker::CancelLoad(AptCIH *cih)

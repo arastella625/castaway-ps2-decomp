@@ -19,6 +19,9 @@
 #include "game/simulator/core/ClothingItem.h"
 #include "game/simulator/core/Inventory.h"
 #include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core/Family.h"
+#include "game/simulator/core/HoodManager.h"
+#include "game/statemachine/StateMachineFlow.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/UIDialog.h"
 #include "game/statemachine/LoadingScreenStateMachine.h"
@@ -163,7 +166,69 @@ void CAFTarget::DialogOKSelectionCallback(int selection)
 {
     mCAFMode = (eCAFMode)0;
     SetFidgetModeForAllSims(false);
-    ((UIDialog *)mDialog)->HideDialog();
+    mDialog.HideDialog();
+}
+
+// The answer to the question mDialogMode names, 0 for yes: throw the family away and leave,
+// delete the selected Sim, or go on to the game.
+void CAFTarget::DialogYesNoSelectionCallback(int selection)
+{
+    switch (mDialogMode) {
+    case 1:
+        if (selection == 0) {
+            Family *family = GetNeighborhood()->GetFamily(_gd.GetSelectedFamily());
+            if (family) {
+                HoodManager::EvictFamily(family->GetHouseNumber(), true);
+                GetNeighborhood()->RemoveFamily(family);
+            }
+            mFlags.setFlag(15, false);
+            mCAFMode = CAF_MODE_GAME;
+            SetFidgetModeForAllSims(false);
+            StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)2);
+        } else {
+            mCAFMode = (eCAFMode)0;
+            SetFidgetModeForAllSims(false);
+            if (!mFlags[14])
+                mFlags.setFlag(14, true);
+            AptViewer_CallFunction("cafRefresh", 0, 0, 0, 0);
+        }
+        break;
+    case 2:
+        if (selection == 0) {
+            mCasMediator.RemoveListener(mSimStates[mSelectedSlot]);
+            mCasMediator.RemoveListener(mRenderers[mSelectedSlot]);
+            delete mSimStates[mSelectedSlot];
+            mSimStates[mSelectedSlot] = 0;
+            delete mRenderers[mSelectedSlot];
+            mRenderers[mSelectedSlot] = 0;
+            SetHasCharacterInSlot(mSelectedSlot, false);
+            mSelectedSlot = LastFilledFamilyMemberSlotInline();
+            mCasMediator.SetSimState(mSimStates[mSelectedSlot]);
+            RefreshFlashUIScreen();
+        } else {
+            RefreshFlashUIScreen();
+        }
+        if (CountFamilyMembersInline() == 0)
+            mSelection = 1;
+        else
+            mSelection = 3;
+        break;
+    case 3:
+        if (selection == 0) {
+            SaveCASDataToNeighborhood();
+            _globals.mTransitionType = 1;
+            StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x21);
+            SetCAFMode(CAF_MODE_GAME);
+        } else {
+            mSelection = 7;
+            RefreshFlashUIScreen();
+        }
+        break;
+    default:
+        mCAFMode = (eCAFMode)0;
+        SetFidgetModeForAllSims(false);
+        break;
+    }
 }
 
 // "No": the family screen goes back to what it was doing before it asked.
@@ -665,25 +730,21 @@ void CAFTarget::DrawPlumbBob(ERC *rc)
     }
 }
 
-#ifdef NON_MATCHING
-// 0 of 126 words differ, but the two pointers to member functions in .rodata can be linked only
-// with a `ptmf` line in rebuild/exceptions.txt, which is the owner's to add.
 void CAFTarget::SpawnOKDialog(const u16 *text, const u16 *title)
 {
     mCAFMode = CAF_MODE_DIALOG;
     SetFidgetModeForAllSims(false);
-    ((UIDialog *)mDialog)->field_0x4 = 0;
-    ((UIDialog *)mDialog)->field_0xc = 1;
-    ((UIDialog *)mDialog)->mNumButtons = 1;
-    ((UIDialog *)mDialog)->field_0x34 = _globals.GetNewUIString("ok", 0);
-    ((UIDialog *)mDialog)->field_0x2c = text;
-    ((UIDialog *)mDialog)->field_0x30 = title;
-    ((UIDialog *)mDialog)->field_0x20 = 0;
-    ((UIDialog *)mDialog)->mSelectionFunctor =
+    mDialog.field_0x4 = 0;
+    mDialog.field_0xc = 1;
+    mDialog.mNumButtons = 1;
+    mDialog.field_0x34 = _globals.GetNewUIString("ok", 0);
+    mDialog.field_0x2c = text;
+    mDialog.field_0x30 = title;
+    mDialog.field_0x20 = 0;
+    mDialog.mSelectionFunctor =
         makeFunctor((CBFunctor1<int> *)0, *this, &CAFTarget::DialogOKSelectionCallback);
-    ((UIDialog *)mDialog)->mZeroInputFunctor =
+    mDialog.mZeroInputFunctor =
         makeFunctor((CBFunctor0 *)0, *this, &CAFTarget::DialogNoSelectionCallback);
-    ((UIDialog *)mDialog)->mClosedFunctor = makeFunctor((CBFunctor0 *)0, *(UIDialog *)mDialog, &UIDialog::DialogClosedCallback);
-    ((UIDialog *)mDialog)->SpawnDialog();
+    mDialog.mClosedFunctor = makeFunctor((CBFunctor0 *)0, mDialog, &UIDialog::DialogClosedCallback);
+    mDialog.SpawnDialog();
 }
-#endif

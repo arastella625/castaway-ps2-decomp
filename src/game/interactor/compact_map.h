@@ -21,6 +21,8 @@ public:
 
     Compare mCompare; // 0x10
 
+    compact_map() : base_type(static_cast<const Allocator &>(Allocator())), mCompare(Compare()) {}
+
     // The Wii's is a real function that tests for self-assignment before copying the vector
     // and the compare object (its __as__ at 0x80061900 for the shader map).
     compact_map &operator=(const compact_map &x)

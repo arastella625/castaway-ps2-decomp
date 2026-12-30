@@ -61,6 +61,9 @@ public:
 
     static ETypeInfo m_typeInfo; // 0x5B7F18
 
+    // Wii: a function, inlined on PS2 (ISimsObjectModel::VisibilityTest).
+    bool IsHidden() { return mHiddenFn ? mHiddenFn(mHiddenData) : false; }
+
     EInstance(); // 0x17C920  EHouse's constructor calls it
 
     virtual void SafeDelete();                       // 0x191478
@@ -111,6 +114,7 @@ public:
 
     // Wii's name: takes itself out of the level it is in.
     void RemoveFromLevel(); // 0x193190
+    void InsertInOrderTable(struct EOrderTableData &data); // 0x1931C8  Wii's name
     void SetBounds(const EBound3 &bounds); // 0x193108
 
     // The type-info object's callbacks (Wii names).
@@ -126,6 +130,40 @@ public:
             mThisSideFn(mThisSideData, 0, id, sub);
         else
             id = sub = 0;
+    }
+    void GetOtherSide(s16 &id, s16 &sub)
+    {
+        if (mOtherSideFn)
+            mOtherSideFn(mOtherSideData, 0, id, sub);
+        else
+            id = sub = -1;
+    }
+    // Asks both sides again, and drops the answers.
+    void ResetLocation()
+    {
+        s16 id;
+        s16 sub;
+        if (mThisSideFn)
+            mThisSideFn(mThisSideData, 1, id, sub);
+        else
+            id = sub = 0;
+        if (mOtherSideFn)
+            mOtherSideFn(mOtherSideData, 1, id, sub);
+    }
+    void RegisterThisSideFn(u32 data, LocationFunc fn)
+    {
+        mThisSideData = data;
+        mThisSideFn = fn;
+    }
+    void RegisterHiddenFn(u32 data, HiddenFunc fn)
+    {
+        mHiddenData = data;
+        mHiddenFn = fn;
+    }
+    void RegisterOtherSideFn(u32 data, LocationFunc fn)
+    {
+        mOtherSideData = data;
+        mOtherSideFn = fn;
     }
 };
 STATIC_ASSERT(EInstance_size, sizeof(EInstance) == 0x80);

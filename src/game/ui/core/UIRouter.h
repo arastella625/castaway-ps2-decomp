@@ -15,6 +15,7 @@ public:
     GetVariableCommandTable *mGetCommands; // 0x88  Wii 0xA4
     SetVariableCommandTable *mSetCommands; // 0x8c  Wii 0xA8
 
+    UIRouter();                                                    // 0x2768C8
     virtual ~UIRouter();                                           // 0x27E848
     virtual void SetVariable(const char *name, const char *value); // 0x27E8B0
     virtual int GetVariable(const char *name);                     // 0x2769B8, a char *

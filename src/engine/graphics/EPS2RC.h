@@ -43,6 +43,7 @@ public:
     int mNumSaved;            // 0x5E0
 
     EPS2RC();
+    void SetShadowModes(); // 0x437BE0  the blend and test registers a shadow is drawn with. Name ours
     virtual ~EPS2RC();                               // 0x431410
     virtual void Texture(ETexture *texture, int stage); // 0x435E30
     virtual void EnableGeometryModes(u32 modes);     // 0x435E98
@@ -53,6 +54,17 @@ public:
     virtual void SetRasterModes(u32 modes, int stage);     // 0x435F58
     virtual void SaveState();                        // 0x435F80
     virtual void RestoreState();                     // 0x436050
+};
+
+// The PS2 context that records mode 1 lists, the ones a model keeps (vtable 0x503BB0, destructor
+// 0x437130). Only what a caller needs is declared. All its names are ours.
+class EPS2ModelRC : public EPS2RC {
+public:
+    virtual void VirtualSlot93(); // 0x4379C8; pure in EPS2RC
+    // TriStrip for a strip whose packets the model file already holds.
+    virtual void TriStripPacked(void *packets, int count, const s16 *positions, const s16 *uvs,
+                                const u8 *colors, const s8 *normals, const u8 *matrixIds, s16 **morphs,
+                                bool twoUvs); // 0x429808
 };
 
 #endif

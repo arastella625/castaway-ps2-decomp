@@ -10,6 +10,9 @@
 #include "game/statemachine/UIObjectBase.h"
 #include "game/cas/CasMediator.h"
 #include "game/cas/CasSimDescription.h"
+#include "game/simulator/core/NghResFile.h"
+#include "game/simulator/core/UIDialog.h"
+#include "game/simulator/utility/StringBuffer2.h"
 #include "game/ui/core/UIScreenManager.h"
 
 class CASArchetypeTarget;
@@ -56,10 +59,11 @@ public:
     // 0x88 CasListener (the mediator at 0x88, its vptr at 0x8c)
     UIScreenID mScreen;          // 0x90  the Flash screen that is loaded
     UIScreenID mUnloadingScreen; // 0x94  the one UnloadLastScreen let go of
-    u8 pad_0x98[0x8];
+    int field_0x98;              // 0x98
+    int field_0x9c;              // 0x9c
     int field_0xa0;              // 0xa0  BroadcastNewFocus sends this and the next
     int field_0xa4;              // 0xa4
-    u8 pad_0xa8[0x10];
+    eastl::vector<u32, eastl::allocator> field_0xa8; // 0xa8  four-byte elements
     CasMediator *field_0xb8; // 0xb8  Wii 0xD4: IsViewingMirror asks it for the mode
     CasSimState **mSimStates;    // 0xbc  one per family slot, as in CAFTarget
     CasSimRenderer **mRenderers; // 0xc0  one per family slot
@@ -69,11 +73,9 @@ public:
     int mSlot;                   // 0xc8  the Sim being edited
     CasScene *mScene;            // 0xcc  Wii 0xE8
     u32 mButtonFilter;           // 0xd0  Wii 0xEC
-    u8 mDialog[0x94];            // 0xd4  a UIDialog (DialogOKSelectionCallback hides it)
+    UIDialog mDialog;            // 0xd4  DialogOKSelectionCallback hides it
     int field_0x168;             // 0x168
-    // Wii 0x194, CAFTarget's mFamilyName: a StackString2<256>, kept as bytes so the matched
-    // constructor and destructor don't change. Name ours.
-    u8 mFamilyName[0x208];       // 0x16c
+    StackString2<256> mFamilyName; // 0x16c  Wii 0x194, as CAFTarget's. Name ours.
     int mShutdownStep;           // 0x374  Wii 0x39C
     CasNpcEditor *mNpcEditor;    // 0x378
     eastl::vector<CASUIScreenState, eastl::allocator> mPreviousStates; // 0x37c  Wii 0x3A4, a stack
@@ -85,9 +87,10 @@ public:
     // The arrows beside a button step through its choices. Names ours.
     int mArrowStep;              // 0x3a0  Wii 0x3C8: 1 or -1, 0 once the new choice is shown
     int mCurrentChoice[7];       // 0x3a4  Wii 0x3CC: each button's choice, from 1 as shown
-    s16 mDyeCounts[10];          // 0x3c0  the dyes held when the design screen opened, by colour
+    s16 mDyeCounts[10];          // 0x3c0  the dyes held when the design screen opened, by colour;
+                                 //        the last is the item under the cursor
     CASUIScreenState mCurrentState; // 0x3d4  Wii 0x3FC
-    u32 pad_0x410;
+    int field_0x410;                // 0x410
     int mLastMorphRegion;           // 0x414  our name: the region it was posted for (Wii 0x440)
                                     // 0x418 is the size EnterCAS allocates
 
@@ -158,6 +161,7 @@ public:
     void BackoutAndShutdown(bool a);                       // 0x28CA80
     void SpawnYesNoDialog(int options, const u16 *text, const u16 *title, int a,
                           CBFunctor1<int> *callback);      // 0x28CB48
+    void InstallCMUFlashCommands();                        // 0x28AB98
     static void PreloadIdleAnimations();                   // 0x286798
     static void UnloadIdleAnimations();                    // 0x2868C0
     static void PreloadGridIconShaders();                  // 0x293A68
@@ -203,7 +207,8 @@ public:
     bool IsTargetReady() const { return mFlags[15]; } // Wii: isTargetReady
     // Wii: HasCharacterInSlot; six slots here where CAFTarget asks NghResFile.
     bool HasCharacterInSlot(int slot) const { return mFlags[slot % 6]; }
-    StringBuffer2 &GetFamilyName() { return *(StringBuffer2 *)mFamilyName; }
+    void SetHasCharacterInSlot(int slot, bool has) { mFlags.setFlag(slot % 6, has); } // Wii's name
+    StringBuffer2 &GetFamilyName() { return mFamilyName; }
     // Wii: isTargetDone, IsShuttingdown and ShouldSaveCharacter (CAFTarget::HandleCAS).
     bool IsTargetDone() const { return mFlags[13]; }
     bool IsShuttingDown() const { return mFlags[12]; }

@@ -261,14 +261,15 @@ def compile_functions(tool_dir, source, addresses, slus, exceptions):
     base.parent.mkdir(parents=True, exist_ok=True)
     ii, asm, raw, renamed, relinked, settled, obj, stamp = (
         base.with_suffix(e) for e in ('.ii', '.s', '.raw.o', '.link.s', '.link.o', '.data.o', '.o', '.key'))
-    assemble = lambda src, dst: verify.assemble(tool_dir, src, dst)
+    tools = verify.tools_for(source)
+    assemble = lambda src, dst: verify.assemble(tool_dir, src, dst, tools)
     # The compile is reused while the source and its headers are unchanged. Everything after
     # it depends on config/symbols.txt too, so it is redone every time; it is quick.
-    key = verify.source_key(source, verify.BUILD_KEY + ['-ffunction-sections'])
+    key = verify.source_key(source, tools.key + ['-ffunction-sections'])
     if not (raw.is_file() and stamp.is_file() and stamp.read_text() == key):
         stamp.unlink(missing_ok=True)
         verify.run_tool(tool_dir, 'cpp.exe', verify.CPPFLAGS + [rel(source), rel(ii)])
-        verify.run_tool(tool_dir, 'cc1plus.exe', verify.CFLAGS + ['-ffunction-sections', rel(ii), '-o', rel(asm)])
+        verify.compile_source(tool_dir, ii, asm, tools, ['-ffunction-sections'])
         assemble(asm, raw)
         stamp.write_text(key)
     excepted, wanted = resolve_local_data(raw, settled, addresses, slus, allow_ptmf)

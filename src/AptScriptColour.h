@@ -17,6 +17,7 @@ public:
     virtual AptValue *objectMemberLookup(AptValue *context, const AptNativeString *name) const; // 0x3AE450
     virtual void DestroyGCPointers();        // 0x3AF3E8
     virtual void RegisterReferences() const; // 0x3AF3A0
+    virtual ~AptScriptColour(); // 0x3AE2E0
 
     static AptValue *sMethod_setRGB(AptValue *self, int count);       // 0x3AE838
     static AptValue *sMethod_getRGB(AptValue *self, int count);       // 0x3AE928

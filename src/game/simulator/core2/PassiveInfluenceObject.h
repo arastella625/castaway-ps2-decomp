@@ -12,7 +12,9 @@ class PassiveInfluenceObject : public PassiveInfluenceItem {
 public:
     cXObject *mObject;                      // 0x04
     PassiveInfluenceTileVector mTileVector; // 0x08  Wii: GetTileVector
-    u8 pad_0x18[0x3];
+    s8 mShape;                              // 0x18  names ours; CalculateAffectedArea, 5 for none
+    s8 mDistance;                           // 0x19
+    s8 mFlags;                              // 0x1a
     s8 field_0x1b;                          // 0x1b  matched with the target's 0x18
 
     cXObject *GetObject();

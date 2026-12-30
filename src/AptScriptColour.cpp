@@ -47,8 +47,6 @@ AptValue *AptScriptColour::objectMemberLookup(AptValue *context, const AptNative
     return 0;
 }
 
-#ifdef NON_MATCHING
-// All 59 words line up; ours has three more nops, after each int's mtc1.
 // The colour offsets are what setRGB sets; the multipliers go to 0 so only they show.
 AptValue *AptScriptColour::sMethod_setRGB(AptValue *self, int count)
 {
@@ -69,7 +67,6 @@ AptValue *AptScriptColour::sMethod_setRGB(AptValue *self, int count)
     }
     return gpUndefinedValue;
 }
-#endif
 
 AptValue *AptScriptColour::sMethod_getRGB(AptValue *self, int count)
 {
@@ -112,8 +109,6 @@ AptValue *AptScriptColour::sMethod_getTransform(AptValue *self, int count)
     return gpUndefinedValue;
 }
 
-#ifdef NON_MATCHING
-// All 153 words line up; ours has sixteen more nops, after each mtc1.
 AptValue *AptScriptColour::sMethod_setTransform(AptValue *self, int count)
 {
     if (count <= 0)
@@ -153,7 +148,6 @@ AptValue *AptScriptColour::sMethod_setTransform(AptValue *self, int count)
     }
     return gpUndefinedValue;
 }
-#endif
 
 void AptScriptColour::RegisterReferences() const
 {
@@ -168,4 +162,8 @@ void AptScriptColour::DestroyGCPointers()
         mClip->Release(__PRETTY_FUNCTION__, APTSCRIPTCOLOUR_CPP, 0x156);
     mClip = 0;
     AptObject::DestroyGCPointers();
+}
+
+AptScriptColour::~AptScriptColour()
+{
 }

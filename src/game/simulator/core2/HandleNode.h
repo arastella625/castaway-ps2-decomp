@@ -42,6 +42,22 @@ inline HandleNode *HAlloc(int size)
     return node;
 }
 
+// Wii: Memory::HLock, the block itself.
+inline void *HLock(HandleNode *node)
+{
+    return node->mData;
+}
+
+// Wii: Memory::HDuplicate_nodbg, a second handle to the same block, which it doesn't own.
+inline HandleNode *HDuplicate(HandleNode *node)
+{
+    HandleNode *copy = (HandleNode *)MainHeap()->MallocWrapper(sizeof(HandleNode), 0);
+    copy->mSize = node ? node->mSize : 0;
+    copy->mData = node ? node->mData : 0;
+    copy->mOwnsData = 0;
+    return copy;
+}
+
 // Wii: Memory::HSetSize_nodbg, a new block with as much of the old one as fits.
 inline int HSetSize(HandleNode *node, u32 size)
 {

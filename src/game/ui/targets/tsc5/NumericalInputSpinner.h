@@ -13,6 +13,7 @@ class NumericalInputSpinner {
 public:
     s32 field_0x0; // 0x00
 
+    NumericalInputSpinner(); // 0x2E9378
     void NotifyInputHappened();
     s32 GetFramesPressed();
     void Update(u32 filter); // 0x2E9388

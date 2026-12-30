@@ -26,6 +26,8 @@ public:
     };
     eastl::vector<OwnerInfo, eastl::allocator> mOwners; // 0x24  0x34 bytes in all: AddOwnableItem allocates that
 
+    // Wii: for a stream to fill (InventoryItems::DoStream).
+    OwnableItem() : mOwners(eastl::allocator()) {}
     OwnableItem(cXObject *object);
     OwnableItem(u32 guid); // 0x24F428: ObjectItem(guid), then its own vtable and zeroed fields
     ~OwnableItem();

@@ -38,6 +38,8 @@ public:
     bool IsDye();
     cXObject *MakeObject(Family *family, s16 a);
 
+    // Wii: for a stream to fill (InventoryItems::DoStream).
+    TokenItem() {}
     TokenItem(s16 id, s16 count);
     virtual ~TokenItem(); // 0x24D7B0
 

@@ -4,6 +4,7 @@
 // The vtables stay external symbols, so the rebuild links the game's copies.
 #pragma interface
 
+#include "engine/core/EClockMan.h"
 #include "engine/manager/ESoundEventManager.h"
 #include "common/EASTLTree.h"
 #include "common/eastl.h"
@@ -87,8 +88,14 @@ public:
     virtual void Update(u32 time); // 0x1E95E0
     // Wii's name: the camera's position and facing, for the ambient score's ear.
     static void GetListenerPosAndDir(const ESimsCam *camera, EVec3 &position, EVec3 &direction); // 0x1EB8F8
+    static int CalculateSurroundVol(const EVec3 &listener, const EVec3 &direction, const EVec3 &position,
+        f32 near, f32 far, int &a, int &b, int &c, int &d); // 0x1E9C68  Wii's name
     // Wii's names. The four volumes are the surround speakers'; person is the Sim's ID or 0.
     static int GetSurroundVol(EVec3 &position, f32 near, f32 far, int &a, int &b, int &c, int &d, int person); // 0x1E9A00
+    // The same for an ambient sound: the loudest of the score's listeners.
+    static int GetSurroundVol(const AmbientScorePlayer *score, EVec3 &position, f32 near, f32 far, int &a, int &b, int &c,
+        int &d); // 0x1E97A0
+    static void ConvertSurroundToVolPan(int a, int b, int c, int d, int &volume, int &pan); // 0x2469E8  Wii's name
     static int GetInstanceSurroundVol(int id, u8 near, u8 far, int &a, int &b, int &c, int &d);      // 0x1E9FA8
     // Wii: the cTrack overload, inlined on PS2 (GetSndobSurroundVols).
     static inline int GetInstanceSurroundVol(int id, cTrack *track, int &a, int &b, int &c, int &d); // cBoxX.cpp
@@ -154,34 +161,11 @@ public:
 };
 
 extern cBoxX *g_pBoxX; // 0x5108F0
+extern class cIGZSndSys *g_pSndSys; // 0x5108F4
 
 // Wii: the sound event resource manager. AddRefAsync is a virtual that PS2 calls directly
 // on this object.
 extern ESoundEventManager g_soundeventman; // 0x590180
-
-class EClock;
-
-// Wii: _pClockMan, the clock manager. Only the slot EClock::GetSec calls is declared.
-class EClockManager {
-public:
-    virtual void Slot0();
-    virtual void Slot1();
-    virtual void Slot2();
-    virtual void Slot3();
-    virtual f32 GetSec(EClock *clock); // PS2 +0x28, Wii +0x18
-};
-
-extern EClockManager *_pClockMan; // 0x4A0678
-
-// Wii: EClock (16 bytes).
-class EClock {
-public:
-    u32 pad_0x0[4];
-
-    f32 GetSec() { return _pClockMan->GetSec(this); }
-};
-
-extern EClock _sysclock; // 0x57B2E8
 
 // Wii: SoundEventInfo, one queued play (0x14 bytes on PS2).
 struct SoundEventInfo {
@@ -208,6 +192,9 @@ public:
 
     bool IsPaused() const { return mPaused; }
     void Initialize();   // 0x1EEDE8
+    // Wii's names; both inlined on PS2 (Globs::Shutdown).
+    inline void Shutdown();
+    inline ~cSoundPlayer();
     void Update();       // 0x1EF118
     void KillSourceEvent(int source); // 0x1EEF38
     int GetGameMode();   // 0x24A008

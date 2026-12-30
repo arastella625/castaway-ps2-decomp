@@ -9,3 +9,9 @@
 # Retired when .rodata is split into data with its own symbols.
 
 SpawnFirecodeDialog__Q218UISimulatorSupport12FireMarshallPc ptmf
+CreateNewGameDialog__9MMUTarget ptmf
+Setup_MainMenuPetPlazaDialog__9SVQTarget ptmf
+GetWantToSaveString__9SVQTarget ptmf
+SpawnYesNoDialog__15SequenceManagerQ215SequenceManager17eDialogNavOptionsPCUsT2iPt10CBFunctor11Zi ptmf
+SpawnOKDialog__9CAFTargetPCUsT1 ptmf
+SpawnOKDialog__13CASTargetTSC6PCUsT1 ptmf

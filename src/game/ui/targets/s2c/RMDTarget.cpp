@@ -1,4 +1,5 @@
 #include "game/ui/targets/s2c/RMDTarget.h"
+#include "game/AptParagraph.h"
 #include "common/EGlobal.h"
 #include "common/StringFunctions.h"
 #include "game/AptViewer.h"
@@ -6,7 +7,7 @@
 #include "game/ui/core/UIQDTarget.h"
 #include "game/ui/core/UIReflow.h"
 #include "game/ui/core/UIScreenManager.h"
-#include "game/ui/targets/s2c/H2DTarget.h"
+#include "game/ui/targets/s2c/H2DTargetInline.h"
 
 void RMDTarget::StartShowTween()
 {
@@ -150,4 +151,117 @@ void RMDTarget::UnloadDialog()
         if (_gd.mHud)
             _gd.mHud->RewardMomentDialogClosed();
     }
+}
+
+// Indexed by the kind of reward: the panel's title, its button text, its sound and the model
+// (three IDs for the 3D table). The first two names are the Wii's.
+extern const char *RMD_Title_Strings[6];  // 0x4CF690
+extern const char *RMD_Button_Strings[6]; // 0x4CF6E8
+extern u32 sRewardSounds[6];          // 0x499920
+struct RewardModel {
+    u32 field_0x0;
+    u32 field_0x4;
+    u32 field_0x8;
+};
+extern RewardModel sRewardModels[]; // 0x499938
+
+// The logic is complete; 442 of the 530 words line up. The game keeps type * 4 for the title and
+// the button in one register and a copy for the sound, ours keeps the title's apart, and the
+// saved registers after it differ. Tried: locals for the strings, pointers to the entries, a
+// reference to _globals, mType for type, and a local for the sound.
+#ifdef NON_MATCHING
+RMDTarget::RMDTarget(int type, int b) : mLoaded(false), mTweenState(0)
+{
+    field_0x9c = b;
+    mType = type;
+    UI_OBJECT_FUNCTORS(RMDTarget);
+    mBankName = "RMDTarget";
+    UIObjectBaseInit();
+    mFilter = 0;
+    mFilter = pushAptButtonFilterALL("RMDTarget");
+    removeCmdFromAptButtonFilter(mFilter, 7);
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    InstallGetVariableCommand("RMD_exists");
+    InstallSetVariableCommand("RMD_SELECT_BUTTON");
+    InstallSetVariableCommand("hide_tween_RMD");
+    InstallSetVariableCommand("show_tween_RMD");
+    InstallGetLocalizableCommand("RMD_btn_text");
+    InstallGetLocalizableCommand("RMD_title");
+    Install2DObject("RMD_bg", 0xAE12E3C2, 0);
+    Install2DObject("RMD_title_A1", 0x4B7B0C9C, 0);
+    Install2DObject("RMD_title_A2", 0xA912C11B, 0);
+    Install2DObject("RMD_title_A3", 0x35457F32, 0);
+    Install2DObject("RMD_btn_A1", 0x4B7B0C9C, 0);
+    Install2DObject("RMD_btn_A2", 0xA912C11B, 0);
+    Install2DObject("RMD_btn_A3", 0x35457F32, 0);
+    mTitle = _globals.GetNewUIString(RMD_Title_Strings[type], 0);
+    mButtonText = _globals.GetNewUIString(RMD_Button_Strings[type], 0);
+    Install3DObject("RMD_model", sRewardModels[type].field_0x0, sRewardModels[type].field_0x4,
+                    sRewardModels[type].field_0x8, 0);
+    mTimer = 60.000004f;
+    if (_globals.mEnableModalDialogTimeout)
+        mTimer = 1.0f;
+    mTimedOut = false;
+    IncPauseInline(false);
+    mPaused = true;
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x42);
+    SetupWidgets();
+    StartShowTween();
+    UIAUDIO::Instance()->PlaySound(sRewardSounds[type]);
+}
+#endif
+
+// Wii's name. Sizes the panel's two frames to their texts; the pieces are 90 degree turned
+// halves, so the widths are kept even.
+void RMDTarget::SetupWidgets()
+{
+    EVec2 size;
+    UIReflow reflow;
+    reflow.OpenReflowBlock();
+    AptParagraph paragraph;
+    EVec4 colour(1.0f, 1.0f, 1.0f, 1.0f);
+    EVec2 origin(0.0f, 0.0f);
+    EVec2 bounds(640.0f, 0.0f);
+    paragraph.Build(origin, bounds, 14.0f, colour, AptParagraph::kAlignment0,
+                    (u16 *)mTitle.c_str());
+    size.x = paragraph.GetPrintWidth();
+    int width = (int)(size.x - 22.0f);
+    if (width < 160)
+        width = 160;
+    u32 height = width + width % 2 + 8;
+    reflow.Reflow_Id("RMD_title_container");
+    reflow.Reflow_X(320 - (height + 0x26) / 2);
+    reflow.Reflow_Y(0x154);
+    reflow.Reflow_Id("RMD_title_A2");
+    reflow.Reflow_Rotation(0.0f);
+    reflow.Reflow_X(height / 2 + 0x13);
+    reflow.Reflow_H(height);
+    reflow.Reflow_Rotation(270.0f);
+    reflow.Reflow_Id("RMD_title_A3");
+    reflow.Reflow_X(height + 0x1C);
+    reflow.Reflow_Id("RMD_title");
+    reflow.Reflow_W(height + 0x1E);
+
+    origin = EVec2(0.0f, 0.0f);
+    bounds = EVec2(640.0f, 0.0f);
+    paragraph.Build(origin, bounds, 14.0f, colour, AptParagraph::kAlignment0,
+                    (u16 *)mButtonText.c_str());
+    size.x = paragraph.GetPrintWidth();
+    width = (int)(size.x + 36.0f - 28.0f);
+    if (width < 48)
+        width = 48;
+    u32 height2 = width + width % 2 + 8;
+    reflow.Reflow_Id("RMD_btn_container");
+    reflow.Reflow_X(320 - (height2 + 0x2C) / 2);
+    reflow.Reflow_Y(0x17E);
+    reflow.Reflow_Id("RMD_btn_A2");
+    reflow.Reflow_Rotation(0.0f);
+    reflow.Reflow_X(height2 / 2 + 0x16);
+    reflow.Reflow_H(height2);
+    reflow.Reflow_Rotation(270.0f);
+    reflow.Reflow_Id("RMD_btn_A3");
+    reflow.Reflow_X(height2 + 0x21);
+    reflow.Reflow_Id("RMD_btn_text");
+    reflow.Reflow_W(height2 - 8);
+    reflow.SubmitReflowBlock();
 }

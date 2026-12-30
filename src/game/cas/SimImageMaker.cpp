@@ -73,21 +73,20 @@ void SimImageMaker::SetSpecies(Character::eSpecies species)
     mAnimID = kDefaultAnimID[SimModelTSC6::ConvertSpeciesToGenderIndex(species)];
 }
 
-#ifdef NON_MATCHING
-// 1 of 18 words differs: the game loads the node info from the maker (0x40 from this) and the
-// matrices from the controller (0x18 from its address); here both go through the controller.
-// Tried: both as locals in either order, the matrices read directly (then both go through the
-// maker), a reference to the controller, and seven spellings of GetNodeCount.
+// Two reads with their own shapes: the node info comes from the maker, the matrices through the
+// controller's address, as in CasSimRenderer::Draw.
+static inline int GetNodeCount(const EAnimController::NodeInfo *info)
+{
+    return info ? info->GetSize() : 0;
+}
+static inline EMat4 *GetNodeMatrices(EAnimController &c) { return c.mNodeMatrices; }
+
 void SimImageMaker::RenderCharacter(ERC *erc)
 {
     SimRenderer::Render(erc, mModel, mModels, mAnimController, mShader,
-                        mAnimController.GetNodeMatrices(), mAnimController.GetNodeCount());
+                        GetNodeMatrices(mAnimController), GetNodeCount(mAnimController.mNodeInfo));
 }
 
-// 10 of 81 words differ, all in the last call's arguments, for the same reason as
-// RenderCharacter: the game reads the node info from the maker and the matrices from a copy of
-// the controller's address. Tried: twelve spellings of the two reads, as locals, through a
-// reference, a pointer and the two inline members.
 // Puts the skeleton in the picture's pose and hands its matrices to the renderer.
 void SimImageMaker::PoseCharacter(ERC *erc)
 {
@@ -100,8 +99,7 @@ void SimImageMaker::PoseCharacter(ERC *erc)
     mAnimController.ClearLastComputeFrame();
     mAnimController.Compute(orient, _framecount);
     mAnimController.ClearLastComputeFrame();
-    const EMat4 *matrices = mAnimController.mNodeMatrices;
-    u32 count = mAnimController.GetNodeCount();
+    int count = GetNodeCount(mAnimController.mNodeInfo);
+    EMat4 *matrices = GetNodeMatrices(mAnimController);
     erc->ModelMatrixList(matrices, count);
 }
-#endif

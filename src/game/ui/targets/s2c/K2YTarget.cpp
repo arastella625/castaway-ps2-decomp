@@ -15,6 +15,56 @@ inline CasListener::~CasListener()
 {
 }
 
+K2YTarget::K2YTarget() : mScreenLoaded(false)
+{
+    UI_OBJECT_FUNCTORS(K2YTarget);
+    mBankName = "K2YTarget";
+    UIObjectBaseInit();
+    mMode = 0;
+    mEntries = 0;
+    mNumEntries = 1;
+    m_currentEntryPtr = 0;
+    mRouterString = 0;
+    mActive = false;
+    InstallCommandsAndTests();
+}
+
+void K2YTarget::InstallCommandsAndTests()
+{
+    InstallGetVariableCommand("K2Y_exists");
+    InstallGetVariableCommand("K2Y_name_length");
+    InstallGetVariableCommand("K2Y_get_max_length");
+    InstallGetVariableCommand("K2Y_player_num");
+    InstallGetVariableCommand("K2Y_mode");
+    InstallGetVariableCommand("K2Y_kb0_row0");
+    InstallGetVariableCommand("K2Y_kb0_row1");
+    InstallGetVariableCommand("K2Y_kb0_row2");
+    InstallGetVariableCommand("K2Y_kb0_row3");
+    InstallGetVariableCommand("K2Y_kb1_row0");
+    InstallGetVariableCommand("K2Y_kb1_row1");
+    InstallGetVariableCommand("K2Y_kb1_row2");
+    InstallGetVariableCommand("K2Y_kb1_row3");
+    InstallGetVariableCommand("K2Y_kb2_row0");
+    InstallGetVariableCommand("K2Y_kb2_row1");
+    InstallGetVariableCommand("K2Y_kb2_row2");
+    InstallGetVariableCommand("K2Y_kb2_row3");
+    InstallGetLocalizableCommand("K2Y_title");
+    InstallGetLocalizableCommand("K2Y_first_name");
+    InstallGetLocalizableCommand("K2Y_last_name");
+    InstallSetVariableCommand("K2Y_back");
+    InstallSetVariableCommand("K2Y_add");
+    InstallSetVariableCommand("K2Y_space");
+    InstallSetVariableCommand("K2Y_enter");
+    InstallSetVariableCommand("K2Y_exit");
+    InstallAudio("K2Y_UI_BROWSE_KBD_SAMPLE", 0xCB2FA7CD);
+    InstallAudio("K2Y_UI_BACK_SAMPLE", 0x048AE94F);
+    InstallAudio("K2Y_UI_SELECT_SAMPLE", 0x374BDCEA);
+    InstallAudio("K2Y_UI_OUT_OF_BOUNDS_SAMPLE", 0x6E2778B7);
+    InstallAudio("K2Y_UI_CANCEL_SAMPLE", 0x2AAFF358);
+    InstallAudio("K2Y_UI_ROLLOVER_SAMPLE", 0x4EDE7DC2);
+    InstallAudio("K2Y_UI_OPEN_SAMPLE", 0xCD34ABDC);
+}
+
 // Wii also drops its cursor reference, turns off analog-only navigation and frees its
 // WiiMoteToGridInteractor; PS2 does none of those.
 K2YTarget::~K2YTarget()

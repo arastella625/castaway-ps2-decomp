@@ -1,5 +1,6 @@
 #include "game/ui/core/UIScreenManager.h"
 #include "game/AptViewer.h"
+#include "game/ui/core/WidgetScreenFormat.h"
 
 // Always false. The records of the group the screen suspended come back when it goes.
 bool UIScreenManager::UnloadUIScreen(UIScreenID id)
@@ -76,7 +77,8 @@ int UIScreenManager::FindRecordIndexByID(UIScreenID id) const
 // A string array, not a literal: strcpy from a literal is expanded inline, and the game calls it.
 static const char sBogus[] = "BOGUS";
 
-bool UIScreenManager::GetScreenFlashName(char *name, UIScreenID id)
+// GetScreenFlashName's body: SetHandlesInput and SetVariable inline it.
+inline bool UIScreenManager::GetScreenFlashNameInline(char *name, UIScreenID id)
 {
     bool result = false;
     const UIScreenData *data = FindDataByID(id);
@@ -103,6 +105,11 @@ bool UIScreenManager::GetScreenFlashName(char *name, UIScreenID id)
         }
     }
     return result;
+}
+
+bool UIScreenManager::GetScreenFlashName(char *name, UIScreenID id)
+{
+    return GetScreenFlashNameInline(name, id);
 }
 
 bool UIScreenManager::IsUIScreenUnloaded(UIScreenID id)
@@ -189,6 +196,159 @@ int UIScreenManager::SuspendScreenList(const UIScreenID *screens)
                 GetScreenFlashName(name, mRecords[i].mID);
                 _gpAptViewer->NewCallFunction("cmdProc", 0, 0, 2, "SuspendScreen", name);
                 result = m_groupNumber;
+            }
+        }
+    }
+    return result;
+}
+
+bool UIScreenManager::SetHandlesInput(UIScreenID id, bool handles)
+{
+    char name[0x40] = { 0 };
+    GetScreenFlashNameInline(name, id);
+    const char *const args[] = { "SetHandlesInput", name, handles ? "1" : "0" };
+    _gpAptViewer->NewCallFunction2("cmdProc", 0, 0, 3, args);
+    return true;
+}
+
+// FindRecordIndexByIDInline with two returns, which only SetVariable needs: -1 gets a register
+// of its own there, and the other callers want the assignment.
+static inline int FindRecord(const UIScreenManager *manager, UIScreenID id)
+{
+    int index = -1;
+    bool found = false;
+    do {
+        index++;
+        if (manager->mRecords[index].mID == id)
+            found = true;
+    } while (!found && index < 23);
+    if (!found)
+        return -1;
+    return index;
+}
+
+// Flash says that a screen has gone: its record is freed.
+void UIScreenManager::SetVariable(const char *name, const char *value)
+{
+    if (strcmp("USM_screen_unloaded", name) == 0) {
+        bool found = false;
+        bool end = false;
+        int i = 0;
+        char flashName[0x80];
+        const UIScreenData *data;
+        do {
+            data = &UIScreenDataTable[i];
+            i++;
+            if (data->mID == UISCREEN_END) {
+                end = true;
+            } else {
+                GetScreenFlashNameInline(flashName, data->mID);
+                if (strcmp(flashName, value) == 0)
+                    found = true;
+            }
+        } while (!found && !end);
+        if (found) {
+            int index = FindRecord(this, data->mID);
+            if (index != -1) {
+                UIScreenRecord *record = &mRecords[index];
+                record->mID = UISCREEN_NONE;
+                record->mState = 0;
+                record->mGroup = 0;
+                record->mParam = 0;
+            }
+        }
+    }
+}
+
+UIScreenManager::UIScreenManager()
+{
+    UI_OBJECT_FUNCTORS(UIScreenManager);
+    mBankName = "UIScreenManager";
+    UIObjectBaseInit();
+    InstallSetVariableCommand("USM_screen_unloaded");
+    Install2DObject("USM_maskAdd", 0x20B8427D, 0);
+    Install2DObject("USM_maskSub", 0x20B8427D, 0);
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4b);
+    int i;
+    for (i = 0; i < 24; i++) {
+        mRecords[i].mID = UISCREEN_NONE;
+        mRecords[i].mState = 0;
+        mRecords[i].mGroup = 0;
+        mRecords[i].mParam = 0;
+    }
+    for (i = 0; i < 8; i++)
+        mQueue[i] = UISCREEN_NONE;
+}
+
+// Loads the screen now if Flash doesn't have it, first suspending the screens its entry in the
+// table says; otherwise puts it in the queue.
+bool UIScreenManager::LoadUIScreen(UIScreenID id)
+{
+    bool result = false;
+    int group = 0;
+    if (!IsScreenManaged(id)) {
+        const UIScreenData *data = FindDataByID(id);
+        if (!data)
+            return false;
+        if (data->field_0x4 == 1) {
+            group = SuspendAllActiveScreens();
+        } else if (data->field_0x4 == 3) {
+            const UIScreenID screens[] = { (UIScreenID)0x3a, (UIScreenID)0x3e, (UIScreenID)0x3c,
+                                           (UIScreenID)0x3b, (UIScreenID)0x3d, (UIScreenID)0x42,
+                                           (UIScreenID)0x41, (UIScreenID)0x29, (UIScreenID)0x43,
+                                           UISCREEN_END };
+            group = SuspendScreenList(screens);
+        } else if (data->field_0x4 == 6) {
+            const UIScreenID screens[] = { (UIScreenID)0x1b, (UIScreenID)0x22, (UIScreenID)0x21,
+                                           UISCREEN_END };
+            group = SuspendScreenList(screens);
+        } else if (data->field_0x4 == 4) {
+            // Every screen but 0x43.
+            UIScreenID screens[84];
+            u32 i = 1;
+            int count = 0;
+            for (; i < UISCREEN_END; i++) {
+                if (i != 0x43) {
+                    screens[count] = (UIScreenID)i;
+                    count++;
+                }
+            }
+            screens[count] = UISCREEN_END;
+            group = SuspendScreenList(screens);
+        } else if (data->field_0x4 == 5) {
+            // Every screen but 0x23, 0x24 and 0x47.
+            UIScreenID screens[84];
+            u32 i = 1;
+            int count = 0;
+            for (; i < UISCREEN_END; i++) {
+                if (i < 0x23 || (i > 0x24 && i != 0x47)) {
+                    screens[count] = (UIScreenID)i;
+                    count++;
+                }
+            }
+            screens[count] = UISCREEN_END;
+            group = SuspendScreenList(screens);
+        } else if (data->field_0x4 == 7) {
+            const UIScreenID screens[] = { (UIScreenID)0x2e, (UIScreenID)0x3f, UISCREEN_END };
+            group = SuspendScreenList(screens);
+        }
+        if (data->mLayout == 0) {
+            _gpAptViewer->NewCallFunction("cmdProc", 0, 0, 3, "LoadCustomScreen", data->mFlashName, "0");
+        } else {
+            WidgetScreenFormat layout;
+            layout.LaunchWidgetScreenLayout(data->mLayout);
+        }
+        SetHandlesInput(id, data->mHandlesInput);
+        result = true;
+        AddScreen(id, group);
+    } else {
+        bool done = false;
+        for (int i = 0; i < 8 && !done; i++) {
+            if (mQueue[i] == UISCREEN_NONE) {
+                done = true;
+                mQueue[i] = id;
+            } else if (mQueue[i] == id) {
+                done = true;
             }
         }
     }

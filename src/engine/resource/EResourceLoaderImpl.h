@@ -79,6 +79,7 @@ public:
     void sendCommand(EResLoadCmd *command);                          // 0x4515F8
     EResourceManager *FindResourceManagerInternal(const char *name); // 0x451F38
     const void *getIndexPointer(const EString &name);                // 0x4522B0
+    inline EResourceManager *FindManager(const char *name); // FindResourceManagerInternal's body. Name ours.
     void allocateGlobalIndex();                                      // 0x43F1F0
     bool ProcessMessage(u32 message);                                // 0x43F4A8
     EResource *DoLoadResource(EResourceManager *manager, u32 id, EFile *file, u32 a, u32 b); // 0x43F788

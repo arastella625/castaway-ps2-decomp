@@ -1,4 +1,7 @@
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
+#include "base/core/EContainerStream.h"
+#include "engine/graphics/ERShader.h"
+#include "game/ISimInstance.h"
 #include "game/ui/targets/tsc5/ActionMenuInline.h"
 #include "game/ui/targets/tsc5/ActionMenu.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
@@ -15,6 +18,11 @@
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/objectdata/XObjLang.h"
 #include "game/ui/targets/tsc5/UISimulatorSupportInline.h"
+#include "game/ui/targets/s2c/G2DTarget.h"
+
+// Wii's names. A Sim's name, else the object's; and its icon, with the shader through the pointer.
+const u16 *GetObjectMenuName(cXObject *object);          // 0x3495D8
+u32 GetShaderForObject(cXObject *object, ERShader **shader); // 0x3260E8
 
 // GetFamily gives a Family, but the two calls below reach slot 51, one past Family's own:
 // PlayerFamilyImpl adds it (0x4B6FA0 has SetStatValue there). Name ours.
@@ -30,7 +38,7 @@ inline IGoalUnlock *GetGoals()
 
 // Catalog ratings 7 to 13 are skills; 0 to 6 and 14 to 17 are not. Anything outside 0 to 17
 // counts as a skill.
-bool UISimulatorSupport::IsSkillCatalogRating(int rating)
+inline bool IsSkillCatalogRatingInline(int rating)
 {
     switch (rating) {
     case 0:
@@ -56,6 +64,11 @@ bool UISimulatorSupport::IsSkillCatalogRating(int rating)
         return false;
     }
     return true;
+}
+
+bool UISimulatorSupport::IsSkillCatalogRating(int rating)
+{
+    return IsSkillCatalogRatingInline(rating);
 }
 
 inline bool IsPlazaShopObjectInline(u16 type, u16 category)
@@ -222,7 +235,7 @@ int UISimulatorSupport::get_price(ObjSelector *selector)
 }
 #endif
 
-int UISimulatorSupport::GetObjectValue(cXObject *object)
+static inline int GetObjectValueInline(cXObject *object)
 {
     if (object == 0)
         return 0;
@@ -236,6 +249,11 @@ int UISimulatorSupport::GetObjectValue(cXObject *object)
     if (definition && IsPlazaShopObjectInline(definition[0x45], definition[0x28]))
         value = (int)(value * 0.5f);
     return value;
+}
+
+int UISimulatorSupport::GetObjectValue(cXObject *object)
+{
+    return GetObjectValueInline(object);
 }
 
 void UISimulatorSupport::DeleteObjectInHand()
@@ -370,7 +388,150 @@ bool UISimulatorSupport::IsDeathImminentOrNoSim()
     bool result = false;
     if (_globals.mPlayerPerson == 0)
         result = _gd.mAuthorMode == 0;
-    else if (_globals.mPlayerPerson->mMotives[7] <= -98.0f)
+    else if (_globals.mPlayerPerson->mMotives.mMotives[7] <= -98.0f)
         result = true;
     return result;
+}
+
+bool UISimulatorSupport::IsG2DSpawned()
+{
+    return _globals.mG2D ? _globals.mG2D->IsG2DSpawned() : false;
+}
+
+// What a catalog entry's 3D picture needs: the four words its callers pass to Install3DObject.
+// False without a model.
+int UISimulatorSupport::GetObjSelector3dDisplayInfo(ObjSelector *selector, ObjectDefinition *definition)
+{
+    if (definition == 0)
+        return 0;
+    if (selector == 0)
+        return 0;
+    ObjSelector *found = FindSelectorContainingResData(selector);
+    if (found == 0)
+        return 0;
+    ObjectResData *data = GetResData(found->GetDefinition());
+    if (data->CountAnims() == 0)
+        return 0;
+    ObjectAnimDef *anim = data->GetFirstAnim();
+    u32 *info = (u32 *)definition;
+    info[1] = anim->mModelID;
+    info[0] = data->field_0x20;
+    info[2] = anim->mAnimationID;
+    info[3] = 0;
+    return info[1] != 0;
+}
+
+namespace InteractorModule {
+void RecomputeLightingGrid(cXObject *object); // 0x178470, empty
+}
+
+int UISimulatorSupport::SellObjectInHand()
+{
+    InteractorModule::GrabManipulator *hand =
+        (InteractorModule::GrabManipulator *)InteractorModule::InteractorManager::GetSingleton()
+            ->GetPlayerInteractor(0, 3);
+    if (hand) {
+        cXObject *object = hand->GetPlacementObject()->GetObjectInHand();
+        if (object) {
+            play_sound(0x590D3A50);
+            if (!_globals.mEnableFreeItems)
+                SetSimulatorFunds(GetSimulatorFunds() + GetObjectValueInline(object));
+            bool light = object->GetData(0x10) == 1;
+            hand->DestroyObjectInHand((InteractorModule::GrabManipulator::eDestroyObjectContext)2);
+            if (light)
+                InteractorModule::RecomputeLightingGrid(0);
+            FireMarshall::GetCompositeFireValue(true);
+        }
+    }
+}
+
+typedef eastl::multimap<int, int, eastl::greater<int>, eastl::allocator> RatingMap;
+
+// The game's copy is out of line, at 0x2C1308.
+template <>
+eastl::rbtree_iterator<RatingMap::value_type, const RatingMap::value_type *, const RatingMap::value_type &>::
+rbtree_iterator(const RatingMap::iterator &other);
+
+// The catalog ratings from the best down: the first `count` of them, with what each is of. A
+// skill the object teaches at all counts as 99.
+int UISimulatorSupport::get_motives(ObjSelector *selector, u32 count, int *values, int *kinds)
+{
+    if (selector == 0)
+        return 0;
+    ObjSelector *master = selector->GetMasterSelector();
+    if (master == 0)
+        return 0;
+    RatingMap ratings;
+    u32 i;
+    for (i = 0; i < 18; i++) {
+        int rating = master->GetCatalogRating(i);
+        if (i == 16)
+            rating = 0;
+        if (IsSkillCatalogRatingInline(i) && rating)
+            rating = 99;
+        ratings.insert(eastl::pair<const int, int>(rating, i));
+    }
+    RatingMap::const_iterator it = ratings.begin();
+    for (i = 0; i < count; i++) {
+        kinds[i] = (*it).second;
+        values[i] = (*it).first;
+        ++it;
+    }
+    return 1;
+}
+
+void UISimulatorSupport::CreateFilteredObjectFolderSelectorArray(ObjSelector ***selectors, u32 *count,
+                                                                 ObjSelector **all, u32 allCount,
+                                                                 SelectorFilterFunctor *filter)
+{
+    int allowed = 0;
+    u32 i;
+    int n = 0;
+    i = 0;
+    if (allCount) {
+        do {
+            allowed += filter->ObjectAllowed(all[i]);
+        } while (++i < allCount);
+    }
+    if (allowed == 0) {
+        *count = 0;
+        *selectors = 0;
+        return;
+    }
+    ObjSelector **result = new ObjSelector *[allowed];
+    for (i = 0; i < allCount; i++) {
+        if (filter->ObjectAllowed(all[i]))
+            result[n++] = all[i];
+    }
+    *count = allowed;
+    *selectors = result;
+}
+
+// The menu for picking one of several objects at the cursor, each by its name.
+int UISimulatorSupport::CreateGrabObjectMenu(TNodeList<ISimInstance *> &objects)
+{
+    if (objects.Head() == 0) {
+    none:
+        return 0;
+    }
+    if (_gd.mHud == 0)
+        goto none;
+    ActionMenu *menu = ((H2DTarget *)_gd.mHud)->mActionMenu;
+    if (menu == 0)
+        goto none;
+    menu->CloseMenuInline(false);
+    BString2 name;
+    ERShader *shader = 0;
+    for (NLIteratorPtrType *node = objects.Head(); node; node = node->mNext) {
+        cXObject *object = ((ISimInstance *)node->mValue)->mObject;
+        name = GetObjectMenuName(object);
+        u32 icon = GetShaderForObject(object, &shader);
+        menu->AddMenuItem(object, 0, name, icon, shader, false);
+        if (shader) {
+            shader->DelRef();
+            shader = 0;
+        }
+    }
+    menu->ShowMenu(false);
+    return 1;
 }

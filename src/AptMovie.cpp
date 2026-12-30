@@ -56,10 +56,6 @@ void AptMovie::resolve(unsigned char *data, AptConstFile *constants, int *count)
     }
 }
 
-#ifdef NON_MATCHING
-// 167 of 188 words aligned (ours has 192): ours keeps the tag in another register, so the cases'
-// ends don't share code.
-// Matches with the tools Apt was built with: GNU as, and -mvu0-use-vf0-vf31 for the compiler.
 void AptMovie::unresolve(unsigned char *data, int *count)
 {
     for (int i = 0; i < mFrameCount; i++) {
@@ -103,7 +99,6 @@ void AptMovie::unresolve(unsigned char *data, int *count)
         mLabels = 0;
     }
 }
-#endif
 
 void AptMovie::DoTemporaryFrameControls(AptPseudoDisplayList *list, int frame)
 {

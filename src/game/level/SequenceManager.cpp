@@ -383,9 +383,6 @@ void SequenceManager::UpdateBackgroundObjectForCurrentSlide()
 
 // Asks whether the given cache is loaded, then moves the current one. Both callers pass a
 // cache that is, or is about to be, the current one.
-// 6 of 49 words differ: v0 and v1 are swapped in the first row of the last matrix copy. Tried:
-// the copy through references, an index local, the member itself, four bodies of operator=.
-#ifdef NON_MATCHING
 void SequenceManager::PositionBackgroundModel(u32 cache)
 {
     if (IsBackgroundModelLoaded(cache)) {
@@ -395,7 +392,6 @@ void SequenceManager::PositionBackgroundModel(u32 cache)
         mBackgrounds[mBackgroundCache]->SetDrawMatrix(*mat);
     }
 }
-#endif
 
 // Starts the fade three quarters of a second before the slide ends.
 void SequenceManager::CheckStartFade(f32 seconds)
@@ -583,4 +579,29 @@ void SequenceManager::PositionCommonModelsForNewSlide()
             }
         }
     }
+}
+
+void SequenceManager::SpawnYesNoDialog(eDialogNavOptions nav, const u16 *text, const u16 *title,
+                                       int selected, CBFunctor1<int> *callback)
+{
+    mDialog.field_0xc = 0;
+    mDialog.mNumButtons = 2;
+    mDialog.field_0x34 = _globals.GetNewUIString("yes", 0);
+    mDialog.field_0x38 = _globals.GetNewUIString("no", 0);
+    mDialog.field_0x4 = selected;
+    mDialog.field_0x2c = text;
+    mDialog.field_0x30 = title;
+    mDialog.field_0x20 = 0;
+    mDialog.field_0x14 = 0;
+    if (callback)
+        mDialog.mSelectionFunctor = *callback;
+    else
+        mDialog.mSelectionFunctor = makeFunctor((CBFunctor1<int> *)0, *this,
+                                                &SequenceManager::DialogYesNoSelectionCallback);
+    mDialog.mZeroInputFunctor =
+        makeFunctor((CBFunctor0 *)0, mDialog, &UIDialog::ZeroInputCallback);
+    mDialog.mClosedFunctor =
+        makeFunctor((CBFunctor0 *)0, mDialog, &UIDialog::DialogClosedCallback);
+    field_0xe8 = nav;
+    mDialog.SpawnDialog();
 }

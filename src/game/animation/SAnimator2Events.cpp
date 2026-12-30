@@ -23,18 +23,12 @@
 #include "game/simulator/objectdata/XObjLang.h"
 #include "game/ui/core/OptionsRecon.h"
 #include "common/StringFunctions.h"
+#include "game/animation/SAnimator2Inlines.h"
 #include "engine/manager/EffectsEmitterManager.h"
 
 // A clip's events, and what they attach to the Sim: particles, props, rumble and outfits.
 
 extern EffectsEmitterManager g_effectsEmitterMan; // 0x582DB8
-
-// A clip's last frame, the word at 0x14 of its resource.
-inline int GetLastFrame(const AnimRef *ref)
-{
-    ERAnim *anim = (ERAnim *)_animman.GetRef(ref->mId);
-    return anim ? (int)anim->field_0x14 : 0;
-}
 
 // BUG: an attachment without nodes returns without DelRef, so its reference is never dropped.
 void SAnimator2::SpawnWaterParticleEffect()
@@ -112,6 +106,58 @@ void SAnimator2::cleanupParticlesDelayed(ParticleTrees *particles)
             ParticleTree::GetValue(node)->SetStopImmediate(false);
     }
     cleanupParticles(particles);
+}
+
+void SAnimator2::cleanupParticlesImmediate(ParticleTrees *particles)
+{
+    for (RBIteratorPtrType *tree = particles->Head(); tree; tree = ERedBlackTree::Next(tree)) {
+        for (RBIteratorPtrType *node = ParticleTrees::GetValue(tree)->Head(); node;
+             node = ERedBlackTree::Next(node)) {
+            EBoneParticle *particle = ParticleTree::GetValue(node);
+            particle->SetStopImmediate(true);
+            particle->SetContinueOnSkillStart(false);
+        }
+    }
+    cleanupParticles(particles);
+}
+
+// Kind 0x11 starts an effect on a bone or starts it over, 0x12 ends it. The kinds from the clip
+// itself, up to 10, follow the bone differently.
+void SAnimator2::procBoneParticleEvt(const AnimParticleData *data, anim::PropKind kind)
+{
+    if (!data)
+        return;
+    bool attached = kind > 0xa;
+    u32 bone = data->mBone;
+    u32 effect = data->mEffect;
+    ParticleTrees *particles = mAnimFlags & 0x80 ? &mFXParticles : &mParticles;
+    ParticleTree *tree = 0;
+    if (!particles->Find(bone, &tree)) {
+        if (kind == 0x12)
+            return;
+        tree = new ParticleTree;
+        particles->Insert(bone, (u32)tree, false);
+        EBoneParticle *particle = new EBoneParticle(mPerson, data, attached);
+        particle->mForeground = mPerson->IsSelected() != 0;
+        tree->Insert(effect, (u32)particle, false);
+    } else {
+        EBoneParticle *particle = 0;
+        RBIteratorPtrType *node = tree->ERedBlackTree::Find(effect, (u32 *)&particle);
+        if (node) {
+            if (kind != 0x11) {
+                tree->ERedBlackTree::Remove(node);
+                particle->SetStopImmediate(false);
+                delete particle;
+                particle = 0;
+            } else {
+                particle->RestartEffect();
+            }
+        } else if (kind != 0x12) {
+            EBoneParticle *started = new EBoneParticle(mPerson, data, attached);
+            started->mForeground = mPerson->IsSelected() != 0;
+            tree->Insert(effect, (u32)started, false);
+        }
+    }
 }
 
 void SAnimator2::AttachParticleEffect(u32 bone, u32 effect, int flags)
@@ -293,15 +339,9 @@ int SAnimator2::DequeueAnimEvent(int *event)
     return result;
 }
 
-// True once the clip's events have all been processed and handed over.
 bool SAnimator2::MakeSureAllAnimEventsAreDone(const AnimRef *ref, int &frame)
 {
-    int last = GetLastFrame(ref);
-    if (last >= mEventFrame) {
-        processEvents(ref, frame, -1, ((int)mAnimFlags >> 8) & 1, false);
-        frame = last + 1;
-    }
-    return mAnimEvents.size() == 0;
+    return MakeSureAllAnimEventsAreDoneInline(ref, frame);
 }
 
 void SAnimator2::stopCurAnim(bool restart)
@@ -372,7 +412,7 @@ long SAnimator2::TurnOffAnim()
     mPerson->SetPersonData(3, 0);
     if (mAnimFlags & 0x400) {
         mAnimFlags &= ~0x400;
-        mESim->mAnimController.StopTrack((eTrackFlags)0x800);
+        mESim->mAnimController.ResumeTrack((eTrackFlags)0x800);
         mESim->mAnimController.SetTrackBlendSmooth((eTrackFlags)0x800, 1.0f,
                                                    BlendingTweakTool::kDefaultBlendTime, 0.01f);
     }
@@ -702,3 +742,18 @@ void SAnimator2::eventHandler(const EAnimNote &note, int a, int b)
     }
 }
 #endif
+
+void IKData::SetEnableIK(bool enable)
+{
+    if (!(mEnabled = enable))
+        field_0x2b4 = 0;
+}
+
+// The Sim's position in the engine's axes.
+EVec3 PersonAnimator::GetEngineFormatPos()
+{
+    EVec3 pos;
+    pos = ((SAnimator2 *)this)->mPos;
+    EVec3 result = EVec3(pos.y * 0.0625f, pos.x * 0.0625f, pos.z * 0.0625f);
+    return result;
+}

@@ -33,6 +33,16 @@ public:
             return mItem->GetCount();
         return -1;
     }
+    // Wii's name: how many of the screen's two information lines the item fills. Inlined.
+    int GetNumInfoLines()
+    {
+        int lines = 0;
+        if (GetStatusInfo(0))
+            lines++;
+        if (GetOwnerInfo(0))
+            lines++;
+        return lines;
+    }
     InventoryItem *GetInventoryItem() { return mItem; }
     // Wii's name. The int return makes NV5Target::end_dialog read the whole word.
     int GetSimulatorIndex() { return mIndex; }
@@ -40,6 +50,17 @@ public:
 
     // Wii's names. The inventory tabs' filters, which UIInventoryManager's constructor gives
     // its twelve tabs. Each food test reads the token's ingredient and that ingredient's type.
+    static bool IsItemObject(InventoryItem *item);   // 0x2CCC40
+    static bool IsItemFastTool(InventoryItem *item); // 0x2E40E8
+    static bool IsItemAnyTool(InventoryItem *item);  // 0x2E4128
+    static bool IsItemResource(InventoryItem *item); // 0x2CCB28
+    static bool IsItemClothing(InventoryItem *item); // 0x2E41A8
+    static bool IsItemFastFood(InventoryItem *item); // 0x2E4078
+    static bool IsItemAnyFood(InventoryItem *item);  // 0x2CCA60
+    // Wii keeps these three as functions; PS2 inlines them.
+    static inline bool IsItemFoodIngredient(InventoryItem *item);
+    static inline bool IsItemTool(InventoryItem *item);
+    static inline bool IsItemFastToolInline(InventoryItem *item);
     static bool IsItemFruit(InventoryItem *item);            // 0x2E41E8  types 1 and 2
     static bool IsItemVeggieNutsGrains(InventoryItem *item); // 0x2E42A8  types 3 and 9
     static bool IsItemSmallFish(InventoryItem *item);        // 0x2E4378  type 7
@@ -58,6 +79,16 @@ public:
     bool (*mFilter)(InventoryItem *item); // 0x0c
 
     UIInventoryTab() : mInventory(0), mItems(0), mCount(0) {}
+    ~UIInventoryTab() { ClearArray(); }
+    // Wii: Initialize, inlined on PS2 (UIInventoryManager's constructor).
+    void Initialize(InventoryItems *inventory, bool (*filter)(InventoryItem *item))
+    {
+        if (inventory) {
+            mInventory = inventory;
+            mFilter = filter;
+            Rebuild();
+        }
+    }
     void Rebuild();    // 0x2CCD48
     void ClearArray(); // 0x2E4748
     u32 GetCount() { return mCount; }

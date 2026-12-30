@@ -1,15 +1,15 @@
 // AptCIH's inline constructor calls the out-of-line EAStringC(), as the game's does.
 #define EASTRINGC_DEFER_INLINES
 #include "Apt.h"
-#undef EASTRINGC_DEFER_INLINES
-#include "EAStringC.h"
 #include "AptArray.h"
 #include "AptDate.h"
 #include "AptMiscObjects.h"
 #include "AptSound.h"
-#include "AptString.h"
 #include "AptNativeHash.h"
 #include "_Apt.h"
+#include "AptString.h"
+#undef EASTRINGC_DEFER_INLINES
+#include "EAStringC.h"
 #include "AptLoader.h"
 #include "AptLinker.h"
 #include "AptFile.h"
@@ -18,7 +18,61 @@
 #include "AptFloat.h"
 #include "AptInteger.h"
 #include "AptActionInterpreter.h"
+#include "AptScriptFunctionBase.h"
 #include "common/StringFunctions.h"
+
+// The game's free without the size, for a game that gives no mMemFreeSize.
+void _passthruToMemFree(void *block, unsigned int size)
+{
+    gAptFuncs.mMemFree(block);
+}
+
+void _profileInit()
+{
+}
+
+AptUserFunctions::AptUserFunctions()
+    : mMemAlloc(0), mMemFree(0), mMemFreeSize(0), mAssert(0), mSetBackgroundColour(0), mTrace(0),
+      mSaveInput(0), mScreenGrab(0), mLoadAnimation(0), mUnloadAnimation(0), mLoaded(0), mMovieAttached(0),
+      mFSCommand(0), mLoadVariables(0), mLoadVariablesNULL(0), mSetExternMember(0), mGetExternMember(0),
+      mSendVariables(0), mLoadString(0), mUnloadString(0), mDrawString(0), mLoadSound(0), mUnloadSound(0),
+      mStartSound(0), mStartSoundStream(0), mLoadBitmap(0), mUnloadBitmap(0), mLinkBitmap(0), mLoadShape(0),
+      mUnloadShape(0), mSetVertexMatrix(0), mSetColourTransform(0), mDrawShape(0), mCustomRender(0),
+      mHitTestShape(0), mGetRealTimeClock(0), mGetBytesTotal(0), mGetBytesLoaded(0), mVariableNotFound(0),
+      mGetStageHeight(0), mGetStageWidth(0)
+{
+    mCustomRenderWantsSettings = 0;
+}
+
+void AptInitialize(const AptInitParmsT *parms, bool debugger)
+{
+    AptInitParmsT defaults;
+    const AptInitParmsT *used = parms ? parms : &defaults;
+    gAptInitParms = *used;
+    if (!gstrTempString.IsValid())
+        gstrTempString.Validate();
+    bDefaultMouseWheel = false;
+    bPrintZombieReferences = used->mPrintZombieReferences;
+    if (!gAptFuncs.mMemFreeSize)
+        gAptFuncs.mMemFreeSize = _passthruToMemFree;
+    AptInitializeGC();
+    EAStringC::MemInitialize(&gAptFuncs);
+    StringPool::Initialize(used->mStringPoolSize);
+    gpValuesToRelease = new AptValueVector(used->mValuesToRelease);
+    if (used->mMaxZombies == 0)
+        gpZombieVector = 0;
+    else
+        gpZombieVector = new AptValueVector(used->mMaxZombies);
+    AptValueInitialize();
+    gAptActionInterpreter.initialize(*used);
+    gpLoader = new AptLoader;
+    gpLinker = new AptLinker;
+    gpSavedInputCheckpoints = new AptSavedInputCheckpoints;
+    gpPool = new AptAnimationPoolData(*used);
+    _profileInit();
+    AptMath::ClipStackInit(0x80);
+    bInitialized = 1;
+}
 
 void AptShutdown(int force)
 {
@@ -60,10 +114,7 @@ void AptAllocatorInitialize(unsigned int a, unsigned int b, unsigned int c, unsi
     gpGCPoolManager = new AptValueGC_PoolManager(0, 0);
 }
 
-#ifdef NON_MATCHING
 // The walk over the values still allocated does nothing in the release build.
-// All 44 instructions match but for two nops: the walk is a loop of four instructions around a
-// call, which the game's assembler left alone and tools/asm_filter.py pads to six.
 void AptAllocatorShutdown()
 {
     if (gpGCPoolManager->mAllocations || gpGCPoolManager->GetFirstOutsideAllocation()) {
@@ -74,7 +125,6 @@ void AptAllocatorShutdown()
     delete gpNonGCPoolManager;
     delete gpGCPoolManager;
 }
-#endif
 
 void AptInitializeGC()
 {
@@ -188,10 +238,70 @@ int _tick(unsigned int milliseconds)
     return ticked;
 }
 
+
+// Plays back one tick of the saved inputs, unless they wait for a file. The low two bits of a
+// record's first byte after the tick say what it is: 0 and 1 are input, 2 is the name of a file
+// that has to be loaded here and 3 is a screen grab.
+//
+// NON_MATCHING: 42 of 1029 words differ (aligned; 164 as they lie). For the screen grab the game
+// reads mIndex again where we still have it in a register from the loop's test, and the
+// registers of the addresses after that differ. Tried: the test turned round, with a local and
+// as a for with a break; the word read by an inline function, a macro and a packed struct; the
+// pointer moved by a method; the Wii's fourth case, 7, which can't be reached.
 #ifdef NON_MATCHING
-// 142 of 143 words aligned: the loop that clears files is six instructions and its delay slot in
-// the game, and tools/asm_filter.py pads such a loop to six in all. The game's assembler may have
-// counted from a label inside the loop.
+void _playbackSavedInputs(unsigned int milliseconds)
+{
+    int end = gSIPlayback.mIndex + 1;
+    while (gSIPlayback.mRecords && gSIPlayback.mIndex != end) {
+        if (gpSavedInputCheckpoints->CanContinueSavedInputs()) {
+            while (gSIPlayback.ReadWord() <= gSIPlayback.mIndex) {
+                gSIPlayback.mNext += 4;
+                switch (*gSIPlayback.mNext & 3) {
+                case 0:
+                case 1: {
+                    unsigned int input = gSIPlayback.ReadWord();
+                    gSIPlayback.mNext += 4;
+                    gpPool->addInput(input);
+                    break;
+                }
+                case 2: {
+                    const char *name = (const char *)++gSIPlayback.mNext;
+                    gSIPlayback.mNext += strlen(name) + 1;
+                    gpSavedInputCheckpoints->Checkpoint(EAStringC(name));
+                    break;
+                }
+                case 3:
+                    gSIPlayback.mNext++;
+                    if (!gbSavedInputsEnabled) {
+                        char name[16];
+                        sprintf(name, "%06d", gSIPlayback.mIndex);
+                        gAptFuncs.mScreenGrab(name);
+                    }
+                    break;
+                }
+            }
+        }
+        if (gSIPlayback.mNext - gSIPlayback.mRecords >= gSIPlayback.mCount) {
+            gSIPlayback.mRecords = 0;
+            gSIPlayback.mNext = 0;
+            if (gbSavedInputsEnabled)
+                gbSavedInputsEnabled = 0;
+            break;
+        }
+        AptCIH *clip;
+        if (gpSavedInputCheckpoints->CanContinueSavedInputs() &&
+            (clip = gpPool->mDisplayList.mState->mHead->mNext) != 0 && clip->isAnimationInst(false)) {
+            if (_tick(1))
+                _addScreenGrabToSavedInputs();
+            gSIPlayback.mIndex++;
+        } else {
+            gpLinker->Update();
+            break;
+        }
+    }
+}
+#endif
+
 void _AptInternalUpdate(unsigned int milliseconds)
 {
     // Holds every file, so none is deleted while the frame runs.
@@ -215,7 +325,6 @@ void _AptInternalUpdate(unsigned int milliseconds)
         gbGarbageCollectThisFrame = false;
     }
 }
-#endif
 
 void _AptInternalRender()
 {
@@ -253,13 +362,107 @@ void AptAddToInputQueue(AptInputType type, AptInputState state, AptInputControll
     gpPool->addInput(type, state, controller);
 }
 
+// Calls a function of the movie with count strings, target being the variable that holds its
+// object (0: the main movie), and puts the text it returns in result.
+void AptCallFunction(const char *name, char *result, const char *target, int count, ...)
+{
+    AptString *arguments[32];
+    AptValue *object;
+    if (target) {
+        EAStringC path(target);
+        object = gAptActionInterpreter.getVariable(_AptGetAnimationAtLevel(0), 0, &path, 1, 1, 0);
+    } else {
+        object = _AptGetAnimationAtLevel(0);
+    }
+    char *next = (char *)__builtin_next_arg(count) - (8 - 4) * 8; // 4 registers used by named arguments
+    int i;
+    for (i = 0; i < count; i++) {
+        arguments[i] = AptString::Create();
+        arguments[i]->cpy(*(const char **)((next += 8) - 8));
+    }
+    for (i = count - 1; i >= 0; i--)
+        gAptActionInterpreter.stackPush(arguments[i]);
+    EAStringC function(name);
+    AptValue *value = gAptActionInterpreter.getVariable(object, 0, &function, 1, 1, 0);
+    void *data = AptScriptFunctionBase::PushStaticData();
+    gAptActionInterpreter.callFunction(object, value, count);
+    AptScriptFunctionBase::PopStaticData(data);
+    if (result)
+        gAptActionInterpreter.stackAt(0)->toString(result);
+    gAptActionInterpreter.stackPop();
+}
+
 void AptDebugPlaySavedInputs(AptSavedInputRecord *records, int count)
 {
-    gSIPlayback.mRecords = records;
-    gSIPlayback.mNext = records;
+    gSIPlayback.mRecords = (const unsigned char *)records;
+    gSIPlayback.mNext = (const unsigned char *)records;
     gSIPlayback.mCount = count;
     gSIPlayback.mIndex = 0;
 }
+
+extern "C" const char _ctype_[];
+#define isspace(c) ((_ctype_ + 1)[(int)(c)] & 8)
+#define isdigit(c) ((_ctype_ + 1)[(int)(c)] & 4)
+#define isupper(c) ((_ctype_ + 1)[(int)(c)] & 1)
+#define tolower(c) ({ int x = (c); isupper(x) ? (x - 'A' + 'a') : x; })
+
+// 0.1, 0.01 and so on.
+extern "C" const float sTenths[17]; // 0x4DDDE0, name ours
+
+// NON_MATCHING: 3 of 174 words differ: the game negates the exponent behind a branch-likely
+// (beql, negu) and we get a conditional move (movz). Tried: *= -1, *= sign, a switch on sign, an
+// else branch, if (sign != -1) with an empty body, a goto.
+#ifdef NON_MATCHING
+float Apt_atoff(const char *text)
+{
+    int c;
+    while (isspace(*text))
+        text++;
+    bool positive = true;
+    c = *text;
+    if (c == '+') {
+        text++;
+    } else if (c == '-') {
+        text++;
+        positive = false;
+    }
+    float value = 0.0f;
+        while (isdigit(c = *text))
+        value = value * 10.0f + (c - '0'), text++;
+    if (*text == '.') {
+        text++;
+        const float *next = sTenths;
+        float scale = *next;
+        while (isdigit(c = *text) && next < sTenths + 17)
+            value += scale * (c - '0'), text++, scale = *++next;
+    }
+    while (isdigit(*text))
+        text++;
+    if (tolower(*text) == 'e') {
+        text++;
+        int sign = 1;
+        if (!isdigit(c = *text)) {
+            if (c == '-')
+                sign = -1;
+            text++;
+        }
+        int exponent = 0;
+        while (isdigit(c = *text))
+            exponent = exponent * 10 + (c - '0'), text++;
+        if (sign == -1)
+            exponent *= -1;
+        while (exponent < 0) {
+            value *= 0.1f;
+            exponent++;
+        }
+        while (exponent > 0) {
+            value *= 10.0f;
+            exponent--;
+        }
+    }
+    return positive ? value : -value;
+}
+#endif
 
 void AptSetXMLImplementor(IAptXmlImpl *impl)
 {

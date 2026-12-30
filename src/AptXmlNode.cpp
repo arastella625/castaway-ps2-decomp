@@ -65,7 +65,7 @@ int AptXmlNode::objectMemberSet(AptValue *context, const AptNativeString *name, 
 }
 
 #ifdef NON_MATCHING
-// 762 words to the game's 766, 714 aligned. The game's attributes loop also keeps
+// 24 of 766 words differ. Before Apt had its own build setting: the game's attributes loop also keeps
 // &gpValuesToRelease and AptString::Create's ~4 in saved registers (s7, s6), and that moves
 // self from s3 to s2 throughout; everything else is the same. Tried: for, do-while and
 // break loops, a local for the node, for the pair's two strings and for the next pair, the

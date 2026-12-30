@@ -1,5 +1,9 @@
 #include "game/animation/BoarAnimator.h"
 
+#include "game/animation/SAnimator2Inlines.h"
+
+extern "C" f32 atan2f(f32 y, f32 x);
+
 // The boar's route speed for each walk/run style, in sixteenths of a tile per second: walk 28.8
 // (1.8 tiles a second), run 64 (4 tiles). Styles 3 and 4 use the speed measured from their clips.
 // This was first matched as AdultSimAnimator's; the adult's reads the tweak values instead
@@ -107,3 +111,179 @@ void BoarAnimator::GetAllIKBoneIndices(SAnimator2::eIKBones bones, u32 &a, u32 &
         break;
     }
 }
+
+BoarAnimator::~BoarAnimator()
+{
+    for (u32 i = 0; i < 4; i++) {
+        if (mIKData[i]) {
+            delete mIKData[i];
+            mIKData[i] = 0;
+        }
+    }
+}
+
+void BoarAnimator::Update()
+{
+    UpdateInline();
+}
+
+// Wii: GetFootOrientation. The slope between the front and the back feet.
+f32 BoarAnimator::GetXRotation()
+{
+    f32 rise = mFootHeights[0] - mFootHeights[2];
+    return atan2f(rise, GetFrontBackMulFactorForRaycast() * 2.0f);
+}
+
+f32 BoarAnimator::ComputeOffset()
+{
+    if (IsFrontBackLower())
+        return (mFootHeights[0] + mFootHeights[2]) * 0.5f;
+    return mFootHeights[3] <? mFootHeights[1]; // g++'s minimum, which gives the game's min.s
+}
+
+// Moves a hand's or a foot's target by how uneven the ground is under it. An animal on all
+// fours leans both ways: sideways by the left and right heights, and front to back.
+void BoarAnimator::AdjustIKTargetHeight(IKData *data, EMat4 &mat)
+{
+    f32 delta = GetSocialModeDelta();
+    bool frontBack = IsFrontBackLower();
+    f32 leftRightDelta = GetIKLeftRightDelta();
+    f32 frontBackDelta = GetIKFrontBackDelta();
+    if (data->IsLeft()) {
+        if (!IsLeftBoneLowerInline()) {
+            if (data->IsArm()) {
+                f32 total = delta + leftRightDelta;
+                if (frontBack && !IsFrontBoneLower())
+                    total += frontBackDelta;
+                data->AdjustTargetHeight(*(EVec3 *)&mat.m[3][0], total * 0.0625f);
+            } else {
+                f32 total = delta + leftRightDelta;
+                if (frontBack && IsFrontBoneLower())
+                    total += frontBackDelta;
+                data->AdjustTargetHeight(*(EVec3 *)&mat.m[3][0], total * 0.0625f);
+            }
+        } else {
+            if (data->IsArm()) {
+                f32 total = delta;
+                if (frontBack && !IsFrontBoneLower())
+                    total += frontBackDelta;
+                data->AdjustTargetHeight(*(EVec3 *)&mat.m[3][0], total * 0.0625f);
+            } else {
+                f32 total = delta;
+                if (frontBack && IsFrontBoneLower())
+                    total += frontBackDelta;
+                data->AdjustTargetHeight(*(EVec3 *)&mat.m[3][0], total * 0.0625f);
+            }
+        }
+    } else {
+        if (IsLeftBoneLowerInline()) {
+            if (data->IsArm()) {
+                f32 total = delta + leftRightDelta;
+                if (frontBack && !IsFrontBoneLower())
+                    total += frontBackDelta;
+                data->AdjustTargetHeight(*(EVec3 *)&mat.m[3][0], total * 0.0625f);
+            } else {
+                f32 total = delta + leftRightDelta;
+                if (frontBack && IsFrontBoneLower())
+                    total += frontBackDelta;
+                data->AdjustTargetHeight(*(EVec3 *)&mat.m[3][0], total * 0.0625f);
+            }
+        } else {
+            if (data->IsArm()) {
+                f32 total = delta;
+                if (frontBack && !IsFrontBoneLower())
+                    total += frontBackDelta;
+                data->AdjustTargetHeight(*(EVec3 *)&mat.m[3][0], total * 0.0625f);
+            } else {
+                f32 total = delta;
+                if (frontBack && IsFrontBoneLower())
+                    total += frontBackDelta;
+                data->AdjustTargetHeight(*(EVec3 *)&mat.m[3][0], total * 0.0625f);
+            }
+        }
+    }
+}
+
+// Starts the clip for something held in one hand, or fades it out when there is none. 2 while
+// the clip loads.
+long BoarAnimator::CarryBehavior(const AnimateNewParam *param, s16 anim, const AnimRef *&ref, StackElem *elem)
+{
+    f32 blendTime = 0.0f;
+    if (param->GetBehavior() == 5)
+        blendTime = 0.6f;
+    if (anim == 0) {
+        if (mESim->mAnimController.IsTrackValid((eTrackFlags)0x800))
+            mESim->mAnimController.SetTrackBlendSmooth((eTrackFlags)0x800, 0.0f, blendTime, 0.01f);
+        if (mAnimFlags & 0x800) {
+            mAnimFlags |= 0x8000;
+            mAnimFlags &= ~0x800;
+        } else {
+            mAnimFlags &= ~0x4000;
+        }
+        UpdateAnimationValidityInline();
+        return 1;
+    }
+    bool mirrored;
+    long result = resolveSkillForPrimitive(elem, param, ref, mirrored);
+    if (result == 1)
+        result = loadSkillAnim(ref);
+    if (result != 1) {
+        UpdateAnimationValidityInline();
+        return result;
+    }
+    EACTrack *track = mESim->mAnimController.SetTrackAnim((eTrackFlags)0x800, ref->mId, -1, -1.0f, 0);
+    if (mirrored)
+        mESim->mAnimController.SetTrackScale(track, MiscTweakTool::kTrackScale);
+    mESim->mAnimController.SetTrackIntensity(track, 0.0001f, true);
+    mESim->mAnimController.SetTrackBlendSmooth(track, 1.0f, blendTime, 0.01f);
+    lockCarryArmNodes(s_RightArmCarryIndexArray, track);
+    if (param->GetBackwards() == 1) {
+        mESim->mAnimController.SetTrackSpeed(track, -mPlayRate);
+        mESim->mAnimController.SetTrackPos(track, 1.0f, true);
+    } else {
+        mESim->mAnimController.SetTrackSpeed(track, mPlayRate);
+    }
+    mAnimFlags |= 0x4000;
+    mAnimFlags &= ~0x800;
+    UpdateAnimationValidityInline();
+    return 1;
+}
+
+#ifdef NON_MATCHING
+// All 237 words are the game's; two nops are missing. One stands between c.le.s and bc1t in the
+// loop that adds a turn: asm_filter.py hides the branch of a loop this short, as in SAnimator2's
+// rotateAnimation. The other pads the second loop of setPersonDirection and follows from it.
+// Turns towards a direction; 1 when it faces it. Standing, the turning clip does it.
+int BoarAnimator::rotateAnimation(f32 time, f32 desired, f32 delta)
+{
+    int done = 0;
+    if ((mAnimState != 2 && mAnimState != 3) || mPortalState) {
+        f32 step = time * GetTurnRate();
+        if (step >= CallFabsf(delta)) {
+            mRealDir = desired;
+            setPersonDirectionInline(desired);
+            done = 1;
+        } else {
+            mRealDir += SignOf(delta) * step;
+            while (mRealDir > 3.1415927f)
+                mRealDir -= 6.2831855f;
+            while (mRealDir <= -3.1415927f)
+                mRealDir += 6.2831855f;
+        }
+    } else if (mESim->mAnimController.ExecutingFlags() & 0xc) {
+        if (mESim->mAnimController.IsTrackAnimComplete((eTrackFlags)0xc)) {
+            done = 1;
+            mRealDir = desired;
+            if (mAnimState == 3)
+                setPersonDirectionInline(desired);
+        }
+        field_0x6c4 = 1;
+    }
+    if (mPlayRate * mPauseMultiplier >= 2.0f) {
+        mRealDir = desired;
+        setPersonDirectionInline(desired);
+        done = 1;
+    }
+    return done;
+}
+#endif

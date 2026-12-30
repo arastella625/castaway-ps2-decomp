@@ -29,7 +29,7 @@ int AptDate::dateIsYearLeap(int year)
 }
 
 #ifdef NON_MATCHING
-// 109 of 149 words align (the same length). What is left: the game keeps the year in $s0 and
+// 95 of 149 words differ (the same length). What is left: the game keeps the year in $s0 and
 // the day in $s1, ours has them swapped, and the offset is worked out through one more move.
 // Tried: an index or a pointer into the table, if/else and ?: for the offset, the sum in one or
 // several statements, new locals for the leap days and the offset.
@@ -580,4 +580,8 @@ void AptDate::toString(EAStringC &string)
     string += "00 ";
     sprintf(text, "%d", mLocal.mYear);
     string += text;
+}
+
+AptDate::~AptDate()
+{
 }

@@ -15,19 +15,24 @@
 // UIDialog is 0xA0 bytes, PS2's 0x94); PS2 has no WiiMoteToGridInteractor. Names ours.
 class O2TTarget : public UIObjectBase {
 public:
-    u32 pad_0x88;
+    bool mMovieExists;   // 0x88  set when the movie asks for "O2T_exists". Name ours.
     int mTab;            // 0x8c  the options tab: 0 audio, 1 music, 2 other
     int mPreviousTab;    // 0x90  the tab before SetTopLevelState
     bool field_0x94;     // 0x94  Wii 0xB0: ShowHelp does nothing while it is set
-    u8 pad_0x98[0x10];
+    // Cleared by the constructor; nothing matched so far reads them.
+    int field_0x98;
+    int field_0x9c;
+    int field_0xa0;
+    int field_0xa4;
     UIDialog field_0xa8;       // 0xa8   Wii 0xC4
     UIDialog field_0x13c;      // 0x13c  Wii 0x164
     u32 mFilter;               // 0x1d0  Wii 0x204, the button filter the destructor pops
     HelpDialog mHelpDialog;    // 0x1d4  Wii 0x208
-    u32 pad_0x274;
+    int field_0x274;
     bool field_0x278;          // 0x278  Wii 0x2B1: ShowHelp does nothing while it is set
     bool field_0x27c;          // 0x27c  Wii 0x2B2: OnSaveSettingsDialogClose clears it
     MSSTarget *field_0x280;    // 0x280  Wii 0x2B4, the music screen; deleted with this one
+    bool field_0x284;          // 0x284  Wii 0x2B8: "O2T_Close_Screen" then deletes this at once
 
     // Wii: m_pSingletonPtr, cleared by the destructor.
     static O2TTarget *m_pSingletonPtr; // 0x499830
@@ -45,15 +50,24 @@ public:
     static bool m_bFreeWillClassic;    // 0x499848
     static u8 m_DelayInitiateFreeWill; // 0x49984C
 
+    O2TTarget(int flowRequest);                                    // 0x2AC000
     virtual ~O2TTarget();                                          // 0x2ACEB0
     virtual void SetVariable(const char *name, const char *value); // 0x2AD0F8
     virtual int GetVariable(const char *name);                     // 0x2AD6F8, a char *
     virtual int GetLocalizable(const char *name);                  // 0x2ADBF0, a u16 *
 
-    static void RememberAudioOptions(); // 0x2BEF88
-    static void RememberGameOptions();  // 0x2BEFC8
-    // The two Restores are members: OnSaveSettingsDialogClose passes this in a0, though
-    // neither reads it.
+    void RememberAudioOptions();        // 0x2BEF88
+    void RememberGameOptions();         // 0x2BEFC8
+    // True when an option is no longer what it was when the tab opened.
+    bool AudioOptionsModified();        // 0x2BED78
+    bool GameOptionsModified();         // 0x2BEDE0
+    // "O2T_SettingsSave": asks whether to save when the open tab has changes, or tells the movie
+    // it is done.
+    void OnStateChange();               // 0x2ADE88
+    void SpawnSaveSettingsDialog();     // 0x2ADFC0
+    // The three tab icons for the tab named by the second argument, the open one lit.
+    void UpdateShaders(const char *a, const char *b); // 0x2AE2B0
+    // Members, though none of the four reads this: their callers pass it in a0.
     void RestoreAudioOptions();         // 0x2AE210
     void RestoreGameOptions();          // 0x2BF020
     // The save-settings dialog's callback: 0 commits the music screen's choices, 1 undoes
@@ -66,7 +80,7 @@ public:
     void SetTopLevelState(const char *a, const char *b);  // 0x2BECF0
     void Shutdown(const char *a, const char *b);          // 0x2BED28
     void OnSaveGameComplete(bool a);                      // 0x2BF3B8
-    bool FlashScreenReady();                              // 0x2BF3F8
+    static bool FlashScreenReady();                              // 0x2BF3F8
     // The picture's position is kept as -25 to 25; Local turns it into the movie's 0 to 1 and
     // Global turns it back.
     f32 GetScreenXLocal(s8 x);                            // 0x2BF090

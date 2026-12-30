@@ -9,11 +9,21 @@ class AptCharacter;
 
 // Wii: AptConstFile, the constants that come with a movie file. The pointers are offsets in
 // the file: mMovie from the movie data, mConstants from this struct.
+struct AptConstant {
+    int mType; // 0x0: 1 a string, 3 undefined, 4 a register, 5 a boolean, 6 a float, 7 an
+               // integer, 8 an index into the dictionary
+    union {
+        const char *mString; // 0x4: an offset from the AptConstFile
+        int mInteger;
+        float mFloat;
+    };
+};
+
 struct AptConstFile {
     u8 pad_0x0[0x14];
     AptCharacter *mMovie; // 0x14: the movie itself
     int field_0x18;       // 0x18
-    void *mConstants;     // 0x1C
+    AptConstant *mConstants; // 0x1C
 };
 
 // Wii: AptFile, a movie file, 0x18 bytes, counted by AptSharedPtr.

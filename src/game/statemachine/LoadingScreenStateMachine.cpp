@@ -61,3 +61,28 @@ int LoadingScreenStateMachine::LoadInProgressOutOfLine()
 {
     return LoadInProgress();
 }
+
+void LoadingScreenStateMachine::StartLoad(CLoadingScreen::eLoadingScreenMode mode, const char *name)
+{
+    mMode = mode;
+    mReadyToLoad = 1;
+    field_0x88 = 0;
+    if (GetCurStateId() != 0) {
+        if (IsIrisTransitionInProgress()) {
+            mReadyToLoad = 0;
+            GetSingleton()->IrisTransitionIn();
+            {
+                StateMachineState *state = FindStateById(2);
+                if (state)
+                    mStatus.SetNextState(state, 0.0f);
+            }
+        } else if (IsIrisTransitionOutComplete()) {
+            {
+                StateMachineState *state = FindStateById(2);
+                if (state)
+                    mStatus.SetNextState(state, 0.0f);
+            }
+        }
+    }
+    CreateLoadingScreen(name);
+}

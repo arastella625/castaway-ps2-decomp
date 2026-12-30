@@ -19,6 +19,11 @@ public:
     TextBlock mText;  // 0x20
     ItemStyle mStyle; // 0x6C  SetStyle
 
+    TextBaseItem(ItemType type = 0) : PaneItem(type), mStyle(0)
+    {
+        Startup();
+        Reset();
+    }
     // Inline: TextItem, MenuItem and ButtonItem's Startups repeat this body.
     virtual void Startup()
     {
@@ -49,6 +54,9 @@ public:
     virtual f32 GetPosY();
 
     void SetStyle(ItemStyle style); // 0x199880
+    // Wii's names, inlined on PS2 (Draw).
+    ItemStyle GetStyle() const { return mStyle; }
+    f32 GetFontSize() const { return mText.GetFontSize(); }
     void SetFontSize(f32 size)
     {
         mText.SetFontSize(size);

@@ -15,6 +15,8 @@ class PassiveInfluenceMovable : public PassiveInfluenceItem {
 public:
     cXObject *mObject; // 0x04
     eastl::vector<TypedMotiveInc, eastl::allocator> mMotives; // 0x08  as PassiveInfluencePerson's
+    int mDistance; // 0x18  names ours, from AddObjectToMap
+    int mFlag10;   // 0x1c  bit 4 of its flags
 
     // Wii: m_TileVector, one 16-byte vector shared by the class (Wii 0x8048E0B8 and on).
     static PassiveInfluenceTileVector m_TileVector;

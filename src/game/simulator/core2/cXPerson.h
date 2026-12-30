@@ -1,6 +1,9 @@
 #ifndef GAME_SIMULATOR_CORE2_CXPERSON_H
 #define GAME_SIMULATOR_CORE2_CXPERSON_H
 
+// The vtable stays an external symbol, so the rebuild links to the game's copy.
+#pragma interface
+
 #include "game/simulator/core/Motives.h"
 #include "common/types.h"
 #include "common/EVec3.h"
@@ -50,6 +53,19 @@ public:
         }
         return false;
     }
+    // Wii: Queue<cXPerson *, 24>::Remove. The first match and everything after it move up one.
+    void Remove(cXPerson *const &person)
+    {
+        bool found = false;
+        for (u32 i = mHead; i < mTail; i++) {
+            if (mItems[i % 24] == person)
+                found = true;
+            if (found && i < mTail - 1)
+                mItems[i % 24] = mItems[(i + 1) % 24];
+        }
+        if (found)
+            mTail--;
+    }
 };
 
 // Wii: RouteGoal, one place a route may end, 16 bytes. Most fields aren't named yet.
@@ -61,6 +77,7 @@ struct RouteGoal {
 // Wii: XRoute, 0xA8 bytes on PS2. Made in GotoRoutingSlot and kept in the Sim's route list.
 class XRoute {
 public:
+    static eastl::vector<class PenaltyRect, eastl::allocator> s_objPartition; // 0x510580  Wii's name
     static void DeallocateAllPathData(); // 0x1CF158
     eastl::vector<RouteGoal, eastl::allocator> mGoals; // 0x00
     RoutingSlot mSlot;   // 0x10  a copy of the slot it routes to; Wii: GetRoutingSlot
@@ -75,7 +92,7 @@ public:
     FTilePt mStartPt;    // 0x70  Wii: GetStartPt
     int mExitDirFlag;    // 0x78  Wii: GetExitDirFlag
     int mValid;          // 0x7c  Wii: GetValid
-    int field_0x80;      // 0x80
+    cXObject *field_0x80; // 0x80  whose place on a goal tile counts as free
     cXObject *mMovingPerson; // 0x84  the Sim asked to move, Wii: GetMovingPerson
     int mMoveSuccess;    // 0x88  Wii: GetMoveSuccess
     int mResult;         // 0x8c  Wii: GetResult and SetResult
@@ -86,6 +103,7 @@ public:
     int field_0xa0;      // 0xa0  0x30 when made
     int field_0xa4;      // 0xa4
 
+    XRoute(); // 0x1CB1C8
     XRoute(cXObject *start, cXObject *dest, const RoutingSlot *slot);
     XRoute(const XRoute &other);
     void Construct(cXObject *start, cXObject *dest, const RoutingSlot *slot);
@@ -118,7 +136,9 @@ public:
     // Wii keeps these two as functions; PS2 inlines them in SetIconObject.
     inline void RemoveActionFromHUD(int index);
     inline void AddActionToHUD(int index);
+    inline void SendActionToSimSwitcher(int index);
     bool Remove(u32 index);                          // 0x1A69B0, Wii: Queue::Remove
+    bool UpdateAction(u32 index);                    // 0x1A6550, Wii's name
     void EnableHUDAccess();                          // 0x1A6CC8, Wii's name
     // Wii's name, inlined on PS2.
     inline void DisableHUDAccess();
@@ -153,6 +173,13 @@ public:
         }
         return shown;
     }
+    // Wii: ActionQueue(), and Queue<Interaction, 12>() inside it.
+    ActionQueue()
+    {
+        mTail = 0;
+        mHead = 0;
+        mHudOff = 1;
+    }
     u8 mHudOff;               // 0x308  cleared whenever the HUD exists
     u8 field_0x309;           // 0x309  0xff when the HUD goes; Wii the same
     u8 pad_0x30a[2];
@@ -168,6 +195,25 @@ public:
             }
             mActions[i % 12] = action;
             mTail++;
+            return true;
+        }
+        return false;
+    }
+    // Wii: Queue<Interaction, 12>::Remove. The later actions move up; from the front, the head moves on.
+    bool QueueRemove(u32 index, u32 count)
+    {
+        if (index == 0) {
+            mHead += count;
+            return true;
+        }
+        u32 first = mHead + index;
+        if (first + count <= mTail) {
+            u32 to = first;
+            for (u32 left = Count() - index - count; left; left--) {
+                mActions[to % 12] = mActions[(to + count) % 12];
+                to++;
+            }
+            mTail -= count;
             return true;
         }
         return false;
@@ -197,7 +243,7 @@ public:
 class PersonAnimatorVirtuals {
 public:
     virtual void Slot0();
-    virtual void Slot1();
+    virtual int Initialize(cXPerson *person); // Wii SAnimator2 slot 1
     virtual void Slot2();
     virtual void Slot3();
     virtual void Reset();      // Wii SAnimator2 slot 4
@@ -206,7 +252,7 @@ public:
     virtual void ForceLocation(); // Wii SAnimator2 slot 7
     virtual long TryAnimate(StackElem *elem, const AnimateNewParam *param); // Wii SAnimator2 slot 8
     virtual void Slot9();
-    virtual void Slot10();
+    virtual int Slot10();
     virtual void Slot11Offset(f32 x, f32 y, f32 direction);
     virtual void BeginFollow(f32 distance); // Wii SAnimator2 slot 12
     virtual int FollowOneStep(); // Wii SAnimator2 slot 13
@@ -214,7 +260,7 @@ public:
     virtual int IsFollowing(); // Wii SAnimator2 slot 15: GotoRoutingSlot drops the result
     virtual int IsInterruptable(); // Wii SAnimator2 slot 16
     virtual void Slot17();
-    virtual void Slot18();
+    virtual void ReconStream(ReconBuffer *buffer, int version); // slot 18, cXPerson::ReconStream
     virtual void Slot19();
     virtual void Slot20();
     virtual void Slot21();
@@ -263,27 +309,40 @@ struct ObjectRecord {
     int mSetIcon;      // 0x8  a bool stored as a word on PS2 (a byte on Wii)
 };
 
+// Wii: ScoredInteraction, something the Sim could do and how much it wants to. Only what
+// TryFindBestAction reads; names ours.
+struct ScoredInteraction {
+    u32 field_0x0;     // 0x00
+    int mTreeTabIndex; // 0x04
+    u32 pad_0x8[2];    // 0x08
+    s16 mObjectID;     // 0x10
+};
+
 // A Sim. The fields are the ones InterpValue reads.
 class cXPerson : public cXObject {
 public:
     cXPerson(ObjSelector *selector, ObjectModule *module); // 0x1A7638, by ObjectModule::ConstructObject
+    virtual ~cXPerson(); // 0x1A77E0
+    virtual void Initialize(); // 0x1A7C80
 
-    u32 pad_0x13c[0x11];      // 0x13c
-    f32 mMotives[16];         // 0x180  scope 0xe, read through GetMotive
-    u32 pad_0x1c0[0x10];      // 0x1c0
+    virtual int Simulate(int time); // 0x1AD8E0
+
+    Motives mMotives;         // 0x13c  scope 0xe is its mMotives at 0x180, read through GetMotive
     eastl::vector<MotiveInc, eastl::allocator> mMotiveIncs; // 0x200
     class MotiveCurveSet *mMotiveCurves; // 0x210  LoadMotiveEffects fills it; name ours
-    u32 pad_0x214;            // 0x214
+    int field_0x214;          // 0x214  Wii +0x210: when Simulate last ran the motives
     int field_0x218;          // 0x218  Wii +0x214: Reset clears it
     ActionQueue mActionQueue; // 0x21c
     eastl::vector<ObjectRecord, eastl::allocator> mObjectRecords; // 0x528  Wii +0x524
     u32 field_0x538;          // 0x538  IsIdle clears bit 0 of it
-    u32 pad_0x53c[3];         // 0x53c
+    eastl::list<ScoredInteraction, eastl::allocator> mScored; // 0x53c  what TryFindBestAction found. Name ours
     s16 mPersonData[0x24];    // 0x548  scopes 0x12, 0x13 and 0x30 to 0x33
     Neighbor *mNeighbor;      // 0x590
-    u32 pad_0x594[2];         // 0x594
+    s16 field_0x594;          // 0x594
+    u16 pad_0x596;            // 0x596
+    int field_0x598;          // 0x598  Wii: a byte at +0x592; Simulate clears it when the animator lets it
     eastl::vector<FTilePt, eastl::allocator> mPath; // 0x59c  8-byte tile points
-    u32 pad_0x5ac[4];         // 0x5ac
+    eastl::vector<FTilePt, eastl::allocator> field_0x5ac; // 0x5ac  Wii: a second TileList at +0x5a4
     FTilePt mFollowPoint;     // 0x5bc  where whoever it follows was; FollowIsPathUpdated. Name ours
     u32 pad_0x5c4[3];         // 0x5c4
     eastl::vector<XRoute, eastl::allocator> mRoutes; // 0x5d0  the last is current
@@ -291,7 +350,7 @@ public:
     u16 mCurrentRoom;         // 0x5e4  Wii +0x5d8: UpdateCurrentRoom
     u16 pad_0x5e6;            // 0x5e6
     int mInRoutingQueue;      // 0x5e8  Wii: a byte at +0x5DA
-    u32 pad_0x5ec;            // 0x5ec
+    int field_0x5ec;          // 0x5ec  Wii: a byte at +0x5DB
     PersonAnimator *mAnimator; // 0x5f0
     s16 mIdleLoopCount;       // 0x5f4
     u16 pad_0x5f6;            // 0x5f6
@@ -311,6 +370,7 @@ public:
     int IsModelLoaded();
     bool IsPet(); // 0x1DD450, Wii's name
     bool IsSelectableByPlayer(); // 0x1B0898, Wii's name
+    bool IsAtWork();             // 0x1B15B8, Wii's name
     int IsIdle();
     void SetCurrentActionText(const BString2 &text);
     int AddAction(Interaction *action);
@@ -356,6 +416,8 @@ public:
     bool IsChimp(); // 0x1DD520
     bool IsBoar();  // 0x1DD478
     bool IsGhost() { return mPersonData[0xc] ? ((u16)mNeighbor->mPersonData[0x2a] >> 2) & 1 : 0; }
+    // Wii: IsInvisible; the bit test is Neighbor::IsInvisible there.
+    bool IsInvisible() { return mPersonData[0xc] ? (u16)mNeighbor->mPersonData[0x2a] & 1 : 0; }
     // Wii: GetPersonData. ComputeRect reads 0x21, the Sim's footprint offsets.
     s16 GetPersonData(int index) const { return mPersonData[index]; }
     RoutingState Routing_Succeeded(bool &done, TreeReturnCode &code);
@@ -365,6 +427,9 @@ public:
     TreeReturnCode InitRoute(XRoute *route);
     static bool PopFromRoutingQueue(cXPerson *person); // 0x1A9F08
     static RoutingQueue s_RoutingQueue;
+    static RoutingQueue s_TrappedQueue; // 0x510160  Wii's name
+    static void RemoveAllFromRoutingQueue(cXPerson *person); // 0x1A9C88  Wii's names, both
+    static void RemoveAllFromTrappedQueue(cXPerson *person); // 0x1A9DC8
     static int s_nNumRoutedThisFrame;
     static int s_nNumTrappedThisFrame; // 0x50A6DC
     static bool IsRoutingQueueEmpty() { return s_RoutingQueue.mTail == s_RoutingQueue.mHead; }
@@ -387,10 +452,12 @@ public:
     RoutingState Routing_ObjectDeletedWhileWalking(bool &done, TreeReturnCode &code);
     // Wii: IsIdling, inlined on PS2.
     int GetIdleState() const { return mPersonData[0]; }
-    bool IsIdling() const
+    int IsIdling() const
     {
         int idle = 0;
-        if (GetIdleState() == 0 || GetIdleState() == 3)
+        long idling = GetIdleState();
+        int state = idling; // through 64 bits: see TryLookTowards
+        if (state == 0 || (s16)state == 3)
             idle = 1;
         return idle;
     }
@@ -407,9 +474,13 @@ public:
     u32 GetPendingAction() const { return field_0x538 ? 1 : 0; }
 
 
+    void ReconStream(ReconBuffer *buffer, int version, bool full); // 0x1ADAD8  Wii's name
     u32 ReconType();
 
     s16 *GetPersonDataArray() { return mPersonData; }
+    // Wii's names: the strongest memory of a Sim of the kind asked for, -1 for none, and its value.
+    int GetDominantMemory(cXPerson *person, int kind); // 0x1E06F8
+    int GetSimMemory(cXPerson *person, int memory);    // 0x1E0680
     void SetAwareOfObject(cXObject *object);
     void SetAwareOfObjectKilled(cXObject *object);
     void ClearAwareOfObject(cXObject *object);
@@ -438,13 +509,13 @@ public:
     int RemoveAction(int id);                       // 0x1AE7C8
     bool CancelAllActions();                        // 0x1AEA10, Wii's name
     bool CancelAllButLastActions();                 // 0x1DCAB8, Wii's name
-    int CancelLastAction();
+    virtual int CancelLastAction();                 // the class's one new slot, 0x1c8
     void StackJustPopped(); // 0x1B0978
     long FollowGetRoutingSlot(StackElem *elem, XPrimParam *param, cXObject *object, RoutingSlot **slot); // 0x1A8F08  Wii's name
     int FollowIsPathUpdated(cXObject *object); // 0x1A9108  Wii's names, both
     long TestAutonomy(bool &full);              // 0x1AFA38
     void CleanupMotiveStatics(); // 0x1A7130  Wii's name
-    void InitializeMotiveStatics(); // 0x1A6F90  Wii's name
+    static void InitializeMotiveStatics(); // 0x1A6F90  Wii's name
     void LoadMotiveEffects();                       // 0x1A7238
     void Reset(bool a);
     int GosubObjectTree(cXObject *object, s16 *params, s16 treeID, bool setIcon);
@@ -504,22 +575,29 @@ public:
     // Wii: a Sim gaining or losing its hilite attaches to or leaves the HUD (0x1DCEF8).
     void SetHilite(int hilite);
     // Wii: whether this is the player's primary Sim; which is -1 or 0 to ask at all (0x1DCF80).
-    int IsPrimarySim(int which);
+    bool IsPrimarySim(int which);
     void SendActionQueueToSimSwitcher();                              // 0x1DD060
     cXObject *GetCurrentInteractionStackObject();                     // 0x1DCBE0
     // The Sim the current action's icon object is, or null.
     cXPerson *GetInteractionPerson();                                 // 0x1DCC30
     // Wii: InvalidateRoutes, called for each Sim by ObjectModule::InvalidateAllRoutes.
     void InvalidateRoutes(); // 0x1DD5E0
-    Motives *GetMotives() { return (Motives *)pad_0x13c; }
+    Motives *GetMotives() { return &mMotives; }
     void SetNeighbor(Neighbor *neighbor); // 0x1DD3D8
     bool IsSleeping();                    // 0x1DD3F8
     // Wii's names. Fewer interactions to pick from the worse the lowest motive is.
     void SimMotives();                      // 0x1ADD48
     void CalcHappy();                       // 0x1ADF30
     static int sUseScalingInteractionRange; // 0x492328
+    static int sDumpTFBA;                   // 0x49232C  Wii's names, two of the debug cheats
+    static u8 sDumpTFBACount;               // 0x492330
     int CalcInteractionRandCount();         // 0x1B0238
     void GatherInteractions(cXObject *object, class InteractionList &list, class ObjTestSim &sim, bool force); // 0x1AFB60
+    typedef eastl::list<ScoredInteraction, eastl::allocator> ScoredList;
+    // Wii's names.
+    void ScoreInteractions(cXObject *object, class InteractionList &list, ScoredList &scored,
+                           class ObjTestSim &sim, f32 score);                   // 0x1AFD28
+    ScoredInteraction *SelectInteraction(ScoredList &scored, bool &again); // 0x1B0390
     bool IsDog();                         // 0x1DD4D0
     bool IsCat();                         // 0x1DD4F8
     bool IsMale();                        // 0x1DD550

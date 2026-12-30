@@ -1,8 +1,28 @@
 // EGlobal's members and the free helpers beside them in the Wii's game/unity. The class is
 // declared in common/EGlobal.h.
 #include "common/EGlobal.h"
+#include "game/ui/targets/s2c/G2DTarget.h"
+#include "game/ui/core/UITables.h"
+#include "game/ui/core/UIButtonImages.h"
+#include "game/ui/core/UIScreenManager.h"
+#include "game/ui/core/UIRouter.h"
+#include "game/ui/core/UIQDTarget.h"
+#include "game/ui/core/UIDBTarget.h"
+#include "game/ui/core/UIAnalog.h"
+#include "game/ui/core/UIAUDIOTarget.h"
+#include "game/ui/core/UIAMBIENT.h"
+#include "game/ui/core/UI2D.h"
+#include "game/simulator/core/SyncAudio.h"
+#include "game/simulator/core/EdithDialogPrimitive.h"
+#include "game/UIDB.h"
+#include "game/AptViewer.h"
+#include "engine/manager/EShaderManager.h"
+#include "engine/graphics/ERShader.h"
+#include "engine/manager/EFontManager.h"
+#include "engine/graphics/ERFont.h"
 #include "base/core/ENodeList.h"
 #include "common/ERQuickdata.h"
+#include "game/ESpriteRender.h"
 #include "game/QuickdataTable.h"
 #include "game/level/LevelData.h"
 #include "common/StringFunctions.h"
@@ -326,12 +346,6 @@ ELocString EGlobal::GetMemCardString(const char *name)
     return row->mText;
 }
 
-// Wii: SpriteIdToResIdNode, a row of the sprite table, sorted by sprite id. 12 bytes.
-struct SpriteIdToResIdNode {
-    u32 mSpriteId;    // 0x00
-    u32 field_0x4;    // 0x04
-    u32 field_0x8;    // 0x08
-};
 
 // The sprite table's copy of FindRes (core2/ResFileData.h has the template), written as a
 // specialization because only this file uses it. The Wii's recursion is a loop on PS2.
@@ -475,39 +489,6 @@ void EGlobal::TraceStallTimer(char *label)
 {
 }
 
-// Wii: ESpriteRender, one sprite's renderer; 0x130 bytes. Only what is read here.
-class ESpriteRender {
-public:
-    int mMarked;       // 0x00  Wii: Mark sets it. Name ours
-    u32 pad_0x4[5];
-    cXObject *mObject; // 0x18  Wii too
-    u8 pad_0x1c[0x114];
-
-    void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0); }
-    ESpriteRender(); // 0x322540
-    void Mark() { mMarked = 1; }
-};
-
-// Wii: ESpriteRenderMan, the list of them.
-class ESpriteRenderMan : public ENodeList {
-public:
-    ESpriteRender *AddSprite(cXObject *object)
-    {
-        ESpriteRender *sprite = new ESpriteRender;
-        sprite->mObject = object;
-        AddTail((u32)sprite);
-        return sprite;
-    }
-    void MarkSprite(cXObject *object)
-    {
-        for (ENodeListNode *node = mList.mHead; node; node = node->mNext) {
-            ESpriteRender *sprite = (ESpriteRender *)node->mData;
-            if (sprite->mObject == object)
-                sprite->Mark();
-        }
-    }
-};
-
 ESpriteRender *EGlobal::AllocSpriteRenderer(cXObject *object)
 {
     return mSpriteRenderMan->AddSprite(object);
@@ -578,9 +559,6 @@ static inline int HasZeroExtentOverride(cXObject *object)
     return (object->GetDef()[0x5b] & 6) != 0;
 }
 
-// 2 of 29 words differ: the first test of the iterator is in v0 in the game, v1 here. Tried: while
-// and do loops, a result variable, the test of the pointer itself, with and without the local.
-#ifdef NON_MATCHING
 int EGlobal::CheckForZeroExtentOverride(const CTilePt &tile, const cXObject *object) const
 {
     for (ObjectIterator it(tile, ObjectIterator::kAll); !it.finished(); ++it) {
@@ -590,7 +568,6 @@ int EGlobal::CheckForZeroExtentOverride(const CTilePt &tile, const cXObject *obj
     }
     return 0;
 }
-#endif
 
 int EGlobal::CheckForZeroExtentOverride(const cXObject *object) const
 {
@@ -844,6 +821,96 @@ cXPerson *EGlobal::FindNextSelectablePerson(cXPerson *person, bool anywhere)
 
 // Wii: deletes the house first and stores 0, so nothing finds the old one while the new one
 // is built.
+// Wii: CreateAptViewer, a function there.
+static inline AptViewer *CreateAptViewer()
+{
+    _gpAptViewer = new AptViewer;
+    return _gpAptViewer;
+}
+
+// What the intro movies and the main menu need: the default shader, the font, three quickdata
+// tables, the Flash player, the UI's tables and targets, and the shaders the movies share.
+void EGlobal::LoadIntroRequirements()
+{
+    if (!mDefaultShader)
+        mDefaultShader = (ERShader *)_shaderman.AddRef(0x1A18CA65, 0, 0);
+    if (!mFont) {
+        mFont = (ERFont *)_fontman.AddRef(0x67F664FB, 0, 0);
+        if (mFont)
+            mFont->LoadFont();
+    }
+    if (!field_0x194)
+        field_0x194 = (ERQuickdata *)_quickdataman.AddRef(0xA173A1EE, 0, 0);
+    if (!mGameQuickdata)
+        mGameQuickdata = (ERQuickdata *)_quickdataman.AddRef(0x37A8CFB9, 0, 0);
+    if (!casQuickdata)
+        casQuickdata = (ERQuickdata *)_quickdataman.AddRef(0x2A2AF469, 0, 0);
+    if (!mOptionsRecon)
+        mOptionsRecon = new OptionsRecon;
+    LoadPreGlobalRequirements();
+    if (!mAptViewer) {
+        mAptViewer = CreateAptViewer();
+        if (mAptViewer) {
+            mAptViewer->Init();
+            _globals.mAptViewer->SetUseButtonFilters(false);
+            GetVariableCommandTable::Instance();
+            SetVariableCommandTable::Instance();
+            GetLocalizableCommandTable::Instance();
+            UIUpdateTable::Instance();
+            UIDrawTable::Instance();
+            UI2D::Instance();
+            UI3D::Instance();
+            UIAUDIO::Instance();
+            UIAMBIENT::Instance();
+            SyncAudio::Instance();
+            UIUserDrawCBTable::Instance();
+            UIDB::UIDBInit();
+            if (!mRouter)
+                mRouter = new UIRouter;
+            if (!mQuickdataTarget)
+                mQuickdataTarget = new UIQDTarget;
+            if (!mDatabaseTarget)
+                mDatabaseTarget = new UIDBTarget;
+            if (!mAudioTarget)
+                mAudioTarget = new UIAUDIOTarget;
+            if (!mAnalog)
+                mAnalog = new UIAnalog;
+            if (!mScreenManager)
+                mScreenManager = new UIScreenManager;
+            if (!mG2D)
+                mG2D = new G2DTarget;
+            if (!mEdithDialog)
+                mEdithDialog = new EdithDialogPrimitive;
+            UIButtonImages::Startup();
+            mAptViewer->Load("s2c_root", true);
+            SetUIDrawEnable(0);
+            SetUIUpdateEnable(0);
+            UI2D *ui = UI2D::Instance();
+            if (ui) {
+                ui->InstallEntry("tile_pane_decor_titleboxcap", 0x0E5C4BEA, "GlobalShaders", 0);
+                ui->InstallEntry("tile_fx_tintsquare", 0xAC11814A, "GlobalShaders", 0);
+                ui->InstallEntry("ui-tab_back", 0x1CF6E154, "GlobalShaders", 0);
+                ui->InstallEntry("ui-tab_front", 0x115F4AFC, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel00_corner", 0xA5B12BED, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel00_side", 0x2FFC53ED, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel00_fill", 0xF93EC6EC, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel01_corner", 0x691B2B73, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel01_side", 0xE4A08048, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel01_fill", 0x32621549, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel02_corner", 0xE7942C90, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel02_side", 0x6234F2E6, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel02_fill", 0xB4F667E7, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel03_corner", 0x2B3E2C0E, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel03_side", 0xA9682143, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel03_fill", 0x7FAAB442, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel04_corner", 0x21FB2517, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel04_side", 0xB46D11FB, "GlobalShaders", 0);
+                ui->InstallEntry("tile_pane_bevel04_fill", 0x62AF84FA, "GlobalShaders", 0);
+            }
+        }
+    }
+}
+
 // Points the end-of-run cheats at their block and makes the debug cheat lookup.
 void EGlobal::LoadPreGlobalRequirements()
 {
@@ -870,7 +937,7 @@ void EGlobal::ClearCurHouse()
 void EGlobal::DestroyInstance(IBaseSimInstance **instance)
 {
     if (*instance) {
-        ISimInstance *model = (ISimInstance *)(*instance)->GetISimInstance();
+        ISimInstance *model = (*instance)->GetSimInstance();
         if ((cXObject *)mPlayerPerson == model->mObject)
             mPlayerPerson = 0;
         mHouse->GetRLevel()->RemoveInstance(model);
@@ -887,9 +954,9 @@ void EGlobal::AllocInstance(cXObject *object)
     if (!object->GetSelector()->GetIsPerson()) {
         if (!object->GetISimInstance()) {
             ISimInstance *model = mHouse->mObjects->AddObject(object, mHouse->GetRLevel());
-            object->mISimInstance = model ? model->BaseSimInstance() : 0;
+            object->mISimInstance = model;
         } else {
-            ((ISimInstance *)object->GetISimInstance())->BaseSimInstance()->ApplyFlags();
+            object->GetISimInstance()->SetObjOrient();
         }
     }
 }

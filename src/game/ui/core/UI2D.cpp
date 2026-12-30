@@ -137,3 +137,46 @@ bool UI2D::ContainsEntry(const char *name)
 {
     return Find(name) != 0;
 }
+
+ERShader *UI2D::GetShader(const char *name)
+{
+    Record *record = Find(name);
+    if (record == 0)
+        return 0;
+    if (record->mLoading || record->mShader == 0) {
+        record->mShader = (ERShader *)_shaderman.GetRef(record->mShaderId);
+        if (record->mShader == 0)
+            return (ERShader *)mDefaultShader;
+        if (record->mShader->SupportsMultiShaderStates()) {
+            record->field_0x28 = record->mShader->SetShaderASyncForState(record->mState & 0xff);
+            record->mStatePending = 1;
+        }
+        record->mLoading = 0;
+    }
+    if (record->mStatePending) {
+        if (record->field_0x28) {
+            record->mShader->Update(0.0f, 0, 0, 0);
+            record->mStatePending = record->mShader->IsStateChangePending();
+            if (record->mStatePending)
+                return (ERShader *)mDefaultShader;
+            record->mStateId = record->mShader->GetMultiShaderStateID(record->mState & 0xff);
+            if (record->mStateId)
+                _shaderman.EResourceManager::AddRef(record->mStateId, 0, 0);
+        } else {
+            record->field_0x28 = record->mShader->SetShaderASyncForState(record->mState & 0xff);
+            return (ERShader *)mDefaultShader;
+        }
+    }
+    if (record->mShader->SupportsMultiShaderStates()) {
+        if (!record->mShader->SetShaderASyncForState(record->mState & 0xff))
+            return (ERShader *)mDefaultShader;
+        record->mShader->Update(0.0f, 0, 0, 0);
+        if (record->mShader->mState != record->mState)
+            return (ERShader *)mDefaultShader;
+    }
+    return record->mShader;
+}
+
+UI2DRecord::~UI2DRecord()
+{
+}

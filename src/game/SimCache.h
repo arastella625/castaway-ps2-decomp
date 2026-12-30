@@ -37,6 +37,7 @@ public:
     eastl::vector<CachedSimData, eastl::allocator> mSims; // 0x00
     EMutex mMutex;                                        // 0x10
 
+    SimCache();                            // 0x34FFD8
     ~SimCache();                           // 0x350010
     void ClearSimCache();                  // 0x33F260
     void ClearOneSimFromCache(u32 guid);   // 0x33F358
@@ -64,6 +65,7 @@ public:
             return 0;
         return sim->GetSimModel();
     }
+    SimModelTSC6 *GetModelFromCacheByGUIDOutOfLine(u32 guid); // 0x3500A8  the copy ESim calls
     // Under the lock, the model of the index-th cached Sim; no bounds check.
     SimModelTSC6 *GetModelFromCacheByIndex(u32 index)
     {
@@ -83,16 +85,8 @@ public:
 // Wii: CachedSimRenderer, one cached Sim's model with its own animation. 0xD0 bytes.
 class CachedSimRenderer {
 public:
-    // The EAnimController, 0xB0 bytes here; SAnimator2.h declares only its first 0x7C.
-    struct AnimData {
-        EAnimController mController; // 0x00
-        u8 pad_0x7c[0x34];
-
-        EAnimController *Controller() { return &mController; }
-    };
-
     SimModelTSC6 *mModel;         // 0x00
-    AnimData mAnim;               // 0x04
+    EAnimController mAnim;        // 0x04
     EVec3 mPosition;              // 0xb4  kDefaultSimPosition until SetSimPosition
     f32 mRotation;                // 0xc0  the angle about z that Render gives the controller
     const char *mAnimName;        // 0xc4  Name ours
@@ -113,10 +107,13 @@ public:
     void SetAnim(const char *name)
     {
         mAnimName = name;
-        mAnim.Controller()->SetTrackAnim((eTrackFlags)1, name);
+        mAnim.SetTrackAnim((eTrackFlags)1, name);
     }
     void SetPosition(const EVec3 &position) { mPosition = position; }
     void SetIndex(u32 index) { mIndex = index; } // Wii's name; inlined on PS2
+    // Wii's names. PS2 inlines the first, and Update, into the manager's.
+    inline void GetBoneOrientation(int node, EMat4 &mat);
+    void Render(class ERC *erc); // 0x33F710
 };
 STATIC_ASSERT(CachedSimRenderer, sizeof(CachedSimRenderer) == 0xD0);
 
@@ -139,6 +136,10 @@ public:
     void TurnOffBoneRendering();                     // 0x350478
     void AddAllCachedSimsForRendering(); // 0x3501F0
     void TurnOffAllSims();               // 0x3502A8
+    // Wii's names.
+    void GetSimBoneOrientation(u32 sim, int node, EMat4 &mat); // 0x350358
+    void Update();                       // 0x33F978
+    void Render(class ERC *erc);         // 0x3503E0
 };
 
 #endif

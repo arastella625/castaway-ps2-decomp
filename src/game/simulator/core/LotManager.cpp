@@ -2,6 +2,7 @@
 // each lot. docs/formats/plans.md says which notifications reach it.
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/objectdata/XObjLang.h"
 #include "game/EHouse.h"
 #include "common/EGlobal.h"
 
@@ -159,7 +160,7 @@ LotManager::LotManager()
     LotToLotTransition::Initialize();
 }
 
-int LotManager::HasLotBeenVisitedOutOfLine(s16 lot) const
+bool LotManager::HasLotBeenVisitedOutOfLine(s16 lot) const
 {
     if (lot <= 0 || lot > 0x1b)
         return 0;
@@ -201,4 +202,27 @@ void LotManager::UnlockEverythingOutOfLine()
 bool LotManager::CanSimGetToLotOutOfLine(s16 id, s8 from, s8 to, s16 &steps, float &distance, u8 *path)
 {
     return CanSimGetToLot(id, from, to, steps, distance, path);
+}
+
+// A new game: only the first lot has been seen. The ways the portals' table 0x200B has a 0 for
+// are open, and all but a few can be taken from both ends.
+void LotManager::Reset()
+{
+    memset(mTransitions, 0, sizeof(mTransitions));
+    memset(this, 0, 0xd8);
+    ObjectFolder *folder = GetObjectFolder();
+    ConsoleAutoRefCount<ObjectDataBehaviorConstants> constants(
+        folder->GetNamespaceSelector(folder->GetSelectorByGUID(0xf85f)->GetSemiNamespaceID())
+            ->GetBehaviorConstants(0x200b));
+    if (constants)
+        constants->AddRef();
+    LotEntered(1);
+    for (u8 i = 1; i < constants->CountValues(); i++) {
+        if (!constants->GetValue(i))
+            mTransitions[i - 1] |= 1;
+        if (i != 0xf && i != 0x15 && i != 0x16 && i != 0x19 && i != 0x1a && i != 0x1f && i != 0x20 &&
+            i != 0x23 && i != 0x24 && i != 0x31 && i != 0x32 && i != 0x39 && i != 0x3a && i != 0x47 &&
+            i != 0x48)
+            mTransitions[i - 1] |= 2;
+    }
 }

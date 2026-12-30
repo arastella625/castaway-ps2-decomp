@@ -6,6 +6,7 @@
 #include "AptScriptFunctionBase.h"
 #include "AptScriptFunction1.h"
 #include "AptScriptFunction2.h"
+#include "AptActions.h"
 #include "AptCIH.h"
 #include "_Apt.h"
 #include "AptArray.h"
@@ -28,36 +29,6 @@ extern "C" const char _ctype_[];
 #define isdigit(c) ((_ctype_ + 1)[(int)(c)] & 4)
 
 extern unsigned int AptRand(); // 0x3A38A0
-
-// Wii: AptAction_TryCatchFinallyBlock, the loaded form of an ActionTry record. The blocks
-// follow it. The field names are ours, the methods' are the Wii's.
-struct AptAction_TryCatchFinallyBlock {
-    int mTrySize;                 // 0x00
-    int mCatchSize;               // 0x04
-    int mFinallySize;             // 0x08
-    unsigned char mFlags;         // 0x0C: bit 0 has a catch block, bit 1 a finally block, bit 2
-                                  // the caught value goes to mRegister, not to mName
-    u8 pad_0xD[0x2];
-    unsigned char mRegister; // 0x0F
-    const char *mName;       // 0x10
-
-    const unsigned char *getTryBlockBase() const { return (const unsigned char *)(this + 1); }
-    const unsigned char *getCatchBlockBase() const { return (const unsigned char *)(this + 1) + mTrySize; }
-    const unsigned char *getFinallyBlockBase() const
-    {
-        return (const unsigned char *)(this + 1) + mTrySize + mCatchSize;
-    }
-    int hasCatchBlock() const { return mFlags & 1; }
-    int hasFinallyBlock() const { return (mFlags >> 1) & 1; }
-    int putCaughtObjectInRegister() const { return (mFlags >> 2) & 1; }
-};
-
-// An action's operands start at the next multiple of four, and the loader has turned them
-// into a struct (resolveStream).
-static inline const unsigned char *alignStream(const unsigned char *stream)
-{
-    return (const unsigned char *)(((unsigned int)stream + 3) & 0xFFFFFFFC);
-}
 
 // Values whose release waited are let go when a statement ends with an empty stack.
 static inline void releaseWaitingValues(AptActionInterpreter *interp)
@@ -548,9 +519,6 @@ void AptActionInterpreter::_FunctionAptActionMultiply(AptActionInterpreter *inte
     interp->stackPush(result);
 }
 
-#ifdef NON_MATCHING
-// Parked: 149 of the game's 149 words line up, ours has 151. The two extra words are the nop
-// after each mtc1. Matches when built with GNU as and no loop filter.
 void AptActionInterpreter::_FunctionAptActionDivide(AptActionInterpreter *interp, LocalContextT *context)
 {
     AptValue *top = interp->stackAt(0);
@@ -569,11 +537,7 @@ void AptActionInterpreter::_FunctionAptActionDivide(AptActionInterpreter *interp
     interp->stackPop(2);
     interp->stackPush(result);
 }
-#endif
 
-#ifdef NON_MATCHING
-// Parked: 184 of 187 words line up, ours has 191. The assembler builds the double 0.001 in
-// seven instructions where the game loads it from memory. Matches when built with GNU as.
 void AptActionInterpreter::_FunctionAptActionEquals(AptActionInterpreter *interp, LocalContextT *context)
 {
     AptValue *top = interp->stackAt(0);
@@ -590,7 +554,6 @@ void AptActionInterpreter::_FunctionAptActionEquals(AptActionInterpreter *interp
     interp->stackPop(2);
     interp->stackPush(result);
 }
-#endif
 
 void AptActionInterpreter::_FunctionAptActionLessThan(AptActionInterpreter *interp, LocalContextT *context)
 {
@@ -609,9 +572,6 @@ void AptActionInterpreter::_FunctionAptActionLessThan(AptActionInterpreter *inte
     interp->stackPush(result);
 }
 
-#ifdef NON_MATCHING
-// Parked: 187 of 187 words line up, ours has 189: the nop after each mtc1. Matches when built
-// with GNU as.
 void AptActionInterpreter::_FunctionAptActionAnd(AptActionInterpreter *interp, LocalContextT *context)
 {
     AptValue *top = interp->stackAt(0);
@@ -633,11 +593,7 @@ void AptActionInterpreter::_FunctionAptActionAnd(AptActionInterpreter *interp, L
     interp->stackPop(2);
     interp->stackPush(result);
 }
-#endif
 
-#ifdef NON_MATCHING
-// Parked: 190 of 191 words line up, ours has 191: a nop after an mtc1, and the padding it
-// moves. Matches when built with GNU as.
 void AptActionInterpreter::_FunctionAptActionOr(AptActionInterpreter *interp, LocalContextT *context)
 {
     AptValue *top = interp->stackAt(0);
@@ -659,7 +615,6 @@ void AptActionInterpreter::_FunctionAptActionOr(AptActionInterpreter *interp, Lo
     interp->stackPop(2);
     interp->stackPush(result);
 }
-#endif
 
 void AptActionInterpreter::_FunctionAptActionNot(AptActionInterpreter *interp, LocalContextT *context)
 {
@@ -712,6 +667,26 @@ void AptActionInterpreter::_FunctionAptActionStringLength(AptActionInterpreter *
     AptValue *result = AptInteger::Create(text.Size());
     interp->stackPop(1);
     interp->stackPush(result);
+}
+
+// Before SetTarget, as in the game: its strings follow the 0.001 of Equals there.
+// Wii: tellTarget by name: an empty name goes back to no target.
+void AptActionInterpreter::_FunctionAptActionSetTarget2(AptActionInterpreter *interp, LocalContextT *context)
+{
+    AptValue *nameValue = interp->stackAt(0);
+    EAStringC name;
+    nameValue->toString(name);
+    if (name.Size() == 0) {
+        if (context->mContext)
+            context->mContext->Release(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x10e3);
+        context->mContext = 0;
+    } else {
+        AptValue *target = getObject(context->mScope, context->mContext, &name);
+        context->mWithEnd = 0;
+        context->mContext = target;
+        target->AddRef(__PRETTY_FUNCTION__, APTACTIONINTERPRETER_FILE, 0x10ed);
+    }
+    interp->stackPop();
 }
 
 void AptActionInterpreter::_FunctionAptActionRandom(AptActionInterpreter *interp, LocalContextT *context)
@@ -1109,9 +1084,6 @@ void AptActionInterpreter::_FunctionAptActionExtends(AptActionInterpreter *inter
     interp->stackPop(2);
 }
 
-#ifdef NON_MATCHING
-// Parked: 236 of 253 words line up, ours has 253. Only the order of the AptPrototype
-// constructor's stores differs. Matches when built with GNU as and -mvu0-use-vf0-vf31.
 // class type implements: an array of the interfaces' prototypes in a member of type.
 void AptActionInterpreter::_FunctionAptActionImplementsOp(AptActionInterpreter *interp, LocalContextT *context)
 {
@@ -1133,12 +1105,11 @@ void AptActionInterpreter::_FunctionAptActionImplementsOp(AptActionInterpreter *
         interfaces->set(i, prototype);
     }
     if (type->GetNativeHashVirtual()) {
-        EAStringC name("__interfaces");
+        EAStringC name("__INTERFACES__");
         type->GetNativeHashVirtual()->Set(&name, interfaces);
     }
     interp->stackPop(count + 2);
 }
-#endif
 
 // A value thrown in the try block goes to the catch block's register or variable; one thrown
 // and not caught waits while the finally block runs. The stack goes back to its old size.
@@ -1296,10 +1267,31 @@ AptValue *AptActionInterpreter::cbCallMethod_isNaN(AptValue *object, int argCoun
     return AptBoolean::Create(_isNaN(gAptActionInterpreter.stackAt(0)));
 }
 
-#ifdef NON_MATCHING
-// Parked: 219 of 261 words line up, ours has 257: one saved register fewer. Matches when built
-// with GNU as and -mvu0-use-vf0-vf31. With those tools the order of the first stores decides
-// the last four words: scope, context, stream, end.
+// A script's Boolean(value): objects are true, and other values as they convert to a number.
+AptValue *AptActionInterpreter::cbCallMethod_boolean(AptValue *object, int argCount)
+{
+    if (argCount == 0)
+        return gpUndefinedValue;
+    AptValue *value = gAptActionInterpreter.stackAt(0);
+    if (value->isCIH(false) || value->isObject())
+        return AptBoolean::Create(true);
+    if (value == gpUndefinedValue)
+        return AptBoolean::Create(false);
+    if (!value->isFloat() && !value->isInteger()) {
+        if (!_isNaN(value) && value->toFloat() != 0.0f)
+            return AptBoolean::Create(true);
+        return AptBoolean::Create(false);
+    }
+    if (value->isBoolean())
+        return AptBoolean::Create(((AptBoolean *)value)->mValue);
+    if (value->isFloat() || value->isInteger()) {
+        if (value->toFloat() != 0.0f)
+            return AptBoolean::Create(true);
+        return AptBoolean::Create(false);
+    }
+    return AptBoolean::Create(false);
+}
+
 // Runs a stream of actions: up to an end action when length is -1, else length bytes. A
 // thrown value stops it. A stream with a length is a function's body, so it leaves a value
 // on the stack, the undefined value when nothing was returned.
@@ -1355,7 +1347,6 @@ const unsigned char *AptActionInterpreter::runStream(const unsigned char *stream
         gpValuesToRelease->ReleaseValues();
     return context.mStream;
 }
-#endif
 
 // "+": joins when either is a string, adds otherwise. From Flash 7 on an undefined operand
 // is the text "undefined" in the first case and gives undefined in the second.
@@ -1402,9 +1393,8 @@ void AptActionInterpreter::_FunctionAptActionAdd2(AptActionInterpreter *interp, 
 }
 
 #ifdef NON_MATCHING
-// Parked: ours has 1228 words, the game 1226. Built with GNU as the sizes agree and 1174 words
-// line up; what is left is which of $s6, $s7 and $fp holds which address, and $a2 and $a3
-// swapped in the string tests. Tried: the text comparison in its own local, both forms of the
+// Parked: 37 of 1226 words differ, all of them which of $s6, $s7 and $fp holds which address.
+// Tried: the text comparison in its own local, both forms of the
 // inlined operator==, the results in locals before the push, bool flags, a nested last test.
 // "==", with Flash's conversions: a number and a string compare as numbers when the string is
 // one, as text otherwise.
@@ -1485,9 +1475,6 @@ void AptActionInterpreter::_FunctionAptActionEquals2(AptActionInterpreter *inter
 }
 #endif
 
-#ifdef NON_MATCHING
-// Parked: 735 of 736 words line up, ours has 736: the padding nop of one short loop is in
-// another place. Matches when built with GNU as and no loop filter.
 // object.name(args...). An undefined name is super(...), and a function's own apply and call
 // change the object. The objects whose methods run are kept in mThisStack, so the parts of
 // one are not taken for new ones.
@@ -1627,7 +1614,6 @@ void AptActionInterpreter::_FunctionAptActionCallMethod(AptActionInterpreter *in
         interp->stackPushNoInc(gpUndefinedValue);
     }
 }
-#endif
 
 // Flash 5's comparisons: two strings by their text, anything else as numbers.
 void AptActionInterpreter::_FunctionAptActionLessThan2(AptActionInterpreter *interp, LocalContextT *context)
@@ -1680,9 +1666,6 @@ void AptActionInterpreter::_FunctionAptActionGreater(AptActionInterpreter *inter
     interp->stackPopAndPush(2, result);
 }
 
-#ifdef NON_MATCHING
-// Parked: 361 of 361 words line up, ours has 363: a nop after two mtc1's. Matches when built
-// with GNU as.
 // No conversions: only values of the same type are equal, except an integer and a float. The
 // strings are compared without their case.
 void AptActionInterpreter::_FunctionAptActionStrictEquals(AptActionInterpreter *interp, LocalContextT *context)
@@ -1736,7 +1719,6 @@ void AptActionInterpreter::_FunctionAptActionStrictEquals(AptActionInterpreter *
     }
     interp->stackPopAndPush(2, AptBoolean::Create(equal != 0));
 }
-#endif
 
 void AptActionInterpreter::_FunctionAptActionToNumber(AptActionInterpreter *interp, LocalContextT *context)
 {

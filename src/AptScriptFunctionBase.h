@@ -37,10 +37,8 @@ public:
     virtual void PreDestroy();
     virtual void DestroyGCPointers();
     virtual void RegisterReferences() const;
-    // The game's copy (0x3AFB50) stores AptObject's vtable, not this one: ~AptObject was
-    // inline there, and an out-of-line copy of an inline function is link-once, which the
-    // verifier cannot read. With ~AptObject out of line it can't be matched.
-    virtual ~AptScriptFunctionBase();
+    // It shows AptObject's vtable alone: ~AptObject, inlined, stores its own over this one.
+    virtual ~AptScriptFunctionBase(); // 0x3AFB50
     virtual AptScriptFunctionBase *Duplicate(AptCIH *cih) = 0;
     virtual const char *GetName() const = 0;
     virtual int GetNumArguments() = 0;
@@ -70,6 +68,24 @@ public:
         if (!spFrameStack)
             CreateFrameStack();
         spFrameStack->SetInLocalScope(name, value);
+    }
+    AptValue *GetInScopeChain(const EAStringC *name)
+    {
+        if (!spFrameStack) {
+            if (mParentScope)
+                return mParentScope->GetInScopeChain(name);
+            return 0;
+        }
+        return spFrameStack->GetInScopeChain(name);
+    }
+    int SetWhereExistsInScopeChain(const EAStringC *name, AptValue *value)
+    {
+        if (!spFrameStack) {
+            if (!mParentScope)
+                return 0;
+            return mParentScope->SetWhereExistsInScopeChain(name, value);
+        }
+        return spFrameStack->SetWhereExistsInScopeChain(name, value);
     }
 
     static void InitializeStaticData(const AptInitParmsT &parms); // 0x3AF450

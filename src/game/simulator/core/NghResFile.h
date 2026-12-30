@@ -32,46 +32,28 @@ struct NghResNode {
     }
 };
 
-// Wii: NghSection, one kind of section in a save file: so many subsections of one size. A table
-// of them ends with an empty one. Field names ours.
-struct NghSection {
-    u32 mCount;     // 0x00  Wii: GetSubSectionCnt
-    u32 mSize;      // 0x04  Wii: GetSubSectionSize, of one subsection
-    u32 mOffset;    // 0x08  Wii: GetSectionOffset
-    u32 mTotalSize; // 0x0c  Wii: GetSectionTotalSize, the count times the size
-    u32 pad_0x10[2];
-};
-
-// Wii: NghLayout, where each part of a save file goes.
-class NghLayout {
-public:
-    u32 mVersion;          // 0x00  Wii: GetVersion
-    NghSection *mSections; // 0x04  Wii: GetSection
-    u32 mSectionCount;     // 0x08
-    u32 mSubSectionCount;  // 0x0c
-    u32 mTotalSize;        // 0x10  Wii: GetTotalSize
-    u32 mSectionMaxSize;   // 0x14  Wii: GetSectionMaxSize
-
-    u32 GetTotalSize() const { return mTotalSize; }
-    u32 GetSubSectionCnt() const { return mSubSectionCount; }
-    u32 GetSectionTotalSize(u32 section) const { return mSections[section].mTotalSize; }
-    u32 GetSubSectionSize(u32 section) const { return mSections[section].mSize; } // Wii's name
-    u32 GetSectionOffset(u32 section) const { return mSections[section].mOffset; } // Wii's name
-    // Sections are counted from 0, and subsections through the whole file.
-    int GetSectionNumberForOffset(u32 offset) const;    // 0x2531C8
-    int GetSubSectionNumberForOffset(u32 offset) const; // 0x253200
-};
-
+class NghLayout;
+class EFile;
 extern NghLayout s_nghLayout11; // 0x510860
 
 // Wii: NghResFile, the neighbourhood's resources. Its vtable is 0x4BC170.
 class NghResFile : public iResFile {
 public:
     // Wii: RegistryID, SectionID and SaveRecord. The save file has room for data that other parts
-    // of the game register functions for. Their values aren't known.
+    // of the game register functions for. Section IDs are four-character codes.
     enum RegistryID { kRegistryNone = 0 };
     enum SectionID { kSectionNone = 0 };
-    struct SaveRecord;
+    // A block and its size: SectionLoadViaRegistry is given what was read. Field names ours.
+    struct SaveRecord {
+        u32 mSize;  // 0x0
+        void *mData; // 0x4
+
+        SaveRecord()
+        {
+            mSize = 0;
+            mData = 0;
+        }
+    };
     typedef void (*SaveFn)(SectionID section, SaveRecord &record);
     typedef void (*LoadFn)(SectionID section, const SaveRecord &record);
     // Wii: RegistryNode. Field names ours.
@@ -118,16 +100,23 @@ public:
     void Init();                                                    // 0x208208
     // Houses count from 1 here, and mHouse from 0.
     void SetCurrentHouse(u32 house);                                // 0x252978
+    void SetCurrentHouseInline(u32 house) { mHouse = house - 1; }  // ReadHostSection inlines it
     void FlushHouseData(u32 house) const;                           // 0x252988
     // Without `all`, only the User resources go: the thumbnails stay.
     void FlushCharacterData(bool all);                              // 0x252A98
     void FlushNeighborData();                                       // 0x252BF8
+    inline void FlushCharacterDataInline(bool all); // FlushAllData inlines both
+    inline void FlushNeighborDataInline();
     // The thumbnail's resource ID, from 1, or 0 when there is none with that GUID.
     u16 GetResIDFromThumbGUID(u32 guid) const;                      // 0x252D00
+    // Wii's names, inlined on PS2 (ObjectFolder::SaveUserData).
+    s16 GetResIDFromThumbID(int thumb) { return thumb + 1; }
+    void StoreThumbGUID(u32 thumb, u32 guid) { mThumbnails[thumb] = guid; }
     void FlushHouseContents(u32 house) const;                       // 0x20BE20
     int SaveHouseContents(u32 house, void *buffer);                 // 0x20B598  Wii's name
     // Wii: GetCurrentHouse, inlined on PS2 (SaveToMemoryCardCache): mHouse counted from 1.
     u32 GetCurrentHouse() const { return mHouse + 1; }
+    int LoadHouseContents(u32 house, void *buffer, bool a);         // 0x20B040
     void FlushAllHouseContents();                                   // 0x252D50
     inline void FlushAllHouseContentsInline(); // LoadFromMemoryCardCache inlines it
     // Wii's names. Each section is read from the memory card cache; 1 is success.
@@ -135,6 +124,28 @@ public:
     int ReadHostSection(void *buffer, bool a);                      // 0x209438
     int ReadBothSection(void *buffer, bool a);                      // 0x2098B8
     int ReadThumbSection(void *buffer, bool a);                     // 0x209B08
+    // One thumbnail of the section, already read; `a` as in the others.
+    int ReadThumbSubSection(void *section, int index, bool a);      // 0x209C58
+    // Wii's name. A new block with the header and the data unpacked, or null when the checksum
+    // or the version is wrong.
+    NghResFileSectionHeader *DecompressSection(NghResFileSectionHeader *section, bool a); // 0x209048
+    inline bool IsSectionLoaded(u32 section) const; // Wii's name; NghResFileRead.cpp
+    // Wii's names. A section's data starts with four tables of `count` entries.
+    u32 *GetTableResArray(void *data) { return (u32 *)data; }
+    u32 *GetStartOffsetArray(void *data, u32 count) { return GetTableResArray(data) + count; }
+    u32 *GetChunkLengthArray(void *data, u32 count) { return GetStartOffsetArray(data, count) + count; }
+    u16 *GetResIndexArray(void *data, u32 count) { return (u16 *)(GetChunkLengthArray(data, count) + count); }
+    // Wii's names. 0 when it worked, else a negative error.
+    int LoadFromFile(const char *name);                             // 0x20C890
+    int SaveToFileInMemoryBlocks(const char *name);                 // 0x20C390
+    // Wii's name. 1 on success; `a` as in the others.
+    // Wii's name. Replaces this file's house with one of another file's, or of its own.
+    int CopyHouse(int house, NghResFile &from, int fromHouse);      // 0x20E430
+    void SetLayout(NghLayout *layout);                              // 0x20C0B8  Wii's name
+    // Wii's names. The header's version, from the start of the file's first section.
+    inline int ReadNghVersion(EFile *file) const;
+    int CopyDefaultNghToCache_Version11(EFile *file);               // 0x20D038
+    int ConvertDefaultNghToVersion11(EFile *file);                  // 0x20D700
     int LoadFromMemoryCardCache();                                  // 0x20E2D8
     // Wii's names. Each section is written to the memory card cache; 1 is success.
     // Reads `size` bytes at `offset` of the save into a new block (MainHeap, aligned to 0x40),
@@ -149,6 +160,11 @@ public:
     inline int WriteThumbSectionInline(void *buffer);
     int SaveToMemoryCardCache();                                    // 0x20CC00
     static const char *s_saveFileName;                              // 0x492654
+    static const char *s_configFileName;                            // 0x492658
+    static const char s_ValidationValue[16];                        // 0x4B9DB0  "VALID SAVE GAME"
+    // Wii's names. The second section of a save on a card holds that text once the save is whole.
+    int ValidateSaveGame(const char *name, const MemoryDevicePort_t &port, bool valid) const; // 0x209168
+    static int IsSaveGameValid(const char *name, const MemoryDevicePort_t &port, bool &valid); // 0x2092C0
     bool AreHouseContentsLoaded(u32 house) const;                   // 0x252DB8
     // The same, inlined (SaveToMemoryCardCache).
     bool AreHouseContentsLoadedInline(u32 house) const { return mHouseLists[house - 1][2] != 0; }
@@ -229,6 +245,79 @@ public:
     static u32 s_nNumSimsPerFamily; // 0x4927C4
     static u32 GetNumSimsPerFamily() { return s_nNumSimsPerFamily; }
     int CopyDefaultNghToCache(const char *name); // 0x20CDD8  Wii's name
+};
+
+// Wii: NghSection, one kind of section in a save file: so many subsections of one size. A table
+// of them ends with an empty one. Field names ours.
+struct NghSection {
+    u32 mCount;     // 0x00  Wii: GetSubSectionCnt
+    u32 mSize;      // 0x04  Wii: GetSubSectionSize, of one subsection
+    u32 mOffset;    // 0x08  Wii: GetSectionOffset
+    u32 mTotalSize; // 0x0c  Wii: GetSectionTotalSize, the count times the size
+    // Wii: the RegistryID whose functions read and write the section, 0 for none, and the first
+    // subsection's SectionID (IsOffsetARegistrySubSection). Names ours.
+    u32 mRegistryID; // 0x10
+    u32 mSectionID;  // 0x14
+};
+
+// Wii: NghLayout, where each part of a save file goes.
+class NghLayout {
+public:
+    u32 mVersion;          // 0x00  Wii: GetVersion
+    NghSection *mSections; // 0x04  Wii: GetSection
+    u32 mSectionCount;     // 0x08
+    u32 mSubSectionCount;  // 0x0c
+    u32 mTotalSize;        // 0x10  Wii: GetTotalSize
+    u32 mSectionMaxSize;   // 0x14  Wii: GetSectionMaxSize
+    // Init copies these four into NghResFile's statics. Wii has a getter for each.
+    u32 mNumHouses;              // 0x18
+    u32 mNumThumbnails;          // 0x1c
+    u32 mNumModifiableFamilies;  // 0x20
+    u32 mNumSimsPerFamily;       // 0x24
+
+    u32 GetTotalSize() const { return mTotalSize; }
+    NghSection &GetSection(u32 section) const { return mSections[section]; } // Wii's name
+    u32 GetSubSectionCnt() const { return mSubSectionCount; }
+    u32 GetSectionTotalSize(u32 section) const { return mSections[section].mTotalSize; }
+    u32 GetSubSectionSize(u32 section) const { return mSections[section].mSize; } // Wii's name
+    u32 GetSectionOffset(u32 section) const { return mSections[section].mOffset; } // Wii's name
+    // Sections are counted from 0, and subsections through the whole file.
+    int GetSectionNumberForOffset(u32 offset) const;    // 0x2531C8
+    int GetSubSectionNumberForOffset(u32 offset) const; // 0x253200
+    // Whether registered functions read and write the subsection at an offset, and which.
+    bool IsOffsetARegistrySubSection(u32 offset, NghResFile::RegistryID &id, NghResFile::SectionID &section); // 0x20E868
+};
+
+// Wii: NghSubSectionIterator, all inline on PS2: walks a layout's subsections until the empty
+// section at the end. Method names are the Wii's.
+class NghSubSectionIterator {
+public:
+    NghLayout *mLayout; // 0x00
+    u32 mSection;       // 0x04
+    u32 mSubSection;    // 0x08
+    u32 mOffset;        // 0x0c
+
+    NghSubSectionIterator(NghLayout *layout)
+    {
+        mLayout = layout;
+        mSection = 0;
+        mSubSection = 0;
+        mOffset = 0;
+    }
+    u32 GetCurrSection() const { return mSection; }
+    u32 GetCurrSubSection() const { return mSubSection; }
+    u32 GetCurrOffset() const { return mOffset; }
+    u32 GetCurrSubSectionSize() { return mLayout->GetSubSectionSize(mSection); }
+    void Next()
+    {
+        mOffset += GetCurrSubSectionSize();
+        if (mSubSection < mLayout->GetSection(mSection).mCount - 1) {
+            mSubSection++;
+        } else if (mLayout->GetSection(mSection).mCount) {
+            mSubSection = 0;
+            mSection++;
+        }
+    }
 };
 
 #endif

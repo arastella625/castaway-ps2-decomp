@@ -13,11 +13,18 @@ struct BitFlags {
     // The game returns BitFlags through a hidden pointer, which this compiler only does for
     // a class with its own copy constructor. A destructor alone doesn't (tested with EString).
     BitFlags(const BitFlags &other) : bits(other.bits) {}
+    // Wii: __as__12BitFlags<Ui>FUi, inlined on PS2 (WeatherManager::Resume).
+    BitFlags &operator=(T bits_)
+    {
+        bits = bits_;
+        return *this;
+    }
     // Wii: __vc__12BitFlags<Ui>CFi. Defined in BitFlags.cpp; the game keeps one copy per T.
     bool operator[](int index) const;
     // Wii: __opUi__12BitFlags<Ui>CFv and setMask__12BitFlags<Ui>FUi.
     operator T() const { return bits; }
     void setMask(T mask) { bits |= mask; }
+    void clearMask(T mask) { bits &= ~mask; } // Wii: clearMask__12BitFlags<Ui>FUi
     void clear() { bits = 0; } // Wii: clear__12BitFlags<Ui>Fv
     // Wii: setFlag__12BitFlags<Ui>Fib. Inlined everywhere in the PS2 game.
     void setFlag(int index, bool value)

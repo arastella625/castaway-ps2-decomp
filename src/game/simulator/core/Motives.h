@@ -68,6 +68,25 @@ public:
     void LoadFromFile(u32 resFile, s16 id); // 0x1FF120
 };
 
+// Wii: MotiveCurveTable, a set that owns its curves, one a motive from 0, each with room for
+// this many points. Both functions are inlined on PS2 (HUDTarget).
+class MotiveCurveTable : public MotiveCurveSet {
+public:
+    MotiveCurveTable(int count, int maxPoints) : MotiveCurveSet(0, count)
+    {
+        mCurves = new MotiveCurve[count];
+        for (int i = 0; i < count; i++) {
+            mCurves[i].SetMaxPoints(maxPoints);
+            mCurves[i].SetMotive(i);
+        }
+    }
+    ~MotiveCurveTable()
+    {
+        delete[] mCurves;
+        mCurves = 0;
+    }
+};
+
 template <int count>
 class MotiveCurveArray : public MotiveCurveSet {
 public:
@@ -83,6 +102,7 @@ public:
     Motives *mMotives; // 0xe8
 
     MotiveEffects(cXPerson *person); // 0x1FF228
+    f32 GetCurrentScore(); // 0x1FF348  Wii's name
     f32 CalcRelationshipModifier(cXObject *object, const ITreeTableAd *ad, int relationship); // 0x1FF7F8
 };
 

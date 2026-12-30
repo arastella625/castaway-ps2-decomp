@@ -12,9 +12,10 @@ struct cAudioWorldCoord {
     int mValid; // 0x0c
 };
 
-// Wii: cAudioInfo, the sound code's questions about the world. Only GetObjectPosition is known.
+// Wii: cAudioInfo, the sound code's questions about the world. Only two are known.
 class cAudioInfo {
 public:
+    static int GetObjectData(int id, int param); // 0x1E81F0
     // Wii: GetObjectPosition, inlined on PS2 (cBoxX::GetInstanceSurroundVol). An object's tile
     // position (four bits of fraction) and elevation in world units; the axes swap.
     static int GetObjectPosition(int id, cAudioWorldCoord &coord)
