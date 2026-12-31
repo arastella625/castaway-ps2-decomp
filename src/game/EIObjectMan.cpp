@@ -1,3 +1,4 @@
+#define CTILEPT_DECLARE_ONLY
 #include "base/core/ENodeList.h"
 #include "game/EHouse.h"
 #include "game/ISimInstance.h"
@@ -11,6 +12,10 @@
 #include "game/simulator/core/cXMTObject.h"
 #include "game/simulator/core/cXObject.h"
 #include "game/simulator/core2/ObjFnTable.h"
+#include "common/Vector.h"
+#include "game/ISimsObjectModel.h"
+#include "game/level/EResourceManager.h"
+#include "game/simulator/core/CTilePt.h"
 
 // Wii's names: which room and group an object's instance is in, and whether it is hidden.
 void ThisSide(u32 data, bool reset, s16 &id, s16 &sub);  // 0x34C698
@@ -106,30 +111,22 @@ int ISimInstance::GetIsPerson()
     return 0;
 }
 
-// 0x3377E0: 189 of the game's 240 words line up with our 217. The models' constructors each store a
-// third table at +0x380, the IBaseSimInstance part's, which ISimInstance.h has as raw words, so
-// `new` can't give it until that base is laid out. The tests before the first `new` differ by a
-// few words as well. Tried: a return for each test, and one return for the three.
-#ifdef NON_MATCHING
-#include "common/Vector.h"
-#include "game/level/EResourceManager.h"
-#include "game/ISimsObjectModel.h"
-#include "game/interactor/Interactor.h"
-#include "game/simulator/core/CTilePt.h"
-#include "game/simulator/core/cXObject.h"
-
 // The model of a simulator object on the lot, by what the object is; none for an object without
 // graphics.
+static inline int GetCount(const ObjAnimDefList *list) { return list ? list->size() : 0; }
 ISimInstance *EIObjectMan::AllocSimsObjectInstance(cXObject *object)
 {
     s16 *def = object->GetDef();
     if (*(int *)&def[0xe] == 0x7c4)
         return 0;
     CTilePt tile = object->GetCTilePt();
-    ObjAnimDefList *anims;
-    u32 model;
-    if (!def || (anims = *(ObjAnimDefList **)&def[0x60], (anims ? anims->size() : 0) <= 0)
-        || !(model = (*anims)[0].mModelID))
+    if (!def)
+        return 0;
+    ObjAnimDefList *anims = *(ObjAnimDefList **)&def[0x60];
+    if (GetCount(anims) <= 0)
+        return 0;
+    u32 model = (*anims)[0].mModelID;
+    if (!model)
         return 0;
     ISimInstance *instance;
     if (def[0xa] == 0) {
@@ -154,7 +151,6 @@ ISimInstance *EIObjectMan::AllocSimsObjectInstance(cXObject *object)
         instance->CreateShadow();
     return instance;
 }
-#endif
 
 void EIObjectMan::Init()
 {

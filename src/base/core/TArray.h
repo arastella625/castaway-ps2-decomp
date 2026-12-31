@@ -36,6 +36,7 @@ public:
     void FreeAll();
     int Search(const T &item) const; // Wii's name: the index, or -1
     void RemoveAll(); // Wii's name: frees the items, and the array is empty again
+    void DeleteAll(); // an array of pointers: each is deleted (ISimsObjectModelType.cpp)
     void SafeDeleteAll(); // an array of EStorable pointers: each is deleted through the first slot
 
     // Our names. PS2 takes the array's address before it reads the count
@@ -93,6 +94,18 @@ public:
     {
         while (count--)
             (*item++)->SafeDelete();
+    }
+
+    static inline void Delete(T *item, int count)
+    {
+        while (count--)
+            delete *item++;
+    }
+
+    inline void DeleteAllBody()
+    {
+        Delete(mData, mCount);
+        DeallocateBody();
     }
 
     inline void SafeDeleteAllBody()
