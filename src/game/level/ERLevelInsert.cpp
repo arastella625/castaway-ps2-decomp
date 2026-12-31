@@ -39,11 +39,6 @@ struct OrderTableSortReference {
 };
 
 // By the kind of shader, then the farthest first, then the highest offset.
-// 0x196E10: not measured, because asm_filter.py stops on it. Its shared `return 1` is behind the
-// tests that branch to it, which makes a short loop (7 words in the game, 0x196E3C to 0x196E54)
-// that ends in a branch with an empty delay slot.
-int OrderTableSortReferenceCompare(const void *a, const void *b);
-#ifdef NON_MATCHING
 int OrderTableSortReferenceCompare(const void *a, const void *b)
 {
     const OrderTableSortReference *left = (const OrderTableSortReference *)a;
@@ -64,7 +59,6 @@ int OrderTableSortReferenceCompare(const void *a, const void *b)
         return -1;
     return leftEntry->mPlayer - rightEntry->mPlayer;
 }
-#endif
 
 void ERLevel::DrawOrderTable()
 {

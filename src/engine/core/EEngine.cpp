@@ -299,18 +299,18 @@ bool EEngine::InitFileSystem()
     return ((ENgcFileSystem &)_eorFileSys).ENgcFileSystem::Init(EFile::DeviceType_Any);
 }
 
-#ifdef NON_MATCHING
-// This matches, but can't be linked yet: the nops after it are the top of Idle's loop, and the
-// rebuild drops the nops after a function it replaces. It can go in together with Idle.
 void EEngine::ClearCurrentLevel(void *level)
 {
     if (mCurrentLevel == level)
         mCurrentLevel = 0;
 }
-#endif
 
-// Idle (0x3E4500), where main's thread ends at the lowest priority, is for (;;) {}. Not written
-// here: the loop is a lone branch to itself, a shape tools/asm_filter.py refuses.
+// Where main's thread ends, at the lowest priority.
+void EEngine::Idle()
+{
+    for (;;)
+        ;
+}
 
 // The PS2 build reports no use for its two rings and the system heap: every count is 0.
 
@@ -370,14 +370,3 @@ void EEngine::GetSystemHeapInfo(HeapInfo *info)
     info->field_0x24 = 0;
     info->mHeapId = 0x17;
 }
-
-// Not checked: tools/asm_filter.py refuses a short loop whose branch the compiler leaves outside
-// .set noreorder, and this one is only that branch. The game has 4 nops before it, as in every
-// short loop.
-#ifdef NON_MATCHING
-void EEngine::Idle()
-{
-    for (;;)
-        ;
-}
-#endif

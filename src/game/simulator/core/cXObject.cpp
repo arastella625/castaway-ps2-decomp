@@ -211,12 +211,6 @@ void cXObject::Error(s16 code)
     mModule->SetSimFlag(mID, ObjectModule::kSimFlagError, true);
 }
 
-// Not built: the sprite-slot loop is five instructions whose closing branch GCC leaves in
-// reorder mode, so the assembler's implicit nop is its sixth, and tools/asm_filter.py refuses a
-// short loop it cannot see whole ("a short loop ends in a branch outside .set noreorder"). The
-// game's loop (0x255C90) is exactly that: jal, delay slot, addiu, lw, bne, nop. Evidence for the
-// filter learning that case; until then the logic is complete and unverified.
-#ifdef NON_MATCHING
 // The tree step, then the object's own tick: variable 0x19 counts down and every sprite slot
 // ticks.
 int cXObject::Simulate(int a)
@@ -230,7 +224,6 @@ int cXObject::Simulate(int a)
     }
     return result;
 }
-#endif
 
 // Runs a tree of another object's behaviour on this stack, with that object as the stack object.
 int cXObject::GosubObjectTree(cXObject *object, s16 *params, s16 treeID, bool a)

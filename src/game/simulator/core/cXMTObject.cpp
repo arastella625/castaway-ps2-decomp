@@ -54,10 +54,6 @@ int cXMTObject::UserCanDelete()
     return 1;
 }
 
-#ifdef NON_MATCHING
-// The game's loop (bnel to the next part, j $31 with li 1, bnez back) ends in a branch in
-// reorder mode, which tools/asm_filter.py refuses; the same open filter case as
-// ObjectModule::IsValidObject and cXObject::Simulate's sprite-slot loop.
 int cXMTObject::IsPartOfMe(cXObject *object)
 {
     for (cXMTObject *part = GetFirstMultiTileObject(); part != 0; part = part->mNextPart) {
@@ -66,7 +62,6 @@ int cXMTObject::IsPartOfMe(cXObject *object)
     }
     return 0;
 }
-#endif
 
 // Wii: IsDynamic, through cXObject::GetTreeID, which tests the tree as an s16.
 inline int cXMTObject::IsDynamicInline()
@@ -159,12 +154,11 @@ void cXMTObject::PostLoad(int version, Globs::TransitionType type)
 }
 
 // Every part runs its pick-up tree (entry point 10), then every part is picked up.
-#ifdef NON_MATCHING
-// The compiler gives the game's instructions, but the second loop ends in a reorder-mode branch
-// and tools/asm_filter.py refuses it, as with IsPartOfMe above: evidence for the filter question.
 void cXMTObject::Pickup()
 {
-    cXMTObject *first = GetFirstMultiTileObject();
+    cXMTObject *first = mFirstPart;
+    if (!first)
+        first = this;
     if (IsDynamic())
         RemoveFromDynamic();
     cXMTObject *part;
@@ -173,7 +167,6 @@ void cXMTObject::Pickup()
     for (part = first; part; part = part->GetNextMultiTileObject())
         part->cXObject::Pickup();
 }
-#endif
 
 // Every part, and everything in its slots, runs the user-placement tree (entry point 11).
 void cXMTObject::UserPlace(const FTilePt &tile, int level, cXObject *object, int slot)
@@ -417,9 +410,6 @@ void cXMTObject::Turn(int steps)
     }
 }
 
-#ifdef NON_MATCHING
-// Not compared: asm_filter.py refuses the loop. It is six instructions and gcc leaves the
-// branch's delay slot to the assembler, as the game's does (a nop on each side of the bnez).
 static inline void UpdateAllParts(cXMTObject *object)
 {
     if (object->IsInWorldOutOfLine()) {
@@ -433,7 +423,9 @@ void cXMTObject::UpdateAllAdjacecy()
     UpdateAllParts(this);
 }
 
-// Not compared: it ends with the same loop, inlined. Reads its own jump table, for FTilePt(int).
+#ifdef NON_MATCHING
+// 120 of 137 words line up. Two registers are exchanged (the selector and the tile's address), and the
+// game adds and stores the tile's halves in another order. Reads its own jump table, for FTilePt(int).
 // Joins the objects of the same type on the four tiles next to this one.
 void cXMTObject::MergeInPlace()
 {

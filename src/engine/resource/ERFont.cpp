@@ -78,8 +78,6 @@ ERFont::~ERFont()
     Deallocate();
 }
 
-#ifdef NON_MATCHING
-// Neither is compared: asm_filter.py refuses the loop, which ends in a branch outside .set noreorder.
 inline void ERFont::DeallocateInline()
 {
     for (ENodeListNode *node = mData.mSizes.mList.Head(); node; node = node->mNext)
@@ -110,7 +108,6 @@ void ERFont::Load(EFile &file)
         mHeight = mSize->mSize;
     }
 }
-#endif
 
 // Asks for the shader of each page of the current size.
 inline void ERFont::LoadFontInline()

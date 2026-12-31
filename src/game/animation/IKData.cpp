@@ -150,17 +150,12 @@ void IKData::UpdateChildBones(EAnimController *controller, u32 node, EMat4 &orie
 }
 
 #ifdef NON_MATCHING
-// 5 instructions of 475: the game keeps the address that the inverse's copy and hingeAxis share in
+// 468 of our 472 words line up: the game keeps the address that the inverse's copy and hingeAxis share in
 // s0, and we work it out each time. Tried: the copy as a temporary, a parameter by value, a named
 // return value, a pointer, a derived class, through a second inline, and in a block of ComputeIK
 // itself (s0 is right then, but toRoot's address gets a register too); hingeAxis as a reference,
 // and the two turns by Set, by assignment and by an inline that returns them.
 #define UNIT_CLAMP(x) (-1.0f <= (x) ? (x) <? 1.0f : -1.0f)
-
-static inline EVec3 Cross(const EVec3 &a, const EVec3 &b)
-{
-    return EVec3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
-}
 
 static inline f32 Dot(const EVec3 &a, const EVec3 &b)
 {
@@ -181,7 +176,8 @@ static inline EVec3 VectorRotate(const EMat4 &mat, const EVec3 &v)
 static inline EMat4 &Invert(EMat4 &mat)
 {
     EMat4 copy(mat);
-    return mat.Invert(copy);
+    mat.Invert(copy);
+    return mat;
 }
 
 // The law of cosines gives the hinge's bend, and the law of sines the root's lift off the line to the

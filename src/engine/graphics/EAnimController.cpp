@@ -2486,10 +2486,6 @@ void EAnimController::BlendAllOverlayTracks(EACAttributeStates &states, const EM
     }
 }
 
-// 28 of 35 words line up. The game keeps a second copy of the count (v1) for the loop, and loads
-// the 1 it compares with twice. The plain for loop with a break is the likely source, but it ends
-// in a branch that tools/asm_filter.py refuses; so do the while and do-while shapes.
-#ifdef NON_MATCHING
 bool EAnimController::IsComputeNeeded(int &firstActive, int frame)
 {
     if (mLastComputeFrame[0] == frame && !field_0x7c)
@@ -2500,13 +2496,10 @@ bool EAnimController::IsComputeNeeded(int &firstActive, int frame)
     if (!mAnimValid)
         return false;
     int i;
-    int count = mTrackCount;
-    EACTrack *tracks = mTracks;
-    for (i = 0; i < count; i++) {
-        if (tracks[i].mActive == 1)
+    for (i = 0; i < mTrackCount; i++) {
+        if (mTracks[i].mActive == 1)
             break;
     }
     firstActive = i;
     return true;
 }
-#endif

@@ -1,8 +1,6 @@
 #include "game/ui/core/OptionsRecon.h"
 
-// SetIsSongEnabled (0x34DAD0) and GetIsSongEnabledByResourceID (0x34DB80) are not written: in
-// both the range test branches back to the first `return 0`, which the assembler took for a
-// short loop and padded with two nops; tools/asm_filter.py does not model that case.
+extern u32 gMSSMusicIDs[6][16]; // 0x499AB8  Wii's name
 
 // The genre a music resource id stands for, 1 to 5, or 0.
 int OptionsRecon::GetMusicGenreIndex(u32 id) const
@@ -20,6 +18,30 @@ int OptionsRecon::GetMusicGenreIndex(u32 id) const
     return 0;
 }
 
+// The bodies below are in the game's order.
+bool OptionsRecon::SetIsSongEnabled(int genre, int song, bool enabled)
+{
+    if (genre < 0)
+        return false;
+    if (genre >= 6)
+        return false;
+    if (enabled)
+        mMusicSelections[genre] |= 1 << song;
+    else
+        mMusicSelections[genre] &= ~(1 << song);
+    return true;
+}
+
+// The game has this both out of line and inside the next function.
+inline bool OptionsRecon::GetIsSongEnabledByIndexInline(int genre, int song) const
+{
+    if (genre < 0)
+        return false;
+    if (genre >= 6)
+        return false;
+    return (mMusicSelections[genre] & (1 << song)) != 0;
+}
+
 bool OptionsRecon::GetIsSongEnabledByIndex(int genre, int song) const
 {
     if (genre < 0)
@@ -27,6 +49,19 @@ bool OptionsRecon::GetIsSongEnabledByIndex(int genre, int song) const
     if (genre >= 6)
         return false;
     return (mMusicSelections[genre] & (1 << song)) != 0;
+}
+
+bool OptionsRecon::GetIsSongEnabledByResourceID(int genre, u32 id) const
+{
+    if (genre < 0)
+        return false;
+    if (genre >= 6)
+        return false;
+    for (u32 i = 0; i < 16; i++) {
+        if (gMSSMusicIDs[genre][i] == id)
+            return GetIsSongEnabledByIndexInline(genre, i);
+    }
+    return false;
 }
 
 OptionsRecon::OptionsRecon()

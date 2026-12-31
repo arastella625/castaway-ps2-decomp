@@ -1302,10 +1302,6 @@ void SAnimator2::moveAnimation()
     endMoveAnimation();
 }
 
-#ifdef NON_MATCHING
-// All 218 words are the game's but one: the nop between c.le.s and bc1t in the second turn's last
-// loop. The assembler adds that nop itself, but asm_filter.py hides the branch of a loop this
-// short from it, and the loop already has the six instructions the filter pads to.
 // Turns the Sim towards a direction; 1 when it faces it. Wading, the turning clip does it.
 int SAnimator2::rotateAnimation(f32 time, f32 desired, f32 delta)
 {
@@ -1363,7 +1359,6 @@ int SAnimator2::rotateAnimation(f32 time, f32 desired, f32 delta)
     }
     return 0;
 }
-#endif
 
 EAnimController *SAnimator2::GetAnimControllerOutOfLine() const
 {

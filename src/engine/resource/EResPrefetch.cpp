@@ -153,11 +153,7 @@ void EResPrefetch::LoadAnotherBlock()
     }
 }
 
-#ifdef NON_MATCHING
 // Waits for a message only while there is nothing to read. Case 3 comes first in the game's code.
-// Parked: tools/asm_filter.py refuses the short `while (mBusy)` loop, whose branch the compiler
-// leaves outside .set noreorder. Let through in a scratch copy, all 122 words line up and one nop
-// is left over inside that loop.
 void EResPrefetch::Main()
 {
     while (true) {
@@ -194,4 +190,3 @@ void EResPrefetch::Main()
         }
     }
 }
-#endif

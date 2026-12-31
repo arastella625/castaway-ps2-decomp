@@ -404,7 +404,7 @@ void AptViewer::UpdateAll()
 
 inline void AptAuxPCEorGL_LoadFile(const char *file)
 {
-    EString path(_pApp->GetMediaPath());
+    EString path(_pApp->GetRootDirectory());
     path += "data/";
     path += "flash/";
     path += file;
@@ -423,10 +423,6 @@ inline void WaitOn(const char *file)
     gszFlashInitFile = 0;
 }
 
-#ifdef NON_MATCHING
-// Not measured by the verifier: asm_filter.py stops at WaitOn's loop. It takes it for a short
-// one, because it counts 4 lines before the branch and not the nop the assembler puts after
-// the first call. With one more call in the loop, every other instruction is the game's.
 void AptViewer::Load(const char *file, bool wait)
 {
     if (file && *file) {
@@ -440,7 +436,6 @@ void AptViewer::Load(const char *file, bool wait)
         AptSetValidFocusButton();
     }
 }
-#endif
 
 // Turns one controller's commands into Flash's key presses.
 int AptViewer::OnePlayerReadController(int player, int pad)

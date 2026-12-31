@@ -11,6 +11,10 @@ The length of a loop is measured, not guessed. One line of assembly can become s
 instructions, and the assembler adds instructions of its own, so the caller assembles a
 probe copy of the file and this module reads each loop's real length out of the result.
 
+Two details of that assembler. When the compiler leaves the closing branch's delay slot open,
+the assembler fills it with a nop, which counts as one of the six. And an instruction always
+stands between a float compare and its branch, in a loop of any length.
+
 Usage, from a build script:
 
     text = asm_filter.pad_short_loops(text, measure)
@@ -20,7 +24,7 @@ the instruction words that follow it. tools/verify.py has the implementation.
 """
 import re
 
-VERSION = '1'  # part of the build cache key: change it whenever the output can change
+VERSION = '2'  # part of the build cache key: change it whenever the output can change
 
 LOOP_WORDS = 6                  # the shortest loop in the game's own code
 BRANCH_DISTANCE = LOOP_WORDS - 2  # instructions from the top of such a loop to its branch
@@ -77,7 +81,7 @@ def find_candidates(lines):
     candidates = []
     labels = {}       # label: (line index, instruction lines seen before it)
     seen = 0
-    reorder, inline = True, False
+    reorder, inline, compares = True, False, False
     for index, line in enumerate(lines):
         stripped = line.strip()
         if stripped.startswith('#APP'):
@@ -109,10 +113,10 @@ def find_candidates(lines):
                 where = 'line %d: %s' % (index + 1, stripped)
                 if bits is None:
                     raise FilterError('a short loop ends in a branch this filter cannot encode (%s)' % where)
-                if reorder:
-                    # The assembler would choose this branch's delay slot itself.
-                    raise FilterError('a short loop ends in a branch outside .set noreorder (%s)' % where)
-                candidates.append((head, index, bits, operands[-1]))
+                # Outside .set noreorder the assembler fills the delay slot, always with a nop here:
+                # GCC has already looked for an instruction to put there.
+                candidates.append((head, index, bits, operands[-1], reorder, compares))
+        compares = mnemonic.startswith('c.')
         seen += 1
     return candidates
 
@@ -140,7 +144,7 @@ def pad_short_loops(text, measure):
 
     # The probe: every candidate branch hidden, and a marker symbol at the top of its loop.
     probe = list(lines)
-    for number, (head, branch, bits, label) in enumerate(candidates):
+    for number, (head, branch, bits, label, _, _) in enumerate(candidates):
         marker = MARKER % number
         probe[head] += '\t.globl\t%s%s%s:%s' % (marker, ending, marker, ending)
         probe[branch] = raw_branch(bits, label, 'probe') + ending
@@ -149,7 +153,7 @@ def pad_short_loops(text, measure):
     out = list(lines)
     padding = {}  # branch line index: nops put before it
     taken = {}    # label line index: distances already matched to a candidate
-    for number, (head, branch, bits, label) in enumerate(candidates):
+    for number, (head, branch, bits, label, slot, compares) in enumerate(candidates):
         distance = measured_distance(words[MARKER % number], bits, taken.setdefault(head, set()))
         if distance is None:
             continue
@@ -157,9 +161,12 @@ def pad_short_loops(text, measure):
         distance += sum(count for line, count in padding.items() if head < line < branch)
         if distance > BRANCH_DISTANCE:
             continue
-        nops = BRANCH_DISTANCE - distance
+        # The assembler keeps an instruction between a float compare and its branch.
+        nops = max(BRANCH_DISTANCE - distance, 1 if compares else 0)
         padding[branch] = nops
         out[branch] = ('\tnop' + ending) * nops + raw_branch(bits, label, lines[branch].strip()) + ending
+        if slot:
+            out[branch] += '\tnop' + ending
     return ''.join(out)
 
 
@@ -203,7 +210,11 @@ def self_test():
     assert pad_short_loops(five, _count_measure) == five      # 7 instructions: left alone
     forward = 'f:\n\t.set\tnoreorder\n\tbne\t$2,$0,$L9\n\tnop\n$L9:\n'
     assert pad_short_loops(forward, _count_measure) == forward
-    for bad in (loop(['sltu\t$2,$6,$7'], mode='reorder'), loop(['sltu\t$2,$6,$7'], 'bgt\t$2,5,$L1')):
+    open_slot = pad_short_loops(loop(['sltu\t$2,$6,$7'], mode='reorder'), _count_measure)
+    assert nops_and_raw(open_slot) == (4, 1), open_slot       # 1 + 3 nops + branch + its nop = 6
+    compare = pad_short_loops(loop(['add.s\t$f1,$f1,$f2'] * 3 + ['c.lt.s\t$f1,$f3'], 'bc1t\t$L1'), _count_measure)
+    assert nops_and_raw(compare) == (1, 1), compare           # long enough, but the compare needs one
+    for bad in (loop(['sltu\t$2,$6,$7'], 'bgt\t$2,5,$L1'),):
         try:
             pad_short_loops(bad, _count_measure)
         except FilterError:

@@ -593,11 +593,6 @@ static inline void WrapNear(f32 &angle, f32 other)
         angle += 2.0f * PI;
 }
 
-#ifdef NON_MATCHING
-// GetFrame and GetAngle: every word matches but the nop after the compare in the loops of WrapNear
-// that add (3 loops here, 6 in GetAngle; the later loops then align differently). Such a loop is six
-// instructions without that nop, so tools/asm_filter.py hides its branch without padding it, and the
-// assembler no longer sees that a branch follows the compare. With one nop kept there, both match.
 EQuat ERotDecomp1Dof::GetFrame(f32 frame)
 {
     if (frame < 0.0f || frame > mNumFrames - 1)
@@ -662,10 +657,7 @@ EQuat ERotDecomp1Dof::GetFrame(f32 frame)
     f32 v0 = t3 - 2.0f * t2 + t;
     return EQuat(mAxis, angle0 * h0 + slope0 * v0 + angle1 * h1 + slope1 * v1);
 }
-#endif
 
-#ifdef NON_MATCHING
-// As GetFrame.
 // The slope at a keyframe, on the side of the segment after it (0) or before it (1).
 f32 ERotDecomp1Dof::GetAngle(int which, int index)
 {
@@ -720,4 +712,3 @@ f32 ERotDecomp1Dof::GetAngle(int which, int index)
     }
     return slope;
 }
-#endif

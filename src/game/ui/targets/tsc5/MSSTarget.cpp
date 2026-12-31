@@ -160,10 +160,6 @@ int MSSTarget::getSongCount(int genre) const
     return _globals.mOptionsRecon->GetMusicGenreSongCount(genre);
 }
 
-// Not matched: tools/asm_filter.py stops on it. The song test branches back to the first
-// `return false`, a loop of two instructions, which the game's assembler padded with two nops;
-// the filter does not do that for a branch outside `.set noreorder`.
-#ifdef NON_MATCHING
 bool MSSTarget::setIsMusicEnabled(int genre, int song, bool enabled)
 {
     if (genre < 0)
@@ -178,7 +174,6 @@ bool MSSTarget::setIsMusicEnabled(int genre, int song, bool enabled)
         mSelections[genre] &= ~(1 << song);
     return true;
 }
-#endif
 
 bool MSSTarget::getIsMusicEnabled(int genre, int song) const
 {

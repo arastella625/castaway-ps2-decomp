@@ -660,13 +660,6 @@ bool ObjectModule::IsSelectionSwitchingAllowed()
     return true;
 }
 
-#ifdef NON_MATCHING
-// The compiler's output has the game's instructions (bnel to the next object, j $31 with
-// li 1, then bnez back to the loop and the shared return 0), but the loop closes with a
-// branch in reorder mode, which tools/asm_filter.py refuses ("a short loop ends in a branch
-// outside .set noreorder"). The game's loop is that branch plus the assembler's implicit
-// nop, the same case as cXObject::Simulate's sprite-slot loop in HANDOFF; it waits for the
-// filter question, not for a source change.
 bool ObjectModule::IsValidObject(const cXObject *object)
 {
     for (cXObject *it = mFirst; it != 0; it = it->mNext) {
@@ -675,7 +668,6 @@ bool ObjectModule::IsValidObject(const cXObject *object)
     }
     return false;
 }
-#endif
 
 void ObjectModule::AdvanceSelectedPerson()
 {

@@ -939,18 +939,15 @@ int GeneralAllocator::GetLargeBinIndex(u32 size)
 } // namespace Allocator
 } // namespace EA
 
-#ifdef NON_MATCHING
 // What the heaps' mutex pointer points to: a recursive lock whose count is kept here, with a
 // kernel semaphore only for the waits. The field names are ours.
 struct PPMMutex {
     int mSemaId;           // 0x0
-    volatile int mOwner;   // 0x4  the holder's thread id
+    int mOwner;            // 0x4  the holder's thread id
     volatile int mCount;   // 0x8
     volatile int mWaiting; // 0xC
 };
 
-// Not compared: tools/asm_filter.py refuses DisableInterrupts' loop. The filter does not count
-// inline assembly, so the loop looks shorter than its six instructions.
 int PPMMutexLock(void *block)
 {
     PPMMutex *mutex = (PPMMutex *)block;
@@ -987,4 +984,3 @@ int PPMMutexUnlock(void *block)
     }
     return count;
 }
-#endif

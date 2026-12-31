@@ -93,9 +93,6 @@ inline int AwarenessManager::SetPendingMemoryAwarenessAnim(int action, int index
     return pending;
 }
 
-#ifdef NON_MATCHING
-// Every word but one nop: asm_filter hides the last loop's branch from the assembler, which then
-// leaves out its own nop between c.lt.s and bc1t (SAnimator2::rotateAnimation has the same).
 // Now and then the Sim looks at the player's Sim and shows what it remembers of it.
 void AwarenessManager::MemoryAwarenessCheck(u32 state)
 {
@@ -127,7 +124,6 @@ void AwarenessManager::MemoryAwarenessCheck(u32 state)
         MemoryAwarenessClearAction();
     }
 }
-#endif
 
 // What the Sim feels from the things around it: a clip for it, and the head turned to the thing.
 void AwarenessManager::PassiveInfluenceAwarenessCheck(u32 time)

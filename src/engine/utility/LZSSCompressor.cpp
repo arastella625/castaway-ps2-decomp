@@ -127,10 +127,6 @@ void DeleteNode(int p)
     dad[p] = NIL;
 }
 
-// Not measured: the build refuses it. The loop that inserts the first strings is short and its
-// closing branch has an unfilled delay slot, which tools/asm_filter.py does not handle; HANDOFF.md
-// records the same gap for cXObject::Simulate.
-#ifdef NON_MATCHING
 int LZSSCompressor::Encode(u8 *in, int inSize, u8 *out, int outSize)
 {
     gInBuffer = in;
@@ -212,7 +208,6 @@ int LZSSCompressor::Encode(u8 *in, int inSize, u8 *out, int outSize)
         return -1;
     return codesize;
 }
-#endif
 
 int LZSSCompressor::Decode(u8 *in, int inSize, u8 *out, int outSize)
 {

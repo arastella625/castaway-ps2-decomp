@@ -502,9 +502,6 @@ void ERModel::PromoteCurrentBrowseMorphTarget(int region)
 }
 #endif
 
-#ifdef NON_MATCHING
-// Not compared: asm_filter.py refuses the branch back to the first "return false", which it takes for a
-// short loop outside .set noreorder. The game pads it as one too.
 // BUG: lets index == mNumBrowseTargets through, as the check in RegisterCurrentBrowseMorphTarget does.
 bool ERModel::SetCurrentBrowseMorphTargetWeight(int index, f32 weight, f32 scale)
 {
@@ -513,15 +510,14 @@ bool ERModel::SetCurrentBrowseMorphTargetWeight(int index, f32 weight, f32 scale
     if (index < 0 || index > mNumBrowseTargets)
         return false;
     if (mBrowseTargets[index]) {
-        weight = scale * weight;
-        if (mBrowseWeights[index] != weight) {
-            mBrowseWeights[index] = weight;
+        f32 scaled = scale * weight;
+        if (mBrowseWeights[index] != scaled) {
+            mBrowseWeights[index] = scaled;
             mMorphDirty = true;
         }
     }
     return true;
 }
-#endif
 
 void ERModel::ClearCurrentBrowseMorphTargetWeights()
 {

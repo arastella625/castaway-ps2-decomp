@@ -312,10 +312,6 @@ long BoarAnimator::CarryBehavior(const AnimateNewParam *param, s16 anim, const A
     return 1;
 }
 
-#ifdef NON_MATCHING
-// All 237 words are the game's; two nops are missing. One stands between c.le.s and bc1t in the
-// loop that adds a turn: asm_filter.py hides the branch of a loop this short, as in SAnimator2's
-// rotateAnimation. The other pads the second loop of setPersonDirection and follows from it.
 // Turns towards a direction; 1 when it faces it. Standing, the turning clip does it.
 int BoarAnimator::rotateAnimation(f32 time, f32 desired, f32 delta)
 {
@@ -349,7 +345,6 @@ int BoarAnimator::rotateAnimation(f32 time, f32 desired, f32 delta)
     }
     return done;
 }
-#endif
 
 // As SAnimator2's, for an animal that doesn't wade.
 f32 BoarAnimator::GetZRotation()

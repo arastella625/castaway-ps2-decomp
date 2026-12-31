@@ -163,12 +163,10 @@ void cXPerson::CalcHappy()
 }
 
 #ifdef NON_MATCHING
-// cXPerson::Cleanup, 0x1B0D68, 542 words. Can't be checked in: its last loop, over DeleteTopAction, is
-// five instructions and ends in a branch the compiler leaves in reorder mode, which asm_filter.py
-// refuses, though it is the game's code already. With that loop padded out, 504 of 542 words line up; the rest
-// is IsUsing's registers (the game computes &mRoutes and &mActionQueue before its first loop, and
-// keeps the result in a0) and mSelector in v1 before the Reset call. Tried: the result as an early
-// return, one expression, int, and not set at first (as here, the best).
+// cXPerson::Cleanup, 0x1B0D68: 504 of the game's 542 words line up. The rest is IsUsing's registers
+// (the game computes &mRoutes and &mActionQueue before its first loop, and keeps the result in a0)
+// and mSelector in v1 before the Reset call. Tried: the result as an early return, one expression,
+// int, and not set at first (as here, the best).
 // The action run to its end at once, and the Sim running it (cXPerson::RunImmediateAction).
 extern Interaction *sImmediateAction;
 extern cXPerson *sImmediatePerson;
