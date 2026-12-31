@@ -136,6 +136,10 @@ public:
     ~ObjSelector();                 // 0x19E508
     bool IsPreloaded() const;       // 0x19E5D0  Wii's name
 
+    // Wii's names: the object's file, opened when it isn't.
+    class iResFile *loadFile();     // 0x1D9DC0
+    class iResFile *GetFile() { return field_0x0 ? (class iResFile *)field_0x0 : loadFile(); }
+
     ObjectFunctionTable *GetFnTable();
     int GetGUID() const;
     bool TestFromSameFile(const ObjSelector *other) const; // 0x1D9E30, Wii's name

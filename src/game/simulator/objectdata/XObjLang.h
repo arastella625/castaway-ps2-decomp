@@ -388,6 +388,8 @@ public:
     // Wii's names, from UISimulatorSupport's two callers.
     int CountSelectors();                               // 0x254538
     ObjSelector *GetNextSelector(ObjSelector *selector); // 0x21B880, the first one for null
+    ObjSelector *GetLeadSelector(ObjSelector *selector);          // 0x21BA08  Wii's name
+    void OpenResFile(ObjSelector *selector);                      // 0x254858  Wii's name
     ObjSelector *GetNthSubSelector(ObjSelector *selector, int n); // 0x254638
 
     NamespaceSelector *GetNamespaceSelector(u32 namespaceID); // 0x21FD00

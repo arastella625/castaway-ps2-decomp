@@ -1349,17 +1349,6 @@ int cXPerson::GosubObjectTree(cXObject *object, s16 *params, s16 treeID, bool se
     return 0;
 }
 
-// NON_MATCHING: 9 of 87 words differ, all register names in the search loop: the game keeps
-// the ID in t3 and the divide-by-zero test's zero in t2 (here the other way round), and it tests
-// the count in v0 and copies it to a3 where this build computes it straight into a3. The logic is
-// complete. Tried (counts for the whole function): a while loop as Wii has it (101, rotated with
-// the first iteration copied), for with an unsigned or int index (101), a count local before a
-// for (107), a do/while guarded by Count() != 0 (24), the count hoisted into a local (11),
-// i declared before action (9, kept), the count declared inside the guard, the ID on the left of
-// the compare, the guard as count > 0 and as a second Count() (all 9). Two things it needed: the
-// out-of-line constructor and destructor (the inline destructor made it 15 words longer) and
-// SetCancelled placed after SetFlag in Interaction (above it, SetFlag became a call).
-#ifdef NON_MATCHING
 // Takes an action off the queue by its ID. The running one (index 0 while one is pending) is
 // only marked cancelled; unless it must run, an idle interaction (0x21, priority 0x32) is
 // queued after it when nothing should interrupt. A queued one that must run is marked
@@ -1368,14 +1357,11 @@ int cXPerson::RemoveAction(int id)
 {
     u32 i = 0;
     Interaction *action = 0;
-    u32 count = mActionQueue.Count();
-    if (count != 0) {
-        do {
-            action = mActionQueue.At(i);
-            if (action->GetID() == id)
-                break;
-            i++;
-        } while (i < count);
+    while (i < mActionQueue.Count()) {
+        action = mActionQueue.Peek(i);
+        if (action->GetID() == id)
+            break;
+        i++;
     }
     if (i == mActionQueue.Count())
         return 0;
@@ -1401,7 +1387,6 @@ int cXPerson::RemoveAction(int id)
     }
     return 1;
 }
-#endif
 
 void cXPerson::UpdateCurrentRoom()
 {
@@ -1604,18 +1589,11 @@ long cXPerson::TryTestInteractingWith(StackElem *elem, XPrimParam *param)
 }
 
 // The action leaves the queue, and its object runs its queue-skipped tree.
-//
-// NON_MATCHING: 31 of 42 words, the same length. The game reads the queue's tail inside the
-// search loop and keeps tail - head for the bottom test, with the queue's address copied to a2;
-// here the tail is read at the bottom. Tried: the loop as written, a reference or pointer to the
-// queue, the compare either way round, an if around a do-while (48 words), and a Peek with its
-// own bounds check (48 and 55 words).
-#ifdef NON_MATCHING
 void cXPerson::ActionSkipped(const Interaction &action)
 {
     cXObject *object = action.GetStackObjectOutOfLine();
     for (u32 i = 0; i < mActionQueue.Count(); i++) {
-        if (&action == mActionQueue.At(i)) {
+        if (&action == mActionQueue.Peek(i)) {
             mActionQueue.Remove(i);
             break;
         }
@@ -1623,7 +1601,6 @@ void cXPerson::ActionSkipped(const Interaction &action)
     if (object)
         object->RunTree(kObjEntryQueueSkipped, GetID(), 0);
 }
-#endif
 
 void cXPerson::SetNeighbor(Neighbor *neighbor)
 {
@@ -1784,20 +1761,9 @@ long cXPerson::TrySocialMode(StackElem *elem, XPrimParam *param)
 // Primitive 0x1E. The frame's object (error 0x15 without one) runs the action tree of its
 // tree-table entry at variable 0x14 (error 0x16 when there is none), and that becomes the
 // Sim's current action.
-//
-// NON_MATCHING: 81 of 98 game words aligned. The game shares one tail (the mError store and
-// the Error call) between the two error paths and loads the frame's object ID twice; here
-// each error path is whole and the ID stays in a1, and the GosubObjectTree test branches the
-// other way. Tried: TREE_ERROR (86 words off), this TREE_ERROR_LOOP form, TREE_CHECK on
-// each test, the always-failing TREE_CHECK that matched TrySocialMode inside each if, and the
-// success path inside if (GosubObjectTree(...)).
-#ifdef NON_MATCHING
 long cXPerson::TryGosubFoundAction(StackElem *elem)
 {
-    if (elem->mStackObject == 0) {
-        TREE_ERROR_LOOP(0x15);
-        return -1;
-    }
+    TREE_CHECK(this, elem->mStackObject, 0x15, return -1);
     cXObject *object = GetObjectFromID(elem->mStackObject);
     if (object == 0)
         return 0;
@@ -1806,24 +1772,21 @@ long cXPerson::TryGosubFoundAction(StackElem *elem)
         return 0;
     s16 index = GetData(0x14);
     TreeTableEntry *entry = (TreeTableEntry *)tab->GetEntry(index);
-    if (entry == 0) {
-        TREE_ERROR_LOOP(0x16);
-        return -1;
-    }
+    TREE_CHECK(this, entry, 0x16, return -1);
     s16 tree = entry->GetActionTreeID();
     s16 params[4];
     memset(params, 0, sizeof(params));
-    if (!GosubObjectTree(object, params, tree, false))
-        return -1;
-    InteractionStorage storage;
-    Interaction *action = (Interaction *)&storage;
-    action->ConstructOutOfLine(this, object, index, 2);
-    action->SetStackVars(params);
-    SetCurrentAction(*action);
-    action->DestroyOutOfLine(2);
-    return 3;
+    if (GosubObjectTree(object, params, tree, false)) {
+        InteractionStorage storage;
+        Interaction *action = (Interaction *)&storage;
+        action->ConstructOutOfLine(this, object, index, 2);
+        action->SetStackVars(params);
+        SetCurrentAction(*action);
+        action->DestroyOutOfLine(2);
+        return 3;
+    }
+    return -1;
 }
-#endif
 
 void cXPerson::SetMotive(int index, f32 value)
 {

@@ -1103,7 +1103,7 @@ public:
     long TryPlaySound(StackElem *, PlaySoundParam *);
     long TryKillSounds(StackElem *, KillSoundsParam *);
     long TrySetToNext(StackElem *, XPrimParam *);
-    long TryBurn(StackElem *, XPrimParam *);
+    int TryBurn(StackElem *, XPrimParam *);
     long TryUserEvent(StackElem *, XPrimParam *);
     long TryRoomEffect(StackElem *, XPrimParam *);
     long TryCheckObject(StackElem *, XPrimParam *);

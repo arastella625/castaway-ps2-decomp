@@ -133,6 +133,14 @@ public:
 
     u32 Count() const { return mTail - mHead; }
     Interaction *At(u32 index) { return &mActions[(mHead + index) % 12]; }
+    // Wii's name. The check does nothing in this build, but the game still reads the count here
+    // (RemoveAction, ActionSkipped).
+    Interaction *Peek(u32 index)
+    {
+        if (index < Count())
+            ;
+        return At(index);
+    }
     // An int: the game hands back its flag without making it a bool first.
     int IsVisibleAction(const Interaction &action) const; // 0x1DC4D8
     // 1 when the index is in the queue. The HUD drops the action or shows its new icon.

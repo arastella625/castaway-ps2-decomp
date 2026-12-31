@@ -85,7 +85,7 @@ public:
     void ClearAwarenessOfObject(cXObject *object);   // 0x255210
     // 0x222EA0. Wii's name. Gives the object this ID, or the first free one when it is 0: from
     // 0x401 up in game state 2. 0x3FFF asks for a special one. The ID, or 0 if it is taken.
-    s16 AddObject(cXObject *object, s16 id, bool atEnd);
+    int AddObject(cXObject *object, s16 id, bool atEnd);
     s16 MakeNewOutOfWorldObject(class ObjSelector *selector, s16 *a); // 0x2215D0
     // Wii: ConstructObject, a new object of the class its definition calls for.
     cXObject *ConstructObject(class ObjSelector *selector, class cXMTObject *leader); // 0x221460

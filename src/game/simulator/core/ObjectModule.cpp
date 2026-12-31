@@ -909,6 +909,8 @@ cXObject *ObjectModule::GetObjectByGUID(int guid)
 // different. The loop's first test uses v1 for v0, and the test of `id` branches to the shared
 // `return 0` instead of over it. Tried: the null checks as one test or two, five loop forms, the
 // iterator inside and outside the loop, `id` as an int, and four orders of the ending.
+// An empty asm statement before that `return 0` gives the game's code, so something the compiler
+// drops later stood there; 24 more spellings of the test didn't find it.
 int StartFireAtObjectLoc(cXObject *object, ObjSelector *selector)
 {
     if (!object)
