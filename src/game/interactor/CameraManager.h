@@ -250,6 +250,7 @@ public:
     // Wii: GetTarget, inlined on PS2 (PlaceManipulator::OnStart).
     const EVec3 *GetTarget() const { return &mTarget; }
     class E3DWindow *GetWin() { return (class E3DWindow *)mWindow; } // Wii's name
+    const EVec3 &GetEye() const { return mEye; }                       // Wii's name
     f32 GetZoom() const { return mZoom; }
     bool GetbMoved() const { return mMoved != 0; } // Wii's name, inlined on PS2
     f32 GetTilt() const { return mTilt; }
@@ -293,6 +294,8 @@ public:
     // Wii's names from here.
     float GetFarPlane() const;               // 0x3455C0
     float GetFov();                          // 0x3455D0
+    float GetNearPlane();                    // 0x3082F8  Wii's name
+    void DrawCameraInfo(class ERC *erc);     // 0x30E800  Wii's name
     void SetFov(f32 fov);                    // 0x345618
     float GetCursorSpeed() const;            // 0x30DE78
     void ForceFullScreenViewport();          // 0x3456A8

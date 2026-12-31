@@ -58,7 +58,7 @@ struct WallFadeParms {
     f32 field_0x1c;   // 0x1c
     f32 mRange;       // 0x20  mFar - mNear
     f32 mInvRange;    // 0x24
-    int field_0x28;   // 0x28  Wii: a byte
+    bool field_0x28;  // 0x28  Wii: a byte
 
     void Validate(); // 0x348730
 };
@@ -95,6 +95,9 @@ public:
     f32 mFadeNear;            // 0xb0  200
 
     static WallFadeParms *s_wallFadeParms; // 0x49AA34
+    // Wii's names: one with an interactor in the player's hands (direct control), one without.
+    static WallFadeParms s_wallFadeParmsDC;      // 0x5149B0
+    static WallFadeParms s_wallFadeParmsClassic; // 0x5149E0
 
     ERoom();                     // 0x31D028
     // The walls' render instance, which EHouse owns.

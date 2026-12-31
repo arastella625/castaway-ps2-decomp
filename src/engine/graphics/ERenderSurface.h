@@ -17,6 +17,10 @@ public:
     virtual ~ERenderSurface();
     virtual bool Create(const ERenderSurfaceDef &def); // EGraphics destroys it when this fails
     virtual void GetOutputRect(TRect<f32> &rect); // slot 2
+    // Pure on the Wii too, so it gives no name. This one is ours.
+    virtual void PureSlot4() = 0;
+    virtual u32 GetXSize(); // +0x28  ERLevel::DrawShadowMask converts both from unsigned
+    virtual u32 GetYSize(); // +0x30
 };
 
 #endif

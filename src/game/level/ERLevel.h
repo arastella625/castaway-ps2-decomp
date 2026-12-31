@@ -19,6 +19,7 @@ class EMidLotInstance;
 class ERC;
 class cXObject;
 struct EBound3;
+struct EBoundSphere;
 struct EOrderTableData;
 template <class T> class TNodeList;
 namespace Level {
@@ -103,7 +104,9 @@ public:
     EInstance *mInstances2afb0[103]; // 0x2afb0
     u8 mWallPosts[0x48];         // 0x2b14c  a WallPostCollection
     bool mMidLotInitDone;        // 0x2b194  Wii's getter: MidLotInitDone
-    u8 pad_0x2b198[0x18];        // 0x2b198
+    EVec3 mShadowEye;            // 0x2b198  where the shadow's window looks from. Names ours
+    f32 mShadowFarPlane;         // 0x2b1a4  DrawShadowMask: 1000000
+    u8 pad_0x2b1a8[8];           // 0x2b1a8
     u8 mShadowMatrix[0x40];      // 0x2b1b0  an EMat4, DrawWithShadow's second argument
     u8 mShadowWindow[0x350];     // 0x2b1f0  an E3DWindow, its third
     ENodeList mLights;           // 0x2b540  a TNodeList<EILight *>
@@ -198,6 +201,13 @@ public:
     void AddWallInstanceToLevel(EInstance *instance); // 0x186608
     void PrepareInstance(EInstance *instance);        // 0x1963F0
     void AddShadowCaster(EInstance *instance);        // 0x196440
+    // Wii's name: the window that looks at the sphere from the light, and the matrix that puts a
+    // point on its texture.
+    void ShadowSetup(EVec3 eye, EBoundSphere sphere, ERC *erc); // 0x189278
+    // Wii's name; inlined on PS2. Turns the shadow's window to the sphere and the drawing to its texture.
+    void PreDrawShadows(const EBoundSphere &sphere);
+    // Draws one instance into the shadow texture. False if the camera can't see it. Name ours.
+    bool DrawShadowMask(EBaseInstance *instance, bool fromShadowCenter); // 0x189888
     void AddInstanceToRoom(EInstance *instance);      // 0x196470
     void RemoveInstanceFromRoom(EInstance *instance); // 0x186828
     int GetRoomIndex(EInstance *instance) const;      // 0x196548

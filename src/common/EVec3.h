@@ -57,6 +57,11 @@ struct EVec3 {
 inline EVec3 operator+(const EVec3 &a, const EVec3 &b) { return EVec3(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline EVec3 operator-(const EVec3 &a, const EVec3 &b) { return EVec3(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline EVec3 operator-(const EVec3 &v) { return EVec3(-v.x, -v.y, -v.z); }
+// Wii: operator/, the cross product (ERLevel::ShadowSetup). Name ours.
+inline EVec3 Cross(const EVec3 &a, const EVec3 &b)
+{
+    return EVec3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
 inline bool operator!=(const EVec3 &a, const EVec3 &b) { return !(a.x == b.x && a.y == b.y && a.z == b.z); }
 inline bool operator==(const EVec3 &a, const EVec3 &b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 inline EVec3 operator*(f32 s, const EVec3 &v) { return EVec3(s * v.x, s * v.y, s * v.z); }
@@ -112,6 +117,7 @@ struct EMat4 {
     EMat4 &Invert(const EMat4 &source);       // 0x3C7878
     void GetLookAtPos(EVec3 &eye, EVec3 &at, EVec3 &up); // 0x3C7E70  Wii's name
     EMat4 &LookAtPos(const EVec3 &eye, const EVec3 &at, const EVec3 &up); // 0x3C7F50
+    EMat4 &LookAt(const EVec3 &eye, const EVec3 &at, const EVec3 &up); // 0x3DBF90  Wii's name: its inverse
     f32 GetMaxScale() const;                  // 0x3DBE18
     EVec3 ToEulerXYZ() const;                 // 0x3C8490
     void GetHPR(f32 &heading, f32 &pitch, f32 &roll); // 0x3DBEB8

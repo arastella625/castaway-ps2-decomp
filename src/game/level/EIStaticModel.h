@@ -84,6 +84,7 @@ public:
 
     void GetOrient(EMat4 &mat) const { mat = mOrient; }
     EMat4 *GetDrawMatrix() { return &mMatrix; } // Wii's name; inlined on PS2
+    ERModel *GetModel() const { return mData.mModel; } // the same
     enum ERenderPassReplaceTexture { RENDER_PASS_REPLACE_TEXTURE_0 };
 
     // 0x17F760. SimModelPart::ApplySkin: the model's own texture, then a shader and its texture.

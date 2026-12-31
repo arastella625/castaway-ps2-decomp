@@ -8,7 +8,7 @@
     ((point).x * (plane).x + (point).y * (plane).y + (point).z * (plane).z + (plane).w)
 
 // 1 when the sphere is outside the view: past a side plane, too near or too far.
-int E3DWindow::Test(const EBoundSphere &sphere)
+bool E3DWindow::Test(const EBoundSphere &sphere)
 {
     if (DISTANCE(sphere.mCenter, mFrustum[0]) > sphere.mRadius)
         return 1;
