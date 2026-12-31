@@ -304,6 +304,13 @@ public:
     void Init(u32 skeleton, eAnimatedObjectType type, u32 a); // 0x3ED388
     static void CalcOrientMatrix(const EVec3 &pos, const EVec3 &rotation, const EVec3 &scale, EMat4 &mat); // 0x403470
     void Compute(const EMat4 &mat, u32 frame); // 0x3EED48
+    // Wii's name; inlined on PS2 (CUnlockDisplayObject::Update).
+    void SetPostComputeCallback(void (*callback)(u32, const EMat4 &, class ERCharacter *, EMat4 *),
+                                u32 context)
+    {
+        mPostCompute = callback;
+        mPostComputeContext = context;
+    }
     void SetModelScaler(f32 scale) { mModelScale = scale; }
     void ClearLastComputeFrame()
     {
@@ -498,6 +505,9 @@ public:
         return info ? info->GetSize() : 0;
     }
     u32 ExecutingFlags() { return mMainTrack != -1 ? mTracks[mMainTrack].mFlags : 0; }
+    // Wii's names.
+    f32 GetGlobalSpeed() const { return field_0x5c; }
+    void SetGlobalSpeed(f32 speed) { field_0x5c = speed; }
     EACTrack *GetMainTrack() { return mMainTrack >= 0 ? &mTracks[mMainTrack] : 0; }
     void SetPlayerControl(bool control)
     {

@@ -7,6 +7,7 @@
 #include "base/core/EContainerStream.h"
 #include "base/core/TArray.h"
 #include "base/core/engine/dependencies/EAHeap.h"
+#include "common/Vector.h"
 #include "common/eastl.h"
 #include "game/ISimInstance.h"
 #include "game/animation/SAnimator2.h"
@@ -31,11 +32,40 @@ struct ObjAnimDef {
     void SetAnimationID(u32 id) { mAnimationID = id; }
 };
 
+// The light a definition gives an object (InitBulb). Names ours.
+struct ObjBulbDef {
+    int mType;          // 0x00  0 a point light, 1 a spotlight
+    u8 mRed;            // 0x04
+    u8 mGreen;          // 0x05
+    u8 mBlue;           // 0x06
+    u8 pad_0x7[5];
+    EVec3 mPos;         // 0x0c  both in the model's space
+    EVec3 mDir;         // 0x18
+    f32 mInnerAngle;    // 0x24  in degrees, a spotlight's
+    f32 mOuterAngle;    // 0x28
+    f32 mFalloffStart;  // 0x2c
+    f32 mFalloffEnd;    // 0x30
+};
+
+// An object definition's list of graphics, with what follows it: two bytes that choose the
+// model's class (EIObjectMan::AllocSimsObjectInstance). Names ours, from what they choose.
+struct ObjAnimDefList : public VECTOR<ObjAnimDef> {
+    u8 field_0x4;        // 0x04
+    u8 mIsWallObject;    // 0x05
+    u8 mIsCounterObject; // 0x06
+    u8 pad_0x7[5];
+    u8 field_0xc;        // 0x0c  InitBulb: the bulb's light knows the model
+    u8 pad_0xd[0x13];
+    int field_0x20;      // 0x20  ApplyMatrix: the model's bounds follow the object
+    u8 pad_0x24[0x10];
+    ObjBulbDef *mBulb;   // 0x34
+};
+
 // Wii: SimsObjAnimDef, what the model shows now, with the same accessors.
 struct SimsObjAnimDef {
     u32 mModelID;     // 0x00
     u32 mEffectID;    // 0x04
-    u32 field_0x8;    // 0x08
+    u32 mAnimationID; // 0x08
     u32 mOldShaderID; // 0x0c
     u32 mNewShaderID; // 0x10
     int mBulbOn;      // 0x14  1 for on
@@ -48,6 +78,8 @@ struct SimsObjAnimDef {
     u32 GetShaderID() const { return mNewShaderID; }
     void SetShaderID(u32 id) { mNewShaderID = id; }
     void SetSearchShaderID(u32 id) { mOldShaderID = id; }
+    u32 GetAnimationID() const { return mAnimationID; }
+    void SetAnimationID(u32 id) { mAnimationID = id; }
     int GetLight() const { return mBulbOn; }
     void SetLight(int on) { mBulbOn = on; }
 };
@@ -80,7 +112,11 @@ public:
                                      //        SetWallForPortal. Name ours
     class EILight *mBulb;            // 0x580  Wii +0x554: InitBulb. Name ours
     TArray<class EILight *, TArrayDefaultAllocator> mPointLights; // 0x584  Wii +0x558: AnimateLights, the model file's lights. Name ours
-    u8 pad_0x590[0x2c];
+    u8 pad_0x590[0x1c];
+    f32 mAnimTime;                   // 0x5ac  Wii +0x580: ProcessPropertyEventTags, the part of a millisecond left over. Name ours
+    int mNextNote;                   // 0x5b0  Wii +0x584: where in the clip its notes are read from, in milliseconds. Name ours
+    u8 pad_0x5b4[4];
+    int mReplayNotes;                // 0x5b8  Wii +0x589, a byte: the notes play again when the clip does. Name ours
     int field_0x5bc;                 // 0x5bc  Wii +0x58A, a byte: set, the clip's sounds don't play
     int field_0x5c0;                 // 0x5c0  Wii +0x58B, a byte
     eastl::vector<int, eastl::allocator> mEvents;      // 0x5c4  Wii +0x58C: the numbers of the clip's notes of type 6. Name ours
@@ -170,7 +206,17 @@ public:
     void InitBulb();                   // 0x331848
     void DeleteNonContinualParticleEffects();  // 0x331570
     void UpdateParticle(const ObjAnimDef *def); // 0x331488
-    void UpdateAnimTrack(const ObjAnimDef *def, bool a); // 0x331F90
+    void UpdateAnimTrack(const ObjAnimDef *def, bool restart); // 0x331F90
+    void BlendHighlights(class ELights *lights, bool *highlighted); // 0x332C40
+    // Wii's names; inlined on PS2 in UpdateAnimTrack.
+    inline bool ShouldAnimStartBlendIn(u32 id);
+    inline bool ShouldAnimStartImmediate(u32 id);
+    inline bool ShouldKillAllAnimTracks(u32 id);
+    inline void AnimStartBlendIn(u32 id, f32 time);
+    inline void AnimStartImmediate(u32 id, f32 time);
+    inline void KillAllAnimTracks();
+    inline void StartNewAnimTrack(const ObjAnimDef *def, bool restart);
+    inline void ProcessPropertyEventTags(const ObjAnimDef *def, f32 speed);
     void ApplyMatrix(f32 rotation, const EVec3 &pos, const EVec3 &scale); // 0x3361C0
 };
 

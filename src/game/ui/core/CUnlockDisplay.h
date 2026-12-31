@@ -6,6 +6,7 @@
 #include "common/types.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "common/EVec3.h"
+#include "engine/graphics/E3DWindow.h"
 #include "engine/graphics/ELights.h"
 
 class EAnimController;
@@ -58,6 +59,10 @@ public:
     int IsDone() { return mDone; }
     f32 GetRadius() { return mRadius; }
     void SetTrigger() { mTrigger = 1; }
+    // Wii: functions, inlined on PS2 (CUnlockDisplay::Draw).
+    EVec3 GetPos() { return mPos; }
+    EVec3 GetRot() { return mRot; }
+    EVec3 GetCenter() { return mCenter; }
 };
 
 // Wii: CUnlockDisplayObjectSim, a display's Sim. PS2 vtable 0x4DA288.
@@ -84,7 +89,7 @@ struct UnlockDisplayObjects {
 
 class CUnlockDisplay {
 public:
-    u8 pad_0x0[0x350];
+    E3DWindow mWindow;                     // 0x000  Draw's view of the objects. Name ours
     ELights mLights;                       // 0x350  SetAmbientLight, SetDirectLight
     int mState;                            // 0x448  names ours, from here to mRadius
     int mSetUp;                            // 0x44c  state 0 waits for it
@@ -95,11 +100,13 @@ public:
     f32 mRadius;                           // 0x460  the largest of the objects'
     class CUnlockDisplayObject *mObjects;  // 0x464  a list through each object's first word
     f32 mBoxLeft;                          // 0x468  SetDisplayBox; names ours
-    void Draw(class ERC *rc); // 0x33D298, Wii's name
     f32 mBoxTop;                           // 0x46c
     f32 mBoxRight;                         // 0x470
     f32 mBoxBottom;                        // 0x474
-    u8 pad_0x478[0x24];
+    u8 pad_0x478[0x18];
+    int field_0x490;                       // 0x490  how many objects, and how many of them Sims,
+    int field_0x494;                       // 0x494  when mSetUp is 2 (0x33CDA8)
+    f32 mCameraScale;                      // 0x498  Draw divides the camera's distance by it. Name ours
     EVec3 mCameraPos;                      // 0x49c  ManualCameraPos
     int mDirectLightFlag[4];               // 0x4a8  SetDirectLightDir's bool, by light
     EVec3 mDirectLightDir[4];              // 0x4b8  SetDirectLightDir, normalised
@@ -111,10 +118,12 @@ public:
     void SetupForObject(const UnlockDisplayObjects *objects, const EVec3 &a, const EVec3 &b,
                         const EVec3 &c); // 0x33CEC0
     void Update(); // 0x33D0E0
+    void Draw(ERC *rc); // 0x33D298, Wii's name
     // Wii's names.
     void SetDisplayBox(f32 left, f32 top, f32 right, f32 bottom); // 0x34F8A8
     void ManualCameraPos(f32 x, f32 y, f32 z);                     // 0x34F918
     void SetDirectLight(f32 r, f32 g, f32 b, int light);          // 0x34F928
+    void SetDirectLightDir(EVec3 dir, bool flag, int light);      // 0x34FA08
     void SetAmbientLight(f32 r, f32 g, f32 b);                    // 0x34F980
     void SetMultiColorNumber(int number);                         // 0x34F9B8
 } __attribute__((aligned(16))); // 0x4f0 bytes (UI3D::AddEntry)

@@ -118,14 +118,6 @@ int ISimInstance::GetIsPerson()
 #include "game/simulator/core/CTilePt.h"
 #include "game/simulator/core/cXObject.h"
 
-// An object definition's list of graphics, with what follows it: two bytes that choose the
-// model's class. Names ours, from the classes they choose.
-struct ObjAnimDefList : public VECTOR<ObjAnimDef> {
-    u8 field_0x4;        // 0x4
-    u8 mIsWallObject;    // 0x5
-    u8 mIsCounterObject; // 0x6
-};
-
 // The model of a simulator object on the lot, by what the object is; none for an object without
 // graphics.
 ISimInstance *EIObjectMan::AllocSimsObjectInstance(cXObject *object)

@@ -23,6 +23,14 @@ struct EVec3 {
         z += other.z;
         return *this;
     }
+    // Wii: __ami__5EVec3FRC5EVec3 (ERoomWall::GetWallDims).
+    EVec3 &operator-=(const EVec3 &other)
+    {
+        x -= other.x;
+        y -= other.y;
+        z -= other.z;
+        return *this;
+    }
     // Wii: __amu__5EVec3Ff.
     EVec3 &operator*=(f32 s)
     {
@@ -123,6 +131,16 @@ struct EMat4 {
         return EVec3(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
                      v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
                      v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
+    }
+
+    // Wii: VectorRotate__5EMat4CFRC5EVec3, the same without the last row.
+    EVec3 VectorRotate(const EVec3 &v) const
+    {
+        EVec3 r;
+        r.Set(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0],
+              v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1],
+              v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2]);
+        return r;
     }
 
     // Wii's take only the scale; these also take where the answer goes.

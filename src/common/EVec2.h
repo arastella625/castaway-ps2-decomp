@@ -22,6 +22,7 @@ struct EVec2 {
     // Wii: __pl, __mi and __amu of EVec2 (DrawBPWallCaps).
     EVec2 operator+(const EVec2 &v) const { return EVec2(x + v.x, y + v.y); }
     EVec2 operator-(const EVec2 &v) const { return EVec2(x - v.x, y - v.y); }
+    EVec2 operator-() const { return EVec2(-x, -y); }
     // Wii: __eq__5EVec2CFRC5EVec2 (UpdateRaycastElevations).
     bool operator==(const EVec2 &v) const { return x == v.x && y == v.y; }
     EVec2 &operator*=(f32 s)
@@ -39,6 +40,9 @@ struct EVec2 {
     }
 };
 STATIC_ASSERT(EVec2_size, sizeof(EVec2) == 8);
+
+// Wii: __ml__FfRC5EVec2.
+inline EVec2 operator*(f32 s, const EVec2 &v) { return EVec2(s * v.x, s * v.y); }
 
 class RaycastLastHit;
 
