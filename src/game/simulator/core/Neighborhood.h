@@ -207,6 +207,7 @@ public:
     static class EORCheats *pEORCheats; // 0x50A6E8  Wii: GetEORCheats
     static class cSoundPlayer *pSound; // 0x50A694  Wii: GetSoundPlayer
     static class WeatherManager *pWeatherManager; // 0x50A6A4  Wii: GetWeatherManager
+    static struct LightingParameters *pLightingParameters; // 0x50A6E4  Wii: GetLightingParameters
     static int s_handlingPlacementObject; // 0x4924BC  Wii's name: a build tool moves the object
     static class NghResFile *pNghResFile; // 0x4924B8  Wii: GetNghResFile
 
@@ -244,6 +245,7 @@ public:
     u32 pad_0x2188[0x18];      // 0x2188
     int mLastTransitionTime;   // 0x21e8  Wii: SetLastTransitionSimulatorTime, a GameTime's seconds
 
+    Neighborhood();          // 0x203510
     virtual ~Neighborhood(); // 0x203650, slot 0 of the vtable (0x4BC090)
     virtual s16 GetStackObjectValue(int id, s16 data, const s16 **ref);
 
@@ -260,8 +262,8 @@ public:
     int SaveHouse(class NghResFile *file);         // 0x2063A8  (SaveGameTarget::PerformSaveGame)
     // Wii's name: what a tree reads about a neighbour. ref, when given, is cleared.
     int GetNeighborData(s16 id, s16 data, const s16 **ref); // 0x204DA0
-    // Wii's name. The return type is a guess: BGExec_LoadHouse drops it.
-    void LoadHouse(class NghResFile *file, int lot, Globs::TransitionType type); // 0x205D20
+    // Wii's name. House::LoadFile's result, which BGExec_LoadHouse drops.
+    int LoadHouse(class NghResFile *file, int lot, Globs::TransitionType type); // 0x205D20
     // Wii's name. Its callers reach the goals through the interface's slots.
     IGoalUnlock *GetGoalAndUnlockData() { return &mGoals; }
     Neighbor *FindNeighborByID(int id);
@@ -314,7 +316,6 @@ public:
     int GetNumberOfPeopleOnIslands(); // 0x205AA0  Wii's name: characters in families 1 to 7
     Family *GetFamilyByIndex(int index);
 
-    int *GetFamily(s16 id);
     Family *GetFamily(int number);        // 0x2517A8  Wii's names, by PreGameSetupState::Startup
     Family *GetFamilyInHouse(int house);  // 0x251828
     // MakeNewFreePlayFamily's own copy, under another name: the inline above is not defined here.

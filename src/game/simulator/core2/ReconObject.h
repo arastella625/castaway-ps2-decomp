@@ -32,6 +32,10 @@ void DoContainerStream(Container &container, Value *first, ReconBuffer *buffer, 
 template <class T>
 int ReconLoadObject(T *object, iResFile *file, int type, s16 id, int *version);
 
+// Wii: ReconLoadPtrVector<T>(vector<T *> &, iResFile *, int type, short id, int *version).
+template <class T>
+int ReconLoadPtrVector(eastl::vector<T *, eastl::allocator> &objects, iResFile *file, int type, s16 id, int *version);
+
 // Wii: ReconSaveObject<T>(T *, int type, int), into a new handle (IFFResFile2::Close).
 template <class T>
 Memory::HandleNode *ReconSaveObject(T *object, int type, int a);

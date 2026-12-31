@@ -249,6 +249,7 @@ public:
 
     // Wii: GetTarget, inlined on PS2 (PlaceManipulator::OnStart).
     const EVec3 *GetTarget() const { return &mTarget; }
+    const EVec3 *GetEye() const { return &mEye; } // the same for the eye (cBoxX::GetListenerPosAndDir)
     class E3DWindow *GetWin() { return (class E3DWindow *)mWindow; } // Wii's name
     f32 GetZoom() const { return mZoom; }
     bool GetbMoved() const { return mMoved != 0; } // Wii's name, inlined on PS2

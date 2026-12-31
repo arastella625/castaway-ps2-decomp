@@ -114,6 +114,10 @@ public:
     void StoreThumbGUID(u32 thumb, u32 guid) { mThumbnails[thumb] = guid; }
     void FlushHouseContents(u32 house) const;                       // 0x20BE20
     int SaveHouseContents(u32 house, void *buffer);                 // 0x20B598  Wii's name
+    // Wii's names, inlined on PS2: NghResFileSave.cpp.
+    static inline int CalculateDataSizeForList(NghResNode *node, int &count);
+    inline void WriteList(char *block, u32 type, u32 *&types, u32 *&offsets, u32 *&lengths, u16 *&indices,
+                          u32 &offset, u32 &headerSize);
     // Wii: GetCurrentHouse, inlined on PS2 (SaveToMemoryCardCache): mHouse counted from 1.
     u32 GetCurrentHouse() const { return mHouse + 1; }
     int LoadHouseContents(u32 house, void *buffer, bool a);         // 0x20B040
@@ -187,6 +191,7 @@ public:
     void reset();                               // 0x2083E8
     // Wii: DeleteList, inlined on PS2 (reset).
     static inline void DeleteList(NghResNode *node);
+    inline void FlushList(u32 type); // NghResFileInline.h
     static int s_nNumThumbnails; // 0x4927B8
     NghResNode **FindListByResType(u32 type);   // 0x2086C0
     // Puts a handle in its type's list under the ID, replacing the one there; an empty handle

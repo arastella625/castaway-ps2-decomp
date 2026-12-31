@@ -1,3 +1,4 @@
+#include "common/EGlobal.h"
 #include "common/ERQuickdata.h"
 #include "engine/utility/EController.h"
 #include "game/simulator/core/Lot.h"
@@ -28,6 +29,40 @@ bool cSimulator::SimulateOneTick()
         field_0xa0 = 0;
     CheckForGameTimeChangeThresholds(timeOfDay, lotData);
     return ticked;
+}
+
+// Wii's name. A frame: the time that has passed, no more than 66.67 ms of it, goes on a clock, and an objects'
+// tick is run for each 42 ms on it. The clock holds 60 ticks; time past that is taken off the frame. Paused,
+// the tick is still run, once a frame.
+void cSimulator::Simulate()
+{
+    field_0xdc = 1;
+    UpdateSpeed();
+    ListenForInputs();
+    f32 time = _dt * 1000.0f <? 66.67f;
+    if (!IsPausedAtAll()) {
+        f32 speed = GetSpeedMultiplier();
+        field_0xa0 += time * speed;
+        f32 over = field_0xa0 - 2520.0f;
+        if (over > 0.0f) {
+            field_0xa0 = 2520.0f;
+            time -= over / speed;
+        }
+    }
+    mTrueDt = _dt;
+    _dt = time * 0.001f;
+    if (!IsPausedAtAll()) {
+        while (field_0xa0 >= 42.0f) {
+            field_0xa0 -= 42.0f;
+            field_0xd4 = !SimulateOneTick();
+            if (IsPausedAtAll())
+                field_0xa0 = 0.0f;
+        }
+    } else {
+        SimulateOneTick();
+    }
+    field_0xdc = 0;
+    UpdateSpeed();
 }
 
 // A listener's command, if the player pressed it: the object's tree for it runs with the

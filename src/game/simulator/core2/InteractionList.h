@@ -30,6 +30,14 @@ public:
         operator Interaction *() const { return mAction; }
         iterator(const iterator &other) : mAction(other.mAction) {}
         Interaction *operator++(); // 0x1DAB50, returns the one it leaves
+        // Its body, for cXPerson::ScoreInteractions, which has it inlined.
+        Interaction *Advance()
+        {
+            Interaction *action = mAction;
+            if (action)
+                mAction = (Interaction *)action->field_0x4;
+            return action;
+        }
     };
     // Wii's names, inlined on PS2 (FlashPiMenu).
     iterator begin() const { return iterator(mHead); }

@@ -1,6 +1,7 @@
 #include "game/simulator/core/Motives.h"
 
 #include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core2/ITreeTableEntry.h"
 #include "game/simulator/core2/TreeTableAdScratch.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "game/simulator/objectdata/XObjLang.h"
@@ -130,4 +131,58 @@ void Motives::Cleanup()
             mMotives[i] = -100.0f;
         mOldMotives[i] = mMotives[i];
     }
+}
+
+// Wii's name: the mean of the curves, each at its motive's value now.
+f32 MotiveEffects::GetCurrentScore()
+{
+    f32 score = 0.0f;
+    for (MotiveCurve *i = mCurves; i != mCurves + mCount; ++i)
+        score += i->GetValue(mMotives->mMotives[i->mMotive]);
+    return score / size();
+}
+
+// Which of a Sim's person data an ad's personality word means, and whether a low value is the one that
+// raises it. By the ad's word, 0 to 0x16.
+struct AdPersonality {
+    int mAd;       // 0x00
+    int mData;     // 0x04
+    int mInverted; // 0x08
+};
+extern const AdPersonality sAdMap[]; // 0x4BC960  Wii's name
+
+// Wii's name. The mean of the curves again, with each motive at what the interaction's ad would make it.
+f32 MotiveEffects::GetInteractionScore(const ITreeTableEntry *entry, cXObject *object, int relationship)
+{
+    IGoalUnlock *goals = GetNeighborhood()->GetGoalAndUnlockData();
+    f32 score = 0.0f;
+    int count = 0;
+    for (MotiveCurve *i = begin(); i != end(); ++i) {
+        int motive = i->mMotive;
+        f32 change = 0.0f;
+        const ITreeTableAd &ad = entry->GetAd(motive);
+        f32 now = mMotives->mMotives[motive];
+        int value = ad.GetPersonalityAd();
+        count++;
+        if (goals->IsMotiveUnlocked(motive) || !mPerson->IsPerson()) {
+            if (ad.GetMin() || ad.GetMax()) {
+                if (value >= 0x17 && value <= 0x19) {
+                    change = CalcRelationshipModifier(object, &ad, relationship);
+                } else if (value) {
+                    const AdPersonality &map = sAdMap[value];
+                    value = mPerson->GetNeighbor()->GetNeighborPersonData(map.mData);
+                    if (map.mInverted)
+                        value = 1000 - value;
+                    change = ad.GetMin() + (f32)ad.GetRange() * value * 0.001f;
+                } else {
+                    change = ad.GetMax();
+                }
+            }
+        }
+        change *= 0.001f;
+        score += i->GetValue(now + change);
+    }
+    if (count)
+        return score / count;
+    return 0.0f;
 }

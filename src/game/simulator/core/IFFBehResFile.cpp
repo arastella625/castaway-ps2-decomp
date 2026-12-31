@@ -133,3 +133,86 @@ int IFFBehResFile::Open(const StringBuffer &name)
     mBlocksChanged = 0;
     return 0;
 }
+
+// Wii: RefreshBufferWithBehavior. The file in memory is written again with only the behaviors and
+// what goes with them, and then closed. It is opened again under its name with .xml.
+void IFFBehResFile::RefreshBufferWithBehavior()
+{
+    u32 types[4] = {'BHAV', 'TREE', 'POSI', 'TPRP'};
+    int count = mMap->CountTypes();
+    eastl::vector<u32, eastl::allocator> others(eastl::allocator(0));
+    for (int i = 1; i <= count; i++) {
+        u32 type = mMap->GetIndexedType(i);
+        bool found = false;
+        for (int j = 0; j < 4; j++) {
+            if (type == types[j]) {
+                found = true;
+                break;
+            }
+        }
+        if (!found)
+            others.push_back(type);
+    }
+    for (u32 *it = others.begin(); it != others.end(); ++it)
+        mMap->RemoveAllNodesOfType(*it);
+    others.clear();
+
+    int size = 0;
+    for (int i = 0; i < 4; i++) {
+        u32 type = types[i];
+        size += IFFNodeSize(mMap->CountNodes(type), type);
+    }
+    int error = SetPos(0x40);
+    // A void pointer: with a known alignment the compiler would copy the headers in place.
+    void *buffer = MainHeap()->MallocAlignedWrapper(size + 0x40, 0x40, 0, 0);
+
+    u8 fileHeader[0x40];
+    for (int i = 0; i < 0x40; i++)
+        fileHeader[i] = kIFFFileHeader[i];
+    fileHeader[9] = '2';
+    fileHeader[11] = '5';
+    fileHeader[0x3c] = 0;
+    fileHeader[0x3d] = 0;
+    fileHeader[0x3e] = 0;
+    fileHeader[0x3f] = 0;
+    memcpy(buffer, fileHeader, 0x40);
+
+    int offset = 0x40;
+    IFFHeader header;
+    for (int i = 0; i < 4; i++) {
+        u32 type = types[i];
+        int nodes = mMap->CountNodes(type);
+        for (u16 j = 1; j <= nodes; j++) {
+            IFFResNode *node = mMap->GetIndNode(type, j, 0);
+            if (node) {
+                error = LoadNode(node, 0, type);
+                if (!error && node->mNode) {
+                    error = GetBlockHeaderInline(&header, node->mOffset);
+                    if (!error) {
+                        header.Swizzle();
+                        memcpy((void *)((u32)buffer + offset), &header, sizeof(IFFHeader));
+                        node->mOffset = offset;
+                        offset += sizeof(IFFHeader);
+                        memcpy((void *)((u32)buffer + offset), node->mNode->mData, node->mNode->mSize);
+                        offset += node->mNode->mSize;
+                    }
+                }
+            }
+        }
+    }
+    error = SetFileSize(0);
+    error = WriteBlock(buffer, &offset);
+    MainHeap()->Free(buffer);
+
+    StackString<260> name;
+    StackString<260> other;
+    StackString<12> extension;
+    GetFileName(name);
+    ExtractExtension(name, other, extension);
+    other.append(".xml", -1);
+    SetFileName(other);
+    error = Flush();
+    mMap->RemoveAllNodes();
+    error = MemFile::Close();
+    error = Open(other);
+}

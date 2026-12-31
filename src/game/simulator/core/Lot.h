@@ -65,7 +65,9 @@ public:
         mIntensityScaled = 1;
     }
     int IsOutside();                  // 0x1BA7E8
+    void CollectTileStats(const CTilePt &tile); // 0x1BA238
     void CollectObjectStats(class ObjectIterator it); // 0x1BA590
+    void ComputeRoom();               // 0x1B9E70  Wii's name
     int GetPeopleCount();             // 0x1BA910
     void SetOverheadLights(bool on);  // 0x1E0000
     f32 GetAmbientLight() const;         // 0x1E00D0  the interpreter's room light (temp 0x17)
@@ -128,9 +130,9 @@ public:
     u32 mDiagonals[0x6]; // 0x1c  a map from a tile to its two DiagonalNodes (ResolveDiagonal)
     u32 pad_0x34;
     int mDirty;        // 0x38  Wii: a byte the room-change functions set
-    u32 pad_0x3c;
+    int mLightsReady;  // 0x3c  Wii: a byte; ComputeRooms has called InitLights
     f32 mOutsideScore; // 0x40
-    int field_0x44;    // 0x44  cleared by the constructor
+    f32 mOutsideObjectScore; // 0x44  the outdoor rooms' basic scores added up
 
     RoomManager();                       // 0x1B8C00
     ~RoomManager();                      // 0x1B8CA8
@@ -192,6 +194,7 @@ public:
     void AllRoomsLightingChanged();      // 0x1DFD78
     void AllRoomsScoreChanged();         // 0x1DFE08
     void ComputeRooms();                 // 0x1B8DC8
+    void InitLights();                   // 0x1DFF68  Wii's name; empty
     void ClearRoomPartitions();          // 0x1B96F0
     void UpdateRooms();                  // 0x1DFF28
 

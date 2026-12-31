@@ -18,7 +18,9 @@ public:
     PenaltyRectList *mObstacles; // 0x08  may be 0
     IPoint mStart;               // 0x0c
     int mNoEndPoint;             // 0x14  nonzero: the path stops at the goal's edge
-    int pad_0x18[4];
+    int pad_0x18[2];
+    int mLimitShape;      // 0x20  Wii: a byte. A free rectangle that is too long is cut down
+    int mMaxShape;        // 0x24  to this many times its width
     int mLimitSize;       // 0x28  Wii: a byte
     int mMaxSize;         // 0x2c  the longest side a free rectangle grows to
     int mDefaultPenalty;  // 0x30

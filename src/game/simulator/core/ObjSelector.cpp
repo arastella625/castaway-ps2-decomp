@@ -195,3 +195,10 @@ CasSimDescription *ObjSelector::GetNonCostumedSimDescription() const
         return ((cXPerson *)mSimulatorPerson)->GetNonCostumedSimDescription();
     return (CasSimDescription *)mSimDescription;
 }
+
+// Opens the object's file again and gives it back.
+iResFile *ObjSelector::loadFile()
+{
+    mFolder->OpenResFile(this);
+    return (iResFile *)field_0x0;
+}

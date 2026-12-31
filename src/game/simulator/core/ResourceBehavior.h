@@ -56,12 +56,30 @@ inline void Behavior::InitInline(Language *language, ObjSelector *selector)
     field_0xc = language->GetSwizzler();
     if (s_cachedTrees.size() == 0) {
         for (int i = 0; i < 3; i++) {
-            ObjectDataBehaviorTree *tree = new ResourceBehaviorTree;
-            tree->AddRef();
+            ResourceBehaviorTree *made = new ResourceBehaviorTree;
+            ObjectDataBehaviorTree *tree = made;
+            made->AddRef();
             s_cachedTrees.push_back(tree);
         }
     }
     s_count++;
+}
+
+// The body of GetTree, which GetTreeByIndex has inline.
+inline int Behavior::GetTreeInline(s16 treeID, ObjectDataBehaviorTree **result, bool load)
+{
+    u32 resFile = GetResFileID(treeID);
+    if (resFile == (u32)-1)
+        return 0;
+    ObjectDataID id(resFile, (u16)treeID);
+    if (*result == 0)
+        GetSmartDataFactory()->GetData(0x2beb2426, id, result);
+    if (*result != 0) {
+        if (load)
+            return (*result)->LoadFromDataID(id);
+        return (*result)->GetFromDataID(id);
+    }
+    return 0;
 }
 
 #endif

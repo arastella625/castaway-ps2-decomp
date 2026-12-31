@@ -228,6 +228,7 @@ public:
         return found;
     }
     int GetTree(s16 treeID, ObjectDataBehaviorTree **result, bool load);
+    inline int GetTreeInline(s16 treeID, ObjectDataBehaviorTree **result, bool load); // ResourceBehavior.h
     u32 GetNamespaceID();
     u32 GetGlobNamespaceID();
     inline u32 GetNamespaceIDInline();

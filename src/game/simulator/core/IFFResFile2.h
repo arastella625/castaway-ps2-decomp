@@ -24,6 +24,15 @@ struct IFFHeader {
     s16 mFlags;     // 0x0a  bit 2 free, bit 4 little-endian data, bits 8 up the language
     char mName[64]; // 0x0c
 
+    // Wii's name, inlined on PS2: to the machine's byte order, or back.
+    void Swizzle()
+    {
+        Swizzle4(&mType);
+        Swizzle4(&mSize);
+        Swizzle2(&mID);
+        Swizzle2(&mFlags);
+    }
+
     // Wii's name, a function there. The length isn't used.
     void SetName(const StackString<64> &name)
     {
@@ -89,6 +98,7 @@ public:
     IFFResMap() : mLists(eastl::allocator(0)), mFragSize(0) {}
     void AddToFragSize(int size) { mFragSize += size; }
     int GetFragSize() const { return mFragSize; }
+    void SetFragSize(int size) { mFragSize = size; }
     int CountTypes() const { return mLists.size(); }
 
     IFFResList *GetResList(u32 type, bool create); // 0x1F53F8, end() when there is none
@@ -121,6 +131,22 @@ public:
         for (IFFResNode *node = list->begin(); node != list->end(); ++node) {
             if (node->mID == id && GetLanguage(node->mFlags) == 0)
                 return node;
+        }
+        return 0;
+    }
+
+    // The resource at this offset of the file is now that many bytes further up.
+    int UpdateOffset(int offset, int by)
+    {
+        if (by < 0)
+            return 0;
+        for (IFFResList *list = begin(); list != end(); ++list) {
+            for (IFFResNode *node = list->begin(); node != list->end(); ++node) {
+                if (node->mOffset == offset) {
+                    node->mOffset -= by;
+                    return 1;
+                }
+            }
         }
         return 0;
     }
@@ -267,6 +293,7 @@ public:
     virtual void SetInfo(Memory::HandleNode *node, s16 id, const StringBuffer &name, char language); // 0x1F75F8
 
     int WriteHeader(MemFile *file, int mapOffset);                 // 0x24C720
+    inline int MoveBlock(int offset, int by, int size, u8 *buffer); // IFFResFile2.cpp
     int Defrag();                                                  // 0x1F7E60  Wii's name
     int LowLevelRemove(IFFResNode *node);                          // 0x24D0D8
     int InvalBlockHeader(int offset);                              // 0x24D168

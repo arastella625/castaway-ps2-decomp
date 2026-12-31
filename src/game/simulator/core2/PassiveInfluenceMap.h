@@ -21,6 +21,13 @@ public:
     static PassiveInfluenceMap *s_passiveInfluenceMap; // 0x4922E4  Wii's name
 
     ItemVector &At(int x, int y) { return mTiles[x * mYSize + y]; }
+    // Wii's name. Null off the map.
+    ItemVector *GetListForTile(int x, int y)
+    {
+        if (x < 0 || y < 0 || x >= mXSize || y >= mYSize)
+            return 0;
+        return &mTiles[x * mYSize + y];
+    }
     void AddItemToMap(PassiveInfluenceItem *item);          // 0x1A00B8  Wii's names, all
     void RemoveItemFromMap(PassiveInfluenceItem *item);     // 0x1A01E0
     void CalculateAffectedArea(PassiveInfluenceItem *item); // 0x1A2CA8

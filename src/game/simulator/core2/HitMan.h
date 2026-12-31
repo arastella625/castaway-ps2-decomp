@@ -221,6 +221,8 @@ public:
     void UnpauseGroup(int group);                            // 0x1A5FE8
     cTrack *GetTrackObject(ERSoundEvent *event, bool create); // 0x1A60F0
     void KillAll();        // 0x1A5EE8  Wii's name
+    void CleanupIdleTracks();       // 0x1A5A00  Wii's name
+    void UpdateDuckingPriorities(); // 0x1A5E10  Wii's name
     void printTrackList(); // 0x1DC468  Wii's name
     bool IsInMemory(const cTrack *track) const;              // 0x1DC408
     bool IsInMemory(const ERSoundEvent *event) const;        // 0x1DC428
