@@ -352,6 +352,8 @@ int HUDTarget::GetPlayerVariable(const char *name)
 // in $a2 and the result in $v1 and picks 0 or 1 with movn; ours makes the result with
 // slti/xori. Tried: a switch on 3 and 4 with and without a default, the same through a second
 // inline (Wii's pair), nested ifs, an early return, a conditional, a long and a bool result.
+// Closest, 5 words, with every register right: `bool load = false; if (type < 5) { load = type < 3;
+// load = !load; }`, which still flips the bit with xori.
 // The modeless dialog's texts, and the lot's name while a lot loads or is open.
 int HUDTarget::GetPlayerLocalizable(const char *name)
 {
