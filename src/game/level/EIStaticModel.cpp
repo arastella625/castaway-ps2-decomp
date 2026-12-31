@@ -2,12 +2,16 @@
 #include "base/core/EBoundTreeNode.h"
 #include "base/core/EStream.h"
 #include "base/core/engine/dependencies/EAHeap.h"
+#include "common/EVec3Length.h"
+#include "common/EVec4.h"
 #include "common/eastl.h"
 #include "engine/graphics/E3DWindow.h"
+#include "engine/manager/EModelManager.h"
 #include "engine/manager/EShaderManager.h"
 #include "game/EHouse.h"
-#include "game/animation/SAnimator2.h"
-#include "game/level/ELevelDrawData.h"
+#include "game/interactor/CameraManager.h"
+#include "game/level/ELevelDrawDataAnim.h"
+#include "game/level/EOrderTableData.h"
 #include "game/level/ERLevelStream.h"
 
 // The game has this out of line too (EIGameInstance.cpp), but EIStaticModel's destructor contains it.
@@ -384,5 +388,162 @@ void EIStaticModel::SetupBounds()
         else
             mBounds = bounds;
     }
+}
+#endif
+
+// Wii: Normalize3__5EVec4Fv. Setup writes 0 over the 1, but the constant is still loaded for it.
+static inline void Normalize3(EVec4 &v)
+{
+    Normalize(v);
+    v.w = 1.0f;
+}
+
+// The orientation is the matrix without its scale.
+void EIStaticModel::Setup(EInstance *parent, EAnimController *anim)
+{
+    mOrient = mMatrix;
+    Normalize3(mOrient[0]);
+    mOrient[0].w = 0.0f;
+    Normalize3(mOrient[1]);
+    mOrient[1].w = 0.0f;
+    Normalize3(mOrient[2]);
+    mOrient[2].w = 0.0f;
+    SetupModel(parent, anim);
+    SetupBounds();
+}
+
+// The matrix has the old model's scale in it; the new one's takes its place.
+void EIStaticModel::SetupModel(EInstance *parent, EAnimController *anim)
+{
+    if (mData.mModel && mData.mModel->GetResId() == mData.mModelID)
+        return;
+    f32 oldScale = mData.mModel ? mData.mModel->mScale : 1.0f;
+    mIsShadow = (int)parent;
+    mAnimController = anim;
+    DeallocateModelInline();
+    if (mData.mModelID) {
+        mData.mModel = (ERModel *)_modelman.AddRef(mData.mModelID, 0, 0);
+        if (!mData.mModel)
+            return;
+        if (mData.mModel->GetNumLattices())
+            mData.mModel->Detach();
+        BuildDigests();
+    }
+    f32 scale = mData.mModel ? mData.mModel->mScale : 1.0f;
+    if (scale != oldScale)
+        mMatrix.PreScale(scale / oldScale);
+    if (mData.mModel->HasModifiableColor())
+        mData.mModifiableColor = 0;
+}
+
+// Each shader is drawn at once, or put in the order table when it blends or the model is faded.
+void EIStaticModel::Draw(ELevelDrawData &data)
+{
+    if (!mData.mModel)
+        return;
+    if (mData.field_0x30 && mLevel->mWallFadeState == 2)
+        return;
+    bool faded = mFade < 1.0f;
+    ELights *lights = 0;
+    EMat4 *matrix = GetDrawMatrix();
+    data.ModelMatrix(matrix);
+    if (!mIsShadow) {
+        lights = &mData.mLights;
+        CalcLights(mData.mBoundSphere.mCenter, *lights, false, false);
+        data.Lights(lights);
+    }
+    EOrderTableData entry;
+    entry.SetDefaults();
+    entry.field_0x18 = (int)matrix;
+    entry.field_0x1c = (int)lights;
+    entry.mCallback = AnimOrderTableCallback;
+    entry.mPos = &mData.mBoundSphere.mCenter;
+    entry.mOwner = this;
+    bool sent = false;
+    Digest *digest = mData.mDigests;
+    for (int count = mData.mNumDigests; count; count--, digest++) {
+        if (!faded && !(digest->mFlags & 0x10000)) {
+            if (!sent) {
+                sent = true;
+                data.Lights((ELights *)entry.field_0x1c);
+                if (mAnimController)
+                    data.AnimController(mAnimController, mMatsInDLs);
+                else
+                    data.ModelMatrix(matrix);
+            }
+            data.ChangeShader(digest->mShader, 0);
+            data.mRC->DisplayList(digest->mDL);
+        } else {
+            entry.mPlayer = (int)digest->mDL;
+            entry.field_0x30[0] = (u32)mAnimController | mMatsInDLs;
+            entry.field_0x30[1] = (int)digest->mShader;
+            entry.field_0x8[0] = digest->mShader->GetShader()->mDef.mSortOffset;
+            entry.field_0x4 = digest->mFlags & 0x7e00;
+            mLevel->InsertInOrderTable(entry);
+        }
+    }
+}
+
+// The whole model in the shadow's shader; the caller has sent the matrix that flattens it.
+void EIStaticModel::DrawAsShadow(ELevelDrawData &data)
+{
+    if (!mData.mModel || IsHidden())
+        return;
+    if (mAnimController && mAnimController->GetNodeMatrices() && mAnimController->IsEnabled())
+        data.AnimController(mAnimController, mMatsInDLs);
+    else
+        data.ModelMatrix(GetDrawMatrix());
+    Digest *digest = mData.mDigests;
+    for (int count = mData.mNumDigests; count; count--, digest++) {
+        if ((digest->mFlags & 0x801) || (digest->field_0x2 & 8))
+            continue;
+        data.ChangeShaderShadow(digest->mShader);
+        data.mRC->DisplayList(digest->mDL);
+    }
+}
+
+// Wii: EMat4's operator*=. It returns the matrix by value, so the caller has a spare copy.
+static inline EMat4 MultiplyBy(EMat4 &mat, const EMat4 &by)
+{
+    EMat4 product;
+    product.Mult4x4(mat, by);
+    CopyMat4(&mat, product);
+    return mat;
+}
+
+#ifdef NON_MATCHING
+// In a room the shadow lies on the floor, flattened along the light's direction before the camera's
+// matrix; outside the model is drawn with the camera's alone.
+// The logic is complete. 100 of 146 words are the same once the two are aligned, and all the rest
+// follow from one thing: ours keeps the shadow matrix's address in s0 across the calls, where the
+// game works it out again for each, so this and data are in s2 and s1 for the game's s1 and s0. Tried:
+// the multiplication as a function, a member, a macro and written out, do { } while (0) around each
+// step, the matrix as an array or at the function's top, and the whole branch as an inline function.
+void EIStaticModel::DrawShadow(ELevelDrawData &data)
+{
+    if (!mData.mModel)
+        return;
+    if (mAnimController && mAnimController->GetNodeMatrices() && mAnimController->IsEnabled())
+        data.AnimController(mAnimController, mMatsInDLs);
+    else
+        data.ModelMatrix(GetDrawMatrix());
+    s16 id, room;
+    GetLocationId(id, room);
+    if (room < 0)
+        return;
+    if (room) {
+        EVec3 dir;
+        CalcShadowLight(dir, room);
+        EMat4 shadow;
+        shadow.Scale(EVec3(1.0f, 1.0f, 0.0f));
+        shadow.m[2][0] = -dir.x / dir.z;
+        shadow.m[2][1] = -dir.y / dir.z;
+        MultiplyBy(shadow, ((E3DWindow *)EWindow::m_pCurrent3DWindow)->mLookAt);
+        data.mRC->ViewMatrix(&shadow, 0, 0.0f);
+        data.DirtyViewMatrix();
+    } else {
+        data.ViewMatrix(&data.mViewMatrix);
+    }
+    DrawAsShadow(data);
 }
 #endif

@@ -241,6 +241,8 @@ public:
     static bool FindOuterLotIntersectionDown(const EVec3 &pos, f32 distance, f32 &height,
                                              class RaycastLastHit *last); // 0x18C4E8
 
+    void GetLightsAtLocation(const EVec3 &pos, int room, ELights &lights); // 0x18BB20  Wii's name
+
     // Wii: functions; inlined on PS2.
     ELightGrid *GetLightGrid() { return (ELightGrid *)mLightGrid; }
     // Wii: a member of the level's ELightGrid. The second set is the one the sky is lit by.

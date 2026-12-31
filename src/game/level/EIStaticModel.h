@@ -83,6 +83,7 @@ public:
     static void Destruct(EIStaticModel *object);     // 0x191838
 
     void GetOrient(EMat4 &mat) const { mat = mOrient; }
+    EMat4 *GetDrawMatrix() { return &mMatrix; } // Wii's name; inlined on PS2
     enum ERenderPassReplaceTexture { RENDER_PASS_REPLACE_TEXTURE_0 };
 
     // 0x17F760. SimModelPart::ApplySkin: the model's own texture, then a shader and its texture.
@@ -95,6 +96,21 @@ public:
     void SetupBounds();                        // 0x17ED48
     void BuildDigests();                       // 0x17EB08
     void DeallocateModel();                    // 0x194018
+    void SetupModel(EInstance *parent, EAnimController *anim); // 0x17E9B0  Wii's name
+    // DeallocateModel, inlined (SetupModel).
+    void DeallocateModelInline()
+    {
+        if (mData.mModel) {
+            mData.mModel->DelRef();
+            mData.mModel = 0;
+        }
+        for (int i = 0; i < mData.mNumDigests; i++)
+            mData.mDigests[i].mShader->DelRef();
+        mData.mNumDigests = 0;
+        MainHeap()->Free(mData.mDigests);
+        mData.mDigests = 0;
+        mData.mModifiableColor = 0;
+    }
     // Wii's name: swaps one shader id of the model for another. EIWallPart::ChangeWallpaper.
     void ChangeShader(u32 oldShader, u32 newShader); // 0x1942D8
 };

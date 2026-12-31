@@ -36,6 +36,7 @@ public:
     virtual f32 GetFalloffEnd();                     // 0x191CC0
 
     void SetPosition(const EVec3 &pos); // 0x193800
+    int GetRoomId() const { return mRoomId; } // Wii's name; inlined on PS2
     // Wii's name; inlined on PS2 (ELightGrid::ConnectPortalLights).
     f32 GetLumina() const
     {

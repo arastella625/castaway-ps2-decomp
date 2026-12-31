@@ -13,12 +13,12 @@ public:
         EVec3 mDirection;    // 0x0c
     };
     struct Point {
-        EVec3 field_0x0;     // 0x00
-        int field_0xc;       // 0x0c
-        EVec3 field_0x10;    // 0x10
-        int field_0x1c;      // 0x1c
+        EVec3 mPosition;     // 0x00  the four fields are ELightGrid::LightData's
+        f32 mFalloff;        // 0x0c
+        EVec3 mColor;        // 0x10
+        class EILight *mLight; // 0x1c
 
-        Point() : field_0xc(0), field_0x1c(0) {}
+        Point() : mFalloff(0.0f), mLight(0) {}
     };
 
     EVec3 mAmbient;          // 0x00

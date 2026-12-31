@@ -722,3 +722,23 @@ bool ERLevel::MidLotInitDone()
 {
     return mMidLotInitDone;
 }
+
+// The four point lights that reach a place.
+void ERLevel::GetLightsAtLocation(const EVec3 &pos, int room, ELights &lights)
+{
+    const s16 *indexes = GetLightGrid()->GetLightsAtLocationInline(pos, room);
+    const ELightGrid::LightData *grid = GetLightGrid()->mLights;
+    lights.mNumPoints = 0;
+    for (int i = 0; i < 4; i++) {
+        int index = indexes[i];
+        if (index == -1)
+            return;
+        const ELightGrid::LightData &from = grid[index];
+        ELights::Point &to = lights.mPoints[lights.mNumPoints];
+        to.mLight = from.mLight;
+        to.mFalloff = from.mFalloff;
+        to.mPosition = from.mPos;
+        to.mColor = from.mColor;
+        lights.mNumPoints++;
+    }
+}

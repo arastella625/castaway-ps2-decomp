@@ -7,6 +7,8 @@
 #include "common/EVec3.h"
 #include "engine/graphics/EInstance.h"
 
+extern bool m_haveLightsChanged; // 0x4920C0  Wii: EILight::m_haveLightsChanged
+
 // Wii: EILight, a light the level owns. EHouse::CleanUpRoomLights calls the destructor in
 // EStorable's slot. PS2 vtable 0x4B2EA0, with EInstance's own second table 0x4B3500.
 class EILight : public EInstance {
@@ -46,6 +48,8 @@ public:
     static void Destruct(EILight *object);    // 0x191A00
 
     // Wii's names; inlined on PS2.
+    static bool HaveLightsChanged() { return m_haveLightsChanged; }
+    static void SetHaveLightsChanged(bool changed) { m_haveLightsChanged = changed; }
     void SetIntensity(f32 intensity) { mIntensity = intensity; }
     void SetColor(const EVec3 &color) { mColor = color; }
     void SetIntensityScale(const EVec3 &scale) { mIntensityScale = scale; }

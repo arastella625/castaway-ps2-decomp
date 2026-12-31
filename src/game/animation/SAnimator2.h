@@ -491,6 +491,7 @@ public:
     // Wii: functions, inlined on PS2.
     bool HasNodeInfo() const { return mNodeInfo != 0; }
     EMat4 *GetNodeMatrices() const { return mNodeMatrices; }
+    bool IsEnabled() const { return ((int)mFlags >> 1) & 1; }
     int GetNodeCount() const
     {
         const NodeInfo *info = mNodeInfo;
