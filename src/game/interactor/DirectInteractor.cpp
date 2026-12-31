@@ -25,6 +25,7 @@
 #include "game/ui/core/OptionsRecon.h"
 #include "game/statemachine/StateMachineFlow.h"
 #include "engine/utility/Intersect.h"
+#include "common/FastSqrt.h"
 #include "game/level/EBaseInstance.h"
 
 extern "C" {
@@ -590,6 +591,35 @@ inline void InteractorModule::DirectInteractor::SendNeutralFreeMoveInputInline()
 void InteractorModule::DirectInteractor::SendNeutralFreeMoveInput()
 {
     SendNeutralFreeMoveInputInline();
+}
+
+// Wii's name: 9 stands still, 13 walks and 14 runs, which takes the stick nearly all the way.
+static inline int GetDesiredAnimState(bool still, const EVec2 &stick)
+{
+    f32 length;
+    if (still || (length = fastsqrtf(stick.x * stick.x + stick.y * stick.y)) <= 0.0f)
+        return 9;
+    if (length <= 0.98f * 0.98f)
+        return 13;
+    return 14;
+}
+
+// The stick turns the Sim and says whether it walks or runs.
+void InteractorModule::DirectInteractor::InterpretFreeMoveInput()
+{
+    if (mPerson) {
+        SAnimator2 *animator = (SAnimator2 *)mPerson->mAnimator;
+        int state = GetDesiredAnimState(field_0x44, mAxis[0]);
+        f32 facing;
+        if (state != 9) {
+            f32 stickAngle = 0.0f;
+            facing = GetCameraRelativeStickAngle(mAxis[0], mCamera, &stickAngle);
+        } else {
+            facing = -10000.0f;
+        }
+        animator->SetDesiredFacing(facing);
+        animator->SetDesiredAnimState(state);
+    }
 }
 
 static inline bool IsOutOfBounds(const cFixedWorld *world, const CTilePt &tile)
