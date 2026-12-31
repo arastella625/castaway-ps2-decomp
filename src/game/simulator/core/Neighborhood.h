@@ -245,6 +245,7 @@ public:
     u32 pad_0x2188[0x18];      // 0x2188
     int mLastTransitionTime;   // 0x21e8  Wii: SetLastTransitionSimulatorTime, a GameTime's seconds
 
+    Neighborhood();          // 0x203510
     virtual ~Neighborhood(); // 0x203650, slot 0 of the vtable (0x4BC090)
     virtual s16 GetStackObjectValue(int id, s16 data, const s16 **ref);
 

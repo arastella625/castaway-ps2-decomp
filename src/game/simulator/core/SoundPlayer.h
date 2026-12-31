@@ -194,6 +194,7 @@ public:
     Queue mQueue;        // 0x18  Wii +0x14
 
     bool IsPaused() const { return mPaused; }
+    inline cSoundPlayer(); // GlobsStartup.cpp
     void Initialize();   // 0x1EEDE8
     // Wii's names; both inlined on PS2 (Globs::Shutdown).
     inline void Shutdown();

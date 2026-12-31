@@ -323,6 +323,7 @@ public:
 
 class ObjectFolder : public BehaviorFinder, public Commander {
 public:
+    ObjectFolder();          // 0x21B3E8
     virtual ~ObjectFolder(); // the Commander part's slot (Globs::Shutdown), not written yet
     void Init(const char *path, bool a);  // 0x21BB20  Wii's name
     void Destroy();                       // 0x21BE50  Wii's name
@@ -366,6 +367,7 @@ public:
     s16 mLastUserNumber;        // 0x718  CreateNewUserSelector counts it up; name ours
     typedef eastl::map<u32, NamespaceSelector, eastl::less<u32>, eastl::allocator> NamespaceMap;
     NamespaceMap mNamespaces; // 0x71c  name ours
+    u32 field_0x738;          // 0x738  the constructor clears it
 
     // Wii: GetTreeTable, which loads a selector's tree table.
     void GetTreeTable(ObjSelector *selector);

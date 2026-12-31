@@ -1120,6 +1120,7 @@ public:
     long TrySetMotiveDelta(StackElem *, XPrimParam *);
     long TryAnimate(StackElem *, const AnimateNewParam *);
     long TryCustomUI(StackElem *, XPrimParam *);
+    int CreateOOWObjectByGuid(int guid); // 0x255F38, Wii's name
     long TryLotTransition(StackElem *, XPrimParam *);
     void TransitionToLot(s16 destination, s16 type, s16 transition);
     long TryFamilyInventory(StackElem *, XPrimParam *);

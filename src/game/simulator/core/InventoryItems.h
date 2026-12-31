@@ -163,6 +163,13 @@ public:
     void GetAllClothingItems(eastl::vector<ClothingItem *, eastl::allocator> &items); // 0x24E858
     // Wii's name: puts the item on that Sim; 0 when it could not.
     int PutOnClothingItem(s16 neighborID, ClothingItem *item); // 0x1FAF88
+    // Wii's functions, inlined on PS2 (cXObjectClothing.cpp).
+    inline ClothingItem *GetClothingItemInline(s16 neighborID, Character::eBodyPart part);
+    inline ClothingItem *GetChoosableClothingItemByID(s16 id, s16 neighborID, bool male);
+    inline s16 GetClothingCount(s16 id);
+    inline void RepairAllClothingItemsToFull();
+    inline void RepairClothingItem(s16 neighborID, Character::eBodyPart part);
+    inline s32 IsClothingDamaged(s16 neighborID, Character::eBodyPart part);
     static const struct ClothingItemsRow *GetClothingItemsRow(s16 id);
     // The out-of-line copies of the two inline lookups (0x24DF50, 0x24DFE8) by second names.
     static const struct InventoryTokens *GetTokenFromIDOutOfLine(s16 id);

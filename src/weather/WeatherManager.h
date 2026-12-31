@@ -181,7 +181,9 @@ public:
     // Bit 1 holds the weather as it is.
     int GetWeatherCanChange() const { return mFlags[1] != true; }
     void SetWeatherCanChange(bool canChange) { mFlags.setFlag(1, !canChange); }
+    WeatherManager();  // 0x3522E8
     ~WeatherManager(); // 0x352578
+    static inline void *operator new(unsigned int size); // GlobsStartup.cpp
     // Wii's name; CreateASimBaseState::Reset calls it at the same place.
     void Suspend(); // 0x353140
     void Update(const class GameTime &time); // 0x353C48  Wii's name

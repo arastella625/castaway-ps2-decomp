@@ -13485,3 +13485,10 @@
 0x00254858 OpenResFile__12ObjectFolderP11ObjSelector
 0x0021BA08 GetLeadSelector__12ObjectFolderP11ObjSelector
 0x004928A0 bAsserted
+0x00255F38 CreateOOWObjectByGuid__8cXObjecti
+0x004928BC sbModalDialogDisplayed
+0x004923E0 segSrch
+0x0021B3E8 __12ObjectFolder
+0x00203510 __12Neighborhood
+0x003522E8 __14WeatherManager
+0x005107B8 sLightingParameters
