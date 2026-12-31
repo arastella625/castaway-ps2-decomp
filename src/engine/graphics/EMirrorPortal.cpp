@@ -1,6 +1,7 @@
 #include "engine/graphics/EMirrorPortal.h"
 #include "engine/manager/EShaderManager.h"
 #include "engine/graphics/E3DWindow.h"
+#include "engine/graphics/EGraphics.h"
 #include "engine/graphics/ERC.h"
 #include "engine/graphics/ERShader.h"
 #include "game/level/EResource.h"
@@ -71,6 +72,25 @@ static inline void SetWindowLookAt(E3DWindow &window, const EMat4 &lookAt)
     *matrix = lookAt;
     window.mCamera.Invert(lookAt);
     window.LookAtMatrixChanged();
+}
+
+void EMirrorPortal::StartRendering(E3DWindow &window, ERC *erc)
+{
+    if (mRendering)
+        return;
+    mRendering = true;
+    CalcMirrorMatrix();
+    BuildPortalGeometry();
+    PushPortal(window);
+    InitRC(erc);
+    erc->Rect(EVec2(0.0f), EVec2(1.0f), EVec2(0.0f), EVec2(0.0f), EVec4(1.0f), 0.0f);
+    EMat4 projection;
+    projection.Projection(mFieldOfView * _pGfx->mActualScreenYSize / _pGfx->mActualScreenXSize,
+                          _pGfx->GetScreenAspect(), mNearPlane, mFarPlane);
+    erc->ProjectionMatrix(&projection);
+    erc->ModelMatrixId();
+    erc->TriStrip((const EGEVert *)mVertices, 4);
+    window.Select(erc);
 }
 
 void EMirrorPortal::StopRendering(E3DWindow &window, ERC *erc)

@@ -2,6 +2,9 @@
 
 // Wii: a template in the unnamed namespace. `to` at `end`, `from` at `start`, and close to either
 // end exactly that. Its two copies divide, so they are not written here.
+// The library's, called for real: under its own name GCC turns fabsf into abs.s.
+f32 CallFabsf(f32 x) __asm__("fabsf"); // 0x35D6E8
+
 template <class T> T InterpolateLinear(const T &from, const T &to, f32 start, f32 end, f32 time);
 template <> f32 InterpolateLinear(const f32 &from, const f32 &to, f32 start, f32 end, f32 time); // 0x3EA018
 template <> EVec3 InterpolateLinear(const EVec3 &from, const EVec3 &to, f32 start, f32 end, f32 time); // 0x3E8FA8
@@ -179,4 +182,31 @@ Bloom *FrameEffectsManager::BloomObject()
 FrameEffect *FrameEffectsManager::DepthOfFieldObject()
 {
     return mDepthOfField;
+}
+
+// Along the line from one value to the other, held at the ends.
+template <>
+EVec3 InterpolateLinear(const EVec3 &from, const EVec3 &to, f32 start, f32 end, f32 time)
+{
+    f32 length = end - start;
+    if (CallFabsf(length) < 0.001f)
+        return to;
+    if (time > end - 0.001f)
+        return to;
+    if (time < start + 0.001f)
+        return from;
+    return from + (to - from) * (time - start) * (1.0f / length);
+}
+
+template <>
+f32 InterpolateLinear(const f32 &from, const f32 &to, f32 start, f32 end, f32 time)
+{
+    f32 length = end - start;
+    if (CallFabsf(length) < 0.001f)
+        return to;
+    if (time > end - 0.001f)
+        return to;
+    if (time < start + 0.001f)
+        return from;
+    return from + (to - from) * (time - start) / length;
 }

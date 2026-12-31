@@ -1,5 +1,7 @@
 #include "weather/WeatherManager.h"
 #include "common/EGlobal.h"
+#include "common/EVec3Length.h"
+#include "common/EVecMath.h"
 #include "common/ReconBuffer.h"
 #include "engine/core/EEngine.h"
 #include "engine/effects/EffectsManager.h"
@@ -701,4 +703,45 @@ void WeatherManager::UpdateWindyPlantAssetLoad()
             mFlags.setFlag(6, true);
         }
     }
+}
+
+static inline EVec3 Rotate(const EVec3 &v, const EMat4 &mat)
+{
+    return EVec3(v.x * mat.m[0][0] + v.y * mat.m[1][0] + v.z * mat.m[2][0],
+                 v.x * mat.m[0][1] + v.y * mat.m[1][1] + v.z * mat.m[2][1],
+                 v.x * mat.m[0][2] + v.y * mat.m[1][2] + v.z * mat.m[2][2]);
+}
+
+static inline f32 ClampSpeed(f32 value, const f32 &low, const f32 &high)
+{
+    return value < low ? low : value <? high;
+}
+
+static inline EVec3 VectorRotate(const EMat4 &mat, const EVec3 &v)
+{
+    EVec3 out(v.x * mat.m[0][0] + v.y * mat.m[1][0] + v.z * mat.m[2][0],
+              v.x * mat.m[0][1] + v.y * mat.m[1][1] + v.z * mat.m[2][1],
+              v.x * mat.m[0][2] + v.y * mat.m[1][2] + v.z * mat.m[2][2]);
+    return out;
+}
+
+// A new wind speed and direction, each a random step from the last.
+void WeatherManager::ChangeWind()
+{
+    if (mLevelFlags[0]) {
+        mWindSpeed = 0.0f;
+        mWindDirection = EVec3(0.0f, 1.0f, 0.0f);
+    } else {
+        f32 change = mWind->mSpeedChange;
+        mWindSpeed += 2.0f * Effects::Rand2f() * change - change;
+        mWindSpeed = ClampSpeed(mWindSpeed, mWind->mMinSpeed, mWind->mMaxSpeed);
+        f32 turn = mWind->mTurn;
+        f32 angle = 2.0f * Effects::Rand2f() * turn - turn;
+        EMat4 mat;
+        mat.RotateZ(angle);
+        mWindDirection = VectorRotate(mat, mWindDirection);
+        Normalize(mWindDirection);
+    }
+    if (mRainEffect)
+        mRainEffect->SetWindAcceleration();
 }

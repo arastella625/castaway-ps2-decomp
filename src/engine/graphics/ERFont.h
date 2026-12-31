@@ -35,6 +35,7 @@ public:
     u8 pad_0x74[0xc];  // 0x74  New allocates 0x80 bytes
 
     static ETypeInfo m_typeInfo; // 0x5B9520
+    static EVec2 m_vScaler;      // 0x5A82F0  Wii's name; SetSize multiplies by it
 
     virtual void SafeDelete();
     virtual const ETypeInfo *GetTypeInfo() const;

@@ -2,10 +2,14 @@
 #include "base/core/EDataHeader.h"
 #include "base/core/EFile.h"
 #include "common/EString.h"
+#include "engine/graphics/EGraphics.h"
 #include "engine/graphics/ERShader.h"
 #include "engine/manager/EShaderManager.h"
 #include "engine/resource/EResourceCtorInline.h"
 #include "engine/resource/EResourceInline.h"
+
+// The library's, called for real: under its own name GCC turns fabsf into abs.s.
+f32 CallFabsf(f32 x) __asm__("fabsf"); // 0x35D6E8
 
 // SafeDelete is the key function, so the vtable is emitted here.
 void ERFont::SafeDelete()
@@ -193,6 +197,92 @@ static inline void SnapPosToPixel(EVec2 &pos, bool x, bool y)
         if (y)
             to.y = (f32)(int)(pos.y + 0.5f);
     }
+}
+
+void ERFont::SnapPosToPixelNormalize(EVec2 &pos, bool x, bool y, EWindow *window)
+{
+    if (x || y) {
+        f32 width = _pGfx->mActualScreenXSize;
+        f32 height = _pGfx->mActualScreenYSize;
+        f32 pixelX = 1.0f / width;
+        f32 pixelY = 1.0f / height;
+        pos.x *= width;
+        pos.y *= height;
+        if (x)
+            pos.x = (f32)(int)(pos.x + 0.5f);
+        if (y)
+            pos.y = (f32)(int)(pos.y + 0.5f);
+        pos.x *= pixelX;
+        pos.y *= pixelY;
+    }
+}
+
+// Parked: 13 of 106 words differ, only registers: the best difference and 0.0 trade $f22 and $f23,
+// and the exact match reads its entry again where the game keeps it. Tried: the entry named before
+// and after the test, the two best variables swapped, the difference outside the loop, GetData as an
+// inline, the test in another order, the size read first.
+#ifdef NON_MATCHING
+// Wii: the text's size in pixels scales with this. Picks the loaded size nearest to the height: a
+// larger one that is at most twice as large before a smaller one.
+void ERFont::SetSize(f32 width, f32 height, bool pick)
+{
+    f32 scaled = width * m_vScaler.y;
+    if (m_vScaler.x != 0.0f)
+        height *= m_vScaler.y / m_vScaler.x;
+    if (pick) {
+        EFontSize *best = 0;
+        f32 bestDifference = 0.0f;
+        for (ENodeListNode *node = mData.mSizes.mList.Head(); node; node = node->mNext) {
+            f32 difference = ((EFontSize *)node->mData)->mSize - scaled;
+            EFontSize *size = (EFontSize *)node->mData;
+            if (difference == 0.0f) {
+                best = (EFontSize *)node->mData;
+                break;
+            }
+            if (!best) {
+                bestDifference = difference;
+                best = size;
+            } else if (difference < 0.0f) {
+                if (difference > bestDifference) {
+                    bestDifference = difference;
+                    best = size;
+                }
+            } else if (CallFabsf(difference) < CallFabsf(bestDifference)
+                       || (bestDifference < 0.0f && size->mSize / scaled <= 2.0f)) {
+                bestDifference = difference;
+                best = size;
+            }
+        }
+        mSize = best;
+    }
+    mHeight = scaled;
+    field_0x50 = height;
+}
+#endif
+
+static inline EVec2 operator*(f32 s, const EVec2 &v) { return EVec2(s * v.x, s * v.y); }
+
+// The text twice: a black shadow at `alpha`, `scale` pixels down and to the right, then the text.
+void ERFont::DrawDs(ERC *erc, const u16 *text, const EVec2 &pos, EFontAlignX alignX, EFontAlignY alignY,
+                    EVec2 *size, f32 scale, f32 alpha, bool a)
+{
+    if (scale < 1.0f)
+        scale = 1.0f;
+    else
+        scale = (f32)(int)scale;
+    f32 pixelX = 1.0f / _pGfx->mActualScreenXSize;
+    f32 pixelY = 1.0f / _pGfx->mActualScreenYSize;
+    EVec2 extent = scale * EVec2(pixelX, pixelY);
+    extent += pos;
+    EVec4 &current = mColor;
+    EVec4 color(current.x, current.y, current.z, current.w);
+    EVec4 black(0.0f, 0.0f, 0.0f, alpha);
+    mColor.Set(black.x, black.y, black.z, black.w);
+    DoDrawAlign(erc, (void *)text, true, extent, alignX, alignY, 0, 0, (EFontMatrixType)0, 0, a);
+    mColor.Set(color.x, color.y, color.z, color.w);
+    DoDrawAlign(erc, (void *)text, true, pos, alignX, alignY, &extent, 0, (EFontMatrixType)0, 0, a);
+    if (size)
+        *size = extent;
 }
 
 // Draws the text with pos at its left, right or middle edge, and likewise up and down.

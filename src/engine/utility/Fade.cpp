@@ -1,5 +1,8 @@
 #include "engine/utility/Fade.h"
-#include "common/EVec3.h"
+#include "common/EVec3Length.h"
+
+// The library's, called for real: under its own name GCC turns fabsf into abs.s.
+f32 CallFabsf(f32 x) __asm__("fabsf"); // 0x35D6E8
 
 void PyramidFade::SetEnabled(bool enabled) {
     if (enabled != mEnabled) {
@@ -107,4 +110,51 @@ void HeightFade::Setup(const EVec3& pos) {
 
 void HeightFade::SetCeilingForceInvisible(bool on) {
     mCeilingForceInvisible = on;
+}
+
+void LineFade::Setup(const EVec3 &start, const EVec3 &end)
+{
+    mStart = start;
+    mEnd = end;
+    mTarget = end;
+    mDirection = end - start;
+    for (int i = 0; i < 3; i++)
+        mInverse[i] = CallFabsf(mDirection[i]) > 5e-6f ? 1.0f / mDirection[i] : 10000.0f;
+    if (!mBounded) {
+        mInverse.Set(10000.0f, 10000.0f, 10000.0f);
+        mTarget.x = -10000.0f;
+        mTarget.y = -10000.0f;
+    }
+}
+
+// Parked: 14 of 92 words differ, all in the subtraction. The game loads all of the end before the
+// start and points at mInverse first; ours takes turns. Tried: mTarget for mEnd, references to
+// either, a copy with a subtraction after it (13), pointers to both vectors (12, 11 with the copy),
+// three locals, the loop with references and with a local value.
+#ifdef NON_MATCHING
+void LineFade::SetBounded(int bounded)
+{
+    if (mBounded == bounded)
+        return;
+    mBounded = bounded;
+    mTarget = mEnd;
+    mDirection = mEnd - mStart;
+    for (int i = 0; i < 3; i++)
+        mInverse[i] = CallFabsf(mDirection[i]) > 5e-6f ? 1.0f / mDirection[i] : 10000.0f;
+    if (!mBounded) {
+        mInverse.Set(10000.0f, 10000.0f, 10000.0f);
+        mTarget.x = -10000.0f;
+        mTarget.y = -10000.0f;
+    }
+}
+#endif
+
+EVec3 HeightFade::GenerateAdjustedInterestPt(const EVec3 &eye, EVec3 target)
+{
+    EVec3 direction = target - eye;
+    Normalize(direction);
+    direction *= 3.5f;
+    EVec3 near = eye + direction;
+    EVec3 adjusted = near * mFade + target * (1.0f - mFade);
+    return adjusted;
 }

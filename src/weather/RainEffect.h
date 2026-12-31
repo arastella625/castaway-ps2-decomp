@@ -75,6 +75,8 @@ public:
     void Draw(ERC *erc);       // 0x351A68
     void SetWindAcceleration(); // 0x351F30
     int CreateRainInstance();  // 0x356420
+    // Wii's name: that far ahead of the camera on the ground, in the house's tiles.
+    EVec2 GetPositionInFrontOfCamera(f32 distance); // 0x352218
     void SetRainShaderState(); // 0x3564D8
 };
 

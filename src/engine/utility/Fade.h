@@ -39,7 +39,11 @@ public:
     EVec3 mEnd;       // 0x0c
     EVec3 mDirection; // 0x18
     EVec3 mInverse;   // 0x24  1 over each part of the direction
+    EVec3 mTarget;    // 0x30  the end; without mBounded, x and y are out of reach
+    int mBounded;     // 0x3c  Names ours
 
+    void Setup(const EVec3 &start, const EVec3 &end); // 0x463FE8
+    void SetBounded(int bounded);                     // 0x45C7E0, our name
     bool IsLineIntersected(const EBound3 &box) const; // 0x45C5E0
 };
 
@@ -78,6 +82,8 @@ public:
     void Setup(const EVec3& pos); // 0x464170
     void SetCeilingForceInvisible(bool on); // 0x4641E0
     f32 GetWallAlpha(f32 alpha);            // 0x4641E8  Wii's name
+    // Wii's name. Between a point 3.5 from the camera and the target, by mFade.
+    EVec3 GenerateAdjustedInterestPt(const EVec3 &eye, EVec3 target); // 0x45C950
 };
 
 extern HeightFade g_heightFade; // 0x5A89A0
