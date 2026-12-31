@@ -256,6 +256,7 @@ public:
     void GetTimeParts(s16 &year, s16 &month, s16 &day, s16 &hour, s16 &minute,
         s16 &second); // 0x1E3290
     int GetDeltaSeconds(GameTime later); // 0x1E3338
+    f32 GetTimeInHours();                // 0x1C2170  Wii's name
     // Wii keeps it as a function; PS2 inlines it (WeatherManager::GetDamageEvents).
     bool operator>=(const GameTime &other) const { return mSeconds >= other.mSeconds; }
     bool operator<(const GameTime &other) const { return mSeconds < other.mSeconds; }

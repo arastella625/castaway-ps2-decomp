@@ -82,6 +82,7 @@ public:
     virtual void HandleEventChangeFocus(const CasEventChangeFocus &event);      // 0x129B30
 
     void RepositionCamera(u32 angle, f32 time, f32 delay);    // 0x1292E0  Wii's name
+    void UpdateCamera(f32 dt);                                // 0x129610  Wii's name
     void SetUpWindow(ERC *erc);                               // 0x129A40
     void Init();                                              // 0x143808
     void SetProjectionParams(f32 fieldOfView, f32 nearPlane, f32 farPlane); // 0x143950

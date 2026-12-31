@@ -18,6 +18,7 @@ public:
     // vtable pointer         0x38
 
     virtual ~CasTweakTool(); // 0x145518
+    void GetCamera(EVec3 &position, EVec3 &target) const;       // 0x145548  Wii's name
     void SetCamera(const EVec3 &position, const EVec3 &target); // 0x145580
 };
 

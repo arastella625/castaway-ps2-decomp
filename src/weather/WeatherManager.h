@@ -177,6 +177,7 @@ public:
     int AdvanceTime(GameTime time);                 // 0x353B28
     void ChooseNewWeatherState();                   // 0x354468
     void SetWeatherState(const char *name, int a, bool b); // 0x352ED8
+    static const char *ms_szWeatherStateNames[4];          // 0x49AF68  Wii's name
     // Wii's name and parameters.
     void GetDamageEvents(WeatherEvent *event, GameTime start, GameTime end, int house,
         eastl::vector<Weather::DamageEvent, eastl::allocator> &events); // 0x353740

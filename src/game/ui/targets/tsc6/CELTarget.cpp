@@ -44,3 +44,8 @@ int CELTarget::GetVariable(const char *name)
     strlen(value);
     return (int)value;
 }
+
+int CELTarget::IsLoaded()
+{
+    return mExists;
+}

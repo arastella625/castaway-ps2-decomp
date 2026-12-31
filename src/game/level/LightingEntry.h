@@ -29,8 +29,32 @@ struct LightingEntry {
     f32 mOutsideYaw;            // 0x20
     EVec3 *mOutsideColor;       // 0x24
     f32 mOutsideIntensity;      // 0x28
-    u8 pad_0x2c[0x10];
+    u8 pad_0x2c[0x8];
+    EVec3 *field_0x34;          // 0x34
+    u8 pad_0x38[0x4];
     LightingSkyLight mSkyLight; // 0x3C
+    int field_0x4c;             // 0x4C
+};
+
+// Wii: Level::CreatedLightingEntry, a row with room for its own colours. Field names ours.
+struct CreatedLightingEntry : public LightingEntry {
+    EVec3 mOwnColor;         // 0x50
+    EVec3 mOwnOutsideColor;  // 0x5C
+    EVec3 mOwnAmbientColor;  // 0x68
+    EVec3 mOwnSkyColor;      // 0x74
+    EVec3 mOwnOtherSkyColor; // 0x80
+    EVec3 mOwnColor0x34;     // 0x8C
+
+    CreatedLightingEntry()
+    {
+        mColor = &mOwnColor;
+        mOutsideColor = &mOwnOutsideColor;
+        field_0x34 = &mOwnColor0x34;
+        mAmbientColor = &mOwnAmbientColor;
+        mSkyLight.mColor = &mOwnSkyColor;
+        mSkyLight.mOtherColor = &mOwnOtherSkyColor;
+        field_0x4c = 0;
+    }
 };
 
 }

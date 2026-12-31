@@ -2,6 +2,16 @@
 #include "game/cas/CasSceneInline.h"
 #include "engine/manager/EDatasetManager.h"
 #include "common/EGlobal.h"
+#include "common/EVec3Length.h"
+#include "common/eastl.h"
+#include "engine/core/EEngine.h"
+#include "engine/manager/EModelManager.h"
+#include "game/cas/CasSimRenderer.h"
+#include "game/level/ELevelManager.h"
+#include "game/level/ERLevel.h"
+#include "game/level/LightingEntry.h"
+#include "game/simulator/core/Lot.h"
+#include "game/simulator/core/NghResFile.h"
 #include "game/ui/core/UIAUDIO.h"
 #include "game/ui/targets/cas/CAFTarget.h"
 #include "game/cas/CasMediator.h"
@@ -46,7 +56,7 @@ void CasSceneDefault::PlayClosingSequence()
         mOwnsCELTarget = 1;
     }
     mClosing = 1;
-    UIAUDIO::Instance()->PlaySound(kSnapShotSamples);
+    UIAUDIO::Instance()->PlaySound(kSnapShotSamples[0]);
     CAFTarget *caf = mMediator->GetCAFTarget();
     if (caf)
         caf->FreezeSimAnimations();
@@ -191,25 +201,25 @@ EMidLotInstance *CasSceneDefault::GetPropForSim(u32 index)
     u32 place = MapSimIndexToCrewPosition(index);
     switch (kCASSnapShotProps[mSnapShot][place]) {
     case 1:
-        return (EMidLotInstance *)field_0xc4;
+        return field_0xc4;
     case 2:
-        return (EMidLotInstance *)field_0xd0[0];
+        return field_0xd0[0];
     case 3:
-        return (EMidLotInstance *)field_0xd0[1];
+        return field_0xd0[1];
     case 4:
-        return (EMidLotInstance *)field_0xc8;
+        return field_0xc8;
     case 5:
-        return (EMidLotInstance *)field_0xd0[2];
+        return field_0xd0[2];
     case 6:
-        return (EMidLotInstance *)field_0xcc;
+        return field_0xcc;
     case 7:
-        return (EMidLotInstance *)field_0xe0;
+        return field_0xe0;
     case 8:
-        return (EMidLotInstance *)field_0xe4;
+        return field_0xe4;
     case 9:
-        return (EMidLotInstance *)field_0xe8;
+        return field_0xe8;
     case 10:
-        return (EMidLotInstance *)field_0xc0;
+        return field_0xc0;
     case 0:
         return 0;
     }
@@ -219,4 +229,187 @@ EMidLotInstance *CasSceneDefault::GetPropForSim(u32 index)
 void CasSceneDefault::DrawRoom(ERC *erc, const EMat4 &orient)
 {
     CAS_SCENE_DRAW_ROOM(erc, orient)
+}
+
+// Wii: Effects::Vec3CrossProduct, inlined on PS2.
+static inline void Vec3CrossProduct(const EVec3 &a, const EVec3 &b, EVec3 &out)
+{
+    out.x = a.y * b.z - a.z * b.y;
+    out.y = a.z * b.x - a.x * b.z;
+    out.z = a.x * b.y - a.y * b.x;
+}
+
+// Finds one of the props the closing sequence uses and hides it.
+#define FIND_HIDDEN(field, type) \
+    if (!field) { \
+        field = mLevel->FindMidLotInstance(type); \
+        if (field) \
+            field->mHidden = true; \
+    }
+
+// Loads the boat again: its level with the time and the light of a new game, the props and the mirror.
+void CasSceneDefault::Reload()
+{
+    mFieldOfView = 45.0f;
+    mNearPlane = 0.1f;
+    mFarPlane = 50.0f;
+    mAdvanceTime = false;
+    mTime.SetTime(GameTime::GameStartYear, GameTime::GameStartMonth, GameTime::GameStartDay,
+        GameTime::GameStartHour, GameTime::GameStartMinute, GameTime::GameStartSecond);
+    RELEASE_RESOURCE(mLevel);
+    RELEASE_RESOURCE(field_0xb0);
+    delete mMirror;
+    mMirror = 0;
+    EResource *dataset = 0;
+    if (_datasetman.IsValid(GetRoomModelId()))
+        dataset = _datasetman.EResourceManager::AddRef(GetRoomModelId(), 0, 0);
+    u32 id = GetRoomModelId();
+    mLevel = (ERLevel *)_levelman.AddRef(id, 0, 0);
+    if (mLevel) {
+        _pEngine->mCurrentLevel = mLevel;
+        mLevel->SetDayNightLightTable(_globals.GetDefaultLightingSequence());
+        mLevel->SetSunYawOffset(0.0f);
+        mLevel->SetRoomCount(1);
+        Level::CreatedLightingEntry entry;
+        mLevel->OutsideLightsInit(9.0f, entry);
+        mLevel->ResetLightLocations();
+        mLevel->InitializeLightingGrid();
+        if (!mLevel->MidLotInitDone())
+            mLevel->CreateMidLotObjects();
+        if (!mMidLot)
+            mMidLot = mLevel->FindMidLotInstance(4);
+        if (!field_0xbc)
+            field_0xbc = mLevel->FindMidLotInstance(5);
+        FIND_HIDDEN(field_0xc0, 0x12)
+        FIND_HIDDEN(field_0xe0, 6)
+        FIND_HIDDEN(field_0xe4, 7)
+        FIND_HIDDEN(field_0xe8, 8)
+        FIND_HIDDEN(field_0xc4, 0xe)
+        FIND_HIDDEN(field_0xc8, 0xf)
+        FIND_HIDDEN(field_0xcc, 0x10)
+        if (!field_0xdc) {
+            eastl::vector<EMidLotInstance *, eastl::allocator> instances = eastl::vector<EMidLotInstance *, eastl::allocator>(eastl::allocator());
+            mLevel->GetAllMidLotInstances(0x11, instances);
+            u32 count = 0;
+            for (EMidLotInstance **it = instances.begin(); it != instances.end(); ++it) {
+                if (count < 3) {
+                    field_0xd0[count] = *it;
+                    if (field_0xd0[count])
+                        field_0xd0[count]->mHidden = true;
+                    count++;
+                }
+            }
+            field_0xdc = true;
+        }
+    }
+    field_0xb0 = _modelman.AddRef(0xCA9378D8, 0, 0);
+    EVec3 corners[4];
+    EVec3 moved[4];
+    if (GetMirrorCorners(corners)) {
+        mMirror = new EMirrorPortal;
+        mMirror->SetNumCorners(4);
+        mMirror->SetMirrorShader(0xAB5FDCCC);
+        SetMirrorProjectionParams(45.0f, 0.0f, 5.0f);
+        EVec3 a = corners[1] - corners[0];
+        EVec3 b = corners[2] - corners[0];
+        EVec3 normal;
+        Vec3CrossProduct(a, b, normal);
+        Normalize(normal);
+        for (int i = 0; i < 4; i++) {
+            moved[i] = corners[i] + normal * 0.006f;
+            mMirror->SetCorner(i, moved[i]);
+        }
+    }
+    if (dataset)
+        _datasetman.DelRef(dataset, 0);
+}
+
+void CasSceneDefault::UpdateClosingSnapshot(f32 dt)
+{
+    field_0xf4 += dt;
+    if (mOwnsCELTarget && SwitchCellPhone(kSnapShotPhoneStates[4]))
+        mOwnsCELTarget = 0;
+    if (field_0xf4 >= kSnapShotIntervalDuration[mSnapShot])
+        AdvanceClosingSnapshot();
+    if (!mFader.IsFadingIn())
+        CheckStartFade();
+    mFader.FadeUpdate(dt);
+    if (mFader.IsFadedIn() && mSnapShot != 5)
+        mFader.FadeOut(0.0f); // BUG: divides by zero (Wii too)
+    CAFTarget *caf = mMediator->GetCAFTarget();
+    if (caf)
+        caf->UpdateSimAnimations();
+}
+
+// CasSimRenderer::SetProp, which AdvanceClosingSnapshot contains.
+static inline void SetPropInline(CasSimRenderer *renderer, EMidLotInstance *prop, u32 bone)
+{
+    if (renderer->mProp)
+        renderer->mProp->mHidden = 1;
+    renderer->mProp = prop;
+    renderer->mPropBone = bone;
+    if (prop)
+        prop->mHidden = 0;
+}
+
+void CasSceneDefault::AdvanceClosingSnapshot()
+{
+    bool changed = false;
+    switch (mSnapShot) {
+    case 0:
+        mSnapShot = 1;
+        SwitchCellPhone(kSnapShotPhoneStates[1]);
+        UIAUDIO::Instance()->PlaySound(kSnapShotSamples[1]);
+        changed = true;
+        break;
+    case 1:
+        mSnapShot = 3;
+        SwitchCellPhone(kSnapShotPhoneStates[3]);
+        GetWeatherManager()->SetWeatherState(WeatherManager::ms_szWeatherStateNames[3], 1, true);
+        UIAUDIO::Instance()->PlaySound(kSnapShotSamples[3]);
+        changed = true;
+        break;
+    case 2:
+        mSnapShot = 4;
+        SwitchCellPhone(kSnapShotPhoneStates[4]);
+        GetWeatherManager()->SetForceRain(true);
+        GetWeatherManager()->SetWeatherState(WeatherManager::ms_szWeatherStateNames[2], 1, true);
+        UIAUDIO::Instance()->PlaySound(kSnapShotSamples[4]);
+        changed = true;
+        break;
+    case 3:
+        mSnapShot = 2;
+        SwitchCellPhone(kSnapShotPhoneStates[2]);
+        GetWeatherManager()->SetWeatherState(WeatherManager::ms_szWeatherStateNames[1], 2, true);
+        UIAUDIO::Instance()->PlaySound(kSnapShotSamples[2]);
+        changed = true;
+        break;
+    case 4:
+        mSnapShot = 5;
+        GetWeatherManager()->SetWeatherState(WeatherManager::ms_szWeatherStateNames[0], 0, true);
+        GetWeatherManager()->ClearWeatherEvents();
+        GetWeatherManager()->SetForceRain(false);
+        changed = true;
+        break;
+    }
+    if (changed) {
+        field_0xf4 = 0.0f;
+        if (mMidLot) {
+            mMidLot->GetAnimController()->SetTrackAnim((eTrackFlags)1, kSnapShotBoatAnimations[mSnapShot], 0, -1.0f, 0);
+            mMidLot->GetAnimController()->Update(0, 0, EVec3(1.0f));
+        }
+        CAFTarget *caf = mMediator->GetCAFTarget();
+        if (caf)
+            caf->UpdateSimAnimationTracksForNewSlide(mSnapShot);
+        for (u32 i = 0; i < NghResFile::GetNumSimsPerFamily(); i++) {
+            CAFTarget *target = mMediator->GetCAFTarget();
+            if (target && target->HasCharacterInSlot(i)) {
+                CasSimRenderer *renderer = target->mRenderers[i % NghResFile::GetNumSimsPerFamily()];
+                if (renderer) {
+                    EMidLotInstance *prop = GetPropForSim(i);
+                    SetPropInline(renderer, prop, GetPropBoneForSim(i));
+                }
+            }
+        }
+    }
 }
