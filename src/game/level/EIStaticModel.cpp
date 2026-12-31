@@ -290,11 +290,7 @@ void EIStaticModel::BuildDigests()
         field_0x10 = 0;
 }
 
-#ifdef NON_MATCHING
 // Puts each shader of the model that has bit 11 of its properties in the level's floor table.
-// 4 of 112 words differ: the next count and the next sub-model trade s3 and s4. Tried: the two steps
-// in either order, for, do and while (count--) loops, an if/else for the first sub-model, a
-// reference to the shader list, and a second GetCount call.
 void EIStaticModel::RegisterFloor()
 {
     if (mData.mModel) {
@@ -316,6 +312,8 @@ void EIStaticModel::RegisterFloor()
         while (count) {
             int shaders = sub->mShaders.GetCount();
             ESubModelShader *shader = shaders ? &sub->mShaders[0] : 0;
+            int left = count - 1;
+            ESubModel *next = sub + 1;
             for (int i = 0; i < shaders; i++) {
                 if (!shader->mShader)
                     shader->mShader = (ERShader *)_shaderman.AddRef(shader->mShaderId, 0, 0);
@@ -328,13 +326,11 @@ void EIStaticModel::RegisterFloor()
                 }
                 shader++;
             }
-            count--;
-            count--;
-            sub++;
+            count = left;
+            sub = next;
         }
     }
 }
-#endif
 
 // Wii: in the unnamed namespace. Half a tile more on each side.
 static inline void ExpandBoundingBox(EBound3 &bounds)

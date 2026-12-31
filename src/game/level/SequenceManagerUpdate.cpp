@@ -112,30 +112,33 @@ void CachedSimRenderManager::GetSimBoneOrientation(u32 sim, int node, EMat4 &mat
 }
 
 #ifdef NON_MATCHING
-// 0x33F978: 30 of 72 words match aligned. The logic is complete; ours computes the controller's
-// address before the call to Id and keeps it in a register of its own, where the game adds 4 to the
-// Sim's pointer after the matrix is set. Tried: the controller through a pointer, a reference and a
-// cast; the body as an inline function; the scale as one local for both calls.
+// 0x33F978: 31 of 72 words match aligned, and one cause explains the rest: the compiler moves
+// `sim + 4` and other sums up across the branches, which it stops doing once the loop is over
+// its size limit, source lines and inlined blocks included. With an EMat4 constructor that
+// calls an empty inline one for each of four rows, this source matches in every word. That
+// constructor is in common/EVec3.h, a shared header, so it waits for a commit of its own.
+// Wii: CachedSimRenderer::Update; inlined on PS2.
+static inline void UpdateSim(CachedSimRenderer *sim)
+{
+    EMat4 mat;
+    mat.Id();
+    if (sim->mBoneRendering) {
+        SequenceManager *manager = SequenceManager::GetSingleton();
+        manager->GetSimOrientationForBoneRendering(sim->mIndex, mat);
+    } else {
+        EVec3 scale(1.0f, 1.0f, 1.0f);
+        EVec3 rotation(0.0f, 0.0f, sim->mRotation);
+        EAnimController::CalcOrientMatrix(sim->mPosition, rotation, scale, mat);
+    }
+    sim->mAnim.Update(0, 0, EVec3(1.0f));
+    sim->mAnim.Compute(mat, _framecount);
+}
+
 void CachedSimRenderManager::Update()
 {
     for (int i = 0; i < kNumSims; i++) {
-        if (!mRenderSim[i])
-            continue;
-        CachedSimRenderer *sim = mSims[i];
-        if (!sim)
-            continue;
-        EMat4 mat;
-        mat.Id();
-        if (sim->mBoneRendering)
-            SequenceManager::GetSingleton()->GetSimOrientationForBoneRendering(sim->mIndex, mat);
-        else {
-            EVec3 scale(1.0f);
-            EVec3 rotation(0.0f, 0.0f, sim->mRotation);
-            EAnimController::CalcOrientMatrix(sim->mPosition, rotation, scale, mat);
-        }
-        EAnimController *controller = &sim->mAnim;
-        controller->Update(0, 0, EVec3(1.0f));
-        controller->Compute(mat, _framecount);
+        if (mRenderSim[i] && mSims[i])
+            UpdateSim(mSims[i]);
     }
 }
 #endif

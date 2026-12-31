@@ -100,10 +100,10 @@ int SimsMemCardWrap::LoadGame(const MemoryDevicePort_t &port)
 }
 
 #ifdef NON_MATCHING
-// 28 of 103 words differ, all three registers in a ring: the game puts the constant 1 in s0, the
-// status in s1 and the port in s2, this version has the status, the port, then the 1. Tried: the
-// 1 as a local, the status declared before and after toCard and only where it is used, the
-// delete as an inline of its own, a second status variable for the later half, ?:, and an else.
+// 14 of 103 words differ, all from one pair: the game has toCard in s3 and `a` in s4, ours the
+// other way round. The do { } while (0) puts the constant 1, the status and the port right. Tried:
+// toCard as an int, ?:, an inline function and an if/else; its tests nested, twice and in blocks
+// of their own; early returns; the DeleteFile result in five forms.
 // Name ours. SaveGame's devices: 0x1BC is the copy kept in memory, 2 the host's disk.
 static inline bool IsHost(const MemoryDevicePort_t &port) { return port.mDevice == 2; }
 
@@ -115,8 +115,9 @@ int SimsMemCardWrap::SaveGame(const MemoryDevicePort_t &port, bool a)
         toCard = true;
     if (toCard && !IsHost(port)) {
         int result = g_memoryCard.DeleteFile("icon.sys", port);
-        if (result != -7)
-            status = result;
+        if (result == -7)
+            result = status;
+        status = result;
         if (status != 1)
             return status;
     }
@@ -127,15 +128,18 @@ int SimsMemCardWrap::SaveGame(const MemoryDevicePort_t &port, bool a)
             return 0;
     }
     status = Globs::pNghResFile->SaveToMemoryCardCache();
-    if (status == 1) {
+    do {
+        if (status != 1)
+            break;
         status = SaveConfigFile(port);
         CheckForFileDescriptorLeaks(NghResFile::s_saveFileName, port);
-        if (toCard) {
-            status = MemoryCardCache::SaveMemoryCardCacheToCard(port);
-            if (status == 1)
-                status = g_memoryCard.FinishSave(port, 2, NghResFile::s_saveFileName);
-        }
-    }
+        if (!toCard)
+            return status;
+        status = MemoryCardCache::SaveMemoryCardCacheToCard(port);
+        if (status != 1)
+            return status;
+        return g_memoryCard.FinishSave(port, 2, NghResFile::s_saveFileName);
+    } while (0);
     return status;
 }
 #endif
