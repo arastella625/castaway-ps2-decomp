@@ -2237,9 +2237,6 @@ bool PCTTarget::calc_motive_ratings()
     return true;
 }
 
-#ifdef NON_MATCHING
-// Every word matches. Parked because it holds the constant of a pointer to a member function, which
-// the rebuild accepts only by an exception.
 // What the grab tool reports: nothing in hand (0 and 1), an object to sell or delete (2), one
 // picked up (3), and the ways out.
 bool PCTTarget::GrabManipulatorCallback(const InteractorModule::Interactor::CallbackData *callback)
@@ -2344,4 +2341,3 @@ bool PCTTarget::GrabManipulatorCallback(const InteractorModule::Interactor::Call
     }
     return false;
 }
-#endif

@@ -52,7 +52,6 @@ UISimulatorSupport::TutorialGUIManager::TutorialGUIManager()
     InstallGetVariableCommand("TUH_exists");
 }
 
-#ifdef NON_MATCHING
 // Wii's name, a function of UISimulatorSupport there.
 static inline IGoalUnlock *GetUnlockManagerFromFamily()
 {
@@ -62,8 +61,6 @@ static inline IGoalUnlock *GetUnlockManagerFromFamily()
     return 0;
 }
 
-// Every word matches. Parked because it holds the constant of a pointer to a member function, which
-// the rebuild accepts only by an exception.
 // Shows a tutorial once, while tutorials are on: unlock 0x2B turns them on and 0x2A off again.
 void UISimulatorSupport::TutorialGUIManager::TryCreateTutorialDialog(TutorialUnlockIndex index, char *title,
                                                                      char *body, bool newUI, bool grant,
@@ -98,4 +95,3 @@ void UISimulatorSupport::TutorialGUIManager::TryCreateTutorialDialog(TutorialUnl
     mDialogOpen = 1;
     mDialog.SpawnDialog();
 }
-#endif

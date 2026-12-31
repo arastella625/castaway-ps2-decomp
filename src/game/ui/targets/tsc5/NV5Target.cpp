@@ -920,7 +920,6 @@ void NV5Target::InstallCurrentTabShaders()
     }
 }
 
-#ifdef NON_MATCHING
 // Wii: GetTreeID, IsHutObject, IsDoor, IsGate and IsWindow. cXObject.cpp has the same bodies.
 inline int cXObject::GetTreeID(ObjEntryPoint entry)
 {
@@ -953,8 +952,6 @@ inline bool cXObject::IsWindow()
     return window;
 }
 
-// Every word matches. Parked because it holds the constant of a pointer to a member function, which
-// the rebuild accepts only by an exception.
 // Asks before the object in hand is sold. What is part of a building can't go in the inventory
 // instead.
 void NV5InteractorManager::CreateSellDialog(cXObject *object)
@@ -986,4 +983,3 @@ void NV5InteractorManager::CreateSellDialog(cXObject *object)
         mDialog.SpawnDialog();
     }
 }
-#endif

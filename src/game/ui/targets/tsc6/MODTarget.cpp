@@ -273,9 +273,6 @@ int MODTarget::GetTimeOfDayDisplayValue()
     return (int)((u32)minute / 5) % 288;
 }
 
-#ifdef NON_MATCHING
-// Every word matches. Parked because it holds the constant of a pointer to a member function, which
-// the rebuild accepts only by an exception.
 MODTarget::MODTarget()
     : mMoodShown(0), field_0x90(0), field_0x94(0), mMeterMuted(1), mRelationshipChanged(0),
       mMeterValue(8), mWarningBar(-1), mWarning(-1)
@@ -300,4 +297,3 @@ MODTarget::MODTarget()
     }
     _globals.mScreenManager->LoadUIScreen((UIScreenID)0x3a);
 }
-#endif
