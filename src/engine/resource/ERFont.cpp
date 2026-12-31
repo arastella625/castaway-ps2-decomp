@@ -3,7 +3,9 @@
 #include "base/core/EFile.h"
 #include "common/EString.h"
 #include "common/StringFunctions.h"
+#include "engine/graphics/E3DWindow.h"
 #include "engine/graphics/EGraphics.h"
+#include "engine/graphics/ERC.h"
 #include "engine/graphics/ERShader.h"
 #include "engine/manager/EShaderManager.h"
 #include "engine/resource/EResourceCtorInline.h"
@@ -430,4 +432,541 @@ void ERFont::ProcessFontFX(fontFXcommand *command, EMat4 *matrix, int index)
         matrix->PreRotateZ((f32)command->mTurn * (1.0f / 32767.0f));
         break;
     }
+}
+
+EVec4 operator*(const EVec4 &v, const EMat4 &mat); // 0x342F68
+
+// EMat4's copy constructor, called on a matrix that exists already.
+extern "C" EMat4 *CopyMat4(EMat4 *to, const EMat4 &from) __asm__("__5EMat4RC5EMat4");
+
+// Wii: EMat4's operator*=. It returns the matrix by value, so the caller has a spare copy.
+static inline EMat4 MultiplyBy(EMat4 &mat, const EMat4 &by)
+{
+    EMat4 product;
+    product.Mult4x4(mat, by);
+    CopyMat4(&mat, product);
+    return mat;
+}
+
+// The font's z on the screen. Wii: kFontZValue.
+#define FONT_Z 0.0f
+
+enum { kMaxCharacters = 22 };
+
+#define CHARACTER(text, wide, index) ((wide) ? ((const u16 *)(text))[index] : ((const u8 *)(text))[index])
+
+static inline EVec4 ScaledRow(const EMat4 &mat, int row, f32 s)
+{
+    return EVec4(s * mat.m[row][0], s * mat.m[row][1], s * mat.m[row][2], s * mat.m[row][3]);
+}
+
+// Two letters in a row, as the kerning table's key.
+struct LetterPair {
+    u32 mFirst;
+    u32 mSecond;
+
+    LetterPair(u32 first, u32 second) : mFirst(first), mSecond(second) {}
+    operator u32() const { return mFirst << 16 | mSecond; }
+};
+
+// Moves a letter's rectangle to the middle of its matrix: the corners become half sizes, and the
+// translation takes up the difference. Inlined on the Wii; name ours.
+void CentreRectangle(f32 *rect, EMat4 *matrix)
+{
+    f32 halfWidth = (rect[2] - rect[0]) * 0.5f;
+    f32 halfHeight = (rect[3] - rect[1]) * 0.5f;
+    f32 x = halfWidth - rect[2];
+    f32 y = halfHeight - rect[3];
+    rect[0] = -halfWidth;
+    rect[1] = -halfHeight;
+    rect[2] = halfWidth;
+    rect[3] = halfHeight;
+    EVec4 offset = ScaledRow(*matrix, 0, x) + ScaledRow(*matrix, 1, y);
+    (*matrix)[3].x -= offset.x;
+    (*matrix)[3].y -= offset.y;
+    (*matrix)[3].z -= offset.z;
+    (*matrix)[3].w -= offset.w;
+}
+
+// Wii: draws the text, or only measures it when erc is 0. Letters go out in lists of 22, one page
+// (texture) of the font at a time; size gets the corner where the text ends.
+// Parked: 55 of 804 words differ, all from one swap: the page counter ranks above `this` for $s2 in
+// the game and below it in ours. Every other word is the same, and DoDrawNormalize, the same loop
+// without the AlphaTest call, matches. The counter would need one more use, or a life 8 instructions
+// shorter. Tried: a dozen ways to pick the first page, seven for the last, the loop as for, while and do,
+// the index written out twice, AlphaTest in five places, four forms of the counting loops.
+#ifdef NON_MATCHING
+void ERFont::DoDraw(void *text, bool wide, bool snapX, bool snapY, const EVec2 &where, ERC *erc, EVec2 *size,
+    EWindow *, EMat4 *matrix, EVec2 *anchor, EFontMatrixType type, fontFXcommand *command)
+{
+    EWindow *window = EWindow::m_pCurrent3DWindow;
+    EMat4 letter;
+    fontFXcommand effect;
+    EMat4 screen;
+    if (!window && EWindow::m_pCurrentWindow) {
+        screen.Ortho(0.0f, EWindow::m_pCurrentWindow->mWindowMat.m[0][0],
+                     EWindow::m_pCurrentWindow->mWindowMat.m[1][1], 0.0f, 0.01f, 10.0f);
+        screen[0] *= 0.5f;
+        screen[1] *= -0.5f;
+        EVec4 &offset = screen[3];
+        offset.x = offset.x * 0.5f + 0.5f;
+        offset.y = offset.y * -0.5f + 0.5f;
+    } else {
+        screen.Id();
+    }
+    const EMat4 *projection = window ? &((E3DWindow *)window)->mUnitProjection : &screen;
+    if (command)
+        effect = *command;
+    if (!text || m_vScaler.x == 0.0f || m_vScaler.y == 0.0f) {
+        if (size)
+            *size = EVec2(0.0f);
+        return;
+    }
+    LoadFont();
+    EVec2 pos(where);
+    EMat4 turn;
+    EVec2 centre;
+    if (matrix) {
+        turn = *matrix;
+        EVec4 &row = turn[3];
+        row.x = row.y = row.z = 0.0f;
+        row.w = 1.0f;
+        centre = *anchor;
+    }
+    if (mSize->field_0xc == 1) {
+        if (snapX) {
+            pos.x = (f32)(int)(pos.x + 0.5f);
+            if (matrix)
+                centre.x = (f32)(int)(centre.x + 0.5f);
+        }
+        if (snapY) {
+            pos.y = (f32)(int)(pos.y + 0.5f);
+            if (matrix)
+                centre.y = (f32)(int)(centre.y + 0.5f);
+        }
+    }
+    f32 x = pos.x - 0.5f;
+    f32 y = pos.y - 0.5f;
+    pos.x = x;
+    pos.y = y;
+    if (matrix) {
+        centre.x -= 0.5f;
+        centre.y -= 0.5f;
+    }
+    f32 scale =
+        mHeight / mData.field_0x20;
+    f32 pageScale = mHeight / mSize->mSize;
+    f32 ascent = mData.field_0x10 * scale + 1.0f;
+    f32 top = y - (mData.field_0x14 * scale + 1.0f);
+    f32 bottom = top + ((int)mSize->field_0x8 * pageScale - 1.0f);
+    f32 space = mData.field_0x24 * scale * field_0x50;
+    int pages = mSize->mPages.GetCount();
+    EVec2 start(0.0f);
+    int counts[64];
+    int page;
+    int last;
+    if (erc) {
+        erc->EnableRasterModes(0x8000, 0);
+        erc->EnableRasterModes(0x40, 0);
+        start = pos;
+        page = field_0x70 != -1 ? field_0x70 : 0;
+        last = page + pages - 1;
+        if (pages > 1) {
+            for (int i = 0; i < pages; i++)
+                counts[i] = 0;
+            int index = 0;
+            for (u32 c = CHARACTER(text, wide, 0); c; c = CHARACTER(text, wide, index)) {
+                EFontCharacter *character;
+                if (mSize->mCharacters.Find(c, (u32 *)&character))
+                    counts[character->field_0xe]++;
+                index++;
+            }
+        } else {
+            int count = 0;
+            for (u32 c = CHARACTER(text, wide, 0); c; c = CHARACTER(text, wide, count))
+                count++;
+            counts[0] = count;
+        }
+    } else {
+        last = 0;
+        page = 0;
+    }
+    for (; page <= last; page++) {
+        int current = page % pages;
+        int letters = counts[current];
+        if (erc && letters == 0)
+            continue;
+        f32 pixelX = 0.0f;
+        f32 pixelY = 0.0f;
+        f32 rects[kMaxCharacters * 16];
+        f32 *out = rects;
+        int count = 0;
+        if (erc) {
+            if (field_0x70 != current) {
+                field_0x70 = current;
+                ((ERShader *)mSize->mPages[current]->mShader)->Select(erc, 0);
+            }
+            EFontPage *sheet = mSize->mPages[current];
+            pixelX =
+                1.0f / (int)sheet->field_0xc;
+            pixelY =
+                1.0f / (int)sheet->field_0x10;
+            pos = start;
+            erc->AlphaTest(false, 5, 0.5f, 0);
+        }
+        int index = 0;
+        u32 first = CHARACTER(text, wide, 0);
+        u32 next;
+        for (u32 c = first; c; c = next) {
+            index++;
+            next = CHARACTER(text, wide, index);
+            EFontCharacter *character;
+            if (mSize->mCharacters.Find(c, (u32 *)&character)) {
+                f32 left = pos.x - 1.0f;
+                f32 width = (int)(character->field_0x8 - character->field_0x4);
+                width = width * field_0x50 * pageScale;
+                f32 right = left + width;
+                if (erc && character->field_0xe == field_0x70) {
+                    f32 v0 = (int)(character->field_0xc * mSize->field_0x8) * pixelY;
+                    f32 v1 = (int)((character->field_0xc + 1) * mSize->field_0x8 - 1) * pixelY;
+                    f32 u0 = (int)character->field_0x4 * pixelX;
+                    f32 u1 = (int)character->field_0x8 * pixelX;
+                    if (matrix) {
+                        letter = *matrix;
+                        if (command && command->mKind) {
+                            ProcessFontFX(&effect, &letter, index);
+                            EVec3 middle(centre.x, centre.y, 0.0f);
+                            if (!type) {
+                                middle.x = (left + right) * 0.5f;
+                                middle.y = (top + bottom) * 0.5f;
+                                middle.z = 0.0f;
+                            }
+                            letter.PreTranslate(-middle);
+                            letter.PostTranslate(middle);
+                        }
+                    }
+                    *out++ = left;
+                    *out++ = top;
+                    *out++ = right;
+                    *out++ = bottom;
+                    if (matrix)
+                        CentreRectangle(out - 4, &letter);
+                    *out++ = u0;
+                    *out++ = v1;
+                    *out++ = u1;
+                    *out++ = v0;
+                    if (!matrix) {
+                        count++;
+                        if (count >= kMaxCharacters) {
+                            erc->RectList(count, rects, mColor, FONT_Z);
+                            count = 0;
+                            out = rects;
+                        }
+                    } else {
+                        MultiplyBy(letter, *projection);
+                        *out++ = letter[0].x;
+                        *out++ = letter[0].y;
+                        *out++ = letter[3].x;
+                        *out++ = 0.0f;
+                        *out++ = letter[1].x;
+                        *out++ = letter[1].y;
+                        *out++ = letter[3].y;
+                        *out++ = 0.0f;
+                        count++;
+                        if (count >= kMaxCharacters) {
+                            erc->RectListRot(count, rects, mColor, FONT_Z);
+                            count = 0;
+                            out = rects;
+                        }
+                    }
+                }
+                pos.x = right - 1.0f;
+            } else {
+                pos.x += space;
+            }
+            if (next) {
+                int kerning;
+                if (!mData.field_0x28.Find(LetterPair(c, next), (u32 *)&kerning))
+                    kerning = mData.field_0x18;
+                f32 gap = kerning * field_0x50;
+                if (mSize->field_0xc == 1) {
+                    if (gap < 0.0f)
+                        gap += -0.5f;
+                    else
+                        gap += 0.5f;
+                    gap = (f32)(int)gap;
+                }
+                pos.x += gap * scale;
+            }
+        }
+        if (!matrix) {
+            if (erc && count > 0)
+                erc->RectList(count, rects, mColor, FONT_Z);
+        } else {
+            if (erc && count > 0)
+                erc->RectListRot(count, rects, mColor, FONT_Z);
+        }
+    }
+    if (size) {
+        f32 y = top + ascent + 0.5f;
+        EVec2 end(pos.x + 0.5f, y);
+        if (mSize->field_0xc == 1) {
+            if (snapX)
+                end.x = (f32)(int)(end.x + 0.5f);
+            if (snapY)
+                end.y = (f32)(int)(y + 0.5f);
+        }
+        size->x = end.x;
+        size->y = end.y;
+    }
+    if (erc)
+        erc->DisableRasterModes(0x8000, 0);
+}
+#endif
+
+// Wii: DoDraw for positions given as parts of the window, from 0 to 1. It works in pixels and
+// divides again when it stores.
+void ERFont::DoDrawNormalize(void *text, bool wide, bool snapX, bool snapY, const EVec2 &where, ERC *erc,
+    EVec2 *size, EWindow *window, EMat4 *matrix, EVec2 *anchor, EFontMatrixType type, fontFXcommand *command)
+{
+    EMat4 letter;
+    fontFXcommand effect;
+    if (command)
+        effect = *command;
+    if (!text || m_vScaler.x == 0.0f || m_vScaler.y == 0.0f) {
+        if (size)
+            *size = EVec2(0.0f);
+        return;
+    }
+    LoadFont();
+    EVec2 pos(where);
+    EMat4 turn;
+    EVec2 centre;
+    if (matrix) {
+        turn = *matrix;
+        EVec4 &row = turn[3];
+        row.x = row.y = row.z = 0.0f;
+        row.w = 1.0f;
+        centre = *anchor;
+    }
+    if (!window)
+        window = EWindow::m_pCurrentWindow;
+    f32 width = window ? window->mWindowMat.m[0][0] : (f32)_pGfx->mActualScreenXSize;
+    f32 height = window ? window->mWindowMat.m[1][1] : (f32)_pGfx->mActualScreenYSize;
+    f32 px = pos.x * width;
+    pos.x = px;
+    pos.y *= height;
+    f32 unitX =
+        1.0f / width;
+    f32 unitY =
+        1.0f / height;
+    if (matrix) {
+        centre.x *= width;
+        centre.y *= height;
+    }
+    if (mSize->field_0xc == 1) {
+        if (snapX) {
+            pos.x = (f32)(int)(px + 0.5f);
+            if (matrix)
+                centre.x = (f32)(int)(centre.x + 0.5f);
+        }
+        if (snapY) {
+            pos.y = (f32)(int)(pos.y + 0.5f);
+            if (matrix)
+                centre.y = (f32)(int)(centre.y + 0.5f);
+        }
+    }
+    f32 x = pos.x - 0.5f;
+    f32 y = pos.y - 0.5f;
+    pos.x = x;
+    pos.y = y;
+    if (matrix) {
+        centre.x -= 0.5f;
+        centre.y -= 0.5f;
+    }
+    f32 scale =
+        mHeight / mData.field_0x20;
+    f32 pageScale = mHeight / mSize->mSize;
+    f32 ascent = mData.field_0x10 * scale + 1.0f;
+    f32 top = y - (mData.field_0x14 * scale + 1.0f);
+    f32 bottom = top + ((int)mSize->field_0x8 * pageScale - 1.0f);
+    f32 space = mData.field_0x24 * scale * field_0x50;
+    int pages = mSize->mPages.GetCount();
+    EVec2 start(0.0f);
+    int counts[64];
+    int page;
+    int last;
+    if (erc) {
+        erc->EnableRasterModes(0x8000, 0);
+        erc->EnableRasterModes(0x40, 0);
+        start = pos;
+        page = field_0x70 != -1 ? field_0x70 : 0;
+        last = page + pages - 1;
+        if (pages > 1) {
+            for (int i = 0; i < pages; i++)
+                counts[i] = 0;
+            int index = 0;
+            for (u32 c = CHARACTER(text, wide, 0); c; c = CHARACTER(text, wide, index)) {
+                EFontCharacter *character;
+                if (mSize->mCharacters.Find(c, (u32 *)&character))
+                    counts[character->field_0xe]++;
+                index++;
+            }
+        } else {
+            int count = 0;
+            for (u32 c = CHARACTER(text, wide, 0); c; c = CHARACTER(text, wide, count))
+                count++;
+            counts[0] = count;
+        }
+    } else {
+        last = 0;
+        page = 0;
+    }
+    for (; page <= last; page++) {
+        int current = page % pages;
+        int letters = counts[current];
+        if (erc && letters == 0)
+            continue;
+        f32 pixelX = 0.0f;
+        f32 pixelY = 0.0f;
+        f32 rects[kMaxCharacters * 16];
+        f32 *out = rects;
+        int count = 0;
+        if (erc) {
+            if (field_0x70 != current) {
+                field_0x70 = current;
+                ((ERShader *)mSize->mPages[current]->mShader)->Select(erc, 0);
+            }
+            EFontPage *sheet = mSize->mPages[current];
+            pixelX =
+                1.0f / (int)sheet->field_0xc;
+            pixelY =
+                1.0f / (int)sheet->field_0x10;
+            pos = start;
+        }
+        int index = 0;
+        u32 first = CHARACTER(text, wide, 0);
+        u32 next;
+        for (u32 c = first; c; c = next) {
+            index++;
+            next = CHARACTER(text, wide, index);
+            EFontCharacter *character;
+            if (mSize->mCharacters.Find(c, (u32 *)&character)) {
+                f32 left = pos.x - 1.0f;
+                f32 width = (int)(character->field_0x8 - character->field_0x4);
+                width = width * field_0x50 * pageScale;
+                f32 right = left + width;
+                if (erc && character->field_0xe == field_0x70) {
+                    f32 v0 = (int)(character->field_0xc * mSize->field_0x8) * pixelY;
+                    f32 v1 = (int)((character->field_0xc + 1) * mSize->field_0x8 - 1) * pixelY;
+                    f32 u0 = (int)character->field_0x4 * pixelX;
+                    f32 u1 = (int)character->field_0x8 * pixelX;
+                    f32 drawLeft = left;
+                    f32 drawTop = top;
+                    f32 drawRight = right;
+                    f32 drawBottom = bottom;
+                    if (matrix) {
+                        if (type == 1) {
+                            f32 halfHeight = (drawBottom - drawTop) * 0.5f;
+                            f32 halfWidth = (drawRight - drawLeft) * 0.5f;
+                            EVec4 middle(drawLeft + halfWidth - centre.x, drawTop + halfHeight - centre.y,
+                                         0.0f, 1.0f);
+                            middle = middle * turn;
+                            middle.x += centre.x;
+                            middle.y += centre.y;
+                            drawTop = middle.y - halfHeight;
+                            drawLeft = middle.x - halfWidth;
+                            drawBottom = middle.y + halfHeight;
+                            drawRight = middle.x + halfWidth;
+                        } else if (type == 0) {
+                            f32 halfHeight = (drawBottom - drawTop) * 0.5f;
+                            f32 halfWidth = (drawRight - drawLeft) * 0.5f;
+                            EVec4 middle(drawLeft + halfWidth - centre.x, drawTop + halfHeight - centre.y,
+                                         0.0f, 1.0f);
+                            middle.x *= turn.GetScaleX();
+                            middle.y *= turn.GetScaleY();
+                            middle.x += centre.x;
+                            middle.y += centre.y;
+                            drawTop = middle.y - halfHeight;
+                            drawLeft = middle.x - halfWidth;
+                            drawBottom = middle.y + halfHeight;
+                            drawRight = middle.x + halfWidth;
+                        }
+                        letter = *matrix;
+                        if (command && command->mKind)
+                            ProcessFontFX(&effect, &letter, index);
+                    }
+                    *out++ = drawLeft * unitX;
+                    *out++ = drawTop * unitY;
+                    *out++ = drawRight * unitX;
+                    *out++ = drawBottom * unitY;
+                    *out++ = u0;
+                    *out++ = v1;
+                    *out++ = u1;
+                    *out++ = v0;
+                    if (!matrix) {
+                        count++;
+                        if (count >= kMaxCharacters) {
+                            erc->RectList(count, rects, mColor, FONT_Z);
+                            count = 0;
+                            out = rects;
+                        }
+                    } else {
+                        *out++ = letter[0].x;
+                        *out++ = letter[0].y;
+                        *out++ = letter[3].x;
+                        *out++ = 0.0f;
+                        *out++ = letter[1].x;
+                        *out++ = letter[1].y;
+                        *out++ = letter[3].y;
+                        *out++ = 0.0f;
+                        count++;
+                        if (count >= kMaxCharacters) {
+                            erc->RectListRot(count, rects, mColor, FONT_Z);
+                            count = 0;
+                            out = rects;
+                        }
+                    }
+                }
+                pos.x = right - 1.0f;
+            } else {
+                pos.x += space;
+            }
+            if (next) {
+                int kerning;
+                if (!mData.field_0x28.Find(LetterPair(c, next), (u32 *)&kerning))
+                    kerning = mData.field_0x18;
+                f32 gap = kerning * field_0x50;
+                if (mSize->field_0xc == 1) {
+                    if (gap < 0.0f)
+                        gap += -0.5f;
+                    else
+                        gap += 0.5f;
+                    gap = (f32)(int)gap;
+                }
+                pos.x += gap * scale;
+            }
+        }
+        if (!matrix) {
+            if (erc && count > 0)
+                erc->RectList(count, rects, mColor, FONT_Z);
+        } else {
+            if (erc && count > 0)
+                erc->RectListRot(count, rects, mColor, FONT_Z);
+        }
+    }
+    if (size) {
+        f32 y = top + ascent + 0.5f;
+        EVec2 end(pos.x + 0.5f, y);
+        if (mSize->field_0xc == 1) {
+            if (snapX)
+                end.x = (f32)(int)(end.x + 0.5f);
+            if (snapY)
+                end.y = (f32)(int)(y + 0.5f);
+        }
+        size->x = end.x * unitX;
+        size->y = end.y * unitY;
+    }
+    if (erc)
+        erc->DisableRasterModes(0x8000, 0);
 }
