@@ -360,10 +360,7 @@ f32 SmoothRouteTester::SimulateWalk(EVec2 &from, EVec2 &to, f32 direction, f32 s
     return facing;
 }
 
-#ifdef NON_MATCHING
-// Merges points less than three sixteenths of a tile apart. 99 of 185 words: the game keeps an
-// offset into the route for each of the four points and we keep one pointer. Tried: indexing
-// `tiles` from i (99), a running pointer (167) and the route's operator[].
+// Merges points less than three sixteenths of a tile apart.
 void SmoothRouteInterpolator::TrimNearPoints(int start, TileList *route)
 {
     int count = route->size();
@@ -371,10 +368,11 @@ void SmoothRouteInterpolator::TrimNearPoints(int start, TileList *route)
     FTilePt *tiles = route->begin();
     int removed[28];
     int numRemoved = 0;
-    FTilePt *tile = tiles + start;
-    for (int i = start; i < count - 1; i++, tile++) {
+    for (int i = start; i < count - 1; i++) {
         if (left <= 3)
             break;
+        // Taken anew each time: GCC then keeps an offset for each of the four points.
+        FTilePt *tile = &tiles[i];
         EVec2 from = ConvertFTilePtToEVec2(tile[0]);
         EVec2 to = ConvertFTilePtToEVec2(tile[1]);
         EVec2 delta = to - from;
@@ -393,4 +391,3 @@ void SmoothRouteInterpolator::TrimNearPoints(int start, TileList *route)
     for (int j = numRemoved - 1; j >= 0; j--)
         route->erase(&tiles[removed[j]]);
 }
-#endif

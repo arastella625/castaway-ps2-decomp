@@ -364,10 +364,6 @@ void AwarenessManager::UpdateAwarenessAngle(u32 time)
     }
 }
 
-#ifdef NON_MATCHING
-// 15 of 86 words: the same instructions, with the turn rate loaded before the rotation's
-// zeros instead of after them. Tried: the rate read in the loop, as a const, at four places
-// before it, and the rotation set by constructor, by hand and through a pointer.
 // Turns mAngle toward mTarget and returns the part of it within the limit, for the first bone.
 EQuat AwarenessManager::GetFirstNodeRotation(f32 time, const EVec3 &limit)
 {
@@ -375,10 +371,9 @@ EQuat AwarenessManager::GetFirstNodeRotation(f32 time, const EVec3 &limit)
     EQuat rotation;
     EVec3 clamped;
     rotation.Id();
-    f32 rate = AwarenessTweakTool::kAwarenessAngleTurnRate;
     for (int i = 0; i <= 2; i++) {
         if (mAngle[i] != mTarget[i]) {
-            f32 step = time * rate;
+            f32 step = time * AwarenessTweakTool::kAwarenessAngleTurnRate;
             if (mTarget[i] - mAngle[i] < 0.0f)
                 step = -step;
             next[i] = mAngle[i] + step;
@@ -397,7 +392,6 @@ EQuat AwarenessManager::GetFirstNodeRotation(f32 time, const EVec3 &limit)
     rotation.Set(clamped.x, clamped.y, clamped.z);
     return rotation;
 }
-#endif
 
 // The rest of the turn, past the limit, for the second bone.
 EQuat AwarenessManager::GetSecondNodeRotation(const EVec3 &limit) const

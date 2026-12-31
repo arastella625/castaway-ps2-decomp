@@ -62,7 +62,8 @@ public:
 class AwarenessTweakTool {
 public:
     // Wii's names, by the functions that read them.
-    static f32 kAwarenessAngleTurnRate;           // 0x4A7878
+    // Const: GetFirstNodeRotation's loop stores through a pointer, and the load still leaves the loop.
+    static const f32 kAwarenessAngleTurnRate;     // 0x4A7878
     static f32 kAwarenessLookupDelay; // 0x4A787C  5.0
     static f32 kInfluenceTileDistance;            // 0x4A7880
     static f32 kAwarenessMaxAllowableAngle;       // 0x4A7884

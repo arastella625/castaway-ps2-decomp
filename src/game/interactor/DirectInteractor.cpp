@@ -193,12 +193,15 @@ void InteractorModule::DirectInteractor::CancelQueuedActions()
     CancelQueuedActionsInline();
 }
 
-#ifdef NON_MATCHING
-// 21 of 161 words differ (dd.py: 140 aligned): the saved registers rotate (the game keeps
-// &_globals in s1, the command in s2 and the Sim in s3; here the command, the Sim, then
-// &_globals), and IsInControl's test becomes sltu where the game moves canSwitch's 1 and uses
-// movz. Tried: a globals pointer or reference (104), canSwitch as int or declared first, the
-// command copied to an int, and the pet test as an inline helper (120).
+// CameraDirector::IsInControl, with its test in one piece.
+static inline bool IsInControl(const CameraDirector *director)
+{
+    bool inControl = false;
+    if (director->mState && director->mState != 8)
+        inControl = true;
+    return inControl;
+}
+
 // Nothing while there is no player Sim or a flow change is pending. Command 0 (a pet only when
 // pets are selectable) marks the press; 0x17 toggles the hut's transparency; 0x12 opens the Sim
 // switcher once a cancellable camera lets go; 4 cancels every action; 0x1C, PS2 only, asks for
@@ -219,7 +222,7 @@ void InteractorModule::DirectInteractor::OnCommandPressed(InteractorInputManager
     } else if (command == 0x12) {
         bool canSwitch = true;
         CameraDirector *director = _globals.mCameraDirector;
-        if (director && director->IsInControl()) {
+        if (director && IsInControl(director)) {
             // Wii: CanCancel.
             if (director->mMode)
                 director->ReleaseCurrentCamera();
@@ -253,7 +256,6 @@ void InteractorModule::DirectInteractor::OnCommandPressed(InteractorInputManager
         CancelQueuedActionsInline();
     }
 }
-#endif
 
 // The limit is 100000 seconds, so holding the button never cancels.
 bool InteractorModule::DirectInteractor::CheckCancelTimer()
@@ -372,15 +374,6 @@ void InteractorModule::DirectInteractor::ExecuteObjectActionMenu(cXObject *objec
         objects.RemoveAll();
         ResetInputState();
     }
-}
-
-// CameraDirector::IsInControl, with its test in one piece.
-static inline bool IsInControl(const CameraDirector *director)
-{
-    bool inControl = false;
-    if (director->mState && director->mState != 8)
-        inControl = true;
-    return inControl;
 }
 
 // Command 0x12 held opens the Sim switcher, once a running camera sequence lets go.

@@ -458,12 +458,6 @@ f32 ChimpAnimator::GetZRotation()
     return mRealDir;
 }
 
-#ifdef NON_MATCHING
-// 3 of 301 words differ, all in the loop that steps to the second node: the game keeps node++ in
-// the loop, and GCC here folds it into the offset of the load after it. Tried: every kind of loop and
-// counter, the step in an inline, by reference and by address, a second pointer, a cast, and
-// reading the field at each use.
-//
 // As SAnimator2's, for an animal that doesn't wade: it finds the clip and the node itself.
 void ChimpAnimator::setMovementVelocityFromAnimation()
 {
@@ -495,8 +489,9 @@ void ChimpAnimator::setMovementVelocityFromAnimation()
             if (0.0f != duration) {
                 track.mAnim = anim;
                 mESim->mAnimController.CreateStreams(&track);
+                // Straight from the member: through operator[] GCC works out where the loop leaves it.
+                EAnimNodeDataPos *node = anim->mNodes.mData;
                 EACTrackNodeStreams *streams = track.mStreams;
-                EAnimNodeDataPos *node = &anim->mNodes[0];
                 for (int i = 0; i < 1; i++) {
                     node++;
                     streams++;
@@ -522,4 +517,3 @@ void ChimpAnimator::setMovementVelocityFromAnimation()
         }
     }
 }
-#endif

@@ -662,24 +662,15 @@ int CasSimDescription::GetClothingTextureInfo(Sim::eSimPartsMapLocation location
     return count;
 }
 
-#ifdef NON_MATCHING
-// 39 of 60 words differ, most of them only shifted. The code is the same up to the end of
-// the loop inside clear(). There the game closes the loop with a "branch likely" (bnel)
-// where this has a plain bne, and afterwards it keeps the body part index in a1 where this
-// uses a2, which also moves the blocks that follow. Both say the game's compiler thought
-// the loop's pointer was still needed after the loop, so the source shape of
-// eastl::vector::clear() here is still a guess. The loop's padding itself matches
-// (tools/asm_filter.py).
-bool CasSimDescription::GetValidClothingSetIndexes(
+int CasSimDescription::GetValidClothingSetIndexes(
     Character::eBodyPart part, eastl::vector<Sim::ClothingSetIndexInfo, eastl::allocator> &indexes)
 {
     indexes.clear();
     u8 index = CasUtils::GetBodyPartDBIndexInline(part);
     if (index == 0x7f)
-        return false;
+        return 0;
     return bodyParts[index]->GetValidClothingSetIndexes(indexes);
 }
-#endif
 
 // Fills the list with the tattoos the Sim may have at a location, "none" first. Returns how many.
 int CasSimDescription::GetValidTattooIndexes(

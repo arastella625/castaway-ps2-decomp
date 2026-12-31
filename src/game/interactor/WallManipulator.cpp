@@ -315,16 +315,16 @@ void InteractorModule::WallManipulator::IncrementSellCountForStyle(int style)
 }
 
 #ifdef NON_MATCHING
-// 2 of 65 words differ: the game tests the second flag with bnez/beqz, this with a compare to 1.
-// Tried thirteen spellings: no `== true`, else-if, a bool local, shift-and-test inlines that
-// return int and bool, `|=`, and a ternary. All the others are 9 words or more.
+// 1 of 65 words differs: the game tests the first flag with bnez, this with a compare to 1. The
+// game has the 1 in a register before both tests, which only a compare to true gives here. Tried
+// about thirty spellings, with the 1 as a named bool or int and with each test written each way.
 void InteractorModule::WallManipulator::SendBuildItemCountChangeEvent(int count)
 {
     CallbackData data;
     data.mCount = count;
     data.mSold = mSold;
     data.mArmed = false;
-    if (IsAnchored() == true || IsRoomPreview() == true)
+    if (IsAnchored() == true || IsRoomPreview())
         data.mArmed = true;
     NotifyClient(6, data, mParams);
     mSold.clear();
