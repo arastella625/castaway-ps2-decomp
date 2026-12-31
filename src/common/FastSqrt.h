@@ -9,9 +9,8 @@
 // which isn't volatile (AptMathObj::sMethod_sqrt).
 static inline f32 fastsqrtf(f32 x)
 {
-    f32 result;
-    __asm__ __volatile__("sqrt.s %0,%1" : "=f"(result) : "f"(x));
-    return result;
+    __asm__ __volatile__("sqrt.s %0,%0" : "=f"(x) : "0"(x));
+    return x;
 }
 
 #endif
