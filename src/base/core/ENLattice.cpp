@@ -1,6 +1,8 @@
 #include "base/core/ENLattice.h"
 #include "base/core/EStream.h"
 #include "common/EString.h"
+#include "common/EVec3Length.h"
+#include "common/EVecMath.h"
 #include "common/StringFunctions.h"
 
 extern "C" f32 powf(f32 x, f32 y); // 0x35DD48
@@ -165,4 +167,21 @@ EVec3 ENLattice::GetProcessPoint(int frame, int x, int y, int z)
         }
     }
     return point;
+}
+
+// In place, so that a temporary needs no name.
+static inline const EVec3 &Normalized(const EVec3 &v)
+{
+    Normalize((EVec3 &)v);
+    return v;
+}
+
+// How far the line b goes on past the end, turned by the angle between a and b once more.
+EVec3 ENLattice::ExtendStep(EVec3 a, EVec3 b)
+{
+    Normalize(a);
+    EVec3 side = Cross(Normalized(Cross(a, b)), a);
+    f32 along = Dot(b, a);
+    f32 across = Dot(b, side);
+    return along * a - across * side;
 }

@@ -117,6 +117,29 @@ void EWindow::SetOutputCoordinates(const TRect<f32> &rect)
     }
 }
 
+// The matrix that takes the input rectangle to the output one: moves the input's corner to the
+// origin, scales and moves again. An empty side scales by 1.
+void EWindow::CalcWindowMat()
+{
+    f32 width = mInputCoords.Width();
+    f32 height = mInputCoords.Height();
+    f32 scaleX, scaleY;
+    if (width == 0.0f)
+        scaleX = 1.0f;
+    else
+        scaleX = mOutputCoords.Width()
+            / width;
+    if (height == 0.0f)
+        scaleY = 1.0f;
+    else
+        scaleY = mOutputCoords.Height()
+            / height;
+    mWindowMat.Translate(EVec3(-mInputCoords.left, -mInputCoords.top, 0.0f));
+    mWindowMat.PostScale(EVec3(scaleX, scaleY, 1.0f));
+    mWindowMat.PostTranslate(EVec3(mOutputCoords.left, mOutputCoords.top, 0.0f));
+    WindowMatrixChanged();
+}
+
 // Wii: the clip rectangle through the window matrix's scale and translation, then that
 // clamped to the output rectangle, which may run either way on each axis. The game's max.s
 // and min.s come from g++'s minimum and maximum operators (>? and <?); the Wii compares and

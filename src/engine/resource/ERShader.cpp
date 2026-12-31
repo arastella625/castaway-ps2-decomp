@@ -1102,3 +1102,26 @@ void ERShader::InitDayNightShaders(int hour, int minute)
     for (ERShader **i = shaders.begin(); i != shaders.end(); ++i)
         (*i)->DelRef();
 }
+
+// Moves the blend towards the incoming shader on by `dt` seconds; at the end that one takes over.
+void ERShader::InterpolateShaders(f32 dt)
+{
+    if (dt == 0.0f)
+        return;
+    mBlend += dt;
+    if (mBlend >= mDef.mBlendTime) {
+        BlendCurrentShader(0.0f);
+        ChangeCurrentShader(mIncoming);
+        mIncoming = 0;
+        mFlags &= 0xFFFFFFF7;
+        EShaderBlend *blend = mBlendData;
+        if (blend) {
+            blend->~EShaderBlend();
+            _shaderman.Free(blend);
+        }
+        mBlendData = 0;
+    } else {
+        BlendCurrentShader(mBlend
+                           / mDef.mBlendTime);
+    }
+}

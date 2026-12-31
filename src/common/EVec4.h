@@ -4,6 +4,7 @@
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "common/types.h"
 #include "common/EVec3.h"
+#include "common/FastSqrt.h"
 
 // Wii: EVec4, four floats. Wii has the constructor from an EVec3 (w = 1) and a conversion
 // to EVec3& that the colour setters use.
@@ -58,11 +59,32 @@ struct EVec4 {
         w = v;
         return *this;
     }
+    EVec4 &operator*=(f32 s)
+    {
+        x *= s;
+        y *= s;
+        z *= s;
+        w *= s;
+        return *this;
+    }
+    f32 MagSq() const { return x * x + y * y + z * z + w * w; }
+    f32 Mag() const { return fastsqrtf(MagSq()); }
+    // All four, as EMat4::ToEulerXYZ does to its rows.
+    EVec4 &Normalize()
+    {
+        f32 mag = Mag();
+        if (mag != 0.0f)
+            *this *= 1.0f / mag;
+        return *this;
+    }
     // Wii: __vc__5EVec4Fi.
     f32 &operator[](int index) { return (&x)[index]; }
     const f32 &operator[](int index) const { return (&x)[index]; }
     // Wii: __ml__5EVec4CFf, __apl__5EVec4FRC5EVec4 and Mult__5EVec4FRC5EVec4RC5EVec4, inline here.
     EVec4 operator*(f32 s) const { return EVec4(x * s, y * s, z * s, w * s); }
+    // Wii: written out in E3DWindow::TransformToWorld.
+    EVec4 operator+(const EVec4 &v) const { return EVec4(x + v.x, y + v.y, z + v.z, w + v.w); }
+    EVec4 operator-(const EVec4 &v) const { return EVec4(x - v.x, y - v.y, z - v.z, w - v.w); }
     EVec4 &operator+=(const EVec4 &other)
     {
         x += other.x;

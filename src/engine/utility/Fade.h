@@ -5,6 +5,9 @@
 
 #include "common/EBound3.h"
 #include "common/EVec4.h"
+#include "engine/graphics/ECullPlane.h"
+
+class EInstance;
 
 // Wii: PyramidFade and HeightFade (engine/utility), what fades walls and floors out of the
 // camera's way. The file name is ours.
@@ -12,22 +15,30 @@
 // PS2 inlines SetInterestFade.
 class PyramidFade {
 public:
-    u8 pad_0x0[0x50];
-    EVec4 field_0x50;    // 0x50  a plane; the signs of x and y choose the corners below
-    u8 pad_0x60[0x50];
-    f32 field_0xb0[2];   // 0xb0
+    EInstance *mTargets[2]; // 0x00  never faded
+    // The pyramid stands on the triangle's side between corners 0 and 1; its tip is the eye.
+    ECullPlane mBase;    // 0x10  the plane of the eye and that side
+    ECullPlane mTop;     // 0x30
+    ECullPlane mBack;    // 0x50  through the side; the signs of x and y choose the corners below
+    ECullPlane mLeft;    // 0x70
+    ECullPlane mRight;   // 0x90
+    f32 field_0xb0[2];   // 0xb0  the side's middle on the ground
     f32 field_0xb8[2];   // 0xb8  -field_0xc0 * field_0xb0
     f32 field_0xc0[2];   // 0xc0  1 or -1
-    u8 pad_0xc8[0x18];
+    EVec3 mEye;          // 0xc8
+    EVec3 mInterest;     // 0xd4  a box further from the eye than this, and a tenth, stays
     u8 field_0xe0[4];    // 0xe0  which float of an EBound3 to test
     bool mEnabled;       // 0xe4
-    u8 pad_0xe8[0x10];
-    int mInterestFade;   // 0xf8  IsOutsideFadeVolume reads it
+    bool mUseDepth;      // 0xe8  test field_0xe0's corners and the distance in place of mBack
+    u8 pad_0xec[0xc];
+    int mInterestFade;   // 0xf8  0 fades nothing, 1 spares what can be interacted with
     u8 pad_0xfc[4];
 
     void SetInterestFade(int type) { mInterestFade = type; }
     void SetEnabled(bool enabled);
+    void Setup(const EVec3 &eye, const EVec3 *corners); // 0x45B8B8
     void DeriveDepthData();
+    bool IsOutsideFadeVolume(EInstance *instance, const EBound3 &box) const; // 0x45C020
 };
 
 extern PyramidFade g_pyramidFade; // 0x5A8860
@@ -39,7 +50,11 @@ public:
     EVec3 mEnd;       // 0x0c
     EVec3 mDirection; // 0x18
     EVec3 mInverse;   // 0x24  1 over each part of the direction
+    EVec3 mTarget;    // 0x30  the end; without mBounded, x and y are out of reach
+    int mBounded;     // 0x3c  Names ours
 
+    void Setup(const EVec3 &start, const EVec3 &end); // 0x463FE8
+    void SetBounded(int bounded);                     // 0x45C7E0, our name
     bool IsLineIntersected(const EBound3 &box) const; // 0x45C5E0
 };
 
@@ -78,6 +93,8 @@ public:
     void Setup(const EVec3& pos); // 0x464170
     void SetCeilingForceInvisible(bool on); // 0x4641E0
     f32 GetWallAlpha(f32 alpha);            // 0x4641E8  Wii's name
+    // Wii's name. Between a point 3.5 from the camera and the target, by mFade.
+    EVec3 GenerateAdjustedInterestPt(const EVec3 &eye, EVec3 target); // 0x45C950
 };
 
 extern HeightFade g_heightFade; // 0x5A89A0

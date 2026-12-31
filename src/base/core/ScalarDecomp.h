@@ -10,6 +10,8 @@ struct ScalarKeyframe {
     f32 mPoint;     // 0x0
     int mFrame;     // 0x4
     f32 field_0x8;  // 0x8
+
+    ScalarKeyframe() {}
 };
 
 // Wii: ScalarDecomp, a compressed track of one number. EVec3Decomp's twin without the flags.

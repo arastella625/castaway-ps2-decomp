@@ -15,6 +15,7 @@
 #include "common/EBound3.h"
 #include "common/EBoundSphere.h"
 #include "common/EVec2.h"
+#include "common/EVec3Length.h"
 #include "engine/utility/EFrameAllocGroup.h"
 
 extern u32 _framecount; // 0x49FDB8
@@ -97,6 +98,11 @@ static inline f32 Clamp(f32 v, f32 low, f32 high)
     return v >= low ? v <? high : low;
 }
 
+static inline f32 Clamp01(f32 v)
+{
+    return v >= 0.0f ? v <? 1.0f : 0.0f;
+}
+
 static inline void SetFrame(EACTrack *track, f32 frame, bool a)
 {
     if (track && track->mActive == 1) {
@@ -132,6 +138,25 @@ static inline void SetBlendSmooth(EAnimController *controller, EACTrack *track, 
         if (to != 0.0f)
             controller->SetTrackActive(track, true);
     }
+}
+
+// The position as a part of the clip, 0 to 1. Name ours.
+static inline f32 Pos(EACTrack *track)
+{
+    if (track && track->mActive == 1)
+        return track->mFrame / (track->mAnim->field_0x18 - 1);
+    return 0.0f;
+}
+
+// GetSlavePos's body. Name ours.
+static inline f32 SlavePos(EACTrack *slave, EACTrack *master)
+{
+    f32 length = slave->mAnim->field_0x18 - 1;
+    f32 pos = master->mFrame / (master->mAnim->field_0x18 - 1) + slave->mPhaseLockOffset;
+    while (pos > 1.0f)
+        pos -= 1.0f;
+    pos *= length;
+    return pos;
 }
 
 EACTrack::EACTrack()
@@ -1543,6 +1568,49 @@ void EAnimController::StopTrack(eTrackFlags track)
     DeactivateTrack(TrackFromFlags(this, track));
 }
 
+// Moves the intensity one frame on: along a Hermite curve, or part of the way to the end each frame.
+void EAnimController::BlendTrackIntensity(EACTrack *track)
+{
+    f32 intensity = track->mIntensity;
+    if (track->mBlendMode == 1) {
+        track->mBlendAge += _dt * field_0x5c / track->field_0x78;
+        track->mBlendAge = Clamp01(track->mBlendAge);
+        f32 t = track->mBlendAge;
+        f32 a = track->field_0x7c;
+        f32 b = track->field_0x80;
+        f32 part = (-2.0f + b + a) * t * t * t + (3.0f - b - 2.0f * a) * t * t + a * t;
+        part = Clamp01(part);
+        intensity = track->mBlendFrom + (track->mBlendTo - track->mBlendFrom) * part;
+    } else if (track->mBlendMode == 2) {
+        track->mBlendAge += _dt * field_0x5c / track->field_0x78;
+        track->mBlendAge = Clamp01(track->mBlendAge);
+        intensity = track->mIntensity + track->mBlendAge * (track->mBlendTo - track->mIntensity);
+        intensity = Clamp01(intensity);
+        if (__builtin_fabsf(track->mBlendTo - intensity) < track->field_0x68)
+            intensity = track->mBlendTo;
+    }
+    if (intensity == track->mBlendTo) {
+        track->mBlendMode = 0;
+        track->mBlendAge = 0.0f;
+    }
+    SetIntensity(track, intensity, false);
+}
+
+void EAnimController::RestartTrack(eTrackFlags track)
+{
+    EACTrack *found = TrackFromFlags(this, track);
+    if (found && found->mActive == 1) {
+        found->mFrame = 0.0f;
+        found->field_0x4c = 0.0f;
+        found->mComplete = false;
+        for (ERedBlackTreeNode *node = found->mLockedTracks.Head(); node;
+             node = ERedBlackTree::Next(node)) {
+            EACTrack *locked = (EACTrack *)ERedBlackTree::GetValue(node);
+            locked->mFrame = SlavePos(locked, found);
+        }
+    }
+}
+
 u32 EAnimController::GetTrackAnimId(eTrackFlags track)
 {
     EACTrack *found = TrackFromFlags(this, track);
@@ -1619,6 +1687,11 @@ f32 EAnimController::GetTrackFrame(eTrackFlags track)
     return 0.0f;
 }
 
+f32 EAnimController::GetTrackPos(eTrackFlags track)
+{
+    return Pos(TrackFromFlags(this, track));
+}
+
 void EAnimController::SetTrackPos(eTrackFlags track, f32 pos, bool a)
 {
     SetPos(TrackFromFlags(this, track), pos, a);
@@ -1661,6 +1734,15 @@ EVec3 EAnimController::GetAnimRootNodeTrans(EACTrack *track)
     return EVec3(0.0f);
 }
 
+// Where the bone rests, carried by its matrix now.
+EVec3 EAnimController::CalcNodePos(int node)
+{
+    if (node < 0 || node >= GetNodeCount())
+        return EVec3(0.0f, 0.0f, 0.0f);
+    const EMat4 &mat = GetNodeMatrix(node);
+    return mat * (Character(this)->mNodes[node].field_0x10 * (1.0f / mModelScale));
+}
+
 void EAnimController::CalcNodeBindPoseInv(int node, EMat4 &mat)
 {
     mat.Id();
@@ -1676,6 +1758,53 @@ void EAnimController::CalcNodeBindPoseInv(int node, EMat4 &mat)
             mat.PreTranslate(-info.field_0x10);
         }
     }
+}
+
+// The node's matrix without the model's scale. Name ours.
+static inline void UnscaledMatrix(EAnimController *controller, int node, EMat4 &mat)
+{
+    if (node < 0 || node >= controller->GetNodeCount()) {
+        mat.Id();
+        return;
+    }
+    if (controller->mNodeMatrices)
+        mat = controller->mNodeMatrices[node];
+    else
+        mat.Id();
+    if (controller->mModelScale != 1.0f)
+        mat.PreScale(1.0f / controller->mModelScale);
+}
+
+// CalcNodeBindPose's work without its test of the index. Name ours.
+static inline void BindPose(EAnimController *controller, int node, EMat4 &mat)
+{
+    ERCharacter *character = Character(controller);
+    if (character && character->mNodes.mData) {
+        ECharacterNode &info = character->mNodes[node];
+        if (info.field_0xb0) {
+            mat.Translate(info.field_0x10);
+        } else {
+            mat = info.field_0x30;
+            mat.PostTranslate(info.field_0x10);
+        }
+    } else {
+        mat.Id();
+    }
+}
+
+void EAnimController::CalcNodeOrient(int node, EMat4 &mat)
+{
+    if (node < 0 || node >= GetNodeCount()) {
+        mat.Id();
+        return;
+    }
+    EMat4 world;
+    UnscaledMatrix(this, node, world);
+    EMat4 pose;
+    BindPose(this, node, pose);
+    EMat4 result;
+    result.Mult4x4(pose, world);
+    mat = result;
 }
 
 void EAnimController::SetTrackActive(EACTrack *track, bool active)
@@ -1748,6 +1877,35 @@ void EAnimController::MirrorBones(EACNodeState *nodes)
     }
 }
 #endif
+
+// Bit 2 of the flags: some bone has been moved or turned by hand.
+void EAnimController::UpdateEnableBoneTranslationFlag()
+{
+    ERedBlackTreeNode *node;
+    bool moved = false;
+    for (node = field_0x90.Head(); node; node = ERedBlackTree::Next(node)) {
+        if (Mag(*(EVec3 *)ERedBlackTree::GetValue(node)) > 0.0f) {
+            moved = true;
+            goto done1;
+        }
+    }
+done1:
+    if (moved) {
+        mFlags |= 4;
+        return;
+    }
+    for (node = field_0x9c.Head(); node; node = ERedBlackTree::Next(node)) {
+        if (Mag(*(EVec3 *)ERedBlackTree::GetValue(node)) > 0.0f) {
+            moved = true;
+            goto done2;
+        }
+    }
+done2:
+    if (moved)
+        mFlags |= 4;
+    else
+        mFlags &= ~4;
+}
 
 // 88 of 94 words line up: the game has the search's node in a1 and the track in a0, ours the other
 // way round. Tried: a while loop, the track declared outside, the search as an inline function, a
@@ -1999,6 +2157,11 @@ void EAnimController::CalcOrientMatrix(const EVec3 &pos, const EVec3 &rotation, 
     mat.PostTranslate(pos);
 }
 
+f32 EAnimController::GetSlavePos(EACTrack *slave, EACTrack *master)
+{
+    return SlavePos(slave, master);
+}
+
 void EAnimController::AnimateMorphChannels(EACTrack *track, EACAttributeStates &states)
 {
     int count = track->mMorphStreams.mCount;
@@ -2114,6 +2277,11 @@ void EAnimController::SetTrackPhaseLock(EACTrack *track, EACTrack *to, f32 offse
         }
         track->mPhaseLockOffset = offset;
     }
+}
+
+f32 EAnimController::GetTrackPos(EACTrack *track)
+{
+    return Pos(track);
 }
 
 void EAnimController::SetTrackPos(EACTrack *track, f32 pos, bool a)

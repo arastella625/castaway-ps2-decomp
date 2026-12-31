@@ -24,6 +24,13 @@ struct EVec3 {
         return *this;
     }
     // Wii: __amu__5EVec3Ff.
+    EVec3 &operator-=(const EVec3 &other)
+    {
+        x -= other.x;
+        y -= other.y;
+        z -= other.z;
+        return *this;
+    }
     EVec3 &operator*=(f32 s)
     {
         x *= s;
@@ -92,11 +99,14 @@ struct EMat4 {
     EMat4 &BlendQuat(f32 amount, const EMat4 &from, const EMat4 &to); // 0x3C8320
     f32 ExtractAxisRotation(const EVec3 &axis) const; // 0x3DBF58
     void Mult4x4(const EMat4 &a, const EMat4 &b); // 0x3DB2C8
-    // Wii: the angle in degrees, the aspect, and the near and far distances. Return type unproven.
-    void Projection(f32 fieldOfView, f32 aspect, f32 nearPlane, f32 farPlane); // 0x3DBFD0
-    EMat4 &Invert(const EMat4 &source);       // 0x3C7878
+    // Wii: the angle in degrees, the aspect, and the near and far distances.
+    EMat4 &Projection(f32 fieldOfView, f32 aspect, f32 nearPlane, f32 farPlane); // 0x3DBFD0
+    EMat4 &Ortho(f32 left, f32 right, f32 bottom, f32 top, f32 nearPlane, f32 farPlane); // 0x3DC0D8
+    EMat4 &Normalize();                       // 0x3C77C0
+    bool Invert(const EMat4 &source);         // 0x3C7878
     void GetLookAtPos(EVec3 &eye, EVec3 &at, EVec3 &up); // 0x3C7E70  Wii's name
     EMat4 &LookAtPos(const EVec3 &eye, const EVec3 &at, const EVec3 &up); // 0x3C7F50
+    EMat4 &LookAtDirect(const EVec3 &from, const EVec3 &to, f32 amount); // 0x3C81C0  Wii's name
     f32 GetMaxScale() const;                  // 0x3DBE18
     EVec3 ToEulerXYZ() const;                 // 0x3C8490
     void GetHPR(f32 &heading, f32 &pitch, f32 &roll); // 0x3DBEB8

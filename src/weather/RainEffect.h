@@ -38,6 +38,18 @@ public:
     EVec2 mHouseOffset;         // 0x9c
     // To 0xb0: the matrix is aligned to 16.
 
+    // Wii's names; inlined on PS2 (WeatherManager::Update).
+    void Update()
+    {
+        if (mInstance)
+            mInstance->Update();
+    }
+    void DoAnimation()
+    {
+        if (mInstance)
+            mInstance->DoAnimation();
+    }
+
     void *operator new(unsigned int size)
     {
         return MainHeap()->MallocAlignedWrapper(size, 0x10, 0, 0);
@@ -75,6 +87,8 @@ public:
     void Draw(ERC *erc);       // 0x351A68
     void SetWindAcceleration(); // 0x351F30
     int CreateRainInstance();  // 0x356420
+    // Wii's name: that far ahead of the camera on the ground, in the house's tiles.
+    EVec2 GetPositionInFrontOfCamera(f32 distance); // 0x352218
     void SetRainShaderState(); // 0x3564D8
 };
 

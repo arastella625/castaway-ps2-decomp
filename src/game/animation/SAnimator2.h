@@ -333,6 +333,7 @@ public:
     void Enable(bool enable, const EMat4 &mat);                             // 0x404368
     void StopAllTracks();                                                   // 0x4037B0
     f32 GetTrackPos(eTrackFlags track);            // 0x3F3790
+    f32 GetTrackPos(EACTrack *track);              // 0x403E80
     f32 GetTrackSpeed(eTrackFlags track);          // 0x3F26A0
     bool IsTrackValid(eTrackFlags track);          // 0x3ED7E8
     void SetTrackPos(eTrackFlags track, f32 pos, bool a); // 0x3F3940
@@ -433,6 +434,7 @@ public:
     static void Blend(f32 amount, struct EACNodeState &to, const struct EACNodeState &from); // 0x3EFFC0
     static void Layer(f32 amount, struct EACNodeState &to, const struct EACNodeState &from); // 0x3F0148
     EVec3 CalcNodePos(int node);                        // 0x3F43F8
+    const EMat4 &GetNodeMatrix(int node);               // 0x404108  Wii's name
     void UpdateEnableBoneTranslationFlag();             // 0x3F4B78
     void MirrorBones(struct EACNodeState *nodes);       // 0x3F49E0
     void BlendTrackAttributes(EACTrack *track, const EACAttributeStates &from,

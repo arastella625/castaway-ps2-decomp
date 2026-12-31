@@ -59,6 +59,7 @@ public:
         field_0x120 = 0;
     }
     TRect<f32> GetPIPRect();       // 0x34DDB8
+    inline TRect<f32> GetPIPRectInline();
     void setupPortal();            // 0x33A748
     void DoPictureInPicture(bool show, cXObject *object, bool b, int durationMs, int c, int size,
                             bool d, bool keep, const u16 *text, bool e); // 0x34DF40

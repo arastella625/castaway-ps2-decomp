@@ -26,7 +26,7 @@ struct EBoundSphere {
         mRadius = other.mRadius;
     }
 
-    void Combine(const EBoundSphere &a, const EBoundSphere &b); // 0x3C5B70  Wii's name
+    EBoundSphere &Combine(const EBoundSphere &a, const EBoundSphere &b); // 0x3C5B70  Wii's name
 
     // Wii: __as__12EBoundSphereFRC12EBoundSphere, a call there; member by member, so the radius
     // goes through a float register.

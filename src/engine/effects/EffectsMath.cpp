@@ -12,8 +12,8 @@ struct SinCosStep {
 
 extern SinCosStep *s_pSinCosTable; // 0x49FE1C  Wii name: 18 steps for a quarter turn
 
-// Wii's name, inlined on PS2. Radians.
-static inline void SinCosf(f32 angle, f32 &sine, f32 &cosine)
+// SinCosf below, inlined in this file's others. Radians.
+static inline void SinCosfInline(f32 angle, f32 &sine, f32 &cosine)
 {
     f32 turns = angle * 0.63661977f;
     int quarter = (int)turns;
@@ -49,6 +49,17 @@ static inline void SinCosf(f32 angle, f32 &sine, f32 &cosine)
     }
 }
 
+// Wii's name.
+void SinCosf(f32 angle, f32 &sine, f32 &cosine)
+{
+    if (angle == 0.0f) {
+        sine = 0.0f;
+        cosine = 1.0f;
+        return;
+    }
+    SinCosfInline(angle, sine, cosine);
+}
+
 // Wii's name. The rotation's three rows from its angles about y, x and z, with short ways for
 // those that are 0.
 void Mat4SetEulerAngles34(f32 a, f32 b, f32 c, EMat4 &out)
@@ -64,7 +75,7 @@ void Mat4SetEulerAngles34(f32 a, f32 b, f32 c, EMat4 &out)
             out.m[1][0] = 0.0f;
             out.m[0][1] = 0.0f;
             if (a != 0.0f) {
-                SinCosf(a, sinA, cosA);
+                SinCosfInline(a, sinA, cosA);
                 out.m[0][0] = out.m[2][2] = cosA;
                 out.m[2][0] = sinA;
                 out.m[0][2] = -sinA;
@@ -73,7 +84,7 @@ void Mat4SetEulerAngles34(f32 a, f32 b, f32 c, EMat4 &out)
                 out.m[0][2] = out.m[2][0] = 0.0f;
             }
         } else {
-            SinCosf(b, sinB, cosB);
+            SinCosfInline(b, sinB, cosB);
             if (a == 0.0f) {
                 out.m[0][0] = 1.0f;
                 out.m[0][1] = out.m[0][2] = out.m[1][0] = out.m[2][0] = 0.0f;
@@ -81,7 +92,7 @@ void Mat4SetEulerAngles34(f32 a, f32 b, f32 c, EMat4 &out)
                 out.m[1][2] = sinB;
                 out.m[2][1] = -sinB;
             } else {
-                SinCosf(a, sinA, cosA);
+                SinCosfInline(a, sinA, cosA);
                 out.m[0][0] = cosA;
                 out.m[0][1] = 0.0f;
                 out.m[0][2] = -sinA;
@@ -94,7 +105,7 @@ void Mat4SetEulerAngles34(f32 a, f32 b, f32 c, EMat4 &out)
             }
         }
     } else {
-        SinCosf(c, sinC, cosC);
+        SinCosfInline(c, sinC, cosC);
         if (b == 0.0f) {
             if (a == 0.0f) {
                 out.m[2][2] = 1.0f;
@@ -103,7 +114,7 @@ void Mat4SetEulerAngles34(f32 a, f32 b, f32 c, EMat4 &out)
                 out.m[0][1] = sinC;
                 out.m[1][0] = -sinC;
             } else {
-                SinCosf(a, sinA, cosA);
+                SinCosfInline(a, sinA, cosA);
                 out.m[2][0] = sinA;
                 out.m[2][1] = 0.0f;
                 out.m[2][2] = cosA;
@@ -115,7 +126,7 @@ void Mat4SetEulerAngles34(f32 a, f32 b, f32 c, EMat4 &out)
                 out.m[1][2] = sinC * sinA;
             }
         } else {
-            SinCosf(b, sinB, cosB);
+            SinCosfInline(b, sinB, cosB);
             if (a == 0.0f) {
                 out.m[2][0] = 0.0f;
                 out.m[2][1] = -sinB;
@@ -127,7 +138,7 @@ void Mat4SetEulerAngles34(f32 a, f32 b, f32 c, EMat4 &out)
                 out.m[1][1] = cosC * cosB;
                 out.m[1][2] = cosC * sinB;
             } else {
-                SinCosf(a, sinA, cosA);
+                SinCosfInline(a, sinA, cosA);
                 out.m[2][1] = -sinB;
                 f32 sinCsinB = sinC * sinB;
                 out.m[0][0] = cosC * cosA + sinCsinB * sinA;
@@ -186,10 +197,10 @@ void InitEffectsMath()
 {
 }
 
-void InitUnusedNumbers()
+void InitVifBuffers()
 {
-    gUnusedNumber1 = 0x49;
-    gUnusedNumber2 = 0x125;
+    gVifBase = 0x49;
+    gVifOffset = 0x125;
 }
 
 } // namespace Effects

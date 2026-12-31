@@ -41,6 +41,7 @@ public:
 
     void StartRendering(E3DWindow &window, ERC *erc); // 0x3F6780
     void StopRendering(E3DWindow &window, ERC *erc); // 0x3F6920
+    void CalcMirrorMatrix();                         // 0x3F6A58  Wii's name
     void InitRC(ERC *erc);                           // 0x3F6DB8
     void BuildPortalGeometry();                      // 0x3F6EC0
     void PushPortal(E3DWindow &window);              // 0x4065A8

@@ -63,6 +63,12 @@ public:
     void SetLookAt(const EMat4 &lookAt);              // 0x402DE8
     void SetLookAt(const EVec3 &eye, const EVec3 &at, const EVec3 &up); // 0x402E40
     void SetViewport(const TRect<f32> &rect);         // 0x402E88
+    // Wii's names. The second also scales and stretches the result; the last two arguments' meaning
+    // is open.
+    // 0x3EA4C0
+    void SetOrthoProjection(f32 left, f32 right, f32 bottom, f32 top, f32 nearPlane, f32 farPlane);
+    void SetOrthoProjectionForUIHD(f32 left, f32 right, f32 bottom, f32 top, f32 nearPlane, f32 farPlane,
+        f32 scaleX, f32 scaleY, f32 scaleZ, f32 stretchX, f32 stretchY); // 0x3EA220
     // Wii's name. The field of view in degrees, the aspect, and the near and far distances.
     void SetProjection(f32 fieldOfView, f32 aspect, f32 nearPlane, f32 farPlane); // 0x402D30
     void ProjectionMatrixChanged();                   // 0x402EE0
@@ -72,8 +78,17 @@ public:
     void CalcViewportRect();                          // 0x3EA6B8, our name
     void CalcViewportStructures();                    // 0x3EA738
     void LookAtMatrixChanged();                       // 0x3EC258
-    void TransformToWorld(const EVec2 &screen, EVec3 &world);  // 0x3EC570
+    // Wii's names. The direction from the camera through a point of the screen; 0 outside the view.
+    int TransformToWorld(const EVec2 &screen, EVec3 &world);  // 0x3EC570
     int TransformToScreen(const EVec3 &world, EVec2 &screen); // 0x3EC348  0 behind the camera
+    int TransformToScreen(const EVec3 &world, EVec3 &screen, f32 bias); // 0x3EC440  the depth too
+    // Wii's name. Where a trapezoid of the screen lands on the height z: its top edge's height and
+    // width, then its bottom edge's. Writes four corners.
+    void Get3DQuadFromScreenTrapAtZ(f32 z, const f32 *trapezoid, EVec3 *quad); // 0x3EC9A0
+    // Inlined on the Wii; name ours. Where the ray from the camera through `point` meets the height z.
+    void GetGroundPoint(EVec3 &result, const EVec3 &point, f32 z); // 0x3EC798
+    // Half the view's width and height at distance 1.
+    void GetFOVLengths(f32 *width, f32 *height);      // 0x4030A0
     int Test(const EBoundSphere &sphere);             // 0x3EBB20
     int Test(const EBound3 &box);                     // 0x3EBC80
     // Wii's name: x and y only.

@@ -1,5 +1,10 @@
 #include "engine/utility/Fade.h"
-#include "common/EVec3.h"
+#include "common/EVec3Length.h"
+#include "common/EVecMath.h"
+#include "engine/graphics/EInstance.h"
+
+// The library's, called for real: under its own name GCC turns fabsf into abs.s.
+f32 CallFabsf(f32 x) __asm__("fabsf"); // 0x35D6E8
 
 void PyramidFade::SetEnabled(bool enabled) {
     if (enabled != mEnabled) {
@@ -8,10 +13,37 @@ void PyramidFade::SetEnabled(bool enabled) {
     }
 }
 
+void PyramidFade::Setup(const EVec3 &eye, const EVec3 *corners)
+{
+    mEye = eye;
+    EVec3 first = corners[1] - eye;
+    EVec3 second = corners[2] - eye;
+    EVec3 base = Cross(first, second);
+    Normalize(base);
+    mBase.SetPlane(EVec4(base.x, base.y, base.z, Dot(-eye, base)));
+    EVec3 right = Cross(base, second);
+    Normalize(right);
+    mRight.SetPlane(EVec4(right.x, right.y, right.z, Dot(-eye, right)));
+    EVec3 up = corners[3] - eye;
+    EVec3 top = Cross(right, up);
+    Normalize(top);
+    mTop.SetPlane(EVec4(top.x, top.y, top.z, Dot(-eye, top)));
+    EVec3 side = first - second;
+    EVec3 back = Cross(base, side);
+    Normalize(back);
+    mBack.SetPlane(EVec4(back.x, back.y, back.z, Dot(-corners[1], back)));
+    EVec3 left = Cross(first, base);
+    Normalize(left);
+    mLeft.SetPlane(EVec4(left.x, left.y, left.z, Dot(-eye, left)));
+    for (int i = 0; i < 2; i++)
+        field_0xb0[i] = (corners[0][i] + corners[1][i]) * 0.5f;
+    DeriveDepthData();
+}
+
 void PyramidFade::DeriveDepthData()
 {
     EBound3 box(0.0f);
-    EVec4 plane(field_0x50);
+    EVec4 plane(mBack.mPlane);
     const f32 *values = &plane.x;
     for (int i = 0; i < 2; i++) {
         if (values[i] > 0.0f) {
@@ -27,6 +59,30 @@ void PyramidFade::DeriveDepthData()
         field_0xc0[0] = 0.0f;
         field_0xb8[0] = 1.0f;
     }
+}
+
+bool PyramidFade::IsOutsideFadeVolume(EInstance *instance, const EBound3 &box) const
+{
+    if (mInterestFade == 0)
+        return true;
+    if (mInterestFade == 1 && instance && instance != (EInstance *)-1 && instance->HasInteractions())
+        return true;
+    if (mTop.IsOutside(box) || mBase.IsOutside(box))
+        return true;
+    if (mUseDepth) {
+        const f32 *corners = &box.mMin.x;
+        bool beyondX = corners[field_0xe0[0]] * field_0xc0[0] + field_0xb8[0] > 0.0f;
+        bool beyondY = corners[field_0xe0[1]] * field_0xc0[1] + field_0xb8[1] > 0.0f;
+        bool beyondLeft = mLeft.IsOutside(box);
+        bool beyondRight = mRight.IsOutside(box);
+        bool isFirst = instance == mTargets[0];
+        bool isSecond = instance == mTargets[1];
+        f32 depth = Mag(mInterest - mEye);
+        bool behind = Mag(mEye - box.Center()) > depth * 1.1f;
+        return beyondX || beyondY || beyondLeft || beyondRight || isFirst || isSecond || behind;
+    }
+    return mBack.IsOutside(box) || mLeft.IsOutside(box) || mRight.IsOutside(box) || instance == mTargets[0] ||
+           instance == mTargets[1];
 }
 
 #ifdef NON_MATCHING
@@ -107,4 +163,51 @@ void HeightFade::Setup(const EVec3& pos) {
 
 void HeightFade::SetCeilingForceInvisible(bool on) {
     mCeilingForceInvisible = on;
+}
+
+void LineFade::Setup(const EVec3 &start, const EVec3 &end)
+{
+    mStart = start;
+    mEnd = end;
+    mTarget = end;
+    mDirection = end - start;
+    for (int i = 0; i < 3; i++)
+        mInverse[i] = CallFabsf(mDirection[i]) > 5e-6f ? 1.0f / mDirection[i] : 10000.0f;
+    if (!mBounded) {
+        mInverse.Set(10000.0f, 10000.0f, 10000.0f);
+        mTarget.x = -10000.0f;
+        mTarget.y = -10000.0f;
+    }
+}
+
+// Parked: 14 of 92 words differ, all in the subtraction. The game loads all of the end before the
+// start and points at mInverse first; ours takes turns. Tried: mTarget for mEnd, references to
+// either, a copy with a subtraction after it (13), pointers to both vectors (12, 11 with the copy),
+// three locals, the loop with references and with a local value.
+#ifdef NON_MATCHING
+void LineFade::SetBounded(int bounded)
+{
+    if (mBounded == bounded)
+        return;
+    mBounded = bounded;
+    mTarget = mEnd;
+    mDirection = mEnd - mStart;
+    for (int i = 0; i < 3; i++)
+        mInverse[i] = CallFabsf(mDirection[i]) > 5e-6f ? 1.0f / mDirection[i] : 10000.0f;
+    if (!mBounded) {
+        mInverse.Set(10000.0f, 10000.0f, 10000.0f);
+        mTarget.x = -10000.0f;
+        mTarget.y = -10000.0f;
+    }
+}
+#endif
+
+EVec3 HeightFade::GenerateAdjustedInterestPt(const EVec3 &eye, EVec3 target)
+{
+    EVec3 direction = target - eye;
+    Normalize(direction);
+    direction *= 3.5f;
+    EVec3 near = eye + direction;
+    EVec3 adjusted = near * mFade + target * (1.0f - mFade);
+    return adjusted;
 }

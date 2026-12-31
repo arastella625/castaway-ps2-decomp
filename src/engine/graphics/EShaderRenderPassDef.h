@@ -30,6 +30,25 @@ struct EShaderRenderPassDef {
     EVec2 field_0x28; // 0x28
     EVec2 field_0x30; // 0x30
 
+    // field_0xf is the GS's ALPHA register: four selectors, where a 1 in a, b or d is the frame buffer (0x44
+    // is the usual blend). Bit 0x40 of field_0xc turns blending on. Names ours.
+    struct Blend {
+        u8 a : 2;
+        u8 b : 2;
+        u8 c : 2;
+        u8 d : 2;
+    };
+    bool BlendsWithScreen()
+    {
+        bool blends = false;
+        if (field_0xc & 0x40) {
+            Blend blend = *(Blend *)&field_0xf;
+            if (blend.a == 1 || blend.b == 1 || blend.d == 1)
+                blends = true;
+        }
+        return blends;
+    }
+
     // Wii keeps this one as a function; PS2 inlines both.
     void MakeDefault()
     {

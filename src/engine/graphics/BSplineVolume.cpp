@@ -1,5 +1,42 @@
 #include "engine/graphics/BSplineVolume.h"
 
+// The box around the rest shape's inner points; the outer layer only steers the curves.
+void BSplineVolume::ParameterizeControlPoints()
+{
+    bool first = true;
+    for (int x = 1; x < mNumX - 1; x++) {
+        for (int y = 1; y < mNumY - 1; y++) {
+            for (int z = 1; z < mNumZ - 1; z++) {
+                if (first) {
+                    first = false;
+                    mMin.x = mVolumes[0][x][y][z].x * (1.0f / 4096.0f);
+                    mMin.y = mVolumes[0][x][y][z].y * (1.0f / 4096.0f);
+                    mMin.z = mVolumes[0][x][y][z].z * (1.0f / 4096.0f);
+                    mMax.x = mVolumes[0][x][y][z].x * (1.0f / 4096.0f);
+                    mMax.y = mVolumes[0][x][y][z].y * (1.0f / 4096.0f);
+                    mMax.z = mVolumes[0][x][y][z].z * (1.0f / 4096.0f);
+                } else {
+                    if (mVolumes[0][x][y][z].x * (1.0f / 4096.0f) < mMin.x)
+                        mMin.x = mVolumes[0][x][y][z].x * (1.0f / 4096.0f);
+                    if (mVolumes[0][x][y][z].y * (1.0f / 4096.0f) < mMin.y)
+                        mMin.y = mVolumes[0][x][y][z].y * (1.0f / 4096.0f);
+                    if (mVolumes[0][x][y][z].z * (1.0f / 4096.0f) < mMin.z)
+                        mMin.z = mVolumes[0][x][y][z].z * (1.0f / 4096.0f);
+                    if (mVolumes[0][x][y][z].x * (1.0f / 4096.0f) > mMax.x)
+                        mMax.x = mVolumes[0][x][y][z].x * (1.0f / 4096.0f);
+                    if (mVolumes[0][x][y][z].y * (1.0f / 4096.0f) > mMax.y)
+                        mMax.y = mVolumes[0][x][y][z].y * (1.0f / 4096.0f);
+                    if (mVolumes[0][x][y][z].z * (1.0f / 4096.0f) > mMax.z)
+                        mMax.z = mVolumes[0][x][y][z].z * (1.0f / 4096.0f);
+                }
+            }
+        }
+    }
+    mScale.x = 1.0f / (mMax.x - mMin.x);
+    mScale.y = 1.0f / (mMax.y - mMin.y);
+    mScale.z = 1.0f / (mMax.z - mMin.z);
+}
+
 // The cell goes in the bytes of `cell`: x at the top, then y, and z at the bottom. The result is the
 // place inside it.
 EVec3 BSplineVolume::ParameterizeVert(EVec3 point, int &cell)

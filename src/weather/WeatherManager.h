@@ -26,11 +26,11 @@ public:
     // Wii: Weather::WeatherSequence, one step of a weather state.
     struct WeatherSequence {
         int mSeconds;        // 0x00  how long it lasts. Names ours
-        u32 field_0x4;       // 0x04
+        int mTransitionSeconds; // 0x04  how much of that the change to it takes
         int mWindLevel;      // 0x08
         int mRainLevel;      // 0x0c
         int mLightningDelay; // 0x10  seconds from the step's start
-        u32 field_0x14;      // 0x14
+        f32 mLightningChance; // 0x14
         f32 mGloomLevel;     // 0x18
         int mCloudLevel;     // 0x1c
         int mFogLevel;       // 0x20
@@ -81,11 +81,13 @@ public:
     int mMonthWeightTotals[12];       // 0x1c
     BitFlags<u32> mFlags;             // 0x4c  AdvanceTime clears bit 0
     GameTime mTime;                   // 0x50  the weather's clock. Name ours
-    u32 pad_0x54;
+    s16 mCurrentMonth;                // 0x54  all four from the start of the game
+    s16 mCurrentDay;                  // 0x56
     s16 mCurrentHour;                 // 0x58
     s16 mCurrentMinute;               // 0x5a
     f32 mShaderDT;                    // 0x5c
-    u32 pad_0x60[2];
+    const Level::MonthData *mMonthData; // 0x60  Names ours, both
+    const Level::DayData *mDayData;   // 0x64
     const WeatherState *mState;       // 0x68
     const WeatherSequence *mSequence; // 0x6c
     const WeatherSequence *mLastSequence; // 0x70  the step before. Name ours
@@ -125,9 +127,25 @@ public:
     int mFirstEvent;                  // 0x430
     int mNumWeatherEvents;            // 0x434  Wii: GetNumWeatherEvents
     GameTime field_0x438;             // 0x438
-    u32 pad_0x43c[0xd];
+    // The next came from CalculateSunData and UpdateSunMoon; the names are ours.
+    f32 mSunrise;                     // 0x43c  hours, added to the lighting sequence's
+    f32 mSunset;                      // 0x440
+    f32 mSunAngle;                    // 0x444  degrees
+    GameTime mSunriseTime;            // 0x448
+    GameTime mSunsetTime;             // 0x44c
+    f32 mSunPitch;                    // 0x450
+    f32 mSunYaw;                      // 0x454
+    EVec3 mSunPosition;               // 0x458
+    EVec3 mSunDirection;              // 0x464
     int mMoonPhase;                   // 0x470  Wii +0x46C
-    u32 pad_0x474[0xc];
+    const Level::DayData *mMoonData;  // 0x474
+    GameTime mMoonriseTime;           // 0x478
+    GameTime mMoonsetTime;            // 0x47c
+    f32 mMoonPitch;                   // 0x480
+    f32 mMoonYaw;                     // 0x484
+    EVec3 mMoonPosition;              // 0x488
+    EVec3 mMoonDirection;             // 0x494
+    f32 mMoonAngle;                   // 0x4a0  degrees
     EVec3 mSunMoonAdditionalOffset;   // 0x4a4  SetSunMoonAdditionalOffset
     GameTime field_0x4b0;             // 0x4b0
     eastl::vector<WindyPlantInfo, eastl::allocator> mWindyPlants; // 0x4b4  Name ours
@@ -140,6 +158,8 @@ public:
     EResource *mRainModel;            // 0x4d4
     EResource *mRainCharacter;        // 0x4d8
     EResource *mRainAnims[5];         // 0x4dc
+
+    static int SECONDS_BETWEEN_MOON_PHASE_UPDATE; // 0x529510  Wii's name
 
     // Wii's names, inlined in MODTarget::GetTimeOfDayDisplayValue.
     bool IsSuspended() const { return mFlags[2]; }
@@ -155,6 +175,9 @@ public:
             disabled = true;
         return disabled;
     }
+    // Wii's names, inlined on PS2 (RainEffect::SetWindAcceleration).
+    f32 GetWindSpeed() const { return mWindSpeed; }
+    const EVec3 &GetWindDirection() const { return mWindDirection; }
     bool IsForceRain() const { return mFlags[7]; }
     // Wii keeps it as a function in simulator/core; PS2 inlines it (MODTarget::GetIsCloudy).
     int GetCloudLevel() const { return mCloudLevel; }
@@ -167,6 +190,7 @@ public:
     // Pitch in x, yaw in y; the two fields read as one vector.
     const EVec2 &GetLightningPitchYaw() const { return *(const EVec2 *)&mLightningPitch; }
     int GetMoonPhase() const { return mMoonPhase; }
+    WeatherManager();  // 0x3522E8
     ~WeatherManager(); // 0x352578
     // Wii's name; CreateASimBaseState::Reset calls it at the same place.
     void Suspend(); // 0x353140
@@ -207,10 +231,24 @@ public:
     void TriggerEarthquakeEffect();        // 0x354730
     void SetTransitionVariables(f32 progress); // 0x3549D0
     void ChangeWind();                     // 0x354C70
+    void StartWindyPlantAnimation();       // 0x3550F0
+    void ApplyGlobalDamage();              // 0x355208
+    void UpdateSunMoon();                  // 0x3553A8
+    void CalculateSunData(s16 year, s16 month, s16 day);  // 0x355C90
+    void CalculateMoonData(s16 year, s16 month, s16 day); // 0x355EB8
     int GetNumWeatherSequences(const char *name); // 0x3565C8
     const char *GetWeatherStateName(int id);      // 0x356620
     int GetWeatherState() const;           // 0x356680
     void SetWaitTimes();                   // 0x356718
+    void SetWaitTimesInline()              // the same, inlined in Update
+    {
+        mNextWindTime = mTime;
+        mLightningTime = mTime;
+        mDamageTime = mTime + 3600;
+        mQuakeTime = mTime;
+        field_0x438 = mTime;
+        field_0x4b0 = mTime;
+    }
     void SetLevelData(int house);          // 0x356780
     void ResetDamageAccumulation();        // 0x3567C8
     void SetWindLevel(int level);          // 0x356840
