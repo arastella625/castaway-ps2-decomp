@@ -261,8 +261,8 @@ public:
     int SaveHouse(class NghResFile *file);         // 0x2063A8  (SaveGameTarget::PerformSaveGame)
     // Wii's name: what a tree reads about a neighbour. ref, when given, is cleared.
     int GetNeighborData(s16 id, s16 data, const s16 **ref); // 0x204DA0
-    // Wii's name. The return type is a guess: BGExec_LoadHouse drops it.
-    void LoadHouse(class NghResFile *file, int lot, Globs::TransitionType type); // 0x205D20
+    // Wii's name. House::LoadFile's result, which BGExec_LoadHouse drops.
+    int LoadHouse(class NghResFile *file, int lot, Globs::TransitionType type); // 0x205D20
     // Wii's name. Its callers reach the goals through the interface's slots.
     IGoalUnlock *GetGoalAndUnlockData() { return &mGoals; }
     Neighbor *FindNeighborByID(int id);

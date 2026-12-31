@@ -36,10 +36,18 @@ struct TrivialCopy {
     {
         return (T *)memcpy(result, first, (const char *)last - (const char *)first) + (last - first);
     }
+    // Wii: uninitialized_copy_ptr and uninitialized_copy_impl. EASTL passes generic iterators even
+    // for a memcpy, and DoInsertValues shows them: the compiler can't move the size over a loop.
     template <class T>
     static T *Uninitialized(const T *first, const T *last, T *result)
     {
-        return Copy(first, last, result);
+        return UninitializedImp(generic_iterator<const T *>(first), generic_iterator<const T *>(last),
+                                generic_iterator<T *>(result)).base();
+    }
+    template <class InputIterator, class ForwardIterator>
+    static ForwardIterator UninitializedImp(InputIterator first, InputIterator last, ForwardIterator result)
+    {
+        return ForwardIterator(Copy(first.base(), last.base(), result.base()));
     }
     template <class T>
     static T *Backward(const T *first, const T *last, T *result)

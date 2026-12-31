@@ -5,9 +5,11 @@
 class ObjSelector;
 
 // eastl::sort for lists of pointers: the families, which Neighborhood::Load sorts by the order
-// they were made in, and object selectors. EASTLSort.cpp has the same for the motives' numbers.
+// they were made in, and object selectors. The int one is for Neighborhood::LoadHouse's lots, whose
+// compare takes references. EASTLSort.cpp has the one for the motives' numbers.
 typedef bool (*FamilyCompare)(Family *const &, Family *const &);
 typedef bool (*SelectorCompare)(ObjSelector *, ObjSelector *);
+typedef bool (*HouseCompare)(const int &, const int &);
 
 #define SORT(T, Compare) \
     template <>                                                                                    \
@@ -54,4 +56,5 @@ typedef bool (*SelectorCompare)(ObjSelector *, ObjSelector *);
 namespace eastl {
 SORT(FamilyImpl *, FamilyCompare)
 SORT(ObjSelector *, SelectorCompare)
+SORT(int, HouseCompare)
 }

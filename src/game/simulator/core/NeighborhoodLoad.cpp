@@ -148,3 +148,35 @@ int Neighborhood::Load(NghResFile *file)
     SetNeighborhoodVar(0x13, 0);
     return result;
 }
+
+// 0x205250. Wii: BaseMakeNewFamily. A negative number takes the first free one.
+Family *Neighborhood::MakeNewFamily(bool freePlay, int number)
+{
+    if (number < 0) {
+        int unused = 1;
+        while (GetFamilyInline(unused))
+            unused++;
+        number = unused;
+        if (number > 0x7fff)
+            return 0;
+    }
+    int order = 1;
+    for (Family **it = mFamilies.begin(); it != mFamilies.end(); ++it) {
+        if ((*it)->GetCreationOrder() >= order)
+            order = (*it)->GetCreationOrder() + 1;
+    }
+    FamilyImpl *family = 0;
+    if (freePlay)
+        family = new PlayerFamilyImpl(number);
+    else
+        family = new FamilyImpl(number);
+    if (family) {
+        family->ClearFamily();
+        family->SetCreationOrder(order);
+        family->SetFunds(gMoneyForNewFamily);
+        ((FamilyVector &)mFamilies).push_back(family);
+        if (mFamilies.size() > 1)
+            eastl::sort(((FamilyVector &)mFamilies).begin(), ((FamilyVector &)mFamilies).end(), SortFamilyByCreation);
+    }
+    return family;
+}
