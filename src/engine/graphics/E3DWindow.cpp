@@ -6,7 +6,7 @@
 #pragma implementation "engine/graphics/E3DWindow.h"
 
 // Wii: inverts a square matrix in place, given its rows and their count.
-void MatrixInvert(f32 *const *rows, int size); // 0x3C8710
+bool MatrixInvert(f32 *const *rows, int size); // 0x3C8710
 
 inline void EWindow::operator delete(void *block)
 {

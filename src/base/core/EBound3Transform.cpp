@@ -1,4 +1,6 @@
 #include "common/EBound3.h"
+#include "common/EBoundSphere.h"
+#include "common/EVec3Length.h"
 
 // EBound3::operator+=, but reading each bound afresh. Name ours.
 static inline void Stretch(EBound3 &box, const EVec3 &point)
@@ -31,4 +33,32 @@ void EBound3::Transform(const EBound3 &box, const EMat4 &mat)
     box.GetCorners(corners);
     mMin = mMax = corners[0] * mat;
     Add(corners + 1, 7, mat);
+}
+
+void EBound3::CalcBoundSphere(EBoundSphere &sphere) const
+{
+    sphere.mCenter = Center();
+    sphere.mRadius = Mag(sphere.mCenter - mMax);
+}
+
+// The sphere round two others. One that holds the other is kept as it is.
+EBoundSphere &EBoundSphere::Combine(const EBoundSphere &a, const EBoundSphere &b)
+{
+    EVec3 between = b.mCenter - a.mCenter;
+    f32 distance = Mag(between);
+    if (distance != 0.0f) {
+        EVec3 direction = between * (1.0f / distance);
+        EVec3 first = a.mCenter - a.mRadius * direction;
+        EVec3 second = b.mCenter + b.mRadius * direction;
+        mCenter = (first + second) * 0.5f;
+        mRadius = Mag(first - mCenter);
+        if (mRadius < a.mRadius)
+            *this = a;
+        else if (mRadius < b.mRadius)
+            *this = b;
+    } else {
+        mCenter = a.mCenter;
+        mRadius = b.mRadius >? a.mRadius;
+    }
+    return *this;
 }

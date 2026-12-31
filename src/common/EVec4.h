@@ -4,6 +4,7 @@
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "common/types.h"
 #include "common/EVec3.h"
+#include "common/FastSqrt.h"
 
 // Wii: EVec4, four floats. Wii has the constructor from an EVec3 (w = 1) and a conversion
 // to EVec3& that the colour setters use.
@@ -56,6 +57,24 @@ struct EVec4 {
         y = v;
         z = v;
         w = v;
+        return *this;
+    }
+    EVec4 &operator*=(f32 s)
+    {
+        x *= s;
+        y *= s;
+        z *= s;
+        w *= s;
+        return *this;
+    }
+    f32 MagSq() const { return x * x + y * y + z * z + w * w; }
+    f32 Mag() const { return fastsqrtf(MagSq()); }
+    // All four, as EMat4::ToEulerXYZ does to its rows.
+    EVec4 &Normalize()
+    {
+        f32 mag = Mag();
+        if (mag != 0.0f)
+            *this *= 1.0f / mag;
         return *this;
     }
     // Wii: __vc__5EVec4Fi.

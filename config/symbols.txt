@@ -13397,3 +13397,9 @@
 0x00491EF4 _12CasNpcEditor$CAS_ICON_EDITOR_CONFIG_FILENAME
 0x00105040 SetMovingTurnRate__10SAnimator2if
 0x004AA688 _19CharacterImageMaker$kCatalogBackgroundColorArray
+# area engine (round 16)
+0x003C77C0 Normalize__5EMat4
+0x003C81C0 LookAtDirect__5EMat4RC5EVec3T1f
+0x003DC0D8 Ortho__5EMat4ffffff
+0x003DB108 IdOutOfLine__5EQuat
+0x003DB130 __ml__FfRC5EQuat

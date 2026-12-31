@@ -290,3 +290,47 @@ EStream &operator>>(EStream &stream, EMat4 &mat)
     }
     return stream;
 }
+
+EMat4 &EMat4::Projection(f32 fieldOfView, f32 aspect, f32 nearPlane, f32 farPlane)
+{
+    f32 half = fieldOfView * 0.017453294f * 0.5f;
+    f32 scale = cosf(half) / sinf(half);
+    m[0][0] = scale / aspect;
+    m[0][1] = 0.0f;
+    m[0][2] = 0.0f;
+    m[0][3] = 0.0f;
+    m[1][0] = 0.0f;
+    m[1][1] = scale;
+    m[1][2] = 0.0f;
+    m[1][3] = 0.0f;
+    m[2][0] = 0.0f;
+    m[2][1] = 0.0f;
+    m[2][2] = (nearPlane + farPlane) / (nearPlane - farPlane);
+    m[2][3] = -1.0f;
+    m[3][0] = 0.0f;
+    m[3][1] = 0.0f;
+    m[3][2] = 2.0f * nearPlane * farPlane / (nearPlane - farPlane);
+    m[3][3] = 0.0f;
+    return *this;
+}
+
+EMat4 &EMat4::Ortho(f32 left, f32 right, f32 bottom, f32 top, f32 nearPlane, f32 farPlane)
+{
+    m[0][0] = 2.0f / (right - left);
+    m[0][1] = 0.0f;
+    m[0][2] = 0.0f;
+    m[0][3] = 0.0f;
+    m[1][0] = 0.0f;
+    m[1][1] = 2.0f / (top - bottom);
+    m[1][2] = 0.0f;
+    m[1][3] = 0.0f;
+    m[2][0] = 0.0f;
+    m[2][1] = 0.0f;
+    m[2][2] = -2.0f / (farPlane - nearPlane);
+    m[2][3] = 0.0f;
+    m[3][0] = -(right + left) / (right - left);
+    m[3][1] = -(top + bottom) / (top - bottom);
+    m[3][2] = -(farPlane + nearPlane) / (farPlane - nearPlane);
+    m[3][3] = 1.0f;
+    return *this;
+}
