@@ -170,8 +170,8 @@ inline void SimsCameraParameters::Validate()
 void ESimsCam::Update()
 {
     mParams->Validate();
-    if (__builtin_fabsf(field_0x724) > 5000.0f)
-        field_0x724 = 0.0f;
+    if (__builtin_fabsf(mActual.mTarget.z) > 5000.0f)
+        mActual.mTarget.z = 0.0f;
     if (CursorNotActive())
         SetActiveNoiseSetting((CameraNoiseSetting)5);
     else

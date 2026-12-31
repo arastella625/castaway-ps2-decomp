@@ -31,10 +31,29 @@ struct CameraWindow {
 struct ESimsCamControlParms {
     u8 pad_0x0[0x10];
     f32 mCursorHeightRate; // 0x10  how much of the way the cursor rises a frame; our name
-    u8 pad_0x14[0x38];
+    u8 pad_0x14[0x18];
+    int mFollowCursor; // 0x2c  CenterOnSelectedSim goes after the player's interactor. Name ours
+    u8 pad_0x30[0x1c];
     f32 mDeadZone;   // 0x4c  a stick inside it is centred; our name
     u32 pad_0x50;
     f32 mSnapTime;   // 0x54
+    u8 pad_0x58[0x24];
+    f32 mPinRate;    // 0x7c  FollowPlayerInteractor: how much of the way out of the quad to follow
+    u8 pad_0x80[0x10];
+    // What the cursor's limits are blended between by the zoom. Names ours.
+    f32 mLimitTopWidthMin; // 0x90
+    f32 mLimitTopWidthMax; // 0x94
+    f32 mLimitDepthMin;    // 0x98
+    f32 mLimitDepthMax;    // 0x9c
+    int mFollowSim;        // 0xa0  and after the Sim, by the second quad. Names ours
+    u32 pad_0xa4;
+    f32 mFollowRate;       // 0xa8  both by this much of the way
+    // The second quad, which UpdateWin lays out before the camera. Names ours.
+    f32 mQuadScale;        // 0xac  of the four after it
+    f32 mQuadNear;         // 0xb0  how far away the near side is
+    f32 mQuadNearWidth;    // 0xb4
+    f32 mQuadFar;          // 0xb8
+    f32 mQuadFarWidth;     // 0xbc
 };
 
 // Wii: ESimsCam, the live-mode camera. Only what the interactors use is declared.
@@ -42,6 +61,8 @@ struct ESimsCamControlParms {
 struct SimsCameraParameters {
     f32 field_0x0;                 // 0x00
     f32 field_0x4;                 // 0x04
+    // Three pairs for CalcTranslationStiffness, CalcRotationStiffness and CalcZoomStiffness: at the
+    // nearest zoom and at the furthest.
     f32 field_0x8;                 // 0x08
     f32 field_0xc;                 // 0x0c
     f32 field_0x10;                // 0x10
@@ -57,7 +78,7 @@ struct SimsCameraParameters {
     f32 mMinTilt;                  // 0x38  Wii +0x4C
     f32 mMaxTilt;                  // 0x3c  Wii +0x50
     f32 mMinTiltAlt;               // 0x40  while mZoomMode is 1. Name ours
-    f32 field_0x44;                // 0x44
+    f32 mMaxTiltAlt;               // 0x44
     EVec3 field_0x48;              // 0x48
     f32 field_0x54;                // 0x54
     f32 field_0x58;                // 0x58
@@ -132,12 +153,28 @@ struct SimsCameraParameters {
             return mMaxZoom;
         return mMaxZoomAlt;
     }
+    f32 GetMaxTilt() const
+    {
+        if (mZoomMode != 1)
+            return mMaxTilt;
+        return mMaxTiltAlt;
+    }
     f32 GetLookatHeight() const
     {
         if (mZoomMode != 1)
             return mLookatHeight;
         return mLookatHeightAlt;
     }
+};
+
+// Wii: Quad, four corners on the ground. The Wii's names; the two inlined on PS2 are functions there.
+struct Quad {
+    EVec3 mCorners[4];
+
+    bool IsInQuad(const EVec3 *point) const; // 0x45E048
+    bool PinToQuad(EVec3 *point) const;      // 0x45E180
+    EVec3 &GetCorner(int corner) { return mCorners[corner]; }
+    void SetCorner(int corner, EVec3 &point) { mCorners[corner] = point; }
 };
 
 // Wii: CameraNoiseSetting, the shakes a camera can play. -1 is none.
@@ -155,10 +192,13 @@ public:
         f32 mTilt; // 0x14  and the tilt's
     };
 
-    // Wii: ESimsCam::CameraParameters. Only what InterpolateSmoothCameraHeight reads.
+    // Wii: ESimsCam::CameraParameters. The camera keeps two: the one aimed at, whose four fields
+    // are written out from 0x6fc, and the one in use.
     struct CameraParameters {
-        u8 pad_0x0[0x14];
-        f32 mTilt; // 0x14
+        EVec3 mTarget; // 0x00
+        f32 mZoom;     // 0x0c
+        f32 mRotAng;   // 0x10
+        f32 mTilt;     // 0x14
     };
 
     // Wii keeps the vptr first and PS2 last, so PS2 = Wii - 4 throughout.
@@ -171,14 +211,10 @@ public:
     u8 pad_0x1b8[0x48];
     u8 mWindow[0x350] __attribute__((aligned(16))); // 0x200  an E3DWindow first: GetWin
     u8 mNoiseAnimator[0xb0];       // 0x550  an EAnimController, which plays the shakes
-    // Wii: Quad, by its constructor.
-    struct Quad {
-        EVec3 mCorners[4];
-    };
     u8 mQuads[2][0x30];            // 0x600  two Quads
     EVec3 mEye;                    // 0x660  what CalcEyePosition fills
     EVec3 mUp;                     // 0x66c  Wii +0x670, GetUp and SetUp
-    u8 pad_0x678[0xc];
+    EVec3 mCursorPos;              // 0x678  where the player pointed last. Name ours
     EVec3 field_0x684;             // 0x684  Wii +0x688
     EVec3 field_0x690;             // 0x690
     EVec3 field_0x69c;             // 0x69c
@@ -201,9 +237,7 @@ public:
     f32 mTilt;                     // 0x710  Wii +0x714, GetTilt and SetTilt
     f32 mSimHeightOverWater;       // 0x714  Wii +0x718, IsSimOnWater's. Name ours
     f32 mHeightOverWater;          // 0x718  below 0 the camera is over water (IsCameraOnWater)
-    u8 pad_0x71c[0x8];
-    f32 field_0x724;               // 0x724  Wii +0x728: Update clears it once it is over 5000
-    u8 pad_0x728[0xc];
+    CameraParameters mActual;      // 0x71c  Wii +0x720. Update clears its target's z once it is over 5000
     CameraNoiseSetting mNoise;     // 0x734  Wii +0x738, the shake playing
     int field_0x738;               // 0x738  Wii +0x73C
     int field_0x73c;               // 0x73c  Wii +0x740, a byte, and the next three
@@ -250,10 +284,13 @@ public:
     // Wii: GetTarget, inlined on PS2 (PlaceManipulator::OnStart).
     const EVec3 *GetTarget() const { return &mTarget; }
     class E3DWindow *GetWin() { return (class E3DWindow *)mWindow; } // Wii's name
+    class EAnimController *GetNoiseAnimator() { return (class EAnimController *)mNoiseAnimator; } // name ours
     f32 GetZoom() const { return mZoom; }
     bool GetbMoved() const { return mMoved != 0; } // Wii's name, inlined on PS2
     f32 GetTilt() const { return mTilt; }
     // Wii: SetTilt and SetUp, inlined on PS2 (BlueprintInteractor::ExitBlueprintMode).
+    CameraParameters &GetAimedAt() { return *(CameraParameters *)&mTarget; } // name ours
+    Quad &GetQuad(int i) { return *(Quad *)mQuads[i]; }                      // name ours
     void SetTilt(f32 tilt) { mTilt = tilt; }
     // Wii: SetRotAng, inlined on PS2 (AlignCameraToWorld).
     void SetRotAng(f32 angle)
@@ -295,6 +332,11 @@ public:
     float GetFov();                          // 0x3455D0
     void SetFov(f32 fov);                    // 0x345618
     float GetCursorSpeed() const;            // 0x30DE78
+    // Named by their place after GetCursorSpeed on the Wii, and the same body.
+    float GetCursorLimitTopWidth() const;    // 0x30DF00
+    float GetCursorLimitDepth() const;       // 0x30DF90
+    static f32 CalcPitch(const EVec3 &direction); // 0x30DC38
+    f32 GetZoomBasedHeightOffset(f32 zoom);  // 0x345A80
     void ForceFullScreenViewport();          // 0x3456A8
     int IsCameraOnWater();                   // 0x345B00  its callers pass nothing: not IsSimOnWater
     // By its body, the Wii's too, and its place in SetTrackSimCameraState.
@@ -310,6 +352,7 @@ public:
     void ResetPos(f32 angle);                // 0x30B628
     bool AdjustEyePositionForNoCameraZone(EVec3 &eye, EVec3 &target, bool a); // 0x345978
     void FindLegalCameraPosition(EVec3 &eye, EVec3 &target); // 0x30A898
+    inline void FindZoomTiltFromHorizontalDistance(f32 distance, f32 &zoom, f32 &tilt); // Wii's name
     bool IsManipulatorOnIllegalSpot();       // 0x30D450
     void FollowPlayerInteractor();           // 0x308580
     void FollowSimStiff();                   // 0x30B850
@@ -331,8 +374,22 @@ public:
     void SetWinPos(class E3DWindow &window); // 0x30D578
     static f32 CalcZAxisTheta(const EVec3 &direction); // 0x345DF0  Wii's name
     // Wii's name, a function there: the numbers in use become the ones aimed at, all at once.
-    inline void SnapActualCameraParamsToTarget();
-    void CalcEyePosition(EVec3 &eye, const EVec3 &target); // 0x30A1B0
+    void SnapActualCameraParamsToTarget() { mActual = GetAimedAt(); }
+    void SnapActualCameraParamsToTargetOutOfLine(); // 0x345C80  its own copy
+    inline f32 CalcTranslationStiffness() const;
+    inline f32 CalcZoomStiffness() const;
+    inline f32 CalcRotationStiffness() const;
+    void InterpolateActualCameraParamsToTarget(f32 seconds); // 0x30C0E8  Wii's name, as is the next
+    EVec3 ApplyNoise(const EVec3 &eye, const EVec3 &target, const EVec3 &up); // 0x30E130
+    // Wii's names. All four turn the line between the parameters' two points by the tilt and the
+    // angle, and go the zoom's length along it from the target.
+    void CalcEyePosition(EVec3 &eye, const CameraParameters &params) const; // 0x30A1B0
+    void CalcAndAdjustEyePosition(EVec3 &eye, CameraParameters &params);    // 0x30A520
+    void CalcEyePositionRayInteractorMode(EVec3 &eye, CameraParameters &params); // 0x309A78
+    void CalcEyePositionBluePrintMode(EVec3 &eye, const CameraParameters &params); // 0x309E30
+    void UpdateCameraPositionForTerrainDetection(CameraParameters &params); // 0x30AF80
+    f32 GetNearPlane();                      // 0x3082F8  Wii's name, as is the next
+    u16 CalRoomId(const EVec3 &pos) const;   // 0x30D368
     void ForcePosition(const EVec3 &eye, const EVec3 &target, const EVec3 &up); // 0x30CF40
     float CalcTiltFromZoom(f32 zoom) const;  // 0x3099D0
     int SetControllerFilterId(u32 id);  // 0x3460D0  stores it at +0x6E4, returns 1
