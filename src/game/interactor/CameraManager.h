@@ -180,6 +180,9 @@ struct Quad {
 // Wii: CameraNoiseSetting, the shakes a camera can play. -1 is none.
 enum CameraNoiseSetting { kCameraNoiseNone = -1 };
 
+// Wii's name; 4 while CHouseSelectMap holds the camera still.
+enum CameraAnimationMode {};
+
 class ESimsCam {
 public:
     enum CameraMode { kModeStatic = 3, kModePrevious = 4 }; // names ours
@@ -239,7 +242,7 @@ public:
     f32 mHeightOverWater;          // 0x718  below 0 the camera is over water (IsCameraOnWater)
     CameraParameters mActual;      // 0x71c  Wii +0x720. Update clears its target's z once it is over 5000
     CameraNoiseSetting mNoise;     // 0x734  Wii +0x738, the shake playing
-    int field_0x738;               // 0x738  Wii +0x73C
+    int field_0x738;               // 0x738  Wii +0x73C; SetAnimationMode stores its mode here
     int field_0x73c;               // 0x73c  Wii +0x740, a byte, and the next three
     int field_0x740;               // 0x740
     int field_0x744;               // 0x744
@@ -391,6 +394,8 @@ public:
     f32 GetNearPlane();                      // 0x3082F8  Wii's name, as is the next
     u16 CalRoomId(const EVec3 &pos) const;   // 0x30D368
     void ForcePosition(const EVec3 &eye, const EVec3 &target, const EVec3 &up); // 0x30CF40
+    // Wii's name. The last flag isn't read.
+    void SetAnimationMode(CameraAnimationMode mode, cXObject *from, cXObject *to, bool a); // 0x346028
     float CalcTiltFromZoom(f32 zoom) const;  // 0x3099D0
     int SetControllerFilterId(u32 id);  // 0x3460D0  stores it at +0x6E4, returns 1
     void ValidateCursorPosition(EVec3 *pos); // 0x30D118  Wii's name

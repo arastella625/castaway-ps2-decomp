@@ -65,6 +65,11 @@ public:
     void SetViewport(const TRect<f32> &rect);         // 0x402E88
     // Wii's name. The field of view in degrees, the aspect, and the near and far distances.
     void SetProjection(f32 fieldOfView, f32 aspect, f32 nearPlane, f32 farPlane); // 0x402D30
+    // Wii's names. The form for the UI on a screen larger than the movie also takes the two ratios
+    // of the sizes and three scales, which AptViewer::Draw leaves at 1.
+    void SetOrthoProjection(f32 left, f32 right, f32 bottom, f32 top, f32 nearPlane, f32 farPlane); // 0x3EA4C0
+    void SetOrthoProjectionForUIHD(f32 left, f32 right, f32 bottom, f32 top, f32 nearPlane, f32 farPlane,
+                                   f32 ratioX, f32 ratioY, f32 a, f32 b, f32 c); // 0x3EA220
     void ProjectionMatrixChanged();                   // 0x402EE0
     void CalcLookAtDotProjection();                   // 0x402F58
     void SetFrustumType(int type);                    // 0x4030D0

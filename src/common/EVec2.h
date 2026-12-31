@@ -30,6 +30,13 @@ struct EVec2 {
         y *= s;
         return *this;
     }
+    // Wii: __apl__5EVec2FRC5EVec2 (AptWord::Draw).
+    EVec2 &operator+=(const EVec2 &v)
+    {
+        x += v.x;
+        y += v.y;
+        return *this;
+    }
     // Wii: __ami__5EVec2FRC5EVec2.
     EVec2 &operator-=(const EVec2 &v)
     {

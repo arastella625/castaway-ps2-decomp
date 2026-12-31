@@ -919,3 +919,71 @@ void NV5Target::InstallCurrentTabShaders()
         }
     }
 }
+
+#ifdef NON_MATCHING
+// Wii: GetTreeID, IsHutObject, IsDoor, IsGate and IsWindow. cXObject.cpp has the same bodies.
+inline int cXObject::GetTreeID(ObjEntryPoint entry)
+{
+    return mSelector->GetFnTable()->HasFunction(entry);
+}
+
+static inline bool IsHutObject(cXObject *object) { return object->GetTypeOutOfLine() == 0x11; }
+
+inline bool cXObject::IsDoor()
+{
+    bool door = false;
+    if (GetTypeOutOfLine() == 8 && GetHeightOutOfLine() == 2 && (s16)GetTreeID(kObjEntryPortal) != 0)
+        door = true;
+    return door;
+}
+
+inline bool cXObject::IsGate()
+{
+    bool gate = false;
+    if (GetTypeOutOfLine() == 8 && GetHeightOutOfLine() == 1 && (s16)GetTreeID(kObjEntryPortal) != 0)
+        gate = true;
+    return gate;
+}
+
+inline bool cXObject::IsWindow()
+{
+    bool window = false;
+    if (GetTypeOutOfLine() == 8 && (s16)GetTreeID(kObjEntryPortal) == 0)
+        window = true;
+    return window;
+}
+
+// Every word matches. Parked because it holds the constant of a pointer to a member function, which
+// the rebuild accepts only by an exception.
+// Asks before the object in hand is sold. What is part of a building can't go in the inventory
+// instead.
+void NV5InteractorManager::CreateSellDialog(cXObject *object)
+{
+    if (object) {
+        object->GetWasPlacedByPlayer();
+        mDialog.field_0xc = 1;
+        mDialog.field_0x14 = 0;
+        mDialog.mZeroInputFunctor = makeFunctor((CBFunctor0 *)0, mDialog, &UIDialog::ZeroInputCallback);
+        mDialog.mClosedFunctor = makeFunctor((CBFunctor0 *)0, mDialog, &UIDialog::DialogClosedCallback);
+        mDialog.field_0x14 = 0;
+        mDialog.field_0x34 = _globals.GetNewUIString("yes", 0);
+        mDialog.mNumButtons = 3;
+        mDialog.field_0x4 = 2;
+        mDialog.field_0x30 = _globals.GetPDAString("cat_sell_dialog_title");
+        mDialog.field_0x2c = _globals.GetPDAString("cat_sell_dialog_body");
+        mDialog.field_0x38 = _globals.GetNewUIString("no", 0);
+        if (IsHutObject(object) || object->IsRoof() || object->IsStructure() || object->IsGate()
+            || object->IsWindow() || object->IsDoor()) {
+            mDialog.mNumButtons = 2;
+            mDialog.field_0x4 = 1;
+        } else {
+            mDialog.field_0x3c = _globals.GetNewUIString("dlg_add_to_inventory", 0);
+        }
+        mDialog.mSelectionFunctor =
+            makeFunctor((CBFunctor1<int> *)0, *this, &NV5InteractorManager::Sell_DialogSelectionCallback);
+        UISimulatorSupport::play_sound(0xCD34ABDC);
+        mDialogOpen = true;
+        mDialog.SpawnDialog();
+    }
+}
+#endif

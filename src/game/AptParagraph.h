@@ -21,7 +21,8 @@ public:
     AptLine *mLines;       // 0x00  a list, which Clear deletes. Name ours.
     EVec2 field_0x4;       // 0x04  0.5, 0.5
     void *mBuffer;         // 0x0c  16 bytes, 16-aligned
-    u32 pad_0x10[5];
+    u32 pad_0x10[4];
+    f32 mSize;             // 0x20  the font's, which drawStringEor sets
     f32 mPrintWidth;       // 0x24
     u32 pad_0x28;
     EVec2 field_0x2c;      // 0x2c
