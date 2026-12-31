@@ -5,6 +5,11 @@
 
 typedef eastl::vector<WrapperPaneBase *, eastl::allocator> PaneList;
 
+Wrapper::~Wrapper()
+{
+    WrapperShutdown();
+}
+
 void Wrapper::WrapperShutdown()
 {
     for (WrapperPaneBase **i = mPanes.begin(); i != mPanes.end(); ++i) {

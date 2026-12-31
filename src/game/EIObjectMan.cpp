@@ -1,4 +1,10 @@
 #define CTILEPT_DECLARE_ONLY
+#ifdef NON_MATCHING // CountObjects
+#define EASTL_TREE_ITERATOR_OUT_OF_LINE
+#include "common/eastl.h"
+#include "game/ModelDat.h"
+#include "game/ui/targets/tsc6/KFTTarget.h"
+#endif
 #include "base/core/ENodeList.h"
 #include "game/EHouse.h"
 #include "game/ISimInstance.h"
@@ -247,3 +253,73 @@ void EIObjectMan::GetObjectsWithCursorHighlight(u32 flags, TNodeList<ISimInstanc
         }
     }
 }
+
+// Not matching: 54 of 377 words, all registers: the game's reloads start at v0, ours at v1. The
+// weight of the variables in APlacementObject's loop decides it (a pointer stepping through the
+// table turns every one of them right, but then the loop itself differs, 359 of 373 aligned).
+// Tried: the loop as while and do, with break, through a row reference and pointer, the compare
+// turned round; the tests as one condition, nested, and through small inline functions; the
+// sums written out; the count in a local.
+#ifdef NON_MATCHING
+typedef eastl::map<ERModel *, model_dat, eastl::less<ERModel *>, eastl::allocator> ModelMap;
+
+// Wii: a function; inlined on PS2. Whether the object marks where a hut goes.
+static inline bool APlacementObject(u32 guid)
+{
+    for (int i = 0; i < 39; i++) {
+        if (KFTTarget::HutDataTable[i].mGUID == guid)
+            return true;
+    }
+    return false;
+}
+
+// What the lot's objects cost: how many different models, how many objects, a kilobyte figure for
+// their animations, how many walls and portals, and the models' bytes. The first 15 objects of
+// a certain kind are left out.
+void EIObjectMan::CountObjects(f32 &models, f32 &objects, f32 &animations, f32 &portals, f32 &bytes)
+{
+    models = 0.0f;
+    objects = 0.0f;
+    animations = 0.0f;
+    bytes = 0.0f;
+    portals = 0.0f;
+    int skipped = 0;
+    ModelMap sizes(eastl::allocator("model_dat"));
+    for (ERedBlackTreeNode *node = mTree.mList.mHead; node; node = node->mNext) {
+        ISimInstance *instance = (ISimInstance *)node->mValue;
+        if (instance->GetIsPerson())
+            continue;
+        if (instance->mObject->mVars[8] & 1)
+            continue;
+        if (skipped < 15 && instance->mObject && instance->mObject->GetDef()
+            && (instance->mObject->GetDef()[0x5b] & 0x10)) {
+            skipped++;
+            continue;
+        }
+        ObjSelector *selector = instance->GetSelector();
+        if (!selector || selector->GetGUID() == 0x437 || APlacementObject(selector->GetGUID()))
+            continue;
+        f32 cost = 1.0f;
+        EAnimController *controller = &instance->mAnimController;
+        if (controller)
+            cost += controller->GetNodeCount() * (1.0f / 6.75f);
+        ERModel *model = instance->mData.mModel;
+        if (model) {
+            sizes[model].mSize = model->field_0x10_a;
+            sizes[model].mCount++;
+            sizes[model].mCost = cost;
+        }
+        if (instance->mObject->IsStructure() || instance->mObject->IsPortal())
+            portals += 1.0f;
+        objects += 1.0f;
+        animations += cost;
+    }
+    models = sizes.size();
+    ModelMap::iterator it;
+    it = sizes.begin();
+    for (; it != sizes.end(); ++it) {
+        model_dat data = it->second;
+        bytes += data.mSize;
+    }
+}
+#endif

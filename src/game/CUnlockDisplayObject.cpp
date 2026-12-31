@@ -22,6 +22,36 @@ inline int ESim::HasQueuedOperationInline() const
     return field_0x76c > 0 ? 1 : mQueuedOperation;
 }
 
+// Wii: EMat4's operator delete, inlined on PS2.
+static inline void DeleteMatrix(EMat4 *matrix)
+{
+    MainHeap()->Free(matrix);
+}
+
+// Inline because ~CUnlockDisplayObjectSim contains it.
+inline CUnlockDisplayObject::~CUnlockDisplayObject()
+{
+    if (mInstance)
+        delete mInstance;
+    if (mState) {
+        if (mModel)
+            mModel->DelRef();
+        else
+            _modelman.DelRefAsync(mModelID, 1);
+        if (!mNotAnimated)
+            _animman.DelRefAsync(mAnimationID, 1);
+    }
+    if (mController) {
+        mController->Shutdown();
+        delete mController;
+        mController = 0;
+    }
+    if (mMatrix) {
+        DeleteMatrix(mMatrix);
+        mMatrix = 0;
+    }
+}
+
 int CUnlockDisplayObject::IsActive()
 {
     return mVisible && !mDone;
@@ -92,6 +122,15 @@ CUnlockDisplayObjectSim::CUnlockDisplayObjectSim()
     field_0x88 = 0;
     mSim = 0;
     mController = 0;
+}
+
+CUnlockDisplayObjectSim::~CUnlockDisplayObjectSim()
+{
+    mController = 0;
+    if (mSim) {
+        delete (EStorable *)mSim; // SAnimator2.h leaves out ESim's bases
+        mSim = 0;
+    }
 }
 
 void CUnlockDisplayObjectSim::Setup()

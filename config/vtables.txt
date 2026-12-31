@@ -574,3 +574,6 @@
 0x004DF618 AptMovieClip               AptMiscObjects.h
 0x004D62A8 HRObjectRecord             game/ui/targets/tsc6/HUTIO.h
 0x004D6290 HRObjectFloorRecord        game/ui/targets/tsc6/HUTIO.h
+0x004BEB20 Wrapper                    game/ui/core/Wrapper.h
+0x004BEB60 BackgroundPane             game/misc/BackgroundPane.h
+0x004DA2E8 EffectsPreRenderVisitor    game/GameEffectsManager.h

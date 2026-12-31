@@ -97,6 +97,7 @@ public:
 // Wii: ESpriteRenderMan, the list of them.
 class ESpriteRenderMan : public ENodeList {
 public:
+    ~ESpriteRenderMan(); // Wii: a function; inlined on PS2, in EGlobalReset.cpp
     void Update();              // 0x3490E8
     void RemoveMarkedSprites(); // 0x349140
     void DrawIntoOrderTable();  // 0x3491D8

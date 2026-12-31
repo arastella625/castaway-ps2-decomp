@@ -30,6 +30,14 @@ public:
     PaneItem *mButtons[7];                            // 0x40  Startup clears them
     // vptr                                              0x5C
 
+    // Wii: a function; inlined on PS2. `items` is how many items there is room for.
+    WrapperPaneBase(int a, int items)
+        : field_0x0(a), mFlags(0), mItems(items, eastl::allocator("WrapperPaneBase")), mBackgroundShader(0),
+          field_0x1c(0.0f, 0.0f), field_0x24(1.0f, 1.0f), field_0x2c(1.0f), mAlpha(1.0f), field_0x34(0),
+          field_0x38(0), field_0x3c(0)
+    {
+        Startup();
+    }
     virtual ~WrapperPaneBase();
     virtual void Startup();
     virtual void Shutdown();                          // 0x199C88
@@ -76,6 +84,8 @@ public:
     class TextItem *mTitle;   // 0x60  names ours
     class TextItem *mMessage; // 0x64
 
+    DialogPaneBase(); // not written
+    virtual ~DialogPaneBase();                        // 0x19C6C8
     virtual void Startup();                           // 0x19A338
     virtual void Shutdown();
 };

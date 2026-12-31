@@ -118,6 +118,8 @@ public:
     void Reset();
     void Update(); // 0x310B38  Wii's name
     CameraDirector(); // 0x30EB40
+    ~CameraDirector(); // Wii: a function; inlined on PS2, in EGlobalReset.cpp
+    void operator delete(void *block) { MainHeap()->Free(block); }
     void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0); }
     void SetCameraCutAnim(int anim);          // 0x30EFF0  Wii's name
     void UpdateCameraPosAndFOV();             // 0x310FE8  Wii's name

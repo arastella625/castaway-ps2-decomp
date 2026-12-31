@@ -371,6 +371,7 @@ public:
     int GetNonMainTrackFlagFromIndex(int index);        // 0x4033B0
     void SetTrackActive(EACTrack *track, bool active);  // 0x3F4828
     void Deallocate();                                  // 0x3ED248
+    void Shutdown();                                    // 0x403390  Wii's name: only Deallocate
     void CreateStreams(EACTrack *track);                // 0x3F0CF8
     void DestroyStreams(EACTrack *track);               // 0x3F1188
     void ProcessEvents(TNodeList<EACEventRange *> &ranges, bool collect); // 0x3EE158
@@ -569,6 +570,7 @@ public:
     int mUpdateModel;         // 0x7a0  Wii: a byte at 0x744, set by UpdateSimModel
     int field_0x7a4;          // 0x7a4  Wii +0x745, a byte
 
+    int VisibilityTest(class E3DWindow &window); // 0x348BC0  EBaseInstance's slot
     int HasQueuedOperation() const;
     void CreateThumbnail(); // 0x322268  Wii's name
     cXObject *GetXOb() { return mObject; }

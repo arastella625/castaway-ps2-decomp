@@ -12,6 +12,10 @@ ESims3DHead::ESims3DHead(ESim *sim)
     mMatrix.Id();
 }
 
+ESims3DHead::~ESims3DHead()
+{
+}
+
 void ESims3DHead::InitShaders()
 {
     if (!m_pHeadBorder)

@@ -94,6 +94,10 @@ inline Result uninitialized_copy_ptr(First first, Last last, Result result)
     return i.base();
 }
 
+// Out of line in the game (0x19E3C8 for a pane's items).
+template <class T, class Count>
+T *uninitialized_fill_n_ptr(T *first, Count n, const T &value);
+
 // Shorts copy as raw memory, and the end adds the byte count (EdithVariableSet's copy
 // constructor, 0x214EB0, through vector<short>'s).
 inline short *uninitialized_copy_ptr(short *first, short *last, short *result)
@@ -428,6 +432,15 @@ public:
 
     vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     vector(const Allocator &allocator) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(allocator) {}
+    // Wii: VectorBase(n, allocator), then uninitialized_fill_n_ptr with a new element.
+    vector(unsigned int n, const Allocator &allocator) : mAllocator(allocator)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+        uninitialized_fill_n_ptr(mpBegin, n, T());
+        mpEnd = mpBegin + n;
+    }
     // Wii: VectorBase(n, allocator), then uninitialized_copy_ptr.
     vector(const vector &other) : mAllocator(other.mAllocator)
     {

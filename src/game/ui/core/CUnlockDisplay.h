@@ -47,7 +47,7 @@ public:
     int mNotAnimated;            // 0x80  no character or no animation. Name ours
 
     CUnlockDisplayObject();          // 0x33DF48
-    virtual ~CUnlockDisplayObject(); // 0x34FBF8, not written: EAnimController has no Shutdown yet
+    virtual ~CUnlockDisplayObject(); // 0x34FBF8
     virtual void Draw(ERC *erc);     // 0x33E508
     virtual void Setup();            // 0x34FDB0
     virtual bool ServiceDataReady(); // 0x34FD18
@@ -72,7 +72,7 @@ public:
     ESim *mSim;     // 0x8c
 
     CUnlockDisplayObjectSim();          // 0x34FED0
-    virtual ~CUnlockDisplayObjectSim(); // 0x33E620, not written: it contains the base's
+    virtual ~CUnlockDisplayObjectSim(); // 0x33E620
     virtual void Draw(ERC *erc);        // 0x33E770
     virtual void Setup();               // 0x34FFC0
     virtual bool ServiceDataReady();    // 0x34FF20

@@ -27,7 +27,7 @@ class FastParticleEmitter;
 // Wii's vtable; PS2's FastParticleEmitter::Accept calls the third (+0x18).
 class EffectsVisitor {
 public:
-    virtual ~EffectsVisitor();
+    virtual ~EffectsVisitor() {}
     virtual bool Visit(Effect &effect) = 0;
     virtual bool Visit(FastParticleEmitter &emitter) = 0;
     virtual bool Visit(EffectsSequencer &sequencer) = 0;

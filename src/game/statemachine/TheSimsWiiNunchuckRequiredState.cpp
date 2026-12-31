@@ -1,6 +1,7 @@
 #include "game/statemachine/TheSimsWiiNunchuckRequiredState.h"
 #include "game/ui/core/Wrapper.h"
-#include "game/misc/WrapperPaneBase.h"
+#include "game/misc/BackgroundPane.h"
+#include "engine/manager/EFontManager.h"
 #include "engine/graphics/ERC.h"
 #include "engine/graphics/ERShader.h"
 #include "common/EGlobal.h"
@@ -9,6 +10,20 @@
 
 TheSimsWiiNunchuckRequiredState::~TheSimsWiiNunchuckRequiredState()
 {
+}
+
+// Wii: sets the background shader here; PS2 leaves for state 3 at once.
+void TheSimsWiiNunchuckRequiredState::Startup()
+{
+    OwnerSetNextState(3, 0.0f);
+    mWrapper = new Wrapper("");
+    mWrapper->WrapperStartup(0);
+    if (_globals.mFont)
+        Wrapper::SetDefaultFont(_globals.mFont);
+    else
+        Wrapper::SetDefaultFont((ERFont *)_fontman.AddRef(_globals.GetGameFontID(), 0, 0));
+    mPane = new BackgroundPane(0, 1, 0, 1);
+    mWrapper->AddPane(mPane);
 }
 
 void TheSimsWiiNunchuckRequiredState::Shutdown()

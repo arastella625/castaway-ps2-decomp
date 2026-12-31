@@ -49,3 +49,73 @@ bool GetCircleSegmentIX(const EVec2 &center, f32 radius, const EVec2 &move, cons
     hit.mPos = point;
     return true;
 }
+
+// Wii: MagSq__5EVec2CFv, inlined on PS2, as is SolveQuadratic.
+static inline f32 MagSq(const EVec2 &v)
+{
+    return v.x * v.x + v.y * v.y;
+}
+
+// Wii: Normalize__5EVec2Fv, inlined on PS2.
+static inline void Normalize(EVec2 &v)
+{
+    f32 length = Mag(v);
+    if (length != 0.0f)
+        v *= 1.0f / length;
+}
+
+static inline f32 Sqr(f32 v) { return v * v; }
+
+// The real roots of a t^2 + b t + c, the smaller one first, and how many there are.
+static inline int SolveQuadratic(f32 a, f32 b, f32 c, f32 *roots)
+{
+    int count = 0;
+    f32 discriminant = b * b - a * (4.0f * c);
+    if (discriminant < 0.0f)
+        return 0;
+    f32 q = fastsqrtf(discriminant);
+    if (b < 0.0f)
+        q = -q;
+    q = -0.5f * (b + q);
+    if (a != 0.0f) {
+        roots[0] = q / a;
+        count++;
+    }
+    if (q != 0.0f) {
+        roots[1] = c / q;
+        if (roots[1] < roots[0]) {
+            f32 smaller = roots[1];
+            roots[1] = roots[0];
+            roots[0] = smaller;
+        }
+        count++;
+    }
+    return count;
+}
+
+// Where two moving circles first touch. The time along the move may be a thousandth outside.
+bool GetCircleCircleIX(const EVec2 &center, f32 radius, const EVec2 &move, const EVec2 &other, f32 otherRadius,
+                       const EVec2 &otherMove, Intersection &hit)
+{
+    EVec2 point;
+    EVec2 otherPoint;
+    point = other - center;
+    otherPoint = otherMove - move;
+    f32 a = MagSq(otherPoint);
+    f32 b = 2.0f * Dot(point, otherPoint);
+    f32 c = MagSq(point) - Sqr(otherRadius + radius);
+    f32 times[2];
+    if (!SolveQuadratic(a, b, c, times))
+        return false;
+    if (times[0] < -0.001f || times[0] > 1.001f)
+        return false;
+    times[0] = times[0] >= 0.0f ? times[0] <? 1.0f : 0.0f;
+    hit.mTime = times[0];
+    point = center + move * times[0];
+    otherPoint = other + otherMove * times[0];
+    point -= otherPoint;
+    hit.mNormal = point;
+    Normalize(hit.mNormal);
+    hit.mPos = center + hit.mNormal * radius;
+    return true;
+}
