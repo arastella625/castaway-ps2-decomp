@@ -6,6 +6,70 @@
 #include "game/simulator/core/Interaction.h"
 #include "game/simulator/core2/cXPerson.h"
 
+// Wii: a function (0x121898 here), inlined in this file on PS2.
+inline AwarenessManager::AwarenessManager()
+{
+    Construct();
+}
+
+// The chimp's bones, and the pairs that change sides in a mirrored clip.
+int ChimpAnimator::Initialize(cXPerson *person)
+{
+    mAwareness = new AwarenessManager;
+    InitializeInline(person);
+    mESim->mAnimController.SetRootTransBone(1);
+    mESim->mAnimController.SetRootRotBone(1);
+    SetBoneIndex(0, 0x32);
+    SetBoneIndex(1, 0x13);
+    SetBoneIndex(2, 0x1b);
+    SetBoneIndex(3, 0xc);
+    SetBoneIndex(4, 0xd);
+    SetBoneIndex(0xb, 0xa);
+    SetBoneIndex(0xa, 0x5);
+    for (u32 i = 0; i < 4; i++) {
+        mIKData[i] = new IKDataChimp;
+        if (i == 0 || i == 2)
+            mIKData[i]->SetIsArm(true);
+        if (i <= 1)
+            mIKData[i]->SetIsLeft(true);
+        else
+            mIKData[i]->SetIsLeft(false);
+    }
+    for (u32 i = 0; i < 4; i++) {
+        u32 root;
+        u32 hinge;
+        u32 end;
+        GetAllIKBoneIndices((eIKBones)i, root, hinge, end);
+        mIKData[i]->Init(root, hinge, end);
+    }
+    mESim->mAnimController.SetMirrorAxis(0);
+    mESim->mAnimController.AddMirrorBonePair(0x1, 0x1);
+    mESim->mAnimController.AddMirrorBonePair(0x27, 0x27);
+    mESim->mAnimController.AddMirrorBonePair(0xc, 0xc);
+    mESim->mAnimController.AddMirrorBonePair(0xd, 0xd);
+    mESim->mAnimController.AddMirrorBonePair(0xe, 0xe);
+    mESim->mAnimController.AddMirrorBonePair(0x19, 0x19);
+    mESim->mAnimController.AddMirrorBonePair(0x1a, 0x1a);
+    mESim->mAnimController.AddMirrorBonePair(0x1b, 0x1b);
+    mESim->mAnimController.AddMirrorBonePair(0x2, 0x7);
+    mESim->mAnimController.AddMirrorBonePair(0x3, 0x8);
+    mESim->mAnimController.AddMirrorBonePair(0x4, 0x9);
+    mESim->mAnimController.AddMirrorBonePair(0x5, 0xa);
+    mESim->mAnimController.AddMirrorBonePair(0x6, 0xb);
+    mESim->mAnimController.AddMirrorBonePair(0xf, 0x2e);
+    mESim->mAnimController.AddMirrorBonePair(0x10, 0x2f);
+    mESim->mAnimController.AddMirrorBonePair(0x11, 0x30);
+    mESim->mAnimController.AddMirrorBonePair(0x12, 0x31);
+    mESim->mAnimController.AddMirrorBonePair(0x13, 0x32);
+    mESim->mAnimController.AddMirrorBonePair(0x14, 0x33);
+    mESim->mAnimController.AddMirrorBonePair(0x15, 0x34);
+    mESim->mAnimController.AddMirrorBonePair(0x16, 0x35);
+    mESim->mAnimController.AddMirrorBonePair(0x17, 0x36);
+    mESim->mAnimController.AddMirrorBonePair(0x18, 0x37);
+    mAwareness->Init(this, &mESim->mAnimController);
+    return 1;
+}
+
 void ChimpAnimator::DrawCensor(ERC *erc)
 {
 }

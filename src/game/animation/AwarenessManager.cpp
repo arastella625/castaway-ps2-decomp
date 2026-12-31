@@ -11,6 +11,11 @@
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core2/cXPerson.h"
 
+AwarenessManager::AwarenessManager()
+{
+    Construct();
+}
+
 // Starts looking at an object, if the Sim isn't aware of one already.
 int AwarenessManager::SetAwareOfObject(cXObject *object)
 {

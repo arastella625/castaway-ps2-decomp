@@ -305,6 +305,11 @@ public:
     static void CalcOrientMatrix(const EVec3 &pos, const EVec3 &rotation, const EVec3 &scale, EMat4 &mat); // 0x403470
     void Compute(const EMat4 &mat, u32 frame); // 0x3EED48
     void SetModelScaler(f32 scale) { mModelScale = scale; }
+    // Wii's names, inlined on PS2 (the animators' Initialize).
+    void SetRootTransBone(int bone) { field_0xa8 = bone; }
+    void SetRootRotBone(int bone) { field_0xac = bone; }
+    void SetMirrorAxis(u32 axis) { field_0x8c = axis; }
+    void AddMirrorBonePair(u32 bone, u32 other) { field_0x80.Insert(bone, other, false); }
     void ClearLastComputeFrame()
     {
         mLastComputeFrame[1] = -1;
@@ -700,8 +705,7 @@ public:
     int mAutoRun;        // 0x670  Wii byte +0x65c: UpdateNPCAutoRun does nothing without it
     CasSimDescription *mNonCostumedSimDescription; // 0x674  the Sim's own look while in a costume
     f32 field_0x678;     // 0x678
-    int mBones[6];       // 0x67c  Wii: GetBoneIndex
-    u32 pad_0x694[6];    // 0x694
+    int mBones[12];      // 0x67c  Wii: GetBoneIndex and SetBoneIndex
     // Bit 0 the player controls the Sim, 8 mirrored, 10 a carry suspended, 12 an idle overlay
     // runs, 16 the clip was swapped, 18 an impatient idle, 19 a long idle and 20 a low-motive
     // clip is loading, 22 and 25 the direct-control and route walks are loaded, 31 turns smooth
@@ -1003,6 +1007,8 @@ public:
     inline int getIndexOfPropID(u32 id);
     inline void checkParticleCleanup();
     inline void UpdateInline();
+    inline int InitializeInline(cXPerson *person);
+    void SetBoneIndex(int bone, int index) { mBones[bone] = index; }
     inline bool IsFrontBackLower();
     static void operator delete(void *block) { MainHeap()->Free(block); }
 

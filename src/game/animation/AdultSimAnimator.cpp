@@ -7,6 +7,58 @@
 #include "game/animation/TweakTools.h"
 #include "game/level/EIStaticModel.h"
 
+// A grown-up Sim's bones, and the pairs that change sides in a mirrored clip.
+int AdultSimAnimator::Initialize(cXPerson *person)
+{
+    mAwareness = new AwarenessManager;
+    InitializeInline(person);
+    mESim->mAnimController.SetRootTransBone(1);
+    mESim->mAnimController.SetRootRotBone(1);
+    SetBoneIndex(0, 0x35);
+    SetBoneIndex(1, 0x2d);
+    SetBoneIndex(2, 0x10);
+    SetBoneIndex(3, 0x2);
+    SetBoneIndex(4, 0xc);
+    SetBoneIndex(0xb, 0xa);
+    SetBoneIndex(0xa, 0x6);
+    for (u32 i = 0; i < 4; i++) {
+        mIKData[i] = new IKData;
+        if (i == 0 || i == 2)
+            mIKData[i]->SetIsArm(true);
+        if (i <= 1)
+            mIKData[i]->SetIsLeft(true);
+        else
+            mIKData[i]->SetIsLeft(false);
+    }
+    for (u32 i = 0; i < 4; i++) {
+        u32 root;
+        u32 hinge;
+        u32 end;
+        GetAllIKBoneIndices((eIKBones)i, root, hinge, end);
+        mIKData[i]->Init(root, hinge, end);
+    }
+    mESim->mAnimController.SetMirrorAxis(0);
+    mESim->mAnimController.AddMirrorBonePair(0x1, 0x1);
+    mESim->mAnimController.AddMirrorBonePair(0x2, 0x2);
+    mESim->mAnimController.AddMirrorBonePair(0x3, 0x3);
+    mESim->mAnimController.AddMirrorBonePair(0xc, 0xc);
+    mESim->mAnimController.AddMirrorBonePair(0xd, 0xd);
+    mESim->mAnimController.AddMirrorBonePair(0xe, 0xe);
+    mESim->mAnimController.AddMirrorBonePair(0xf, 0xf);
+    mESim->mAnimController.AddMirrorBonePair(0x10, 0x10);
+    mESim->mAnimController.AddMirrorBonePair(0x4, 0x8);
+    mESim->mAnimController.AddMirrorBonePair(0x5, 0x9);
+    mESim->mAnimController.AddMirrorBonePair(0x6, 0xa);
+    mESim->mAnimController.AddMirrorBonePair(0x7, 0xb);
+    mESim->mAnimController.AddMirrorBonePair(0x27, 0x2f);
+    mESim->mAnimController.AddMirrorBonePair(0x28, 0x30);
+    mESim->mAnimController.AddMirrorBonePair(0x29, 0x31);
+    mESim->mAnimController.AddMirrorBonePair(0x2a, 0x32);
+    mESim->mAnimController.AddMirrorBonePair(0x2b, 0x33);
+    mAwareness->Init(this, &mESim->mAnimController);
+    return 1;
+}
+
 // A grown-up Sim's route speed for each walk/run style, in sixteenths of a tile per second, from
 // the tweak values: walk 28.8 (1.8 tiles a second), run 60.8 (3.8 tiles), free-move walk and run
 // the same, sidestep 24. Styles 3 and 4 use the speed measured from their clips.

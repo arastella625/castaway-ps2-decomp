@@ -153,6 +153,8 @@ public:
     int field_0x2ac;                  // 0x2ac
     int IsArm() { return mIsArm; }
     int IsLeft() { return mIsLeft; }
+    void SetIsArm(int arm) { mIsArm = arm; }
+    void SetIsLeft(int left) { mIsLeft = left; }
     int mEnabled; // 0x2b0  what SetEnableIK sets; SAnimator2's IsIKEnabled reads it
     int field_0x2b4; // 0x2b4  cleared when it is switched off
     int mIsArm;      // 0x2b8  Wii: IsArm
@@ -179,6 +181,7 @@ public:
         EMat4 &bindPoseInv); // inlined on PS2
     void UpdateChildBones(EAnimController *controller, u32 node, EMat4 &orient, EMat4 &endInv,
         EMat4 &bindPoseInv);                                             // 0x11B310
+    static void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 0x10, 0, 0); }
     static void operator delete(void *block) { MainHeap()->Free(block); }
 };
 

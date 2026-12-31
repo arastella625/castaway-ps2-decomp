@@ -7,6 +7,7 @@
 #include "engine/resource/ERAnim.h"
 #include "game/animation/AwarenessManager.h"
 #include "game/animation/SAnimator2.h"
+#include "game/animation/SmoothRoute.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "game/animation/TweakTools.h"
 #include "engine/manager/EAnimManager.h"
@@ -182,6 +183,36 @@ inline void SAnimator2::checkParticleCleanup()
 }
 
 // SAnimator2::Update, which the chimp's and the boar's call and PS2 inlines there.
+inline int SAnimator2::InitializeInline(cXPerson *person)
+{
+    mPerson = person;
+    mAnimFlags &= ~1;
+    mIdleFlags = 0;
+    mESim = (ESim *)person->mESimPerson;
+    mRoute = (TileList *)&person->mPath;
+    mSmoothRoute = new SmoothRouteInterpolator(this);
+    field_0x678 = -10000.0f;
+    mRealDir = 0.0f;
+    mPlayRate = 1.0f;
+    mPauseMultiplier = 1.0f;
+    mSpeedRatio = 0.0f;
+    mSpeed = 0.0f;
+    field_0x1c4 = 2;
+    field_0x1c8 = 0;
+    SetIdleInitialized(false);
+    field_0x210 = 0;
+    mMoodClip = 0;
+    mMainClip = 0;
+    mResumeClip = 0;
+    mResume = 0;
+    mLowMotive = 0;
+    mIdleMotive = 0;
+    mSnapToGrid = 0;
+    mPendingAnimID = 0;
+    mAwareness->Init(this, &mESim->mAnimController);
+    return 1;
+}
+
 inline void SAnimator2::UpdateInline()
 {
     UpdateCheckDrawCurtain();

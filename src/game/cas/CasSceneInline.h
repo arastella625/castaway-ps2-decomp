@@ -24,6 +24,14 @@ inline EMat4 MultiplyBy(EMat4 &mat, const EMat4 &by)
     return mat;
 }
 
+// Wii: Effects::Vec3CrossProduct, inlined on PS2.
+static inline void Vec3CrossProduct(const EVec3 &a, const EVec3 &b, EVec3 &out)
+{
+    out.x = a.y * b.z - a.z * b.y;
+    out.y = a.z * b.x - a.x * b.z;
+    out.z = a.x * b.y - a.y * b.x;
+}
+
 // The scenes' destructors contain CasScene's and CasListener's.
 inline CasListener::~CasListener()
 {

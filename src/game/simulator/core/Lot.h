@@ -260,6 +260,12 @@ public:
     // Wii keeps it as a function; PS2 inlines it (WeatherManager::GetDamageEvents).
     bool operator>=(const GameTime &other) const { return mSeconds >= other.mSeconds; }
     bool operator<(const GameTime &other) const { return mSeconds < other.mSeconds; }
+    // Wii: a function, inlined on PS2 (CasSceneInGame::Reload).
+    GameTime &operator=(const int &seconds)
+    {
+        mSeconds = seconds;
+        return *this;
+    }
     static GameTime Now();               // 0x1E3348
     static GameTime GetGameStartTime();  // 0x1E3380  Wii's name
     // Wii keeps it as a function; PS2 inlines it (WeatherManager::SetWaitTimes).

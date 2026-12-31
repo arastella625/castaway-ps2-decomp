@@ -5,6 +5,68 @@
 
 extern "C" f32 atan2f(f32 y, f32 x);
 
+// Wii: a function (0x121898 here), inlined in this file on PS2.
+inline AwarenessManager::AwarenessManager()
+{
+    Construct();
+}
+
+// The boar's bones, and the pairs that change sides in a mirrored clip.
+int BoarAnimator::Initialize(cXPerson *person)
+{
+    mAwareness = new AwarenessManager;
+    InitializeInline(person);
+    mESim->mAnimController.SetRootTransBone(1);
+    mESim->mAnimController.SetRootRotBone(1);
+    SetBoneIndex(0, 0x2b);
+    SetBoneIndex(1, 0x16);
+    SetBoneIndex(2, 0x19);
+    SetBoneIndex(3, 0xe);
+    SetBoneIndex(4, 0xf);
+    SetBoneIndex(0xb, 0xb);
+    SetBoneIndex(0xa, 0x5);
+    for (u32 i = 0; i < 4; i++) {
+        mIKData[i] = new IKDataBoar;
+        if (i == 0 || i == 2)
+            mIKData[i]->SetIsArm(true);
+        if (i <= 1)
+            mIKData[i]->SetIsLeft(true);
+        else
+            mIKData[i]->SetIsLeft(false);
+    }
+    for (u32 i = 0; i < 4; i++) {
+        u32 root;
+        u32 hinge;
+        u32 end;
+        GetAllIKBoneIndices((eIKBones)i, root, hinge, end);
+        mIKData[i]->Init(root, hinge, end);
+    }
+    mESim->mAnimController.SetMirrorAxis(0);
+    mESim->mAnimController.AddMirrorBonePair(0x1, 0x1);
+    mESim->mAnimController.AddMirrorBonePair(0x1f, 0x1f);
+    mESim->mAnimController.AddMirrorBonePair(0xe, 0xe);
+    mESim->mAnimController.AddMirrorBonePair(0xf, 0xf);
+    mESim->mAnimController.AddMirrorBonePair(0x10, 0x10);
+    mESim->mAnimController.AddMirrorBonePair(0x17, 0x17);
+    mESim->mAnimController.AddMirrorBonePair(0x18, 0x18);
+    mESim->mAnimController.AddMirrorBonePair(0x19, 0x19);
+    mESim->mAnimController.AddMirrorBonePair(0x8, 0x2);
+    mESim->mAnimController.AddMirrorBonePair(0xa, 0x4);
+    mESim->mAnimController.AddMirrorBonePair(0xb, 0x5);
+    mESim->mAnimController.AddMirrorBonePair(0xc, 0x6);
+    mESim->mAnimController.AddMirrorBonePair(0xd, 0x7);
+    mESim->mAnimController.AddMirrorBonePair(0x1b, 0x1a);
+    mESim->mAnimController.AddMirrorBonePair(0x27, 0x12);
+    mESim->mAnimController.AddMirrorBonePair(0x29, 0x14);
+    mESim->mAnimController.AddMirrorBonePair(0x28, 0x13);
+    mESim->mAnimController.AddMirrorBonePair(0x2a, 0x15);
+    mESim->mAnimController.AddMirrorBonePair(0x2b, 0x16);
+    mESim->mAnimController.AddMirrorBonePair(0x22, 0x21);
+    mESim->mAnimController.AddMirrorBonePair(0x24, 0x23);
+    mAwareness->Init(this, &mESim->mAnimController);
+    return 1;
+}
+
 // The boar's route speed for each walk/run style, in sixteenths of a tile per second: walk 28.8
 // (1.8 tiles a second), run 64 (4 tiles). Styles 3 and 4 use the speed measured from their clips.
 // This was first matched as AdultSimAnimator's; the adult's reads the tweak values instead

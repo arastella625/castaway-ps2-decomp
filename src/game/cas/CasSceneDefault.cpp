@@ -231,14 +231,6 @@ void CasSceneDefault::DrawRoom(ERC *erc, const EMat4 &orient)
     CAS_SCENE_DRAW_ROOM(erc, orient)
 }
 
-// Wii: Effects::Vec3CrossProduct, inlined on PS2.
-static inline void Vec3CrossProduct(const EVec3 &a, const EVec3 &b, EVec3 &out)
-{
-    out.x = a.y * b.z - a.z * b.y;
-    out.y = a.z * b.x - a.x * b.z;
-    out.z = a.x * b.y - a.y * b.x;
-}
-
 // Finds one of the props the closing sequence uses and hides it.
 #define FIND_HIDDEN(field, type) \
     if (!field) { \
