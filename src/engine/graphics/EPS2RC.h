@@ -56,6 +56,9 @@ public:
     EPS2RC();
     void FlushChanges(int unused); // 0x434320  sends what mChanged marks. Name ours; the caller passes 1
     void SetShadowModes(); // 0x437BE0  the blend and test registers a shadow is drawn with. Name ours
+    // Draws a list whose pieces each name the bones they need, whose matrices it sends first. Only
+    // the trees' branches use it. Name ours.
+    void DisplayListSkinned(EDL *dl); // 0x41EAC0
     virtual ~EPS2RC();                               // 0x431410
     virtual void Texture(ETexture *texture, int stage); // 0x435E30
     virtual void EnableGeometryModes(u32 modes);     // 0x435E98

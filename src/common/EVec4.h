@@ -93,9 +93,20 @@ struct EVec4 {
         w += other.w;
         return *this;
     }
+    // Wii: __amu__5EVec4Ff (EvaluateLightAtVertices' corners by a wall).
+    EVec4 &operator*=(f32 s)
+    {
+        x *= s;
+        y *= s;
+        z *= s;
+        w *= s;
+        return *this;
+    }
     void Mult(const EVec4 &a, const EVec4 &b) { *this = EVec4(a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w); }
 };
 STATIC_ASSERT(EVec4_size, sizeof(EVec4) == 0x10);
+
+inline EVec4 operator*(f32 s, const EVec4 &v) { return EVec4(s * v.x, s * v.y, s * v.z, s * v.w); }
 
 inline EVec4 &EMat4::operator[](int row) { return *(EVec4 *)m[row]; }
 inline const EVec4 &EMat4::operator[](int row) const { return *(const EVec4 *)m[row]; }

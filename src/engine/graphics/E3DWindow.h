@@ -89,7 +89,7 @@ public:
     void GetGroundPoint(EVec3 &result, const EVec3 &point, f32 z); // 0x3EC798
     // Half the view's width and height at distance 1.
     void GetFOVLengths(f32 *width, f32 *height);      // 0x4030A0
-    int Test(const EBoundSphere &sphere);             // 0x3EBB20
+    bool Test(const EBoundSphere &sphere);            // 0x3EBB20
     int Test(const EBound3 &box);                     // 0x3EBC80
     // Wii's name: x and y only.
     int TestAsRect(const EBound3 &box);               // 0x3EC050

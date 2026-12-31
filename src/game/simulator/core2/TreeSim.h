@@ -22,7 +22,11 @@ class ISimInstance;
 // GetObCenter) are in ISimInstance's own table: call them on what GetISimInstance returns.
 class IBaseSimInstance {
 public:
-    virtual ~IBaseSimInstance() {}              // 0x34D440
+#ifdef IBASESIMINSTANCE_DEFINES_DESTRUCTOR // IBaseSimInstance.cpp writes out the copy the vtable points at
+    virtual ~IBaseSimInstance(); // 0x34D440
+#else
+    virtual ~IBaseSimInstance() {}
+#endif
     virtual void SetObjOrient() = 0;            // +0x10
     virtual void SetCursFlags(u32 flags) = 0;   // +0x18
     virtual u32 GetCursFlags() = 0;             // +0x20

@@ -67,10 +67,8 @@ CLoadingScreen::CLoadingScreen(eLoadingScreenMode mode, const char *)
 #include "game/CameraDirector.h"
 #include "game/level/EResource.h"
 
-// Parked: 2 of 83 words differ, the call at the end. The game inlines E3DWindow's destructor
-// there, a call of EWindow's with 0, so that destructor must be an implicit one. E3DWindow.h
-// declares it, which makes ours a call of 0x402A38 with 2. Without that declaration every word
-// is right.
+// The game inlines E3DWindow's destructor at the end, a call of EWindow's with 0, so that one is
+// implicit here: E3DWindow.h declares it only for the file that defines it.
 #define RELEASE_RESOURCE(resource) \
     do {                           \
         if (resource) {            \

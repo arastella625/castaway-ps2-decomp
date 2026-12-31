@@ -1,5 +1,7 @@
 #include "game/animation/SAnimator2.h"
 #include "engine/graphics/ERShader.h"
+#include "common/EBound3.h"
+#include "engine/graphics/E3DWindow.h"
 #include "game/level/ELevelDrawData.h"
 #include "game/level/EOrderTableData.h"
 #include "game/simulator/core2/cXPerson.h"
@@ -20,4 +22,18 @@ void ESim::ServiceNpcOrderTableCallback(ELevelDrawData &data, EOrderTableData *e
     sim->DrawSimAndNpcCommonItems(erc);
     data.DirtyModelMatrix();
     data.DirtyShader();
+}
+
+int ESim::VisibilityTest(E3DWindow &window)
+{
+    if (HasQueuedOperation())
+        return 0;
+    if (mAnimController.GetNodeMatrices()) {
+        EMat4 orient;
+        orient = mOrient;
+        EBound3 box(0.0f);
+        mAnimController.CalcTightBoundBox(orient, box, 0);
+        return window.Test(box);
+    }
+    return window.Test(*(const EBoundSphere *)pad_0x150);
 }

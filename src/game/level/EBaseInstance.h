@@ -22,7 +22,8 @@ public:
     int field_0x4;          // 0x04  BranchInstance::VisibilityTest: 1 always passes
     int mFrontPlaneFade;    // 0x08  Wii +0xC, ShouldFrontPlaneFade
     int mInterestFade;      // 0x0c  Wii +0x10, ShouldInterestFade
-    int field_0x10;         // 0x10  Wii +0x14, EInstance::ShouldInterestFade(bool) sets it
+    int field_0x10;         // 0x10  Wii +0x14, EInstance::ShouldInterestFade(bool) sets it. ERLevel::Draw
+                            //       asks VisibilityTest only where it is set
 
     // Wii: a function; inlined on PS2 (EInstance's constructor, 0x17C920).
     EBaseInstance()
@@ -33,6 +34,19 @@ public:
         mInterestFade = 1;
         field_0x10 = 1;
     }
+
+    // Wii: functions; inlined on PS2 (ERLevel::Draw).
+    f32 GetInstAlpha() const { return mFade; }
+    void SetInstAlpha(f32 alpha)
+    {
+        if (alpha < 0.0f)
+            alpha = 0.0f;
+        else if (alpha > 1.0f)
+            alpha = 1.0f;
+        mFade = alpha;
+    }
+    bool ShouldFrontPlaneFade() const { return mFrontPlaneFade; }
+    bool ShouldInterestFade() const { return mInterestFade; }
 
     virtual void DrawShadow(ELevelDrawData &data) = 0;
     virtual void DrawWithShadow(ELevelDrawData &data, EMat4 &mat, f32 c); // 0x1913F0

@@ -304,6 +304,13 @@ public:
     void Init(u32 skeleton, eAnimatedObjectType type, u32 a); // 0x3ED388
     static void CalcOrientMatrix(const EVec3 &pos, const EVec3 &rotation, const EVec3 &scale, EMat4 &mat); // 0x403470
     void Compute(const EMat4 &mat, u32 frame); // 0x3EED48
+    // Wii's name; inlined on PS2 (CUnlockDisplayObject::Update).
+    void SetPostComputeCallback(void (*callback)(u32, const EMat4 &, class ERCharacter *, EMat4 *),
+                                u32 context)
+    {
+        mPostCompute = callback;
+        mPostComputeContext = context;
+    }
     void SetModelScaler(f32 scale) { mModelScale = scale; }
     void ClearLastComputeFrame()
     {
@@ -365,6 +372,7 @@ public:
     int GetNonMainTrackFlagFromIndex(int index);        // 0x4033B0
     void SetTrackActive(EACTrack *track, bool active);  // 0x3F4828
     void Deallocate();                                  // 0x3ED248
+    void Shutdown();                                    // 0x403390  Wii's name: only Deallocate
     void CreateStreams(EACTrack *track);                // 0x3F0CF8
     void DestroyStreams(EACTrack *track);               // 0x3F1188
     void ProcessEvents(TNodeList<EACEventRange *> &ranges, bool collect); // 0x3EE158
@@ -493,12 +501,17 @@ public:
     // Wii: functions, inlined on PS2.
     bool HasNodeInfo() const { return mNodeInfo != 0; }
     EMat4 *GetNodeMatrices() const { return mNodeMatrices; }
+    bool IsEnabled() const { return ((int)mFlags >> 1) & 1; }
+    EMat4 *GetNodeMatrix(int node); // 0x404108
     int GetNodeCount() const
     {
         const NodeInfo *info = mNodeInfo;
         return info ? info->GetSize() : 0;
     }
     u32 ExecutingFlags() { return mMainTrack != -1 ? mTracks[mMainTrack].mFlags : 0; }
+    // Wii's names.
+    f32 GetGlobalSpeed() const { return field_0x5c; }
+    void SetGlobalSpeed(f32 speed) { field_0x5c = speed; }
     EACTrack *GetMainTrack() { return mMainTrack >= 0 ? &mTracks[mMainTrack] : 0; }
     void SetPlayerControl(bool control)
     {
@@ -534,8 +547,10 @@ public:
     int mPlumbBobState;       // 0x734  Wii +0x6FC: GetPlumbBobState
     u32 pad_0x738;            // 0x738
     f32 mPlumbBobTime;        // 0x73c  Wii +0x704: SetPlumbBobState clears it. Name ours
-    EResource *field_0x740; // 0x740  InitModel loads it, and the one below
-    u32 pad_0x744[3];         // 0x744
+    EResource *mCursorModel;  // 0x740  DrawCursorHighLight's; InitModel loads it, and the one below. Names ours
+    f32 mCursorTime;          // 0x744  since it last turned between its two sizes
+    int mCursorFrom;          // 0x748  0 or 1, the size it comes from
+    int mCursorTo;            // 0x74c  and the one it goes to
     EResource *field_0x750; // 0x750
     u32 pad_0x754;            // 0x754
     class ESpriteRender *mSkillMeterRenderer; // 0x758  Wii: SetSkillMeterRenderer
@@ -557,6 +572,7 @@ public:
     int mUpdateModel;         // 0x7a0  Wii: a byte at 0x744, set by UpdateSimModel
     int field_0x7a4;          // 0x7a4  Wii +0x745, a byte
 
+    int VisibilityTest(class E3DWindow &window); // 0x348BC0  EBaseInstance's slot
     int HasQueuedOperation() const;
     void CreateThumbnail(); // 0x322268  Wii's name
     cXObject *GetXOb() { return mObject; }
@@ -588,6 +604,7 @@ public:
     // Wii's names.
     static void ServiceNpcOrderTableCallback(class ELevelDrawData &data, struct EOrderTableData *entry); // 0x348A98
     void DrawSimAndNpcCommonItems(ERC *erc); // 0x3210D0
+    void DrawCursorHighLight(ERC *rc, bool selected); // 0x321358  Wii's name
     void UpdateSimModel() { mUpdateModel = 1; } // Wii: a function, inlined on PS2
     void InitServiceNPC(const Sim::NPC *npc);
 };

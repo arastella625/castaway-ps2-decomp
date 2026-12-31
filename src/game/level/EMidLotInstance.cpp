@@ -1,10 +1,13 @@
 #include "game/level/EMidLotInstance.h"
 #include "common/EGlobal.h"
 #include "common/EQuat.h"
+#include "common/EVec3Length.h"
 #include "engine/graphics/E3DWindow.h"
 #include "engine/manager/EModelManager.h"
 #include "game/animation/SAnimator2.h"
 #include "game/level/EIStaticModel.h"
+#include "game/level/ELightGrid.h"
+#include "game/level/ERLevel.h"
 #include "base/core/ENodeList.h"
 #include "engine/resource/ERAnim.h"
 #include "game/animation/EffectsAttachment.h"
@@ -468,4 +471,50 @@ EVec3 TreeInstance::GetTreeTipPos()
         return pos;
     }
     return EVec3(0.0f);
+}
+
+// The outside's light where the instance stands, or the sky's own for a model whose shaders ask for
+// it. As in EInstance::CalcLights, the point lights become directional ones; the Wii keeps them.
+void EMidLotInstance::LightingCalculation()
+{
+    ELights &lights = mData.mLights;
+    DigestGeomShaderPtr *digest = mData.mDigests;
+    if (digest && (digest->mFlags & 0x200)) {
+        lights = mLevel->mSkyLights;
+        if (digest->mFlags & 0x20)
+            mData.field_0x12c = mLevel->mSkyLights;
+    } else {
+        EVec3 pos(mData.mBoundSphere.mCenter);
+        ELightGrid::RoomData &outside = mLevel->GetLightGrid()->GetRoomData(0);
+        if (outside.mAmbient.mLight)
+            lights.mAmbient = outside.mAmbient.mColor;
+        else
+            lights.mAmbient = EVec3(0.0f);
+        lights.mNumDirectional = 0;
+        for (int i = 0; i < outside.mNumDirectional; i++) {
+            const ELightGrid::LightData &from = outside.mDirectional[i];
+            ELights::Directional &to = lights.mDirectional[i];
+            to.mColor = from.mColor;
+            to.mDirection = from.mPos;
+            lights.mNumDirectional++;
+        }
+        mLevel->GetLightsAtLocation(pos, 0, lights);
+        int count = lights.mNumDirectional;
+        for (int i = 0; i < lights.mNumPoints && count < 4; i++) {
+            EVec3 offset = pos - lights.mPoints[i].mPosition;
+            f32 length = Mag(offset);
+            f32 scale = 1000000.0f;
+            if (length > 0.000001f)
+                scale = 1.0f / length;
+            offset *= scale;
+            f32 strength = lights.mPoints[i].mFalloff * scale;
+            if (strength > 1.0f)
+                strength = 1.0f;
+            lights.mDirectional[count].mDirection = offset;
+            strength *= strength;
+            lights.mDirectional[count++].mColor = lights.mPoints[i].mColor * strength;
+        }
+        lights.mNumDirectional = count;
+        lights.mNumPoints = 0;
+    }
 }

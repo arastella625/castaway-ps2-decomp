@@ -1,37 +1,8 @@
 #include "common/EVec2.h"
+#include "game/level/LevelLightingTuning.h"
+#include "game/level/LightColor.h"
 #include "game/level/LightingEntry.h"
 #include "weather/WeatherManager.h"
-
-// Wii: LevelLightingTuning, the values a designer can put in place of the game's. Only what
-// InterpolateToGraySky reads.
-class LevelLightingTuning {
-public:
-    u8 pad_0x0[0x60];
-    f32 mSkylightMaxGloomIntensity; // 0x60
-    u8 pad_0x64[0x1c];
-    f32 mOutsideMaxGloomIntensity;  // 0x80
-    u8 pad_0x84[0x24];
-    bool mOverride;                 // 0xA8  name ours
-
-    // Wii: ProcessOverride<f>. Without an override, the value in use is written down.
-    void ProcessOverride(f32 &value, f32 &tuned)
-    {
-        if (mOverride)
-            value = tuned;
-        else
-            tuned = value;
-    }
-    void ProcessOutsideMaxGloomIntensity(f32 &value) { ProcessOverride(value, mOutsideMaxGloomIntensity); }
-    void ProcessSkylightMaxGloomIntensity(f32 &value) { ProcessOverride(value, mSkylightMaxGloomIntensity); }
-};
-
-extern LevelLightingTuning g_levelLightingTuning; // 0x50BA30, our name
-
-// Wii's name: how bright a colour looks.
-static inline f32 CalcColorIntensity(const EVec3 &color)
-{
-    return color.x * 0.3f + color.y * 0.59f + color.z * 0.11f;
-}
 
 // Wii's name. Takes a light part of the way to gray, and dims it if that makes it darker.
 static inline void InterpolateToGray(f32 amount, f32 target, EVec3 &color, f32 &intensity)

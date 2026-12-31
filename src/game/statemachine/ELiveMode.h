@@ -43,6 +43,7 @@ public:
 
     void TriggerIntroCamera(CameraDirector *camera);
     // Wii's names.
+    void DrawMain(ERC *erc);  // 0x269878
     void QuitToMainMenu();    // 0x268898
     bool IsReadyForUpdate();  // 0x268970
     void UpdateIntroCamera(); // 0x268B68

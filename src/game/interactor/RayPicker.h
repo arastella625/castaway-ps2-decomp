@@ -2,6 +2,7 @@
 #define GAME_INTERACTOR_RAYPICKER_H
 
 #include "common/types.h"
+#include "common/EBound3.h"
 
 // Wii: RayPicker, which finds what is under the cursor: the screen's size, and the small
 // window it draws the candidates into. Field names ours.
@@ -20,6 +21,9 @@ public:
     RayPicker();  // 0x17A5E0
     ~RayPicker(); // 0x17A628
     void SetMultisamplingOn(bool on) { mMultisampling = on; }
+
+    // Wii's name, inlined on PS2 (RayPickerBox.h): where a ray leaves a box, if it goes through it.
+    static bool IntersectRayAABB(EVec3 from, const EVec3 &dir, const EBound3 &box, f32 &distance, EVec3 &hit);
 };
 
 // RayManipulator's constructor expands the first and its destructor skips the empty second,

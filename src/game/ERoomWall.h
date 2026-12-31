@@ -5,6 +5,7 @@
 
 #include "common/types.h"
 #include "common/EVec3.h"
+#include "common/EVec3Length.h"
 #include "base/core/EContainerStream.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "game/EIWallPart.h"
@@ -71,11 +72,26 @@ public:
 
     // Wii's names.
     int CountWalls();                                        // 0x3486E8
+    void DrawWall(ERC *erc);                                 // 0x31C350
     int DrawWallpaperPreview(ERC *erc, const EVec2 &pos);    // 0x31C930
     int HasSegment(int segment, CTilePt &a, CTilePt &b) const; // 0x31F0C8
     int DeleteWallAtTile(CTilePt &tile);                     // 0x31F2A8
     void RemoveWallsFromWorld();                             // 0x31F440
     static float GetWallMeterValue(int &count);              // 0x31A158
+    static void GetWallDims(int segment, int side, EVec3 &start, EVec3 &end); // 0x31BE28
+    // Inlined on PS2. The Wii's has the same name with a small g; PS2 doesn't look at the cursor.
+    static EVec3 &Normalized(EVec3 v)
+    {
+        Normalize(v);
+        return v;
+    }
+    static void GetWallNormalOnSideOfCursor(const EVec3 &start, const EVec3 &end, const EVec2 &cursor,
+                                            EVec2 &normal)
+    {
+        EVec3 dir = Normalized(end - start);
+        normal.x = -dir.y;
+        normal.y = dir.x;
+    }
 
     // Inlined on PS2.
     void SetWallUpDownMode(int mode, bool force)

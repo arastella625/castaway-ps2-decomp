@@ -1,24 +1,9 @@
 #include "engine/graphics/EInstance.h"
-#include "game/animation/SAnimator2.h"
 #include "game/level/EIStaticModel.h"
-#include "game/level/ELevelDrawData.h"
+#include "game/level/ELevelDrawDataAnim.h"
 #include "game/level/EMidLotInstance.h"
 #include "game/level/EOrderTableData.h"
 #include "game/level/ERLevel.h"
-
-inline void ELevelDrawData::AnimController(EAnimController *anim, int list)
-{
-    if (mAnimController != anim) {
-        mModelMatrix = 0;
-        mAnimController = anim;
-        const EMat4 *matrices = anim->GetNodeMatrices();
-        int count = anim->GetNodeCount();
-        if (list)
-            mRC->ModelMatrixList(matrices, count);
-        else
-            mRC->ModelMatrices(matrices, count);
-    }
-}
 
 // Draws one entry of the frame's list, after sending what it needs that the entry before it did
 // not have: its matrices, its lights and how far it is faded. field_0x30's low bit asks for the

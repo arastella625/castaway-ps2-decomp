@@ -84,6 +84,7 @@ public:
     void UpdateSkillMeter();           // 0x3490A0
     // Moves the meter between its states; gives its two colours and returns its size.
     f32 UpdateSkillMeter(EVec3 &color, EVec3 &outerColor); // 0x3242D0
+    void DrawSkillMeter(ERC *rc); // 0x3245E0  Wii's name
     int SetUpRect(ERC *rc, const EVec3 &pos, f32 width, f32 height,
                   const SpriteData &data) const; // 0x323850
     int SetUpDoubleRect(ERC *rc, const EVec3 &pos, f32 width, f32 height, ERShader *a, ERShader *b,
@@ -96,6 +97,7 @@ public:
 // Wii: ESpriteRenderMan, the list of them.
 class ESpriteRenderMan : public ENodeList {
 public:
+    ~ESpriteRenderMan(); // Wii: a function; inlined on PS2, in EGlobalReset.cpp
     void Update();              // 0x3490E8
     void RemoveMarkedSprites(); // 0x349140
     void DrawIntoOrderTable();  // 0x3491D8

@@ -13,6 +13,7 @@ class EBoundTreeNode;
 class EIStaticSubModel;
 class ERC;
 class ERLevel;
+class ELights;
 struct ERedBlackTreeNode;
 
 // Wii: EInstance, the base of the things the renderer draws: an EStorable, so the engine can
@@ -116,6 +117,13 @@ public:
     void RemoveFromLevel(); // 0x193190
     void InsertInOrderTable(struct EOrderTableData &data); // 0x1931C8  Wii's name
     void SetBounds(const EBound3 &bounds); // 0x193108
+    // Wii's names. Where a shadow falls at a place, from the lights that reach it; the weighted one
+    // takes the tile's corners by their share.
+    void ShadowDirAtPoint(const EVec3 &pos, EVec3 &dir, int room);         // 0x17CD08
+    void ShadowDirAtPointWeighted(const EVec3 &pos, EVec3 &dir, int room); // 0x17D0A0
+    void CalcShadowLight(EVec3 &dir, s16 room);                            // 0x17CEA8
+    // The outside's lights at a place. Nothing reads the flags.
+    void CalcLights(const EVec3 &pos, ELights &lights, bool, bool);        // 0x17D2A0
 
     // The type-info object's callbacks (Wii names).
     static EStorable *New();                   // 0x191410

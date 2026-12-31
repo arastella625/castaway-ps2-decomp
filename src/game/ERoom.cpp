@@ -192,7 +192,7 @@ void ERoom::UpdateWallFade(int context)
     if (_globals.mHouse->mWallMode == 1) {
         if (!_globals.mCam)
             return;
-        if (*s_wallFadeParms) {
+        if (s_wallFadeParms->mEnabled) {
             DoFadeCollisonForList(g_interestFade, mWalls8);
             DoFadeCollisonForList(g_interestFade, mWalls4);
             DoFadeCollisonForList(g_interestFade, mWalls2);

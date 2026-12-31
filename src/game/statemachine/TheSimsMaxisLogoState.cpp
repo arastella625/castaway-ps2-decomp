@@ -1,12 +1,28 @@
 #include "game/statemachine/TheSimsMaxisLogoState.h"
 #include "game/ui/core/Wrapper.h"
-#include "game/misc/WrapperPaneBase.h"
+#include "game/misc/BackgroundPane.h"
+#include "engine/manager/EFontManager.h"
 #include "engine/graphics/ERC.h"
 #include "engine/graphics/ERShader.h"
 #include "common/EGlobal.h"
 
 TheSimsMaxisLogoState::~TheSimsMaxisLogoState()
 {
+}
+
+// Wii: StateMachineState::Startup and the controller monitor first.
+void TheSimsMaxisLogoState::Startup()
+{
+    mWrapper = new Wrapper("");
+    mWrapper->WrapperStartup(0);
+    if (_globals.mFont)
+        Wrapper::SetDefaultFont(_globals.mFont);
+    else
+        Wrapper::SetDefaultFont((ERFont *)_fontman.AddRef(_globals.GetGameFontID(), 0, 0));
+    mPane = new BackgroundPane(0, 1, 0, 1);
+    mWrapper->AddPane(mPane);
+    mPane->SetBackgroundShader(0x2A07C8B5);
+    OwnerSetNextState(6, 0.0f);
 }
 
 void TheSimsMaxisLogoState::Shutdown()

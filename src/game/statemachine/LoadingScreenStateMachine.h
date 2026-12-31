@@ -53,10 +53,10 @@ public:
     void Update(float seconds);              // 0x338948
     void InitAsync();                        // Wii's name, inlined on PS2
     void DrawTopmost(ERC *erc, float alpha); // 0x338AC8
-    // Neither reads an object: static on PS2 or not, the code is the same.
     static int m_messageNumber; // 0x49ADF8  Wii's name: which of the messages is shown
+    // It doesn't read the object: static on PS2 or not, the code is the same.
     static const char *ModeToText(eLoadingScreenMode mode); // 0x34D510
-    static const u16 *GetLoadString();                      // 0x339258
+    const u16 *GetLoadString();                             // 0x339258  DrawTopmost passes the object
 };
 
 // Wii: LssDummyPrintf, the loading screen's debug print; an empty body on both builds.

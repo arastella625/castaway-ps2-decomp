@@ -40,6 +40,12 @@ bool EffectsPreRenderVisitor::Visit(Effects::FastParticleEmitter &emitter)
     return true;
 }
 
+void GameEffectsManager::PreRender() const
+{
+    EffectsPreRenderVisitor visitor;
+    Effects::EffectsManager::GetSingleton()->ForEachActiveEffect(visitor);
+}
+
 void GameEffectsManager::RenderCB(ELevelDrawData &data, EOrderTableData *entry)
 {
     Effects::Effect *effect = (Effects::Effect *)entry->mPlayer;

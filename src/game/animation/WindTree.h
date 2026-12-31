@@ -8,6 +8,7 @@
 #include "common/eastl.h"
 #include "common/types.h"
 
+class ERC;
 class BranchInstance;
 class ERLevel;
 class ISimInstance;
@@ -163,6 +164,7 @@ public:
 
     TreeBranchManager();                                                       // 0x118B90
     static TreeBranchManager *GetManager();                                    // 0x1241A8
+    void Draw(ERC *erc);                                                       // 0x11A110  Wii's name
     void ComputeMidLotData();                                                  // 0x124208
     u32 GetBranchCharID(WindTree::eBranchAnimControllers controller);          // 0x124350
     u32 GetBranchModelID(WindTree::eBranchAnimControllers controller);         // 0x124388

@@ -481,6 +481,10 @@
 0x004DBC38 EIWallPart                 game/EIWallPart.h
 0x004DB5C8 ISimInstance               game/ISimInstance.h
 0x004DAE50 ISimsObjectModel           game/ISimsObjectModel.h
+0x004DABE8 ISimsWallObjectModel       game/ISimsObjectModel.h
+0x004DA9C8 ISimsMultiTileObjectModel  game/ISimsObjectModel.h
+0x004DA7A8 ISimsCounterTopObject      game/ISimsObjectModel.h
+0x004DA588 IShrubObject               game/ISimsObjectModel.h
 0x004B2EA0 EILight                    game/level/EILight.h
 0x004DBA00 ERoomWall                  game/ERoomWall.h
 0x004DB9C8 EFenceWall                 game/ERoomWall.h
@@ -570,3 +574,6 @@
 0x004DF618 AptMovieClip               AptMiscObjects.h
 0x004D62A8 HRObjectRecord             game/ui/targets/tsc6/HUTIO.h
 0x004D6290 HRObjectFloorRecord        game/ui/targets/tsc6/HUTIO.h
+0x004BEB20 Wrapper                    game/ui/core/Wrapper.h
+0x004BEB60 BackgroundPane             game/misc/BackgroundPane.h
+0x004DA2E8 EffectsPreRenderVisitor    game/GameEffectsManager.h

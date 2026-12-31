@@ -29,7 +29,9 @@ struct PlumbBobParms {
     f32 mReleaseMaxVelocity;  // 0x44
     f32 mReleaseAcceleration; // 0x48
     u32 pad_0x4c;
-    f32 mBobRate;             // 0x50  twice one over mBobTime, it seems
+    f32 mBobRate;             // 0x50  one over mBobTime
+
+    void Calculate(); // 0x34E700
 };
 
 // Wii: PlumbBobModel, the marker's model and its shadow.

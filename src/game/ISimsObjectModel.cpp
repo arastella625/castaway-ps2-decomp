@@ -367,7 +367,7 @@ int ISimsObjectModel::VisibilityTest(E3DWindow &window)
     if (ShouldPlaceOnTerrain()) {
         EVec3 center = bounds.Center();
         f32 height;
-        if (ERLevel::FindOuterLotIntersectionDown(center, 1000.0f, height, (RaycastLastHit *)&pad_0x45c[0x30])) {
+        if (ERLevel::FindOuterLotIntersectionDown(center, 1000.0f, height, &mTerrainHit)) {
             bounds.mMin.z += height;
             bounds.mMax.z += height;
         }
@@ -437,7 +437,7 @@ void ISimsObjectModel::DoAnimation()
         EMat4 mat(mOrient);
         if (ShouldPlaceOnTerrain()) {
             f32 height;
-            if (ERLevel::FindOuterLotIntersectionDown(*(EVec3 *)mat.m[3], 1000.0f, height, (RaycastLastHit *)pad_0x45c)) {
+            if (ERLevel::FindOuterLotIntersectionDown(*(EVec3 *)mat.m[3], 1000.0f, height, &mGroundHit)) {
                 if (mObject)
                     mObject->SetElevation(height * 16.0f);
                 mat.m[3][2] += height;

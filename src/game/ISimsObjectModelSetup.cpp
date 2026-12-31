@@ -311,3 +311,47 @@ void ISimsCounterTopObject::SetObjOrient()
     SetBaseObjOrient(this);
     Init();
 }
+
+ISimsObjectModel::ISimsObjectModel() : mEvents(eastl::allocator(0))
+{
+    mObject = 0;
+    mHouse = 0;
+    mShadow = 0;
+    mBulb = 0;
+    mShader = 0;
+    mAnimState = 0xFFFFFFFF;
+    mWall = 0;
+    field_0x5e4 = -1;
+    mAnimMode = 0;
+    field_0x514 = 0.0f;
+    field_0x51c = 60.0f;
+    mAnimDef.SetAnimationID(0);
+    mAnimDef.SetModelID(0);
+    mAnimDef.SetSearchShaderID(0);
+    mAnimDef.SetShaderID(0);
+    mAnimDef.SetEffectAttachmentId(0);
+    field_0x4f4_0 = 0;
+    mParticlesOff = 0;
+    field_0x4f4_4 = 0;
+    mOutside = 0;
+    mNoHeightOffset = 0;
+    mInstanceFlags |= 0x300;
+    mFlags = 0;
+    field_0x4f8 = 0;
+    field_0x4fc = 1;
+    field_0x500 = 0;
+    field_0x504 = 1;
+    field_0x508 = 0;
+    field_0x520 = 0;
+    field_0x594.x = field_0x594.y = field_0x594.z = 0.0f;
+    mAnimTime = 0.0f;
+    mNextNote = 0;
+    mReplayNotes = 1;
+    field_0x5bc = 0;
+    mPreloadAnim = 0;
+    field_0x5d8 = 0;
+    field_0x5dc = 0;
+    field_0x5e0 = 0;
+    field_0x5b4 = 0;
+    mCursorModel = (ERModel *)_modelman.AddRef(0xC1A394FD, 0, 0);
+}

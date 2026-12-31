@@ -96,6 +96,8 @@ public:
     // Wii: a function; inlined on PS2 (RayInteractor::Draw).
     bool IsInSocialModePlayerControlledCameraMode() const { return mState == 8; }
     int GetLetterBox() const { return mLetterBox; }
+    // Wii: a function; inlined on PS2 (SetupInterestFade).
+    const EMat4 *GetOffsetMatrix() const { return mOffsetMat; }
     // Wii: IsLockedState, inlined on PS2 (EGlobal::IsSaveGameEnabled).
     bool IsLockedState() const { return mState == 1; }
     // Wii: a function; inlined on PS2 (ELiveMode::UpdateIntroCamera).
@@ -106,6 +108,7 @@ public:
     void ReleaseCurrentCamera();              // 0x30ED20
     int AnimEventHandler(const AnimRef *anim, const EAnimNote &note, int arg); // 0x311698
     FrameEffectsManager *GetFrameEffectsManager(); // 0x3464F0  Wii's name
+    void Draw(class ERC *erc);                     // 0x311390  Wii's name
     bool ReleaseToGameCamera();               // 0x30F970  Wii's name
     void CalcSimsCam();                       // 0x30FD30  Wii's name
 
@@ -115,6 +118,8 @@ public:
     void Reset();
     void Update(); // 0x310B38  Wii's name
     CameraDirector(); // 0x30EB40
+    ~CameraDirector(); // Wii: a function; inlined on PS2, in EGlobalReset.cpp
+    void operator delete(void *block) { MainHeap()->Free(block); }
     void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0); }
     void SetCameraCutAnim(int anim);          // 0x30EFF0  Wii's name
     void UpdateCameraPosAndFOV();             // 0x310FE8  Wii's name

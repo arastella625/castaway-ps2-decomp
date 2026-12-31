@@ -33,13 +33,13 @@ public:
     int field_0x14c;        // 0x14c  Wii +0x158, a byte; Reset clears it
     int field_0x150;        // 0x150  Wii +0x159, a byte; Reset clears it
 
-    InLevelBaseState(int id); // 0x266868, not written yet
+    InLevelBaseState(int id); // 0x266868
 
     virtual ~InLevelBaseState();
     virtual void Shutdown();
     virtual void Reset();
     virtual void Update(float seconds); // 0x265150
-    virtual void Draw(ERC *erc);        // 0x26FAE8, not written yet
+    virtual void Draw(ERC *erc);        // 0x26FAE8
 
     // Wii's name: remembers in _globals whether player 0 has an interactor of type 1.
     void SavePlayerInteractorState() const; // 0x26FB30

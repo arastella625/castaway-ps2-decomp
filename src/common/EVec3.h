@@ -23,7 +23,7 @@ struct EVec3 {
         z += other.z;
         return *this;
     }
-    // Wii: __amu__5EVec3Ff.
+    // Wii: __ami__5EVec3FRC5EVec3 (ERoomWall::GetWallDims).
     EVec3 &operator-=(const EVec3 &other)
     {
         x -= other.x;
@@ -31,6 +31,7 @@ struct EVec3 {
         z -= other.z;
         return *this;
     }
+    // Wii: __amu__5EVec3Ff.
     EVec3 &operator*=(f32 s)
     {
         x *= s;
@@ -56,12 +57,23 @@ struct EVec3 {
 inline EVec3 operator+(const EVec3 &a, const EVec3 &b) { return EVec3(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline EVec3 operator-(const EVec3 &a, const EVec3 &b) { return EVec3(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline EVec3 operator-(const EVec3 &v) { return EVec3(-v.x, -v.y, -v.z); }
+// Wii: operator/, the cross product (ERLevel::ShadowSetup). Name ours.
+inline EVec3 Cross(const EVec3 &a, const EVec3 &b)
+{
+    return EVec3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
 inline bool operator!=(const EVec3 &a, const EVec3 &b) { return !(a.x == b.x && a.y == b.y && a.z == b.z); }
 inline bool operator==(const EVec3 &a, const EVec3 &b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 inline EVec3 operator*(f32 s, const EVec3 &v) { return EVec3(s * v.x, s * v.y, s * v.z); }
 // Wii: __ml__5EVec3CFf.
 inline EVec3 operator*(const EVec3 &v, f32 s) { return EVec3(v.x * s, v.y * s, v.z * s); }
 
+// Wii: __dv__5EVec3CFf.
+inline EVec3 operator/(const EVec3 &v, f32 s)
+{
+    f32 inverse = 1.0f / s;
+    return EVec3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
 // Wii: __ml__5EVec3CFRC5EVec3, component by component.
 inline EVec3 operator*(const EVec3 &a, const EVec3 &b) { return EVec3(a.x * b.x, a.y * b.y, a.z * b.z); }
 
@@ -94,6 +106,7 @@ struct EMat4 {
     EMat4 &Rotate(const EVec3 &axis, f32 angle); // 0x3C7C98
     EMat4 &PostScale(const EVec3 &scale);     // 0x3C7DA8
     // Wii's three-float forms, inlined on PS2 (H2DTarget::Draw).
+    EMat4 &Scale(f32 x, f32 y, f32 z) { return Scale(EVec3(x, y, z)); }
     EMat4 &PostScale(f32 x, f32 y, f32 z) { return PostScale(EVec3(x, y, z)); }
     EMat4 &PostTranslate(f32 x, f32 y, f32 z) { return PostTranslate(EVec3(x, y, z)); }
     EMat4 &BlendQuat(f32 amount, const EMat4 &from, const EMat4 &to); // 0x3C8320
@@ -107,6 +120,7 @@ struct EMat4 {
     void GetLookAtPos(EVec3 &eye, EVec3 &at, EVec3 &up); // 0x3C7E70  Wii's name
     EMat4 &LookAtPos(const EVec3 &eye, const EVec3 &at, const EVec3 &up); // 0x3C7F50
     EMat4 &LookAtDirect(const EVec3 &from, const EVec3 &to, f32 amount); // 0x3C81C0  Wii's name
+    EMat4 &LookAt(const EVec3 &eye, const EVec3 &at, const EVec3 &up); // 0x3DBF90  Wii's name: its inverse
     f32 GetMaxScale() const;                  // 0x3DBE18
     EVec3 ToEulerXYZ() const;                 // 0x3C8490
     void GetHPR(f32 &heading, f32 &pitch, f32 &roll); // 0x3DBEB8
@@ -133,6 +147,16 @@ struct EMat4 {
         return EVec3(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
                      v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
                      v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
+    }
+
+    // Wii: VectorRotate__5EMat4CFRC5EVec3, the same without the last row.
+    EVec3 VectorRotate(const EVec3 &v) const
+    {
+        EVec3 r;
+        r.Set(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0],
+              v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1],
+              v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2]);
+        return r;
     }
 
     // Wii's take only the scale; these also take where the answer goes.

@@ -8,6 +8,28 @@
 #include "game/UIDB.h"
 #include "game/interactor/Interactor.h"
 
+InLevelBaseState::InLevelBaseState(int id)
+    : StateMachineFlow(id, 0x46494E4C) // 'FINL'
+{
+    mUI[0] = 0;
+    mUI[1] = 0;
+    mUI[2] = 0;
+    mUI[3] = 0;
+    mUI[4] = 0;
+    mUI[5] = 0;
+    mUI[6] = 0;
+    mUI[7] = 0;
+    field_0x130 = 0;
+    field_0x134 = 0;
+    field_0x138 = 0;
+    field_0x13c = 0;
+    field_0x140 = 0;
+    field_0x144 = 0;
+    mResource = 0;
+    field_0x14c = 0;
+    field_0x150 = 0;
+}
+
 // Wii calls the empty StateMachineState::Reset first and, after SetInLevel, has the HUD's
 // pause menu switched off (H2DTarget::SetPauseMenuActive); PS2 has neither call.
 void InLevelBaseState::Reset()

@@ -1,3 +1,10 @@
+#define CTILEPT_DECLARE_ONLY
+#ifdef NON_MATCHING // CountObjects
+#define EASTL_TREE_ITERATOR_OUT_OF_LINE
+#include "common/eastl.h"
+#include "game/ModelDat.h"
+#include "game/ui/targets/tsc6/KFTTarget.h"
+#endif
 #include "base/core/ENodeList.h"
 #include "game/EHouse.h"
 #include "game/ISimInstance.h"
@@ -11,6 +18,10 @@
 #include "game/simulator/core/cXMTObject.h"
 #include "game/simulator/core/cXObject.h"
 #include "game/simulator/core2/ObjFnTable.h"
+#include "common/Vector.h"
+#include "game/ISimsObjectModel.h"
+#include "game/level/EResourceManager.h"
+#include "game/simulator/core/CTilePt.h"
 
 // Wii's names: which room and group an object's instance is in, and whether it is hidden.
 void ThisSide(u32 data, bool reset, s16 &id, s16 &sub);  // 0x34C698
@@ -106,38 +117,22 @@ int ISimInstance::GetIsPerson()
     return 0;
 }
 
-// 0x3377E0: 189 of the game's 240 words line up with our 217. The models' constructors each store a
-// third table at +0x380, the IBaseSimInstance part's, which ISimInstance.h has as raw words, so
-// `new` can't give it until that base is laid out. The tests before the first `new` differ by a
-// few words as well. Tried: a return for each test, and one return for the three.
-#ifdef NON_MATCHING
-#include "common/Vector.h"
-#include "game/level/EResourceManager.h"
-#include "game/ISimsObjectModel.h"
-#include "game/interactor/Interactor.h"
-#include "game/simulator/core/CTilePt.h"
-#include "game/simulator/core/cXObject.h"
-
-// An object definition's list of graphics, with what follows it: two bytes that choose the
-// model's class. Names ours, from the classes they choose.
-struct ObjAnimDefList : public VECTOR<ObjAnimDef> {
-    u8 field_0x4;        // 0x4
-    u8 mIsWallObject;    // 0x5
-    u8 mIsCounterObject; // 0x6
-};
-
 // The model of a simulator object on the lot, by what the object is; none for an object without
 // graphics.
+static inline int GetCount(const ObjAnimDefList *list) { return list ? list->size() : 0; }
 ISimInstance *EIObjectMan::AllocSimsObjectInstance(cXObject *object)
 {
     s16 *def = object->GetDef();
     if (*(int *)&def[0xe] == 0x7c4)
         return 0;
     CTilePt tile = object->GetCTilePt();
-    ObjAnimDefList *anims;
-    u32 model;
-    if (!def || (anims = *(ObjAnimDefList **)&def[0x60], (anims ? anims->size() : 0) <= 0)
-        || !(model = (*anims)[0].mModelID))
+    if (!def)
+        return 0;
+    ObjAnimDefList *anims = *(ObjAnimDefList **)&def[0x60];
+    if (GetCount(anims) <= 0)
+        return 0;
+    u32 model = (*anims)[0].mModelID;
+    if (!model)
         return 0;
     ISimInstance *instance;
     if (def[0xa] == 0) {
@@ -162,7 +157,6 @@ ISimInstance *EIObjectMan::AllocSimsObjectInstance(cXObject *object)
         instance->CreateShadow();
     return instance;
 }
-#endif
 
 void EIObjectMan::Init()
 {
@@ -259,3 +253,73 @@ void EIObjectMan::GetObjectsWithCursorHighlight(u32 flags, TNodeList<ISimInstanc
         }
     }
 }
+
+// Not matching: 54 of 377 words, all registers: the game's reloads start at v0, ours at v1. The
+// weight of the variables in APlacementObject's loop decides it (a pointer stepping through the
+// table turns every one of them right, but then the loop itself differs, 359 of 373 aligned).
+// Tried: the loop as while and do, with break, through a row reference and pointer, the compare
+// turned round; the tests as one condition, nested, and through small inline functions; the
+// sums written out; the count in a local.
+#ifdef NON_MATCHING
+typedef eastl::map<ERModel *, model_dat, eastl::less<ERModel *>, eastl::allocator> ModelMap;
+
+// Wii: a function; inlined on PS2. Whether the object marks where a hut goes.
+static inline bool APlacementObject(u32 guid)
+{
+    for (int i = 0; i < 39; i++) {
+        if (KFTTarget::HutDataTable[i].mGUID == guid)
+            return true;
+    }
+    return false;
+}
+
+// What the lot's objects cost: how many different models, how many objects, a kilobyte figure for
+// their animations, how many walls and portals, and the models' bytes. The first 15 objects of
+// a certain kind are left out.
+void EIObjectMan::CountObjects(f32 &models, f32 &objects, f32 &animations, f32 &portals, f32 &bytes)
+{
+    models = 0.0f;
+    objects = 0.0f;
+    animations = 0.0f;
+    bytes = 0.0f;
+    portals = 0.0f;
+    int skipped = 0;
+    ModelMap sizes(eastl::allocator("model_dat"));
+    for (ERedBlackTreeNode *node = mTree.mList.mHead; node; node = node->mNext) {
+        ISimInstance *instance = (ISimInstance *)node->mValue;
+        if (instance->GetIsPerson())
+            continue;
+        if (instance->mObject->mVars[8] & 1)
+            continue;
+        if (skipped < 15 && instance->mObject && instance->mObject->GetDef()
+            && (instance->mObject->GetDef()[0x5b] & 0x10)) {
+            skipped++;
+            continue;
+        }
+        ObjSelector *selector = instance->GetSelector();
+        if (!selector || selector->GetGUID() == 0x437 || APlacementObject(selector->GetGUID()))
+            continue;
+        f32 cost = 1.0f;
+        EAnimController *controller = &instance->mAnimController;
+        if (controller)
+            cost += controller->GetNodeCount() * (1.0f / 6.75f);
+        ERModel *model = instance->mData.mModel;
+        if (model) {
+            sizes[model].mSize = model->field_0x10_a;
+            sizes[model].mCount++;
+            sizes[model].mCost = cost;
+        }
+        if (instance->mObject->IsStructure() || instance->mObject->IsPortal())
+            portals += 1.0f;
+        objects += 1.0f;
+        animations += cost;
+    }
+    models = sizes.size();
+    ModelMap::iterator it;
+    it = sizes.begin();
+    for (; it != sizes.end(); ++it) {
+        model_dat data = it->second;
+        bytes += data.mSize;
+    }
+}
+#endif

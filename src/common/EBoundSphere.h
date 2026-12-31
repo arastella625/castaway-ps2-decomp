@@ -26,6 +26,13 @@ struct EBoundSphere {
         mRadius = other.mRadius;
     }
 
+    // Wii: __ct__12EBoundSphereFRC5EVec3f (BranchInstance::VisibilityTest).
+    EBoundSphere(const EVec3 &center, f32 radius)
+    {
+        mCenter = center;
+        mRadius = radius;
+    }
+
     EBoundSphere &Combine(const EBoundSphere &a, const EBoundSphere &b); // 0x3C5B70  Wii's name
 
     // Wii: __as__12EBoundSphereFRC12EBoundSphere, a call there; member by member, so the radius

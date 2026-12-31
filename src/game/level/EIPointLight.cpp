@@ -1,4 +1,5 @@
 #include "game/level/EIPointLight.h"
+#include "common/EVec3Length.h"
 #include "game/level/EILightUtil.h"
 
 #define EIPOINTLIGHT_BODY
@@ -135,4 +136,27 @@ void EIPointAmbLight::Write(EStream &stream)
 {
     EILight::Write(stream);
     stream << mPos << mFalloffStart << mFalloffEnd << mHasFalloff;
+}
+
+// How bright the light is at a place, by the distance on the ground alone and never over 1. A light
+// that is off counts as half on.
+void EIPointLight::CalcFullIntensityLightOnPoint(const EVec3 &point, f32 &intensity)
+{
+    EVec3 offset = point - mPos;
+    offset.z = 0.0f;
+    f32 zero = offset.z;
+    f32 distance = MagXY(offset);
+    intensity = GetIntensity();
+    if (intensity == zero)
+        intensity = 0.5f;
+    if (distance != 0.0f) {
+        f32 scale = 1.0f;
+        if (mHasFalloff) {
+            scale = mFalloffEnd / (4.0f * distance);
+            scale *= scale;
+        }
+        intensity = scale * intensity;
+        if (intensity > 1.0f)
+            intensity = 1.0f;
+    }
 }

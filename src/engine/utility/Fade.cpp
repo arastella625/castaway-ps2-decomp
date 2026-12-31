@@ -69,20 +69,20 @@ bool PyramidFade::IsOutsideFadeVolume(EInstance *instance, const EBound3 &box) c
         return true;
     if (mTop.IsOutside(box) || mBase.IsOutside(box))
         return true;
-    if (mUseDepth) {
+    if (mPointTest) {
         const f32 *corners = &box.mMin.x;
         bool beyondX = corners[field_0xe0[0]] * field_0xc0[0] + field_0xb8[0] > 0.0f;
         bool beyondY = corners[field_0xe0[1]] * field_0xc0[1] + field_0xb8[1] > 0.0f;
         bool beyondLeft = mLeft.IsOutside(box);
         bool beyondRight = mRight.IsOutside(box);
-        bool isFirst = instance == mTargets[0];
-        bool isSecond = instance == mTargets[1];
-        f32 depth = Mag(mInterest - mEye);
+        bool isFirst = instance == (EInstance *)mObject;
+        bool isSecond = instance == (EInstance *)mContainer;
+        f32 depth = Mag(mSimPos - mEye);
         bool behind = Mag(mEye - box.Center()) > depth * 1.1f;
         return beyondX || beyondY || beyondLeft || beyondRight || isFirst || isSecond || behind;
     }
-    return mBack.IsOutside(box) || mLeft.IsOutside(box) || mRight.IsOutside(box) || instance == mTargets[0] ||
-           instance == mTargets[1];
+    return mBack.IsOutside(box) || mLeft.IsOutside(box) || mRight.IsOutside(box) || instance == (EInstance *)mObject ||
+           instance == (EInstance *)mContainer;
 }
 
 #ifdef NON_MATCHING
@@ -173,7 +173,7 @@ void LineFade::Setup(const EVec3 &start, const EVec3 &end)
     mDirection = end - start;
     for (int i = 0; i < 3; i++)
         mInverse[i] = CallFabsf(mDirection[i]) > 5e-6f ? 1.0f / mDirection[i] : 10000.0f;
-    if (!mBounded) {
+    if (!mEnabled) {
         mInverse.Set(10000.0f, 10000.0f, 10000.0f);
         mTarget.x = -10000.0f;
         mTarget.y = -10000.0f;
@@ -185,16 +185,16 @@ void LineFade::Setup(const EVec3 &start, const EVec3 &end)
 // either, a copy with a subtraction after it (13), pointers to both vectors (12, 11 with the copy),
 // three locals, the loop with references and with a local value.
 #ifdef NON_MATCHING
-void LineFade::SetBounded(int bounded)
+void LineFade::SetEnabled(bool enabled)
 {
-    if (mBounded == bounded)
+    if (mEnabled == enabled)
         return;
-    mBounded = bounded;
+    mEnabled = enabled;
     mTarget = mEnd;
     mDirection = mEnd - mStart;
     for (int i = 0; i < 3; i++)
         mInverse[i] = CallFabsf(mDirection[i]) > 5e-6f ? 1.0f / mDirection[i] : 10000.0f;
-    if (!mBounded) {
+    if (!mEnabled) {
         mInverse.Set(10000.0f, 10000.0f, 10000.0f);
         mTarget.x = -10000.0f;
         mTarget.y = -10000.0f;

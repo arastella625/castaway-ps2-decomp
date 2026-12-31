@@ -20,18 +20,21 @@ struct LightingSkyLight {
 // the field names are ours. A lightning flash (ApplyWeatherEffects) takes light from the first
 // light and the sky's second, gives it to the others, and turns the second light its own way.
 struct LightingEntry {
-    f32 mTime;                  // 0x00  hours
+    f32 mTime;                  // 0x00  the hour it starts at
     EVec3 *mColor;              // 0x04
     f32 mIntensity;             // 0x08
     f32 mShade;                 // 0x0C  gloom takes it to 0.18
-    const EVec3 *mAmbientColor; // 0x10
+    EVec3 *mAmbientColor;       // 0x10
     f32 mAmbientIntensity;      // 0x14
-    u8 pad_0x18[0x4];
+    f32 mPointLightDimmer;      // 0x18  goes to ERLevel::mPointLightDimmer
     f32 mOutsidePitch;          // 0x1C
     f32 mOutsideYaw;            // 0x20
     EVec3 *mOutsideColor;       // 0x24
     f32 mOutsideIntensity;      // 0x28
-    u8 pad_0x2c[0x10];
+    f32 mOtherPitch;            // 0x2C
+    f32 mOtherYaw;              // 0x30
+    EVec3 *mOtherColor;         // 0x34
+    f32 mOtherIntensity;        // 0x38
     LightingSkyLight mSkyLight; // 0x3C
     // Bit 0: the sun is up; bits 1 and 2: the time counts from sunrise or sunset
     // (WeatherManager::UpdateSunMoon).
