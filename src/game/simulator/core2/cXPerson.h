@@ -275,7 +275,7 @@ public:
     virtual void Slot17();
     virtual void ReconStream(ReconBuffer *buffer, int version); // slot 18, cXPerson::ReconStream
     virtual void Slot19();
-    virtual void Slot20();
+    virtual void SetPixelated(int pixelated); // Wii SAnimator2 slot 20
     virtual void Slot21();
     virtual void Slot22();
     virtual void Slot23();
@@ -516,6 +516,9 @@ public:
     bool IsPersonDying();
     void Turn(int a);
     void ForceLocation();
+    void Cleanup(cXObject *object); // 0x1B0D68  Wii's name
+    inline bool IsRunning(cXObject *object); // cXPersonMotives.cpp, names ours, both
+    inline bool IsUsing(cXObject *object);
     void PreSave();
     int UserCanPickup();
     void CalcArmorAgainstDamage(const Weather::DamageEvent &event, Weather::Armor &armor);

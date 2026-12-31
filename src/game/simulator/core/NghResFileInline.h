@@ -149,4 +149,26 @@ static inline void SetChecksum(NghResFileSectionHeader *header, u32 size)
     header->mChecksum = EChecksum::Compute(header, size);
 }
 
+// The first subsection and the second section have no header. field_0x20 is set for a file in
+// the disc's byte order.
+inline int MemoryCardCache::CacheNghSection(NghLayout *layout, char *data, u32 offset, u32 size, bool a)
+{
+    if (offset == 0 || offset == layout->GetSectionOffset(1))
+        return PutSection(layout, data, offset,
+                          layout->GetSubSectionSize(layout->GetSubSectionNumberForOffset(offset)));
+    NghResFileSectionHeader *header = (NghResFileSectionHeader *)data;
+    u32 total = header->GetSize();
+    if (!field_0x20) {
+        if (total == 0 || total > size) {
+            mError = 4;
+            return 0;
+        }
+        if (VerifyChecksum(header, total) != 1) {
+            mError = 4;
+            return 0;
+        }
+    }
+    return PutSection(layout, data, offset, total);
+}
+
 #endif
