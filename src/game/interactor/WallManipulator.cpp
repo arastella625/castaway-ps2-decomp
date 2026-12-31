@@ -152,20 +152,18 @@ EVec3 *InteractorModule::WallManipulator::GetAnchorDrawPos()
     return &mAnchorDrawPos;
 }
 
-// Wii: mode 2 only in buy mode (IsBuyMode); PS2 has no such test.
-// NON_MATCHING: 4 of 8 words. The game branches (andi, bnez with li 2 in the delay slot,
-// move 0); every spelling tried compiles to the branch-free (flags >> 6) & 2: if/return,
-// !test first, ternary, local, switch, bitfield, bool local, an inline IsBuyMode() ? 2 : 0,
-// short, char and enum returns; round 5 added a long return and the Wii's nested IsBuyMode()
-// test as a constant inline (both still folded). Only a float return keeps the branch.
-#ifdef NON_MATCHING
+// Wii: mode 2 only in buy mode (IsBuyMode). The game has a second test here that made no
+// difference: GCC drops it, but only after it has given up on the branch-free (flags >> 6) & 2.
+// Which flag it was can't be told from the code; the room's is a guess.
 int InteractorModule::WallManipulator::GetTexGenMode()
 {
+    int mode = 0;
     if (mFlags & 0x80)
-        return 2;
-    return 0;
+        mode = 2;
+    else if (mFlags & 0x10)
+        mode = 0;
+    return mode;
 }
-#endif
 
 void InteractorModule::WallManipulator::Draw(InteractorVisualizer &visualizer)
 {
@@ -314,22 +312,17 @@ void InteractorModule::WallManipulator::IncrementSellCountForStyle(int style)
     }
 }
 
-#ifdef NON_MATCHING
-// 1 of 65 words differs: the game tests the first flag with bnez, this with a compare to 1. The
-// game has the 1 in a register before both tests, which only a compare to true gives here. Tried
-// about thirty spellings, with the 1 as a named bool or int and with each test written each way.
 void InteractorModule::WallManipulator::SendBuildItemCountChangeEvent(int count)
 {
     CallbackData data;
     data.mCount = count;
     data.mSold = mSold;
     data.mArmed = false;
-    if (IsAnchored() == true || IsRoomPreview())
+    if (IsAnchored() || IsRoomPreview())
         data.mArmed = true;
     NotifyClient(6, data, mParams);
     mSold.clear();
 }
-#endif
 
 #ifdef NON_MATCHING
 // 63 of 453 words differ, nearly all of them stack offsets: our frame is 16 bytes larger. The

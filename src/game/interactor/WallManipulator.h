@@ -131,7 +131,14 @@ public:
     bool OnUndoButton();            // 0x169E20
 
     // Wii's names, inlined in PCTTarget::get_interactor_state.
-    bool IsAnchored() const { return mFlags & 1; }
+    // An if with two returns, not the expression: SendBuildItemCountChangeEvent has the 1 of its
+    // true in a register before the test.
+    bool IsAnchored() const
+    {
+        if (mFlags & 1)
+            return true;
+        return false;
+    }
     // Its own expression, not !IsAnchored(): OnCommandPressed flips the bit before it tests it.
     bool IsFree() const { return !(mFlags & 1); }
     bool IsRoomPreview() const { return ((int)mFlags >> 4) & 1; }

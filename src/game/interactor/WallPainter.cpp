@@ -900,3 +900,63 @@ void InteractorModule::WallPainter::Update(float seconds)
     if (mFlags & 0x40)
         HandleExitRequest();
 }
+
+namespace InteractorModule {
+
+// Tells the panel what was laid and what came down, and starts counting again.
+void WallPainter::CommitTransaction(int state)
+{
+    CallbackData data;
+    data.field_0xc = mParams.mIndex;
+    if (mBudget == -1)
+        data.mCount = 0;
+    else
+        data.mCount = mBudget - mParams.mAvailable;
+    data.mSold.reserve(mSold.size());
+    for (int i = 0; i < (int)mSold.size(); i++) {
+        PatternSellCount sold;
+        sold.mPattern = mSold[i].mPattern;
+        sold.mCount = mSold[i].mCount;
+        data.mSold.push_back(sold);
+    }
+    mSold.clear();
+    NotifyClient(state, data, mParams);
+    mWallCount = 0;
+    mParams.mAvailable = mBudget;
+    data.mSold.clear();
+}
+
+void WallPainter::HandleFinalizeRequest()
+{
+    mSold.clear();
+    bool done = false;
+    if (IsValidWallSegment()) {
+        if (mFlags & 0x10)
+            done = FinalizePaperForRoom();
+        else if (mFlags & 4)
+            done = FinalizePaperForLine();
+        else if (mFlags & 8)
+            done = FinalizeSellPaperForLine();
+    }
+    mFlags &= ~0x30;
+    if (done) {
+        mAnchor = mPos;
+        mFlags &= ~0x1001;
+        CommitTransaction(0);
+    } else {
+        UISimulatorSupport::play_sound(0x6E2778B7);
+    }
+}
+
+void WallPainter::SendBuildItemCountChangeEvent(int count)
+{
+    CallbackData data;
+    data.mCount = count;
+    data.mSold = mSold;
+    data.mArmed = false;
+    if (IsAnchored() || IsRoomPreview())
+        data.mArmed = true;
+    NotifyClient(6, data, mParams);
+}
+
+}

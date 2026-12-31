@@ -371,6 +371,8 @@ public:
     int GetNonMainTrackFlagFromIndex(int index);        // 0x4033B0
     void SetTrackActive(EACTrack *track, bool active);  // 0x3F4828
     void Deallocate();                                  // 0x3ED248
+    void Shutdown();                                    // 0x403390  Wii's name
+    void SetGlobalSpeed(f32 speed) { field_0x5c = speed; } // Wii's name
     void CreateStreams(EACTrack *track);                // 0x3F0CF8
     void DestroyStreams(EACTrack *track);               // 0x3F1188
     void ProcessEvents(TNodeList<EACEventRange *> &ranges, bool collect); // 0x3EE158
