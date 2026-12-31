@@ -35,6 +35,8 @@ public:
     // The tree ID at that entry point; 0 is none. The index is an int: cXObject::RunTree passes
     // its ObjEntryPoint without narrowing it, which this compiler always does for a short.
     virtual int HasFunction(int index);
+    // The check tree there, 0 for none (TryFindFunctionalObject). Wii's name.
+    virtual int GetCheckTreeID(int index);
 };
 
 // An object's type: the namespace IDs that a tree's ID range selects, its definition, and its

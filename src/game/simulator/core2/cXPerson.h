@@ -309,13 +309,17 @@ struct ObjectRecord {
     int mSetIcon;      // 0x8  a bool stored as a word on PS2 (a byte on Wii)
 };
 
-// Wii: ScoredInteraction, something the Sim could do and how much it wants to. Only what
-// TryFindBestAction reads; names ours.
+// Wii: ScoredInteraction, something the Sim could do and how much it wants to. ScoreInteractions
+// fills it; names ours.
 struct ScoredInteraction {
-    u32 field_0x0;     // 0x00
-    int mTreeTabIndex; // 0x04
-    u32 pad_0x8[2];    // 0x08
-    s16 mObjectID;     // 0x10
+    f32 mScore;             // 0x00
+    int mTreeTabIndex;      // 0x04
+    Behavior *mBehavior;    // 0x08  the object's
+    u32 mGUID;              // 0x0c  word 7 of the object's definition
+    s16 mObjectID;          // 0x10
+    s16 mCheckTreeID;       // 0x12  the entry's
+    s16 mPrefixCheckTreeID; // 0x14  the tree table's, 0 when there is none to run
+    BitFlags<u16> mFlags;   // 0x16  0 a join, 1 auto first select, 2 its check tree allowed it, 3 the prefix did
 };
 
 // A Sim. The fields are the ones InterpValue reads.

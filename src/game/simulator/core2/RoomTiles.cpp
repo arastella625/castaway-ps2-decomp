@@ -6,6 +6,7 @@
 #include "game/simulator/core/Lot.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/ObjectModule.h"
+#include "game/simulator/core2/RoomScoreConstants.h"
 #include "game/simulator/core2/cXPerson.h"
 
 // Wii: what GetLightingParameters returns. Only the field read here is known.
@@ -13,23 +14,6 @@ struct LightingParameters {
     u32 pad_0x0[3];
     f32 mOutsideAmbient; // 0x0c  name ours
 };
-
-// Wii's names. RoomScoreConstants::UpdateConstants (0x1B8700) reads them from the tuning tables.
-extern f32 sLightContributionFactor; // 0x4923D8
-extern f32 sAreaScoreClip;           // 0x510594
-extern f32 sAreaScoreLowLimit;       // 0x510598
-extern f32 sAreaScoreRange;          // 0x51059C
-extern f32 sLightScoreLowLimit;      // 0x5105A0
-extern f32 sLightScoreRange;         // 0x5105A4
-extern f32 sEffectiveAreaLowClip;    // 0x5105A8
-extern f32 sEffectiveAreaHighClip;   // 0x5105AC
-extern f32 sRoomImpactMultiplier;    // 0x5105B0
-extern f32 sOutdoorBadMultiplier;    // 0x5105B4
-extern f32 sOutdoorGoodMultiplier;   // 0x5105B8
-extern f32 sFloorScoreRange;         // 0x5105CC
-extern f32 sFloorScoreLowLimit;      // 0x5105D0
-extern f32 sWallScoreRange;          // 0x5105D4
-extern f32 sWallScoreLowLimit;       // 0x5105D8
 
 // Wii: RoomManager::GetOutsideAmbientLevel, inlined on PS2. All of it by day, half in the hours of dawn and
 // dusk, none at night.

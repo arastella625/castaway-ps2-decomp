@@ -26,6 +26,9 @@ public:
     void FlushSystem(); // 0x1DB3A0
     int CheckObjects(int a);  // 0x1A2180  Wii's name
     int ShouldItemAffectPerson(class PassiveInfluenceItem *item, class cXPerson *person); // 0x1A2088
+    // Wii's name. What the influences where a Sim stands do to it, for one frame. Returns the one
+    // that changes a motive most, or null.
+    PassiveInfluencePerson *NotifySimulator(class cXPerson *person, int x, int y); // 0x1A15C8
     int SetSkillNameID(cXObject *object, const AnimRef *anim); // 0x1A2690; 0 when it isn't there
     void ClearInfluenceMotiveDeltas(cXObject *object); // 0x1A2558
     // 0x1A23E0. It really returns 1, or 0 when the object has no influence that can hold it, but

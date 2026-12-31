@@ -1,3 +1,5 @@
+// The instance map calls the iterators' out-of-line copies.
+#define EASTL_TREE_ITERATOR_OUT_OF_LINE
 #include "common/EGlobal.h"
 #include "common/EVec2Length.h"
 #include "common/EVec3Length.h"
@@ -234,7 +236,7 @@ int cBoxX::GetInstanceVolNoPan(int id, cTrack *track, int &volume)
 
 // Wii's name. Two volumes to one and a pan, 0x200 in the middle. c and d are the front and the back: a sound
 // behind the listener has its pan turned past the side.
-void cBoxX::ConvertSurroundToVolPan(int a, int b, int c, int d, int &volume, int &pan)
+static inline void ConvertSurroundToVolPanInline(int a, int b, int c, int d, int &volume, int &pan)
 {
     if (a + b == 0) {
         volume = 0;
@@ -257,4 +259,29 @@ void cBoxX::ConvertSurroundToVolPan(int a, int b, int c, int d, int &volume, int
         volume = 0x400;
     if (volume < 0)
         volume = 0;
+}
+
+void cBoxX::ConvertSurroundToVolPan(int a, int b, int c, int d, int &volume, int &pan)
+{
+    ConvertSurroundToVolPanInline(a, b, c, d, volume, pan);
+}
+
+// Wii's name. Sets the volume and pan of a sound event that objects play. The music fades (control group 2)
+// set their own.
+void cBoxX::UpdateSndobVolPan(const InstanceMap::iterator &first, const InstanceMap::iterator &last)
+{
+    if (GetSoundPlayer()->GetGameMode() == 1) {
+        ERSoundEvent *event = (*first).first;
+        cTrack *track = g_pHitMan->GetSoundCache()->GetTrackObject(event, false);
+        if (track) {
+            int a, b, c, d;
+            int volume, pan;
+            GetSndobSurroundVols(event, a, b, c, d);
+            ConvertSurroundToVolPanInline(a, b, c, d, volume, pan);
+            if (!mModeManager.IsFadingMusic() || track->GetControlGroup() != 2) {
+                track->SetVolume(volume);
+                track->SetPan(pan);
+            }
+        }
+    }
 }

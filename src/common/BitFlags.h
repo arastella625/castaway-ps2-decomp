@@ -26,6 +26,10 @@ struct BitFlags {
     void setMask(T mask) { bits |= mask; }
     void clearMask(T mask) { bits &= ~mask; } // Wii: clearMask__12BitFlags<Ui>FUi
     void clear() { bits = 0; } // Wii: clear__12BitFlags<Ui>Fv
+    // Wii: setFlag__12BitFlags<Us>Fi, clearFlag and testFlag (cXPerson::ScoreInteractions).
+    void setFlag(int index) { bits |= 1 << index; }
+    void clearFlag(int index) { bits &= ~(1 << index); }
+    bool testFlag(int index) const { return (bits & (1 << index)) != 0; }
     // Wii: setFlag__12BitFlags<Ui>Fib. Inlined everywhere in the PS2 game.
     void setFlag(int index, bool value)
     {

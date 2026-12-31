@@ -300,3 +300,103 @@ void SpacePartition::BuildSpatialSuccessorList(int node)
         }
     }
 }
+
+// Wii's name.
+static inline int IsRectInside(const IRect *rect, const IRect *other)
+{
+    if (!other)
+        return 1;
+    if (rect->mLeft >= other->mLeft && rect->mRight <= other->mRight && rect->mTop >= other->mTop &&
+           rect->mBottom <= other->mBottom)
+        return 1;
+    return 0;
+}
+
+// Wii's name. Grows a free rectangle a side at a time, by a step that halves when a side is stopped, for as
+// long as it meets the same obstacle as at first, no other free rectangle, and no more than the size limit.
+// False when it couldn't start or came out empty.
+int SpacePartition::ExpandRect(PenaltyRect *rect)
+{
+    IRect start = *rect;
+    int tries = 200;
+    int maxSize = mParams->mMaxSize;
+    if (mParams->mLimitSize && (rect->mRight - rect->mLeft > maxSize || rect->mBottom - rect->mTop > maxSize))
+        return 0;
+    const PenaltyRect *found = GetIntersectingPartitionRect(rect);
+    if ((found && found->mPenalty == 0x7fffffff) || GetIntersectingFreeRect(rect) != -1)
+        return 0;
+    const IRect *inside = 0;
+    if (found)
+        inside = found;
+    int step;
+    if (mParams->mLimitSize) {
+        step = maxSize / 4;
+        if (step < 1)
+            step = 1;
+    } else {
+        step = 32;
+    }
+    int delta[4];
+    delta[3] = step;
+    delta[2] = step;
+    delta[1] = -step;
+    delta[0] = -step;
+    int edge = 0;
+    int stuck = 0;
+    int *edges = (int *)rect;
+    while (stuck < 4) {
+        int move = delta[edge];
+        if (move) {
+            edges[edge] += move;
+            stuck = 0;
+            if (mParams->mLimitSize && (rect->mRight - rect->mLeft > maxSize || rect->mBottom - rect->mTop > maxSize)) {
+                edges[edge] -= move;
+                delta[edge] /= 2;
+                continue;
+            }
+            if (GetIntersectingPartitionRect(rect) != found || (found && found->mPenalty == 0x7fffffff)
+                || GetIntersectingFreeRect(rect) != -1 || !IsRectInside(rect, inside)) {
+                edges[edge] -= delta[edge];
+                delta[edge] /= 2;
+                continue;
+            }
+        } else {
+            stuck++;
+        }
+        edge = (edge + 1) & 3;
+        if (--tries == 0)
+            break;
+    }
+    if (mParams->mLimitShape) {
+        int width = rect->mRight - rect->mLeft;
+        int height = rect->mBottom - rect->mTop;
+        IRect cut = *rect;
+        if (width > height) {
+            f32 shape = (f32)width / height;
+            if (shape > mParams->mMaxShape) {
+                width = height * mParams->mMaxShape;
+                cut.mRight = cut.mLeft + width;
+                cut.Offset(-cut.mLeft - width / 2 + (start.mRight + start.mLeft) / 2, 0);
+                if (cut.mLeft < rect->mLeft)
+                    cut.Offset(rect->mLeft - cut.mLeft, 0);
+                else if (cut.mRight > rect->mRight)
+                    cut.Offset(rect->mRight - cut.mRight, 0);
+            }
+        } else {
+            f32 shape = (f32)height / width;
+            if (shape > mParams->mMaxShape) {
+                height = width * mParams->mMaxShape;
+                cut.mBottom = cut.mTop + height;
+                cut.Offset(0, -cut.mTop - height / 2 + (start.mBottom + start.mTop) / 2);
+                if (cut.mTop < rect->mTop)
+                    cut.Offset(0, rect->mTop - cut.mTop);
+                else if (cut.mBottom > rect->mBottom)
+                    cut.Offset(0, rect->mBottom - cut.mBottom);
+            }
+        }
+        *(IRect *)rect = cut;
+    }
+    if (rect->mLeft >= rect->mRight || rect->mTop >= rect->mBottom)
+        return 0;
+    return 1;
+}

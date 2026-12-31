@@ -42,6 +42,8 @@ public:
     inline void FadeOutMusicInline(u32 frames);
     inline void FadeOutSFXInline(u32 frames);
     void StartMusicTrack(const char *name, f32 scale); // 0x246F88  name ours
+    // Wii's name, inlined on PS2 (cBoxX::UpdateSndobVolPan).
+    bool IsFadingMusic() const { return mFadingOutMusic || mFadingInMusic; }
     void SetMode(int mode);        // 0x1EBAB0
     void UpdateMusicVolume();      // 0x1EBBD8
     void UpdateSFXVolume();        // 0x1EBF28

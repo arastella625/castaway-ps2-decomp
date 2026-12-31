@@ -136,6 +136,7 @@ public:
     void ConstructOutOfLine(cXPerson *person, cXObject *object, int index, int priority);
     void DestroyOutOfLine(int flags);
     bool HasID() const { return field_0x30 != 0; } // Wii: HasID, inlined on PS2 (GenericSimCall 2)
+    bool GetAutoFirstSelect() const { return mFlags & 1; } // Wii: GetAutoFirstSelect
     bool GetContinuation() const { return (mFlags >> 1) & 1; }
     bool GetAvailable() const { return (mFlags >> 3) & 1; } // Wii: GetAvailable (RunImmediateAction)
     bool GetHidden() const { return (mFlags >> 4) & 1; }

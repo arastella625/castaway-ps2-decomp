@@ -15,8 +15,10 @@ public:
     cXObject *mObject; // 0x04
     // What ApplyInfluence did to it: the object, and how long (its temp 0, 30 when that is 0).
     eastl::list<eastl::pair<cXObject *, int>, eastl::allocator> mApplied; // 0x08  name ours
-    int mDistanceSquared;     // 0x14  in 1/256 of a tile squared; names ours, from AddObjectToMap
-    int mTextDistanceSquared; // 0x18  the same, for the lot's name; 0 for none
+    // In 1/256 of a tile squared. NotifySimulator shows the lot's name inside the first, and runs
+    // the portal's tree inside the second (0 for never).
+    int mTextRadiusSquared;    // 0x14  Wii: GetTextRadius
+    int mTriggerRadiusSquared; // 0x18  Wii: GetTriggerRadius
     s16 mLot;                 // 0x1c  where it leads
 
     PassiveInfluencePortal() : mApplied(eastl::allocator()) {}
