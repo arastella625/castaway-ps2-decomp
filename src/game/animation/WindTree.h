@@ -7,9 +7,11 @@
 #include "common/EVec3.h"
 #include "common/eastl.h"
 #include "common/types.h"
+#include "game/level/InstanceData.h"
 
 class BranchInstance;
 class ERLevel;
+struct EQuat;
 class ISimInstance;
 class TreeInstance;
 
@@ -56,7 +58,14 @@ public:
     AngularSpring(const EVec3 &direction, f32 mass, f32 girth, bool active); // 0x117858
     virtual ~AngularSpring();                                                // 0x123C40
 
+    // Wii's names.
+    void Init();                                                // 0x117960
     void InitRotationalAxis();                                  // 0x123C90
+    void InitPlaneNormal();                                     // 0x117AA8
+    void Update(f32 dt);                                        // 0x117B90
+    void UpdateAngularAcceleration(f32 dt);                     // 0x117D90
+    void UpdateExternalTorque();                                // 0x118268
+    void ComputeCurrentBranchOrient();                          // 0x118348
     void CalculateConstants(f32 modulus, f32 scale, f32 damping); // 0x123D40
     void UpdateAngle(f32 dt);                                   // 0x123DE8
     void UpdateAngularVelocity(f32 dt, f32 accel, f32 twistAccel); // 0x123E40
@@ -100,6 +109,12 @@ public:
 
     void Init();                                                  // 0x123F30
     void CalculateConstants(f32 modulus, f32 scale, f32 damping); // 0x123FD8
+    void Update(f32 dt);                                          // 0x118570  Wii's names
+    void UpdateAcceleration(f32 dt);                              // 0x118720
+    // Both are for a point `height` up a trunk `full` high.
+    void ComputeTipRotationTranslation(f32 height, f32 full, EQuat &rotation, EVec3 &offset,
+        f32 scale);                                               // 0x118848
+    EVec3 ComputeRotationAxis();                                  // 0x118A48
     void UpdatePosition(f32 dt);                                  // 0x124058
     void UpdateVelocity(f32 dt, EVec3 &accel);                    // 0x124108
 
@@ -151,7 +166,7 @@ public:
     BranchInstance *mBranches[2][36];  // 0x0360
     AngularSpring *mSprings[36];       // 0x0480
     BranchMidLotData mMidLotData[2][36]; // 0x0510
-    u8 pad_0x15f0[0x448];              // 0x15f0
+    InstanceData mInstanceData[2];     // 0x15f0  by controller: what the branches are lit by. Name ours
     BranchTreeInfo mTreeInfo[2][36];   // 0x1a38
     f32 mWindForceMultiplier;          // 0x20f8  Wii: GetWindForceMultiplier
     int field_0x20fc;                  // 0x20fc
@@ -173,6 +188,7 @@ public:
     void SetLastPosition(const EVec3 &position, u32 style, u32 orientation);   // 0x124488
     void SetLevel(ERLevel *level);                                             // 0x1244E8
     void DoAnimation();                                                        // 0x124590
+    void DoLightingCalculations(u32 controller);                               // 0x119430  Wii's name
     void Update();                                                             // 0x118DE8  Wii's name
     void RemoveEdithObjectInstance(ISimInstance *instance);                    // 0x124630
     void RemoveMidLotObjectInstance(TreeInstance *instance);                   // 0x1246D0

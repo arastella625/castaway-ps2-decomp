@@ -7,10 +7,6 @@
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/simulator/core/FixedWorld.h"
 
-// The library function: the game calls it here, and a declaration under its own name would be
-// taken for the compiler's builtin, which is one abs.s.
-extern "C" f32 CallFabsf(f32 x) __asm__("fabsf"); // 0x35D6E8
-
 void InteractorModule::RayManipulator::UpdateObjectGrabOffset(const EVec3 &a)
 {
 }

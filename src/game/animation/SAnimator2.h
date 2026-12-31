@@ -323,6 +323,7 @@ public:
     void SetTrackSpeed(EACTrack *track, f32 speed); // 0x403F40
     void Update(EVec3 *a, EVec3 *b, EVec3 scale); // 0x3EDC78
     void CalcNodeOrient(int node, EMat4 &mat); // 0x3F4668
+    EMat4 *GetNodeMatrix(int node);            // 0x404108
     // Wii's names. The procedural track's two callbacks.
     typedef void (*ProceduralFunc)(u32, EACTrack *, class ERCharacter *, EVec3 &, EVec3 &);
     typedef void (*NodeFunc)(u32, EACTrack *, const EMat4 &, class ERCharacter *,

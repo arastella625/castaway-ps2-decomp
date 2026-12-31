@@ -11,6 +11,7 @@
 class cXPerson;
 class ERModel;
 class EAnimController;
+struct EQuat;
 class EBoneParticle;
 class Effect;
 struct AttachmentNode;
@@ -130,10 +131,26 @@ public:
     f32 mTime;     // 0x4  seconds
 };
 
-// Wii: IKData, one limb's inverse kinematics. Only the switches.
+// Wii: IKData, one limb's inverse kinematics: two bones that reach for a target. Three nodes,
+// from the shoulder or hip to the hand or foot; its functions are in IKData.cpp. Field names
+// without a Wii name are ours.
 class IKData {
 public:
-    u8 pad_0x0[0x2b0];
+    // Wii: IKData::eIKBoneIndices. Names ours.
+    enum eIKBoneIndices { kRoot, kHinge, kEnd, kBoneCount };
+
+    EMat4 mTarget;                    // 0x000  where the end is to go
+    EMat4 mBones[kBoneCount];         // 0x040  how the clip has them (SetOriginalBonesPosOrient)
+    EMat4 mBindPoses[kBoneCount];     // 0x100
+    EMat4 mBindPosesInv[kBoneCount];  // 0x1c0
+    int mBoneIndices[kBoneCount];     // 0x280  Init sets them
+    f32 mUpperLength;                 // 0x28c  root to hinge
+    f32 mLowerLength;                 // 0x290  hinge to end
+    f32 mRestAngle;                   // 0x294  the hinge's bend in the bind pose
+    f32 mTargetAngle;                 // 0x298  SetTargetAngle
+    EVec3 mRestHinge;                 // 0x29c  the bind pose's hinge, seen from the root
+    int mComputed;                    // 0x2a8  ComputeBoneInfo has run
+    int field_0x2ac;                  // 0x2ac
     int IsArm() { return mIsArm; }
     int IsLeft() { return mIsLeft; }
     int mEnabled; // 0x2b0  what SetEnableIK sets; SAnimator2's IsIKEnabled reads it
@@ -142,12 +159,42 @@ public:
     int mIsLeft;     // 0x2bc  Wii: IsLeft
     // vptr             0x2c0
 
-    // The Wii's order; its vtable has no destructor either.
-    virtual void ComputeIK(EAnimController *controller, EMat4 &mat);
-    virtual void AdjustTargetHeight(EVec3 &target, f32 delta);
+    IKData(); // 0x11ABA8
 
+    // The Wii's order; its vtable has no destructor either. PS2 vtable 0x4A88F8.
+    virtual void ComputeIK(EAnimController *controller, EMat4 &mat);     // 0x11B4A0
+    virtual void AdjustTargetHeight(EVec3 &target, f32 delta);           // 0x11D1B0
+    virtual void SetTargetAngle(f32 angle);                              // 0x11D1C0
+    virtual void ComputeIKBoneOrient(EAnimController *controller, EQuat &root, EQuat &hinge); // 0x11B090
+
+    // Wii's names.
+    void Init(u32 root, u32 hinge, u32 end);                             // 0x124888
+    int GetIKBoneIdx(eIKBoneIndices bone) const;                         // 0x124898
     void SetEnableIK(bool enable); // 0x1248B8
+    void SetOriginalBonesPosOrient(EAnimController *controller);         // 0x1248D0
+    void ComputeBoneInfo(EAnimController *controller);                   // 0x11AC90
+    void ComputeParentOrient(EAnimController *controller, EMat4 &orient, EMat4 &inverse); // inlined on PS2
+    void PreRotateMatrixWithQuatNoTrans(EMat4 &mat, EQuat &rotation);    // 0x11AFA0
+    void UpdateBoneInAnimController(EAnimController *controller, u32 node, EMat4 &orient,
+        EMat4 &bindPoseInv); // inlined on PS2
+    void UpdateChildBones(EAnimController *controller, u32 node, EMat4 &orient, EMat4 &endInv,
+        EMat4 &bindPoseInv);                                             // 0x11B310
     static void operator delete(void *block) { MainHeap()->Free(block); }
+};
+
+// Wii: IKDataBoar and IKDataChimp, one limb of each.
+class IKDataBoar : public IKData { // PS2 vtable 0x4A7A70
+public:
+    virtual void ComputeIK(EAnimController *controller, EMat4 &mat);     // 0x11BC10
+    virtual void AdjustTargetHeight(EVec3 &target, f32 delta);           // 0x1237B8
+    virtual void SetTargetAngle(f32 angle);                              // 0x1237C8
+    virtual void ComputeIKBoneOrient(EAnimController *controller, EQuat &root, EQuat &hinge); // 0x11BF78
+};
+
+class IKDataChimp : public IKData { // PS2 vtable 0x4A7AB8
+public:
+    virtual void ComputeIK(EAnimController *controller, EMat4 &mat);     // 0x124950
+    virtual void ComputeIKBoneOrient(EAnimController *controller, EQuat &root, EQuat &hinge); // 0x11C1E0
 };
 
 #endif

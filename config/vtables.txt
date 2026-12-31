@@ -570,3 +570,8 @@
 0x004DF618 AptMovieClip               AptMiscObjects.h
 0x004D62A8 HRObjectRecord             game/ui/targets/tsc6/HUTIO.h
 0x004D6290 HRObjectFloorRecord        game/ui/targets/tsc6/HUTIO.h
+
+# area cas (round 16)
+0x004A88F8 IKData                     game/animation/AnimProps.h
+0x004A7A70 IKDataBoar                 game/animation/AnimProps.h
+0x004A7AB8 IKDataChimp                game/animation/AnimProps.h

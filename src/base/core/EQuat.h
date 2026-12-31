@@ -10,6 +10,8 @@ struct EQuat {
     EQuat() {}
     EQuat(f32 x_, f32 y_, f32 z_, f32 w_) : x(x_), y(y_), z(z_), w(w_) {}
     EQuat(const EQuat &other) : x(other.x), y(other.y), z(other.z), w(other.w) {}
+    EQuat(const EVec3 &axis, f32 angle) { Set(axis, angle); }
+    EQuat(f32 a, f32 b, f32 c) { Set(a, b, c); }
 
     // Wii: Id__5EQuatFv.
     void Id()

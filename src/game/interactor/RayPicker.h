@@ -1,6 +1,8 @@
 #ifndef GAME_INTERACTOR_RAYPICKER_H
 #define GAME_INTERACTOR_RAYPICKER_H
 
+#include "common/EBound3.h"
+#include "common/EVec3.h"
 #include "common/types.h"
 
 // Wii: RayPicker, which finds what is under the cursor: the screen's size, and the small
@@ -20,7 +22,43 @@ public:
     RayPicker();  // 0x17A5E0
     ~RayPicker(); // 0x17A628
     void SetMultisamplingOn(bool on) { mMultisampling = on; }
+    // Wii's name; inlined on PS2 (SAnimator2::FindClosestWall).
+    static bool IntersectRayAABB(EVec3 pos, const EVec3 &dir, const EBound3 &box, f32 &distance, EVec3 &hit);
 };
+
+// The library function: the game calls it, and a declaration under its own name would be
+// taken for the compiler's builtin, which is one abs.s.
+f32 CallFabsf(f32 x) __asm__("fabsf"); // 0x35D6E8
+
+// Where the ray leaves the box, one pair of sides at a time.
+inline bool RayPicker::IntersectRayAABB(EVec3 pos, const EVec3 &dir, const EBound3 &box, f32 &distance, EVec3 &hit)
+{
+    f32 enter = -3.4028235e38f;
+    f32 leave = 3.4028235e38f;
+    for (int i = 0; i < 3; i++) {
+        if (CallFabsf(dir[i]) < 0.0001f) {
+            if (pos[i] < box.mMin[i] || pos[i] > box.mMax[i])
+                return false;
+        } else {
+            f32 a = (box.mMin[i] - pos[i]) / dir[i];
+            f32 b = (box.mMax[i] - pos[i]) / dir[i];
+            if (a > b) {
+                f32 t = a;
+                a = b;
+                b = t;
+            }
+            if (a > enter)
+                enter = a;
+            if (b < leave)
+                leave = b;
+            if (leave < 0.0f || enter > leave)
+                return false;
+        }
+    }
+    distance = leave;
+    hit = pos + dir * leave;
+    return true;
+}
 
 // RayManipulator's constructor expands the first and its destructor skips the empty second,
 // while RayInteractor's destructor, earlier in the game's one interactor source, calls it. So

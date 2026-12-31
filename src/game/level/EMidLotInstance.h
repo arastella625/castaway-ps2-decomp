@@ -157,6 +157,7 @@ public:
 class BranchInstance : public EMidLotInstance {
 public:
     int mBranchStyle; // 0x3c0  Wii +0x3B4, WindTree::eBranchStyle
+    int mOrientation; // 0x3c4  WindTree::eBranchOrientation: AnimateBranch's spring. Name ours
 
     BranchInstance(MidLotObject *object); // Wii
     virtual int VisibilityTest(E3DWindow &window); // 0x17C590
