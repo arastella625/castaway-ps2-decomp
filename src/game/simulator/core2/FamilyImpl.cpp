@@ -1,4 +1,5 @@
-#include "game/simulator/core2/FamilyImpl.h"
+#define FAMILYIMPL_CTOR_INLINE
+#include "game/simulator/core2/FamilyImplInline.h"
 #include "common/EGlobal.h"
 #include "common/ReconBuffer.h"
 #include "game/simulator/core/Neighborhood.h"
@@ -311,20 +312,6 @@ restart:
     }
 }
 
-// A negative ID clears the family.
-FamilyImpl::FamilyImpl(int number) : mNumber(number), mMembers(eastl::allocator())
-{
-    mInventory.SetFamily(this);
-    mHouseNumber = 0;
-    mCreationOrder = -1;
-    mFunds = 0;
-    mPetPoints = 0;
-    mHouseValue = 0;
-    mFriendCount = 0;
-    mName.erase(0, (unsigned int)-1);
-    mFriendCountDirty = 1;
-    mFlags = 0;
-}
 
 void FamilyImpl::ClearFamily()
 {

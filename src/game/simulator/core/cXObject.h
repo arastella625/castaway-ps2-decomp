@@ -999,6 +999,7 @@ public:
     void CalcRoomScoreImpact();         // 0x21ADA0
     // Wii: sXDirTable and sYDirTable, a step in each of the eight directions, north first.
     // A ninth entry of 0, 0 is the tile itself: TestIntersection loops over all nine.
+    static class BString2 sLastUserTypedName; // 0x5108B0  Wii's name
     static int sXDirTable[9]; // 0x4927C8  0, 1, 1, 1, 0, -1, -1, -1, 0
     static int sYDirTable[9]; // 0x4927F0  -1, -1, 0, 1, 1, 1, 0, -1, 0
 

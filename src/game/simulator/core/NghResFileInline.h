@@ -18,6 +18,14 @@ inline void NghResFile::DeleteList(NghResNode *node)
     }
 }
 
+// One type's resources all go. Name ours; Wii writes it out in FlushSection.
+inline void NghResFile::FlushList(u32 type)
+{
+    NghResNode **list = FindListByResType(type);
+    DeleteList(*list);
+    *list = 0;
+}
+
 inline void NghResFile::FlushCharacterDataInline(bool all)
 {
     for (int i = 0; i < 2; i++) {

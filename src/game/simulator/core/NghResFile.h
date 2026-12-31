@@ -187,6 +187,7 @@ public:
     void reset();                               // 0x2083E8
     // Wii: DeleteList, inlined on PS2 (reset).
     static inline void DeleteList(NghResNode *node);
+    inline void FlushList(u32 type); // NghResFileInline.h
     static int s_nNumThumbnails; // 0x4927B8
     NghResNode **FindListByResType(u32 type);   // 0x2086C0
     // Puts a handle in its type's list under the ID, replacing the one there; an empty handle

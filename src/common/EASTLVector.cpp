@@ -79,6 +79,7 @@ VECTOR_ASSIGN(u32, AlignedAllocate, TrivialCopy)
 // 160 words here, and it unmatches the struct copies in EASTLVectorStructs.cpp.
 #ifdef NON_MATCHING
 VECTOR_INSERT_N(RelArray *, InlineAllocate, TrivialCopy)
+VECTOR_INSERT_N(cXObject *, InlineAllocate, TrivialCopy)
 VECTOR_INSERT_N(int, InlineAllocate, TrivialCopy)
 VECTOR_INSERT_N(u32, InlineAllocate, TrivialCopy)
 #endif

@@ -597,6 +597,66 @@ int IFFResFile2::SetBlockHeader(IFFHeader *header, int offset)
     return error;
 }
 
+// Wii's name, inlined on PS2: moves a block of the file back by some bytes, through the buffer.
+inline int IFFResFile2::MoveBlock(int offset, int by, int size, u8 *buffer)
+{
+    if (by) {
+    int from = offset;
+    int to = offset - by;
+    int left = size;
+    while (left > 0) {
+        int chunk = 0xc800;
+        if (left < chunk)
+            chunk = left;
+        int error = SetPos(from);
+        if (error)
+            return error;
+        error = ReadBlock(buffer, &chunk);
+        if (error)
+            return error;
+        error = SetPos(to);
+        if (error)
+            return error;
+        error = WriteBlock(buffer, &chunk);
+        if (error)
+            return error;
+        from += chunk;
+        to += chunk;
+        left -= chunk;
+    }
+    }
+    return 0;
+}
+
+// Wii's name. The free blocks and the old map go, and the blocks after them move up.
+int IFFResFile2::Defrag()
+{
+    u8 *buffer = new u8[0xc800];
+    if (!buffer)
+        return -200;
+    IFFHeader header;
+    int offset = 0x40;
+    int freed = 0;
+    while (GetBlockHeaderInline(&header, offset) == 0) {
+        if (header.mFlags & 4) {
+            freed += header.mSize;
+        } else if (header.mType == 'rsmp') {
+            freed += header.mSize;
+        } else {
+            int error = MoveBlock(offset, freed, header.mSize, buffer);
+            if (error)
+                return error;
+            error = mMap->UpdateOffset(offset, freed);
+        }
+        offset += header.mSize;
+    }
+    delete[] buffer;
+    SetFileSize(offset - freed);
+    mFreeStart = -1;
+    mMap->SetFragSize(0);
+    return 0;
+}
+
 // 0x24C540
 void IFFResMap::DoStream(ReconBuffer *buffer, int version)
 {
