@@ -141,6 +141,11 @@ void PlumbBob::DrawShadow(ERC *rc)
     mModel->DrawShadow(rc);
 }
 
+void PlumbBobParms::Calculate()
+{
+    mBobRate = 1.0f / mBobTime;
+}
+
 PlumbBobModel::PlumbBobModel()
     : field_0x0(1.0f), field_0x4(1.0f), field_0x8(0.0f), mPos(EVec3(0.0f)),
       mHeight(PlumbBob::s_plumbBobParms.mHeight), field_0x1c(0.0f), field_0x20(0), field_0x24(0),

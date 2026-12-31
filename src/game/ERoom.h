@@ -45,6 +45,24 @@ class ERoomWallPtr;
 class EVec2;
 class TileWalls;
 
+// Wii: WallFadeParms, how the walls between the camera and the Sim fade. SetupInterestFade hands
+// them to TrapezoidFade::SetParms. Names ours, from Validate.
+struct WallFadeParms {
+    int mEnabled;     // 0x00  UpdateWallFade
+    f32 mFar;         // 0x04
+    f32 mNear;        // 0x08
+    f32 field_0xc;    // 0x0c
+    f32 field_0x10;   // 0x10
+    f32 field_0x14;   // 0x14
+    f32 field_0x18;   // 0x18
+    f32 field_0x1c;   // 0x1c
+    f32 mRange;       // 0x20  mFar - mNear
+    f32 mInvRange;    // 0x24
+    int field_0x28;   // 0x28  Wii: a byte
+
+    void Validate(); // 0x348730
+};
+
 // Wii: ERoomOcclude, what one room hides, for each of the two views. 0x20 bytes.
 struct ERoomOcclude {
     f32 mShortDist[2];   // 0x00  the nearest wall's distance to the camera
@@ -76,7 +94,7 @@ public:
     f32 mFadeFar;             // 0xac  300. Names ours, from CalShortDistToCam
     f32 mFadeNear;            // 0xb0  200
 
-    static int *s_wallFadeParms; // 0x49AA34  the first word turns the walls' fade on
+    static WallFadeParms *s_wallFadeParms; // 0x49AA34
 
     ERoom();                     // 0x31D028
     // The walls' render instance, which EHouse owns.

@@ -63,6 +63,12 @@ inline EVec3 operator*(f32 s, const EVec3 &v) { return EVec3(s * v.x, s * v.y, s
 // Wii: __ml__5EVec3CFf.
 inline EVec3 operator*(const EVec3 &v, f32 s) { return EVec3(v.x * s, v.y * s, v.z * s); }
 
+// Wii: __dv__5EVec3CFf.
+inline EVec3 operator/(const EVec3 &v, f32 s)
+{
+    f32 inverse = 1.0f / s;
+    return EVec3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
 // Wii: __ml__5EVec3CFRC5EVec3, component by component.
 inline EVec3 operator*(const EVec3 &a, const EVec3 &b) { return EVec3(a.x * b.x, a.y * b.y, a.z * b.z); }
 
@@ -95,6 +101,7 @@ struct EMat4 {
     EMat4 &Rotate(const EVec3 &axis, f32 angle); // 0x3C7C98
     EMat4 &PostScale(const EVec3 &scale);     // 0x3C7DA8
     // Wii's three-float forms, inlined on PS2 (H2DTarget::Draw).
+    EMat4 &Scale(f32 x, f32 y, f32 z) { return Scale(EVec3(x, y, z)); }
     EMat4 &PostScale(f32 x, f32 y, f32 z) { return PostScale(EVec3(x, y, z)); }
     EMat4 &PostTranslate(f32 x, f32 y, f32 z) { return PostTranslate(EVec3(x, y, z)); }
     EMat4 &BlendQuat(f32 amount, const EMat4 &from, const EMat4 &to); // 0x3C8320

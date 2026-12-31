@@ -7,7 +7,8 @@
 // InterpolateToGraySky and ELightGrid::Update read.
 class LevelLightingTuning {
 public:
-    u8 pad_0x0[0x60];
+    f32 mFloorWallScale;            // 0x00  a floor corner by a wall is this much darker. Name ours
+    u8 pad_0x4[0x5c];
     f32 mSkylightMaxGloomIntensity; // 0x60
     u8 pad_0x64[0x1c];
     f32 mOutsideMaxGloomIntensity;  // 0x80

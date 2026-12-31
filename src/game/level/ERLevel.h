@@ -143,7 +143,9 @@ public:
     u8 pad_0x2f764[0xb0];        // 0x2f764
     u8 mMoon[0xbc];              // 0x2f814  an EIDirLight: GetMoon
     const Level::LightingSequence *mDayNightLightTable; // 0x2f8d0
-    u8 pad_0x2f8d4[8];           // 0x2f8d4
+    // Added to the hours of the rows with flags 1 and 2 (InterpolateLevelLighting). Names ours.
+    f32 mFirstTimeOffset;        // 0x2f8d4
+    f32 mSecondTimeOffset;       // 0x2f8d8
     f32 mSunYawOffset;           // 0x2f8dc
     u32 pad_0x2f8e0;             // 0x2f8e0
     f32 mPointLightDimmer;       // 0x2f8e4  Wii: GetPointLightDimmer

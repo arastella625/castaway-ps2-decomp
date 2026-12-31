@@ -9,10 +9,12 @@
 // Wii: SwapXY__5EMat4Fv.
 static inline void SwapXY(EMat4 &mat)
 {
+    EVec4 *row = (EVec4 *)&mat;
     for (int i = 0; i < 4; i++) {
-        f32 x = mat.m[i][0];
-        mat.m[i][0] = mat.m[i][1];
-        mat.m[i][1] = x;
+        f32 x = row->x;
+        row->x = row->y;
+        row->y = x;
+        row++;
     }
 }
 

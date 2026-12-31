@@ -1,12 +1,5 @@
 #include "game/ESpriteRenderInline.h"
-
-// Wii's names.
-class SkillMeterParams {
-public:
-    static EVec3 vSkillMeterColor;  // 0x514B20
-    static EVec3 vRepairMeterColor; // 0x514B30
-    static f32 OuterColorScaler;    // 0x49AA94
-};
+#include "game/SkillMeterParams.h"
 
 const f32 kMeterTime = 0.3f;
 const f32 kPopTime = kMeterTime * 0.7f;

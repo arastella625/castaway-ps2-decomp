@@ -93,7 +93,7 @@ public:
     // Wii: bits of one word too (+0x4C8), counted from the other end there.
     u32 field_0x4f4_0 : 1;           // 0x4f4  bit 0: UpdateTracks, while the animation runs without drawing
     u32 mParticlesOff : 1;           //        bit 1: animEventHandler, set when an effect is taken away. Name ours
-    u32 field_0x4f4_2 : 1;
+    u32 mOutside : 1;                //        bit 2: ApplyMatrix, the object isn't in a room. Name ours
     u32 mNoHeightOffset : 1;         //        bit 3: GetHeightOffset gives 0. Name ours
     u32 field_0x4f4_4 : 28;
     u8 pad_0x4f8[0x14];
@@ -101,7 +101,9 @@ public:
     int mAnimMode;                   // 0x510  Wii +0x4E4: 0 not animated, 1 playing, 2 blending. Name ours
     f32 field_0x514;                 // 0x514  Wii +0x4E8: below 0.24 UpdateTracks enables the animation
     f32 mRotation;                   // 0x518  SetObjOrient: the direction in radians. Name ours
-    u8 pad_0x51c[0x20];
+    u8 pad_0x51c[8];
+    EVec3 mWorldPos;                 // 0x524  Wii +0x4F8: ApplyMatrix, the matrix's last row. Name ours
+    u8 pad_0x530[0xc];
     class EResource *mShader;        // 0x53c  Wii +0x510: ChageShader holds the shader. Name ours
     SimsObjAnimDef mAnimDef;         // 0x540  Wii +0x514. Name ours
     u8 pad_0x558[0x8];
@@ -112,7 +114,9 @@ public:
                                      //        SetWallForPortal. Name ours
     class EILight *mBulb;            // 0x580  Wii +0x554: InitBulb. Name ours
     TArray<class EILight *, TArrayDefaultAllocator> mPointLights; // 0x584  Wii +0x558: AnimateLights, the model file's lights. Name ours
-    u8 pad_0x590[0x1c];
+    f32 mRotationAngle;              // 0x590  Wii +0x564: ApplyMatrix's rotation and scale. Names ours
+    u8 pad_0x594[0xc];
+    EVec3 mScale;                    // 0x5a0  Wii +0x574
     f32 mAnimTime;                   // 0x5ac  Wii +0x580: ProcessPropertyEventTags, the part of a millisecond left over. Name ours
     int mNextNote;                   // 0x5b0  Wii +0x584: where in the clip its notes are read from, in milliseconds. Name ours
     u8 pad_0x5b4[4];
@@ -121,7 +125,9 @@ public:
     int field_0x5c0;                 // 0x5c0  Wii +0x58B, a byte
     eastl::vector<int, eastl::allocator> mEvents;      // 0x5c4  Wii +0x58C: the numbers of the clip's notes of type 6. Name ours
     u32 mPreloadAnim;                // 0x5d4  Wii +0x59C: PreloadAnimation's pending clip. Name ours
-    u8 pad_0x5d8[0x18];
+    u8 pad_0x5d8[0x10];
+    class ERModel *mCursorModel;     // 0x5e8  DrawCursorHighLight's, and the time it has shown. Names ours
+    f32 mCursorTime;                 // 0x5ec
 
     static class ERShader *m_pWhiteShader; // 0x49ADD8  Wii's name
 

@@ -499,6 +499,7 @@ public:
     bool HasNodeInfo() const { return mNodeInfo != 0; }
     EMat4 *GetNodeMatrices() const { return mNodeMatrices; }
     bool IsEnabled() const { return ((int)mFlags >> 1) & 1; }
+    EMat4 *GetNodeMatrix(int node); // 0x404108
     int GetNodeCount() const
     {
         const NodeInfo *info = mNodeInfo;
@@ -543,8 +544,10 @@ public:
     int mPlumbBobState;       // 0x734  Wii +0x6FC: GetPlumbBobState
     u32 pad_0x738;            // 0x738
     f32 mPlumbBobTime;        // 0x73c  Wii +0x704: SetPlumbBobState clears it. Name ours
-    EResource *field_0x740; // 0x740  InitModel loads it, and the one below
-    u32 pad_0x744[3];         // 0x744
+    EResource *mCursorModel;  // 0x740  DrawCursorHighLight's; InitModel loads it, and the one below. Names ours
+    f32 mCursorTime;          // 0x744  since it last turned between its two sizes
+    int mCursorFrom;          // 0x748  0 or 1, the size it comes from
+    int mCursorTo;            // 0x74c  and the one it goes to
     EResource *field_0x750; // 0x750
     u32 pad_0x754;            // 0x754
     class ESpriteRender *mSkillMeterRenderer; // 0x758  Wii: SetSkillMeterRenderer
@@ -597,6 +600,7 @@ public:
     // Wii's names.
     static void ServiceNpcOrderTableCallback(class ELevelDrawData &data, struct EOrderTableData *entry); // 0x348A98
     void DrawSimAndNpcCommonItems(ERC *erc); // 0x3210D0
+    void DrawCursorHighLight(ERC *rc, bool selected); // 0x321358  Wii's name
     void UpdateSimModel() { mUpdateModel = 1; } // Wii: a function, inlined on PS2
     void InitServiceNPC(const Sim::NPC *npc);
 };
