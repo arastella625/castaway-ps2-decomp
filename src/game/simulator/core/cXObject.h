@@ -197,11 +197,11 @@ public:
         }
         if (dy < 0) {
             switch (dir) {
-            case 4:
-                dir = 0;
-                break;
             case 3:
                 dir = 1;
+                break;
+            case 4:
+                dir = 0;
                 break;
             case 5:
                 dir = 7;
