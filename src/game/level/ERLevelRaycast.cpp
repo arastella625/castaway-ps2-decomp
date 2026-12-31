@@ -1,9 +1,11 @@
 #include "common/FastSqrt.h"
 #include "engine/graphics/RaycastLastHit.h"
 #include "engine/resource/ERModel.h"
-#include "game/interactor/RayPickerBox.h"
+#include "game/interactor/RayPicker.h"
 #include "game/level/EIStaticModel.h"
 #include "game/level/ERLevel.h"
+
+#define FLT_MAX 3.40282347e+38F
 
 // 0x18BC78: the box first, then the piece's triangles, in the model's own scale.
 bool ERLevel::RaycastIntersectionStaticSubModel(EIStaticSubModel *model, EVec3 &from, EVec3 &dir, EVec3 &hit,

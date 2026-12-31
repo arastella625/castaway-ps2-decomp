@@ -246,7 +246,8 @@ int InteractorModule::GrabManipulator::CanPickupObject(cXObject *object)
 // 42 of the 93 words here have no partner in the game's when the two are aligned: the game builds
 // the low half of m_UndoRedoCommand's address again in each case, this keeps the whole address
 // in a saved register and needs a larger frame. Tried: EraseInline, the memset written out, its
-// size as a local, a Set() member, a pointer for each case, and the fields' own addresses.
+// size as a local, a Set() member, a pointer for each case, the fields' own addresses, and memset
+// with a variable 0, through a pointer and through two inlines.
 // Takes the carried object out of the world for good, with a command to undo it.
 void InteractorModule::GrabManipulator::DestroyObjectInHand(eDestroyObjectContext context)
 {

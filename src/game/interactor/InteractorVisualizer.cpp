@@ -5,8 +5,11 @@
 #include "game/interactor/WallToolInline.h"
 #include "game/interactor/FloorPainter.h"
 #include "common/EGlobal.h"
+#include "common/EVec3Length.h"
+#include "common/FastSqrt.h"
 #include "engine/graphics/ERC.h"
 #include "engine/graphics/ERShader.h"
+#include "engine/resource/ERModel.h"
 #include "engine/manager/EShaderManager.h"
 #include "engine/manager/EModelManager.h"
 #include "engine/manager/ETextureManager.h"
@@ -43,6 +46,21 @@ bool eastl::vector<eastl::pair<u32, ERShader *>, eastl::allocator>::empty() cons
 }
 
 extern "C" f32 atan2f(f32 y, f32 x); // 0x35DAE0
+extern "C" f32 fabsf(f32 x);         // abs.s here
+
+// Wii: Normalize__5EVec2Fv, inlined on PS2.
+static inline void Normalize(EVec2 &v)
+{
+    f32 length = fastsqrtf(v.x * v.x + v.y * v.y);
+    if (length != 0.0f)
+        v *= 1.0f / length;
+}
+
+// Wii: Translate__5EMat4Ffff.
+static inline void Translate(EMat4 &mat, f32 x, f32 y, f32 z)
+{
+    mat.Translate(EVec3(x, y, z));
+}
 
 // Puts the floor cursor's draw entry in the house's list for the painter's player.
 void InteractorModule::InteractorVisualizer::PreDraw(FloorPainter &p)
@@ -508,6 +526,242 @@ void InteractorModule::InteractorVisualizer::Draw(WallManipulator &m)
     }
 }
 
+// The wall from the anchor to the cursor, with a cap on it in blueprint mode.
+void InteractorModule::InteractorVisualizer::DrawWallRectPreview(WallManipulator &m)
+{
+    f32 repeat = 1.0f; // a variable: as a constant GCC keeps it in a saved register
+    InteractorResourceSet *set = GetInteractorResourceSet(&m);
+    if (!set)
+        return;
+    ERShader *shader;
+    if (m.IsValidWallSegment()) {
+        if (m.IsFenceMode())
+            shader = set->GetShader(0x9B0C648D);
+        else
+            shader = set->GetShader(0x899BA3EB);
+    } else {
+        shader = set->GetShader(0x7604C163);
+    }
+    if (!shader)
+        return;
+    DrawVerticalRect(shader, (const EVec2 &)m.GetAnchorPos(), (const EVec2 &)m.GetSnappedPos(), m.GetWallHeight(),
+                     m.GetTexGenMode(), repeat);
+    if (BlueprintInteractor::m_blueprintMode) {
+        EVec2 along(ToEVec2(m.GetSnappedPos() - m.GetAnchorPos()));
+        Normalize(along);
+        along *= 0.05f;
+        EVec2 side(-along.y, along.x);
+        DrawWallCapQuad(shader, (EVec2 &)m.GetAnchorPos(), (EVec2 &)m.GetSnappedPos(), side, m.GetWallHeight());
+    }
+}
+
+// An upright strip, a tile a square. Mode 1 runs the texture up the wall, 2 along it, and anything
+// else gives every corner its middle.
+void InteractorModule::InteractorVisualizer::DrawVerticalRect(ERShader *shader, const EVec2 &from, const EVec2 &to, f32 height,
+                          int texGenMode, f32 alpha)
+{
+    if (!shader)
+        return;
+    shader->Select(s_pERC, 0);
+    s_pERC->ZTest(true, 2, 1, 0);
+    ELights lights;
+    lights.mNumPoints = 0;
+    lights.mNumDirectional = 0;
+    lights.mAmbient = EVec3(1.0f);
+    s_pERC->Lights(&lights);
+    s_pERC->EnableGeometryModes(8);
+    s_pERC->ModelMatrixId();
+    int stepsX = (int)(fabsf(to.x - from.x) + 0.5f);
+    int steps = (int)(fabsf(to.y - from.y) + 0.5f);
+    if (steps < stepsX)
+        steps = stepsX;
+    if (!steps)
+        return;
+    int count = steps + 1;
+    int positionSize = count * 0x20;
+    int uvSize = count * 0x10;
+    int normalSize = count * 8;
+    u8 *block = (u8 *)s_pERC->Alloc(positionSize + uvSize + normalSize, 0x10);
+    if (!block)
+        return;
+    f32 (*positions)[4] = (f32(*)[4])block;
+    f32 (*uvs)[2] = (f32(*)[2])(block + positionSize);
+    u8 (*normals)[4] = (u8(*)[4])((u8 *)uvs + uvSize);
+    f32 (*position)[4] = positions;
+    f32 (*uv)[2] = uvs;
+    u8 (*normal)[4] = normals;
+    f32 x = from.x;
+    f32 y = from.y;
+    EVec2 step((to - from) * (1.0f / (f32)steps));
+    EVec2 across;
+    EVec2 next;
+    f32 u, v;
+    if (texGenMode == 2) {
+        u = 0.0f;
+        v = (f32)(-steps / 2);
+        across.Set(1.0f, 0.0f);
+        next.Set(0.0f, alpha);
+    } else if (texGenMode == 1) {
+        v = 0.0f;
+        u = (f32)(-steps / 2);
+        across.Set(0.0f, 1.0f);
+        next.Set(alpha, 0.0f);
+    } else {
+        across = EVec2(0.0f);
+        next = EVec2(0.0f);
+        u = v = 0.5f;
+    }
+    int n = count;
+    while (n--) {
+        (*position)[0] = x;
+        (*position)[1] = y;
+        (*position)[2] = 0.0f;
+        (*position)[3] = 0.0f;
+        position++;
+        (*uv)[0] = u;
+        (*uv)[1] = v;
+        uv++;
+        (*normal)[0] = 0;
+        (*normal)[1] = 0x7f;
+        (*normal)[2] = 0;
+        (*normal)[3] = 0x7f;
+        normal++;
+        (*position)[0] = x;
+        (*position)[1] = y;
+        (*position)[2] = height;
+        (*position)[3] = 0.0f;
+        position++;
+        (*uv)[0] = u + across.x;
+        (*uv)[1] = v + across.y;
+        uv++;
+        (*normal)[0] = 0;
+        (*normal)[1] = 0x7f;
+        (*normal)[2] = 0;
+        (*normal)[3] = 0x7f;
+        normal++;
+        x += step.x;
+        y += step.y;
+        u += next.x;
+        v += next.y;
+    }
+    s_pERC->TriStrip(count * 2, positions[0], uvs[0], 0, (const s8 *)normals, 0, 0, false);
+}
+
+// One of the interactor's models, lit from the camera's right.
+void InteractorModule::InteractorVisualizer::DrawResource(Interactor &i, int id, const EVec3 &color, EMat4 *mat)
+{
+    InteractorResourceSet *set = GetInteractorResourceSet(&i);
+    if (!set)
+        return;
+    ERModel *model = set->GetModel(id);
+    if (!model)
+        return;
+    mLights.mNumPoints = 0;
+    mLights.mNumDirectional = 1;
+    ESimsCam *camera = _globals.GetCam();
+    EVec3 &direction = mLights.mDirectional[0].mDirection;
+    direction = camera->mTarget - camera->mEye;
+    f32 y = mLights.mDirectional[0].mDirection.y;
+    mLights.mDirectional[0].mDirection.y = mLights.mDirectional[0].mDirection.x;
+    mLights.mDirectional[0].mDirection.x = -y;
+    Normalize(direction);
+    mLights.mDirectional[0].mColor = color;
+    mLights.mAmbient = color * PlumbBob::s_plumbBobParms.mAmbient;
+    mat->PreScale(model->mScale);
+    s_pERC->Lights(&mLights);
+    s_pERC->ModelMatrices(mat, 1);
+    model->Draw(s_pERC);
+}
+
+// The floor tool at the anchor and at the cursor, and the floor or room between.
+void InteractorModule::InteractorVisualizer::Draw(FloorPainter &p)
+{
+    if (!p.GetDrawState())
+        return;
+    if (BlueprintInteractor::m_blueprintMode)
+        DrawBPVisuals(s_pERC, p);
+    EVec3 &snapped = p.mSnapPos;
+    EVec3 &anchor = p.mAnchor;
+    EMat4 mat;
+    Translate(mat, snapped.x, snapped.y, 0.0f);
+    if (!p.IsInAnchorState()) {
+        const EVec3 &color = _gd.GetPlayer()->GetInteractorColor();
+        if (p.mHitPointValid) {
+            DrawResource(p, 0xF01FADBC, color, &mat);
+            DrawResource(p, 0x01950A92, color, &mat);
+        }
+        if (p.IsInFillState()) {
+            mLights.mNumDirectional = 0;
+            mLights.mNumPoints = 0;
+            mLights.mAmbient = p.IsInInvalidState() ? red : white;
+            s_pERC->Lights(&mLights);
+            FloorPainter::SelectedFloor floor = p.GetSelectedFloorData();
+            int id;
+            if (p.IsInPlaceMode())
+                id = floor.mShader->mShaderId;
+            else
+                id = 0x636C94C0;
+            if (SelectShader(p, id)) {
+                s_pERC->EnableGeometryModes(8);
+                DrawFloorRoomPreview(s_pERC, p.mSnapPos);
+            }
+        }
+    } else if (p.IsInAnchorState()) {
+        EVec3 offset(0.125f, 0.125f, 0.1f);
+        f32 angle = 0.0f;
+        EMat4 anchorMat;
+        anchorMat.Id();
+        EMat4 snappedMat;
+        snappedMat.Id();
+        EVec3 snappedTile;
+        EVec3 anchorTile;
+        SnapPositionToTile(snapped, snappedTile, kSnapCenter);
+        SnapPositionToTile(anchor, anchorTile, kSnapCenter);
+        EVec3 line = snappedTile - anchorTile;
+        Normalize(line);
+        if (0.0f != line.x || 0.0f != line.y) {
+            if (line.x >= 0.0f && line.y > 0.0f) {
+                Translate(anchorMat, anchor.x - offset.x, anchor.y - offset.y, offset.z);
+                Translate(snappedMat, snapped.x + offset.x, snapped.y + offset.y, offset.z);
+            } else if (line.x < 0.0f && line.y >= 0.0f) {
+                Translate(anchorMat, anchor.x + offset.x, anchor.y - offset.y, offset.z);
+                Translate(snappedMat, snapped.x - offset.x, snapped.y + offset.y, offset.z);
+                angle = 1.5707964f;
+            } else if (line.x <= 0.0f && line.y < 0.0f) {
+                Translate(anchorMat, anchor.x + offset.x, anchor.y + offset.y, offset.z);
+                Translate(snappedMat, snapped.x - offset.x, snapped.y - offset.y, offset.z);
+                angle = 3.1415927f;
+            } else if (line.x > 0.0f && line.y <= 0.0f) {
+                Translate(anchorMat, anchor.x - offset.x, anchor.y + offset.y, offset.z);
+                Translate(snappedMat, snapped.x + offset.x, snapped.y - offset.y, offset.z);
+                angle = 4.712389f;
+            }
+        } else {
+            Translate(anchorMat, anchor.x - offset.x, anchor.y - offset.y, offset.z);
+            Translate(snappedMat, snapped.x + offset.x, snapped.y + offset.y, offset.z);
+        }
+        if (angle != 0.0f) {
+            anchorMat.PreRotateZ(angle);
+            snappedMat.PreRotateZ(angle);
+        }
+        DrawResource(p, 0xF01FADBC, _gd.GetPlayer()->GetInteractorColor(), &anchorMat);
+        DrawResource(p, 0x01950A92, green, &snappedMat);
+        mLights.mNumDirectional = 0;
+        mLights.mNumPoints = 0;
+        mLights.mAmbient = p.IsInInvalidState() ? red : white;
+        s_pERC->Lights(&mLights);
+        if (p.IsInBuildState()) {
+            FloorPainter::SelectedFloor floor = p.GetSelectedFloorData();
+            if (!SelectShader(p, floor.mShader->mShaderId))
+                return;
+        } else if (p.IsInRemoveState()) {
+            if (!SelectShader(p, 0x636C94C0))
+                return;
+        }
+        DrawFloorRectPreview(s_pERC, p.mAnchor, p.mSnapPos);
+    }
+}
+
 // The four walls of the room being drawn, or the ones that would go in remove mode.
 void InteractorModule::InteractorVisualizer::DrawRoomPreview(WallManipulator &m)
 {
@@ -542,6 +796,77 @@ void InteractorModule::InteractorVisualizer::DrawRoomPreview(WallManipulator &m)
     anchor = m.GetAnchorPos();
     for (int i = 0; i < 4; i++)
         DrawVerticalRect(shader, ToEVec2(corners[i]), ToEVec2(corners[(i + 1) % 4]), height, mode, 1.0f);
+}
+
+// The floor between two points: a strip for each row, all from one set of texture coordinates and
+// normals. Only the rows' y changes, so the first loop fills the rest once. The first point is on
+// the world's grid and loses the house's offset here; the second is not (Wii too).
+void InteractorModule::InteractorVisualizer::DrawFloorRectPreview(ERC *rc, const EVec3 &from, const EVec3 &to)
+{
+    const EVec2 &offset = _globals.mHouse->mPos;
+    int ax = (int)(from.x - offset.x);
+    int ay = (int)(from.y - offset.y);
+    int bx = (int)to.x;
+    int by = (int)to.y;
+    f32 x0 = (bx < ax ? bx : ax) - 0.5f;
+    f32 x1 = (bx > ax ? bx : ax) + 0.5f;
+    f32 y0 = (by < ay ? by : ay) - 0.5f;
+    f32 y1 = (by > ay ? by : ay) + 0.5f;
+
+    x0 += _globals.mHouse->mPos.x;
+    x1 += _globals.mHouse->mPos.x;
+    y1 += _globals.mHouse->mPos.y;
+    y0 += _globals.mHouse->mPos.y;
+    rc->ModelMatrixId();
+    rc->SetMipMap(0.2f, 0);
+    rc->EnableGeometryModes(8);
+    f32 positions[126 * 4];
+    f32 uvs[126 * 2];
+    u32 normals[126];
+    int columns = (int)(x1 - x0 + 0.5f);
+    int rows = (int)(y1 - y0 + 0.5f);
+
+    f32 *position = positions;
+    f32 *uv = uvs;
+    u32 *normal = normals;
+    f32 u = -(f32)(columns / 2);
+    int points = columns + 1;
+    int count = points * 2;
+    int i = points;
+    f32 x = x0;
+    while (i--) {
+        position[0] = x;
+        position[2] = 0.05f;
+        position[3] = 0.0f;
+        position += 4;
+        uv[0] = u;
+        uv[1] = 0.0f;
+        uv += 2;
+        *normal++ = 0x807f0000;
+        position[0] = x;
+        position[2] = 0.05f;
+        position[3] = 0.0f;
+        position += 4;
+        uv[0] = u;
+        uv[1] = 1.0f;
+        uv += 2;
+        *normal++ = 0x807f0000;
+        x += 1.0f;
+        u += 1.0f;
+    }
+    f32 y = y0;
+    while (rows--) {
+        f32 *p = positions;
+        i = points;
+        while (i--) {
+            p[1] = y;
+            p += 4;
+            p[1] = y + 1.0f;
+            p += 4;
+        }
+        rc->TriStrip(count, positions, uvs, 0, (s8 *)normals, 0, 0, 0);
+        y += 1.0f;
+    }
 }
 
 #ifdef NON_MATCHING // 12 of 371 words

@@ -112,16 +112,6 @@ static const u16 sBulgeTag[] = { '<', 'B', 'U', 'L', 'G', 'E', '_', 0 };
 static const u16 sTipsyTag[] = { '<', 'T', 'I', 'P', 'S', 'Y', '>', 0 };
 static const u16 sRevealTag[] = { '<', 'R', 'E', 'V', 'E', 'A', 'L', '_', 0 };
 
-// Wii: EVec4's own operator.
-static inline EVec4 &operator*=(EVec4 &v, f32 s)
-{
-    v.x *= s;
-    v.y *= s;
-    v.z *= s;
-    v.w *= s;
-    return v;
-}
-
 // Two digits of a tag as a share of 255.
 #define HEX_SHARE(start) (GetWideHexValue(word->mText, start, 2) * (1.0f / 255.0f))
 

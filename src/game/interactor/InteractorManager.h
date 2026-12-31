@@ -203,6 +203,7 @@ extern EVec3 green; // 0x50ABE0  Wii's name
 extern EVec3 red;   // 0x50ABF0  Wii's name
 extern f32 kCursorBaseAdditionalRotation; // 0x50AC44  Wii's name
 void SnapPositionToTile(const EVec3 &pos, EVec3 &snapped, IMSnapType type); // 0x152390
+f32 GetCameraRelativeStickAngle(EVec2 &stick, ESimsCam *camera, f32 *stickAngle); // 0x1524E8
 void MoveCursorAlongCameraTargetVector(EVec3 &pos, EVec2 &axis, ESimsCam *camera, f32 speed); // 0x152700
 void MoveCursorOneTileAlongCameraTargetVector(EVec3 &pos, EVec2 &axis, ESimsCam *camera, IMSnapType type); // 0x152A80
 int IsPosOutsideWorld(const EVec3 &pos);                  // 0x178268

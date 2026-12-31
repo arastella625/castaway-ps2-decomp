@@ -152,9 +152,9 @@ public:
             return index;
         if (part >= 0 && part <= 0x19) {
             Character::eBodyPart converted = GetS2CEquivalentBodyPart(part);
-            index = converted - 0x1a;
-            if (index >= 0 && index < 13)
-                return index;
+            int convertedIndex = converted - 0x1a;
+            if (convertedIndex >= 0 && convertedIndex < 13)
+                return convertedIndex;
             part = converted;
         }
         if (part == 0x27)

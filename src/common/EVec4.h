@@ -59,6 +59,7 @@ struct EVec4 {
         w = v;
         return *this;
     }
+    // Wii: __amu__5EVec4Ff (EvaluateLightAtVertices' corners by a wall).
     EVec4 &operator*=(f32 s)
     {
         x *= s;
@@ -91,15 +92,6 @@ struct EVec4 {
         y += other.y;
         z += other.z;
         w += other.w;
-        return *this;
-    }
-    // Wii: __amu__5EVec4Ff (EvaluateLightAtVertices' corners by a wall).
-    EVec4 &operator*=(f32 s)
-    {
-        x *= s;
-        y *= s;
-        z *= s;
-        w *= s;
         return *this;
     }
     void Mult(const EVec4 &a, const EVec4 &b) { *this = EVec4(a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w); }

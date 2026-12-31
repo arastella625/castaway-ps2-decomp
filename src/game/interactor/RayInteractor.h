@@ -48,7 +48,7 @@ public:
     RayPicker mPicker;       // 0x134
     int mSimSwitcherOpen;    // 0x150
     int mRepeatDelay;        // 0x154
-    u32 pad_0x158;           // 0x158
+    int mOnGround;           // 0x158  Wii byte +0x144: CastRay's point is under 2. Name ours
     EVec3 mCameraRotationPoint; // 0x15c
     CursorMovementTracker mTracker; // 0x168
     EVec2 mCursor;           // 0x19c  the tracker's two answers: the cursor on the screen,

@@ -266,8 +266,6 @@ void ERFont::SetSize(f32 width, f32 height, bool pick)
 }
 #endif
 
-static inline EVec2 operator*(f32 s, const EVec2 &v) { return EVec2(s * v.x, s * v.y); }
-
 // The text twice: a black shadow at `alpha`, `scale` pixels down and to the right, then the text.
 void ERFont::DrawDs(ERC *erc, const u16 *text, const EVec2 &pos, EFontAlignX alignX, EFontAlignY alignY,
                     EVec2 *size, f32 scale, f32 alpha, bool a)

@@ -1,5 +1,4 @@
-// The header's inline destructor gets its out-of-line copy here.
-#pragma implementation
+#define SIMBODYPART_DESTRUCTOR_OUT_OF_LINE
 #include "game/cas/SimBodyPartNecklaceEarring.h"
 
 int SimBodyPartNecklaceEarring::GetType() const
@@ -47,3 +46,6 @@ BitFlags<u32> SimBodyPartNecklaceEarring::ApplyDamage(const Weather::DamageEvent
     return BitFlags<u32>(0);
 }
 
+SimBodyPartNecklaceEarring::~SimBodyPartNecklaceEarring()
+{
+}

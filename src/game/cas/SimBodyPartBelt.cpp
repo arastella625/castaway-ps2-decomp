@@ -1,5 +1,4 @@
-// The header's inline destructor gets its out-of-line copy here.
-#pragma implementation
+#define SIMBODYPART_DESTRUCTOR_OUT_OF_LINE
 #include "game/cas/SimBodyPartBelt.h"
 
 #include "game/cas/CasSimDescription.h"
@@ -65,3 +64,6 @@ BitFlags<u32> SimBodyPartBelt::ApplyDamage(const Weather::DamageEvent &event, s1
     return BitFlags<u32>(0);
 }
 
+SimBodyPartBelt::~SimBodyPartBelt()
+{
+}

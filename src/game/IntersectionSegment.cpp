@@ -67,6 +67,7 @@ static inline void Normalize(EVec2 &v)
 static inline f32 Sqr(f32 v) { return v * v; }
 
 // The real roots of a t^2 + b t + c, the smaller one first, and how many there are.
+// BUG: with a at 0 the one root is compared to roots[0], which nothing has set.
 static inline int SolveQuadratic(f32 a, f32 b, f32 c, f32 *roots)
 {
     int count = 0;

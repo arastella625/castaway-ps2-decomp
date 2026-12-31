@@ -78,7 +78,7 @@ public:
 
     // Wii's names: CreateASimBaseState::Update calls these four where the Wii does.
     void PlayClosingSequence();       // 0x292D48
-    bool IsClosingSequenceComplete(); // 0x292D80
+    int IsClosingSequenceComplete();  // 0x292D80
     void ResetToCAFMainMode();        // 0x292EC8
     void LoadInitialScreen();         // 0x292EE8
     CasScene *GetScene() { return mScene; }

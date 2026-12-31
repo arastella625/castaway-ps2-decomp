@@ -42,6 +42,27 @@ struct LightingEntry {
 };
 STATIC_ASSERT(LightingEntry, sizeof(LightingEntry) == 0x50);
 
+// Wii: Level::CreatedLightingEntry, a row with room for its own colours. Field names ours.
+struct CreatedLightingEntry : public LightingEntry {
+    EVec3 mOwnColor;         // 0x50
+    EVec3 mOwnOutsideColor;  // 0x5C
+    EVec3 mOwnAmbientColor;  // 0x68
+    EVec3 mOwnSkyColor;      // 0x74
+    EVec3 mOwnOtherSkyColor; // 0x80
+    EVec3 mOwnOtherColor;    // 0x8C
+
+    CreatedLightingEntry()
+    {
+        mColor = &mOwnColor;
+        mOutsideColor = &mOwnOutsideColor;
+        mOtherColor = &mOwnOtherColor;
+        mAmbientColor = &mOwnAmbientColor;
+        mSkyLight.mColor = &mOwnSkyColor;
+        mSkyLight.mOtherColor = &mOwnOtherSkyColor;
+        mFlags = 0;
+    }
+};
+
 // Wii: Level::LightingSequence. Field names ours.
 struct LightingSequence {
     VECTOR<LightingEntry> mEntries; // 0x00

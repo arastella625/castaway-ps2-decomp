@@ -17,11 +17,7 @@ static inline f32 Mag(const EQuat &q)
     return fastsqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
 }
 
-// Wii: __mi__5EQuatCFRC5EQuat and __mi__5EVec4CFv.
-static inline EQuat operator-(const EQuat &a, const EQuat &b)
-{
-    return EQuat(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w);
-}
+// Wii: __mi__5EVec4CFv.
 static inline EVec4 operator-(const EVec4 &v)
 {
     return EVec4(-v.x, -v.y, -v.z, -v.w);

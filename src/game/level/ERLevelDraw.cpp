@@ -484,7 +484,7 @@ void ERLevel::DrawShadows(const ENodeList &casters, int first, bool all)
         def.mYSize = 256;
         def.mFormat = 0x102;
         def.field_0x18 = 0;
-        def.mColor = EVec3(0.0f);
+        def.mClearColor = EVec3(0.0f);
         gScreenshotWriter.mShadowSurface = _pGfx->CreateRenderSurface(def);
         for (NLIteratorPtrType *node = casters.Head(); node; node = node->mNext) {
             EInstance *instance = (EInstance *)node->mValue;

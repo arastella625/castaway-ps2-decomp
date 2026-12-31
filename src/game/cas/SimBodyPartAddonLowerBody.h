@@ -21,7 +21,9 @@ public:
     virtual BitFlags<u32> ApplyDamage(const Weather::DamageEvent &event, s16 a);
 };
 // Inline so that CasSimDescription's destructor inlines it, as the game does.
+#ifndef SIMBODYPART_DESTRUCTOR_OUT_OF_LINE // the class's own .cpp has the copy the vtable names
 inline SimBodyPartAddonLowerBody::~SimBodyPartAddonLowerBody() {}
+#endif
 STATIC_ASSERT(SimBodyPartAddonLowerBody_size, sizeof(SimBodyPartAddonLowerBody) == 0x24);
 
 #endif

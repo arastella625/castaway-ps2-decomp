@@ -13,6 +13,7 @@
 #include "game/interactor/CameraManager.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 #include "common/EGlobal.h"
+#include "common/EVec3Length.h"
 #include "engine/graphics/EInstance.h"
 #include "game/EHouse.h"
 #include "game/GameData.h"
@@ -682,3 +683,280 @@ bool InteractorModule::WallPainter::SubmitPaperLine(const EVec2 &from, const EVe
     return true;
 }
 #endif
+
+// The library functions. fabsf is GCC's builtin, one abs.s; the other two are calls.
+extern "C" {
+float fabsf(float);
+float cosf(float);
+float sinf(float);
+}
+
+void InteractorModule::WallPainter::SaveInHoldPos(const EVec3 &pos)
+{
+    if (!(mFlags & 0x1000)) {
+        mHoldPos = pos;
+        mFlags |= 0x1000;
+    }
+}
+void InteractorModule::WallPainter::RestoreFromHoldPos(EVec3 &pos)
+{
+    if (mFlags & 0x1000) {
+        pos = mHoldPos;
+        mFlags &= ~0x1000;
+    } else {
+        pos = EVec3(0.0f);
+    }
+}
+
+inline void InteractorModule::WallPainter::HandleSwapRequest()
+{
+    mFlags = 0;
+    UISimulatorSupport::play_sound(0x64AC15);
+    CommitTransaction(5);
+}
+inline void InteractorModule::WallPainter::HandleExitRequest()
+{
+    if (mFlags & 1) {
+        UISimulatorSupport::play_sound(0x2AAFF358);
+        mFlags &= ~0x41;
+    } else {
+        mFlags &= ~0x40;
+        OnCommandPressed((InteractorInputManager::InteractorCommand)0x18, 0.0f);
+    }
+}
+
+#ifdef NON_MATCHING
+// 180 of 420 words differ, from register choice in the loop. GCC joins the two constants 1 there
+// (the new sold entry's count and the tile's level) and keeps the joined one in a saved register;
+// the game keeps the direction's offset there and builds each 1 where it is used. With the count
+// written as `found = true; entry.mCount = found;` in IncrementSellCountForPattern only 13 of 419
+// differ: that count's register, a scratch register of the entry's copy, and the registers of
+// `valid = 1` after the three float tests. Tried for the constants: a constructor, an initialiser,
+// an s8 and an int setter, a local, 0 and then ++; for the bounds test: int and bool wrappers; for
+// `valid`: int and bool.
+void InteractorModule::WallPainter::ValidateWallSegment()
+{
+    int valid = 0;
+    mSold.clear();
+    mWallCount = 0;
+    if (mFlags & 0x10) {
+        CountWallsInRoomSelection();
+        if (mWallCount) {
+            if (IsSellMode())
+                valid = 1;
+            else if (mWallCount <= mBudget || mBudget == -1)
+                valid = 1;
+        }
+    } else {
+        EVec3 direction;
+        EVec3 from(mAnchor);
+        EVec3 to(mSnapPos);
+        int side = GetVisibleSideOfWall(mCamera, from, to, 0) == 0;
+        direction = to - from;
+        direction.z = 0.0f;
+        NormalizeOnGround(direction);
+        f32 skew = fabsf(fabsf(direction.x) - fabsf(direction.y));
+        if (direction.x == 0.0f || direction.y == 0.0f || skew < 0.001f)
+            valid = 1;
+        if (valid == 1) {
+            TileWalls walls;
+            cFixedWorld *world = GetFixedWorld();
+            if (to != from) {
+                CTilePt tile;
+                CTilePt last;
+                ConvertVertsToTiles(from, to, tile, last);
+                ForcePointDir(tile, last);
+                int way = CTilePt::GetTileDirection(tile, last);
+                if (way != 8) {
+                    int segment = TileWalls::DirToWallSeg(way);
+                    int diagonal = 0;
+                    EorGetAdjacentTile(segment, side, diagonal, tile, last);
+                    while (!world->OutOfBounds(tile) && !(tile == last)) {
+                        walls = world->GetWall(tile);
+                        if (walls.HasWallNotFence(segment)) {
+                            int paper = _globals.GetWallIndex(mTile);
+                            int old = walls.GetPattern(segment, diagonal);
+                            if (mFlags & 4) {
+                                if (old != paper)
+                                    mWallCount++;
+                            } else if (mFlags & 8) {
+                                if (old) {
+                                    IncrementSellCountForPattern(old, mSold);
+                                    mWallCount++;
+                                }
+                            }
+                        }
+                        if ((mFlags & 4) && mBudget != -1 && mWallCount > mBudget) {
+                            valid = 0;
+                            break;
+                        }
+                        tile += CTilePt::sDirections[way];
+                        tile.mLevel = 1;
+                    }
+                    if (!mWallCount)
+                        valid = 0;
+                }
+            } else {
+                valid = 0;
+            }
+        }
+    }
+    if (valid == 1)
+        mFlags |= 0x80;
+    else
+        mFlags &= ~0x80;
+}
+#endif
+
+void InteractorModule::WallPainter::Update(float seconds)
+{
+    mSold.clear();
+    RayManipulator::Update(seconds);
+    UpdateStickState();
+    mCursorRotation = 0.0f;
+    EVec3 near;
+    EInstance *wall = FindClosestWall(near, false);
+    if (wall) {
+        mValid = 1;
+        mPos = GetWallCorner(wall, near);
+    } else {
+        mValid = 0;
+    }
+    int highlight = 0;
+    if (IsRoomPreview())
+        highlight = 1;
+    else if (IsAnchored() && IsValidWallSegment())
+        highlight = 1;
+    else if (wall)
+        highlight = 1;
+    CURTarget::Instance()->SetCursorHighlight(highlight);
+    if (mFlags & 1) {
+        EVec3 end(mPos);
+        f32 length = Mag(mAnchor - mPos);
+        EVec3 point(0.0f);
+        if (length > 1.0f) {
+            f32 nearest = 3.4028235e38f;
+            TileWalls walls;
+            cFixedWorld *world = GetFixedWorld();
+            for (int i = 0; i < 360; i += 45) {
+                f32 angle = i * 0.017453294f;
+                point.x = mAnchor.x + cosf(angle) * length;
+                point.y = mAnchor.y + sinf(angle) * length;
+                f32 distance = Mag(mPos - point);
+                if (distance < nearest) {
+                    walls = world->GetWall(CTilePt(point.y, point.x, 0));
+                    if (walls.HasWall()) {
+                        end = point;
+                        nearest = distance;
+                    }
+                }
+            }
+        }
+        SnapPositionToTile(end, mPos, kSnapCorner);
+    }
+    if (mValid || (mFlags & 0x10) || (mFlags & 2) || (mFlags & 1))
+        mAnchorDrawingOn = 1;
+    else
+        mAnchorDrawingOn = 0;
+    if (mFlags & 0x400) {
+        SaveInHoldPos(mAnchor);
+        mFlags &= ~0x400;
+    } else if (mFlags & 0x800) {
+        RestoreFromHoldPos(mAnchor);
+        mAnchorDrawPos = mAnchor;
+        mFlags &= ~0x800;
+    }
+    if (mFlags & 0x10) {
+        SnapPositionToTile(mPos, mSnapPos, kSnapCenter);
+        SetAnchorPoint(mSnapPos);
+        SetAnchorPointDrawPos(mSnapPos);
+        ValidateWallSegment();
+    } else {
+        if (mFlags & 2) {
+            SnapPositionToTile(mPos, mSnapPos, kSnapCorner);
+            SetAnchorPoint(mSnapPos);
+            SetAnchorPointDrawPos(mSnapPos);
+            mFlags &= ~2;
+        }
+        ClampPosToWorld(mPos);
+        if (mFlags & 1) {
+            AdjustCursorPosition();
+            ValidateWallSegment();
+        } else {
+            SnapPositionToTile(mPos, mSnapPos, kSnapCorner);
+            SetAnchorPoint(mSnapPos);
+            SetAnchorPointDrawPos(mSnapPos);
+            mWallCount = 0;
+        }
+    }
+    if (mFlags & 0x20)
+        HandleFinalizeRequest();
+    if (mFlags & 0x2000)
+        HandleSwapRequest();
+    if (mFlags & 4)
+        SendBuildItemCountChangeEvent(mWallCount);
+    else
+        SendBuildItemCountChangeEvent(mBudget + mWallCount);
+    if (mFlags & 0x40)
+        HandleExitRequest();
+}
+
+namespace InteractorModule {
+
+// Tells the panel what was laid and what came down, and starts counting again.
+void WallPainter::CommitTransaction(int state)
+{
+    CallbackData data;
+    data.field_0xc = mParams.mIndex;
+    if (mBudget == -1)
+        data.mCount = 0;
+    else
+        data.mCount = mBudget - mParams.mAvailable;
+    data.mSold.reserve(mSold.size());
+    for (int i = 0; i < (int)mSold.size(); i++) {
+        PatternSellCount sold;
+        sold.mPattern = mSold[i].mPattern;
+        sold.mCount = mSold[i].mCount;
+        data.mSold.push_back(sold);
+    }
+    mSold.clear();
+    NotifyClient(state, data, mParams);
+    mWallCount = 0;
+    mParams.mAvailable = mBudget;
+    data.mSold.clear();
+}
+
+void WallPainter::HandleFinalizeRequest()
+{
+    mSold.clear();
+    bool done = false;
+    if (IsValidWallSegment()) {
+        if (mFlags & 0x10)
+            done = FinalizePaperForRoom();
+        else if (mFlags & 4)
+            done = FinalizePaperForLine();
+        else if (mFlags & 8)
+            done = FinalizeSellPaperForLine();
+    }
+    mFlags &= ~0x30;
+    if (done) {
+        mAnchor = mPos;
+        mFlags &= ~0x1001;
+        CommitTransaction(0);
+    } else {
+        UISimulatorSupport::play_sound(0x6E2778B7);
+    }
+}
+
+void WallPainter::SendBuildItemCountChangeEvent(int count)
+{
+    CallbackData data;
+    data.mCount = count;
+    data.mSold = mSold;
+    data.mArmed = false;
+    if (IsAnchored() || IsRoomPreview())
+        data.mArmed = true;
+    NotifyClient(6, data, mParams);
+}
+
+}

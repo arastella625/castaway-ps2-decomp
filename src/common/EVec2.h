@@ -25,6 +25,14 @@ struct EVec2 {
     EVec2 operator-() const { return EVec2(-x, -y); }
     // Wii: __eq__5EVec2CFRC5EVec2 (UpdateRaycastElevations).
     bool operator==(const EVec2 &v) const { return x == v.x && y == v.y; }
+    // Wii: __adv__5EVec2Ff, by the reciprocal (sidestepAlongNode).
+    EVec2 &operator/=(f32 s)
+    {
+        f32 inverse = 1.0f / s;
+        x *= inverse;
+        y *= inverse;
+        return *this;
+    }
     EVec2 &operator*=(f32 s)
     {
         x *= s;

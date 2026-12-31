@@ -116,7 +116,6 @@ struct EMat4 {
     // Wii: the angle in degrees, the aspect, and the near and far distances.
     EMat4 &Projection(f32 fieldOfView, f32 aspect, f32 nearPlane, f32 farPlane); // 0x3DBFD0
     EMat4 &Ortho(f32 left, f32 right, f32 bottom, f32 top, f32 nearPlane, f32 farPlane); // 0x3DC0D8
-    EMat4 &Normalize();                       // 0x3C77C0
     bool Invert(const EMat4 &source);         // 0x3C7878
     void GetLookAtPos(EVec3 &eye, EVec3 &at, EVec3 &up); // 0x3C7E70  Wii's name
     EMat4 &LookAtPos(const EVec3 &eye, const EVec3 &at, const EVec3 &up); // 0x3C7F50

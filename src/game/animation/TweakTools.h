@@ -41,6 +41,7 @@ public:
     // Wii's names. Where in the sidestep clip the Sim starts and stops moving.
     static f32 kSidestepStartMotionTrackPos; // 0x4A78E8
     static f32 kSidestepStopMotionTrackPos;  // 0x4A78EC
+    static f32 kCameraZoomVelocityFactor;    // 0x4A78F0  Wii's name, by handleFreeMoveWalkRunAnimation
     static f32 s_simRadius;                  // 0x4A78F4  Wii's name, by CheckCollision
 };
 
@@ -51,6 +52,10 @@ public:
     static f32 kBlendToDefaultIdle;   // 0x4A78A8  Wii's name, by StartDefaultIdle
     static f32 kWalkRunBlendTime;     // 0x4A78AC  0.1
     static f32 kTurnToIdleBlendTime;  // 0x4A78B0  Wii's name, by handleIdleAnimation
+    static f32 kIdleToSkillBlendTime; // 0x4A78B4  Wii's name, by startSkill
+    static f32 kTurnToTurnBlendTime;  // 0x4A78BC  Wii's names, both by handleTurnAnimation
+    static f32 kOtherToTurnBlendTime; // 0x4A78C0
+    static f32 kSidestepBlendTime;    // 0x4A78C4  Wii's name, by handleSidestepAnimation
     static f32 kAwarenessBlendTime;   // 0x4A78C8  Wii's name, by StopPassiveInfluenceAnimation
     static f32 kCarryBlendTime;       // 0x4A78CC  Wii's name, by endAutoCarry
     static f32 kFastRemoveBlendTime;  // 0x4A78D0  0.1
@@ -59,7 +64,8 @@ public:
 class AwarenessTweakTool {
 public:
     // Wii's names, by the functions that read them.
-    static f32 kAwarenessAngleTurnRate;           // 0x4A7878
+    // Const: GetFirstNodeRotation's loop stores through a pointer, and the load still leaves the loop.
+    static const f32 kAwarenessAngleTurnRate;     // 0x4A7878
     static f32 kAwarenessLookupDelay; // 0x4A787C  5.0
     static f32 kInfluenceTileDistance;            // 0x4A7880
     static f32 kAwarenessMaxAllowableAngle;       // 0x4A7884

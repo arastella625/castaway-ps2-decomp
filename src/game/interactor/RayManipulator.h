@@ -82,6 +82,7 @@ public:
     // Wii's name, inlined on PS2 (FloorPainter::Update).
     bool CurrentHitPointisValid() const { return mFloorPos.z >= 0.0f; }
     class EInstance *FindClosestWall(EVec3 &pos, bool now); // 0x16FBB8
+    EVec3 GetWallCorner(EInstance *wall, const EVec3 &pos); // 0x16FE98  Wii's name
     void ClampPosToLot(EVec3 &pos, f32 *scale); // 0x16EDB0
     EVec3 GetPositionAlongCamZ(f32 distance);   // 0x16EEF0
 };

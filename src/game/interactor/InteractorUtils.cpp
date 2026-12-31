@@ -281,3 +281,9 @@ EMat4::EMat4(const EMat4 &other)
 {
     *this = other;
 }
+
+namespace InteractorModule {
+void RecomputeLightingGrid(cXObject *)
+{
+}
+}

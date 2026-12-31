@@ -27,7 +27,9 @@ public:
     virtual BitFlags<u32> Repair();
 };
 // Inline so that CasSimDescription's destructor inlines it, as the game does.
+#ifndef SIMBODYPART_DESTRUCTOR_OUT_OF_LINE // the class's own .cpp has the copy the vtable names
 inline SimBodyPartTorso::~SimBodyPartTorso() {}
+#endif
 STATIC_ASSERT(SimBodyPartTorso_size, sizeof(SimBodyPartTorso) == 0x24);
 
 #endif

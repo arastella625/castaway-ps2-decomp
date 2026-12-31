@@ -20,6 +20,7 @@ public:
     virtual void DrawRoom(ERC *erc, const EMat4 &orient); // 0x141038
     virtual int GetMirrorCorners(EVec3 *corners) const;   // 0x149F88
     virtual void DoFirstUpdate();                         // 0x149F40
+    void SetMirrorProjectionParams(f32 fieldOfView, f32 nearPlane, f32 farPlane); // 0x149FC0
     virtual ~CasSceneInGame();                          // 0x140A30
 
     // 0x4AB210. Wii: CAS_INGAME_ROOM_ID.

@@ -5,16 +5,19 @@
 #include "common/EVec3.h"
 #include "common/TRect.h"
 
-// Wii: ERenderSurfaceDef, what a surface is made from. Field names ours, from ERLevel's shadow
-// texture (0x189680) and the uses of GetXSize and GetYSize.
+class ETexture;
+
+// Wii: ERenderSurfaceDef, what EGraphics::CreateRenderSurface makes one from. Laid out from
+// RayPicker::InitWindow, which has the Wii's constructor inlined. Field names ours, from ERLevel's
+// shadow texture (0x189680) and the uses of GetXSize and GetYSize.
 class ERenderSurfaceDef {
 public:
-    u32 mXSize;     // 0x00
-    u32 mYSize;     // 0x04
-    int mFormat;    // 0x08
-    EVec3 mColor;   // 0x0c
-    int field_0x18; // 0x18
-    int field_0x1c; // 0x1c
+    u32 mXSize;        // 0x00  64 by default
+    u32 mYSize;        // 0x04
+    int mFormat;       // 0x08
+    EVec3 mClearColor; // 0x0c
+    int field_0x18;    // 0x18  RayPicker clears it for a 16-bit picture
+    int field_0x1c;    // 0x1c  RayPicker clears it
 
     ERenderSurfaceDef() // Wii: a function; inlined on PS2
     {
@@ -22,7 +25,7 @@ public:
         mFormat = 3;
         field_0x18 = 1;
         field_0x1c = 1;
-        mColor = EVec3(0.0f);
+        mClearColor = EVec3(0.0f);
     }
 };
 
@@ -37,10 +40,15 @@ public:
     virtual ~ERenderSurface();
     virtual bool Create(const ERenderSurfaceDef &def); // EGraphics destroys it when this fails
     virtual void GetOutputRect(TRect<f32> &rect); // slot 2
-    // Pure on the Wii too, so it gives no name. This one is ours.
-    virtual void PureSlot4() = 0;
+    // The rest of the Wii's order. It gives no name for the pure ones: theirs are ours.
+    virtual void PureSlot3() = 0;
     virtual u32 GetXSize(); // +0x28  ERLevel::DrawShadowMask converts both from unsigned
-    virtual u32 GetYSize(); // +0x30
+    virtual u32 GetYSize();
+    virtual void SetFlags(u32 flags);
+    virtual u32 GetFlags();
+    virtual void PureSlot8() = 0;
+    virtual bool CopyToTexture(ETexture *texture) = 0; // slot 9  RayPicker::CreateImageMultiSampled
+    virtual void PureSlot10() = 0;
 };
 
 #endif

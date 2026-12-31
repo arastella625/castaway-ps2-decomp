@@ -1,3 +1,4 @@
+#define INTERACTOR_DESTRUCTOR_OUT_OF_LINE // the copy at 0x175880
 #include "game/interactor/Interactor.h"
 #include "game/interactor/CameraManager.h"
 
@@ -167,4 +168,8 @@ void InteractorModule::Interactor::UpdateOutOfLine(float seconds)
 EVec3 *InteractorModule::Interactor::GetPosOutOfLine()
 {
     return &mPos;
+}
+
+InteractorModule::Interactor::~Interactor()
+{
 }

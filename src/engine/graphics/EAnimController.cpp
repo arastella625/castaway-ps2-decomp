@@ -1739,7 +1739,7 @@ EVec3 EAnimController::CalcNodePos(int node)
 {
     if (node < 0 || node >= GetNodeCount())
         return EVec3(0.0f, 0.0f, 0.0f);
-    const EMat4 &mat = GetNodeMatrix(node);
+    const EMat4 &mat = *GetNodeMatrix(node);
     return mat * (Character(this)->mNodes[node].field_0x10 * (1.0f / mModelScale));
 }
 

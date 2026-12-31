@@ -178,8 +178,6 @@ public:
         return disabled;
     }
     // Wii's names, inlined on PS2 (RainEffect::SetWindAcceleration).
-    f32 GetWindSpeed() const { return mWindSpeed; }
-    const EVec3 &GetWindDirection() const { return mWindDirection; }
     bool IsForceRain() const { return mFlags[7]; }
     // Wii keeps it as a function in simulator/core; PS2 inlines it (MODTarget::GetIsCloudy).
     int GetCloudLevel() const { return mCloudLevel; }

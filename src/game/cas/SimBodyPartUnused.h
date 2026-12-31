@@ -68,7 +68,9 @@ public:
     virtual u8 GetClothingSetUIIndex() const;
 };
 // Inline so that CasSimDescription's destructor inlines it, as the game does.
+#ifndef SIMBODYPART_DESTRUCTOR_OUT_OF_LINE // the class's own .cpp has the copy the vtable names
 inline SimBodyPartUnused::~SimBodyPartUnused() {}
+#endif
 STATIC_ASSERT(SimBodyPartUnused_size, sizeof(SimBodyPartUnused) == 0x24);
 
 #endif

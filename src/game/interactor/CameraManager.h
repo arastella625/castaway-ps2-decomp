@@ -394,8 +394,7 @@ public:
     void CalcEyePositionRayInteractorMode(EVec3 &eye, CameraParameters &params); // 0x309A78
     void CalcEyePositionBluePrintMode(EVec3 &eye, const CameraParameters &params); // 0x309E30
     void UpdateCameraPositionForTerrainDetection(CameraParameters &params); // 0x30AF80
-    f32 GetNearPlane();                      // 0x3082F8  Wii's name, as is the next
-    u16 CalRoomId(const EVec3 &pos) const;   // 0x30D368
+    u16 CalRoomId(const EVec3 &pos) const;   // 0x30D368  Wii's name
     void ForcePosition(const EVec3 &eye, const EVec3 &target, const EVec3 &up); // 0x30CF40
     // Wii's name. The last flag isn't read.
     void SetAnimationMode(CameraAnimationMode mode, cXObject *from, cXObject *to, bool a); // 0x346028

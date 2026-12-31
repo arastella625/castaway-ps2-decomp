@@ -47,6 +47,29 @@ public:
     const AnimRef *mInfluenceAnim; // 0x5c  the passive influence clip. Name ours
     // vptr                  0x60
 
+    AwarenessManager(); // 0x121898
+    // Its body, which PS2 inlines in the boar's and the chimp's Initialize.
+    inline void Construct()
+    {
+        mAngle = EVec3(0.0f);
+        mLookupDelay = 0.0f;
+        field_0x1c = -1;
+        field_0x20 = 0;
+        mObject = 0;
+        mTarget = EVec3(0.0f);
+        mInfluenceAnim = 0;
+        field_0x58 = 0.0f;
+        mBones[0] = 0;
+        mBones[1] = 0;
+        mTimeMultiplier = 0.0f;
+        mPauseMultiplier = 0.0f;
+        mPerson = 0;
+        mESim = 0;
+        mPendingCarryAnim = 0;
+        field_0x50 = 0;
+        field_0x54 = -1;
+        mFlags = 0;
+    }
     // The order is the vtable's, the same as the Wii's.
     virtual void Init(SAnimator2 *animator, EAnimController *controller); // 0x121940
     virtual ~AwarenessManager();                                          // 0x121B88

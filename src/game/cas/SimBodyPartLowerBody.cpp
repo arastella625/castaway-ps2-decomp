@@ -1,5 +1,4 @@
-// The header's inline destructor gets its out-of-line copy here.
-#pragma implementation
+#define SIMBODYPART_DESTRUCTOR_OUT_OF_LINE
 #include "game/cas/SimBodyPartLowerBody.h"
 
 int SimBodyPartLowerBody::GetType() const
@@ -57,3 +56,6 @@ u8 SimBodyPartLowerBody::CalculateStyleIndexFromModelIndex(u8 modelIndex) const
     return modelIndex;
 }
 
+SimBodyPartLowerBody::~SimBodyPartLowerBody()
+{
+}

@@ -578,3 +578,8 @@
 0x004BEB20 Wrapper                    game/ui/core/Wrapper.h
 0x004BEB60 BackgroundPane             game/misc/BackgroundPane.h
 0x004DA2E8 EffectsPreRenderVisitor    game/GameEffectsManager.h
+
+# area cas (round 16)
+0x004A88F8 IKData                     game/animation/AnimProps.h
+0x004A7A70 IKDataBoar                 game/animation/AnimProps.h
+0x004A7AB8 IKDataChimp                game/animation/AnimProps.h

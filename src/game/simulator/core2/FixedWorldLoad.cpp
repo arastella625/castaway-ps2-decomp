@@ -42,10 +42,10 @@ int cFixedWorld::Load(iResFile *file, int)
         if (level->mClearTiles->GetXSize() && level->mClearTiles->GetYSize())
             hasClear = true;
         const BitArray2D *buildable = level->mBuildableTiles;
-        ((WallPostStorage *)level->mWallPosts)->mX = buildable->mX;
-        ((WallPostStorage *)level->mWallPosts)->mWidth = buildable->mWidth;
-        ((WallPostStorage *)level->mWallPosts)->mY = buildable->mY;
-        ((WallPostStorage *)level->mWallPosts)->mHeight = buildable->mHeight;
+        level->mWallPosts.mX = buildable->mX;
+        level->mWallPosts.mWidth = buildable->mWidth;
+        level->mWallPosts.mY = buildable->mY;
+        level->mWallPosts.mHeight = buildable->mHeight;
         for (u8 x = 0; x < xSize; x++) {
             for (u8 y = 0; y < ySize; y++) {
                 CTilePt tile(x, y, 0);

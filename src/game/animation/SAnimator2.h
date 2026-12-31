@@ -312,6 +312,11 @@ public:
         mPostComputeContext = context;
     }
     void SetModelScaler(f32 scale) { mModelScale = scale; }
+    // Wii's names, inlined on PS2 (the animators' Initialize).
+    void SetRootTransBone(int bone) { field_0xa8 = bone; }
+    void SetRootRotBone(int bone) { field_0xac = bone; }
+    void SetMirrorAxis(u32 axis) { field_0x8c = axis; }
+    void AddMirrorBonePair(u32 bone, u32 other) { field_0x80.Insert(bone, other, false); }
     void ClearLastComputeFrame()
     {
         mLastComputeFrame[1] = -1;
@@ -330,6 +335,7 @@ public:
     void SetTrackSpeed(EACTrack *track, f32 speed); // 0x403F40
     void Update(EVec3 *a, EVec3 *b, EVec3 scale); // 0x3EDC78
     void CalcNodeOrient(int node, EMat4 &mat); // 0x3F4668
+    EMat4 *GetNodeMatrix(int node);            // 0x404108  Wii's name
     // Wii's names. The procedural track's two callbacks.
     typedef void (*ProceduralFunc)(u32, EACTrack *, class ERCharacter *, EVec3 &, EVec3 &);
     typedef void (*NodeFunc)(u32, EACTrack *, const EMat4 &, class ERCharacter *,
@@ -372,7 +378,8 @@ public:
     int GetNonMainTrackFlagFromIndex(int index);        // 0x4033B0
     void SetTrackActive(EACTrack *track, bool active);  // 0x3F4828
     void Deallocate();                                  // 0x3ED248
-    void Shutdown();                                    // 0x403390  Wii's name: only Deallocate
+    void Shutdown();                                    // 0x403390  Wii's name
+    void SetGlobalSpeed(f32 speed) { field_0x5c = speed; } // Wii's name
     void CreateStreams(EACTrack *track);                // 0x3F0CF8
     void DestroyStreams(EACTrack *track);               // 0x3F1188
     void ProcessEvents(TNodeList<EACEventRange *> &ranges, bool collect); // 0x3EE158
@@ -442,7 +449,6 @@ public:
     static void Blend(f32 amount, struct EACNodeState &to, const struct EACNodeState &from); // 0x3EFFC0
     static void Layer(f32 amount, struct EACNodeState &to, const struct EACNodeState &from); // 0x3F0148
     EVec3 CalcNodePos(int node);                        // 0x3F43F8
-    const EMat4 &GetNodeMatrix(int node);               // 0x404108  Wii's name
     void UpdateEnableBoneTranslationFlag();             // 0x3F4B78
     void MirrorBones(struct EACNodeState *nodes);       // 0x3F49E0
     void BlendTrackAttributes(EACTrack *track, const EACAttributeStates &from,
@@ -502,7 +508,6 @@ public:
     bool HasNodeInfo() const { return mNodeInfo != 0; }
     EMat4 *GetNodeMatrices() const { return mNodeMatrices; }
     bool IsEnabled() const { return ((int)mFlags >> 1) & 1; }
-    EMat4 *GetNodeMatrix(int node); // 0x404108
     int GetNodeCount() const
     {
         const NodeInfo *info = mNodeInfo;
@@ -511,7 +516,6 @@ public:
     u32 ExecutingFlags() { return mMainTrack != -1 ? mTracks[mMainTrack].mFlags : 0; }
     // Wii's names.
     f32 GetGlobalSpeed() const { return field_0x5c; }
-    void SetGlobalSpeed(f32 speed) { field_0x5c = speed; }
     EACTrack *GetMainTrack() { return mMainTrack >= 0 ? &mTracks[mMainTrack] : 0; }
     void SetPlayerControl(bool control)
     {
@@ -643,9 +647,13 @@ public:
     int mAnimState;      // 0x0c4
     f32 mRealDir;        // 0x0c8  Wii +0xc0
     f32 mTurnStartDir;   // 0x0cc  the facing when the last turn finished
-    u32 pad_0xd0;        // 0x0d0
+    f32 field_0xd0;      // 0x0d0  what the turning clip leaves over, a second (initShuffleRotation)
     EVec3 mRenderPos;    // 0x0d4  Wii +0xcc: mPos with the ground's height. Name ours
-    u32 pad_0xe0[0x18];  // 0x0e0
+    // A bit for each clip that has been measured: 0 to 4, 27 and 28 the walks and runs of
+    // mClipVelocity, 8 and 19 plus a turn's size those of mTurnTimes. Names ours, all three.
+    u32 mMeasuredClips;  // 0x0e0
+    f32 mTurnTimes[2][11]; // 0x0e4  how long each turning clip lasts, by its size plus 5
+    f32 mTurnRate;       // 0x13c  radians a second, by setRotationRateFromShuffleDir
     // Speeds measured from the walk and run clips by setMovementVelocityFromAnimation
     // (0x1060B8), in sixteenths of a tile per second: walk, run, the two alternates of those,
     // one unknown, then styles 3 and 4. docs/formats/locomotion.md.
@@ -686,7 +694,9 @@ public:
     s16 field_0x210;     // 0x210
     eastl::vector<EPropItem *, eastl::allocator> mProps; // 0x214
     int mMoodClip;       // 0x224  Wii +0x21c: the clip handleMoodAnimations holds. Name ours
-    u32 pad_0x228[3];    // 0x228
+    u32 field_0x228;     // 0x228
+    f32 field_0x22c;     // 0x22c  handleWalkRunAnimation clears both outside a route walk
+    int field_0x230;     // 0x230  and sets this one in it
     int mMinMovementIndex; // 0x234  Wii: GetMinMovementIndex; the route is smoothed from here on
     int mAnimating;      // 0x238
     u32 pad_0x23c[0x100]; // 0x23c
@@ -711,8 +721,7 @@ public:
     int mAutoRun;        // 0x670  Wii byte +0x65c: UpdateNPCAutoRun does nothing without it
     CasSimDescription *mNonCostumedSimDescription; // 0x674  the Sim's own look while in a costume
     f32 field_0x678;     // 0x678
-    int mBones[6];       // 0x67c  Wii: GetBoneIndex
-    u32 pad_0x694[6];    // 0x694
+    int mBones[12];      // 0x67c  Wii: GetBoneIndex and SetBoneIndex
     // Bit 0 the player controls the Sim, 8 mirrored, 10 a carry suspended, 12 an idle overlay
     // runs, 16 the clip was swapped, 18 an impatient idle, 19 a long idle and 20 a low-motive
     // clip is loading, 22 and 25 the direct-control and route walks are loaded, 31 turns smooth
@@ -859,7 +868,8 @@ public:
     inline bool isAnimationDone();
     inline bool ShouldEndSkillTrack();
     inline void clearSuspendedCarry();
-    bool startSkill(const AnimRef *ref, bool backwards, u32 track, bool mirrored, f32 time, bool a); // 0x10BBD8
+    inline void stopCarry(); // Wii: a function, inlined in updateCarryAnimation
+    bool startSkill(const AnimRef *ref, bool backwards, u32 track, bool scaled, f32 time, bool mirrored); // 0x10BBD8
     int ProcessAnimatePrimitiveNotEntered(long &result, const AnimateNewParam *param, const AnimRef *&ref,
                                           StackElem *elem, bool a, bool mirrored);
     long ProcessDequeueEvent(const AnimateNewParam *param, int event, StackElem *elem);
@@ -872,6 +882,10 @@ public:
     int getPersonX();
     int getPersonY();
     static void DeallocateStaticAnimationElements(); // 0x10E268
+    // Wii's names. The wall a ray from the camera meets first, and its distance; walls no nearer
+    // than the last argument (squared) are left out.
+    class EIWallPart *FindClosestWall(const EVec3 &dir, f32 &distance, class E3DWindow *window, f32 range); // 0x10DB80
+    bool IsSimOccluded(class E3DWindow *window, EVec3 &pos);                                               // 0x10E138
 
     // UpdateNPCAutoRun's two halves, functions on the Wii, and the PS2's own copy of the second.
     inline bool UpdateNPCAutoRunState();
@@ -926,6 +940,30 @@ public:
     void advanceAlongNode(f32 &time);    // 0x106A10
     void moveTowardsDestination(f32 &time, EVec2 &destination); // 0x106EA0
     void UpdateWalkRunStyleForMovingTurns(); // 0x106AF8
+    void UpdateWalkRunAnimation();       // 0x106C18
+    void UpdateWalkRunMonitoredTrackOutOfLine(f32 intensity); // 0x11E678  Wii: UpdateWalkRunMonitoredTrack
+    // Wii: functions, inlined on PS2 (moveTowardsDestination, UpdateWalkRunStyleForMovingTurns).
+    inline f32 GetWalkRunIntensityRatio();
+    inline f32 getUseSpeed(f32 speed, f32 stopTime, f32 distance, f32 time);
+    inline void EnableWalkFade(u32 &flags, f32 distance, f32 speed, f32 time);
+    inline f32 getAnimDuration(class ERAnim *anim);
+    inline void setSideStepSpeedFromAnimation(const AnimRef *ref);
+    inline void getSidestepSkillIDs(const AnimRef *&ref, const AnimRef *&side, f32 angle, bool &mirrored,
+                                    bool &sideMirrored);
+    inline f32 getSidestepIntensity();
+    inline void initSidestep();
+    inline void initWalkRun();
+    inline void initWalkRunFadeOut();
+    inline void getMotionCurveSkillID(const AnimRef *&ref, bool &scaled);
+    inline void SetupWalkRunCurveBlendTrack(EACTrack *track);
+    inline f32 setRotationRateFromShuffleDir(int shuffle, f32 delta);
+    int getShuffleDirFromDeltaDir(f32 delta); // 0x11E260
+    inline void getTurnSkillIDInline(const AnimRef *&ref, int turn, bool &flipped, bool &mirrored);
+    inline f32 getDesiredDirInline();
+    inline void setAwarenessFollowEndInline();
+    static void TrackCleanup(u32 context, u32 flags); // 0x120F90  Wii's name, by handleTurnAnimation
+    static f32 kMinWalkAnimDistance;     // 0x491E90
+    static f32 s_censor_rect_Z_offset;   // 0x491E88, Wii's name
     f32 GetTurnRate();                   // 0x1063A0
     void UpdateSetTimeMultiplier();      // 0x1032D0
     int GetCurrentLocomotionState();     // 0x102F98
@@ -986,6 +1024,8 @@ public:
     inline int getIndexOfPropID(u32 id);
     inline void checkParticleCleanup();
     inline void UpdateInline();
+    inline int InitializeInline(cXPerson *person);
+    void SetBoneIndex(int bone, int index) { mBones[bone] = index; }
     inline bool IsFrontBackLower();
     static void operator delete(void *block) { MainHeap()->Free(block); }
 
@@ -1045,6 +1085,8 @@ public:
     int shouldUseLowMotiveIdle();        // 0x10C888
     f32 getDeltaDirFromShuffleDir(int shuffle); // 0x11EAA8
     inline void EndAutoRun();
-};
+// The game tests two bits of mAnimFlags with one 64-bit load at 0x6a8 (initWalkRun), which GCC does
+// only in an aligned object, and the chimp's own fields start at 0x890, not 0x884.
+} __attribute__((aligned(16)));
 
 #endif

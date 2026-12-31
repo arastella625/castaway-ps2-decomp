@@ -1,5 +1,4 @@
-// The header's inline destructor gets its out-of-line copy here.
-#pragma implementation
+#define SIMBODYPART_DESTRUCTOR_OUT_OF_LINE
 #include "game/cas/SimBodyPartSleeves.h"
 
 #include "game/cas/CasSimDescription.h"
@@ -150,4 +149,8 @@ void SimBodyPartSleeves::SwitchToMatchTorsoSettings()
         flags = torso->flags;
         UpdateRelatedData();
     }
+}
+
+SimBodyPartSleeves::~SimBodyPartSleeves()
+{
 }
