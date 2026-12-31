@@ -23,9 +23,8 @@ void WrapperPaneBase::Reset()
 inline void WrapperPaneBase::StartupInline()
 {
     mItems.clear();
-    for (int i = 6; i >= 0; i--) {
+    for (int i = 0; i < 7; i++)
         mButtons[i] = 0;
-    }
 }
 
 void WrapperPaneBase::Startup()
@@ -63,10 +62,6 @@ void WrapperPaneBase::DeleteItemList()
 }
 
 // Two lines of text: the dialog's title and its message, in style 5.
-// Not matching: 2 of 149 words, one pair swapped. The game works out &mItems for the two
-// AddItem copies before the loop counter's 6, ours after it. Tried: clear() through a reference
-// and written as erase, the loop as while and do, AddItem without a result, a local for this.
-#ifdef NON_MATCHING
 void DialogPaneBase::Startup()
 {
     StartupInline();
@@ -77,7 +72,6 @@ void DialogPaneBase::Startup()
     mMessage->SetStyle(5);
     AddItem(mMessage);
 }
-#endif
 
 void DialogPaneBase::Shutdown()
 {
