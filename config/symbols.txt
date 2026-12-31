@@ -13426,3 +13426,5 @@
 0x002DB248 Setup_QuitConfirmDialog__9SVQTarget
 0x002DB3A8 Setup_DeathQuitConfirmDialog__9SVQTarget
 0x002F5D98 DrawMoodHeadCallback__9MODTargetP3ERCP18structDrawCBparams
+0x00513910 WT_COLOR
+0x004DB0D0 _vt$7AptLine

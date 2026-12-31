@@ -183,22 +183,12 @@ void BBHTarget::ReflowIconAnimation(int icon, int mode, char *animation)
     mReflow.SubmitReflowBlock();
 }
 
-#ifdef NON_MATCHING
-// 9 of 10 words: the game loads the mode into a0 (this is dead), keeps 6 in v1 and sets the
-// true result in the second branch's delay slot so both paths share one jr; every spelling
-// here loads into v1 and returns from two places. Tried: this switch, || with an early
-// return, || into a local, a switch into a local with a default, if/else into a local, and
-// `mMode != 3 && mMode != 6` (7 of 8).
 bool BBHTarget::ShowCloneToolCallout()
 {
-    switch (mMode) {
-    case 3:
-    case 6:
-        return false;
-    }
-    return true;
+    if (mMode != 3 && mMode != 6)
+        return true;
+    return false;
 }
-#endif
 
 // Widens the tool name's background to the name's width plus 48.
 void BBHTarget::ReflowToolNameGadget(u16 *name)
