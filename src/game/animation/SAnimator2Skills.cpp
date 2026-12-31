@@ -5,6 +5,7 @@
 #include "game/animation/AwarenessManager.h"
 #include "game/animation/LowMotiveAnim.h"
 #include "game/animation/SAnimator2Inlines.h"
+#include "game/ISimInstance.h"
 #include "game/simulator/core/ObjectModule.h"
 #include "game/simulator/core2/StackElem.h"
 #include "game/simulator/core2/cXPerson.h"
@@ -702,4 +703,102 @@ bool SAnimator2::startSkill(const AnimRef *ref, bool backwards, u32 flags, bool 
     ClearLowMotivePendingAnimInline();
     mRealDir = getPersonDirectionInline();
     return true;
+}
+
+// Wii: ObjectSlot::GetObjectID, as in AdultSimAnimator.cpp.
+static inline s16 GetSlotID(const ObjectSlot *slot)
+{
+    return slot->mObjectID;
+}
+
+// Lets the arm down, and lets the camera fade the object again (startCarry stopped that).
+inline void SAnimator2::stopCarry()
+{
+    ObjectModule *module = GetObjectModule();
+    if (field_0x210) {
+        cXObject *object = module->GetObjectFromID(field_0x210);
+        if (object && object->GetISimInstance())
+            ((EIStaticModel *)object->GetISimInstance())->mInterestFade = 1;
+        field_0x210 = 0;
+    }
+    if (mIdleFlags & 2) {
+        const AnimRef *ref;
+        bool mirrored;
+        GetStdAnimRef(mPerson, (StdAnimIdx)0x26, ref, mirrored);
+        if (!_animman.GetRef(ref->mId))
+            _animman.DelRefAsync(ref->mId, 1);
+        else
+            _animman.EResourceManager::DelRef(ref->mId, 1);
+        mIdleFlags &= ~2;
+    } else {
+        if (mAnimFlags & 0x400)
+            mESim->mAnimController.SetTrackIntensity((eTrackFlags)0x800, 0.0f);
+        else
+            mESim->mAnimController.SetTrackBlendSmooth((eTrackFlags)0x800, 0.0f, BlendingTweakTool::kCarryBlendTime, 0.01f);
+        clearSuspendedCarry();
+        mAnimFlags &= ~0x800;
+    }
+}
+
+// Holds the arm's clip while its track is silent, picks the clip for the object carried, by its
+// type, and ends the carrying once the hands are empty.
+void SAnimator2::updateCarryAnimation()
+{
+    if ((mAnimFlags & 0x400)
+        && 0.0001f == mESim->mAnimController.GetTrackIntensity((eTrackFlags)0x800))
+        mESim->mAnimController.SuspendTrack((eTrackFlags)0x800);
+    if (mAnimFlags & 0x800) {
+        if (mAnimFlags & 1) {
+            if (!(mAnimFlags & 0x4000)) {
+                if (mPerson->IsCarryingDCObject()) {
+                    u32 id = 0;
+                    s16 carried = GetSlotID(mPerson->GetObjectSlotOutOfLine(0));
+                    cXObject *object = mPerson->GetObjectFromID(carried);
+                    switch (object->GetDef()[5]) {
+                    case 0x23:
+                        id = 0xaf5d68a9;
+                        break;
+                    case 0x24:
+                        id = 0xa3cdf677;
+                        break;
+                    case 0x25:
+                        id = 0;
+                        break;
+                    }
+                    if (id)
+                        mESim->mAnimController.SetTrackAnim((eTrackFlags)0x800, id, 0, -1.0f, 0);
+                    mAnimFlags |= 0x4000;
+                }
+            }
+        }
+        if (GetSlotID(mPerson->GetObjectSlotOutOfLine(0)) == 0)
+            stopCarry();
+    }
+}
+
+// Any of the low bits of person data 11 asks for the censor square. Only a Sim with a face has
+// the 51 bones.
+void SAnimator2::updateCensor()
+{
+    s16 censor = mPerson->GetPersonData(0xb);
+    if (mESim->mAnimController.GetNodeCount() >= 0x33) {
+        field_0x228 = 0;
+        mESim->field_0x794 = 0;
+        if (censor & 0x80)
+            field_0x228 = 1;
+        if (censor & 1)
+            field_0x228 = 1;
+        if (censor & 2)
+            field_0x228 = 1;
+        if (censor & 4)
+            field_0x228 = 1;
+        if (censor & 8)
+            field_0x228 = 1;
+        if (censor & 0x10)
+            field_0x228 = 1;
+        if (censor)
+            ((EIStaticModel *)mESim)->mFrontPlaneFade = 2;
+        else
+            ((EIStaticModel *)mESim)->mFrontPlaneFade = 1;
+    }
 }

@@ -180,6 +180,7 @@ public:
 class TreeInstance : public EMidLotInstance {
 public:
     int mBranchStyle; // 0x3c0  Wii +0x3B4: the constructor stores the WindTree type
+    int mStyle;       // 0x3c4  RegisterBranchStyle sets it: how TreeBranchManager::Draw draws the branches
 
     TreeInstance(WindTree::eTreeType type, MidLotObject *object); // 0x197270
     virtual ~TreeInstance();       // 0x18CC78

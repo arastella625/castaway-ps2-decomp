@@ -7,6 +7,7 @@
 #include "game/AptViewer.h"
 #include "game/GameData.h"
 #include "game/cas/CasEvents.h"
+#include "game/cas/CasScene.h"
 #include "game/cas/SimModelTSC6.h"
 
 inline CasEventInitCharacter::~CasEventInitCharacter()
@@ -380,4 +381,25 @@ void CAFTarget::DeallocateMorphResources(int index)
                 mRenderers[i]->GetSimModel()->DeallocateMorphResources();
         }
     }
+}
+
+void CAFTarget::PlayClosingSequence()
+{
+    if (mScene)
+        mScene->PlayClosingSequence();
+}
+
+int CAFTarget::IsClosingSequenceComplete()
+{
+    return mScene ? mScene->IsClosingSequenceComplete() : 1;
+}
+
+void CAFTarget::ResetToCAFMainMode()
+{
+    SetCAFMode((eCAFMode)0);
+}
+
+void CAFTarget::LoadInitialScreen()
+{
+    LoadCAFUIScreen();
 }

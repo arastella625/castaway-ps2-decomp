@@ -852,6 +852,7 @@ public:
     inline bool isAnimationDone();
     inline bool ShouldEndSkillTrack();
     inline void clearSuspendedCarry();
+    inline void stopCarry(); // Wii: a function, inlined in updateCarryAnimation
     bool startSkill(const AnimRef *ref, bool backwards, u32 track, bool scaled, f32 time, bool mirrored); // 0x10BBD8
     int ProcessAnimatePrimitiveNotEntered(long &result, const AnimateNewParam *param, const AnimRef *&ref,
                                           StackElem *elem, bool a, bool mirrored);

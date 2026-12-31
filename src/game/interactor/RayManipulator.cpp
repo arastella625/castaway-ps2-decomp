@@ -332,3 +332,23 @@ int InteractorModule::RayManipulator::SimInstanceHitAABB(const EVec3 &direction,
     bounds.Compute(sphere);
     return RayPicker::IntersectRayAABB(from, direction, bounds, distance, hit);
 }
+
+// Where a point of the lot is on the screen, for the arrow there; the middle when it is behind
+// the camera.
+EVec2 InteractorModule::RayManipulator::CalculateArrowPos(const EVec3 &pos)
+{
+    EVec2 screen(0.5f, 0.5f);
+    E3DWindow *window = _globals.GetWin();
+    if (!window)
+        return screen;
+    if (!window->TransformToScreen(pos, screen)) {
+        screen.x = mScreenWidth * 0.5f;
+        screen.y = mScreenHeight * 0.5f;
+        return screen;
+    }
+    screen.x *= mScreenWidth;
+    screen.x = eastl::min(screen.x, mScreenWidth);
+    screen.y *= mScreenHeight;
+    screen.y = eastl::min(screen.y, mScreenHeight);
+    return screen;
+}

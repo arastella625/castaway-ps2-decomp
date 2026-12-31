@@ -57,6 +57,7 @@ public:
     u8 pad_0x45c[0x90];      // 0x45c  Wii: three RaycastLastHits
 
     void SetHighlight(u32 mask, bool on); // 0x34D498  Wii's name: sets or clears bits of mFlags
+    EVec3 GetLastNodePos(); // 0x338580  Wii's name
     int GetIsPerson(); // 0x34D4C0, Wii's name
     class ObjSelector *GetSelector(); // 0x34D4F0  Wii's name
 };

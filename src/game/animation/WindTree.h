@@ -22,6 +22,7 @@ namespace WindTree {
 enum eBranchStyle { BRANCH_STYLE_0, BRANCH_STYLE_1, BRANCH_STYLE_2, BRANCH_STYLE_3 };
 enum eBranchAnimControllers { BRANCH_CONTROLLER_0, BRANCH_CONTROLLER_1, NUM_BRANCH_CONTROLLERS };
 enum eBranchOrientation { NUM_BRANCH_ORIENTATIONS = 36 };
+enum ePalmBranchType { PALM_BRANCH_TYPE_0, PALM_BRANCH_TYPE_1, PALM_BRANCH_TYPE_2 };
 enum eTreeType { NUM_TREE_TYPES = 4 };
 }
 
@@ -132,6 +133,11 @@ struct BranchTreeInfo {
     eastl::list<TreeInstance *, eastl::allocator> mMopList;   // 0x00  Wii: GetMopList
     eastl::list<ISimInstance *, eastl::allocator> mEdithList; // 0x0c  Wii: GetEdithObjList
 
+    // Wii: functions, inlined on PS2. Init is an empty loop in TreeBranchManager::Init.
+    BranchTreeInfo() : mMopList(eastl::allocator()), mEdithList(eastl::allocator()) {}
+    void Init() {}
+    eastl::list<TreeInstance *, eastl::allocator> &GetMopList() { return mMopList; }
+    eastl::list<ISimInstance *, eastl::allocator> &GetEdithObjList() { return mEdithList; }
     void Add(ISimInstance *instance)
     {
         mEdithList.push_back(instance);
@@ -146,7 +152,8 @@ struct BranchTreeInfo {
     void Remove(TreeInstance *instance) { mMopList.remove(instance); }
 };
 
-// What ComputeMidLotData fills in for each branch. Name ours.
+// What ComputeMidLotData fills in for each branch. This is the level's MidLotObject
+// (EMidLotInstance.h), which can't come in here: that header needs this one.
 struct BranchMidLotData {
     EVec3 mPosition;  // 0x00
     EVec3 mRotation;  // 0x0c  Euler angles
@@ -157,6 +164,8 @@ struct BranchMidLotData {
     int field_0x30;   // 0x30
     int field_0x34;   // 0x34
     int field_0x38;   // 0x38
+
+    BranchMidLotData() : mCharacterID(0), mModelID(0), mAnimID(0), field_0x30(0), field_0x34(0), field_0x38(0) {}
 };
 
 // Wii: TreeBranchManager, two sets of 36 branches, one for each direction, that all trees share.
@@ -169,7 +178,7 @@ public:
     InstanceData mInstanceData[2];     // 0x15f0  by controller: what the branches are lit by. Name ours
     BranchTreeInfo mTreeInfo[2][36];   // 0x1a38
     f32 mWindForceMultiplier;          // 0x20f8  Wii: GetWindForceMultiplier
-    int field_0x20fc;                  // 0x20fc
+    f32 field_0x20fc;                  // 0x20fc  Init sets 2
     ERLevel *mLevel;                   // 0x2100
 
     static TreeBranchManager *s_pTreeBranchManager; // 0x491EE0
@@ -177,6 +186,10 @@ public:
     void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 0x10, 0, 0); }
 
     TreeBranchManager();                                                       // 0x118B90
+    void Init();                                                               // 0x118FF8
+    void InitAddtionalPalmBranchInstances();                                   // 0x1191B8
+    void BuildBranchDigests(u32 controller);                                   // 0x1192D0
+    EVec3 GetBranchDirection(WindTree::eBranchOrientation orientation);        // 0x119D58
     static TreeBranchManager *GetManager();                                    // 0x1241A8
     void ComputeMidLotData();                                                  // 0x124208
     u32 GetBranchCharID(WindTree::eBranchAnimControllers controller);          // 0x124350
@@ -187,6 +200,7 @@ public:
     EVec3 &GetLastPosition(u32 style, u32 orientation);                        // 0x124440
     void SetLastPosition(const EVec3 &position, u32 style, u32 orientation);   // 0x124488
     void SetLevel(ERLevel *level);                                             // 0x1244E8
+    void Draw(class ERC *rc);                                                  // 0x11A110
     void DoAnimation();                                                        // 0x124590
     void DoLightingCalculations(u32 controller);                               // 0x119430  Wii's name
     void Update();                                                             // 0x118DE8  Wii's name
@@ -199,6 +213,19 @@ public:
     static void AnimateBranch(u32 id, class EACTrack *track, const struct EMat4 &mat,
         class ERCharacter *character, struct EACNodeState *nodes);             // 0x119E28
 
+    // Wii: a function, inlined on PS2.
+    u32 GetPalmBranchModelID(WindTree::ePalmBranchType type)
+    {
+        switch (type) {
+        case WindTree::PALM_BRANCH_TYPE_0:
+            return 0x711cce9f;
+        case WindTree::PALM_BRANCH_TYPE_1:
+            return 0xd05a984d;
+        case WindTree::PALM_BRANCH_TYPE_2:
+            return 0x1bf1e367;
+        }
+        return 0x711cce9f;
+    }
     // Wii: a function, inlined on PS2. Only style 2 uses the second controller.
     int GetBranchControllerForStyle(WindTree::eBranchStyle style)
     {

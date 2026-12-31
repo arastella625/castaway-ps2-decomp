@@ -1,5 +1,4 @@
-// The header's inline destructor gets its out-of-line copy here.
-#pragma implementation
+#define SIMBODYPART_DESTRUCTOR_OUT_OF_LINE
 #include "game/cas/SimBodyPartUnused.h"
 
 bool SimBodyPartUnused::IsValid(bool a, bool b)
@@ -273,3 +272,6 @@ u8 SimBodyPartUnused::GetClothingSetUIIndex() const
     return 0;
 }
 
+SimBodyPartUnused::~SimBodyPartUnused()
+{
+}

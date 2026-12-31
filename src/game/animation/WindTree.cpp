@@ -3,7 +3,11 @@
 #include "base/core/EQuat.h"
 #include "common/EVec3Length.h"
 #include "engine/effects/EffectsManager.h"
+#include "engine/graphics/E3DWindow.h"
 #include "engine/graphics/EACNodeState.h"
+#include "engine/manager/EModelManager.h"
+#include "engine/manager/EShaderManager.h"
+#include "engine/resource/ERModel.h"
 #include "game/ISimInstance.h"
 #include "game/animation/SAnimator2.h"
 #include "game/level/ELightGrid.h"
@@ -328,6 +332,79 @@ TreeBranchManager *TreeBranchManager::GetManager()
     return s_pTreeBranchManager;
 }
 
+TreeBranchManager::TreeBranchManager()
+{
+    mLevel = 0;
+    Init();
+}
+
+// Makes a spring for every direction, and for every direction two branches, one per controller.
+void TreeBranchManager::Init()
+{
+    mWindForceMultiplier = 10.0f;
+    field_0x20fc = 2.0f;
+    ComputeMidLotData();
+    for (u32 i = 0; i < 2; i++) {
+        for (u32 j = 0; j < 36; j++)
+            mTreeInfo[i][j].Init();
+    }
+    for (u32 i = 0; i < 36; i++) {
+        EVec3 direction = GetBranchDirection((WindTree::eBranchOrientation)i);
+        mSprings[i] = CreateAngularSpring(direction, 10.0f, 1.0f, true);
+    }
+    for (u32 i = 0; i < 2; i++) {
+        for (u32 j = 0; j < 36; j++) {
+            mBranches[i][j] = new BranchInstance((MidLotObject *)&mMidLotData[i][j]);
+            mBranches[i][j]->Init();
+            mBranches[i][j]->mOrientation = j;
+            EVec3 rotation = GetBranchCompositeEulerRotation((WindTree::eBranchOrientation)j);
+            mBranches[i][j]->UpdateDrawRotation(rotation);
+        }
+    }
+    InitAddtionalPalmBranchInstances();
+}
+
+// The models of the other two palms' branches, which borrow the animation of the first.
+void TreeBranchManager::InitAddtionalPalmBranchInstances()
+{
+    for (u32 i = 1; i < 3; i++) {
+        u32 id = GetPalmBranchModelID((WindTree::ePalmBranchType)i);
+        if (id) {
+            mInstanceData[i - 1].mModel = (ERModel *)_modelman.AddRef(id, 0, 0);
+            if (!mInstanceData[i - 1].mModel)
+                return;
+            BuildBranchDigests(i - 1);
+        }
+        if (mInstanceData[i - 1].mModel->HasModifiableColor())
+            mInstanceData[i - 1].mModifiableColor = 0;
+    }
+}
+
+// As EIStaticModel::BuildDigests, without the shaders' flags.
+void TreeBranchManager::BuildBranchDigests(u32 controller)
+{
+    if (!mInstanceData[controller].mModel)
+        return;
+    mInstanceData[controller].mNumDigests = mInstanceData[controller].mModel->GetShaderCount();
+    if (mInstanceData[controller].mNumDigests) {
+        mInstanceData[controller].mDigests = (DigestGeomShaderPtr *)MainHeap()->MallocWrapper(
+            mInstanceData[controller].mNumDigests * sizeof(DigestGeomShaderPtr), 0);
+        DigestGeomShaderPtr *digest = mInstanceData[controller].mDigests;
+        for (int i = 0; i < mInstanceData[controller].mModel->mSubModels.GetCount(); i++) {
+            ESubModel &sub = mInstanceData[controller].mModel->mSubModels[i];
+            for (int j = 0; j < sub.mShaders.GetCount(); j++) {
+                ESubModelShader &shader = sub.mShaders[j];
+                shader.field_0x20 = (EResource *)&sub;
+                digest->mShader = (ERShader *)_shaderman.AddRef(shader.mShaderId, 0, 0);
+                digest->mSortKey = sub.field_0xc;
+                digest->field_0x2 = 0;
+                digest->mDL = shader.mDL;
+                digest++;
+            }
+        }
+    }
+}
+
 void TreeBranchManager::ComputeMidLotData()
 {
     for (u32 i = 0; i < 2; i++) {
@@ -372,6 +449,23 @@ AngularSpring *TreeBranchManager::CreateAngularSpring(EVec3 &direction, f32 mass
 {
     return new AngularSpring(direction, mass, girth, active);
 }
+
+#ifdef NON_MATCHING
+// The way a branch points at rest: along x, turned by its angles.
+// 53 of 70 words differ, and all 51 match with -ffast-math: the game drops the vector's two zeros
+// from the product, which this GCC only does with that flag.
+EVec3 TreeBranchManager::GetBranchDirection(WindTree::eBranchOrientation orientation)
+{
+    EVec3 rotation = GetBranchCompositeEulerRotation(orientation);
+    EQuat turn;
+    turn.SetEuler(rotation.x, rotation.y, rotation.z);
+    EMat4 mat;
+    turn.ToMat4(mat);
+    EVec3 direction(1.0f, 0.0f, 0.0f);
+    direction = direction * mat;
+    return direction;
+}
+#endif
 
 // Three branches to a direction, one every 30 degrees; the outer two lean 30 degrees each way.
 EVec3 TreeBranchManager::GetBranchCompositeEulerRotation(WindTree::eBranchOrientation orientation)
@@ -502,6 +596,94 @@ void TreeBranchManager::AnimateBranch(u32 id, EACTrack *track, const EMat4 &mat,
         state.mScale = EVec3(1.0f);
         state.mFlags |= 1;
         EAnimController::Layer(1.0f, nodes[i], state);
+    }
+}
+
+// Wii: EBaseInstance::SetInstAlpha, inlined on PS2.
+static inline void SetInstAlpha(EBaseInstance *instance, f32 alpha)
+{
+    if (alpha < 0.0f)
+        alpha = 0.0f;
+    else if (alpha > 1.0f)
+        alpha = 1.0f;
+    instance->mFade = alpha;
+}
+
+// Draws the shared branches once for every tree that uses them, moved to its tip: first the trees of
+// the lot's surroundings, then the objects. Styles 1 and 3 are the other two palms.
+void TreeBranchManager::Draw(ERC *rc)
+{
+    E3DWindow *window = (E3DWindow *)EWindow::m_pCurrent3DWindow;
+    if (!window)
+        return;
+    for (u32 i = 0; i < 2; i++) {
+        for (u32 j = 0; j < 36; j++) {
+            BranchInstance *branch = mBranches[i][j];
+            {
+                eastl::list<TreeInstance *, eastl::allocator>::iterator it;
+                eastl::list<TreeInstance *, eastl::allocator>::iterator first;
+                eastl::list<TreeInstance *, eastl::allocator>::iterator last;
+                first = mTreeInfo[i][j].GetMopList().begin();
+                last = mTreeInfo[i][j].GetMopList().end();
+                for (it = first; it != last; ++it) {
+                    TreeInstance *tree = *it;
+                    EVec3 pos = tree->GetTreeTipPos();
+                    EVec3 offset = pos - mLastPositions[i][j];
+                    branch->UpdateDrawPosition(offset);
+                    mLastPositions[i][j] = pos;
+                    if ((branch->VisibilityTest(*window) & 1) == 0) {
+                        SetInstAlpha(branch, tree->mFade);
+                        switch (tree->mStyle) {
+                        case WindTree::BRANCH_STYLE_0:
+                        case WindTree::BRANCH_STYLE_2:
+                            branch->Draw(rc, tree, 0);
+                            break;
+                        case WindTree::BRANCH_STYLE_1:
+                            branch->Draw(rc, tree, &mInstanceData[0]);
+                            break;
+                        case WindTree::BRANCH_STYLE_3:
+                            branch->Draw(rc, tree, &mInstanceData[1]);
+                            break;
+                        default:
+                            branch->Draw(rc, tree, 0);
+                            break;
+                        }
+                    }
+                }
+            }
+            {
+                eastl::list<ISimInstance *, eastl::allocator>::iterator it;
+                eastl::list<ISimInstance *, eastl::allocator>::iterator first;
+                eastl::list<ISimInstance *, eastl::allocator>::iterator last;
+                first = mTreeInfo[i][j].GetEdithObjList().begin();
+                last = mTreeInfo[i][j].GetEdithObjList().end();
+                for (it = first; it != last; ++it) {
+                    ISimInstance *tree = *it;
+                    EVec3 pos = tree->GetLastNodePos();
+                    EVec3 offset = pos - mLastPositions[i][j];
+                    branch->UpdateDrawPosition(offset);
+                    mLastPositions[i][j] = pos;
+                    if ((branch->VisibilityTest(*window) & 1) == 0) {
+                        SetInstAlpha(branch, tree->mFade);
+                        switch (tree->GetTreeType()) {
+                        case WindTree::BRANCH_STYLE_0:
+                        case WindTree::BRANCH_STYLE_2:
+                            branch->Draw(rc, tree, 0);
+                            break;
+                        case WindTree::BRANCH_STYLE_1:
+                            branch->Draw(rc, tree, &mInstanceData[0]);
+                            break;
+                        case WindTree::BRANCH_STYLE_3:
+                            branch->Draw(rc, tree, &mInstanceData[1]);
+                            break;
+                        default:
+                            branch->Draw(rc, tree, 0);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
