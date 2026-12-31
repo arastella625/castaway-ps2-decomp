@@ -33,6 +33,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import verify  # noqa: E402  (shares the compiler flags and the Wine sandbox)
+import local_statics  # noqa: E402
 
 WORK = verify.BUILD / 'rebuild'
 UNLINKED = '__unlinked'
@@ -308,6 +309,17 @@ def compile_functions(tool_dir, source, addresses, slus, exceptions):
         verify.compile_source(tool_dir, ii, asm, tools, ['-ffunction-sections'])
         assemble(asm, raw)
         stamp.write_text(key)
+    # A checked static is linked at the game's address: with its definition renamed, the references
+    # to it go to the address config/symbols.txt gives, like those to any other data.
+    statics, _ = local_statics.check(verify.Elf32(raw), addresses, slus)
+    if statics:
+        text = asm.read_bytes().decode('latin-1')
+        text = re.sub(r'(?m)^(\t\.(?:size|type)\t ?)?(%s)(?=[:,])' % '|'.join(map(re.escape, statics)),
+                      r'\1\2%s' % UNLINKED, text)
+        asm = base.with_suffix('.static.s')
+        asm.write_bytes(text.encode('latin-1'))
+        raw = base.with_suffix('.static.o')
+        assemble(asm, raw)
     excepted, wanted = resolve_local_data(raw, settled, addresses, slus, allow_ptmf)
     linked, kept = classify(verify.Elf32(settled), addresses)
     for name in wanted & set(kept):

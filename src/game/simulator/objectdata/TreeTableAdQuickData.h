@@ -11,7 +11,11 @@ struct TreeTableAd {
     s16 field_0x0; // 0x00  Wii: GetPersonalityVarRef
     s16 field_0x2; // 0x02  Wii: GetMin, GetMinRef
     s16 field_0x4; // 0x04  Wii: GetRange, GetRangeRef
-    s16 pad_0x6;
+    s16 mAdID;     // 0x06  Wii: GetAdID
+
+    // Wii: a function, inlined on PS2 (GetAdByID's empty one).
+    TreeTableAd() : field_0x0(0), field_0x2(0), field_0x4(0), mAdID(0) {}
+    int GetAdID() const { return mAdID; } // Wii
 
     // Wii: TreeTableAd::GetMax, min plus range. An int: the sum is not narrowed.
     int GetMax() const { return field_0x2 + field_0x4; }

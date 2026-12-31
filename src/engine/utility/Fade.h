@@ -73,6 +73,7 @@ public:
     }
     void SetEnabled(bool enabled);                    // 0x45C7E0  Wii's names
     void Setup(const EVec3 &start, const EVec3 &end); // 0x463FE8
+    inline void SetupInline(const EVec3 &start, const EVec3 &end);
     bool IsLineIntersected(const EBound3 &box) const; // 0x45C5E0
 };
 

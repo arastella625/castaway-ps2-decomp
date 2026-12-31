@@ -7,6 +7,7 @@
 #include "common/types.h"
 #include "game/simulator/utility/BString2.h"
 
+class CTilePt;
 class cXObject;
 class cXPerson;
 
@@ -188,7 +189,7 @@ public:
             delete[] mExtra;
     }
 #endif
-    virtual void GetCTilePt() const;
+    virtual const CTilePt &GetCTilePt() const; // 0x24D740
     virtual void SetShader(void *icon) const;
 
     Interaction &operator=(const Interaction &other);

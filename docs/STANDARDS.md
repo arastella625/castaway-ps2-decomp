@@ -29,6 +29,13 @@ its assembler saw a label at every source line, and it puts up to two `nop`s bet
 breaks matter in a function that divides floats:** two divisions on one line and on two lines are
 different code. Don't reflow such a statement without running the verifier.
 
+`tools/local_statics.py` is part of the build and a check. The compiler numbers a function's own
+statics within the file, so the module renames them to something `config/symbols.txt` can hold:
+`<function>$<variable>`, `<function>$guard` for the flag that says it is built, and
+`<function>$exit` for the function that destroys it. Each one needs its line there. The verifier
+then compares the exit function's code, the static's first value, and whether two statics claim the
+same bytes. The function in the name is the one the compiler wrote out right after the static.
+
 The Apt library has its own build setting, `APT` in `tools/verify.py`: GNU `as`, no filter and
 one more compiler option. `APT_SOURCE` there says which files it covers. A new Apt source goes
 directly under `src/` with a name that pattern matches; nothing else may use the setting.

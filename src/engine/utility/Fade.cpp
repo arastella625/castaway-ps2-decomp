@@ -165,14 +165,17 @@ void HeightFade::SetCeilingForceInvisible(bool on) {
     mCeilingForceInvisible = on;
 }
 
-void LineFade::Setup(const EVec3 &start, const EVec3 &end)
+// The game has this both out of line and inside SetEnabled.
+inline void LineFade::SetupInline(const EVec3 &start, const EVec3 &end)
 {
     mStart = start;
     mEnd = end;
     mTarget = end;
     mDirection = end - start;
-    for (int i = 0; i < 3; i++)
-        mInverse[i] = CallFabsf(mDirection[i]) > 5e-6f ? 1.0f / mDirection[i] : 10000.0f;
+    for (int i = 0; i < 3; i++) {
+        f32 *inverse = &mInverse[i];
+        *inverse = CallFabsf(mDirection[i]) > 5e-6f ? 1.0f / mDirection[i] : 10000.0f;
+    }
     if (!mEnabled) {
         mInverse.Set(10000.0f, 10000.0f, 10000.0f);
         mTarget.x = -10000.0f;
@@ -180,27 +183,18 @@ void LineFade::Setup(const EVec3 &start, const EVec3 &end)
     }
 }
 
-// Parked: 14 of 92 words differ, all in the subtraction. The game loads all of the end before the
-// start and points at mInverse first; ours takes turns. Tried: mTarget for mEnd, references to
-// either, a copy with a subtraction after it (13), pointers to both vectors (12, 11 with the copy),
-// three locals, the loop with references and with a local value.
-#ifdef NON_MATCHING
+void LineFade::Setup(const EVec3 &start, const EVec3 &end)
+{
+    SetupInline(start, end);
+}
+
 void LineFade::SetEnabled(bool enabled)
 {
     if (mEnabled == enabled)
         return;
     mEnabled = enabled;
-    mTarget = mEnd;
-    mDirection = mEnd - mStart;
-    for (int i = 0; i < 3; i++)
-        mInverse[i] = CallFabsf(mDirection[i]) > 5e-6f ? 1.0f / mDirection[i] : 10000.0f;
-    if (!mEnabled) {
-        mInverse.Set(10000.0f, 10000.0f, 10000.0f);
-        mTarget.x = -10000.0f;
-        mTarget.y = -10000.0f;
-    }
+    SetupInline(mStart, mEnd);
 }
-#endif
 
 EVec3 HeightFade::GenerateAdjustedInterestPt(const EVec3 &eye, EVec3 target)
 {

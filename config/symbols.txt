@@ -13855,3 +13855,27 @@
 0x004B0B60 _vt$9HutRecipe
 0x00126FE0 WriteCompositedTextures__12CasNpcEditorR17CasSimDescription
 0x001B0D68 Cleanup__8cXPersonP8cXObject
+
+# function-local statics, by the names tools/local_statics.py gives them
+0x0049FD18 FromMat4__5EQuatRC5EMat4$s_iNext
+0x0050FF88 GetUserName__C11ObjSelector$empty
+0x0050FF8C GetUserName__C11ObjSelector$guard
+0x001D9F50 GetUserName__C11ObjSelector$exit
+0x0050FF90 GetUserLastName__C11ObjSelector$empty
+0x0050FF94 GetUserLastName__C11ObjSelector$guard
+0x001DA040 GetUserLastName__C11ObjSelector$exit
+0x0050A690 GetName__C16TTabScratchEntry$empty
+0x0050FF84 GetName__C16TTabScratchEntry$guard
+0x001E5CA8 GetName__C16TTabScratchEntry$exit
+0x005105F8 GetCTilePt__C11Interaction$stat
+0x005105FC GetCTilePt__C11Interaction$guard
+0x002579C8 GetCTilePt__C11Interaction$exit
+0x005112A8 AltToWorld__FRCf$k1Over2Root6
+0x005112AC AltToWorld__FRCf$guard
+0x0050A688 GetAdByID__C14TreeTableEntryi$none
+0x00510990 GetAdByID__C14TreeTableEntryi$guard
+
+# and what they need
+0x0047D090 atexit
+0x001D9920 GetName__C16TTabScratchEntry
+0x0024D740 GetCTilePt__C11Interaction

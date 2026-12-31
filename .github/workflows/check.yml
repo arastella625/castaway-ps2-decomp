@@ -17,3 +17,5 @@ jobs:
         run: python3 tools/asm_filter.py --self-test
       - name: Line label rules
         run: python3 tools/line_labels.py --self-test
+      - name: Local statics rules
+        run: python3 tools/local_statics.py --self-test

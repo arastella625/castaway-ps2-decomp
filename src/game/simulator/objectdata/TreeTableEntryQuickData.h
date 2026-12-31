@@ -3,6 +3,7 @@
 
 #pragma interface
 
+#include "common/Vector.h"
 #include "common/types.h"
 #include "common/eastl.h"
 #include "game/simulator/core/Behavior.h"
@@ -18,7 +19,7 @@ class ITreeTableAd;
 struct TreeTableEntry {
     s16 field_0x0; // 0x00  Wii: GetCheckTreeID
     s16 field_0x2; // 0x02  Wii: GetActionTreeID
-    TreeTableAd *mAds; // 0x04  Wii: a VECTOR<TreeTableAd>; only its first word is read here
+    VECTOR<TreeTableAd> mAds; // 0x04  Wii too
     f32 field_0x8; // 0x08  Wii: GetCustomAttenuationValue
     u32 field_0xc; // 0x0c  Wii: GetAttenuation
     // Wii: GetFlags. Signed: every bit getter shifts it with sra. Bits: 0 visitors, 1 can

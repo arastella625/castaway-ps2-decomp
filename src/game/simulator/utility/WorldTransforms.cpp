@@ -1,4 +1,5 @@
 #include "common/EVec3.h"
+#include "common/FastSqrt.h"
 #include "common/EVec4.h"
 #include "game/simulator/core/cXObject.h"
 
@@ -41,6 +42,34 @@ EMat4 RotationTf(RotationAxis axis, const f32 &angle)
         break;
     }
     return result;
+}
+
+// Wii's names for the constant and the two inlines. A height in the old game's isometric pixels.
+static inline f32 AltToIso(const f32 &z)
+{
+    static const f32 k1Over2Root6 = 1.0f / (2.0f * fastsqrtf(6.0f));
+    return z * k1Over2Root6;
+}
+
+static inline f32 AltToWorldInline(const f32 &z)
+{
+    return AltToIso(z) * 3.0f;
+}
+
+// Wii's names. The game keeps this one out of line and inside the next two.
+f32 AltToWorld(const f32 &z)
+{
+    return AltToWorldInline(z);
+}
+
+EVec3 IsoFracsToWorld(const f32 &x, const f32 &y, const f32 &z)
+{
+    return EVec3(y * (3.0f / 16.0f), AltToWorldInline(z), x * (3.0f / 16.0f));
+}
+
+EVec3 IsoToWorld(const FTilePt &tile, const f32 &z)
+{
+    return EVec3(tile.mY * (3.0f / 16.0f), AltToWorldInline(z), tile.mX * (3.0f / 16.0f));
 }
 
 // Wii's name. A tile is three units wide, and has sixteen parts.

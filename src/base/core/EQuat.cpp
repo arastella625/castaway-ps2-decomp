@@ -103,8 +103,6 @@ EQuat operator*(f32 s, const EQuat &q)
     return EQuat(s * q.x, s * q.y, s * q.z, s * q.w);
 }
 
-#ifdef NON_MATCHING
-// All 132 words match. Parked for s_iNext, a function-local static, which the rebuild can't place.
 // The game has the addresses of y and z ready before it needs them, as the arguments of an inline
 // function would be. Name ours.
 static inline void QuatFromMat4(const EMat4 &mat, f32 &x, f32 &y, f32 &z, f32 &w)
@@ -141,7 +139,6 @@ void EQuat::FromMat4(const EMat4 &mat)
 {
     QuatFromMat4(mat, x, y, z, w);
 }
-#endif
 
 // How far the rotation turns about an axis, in radians.
 f32 EQuat::ExtractAxisRotation(const EVec3 &about) const

@@ -29,6 +29,7 @@ from typing import NamedTuple
 
 import asm_filter
 import line_labels
+import local_statics
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
@@ -63,7 +64,8 @@ class Tools(NamedTuple):
         """Everything that decides what an object file holds, for the build cache."""
         return (CPPFLAGS + self.cflags + [self.assembler] + self.asflags
                 + (['asm_filter ' + asm_filter.VERSION] if self.pad_loops else [])
-                + (['line_labels ' + line_labels.VERSION] if self.line_labels else []))
+                + (['line_labels ' + line_labels.VERSION] if self.line_labels else [])
+                + ['local_statics ' + local_statics.VERSION])
 
 
 # The game was compiled with debug information and stripped afterwards. It shows in the nops before
@@ -228,6 +230,7 @@ def compile_source(tool_dir, ii, asm, tools, extra=()):
     run_tool(tool_dir, 'cc1plus.exe', flags + [r(ii), '-o', r(asm)])
     text = asm.read_bytes().decode('latin-1')
     if not (tools.line_labels and line_labels.needed(text)):
+        asm.write_bytes(local_statics.name_statics(text).encode('latin-1'))
         return
     debug = asm.with_suffix('.debug.s')
     run_tool(tool_dir, 'cc1plus.exe', flags + ['-g', r(ii), '-o', r(debug)])
@@ -235,7 +238,7 @@ def compile_source(tool_dir, ii, asm, tools, extra=()):
         text = line_labels.add_line_labels(text, debug.read_bytes().decode('latin-1'))
     except line_labels.LabelError as error:
         raise VerifyError('%s: %s' % (asm.name, error))
-    asm.write_bytes(text.encode('latin-1'))
+    asm.write_bytes(local_statics.name_statics(text).encode('latin-1'))
 
 
 def assemble(tool_dir, asm, obj, tools=GAME):
@@ -411,11 +414,14 @@ def main():
         game, game_base = slus.contents(text), text['addr']
         addresses = load_symbols()
         sources = [p.resolve() for p in args.sources] or sorted(SRC.rglob('*.cpp'))
-        total, count, failed, seen = 0, 0, 0, {}
+        total, count, failed, seen, statics = 0, 0, 0, {}, {}
         objects = build_all(lambda source: build(tool_dir, source, args.defines), sources)
         for source, obj in zip(sources, objects):
             print(source.relative_to(ROOT).as_posix())
             matched, functions, problems = compare(obj, game, game_base, addresses, args.verbose, seen)
+            found, wrong = local_statics.check(Elf32(obj), addresses, slus)
+            statics.update(found)
+            problems += wrong + local_statics.overlaps(found, addresses)
             total += matched
             count += functions
             failed += len(problems)
@@ -423,6 +429,7 @@ def main():
                 print('  FAIL ' + p)
         print('%d functions match: %d bytes, %.3f%% of the game code; %d problems'
               % (count, total, 100.0 * total / len(game), failed))
+        print('%d function-local statics checked' % len(statics))
         if not args.sources and not args.defines:
             lost = update_matched({a: name for a, (name, matches) in seen.items() if matches}, seen)
             for address, name in list(lost.items())[:LOST_SHOWN]:
