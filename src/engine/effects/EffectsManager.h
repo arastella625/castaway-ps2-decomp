@@ -142,14 +142,19 @@ public:
     bool ForEachEffectInList(EffectsVisitor &visitor, EntryList &list);   // 0x3E7388
 };
 
+// Wii: FastParticleState, how a particle starts; the vector unit works out where it is from this and
+// its age. Fields ours.
+struct FastParticleState {
+    EVec3 mPosition; // 0x00  the low 12 bits of x are how far through its cycle it is
+    f32 mAngle;      // 0x0C  1024 for a free one when the emitter's bit 12 is set
+    EVec3 mVelocity; // 0x10
+    f32 mSpin;       // 0x1C
+
+    u32 &CycleStart() { return *(u32 *)&mPosition.x; } // name ours
+};
+
 // Wii: FastParticlePacket, 16 particles in one block of gFastParticlePacketsPool. Fields ours.
 struct FastParticlePacket {
-    struct Particle {
-        u32 mTime;      // 0x0  the low 12 bits are how far through its cycle it is
-        u8 pad_0x4[0x8];
-        f32 field_0xc;  // 0xC  1024 when the emitter's bit 12 is set
-        u8 pad_0x10[0x10];
-    };
 
     // The VIF commands around the data, from InitParticlePackets. Names ours.
     u32 mUnpackHeader;       // 0x000
@@ -157,11 +162,12 @@ struct FastParticlePacket {
     u16 mSecondRange;        // 0x006  a second stretch, when the ring's ends meet in this packet
     u32 mCycle;              // 0x008
     f32 mAges[16];           // 0x00C
-    u8 pad_0x4c[0x80];
+    f32 mSizes[16];          // 0x04C
+    f32 field_0x8c[16];      // 0x08C
     u32 mUnpackParticles;    // 0x0CC
-    Particle mParticles[16]; // 0x0D0
+    FastParticleState mParticles[16]; // 0x0D0
     u32 mUnpackExtra;        // 0x2D0
-    u8 pad_0x2d4[0x20];
+    u16 mColors[16];         // 0x2D4  5 bits each of red, green and blue, and one of alpha
     u32 mStartProgram;       // 0x2F4
     u32 mNop[2];             // 0x2F8
 };
@@ -213,6 +219,8 @@ public:
     void ComputeCombinedMatrix();              // 0x3E5AC8
     bool SharedInitPart2();                    // 0x3E4A18
     f32 UpdateBurst(int particles, f32 time, int *made, EVec3 &scale); // 0x3E4D98
+    // 0x3E62A0  Wii's name
+    void ComputeDispersionPositionAndVelocity(FastParticleState *particle, f32 fraction, f32 step, f32 time);
     int AddBurst(int count, f32 time, EVec3 &scale); // 0x3E4F78, Wii's name
     void FreeParticlePackets();                // 0x3E75C0
     inline void FreeParticlePacketsInline();
@@ -240,6 +248,10 @@ extern int gVifOffset;     // 0x49FE24
 extern int gFlushArgument; // 0x49FE28  1; what it asks FlushChanges for is not known. Name ours
 void Mat4SetEulerAngles34(f32 a, f32 b, f32 c, EMat4 &out); // 0x3E7CE0  Wii name
 
+// Wii's name: the matrix that turns the new particles of an emitter that doesn't move with them. A lone
+// pointer there; here it has 0x40 bytes of the large data and is read again after every store of a
+// float, as an array's element is. Only the first is used.
+extern EMat4 *gpCurrentMatrix1Ptr[];            // 0x57B500
 extern FastAllocPool *gFastParticlePacketsPool; // 0x49FE0C  Wii names, these three
 extern int gsNumberFastParticlePacketsInPool;   // 0x49FE10
 extern void *gFastParticlePoolBuffer;           // 0x57B2F0
@@ -280,12 +292,13 @@ inline u32 Rand2()
     return gPrecomputedRand32Table[gPrecomputedTableIndex++];
 }
 
-// 0 to 1: the random bits as a float's mantissa between 1 and 2, less 1. The game masks
+// 0 to 1: the bits as a float's mantissa between 1 and 2, less 1. The game masks
 // with sll 9, srl 9 and subtracts 1.0 from the same 0x3F800000 it ORs in. Every copy uses $t0
-// and $f4 for that constant whatever is free around it, so this part was assembly.
-inline f32 Rand2f()
+// and $f4 for that constant whatever is free around it, so this part was assembly. It
+// masks the caller's register without saying so, and who turns the bits for a second number after it
+// gets the masked ones. Name ours.
+inline f32 BitsToFloat(u32 bits)
 {
-    u32 bits = Rand2();
     f32 value;
     asm volatile("sll %1,%1,9\n\t"
         "srl %1,%1,9\n\t"
@@ -298,6 +311,11 @@ inline f32 Rand2f()
         : "r"(bits)
         : "$8", "$f4");
     return value;
+}
+
+inline f32 Rand2f()
+{
+    return BitsToFloat(Rand2());
 }
 
 } // namespace Effects
