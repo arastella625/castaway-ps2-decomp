@@ -25,6 +25,28 @@ void PiecewiseFn::SetMaxPoints(int maxPoints)
     }
 }
 
+// Keeps the points in order of x. One with an x that is already there is dropped.
+void PiecewiseFn::AddPoint(const PiecewisePt &point)
+{
+    if (mNumPoints == mMaxPoints)
+        return;
+    int index = 0;
+    for (int i = 0; i < mNumPoints; i++) {
+        if (mPoints[i].mX == point.mX)
+            return;
+        if (point.mX < mPoints[i].mX) {
+            index = i;
+            break;
+        }
+        index = i + 1;
+    }
+    mNumPoints++;
+    for (int j = mNumPoints - 1; j >= index + 1; j--)
+        mPoints[j] = mPoints[j - 1];
+    mPoints[index] = point;
+    UpdateReciprocals();
+}
+
 // Adds each "(x;y)" in the text, whole numbers.
 void PiecewiseFn::AddPointsFromText(const char *text)
 {

@@ -3812,6 +3812,55 @@ long cXObject::TryGrab(StackElem *elem, XPrimParam *primParam)
 }
 
 // The operands of the direction-to primitive. The game copies all eight bytes to the stack.
+class DistanceToParam {
+public:
+    s16 mTemp;      // 0x00  the temp the distance goes to
+    u8 mFlags;      // 0x02  bit 0: the "from" object is the operand below, else temp 0xB of my
+                    //       variables (scope 3); bit 1: in sixteenths of a tile
+    u8 mFromOwner;  // 0x03
+    s16 mFromData;  // 0x04
+
+    s16 GetFromOwner() const
+    {
+        if (mFlags & 1)
+            return mFromOwner;
+        return 3;
+    }
+    s16 GetFromData() const
+    {
+        if (mFlags & 1)
+            return mFromData;
+        return 0xb;
+    }
+    bool ReturnIn16thsOfTiles() const { return (mFlags >> 1) & 1; } // Wii's name
+};
+
+// 0x233210. Wii: TryDistanceTo. Puts the distance from an object to the stack object in a temp, or -1
+// when either is gone.
+long cXObject::TryDistanceTo(StackElem *elem, XPrimParam *primParam)
+{
+    DistanceToParam param = *(DistanceToParam *)primParam;
+    OBJECT_ERROR_CHECK(param.mTemp >= 0 && param.mTemp < 8, 2);
+    s16 id;
+    if (InterpValue(param.GetFromOwner(), param.GetFromData(), 0, 0, &id, 0) == -1)
+        return -1;
+    cXObject *from = GetObjectFromID(id);
+    if (!from) {
+        mTemps[param.mTemp] = -1;
+        return 1;
+    }
+    cXObject *to = GetObjectFromID(elem->mStackObject);
+    if (!to) {
+        mTemps[param.mTemp] = -1;
+        return 1;
+    }
+    if (param.ReturnIn16thsOfTiles())
+        mTemps[param.mTemp] = (int)from->CalcShortDistanceIn16thsOfTiles(to);
+    else
+        mTemps[param.mTemp] = (int)from->CalcShortDistanceInline(to);
+    return 1;
+}
+
 class DirectionToParam {
 public:
     s16 mResultData;  // 0x00  where the direction is written

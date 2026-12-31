@@ -5,6 +5,7 @@
 #pragma interface
 
 #include "common/eastl.h"
+#include "common/ApproxSqrt.h"
 #include "common/types.h"
 #include "common/EVec2.h"
 #include "game/simulator/core/EdithVariableSet.h"
@@ -120,6 +121,12 @@ public:
     bool operator!=(const FTilePt &other) const { return !(*this == other); }
     // Wii: FTilePt(int, int), whole tiles. Inline on PS2, and it calls Set's copy.
     FTilePt(int x, int y) { SetOutOfLine(x, y); }
+    // Wii: FTilePt(const FTilePt &, const FTilePt &, float), a point between two, rounded. Inlined on PS2.
+    FTilePt(const FTilePt &from, const FTilePt &to, f32 part)
+    {
+        mX = (int)(from.mX + part * (to.mX - from.mX) + 0.5f);
+        mY = (int)(from.mY + part * (to.mY - from.mY) + 0.5f);
+    }
     // Set's copy. 0x175800 is not the constructor: it doesn't return `this` in v0.
     void SetOutOfLine(int x, int y); // 0x175800
 
@@ -848,6 +855,7 @@ public:
     int GetNumRoutingSlots() { return mRoutingSlots.size(); }
     RoutingSlot *GetRoutingSlot(int index) { return &mRoutingSlots[index]; }
     FTilePt &GetLocationRef() { return *(FTilePt *)&mTileX; }
+    const FTilePt &GetLocationRef() const { return *(const FTilePt *)&mTileX; }
     // Wii keeps this as a function; PS2 inlines it, and its two calls go to the out-of-line
     // copies of GetObjectSlot and GetObjectFromID (0x2537D0 and 0x2457B0) that the game has
     // beside the inlined ones. GCC 2.95 compiles a body in the order it meets them and
@@ -994,7 +1002,12 @@ public:
     long TryCallNamedTree(StackElem *, XPrimParam *);
     long TryMakeActionString(StackElem *, XPrimParam *);
     long TryGenericSimCall(StackElem *, XPrimParam *);
-    f32 CalcShortDistance(cXObject *object) const;
+    f32 CalcShortDistance(cXObject *object) const; // 0x253A98
+    // Its body, where the game has it inlined. In tiles.
+    f32 CalcShortDistanceInline(cXObject *object) const
+    {
+        return ApproxSqrt(object->GetLocationRef().SquareDist(GetLocationRef()) * (1.0f / 256.0f));
+    }
     // Wii's name and spelling: more for tiles the way crosses in another room or can't.
     f32 CalcDistanceWithPentalties(cXObject *object) const; // 0x212E30
     // Wii: CalcShortDistanceIn16thsOfTiles, from tile centres for anything but a Sim.

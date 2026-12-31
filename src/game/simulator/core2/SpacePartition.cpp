@@ -81,6 +81,33 @@ f32 SpacePartition::EstimateDistanceToGoal(int node)
     return fastsqrtf(x * x + y * y);
 }
 
+// From one node to the next: the length in a straight line and one more, times the mean of their penalties.
+// The point is where the path crosses into the second node's rectangle.
+f32 SpacePartition::MeasureDistance(int from, int to, IPoint *point)
+{
+    ASTNode *first = GetNodeInline(from);
+    ASTNode *second = GetNodeInline(to);
+    if (!first || !second)
+        return 0.0f;
+    if (from == 0) {
+        int goal = second->mGoal;
+        if (goal < 0 || (u32)goal >= mParams->mGoals->size())
+            return 0.0f;
+        const PenaltyRect &rect = (*mParams->mGoals)[goal];
+        *point = first->mPoint;
+        return rect.mPenalty;
+    }
+    if (to == 1)
+        return 0.0f;
+    if (first->mRect == second->mRect)
+        *point = first->mPoint;
+    else
+        *point = FindInterfacePoint(first, second);
+    f32 x = point->mX - first->mPoint.mX;
+    f32 y = point->mY - first->mPoint.mY;
+    return (fastsqrtf(x * x + y * y) + 1.0f) * ((first->mPenalty + second->mPenalty + 2) >> 1);
+}
+
 int SpacePartition::CountSuccessors(int node)
 {
     ASTNode *from = GetNodeInline(node);

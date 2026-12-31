@@ -13397,3 +13397,30 @@
 0x00491EF4 _12CasNpcEditor$CAS_ICON_EDITOR_CONFIG_FILENAME
 0x00105040 SetMovingTurnRate__10SAnimator2if
 0x004AA688 _19CharacterImageMaker$kCatalogBackgroundColorArray
+
+# area sim (round 16)
+0x001B9E70 ComputeRoom__4Room
+0x0049282C sImpassiblePenalty
+0x00492830 sOtherRoomPenalty
+0x00492834 sShortDistanceCutoff
+0x00492838 sTileDeltaToCheck
+0x00492464 g_cam_height
+0x00492468 g_cam_dist
+0x0050A6E4 _5Globs$pLightingParameters
+0x004923D8 sLightContributionFactor
+0x00510594 sAreaScoreClip
+0x00510598 sAreaScoreLowLimit
+0x0051059C sAreaScoreRange
+0x005105A0 sLightScoreLowLimit
+0x005105A4 sLightScoreRange
+0x005105A8 sEffectiveAreaLowClip
+0x005105AC sEffectiveAreaHighClip
+0x005105B0 sRoomImpactMultiplier
+0x005105B4 sOutdoorBadMultiplier
+0x005105B8 sOutdoorGoodMultiplier
+0x005105CC sFloorScoreRange
+0x005105D0 sFloorScoreLowLimit
+0x005105D4 sWallScoreRange
+0x005105D8 sWallScoreLowLimit
+0x001FF480 GetInteractionScore__13MotiveEffectsPC15ITreeTableEntryP8cXObjecti
+0x004BC960 sAdMap

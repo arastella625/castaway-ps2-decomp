@@ -92,7 +92,7 @@ public:
         f32 near, f32 far, int &a, int &b, int &c, int &d); // 0x1E9C68  Wii's name
     // Wii's names. The four volumes are the surround speakers'; person is the Sim's ID or 0.
     static int GetSurroundVol(EVec3 &position, f32 near, f32 far, int &a, int &b, int &c, int &d, int person); // 0x1E9A00
-    // The same for an ambient sound: the loudest of the score's listeners.
+    // The same for an ambient sound: as the score's first listener hears it.
     static int GetSurroundVol(const AmbientScorePlayer *score, EVec3 &position, f32 near, f32 far, int &a, int &b, int &c,
         int &d); // 0x1E97A0
     static void ConvertSurroundToVolPan(int a, int b, int c, int d, int &volume, int &pan); // 0x2469E8  Wii's name

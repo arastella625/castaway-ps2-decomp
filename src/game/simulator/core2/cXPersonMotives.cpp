@@ -120,3 +120,36 @@ int cXPerson::CalcInteractionRandCount()
     }
     return gInteractionRandCount;
 }
+
+// Wii's name. The mood: the mean of the motives, each weighed by its curve's value.
+// BUG: types 2, 3 and 4 (the animals) have no curves, and go on with a null set.
+void cXPerson::CalcHappy()
+{
+    MotiveCurveSet *curves = 0;
+    f32 total = 0.0f;
+    f32 weights = 0.0f;
+    switch (GetSimType()) {
+    case 0:
+        curves = &sMoodCurvesA;
+        break;
+    case 1:
+        curves = &sMoodCurvesB;
+        break;
+    case 5:
+        curves = &sMoodCurvesC;
+        break;
+    case 2:
+    case 3:
+    case 4:
+        break;
+    default:
+        return;
+    }
+    for (MotiveCurve *i = curves->begin(); i != curves->end(); ++i) {
+        f32 motive = mMotives.mMotives[i->mMotive];
+        f32 value = i->GetValue(motive);
+        weights += value;
+        total += motive * value;
+    }
+    mMotives.mMotives[3] = total / weights;
+}

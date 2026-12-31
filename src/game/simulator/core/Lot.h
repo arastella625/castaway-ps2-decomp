@@ -65,7 +65,9 @@ public:
         mIntensityScaled = 1;
     }
     int IsOutside();                  // 0x1BA7E8
+    void CollectTileStats(const CTilePt &tile); // 0x1BA238
     void CollectObjectStats(class ObjectIterator it); // 0x1BA590
+    void ComputeRoom();               // 0x1B9E70  Wii's name
     int GetPeopleCount();             // 0x1BA910
     void SetOverheadLights(bool on);  // 0x1E0000
     f32 GetAmbientLight() const;         // 0x1E00D0  the interpreter's room light (temp 0x17)
