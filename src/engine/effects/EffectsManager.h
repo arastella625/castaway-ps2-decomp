@@ -77,7 +77,7 @@ public:
     EMat4 mLocal;         // 0x50  FastParticleEmitter turns this one (RotateEmitter). Name ours.
     EMat4 mCombined;      // 0x90  mLocal by mWorld (ComputeCombinedMatrix). Name ours.
     EVec4 mScale;         // 0xD0  all ones. Name ours
-    u8 pad_0xe0[0xc];
+    EVec3 mStart;         // 0xE0  where mCombined was when bit 16 of the state was set. Name ours
     f32 field_0xec;       // 0xEC
     EVec4 mPosition;      // 0xF0  mCombined's last row. Name ours
     EMat4 mWorld;         // 0x100  the parent's transform (SetParentTransform). Name ours.
@@ -153,9 +153,11 @@ struct FastParticlePacket {
 
     // The VIF commands around the data, from InitParticlePackets. Names ours.
     u32 mUnpackHeader;       // 0x000
-    u32 pad_0x4;
+    u16 mRange;              // 0x004  the particles alive: the first, and past the last above it
+    u16 mSecondRange;        // 0x006  a second stretch, when the ring's ends meet in this packet
     u32 mCycle;              // 0x008
-    u8 pad_0xc[0xC0];
+    f32 mAges[16];           // 0x00C
+    u8 pad_0x4c[0x80];
     u32 mUnpackParticles;    // 0x0CC
     Particle mParticles[16]; // 0x0D0
     u32 mUnpackExtra;        // 0x2D0
@@ -230,10 +232,12 @@ void InitDrawPacket(void *packet, u32 flags);              // 0x3E9ED0
 void InitParticlePackets(FastParticleEmitter *emitter);    // 0x3E9F48
 
 void InitEffectsMath(); // 0x3E93D8  Wii name
-// Sets two numbers that nothing matched so far reads. Names ours.
-void InitUnusedNumbers();      // 0x3E9EB0
-extern int gUnusedNumber1;     // 0x49FE20
-extern int gUnusedNumber2;     // 0x49FE24
+// Where the vector unit's two input buffers start and how far apart they are, as DoSimulationAndRender
+// tells the VIF (BASE and OFFSET). Names ours.
+void InitVifBuffers();      // 0x3E9EB0
+extern int gVifBase;     // 0x49FE20
+extern int gVifOffset;     // 0x49FE24
+extern int gFlushArgument; // 0x49FE28  1; what it asks FlushChanges for is not known. Name ours
 void Mat4SetEulerAngles34(f32 a, f32 b, f32 c, EMat4 &out); // 0x3E7CE0  Wii name
 
 extern FastAllocPool *gFastParticlePacketsPool; // 0x49FE0C  Wii names, these three

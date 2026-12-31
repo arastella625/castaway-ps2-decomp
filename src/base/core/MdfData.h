@@ -12,7 +12,7 @@ struct MdfData {
     u32 field_0x10;
     u32 field_0x14;
     u32 field_0x18;
-    u32 field_0x1c;
+    bool field_0x1c; // 0x1C  the strips get bone weights from where they lie along x
     u32 field_0x20;
     u32 field_0x24;
     u32 field_0x28;

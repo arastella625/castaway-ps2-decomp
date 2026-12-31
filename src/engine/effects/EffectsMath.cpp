@@ -197,10 +197,10 @@ void InitEffectsMath()
 {
 }
 
-void InitUnusedNumbers()
+void InitVifBuffers()
 {
-    gUnusedNumber1 = 0x49;
-    gUnusedNumber2 = 0x125;
+    gVifBase = 0x49;
+    gVifOffset = 0x125;
 }
 
 } // namespace Effects

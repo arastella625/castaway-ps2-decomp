@@ -1,4 +1,5 @@
 #include "engine/graphics/ESubModel.h"
+#include "common/EVecMath.h"
 #include "engine/graphics/EGraphics.h"
 #include "engine/graphics/EPS2RC.h"
 #include "base/core/EFile.h"
@@ -1046,20 +1047,90 @@ void ESubModelShader::GetMinMaxX(f32 *min, f32 *max)
     }
 }
 
-// Wii: _RayTriIntersection, a static of the same file there. 0x3FD680 is not matched yet.
+// The real function, not the compiler's abs.s.
+f32 CallFabsf(f32 x) __asm__("fabsf"); // 0x35D6E8
+
+// Wii's name, a static there. Where the ray first meets the triangle's plane, if that is nearer than
+// `distance` and inside the triangle: found from the two axes that see the triangle largest, as shares
+// of its two sides. A one-sided triangle is missed from behind.
 bool _RayTriIntersection(const EVec3 &from, const EVec3 &ray, const EVec3 &a, const EVec3 &b, const EVec3 &c,
-                         f32 &distance, EVec3 &hit, bool twoSided);
+                         f32 &distance, EVec3 &hit, bool twoSided)
+{
+    bool inside = false;
+    EVec3 side;
+    EVec3 otherSide;
+    EVec3 normal;
+    EVec3 point;
+    side = b - a;
+    otherSide = c - a;
+    normal = Cross(side, otherSide);
+    f32 offset = -Dot(a, normal);
+    f32 slope = Dot(normal, ray);
+    if (CallFabsf(slope) < 0.00001f)
+        return false;
+    if (!twoSided && slope > 0.0f)
+        return false;
+    f32 along = -(offset + Dot(normal, from)) / slope;
+    if (along <= 0.0f)
+        return false;
+    if (along > distance)
+        return false;
+    point.x = from.x + ray.x * along;
+    point.y = from.y + ray.y * along;
+    point.z = from.z + ray.z * along;
+    int i;
+    int j;
+    if (CallFabsf(normal.x) >= CallFabsf(normal.y) && CallFabsf(normal.x) >= CallFabsf(normal.z)) {
+        i = 1;
+        j = 2;
+    } else if (CallFabsf(normal.y) >= CallFabsf(normal.x) && CallFabsf(normal.y) >= CallFabsf(normal.z)) {
+        i = 0;
+        j = 2;
+    } else {
+        i = 0;
+        j = 1;
+    }
+    f32 pointI = point[i] - a[i];
+    f32 pointJ = point[j] - a[j];
+    f32 sideI = b[i] - a[i];
+    f32 otherI = c[i] - a[i];
+    f32 sideJ = b[j] - a[j];
+    f32 otherJ = c[j] - a[j];
+    if (CallFabsf(sideI) < 0.00001f) {
+        f32 beta = pointI / otherI;
+        if (beta >= 0.0f && beta <= 1.0f) {
+            f32 alpha = (pointJ - beta * otherJ) / sideJ;
+            inside = alpha >= 0.0f && alpha + beta <= 1.0f;
+        }
+    } else {
+        f32 beta = (pointJ * sideI - pointI * sideJ) / (otherJ * sideI - otherI * sideJ);
+        if (beta >= 0.0f && beta <= 1.0f) {
+            f32 alpha = (pointI - beta * otherI) / sideI;
+            inside = alpha >= 0.0f && alpha + beta <= 1.0f;
+        }
+    }
+    if (inside) {
+        distance = along;
+        hit = point;
+    }
+    return inside;
+}
 
 // Set, strips are recorded vertex by vertex even when the model file has their packets. Our name.
 extern int g_DontUsePackets; // 0x49FE34
 
 // What Wii's CreateRCPrimitive does: records one strip.
-static inline void DrawStrip(ERC *rc, ESMSStrip *strip, u32 flags)
+static inline void DrawStrip(ERC *rc, ESMSStrip *strip, u32 flags, bool flagWinding)
 {
     bool twoUvs = (flags & 0x40) != 0;
     if (strip->field_0x44 >= 3) {
         if (flags & 0x10) {
-            if (strip->field_0x3c && !g_DontUsePackets)
+            if (flagWinding)
+                ((EPS2ModelRC *)rc)
+                    ->RecordStrip(strip->mVertexCount, strip->mPositions, (s16 *)strip->field_0x4,
+                                  (u8 *)strip->field_0xc, (s8 *)strip->field_0x8, (u8 *)strip->field_0x10,
+                                  strip->mMorphDeltas, true, false);
+            else if (strip->field_0x3c && !g_DontUsePackets)
                 ((EPS2ModelRC *)rc)
                     ->TriStripPacked(strip->field_0x3c, strip->mVertexCount, strip->mPositions,
                                      (s16 *)strip->field_0x4, (u8 *)strip->field_0xc, (s8 *)strip->field_0x8,
@@ -1117,12 +1188,129 @@ int ESubModelShader::BuildDisplayListStripsMorph()
                 for (u32 j = 0; j < mStripsMorph[i].mNumBones; j++)
                     rc->ModelMatrixIndex(j, mStripsMorph[i].mBones[j]);
             }
-            DrawStrip(rc, &mStripsMorph[i], mFlags);
+            DrawStrip(rc, &mStripsMorph[i], mFlags, false);
         }
         mDL = _pGfx->Close(rc);
         return 1;
     }
     return 0;
+}
+
+#ifdef NON_MATCHING
+// Parked: 377 of 394 words line up. The game loads mStrips' data right after each strip's call and keeps
+// the copy it had when the strip is skipped, for the test of field_0x3c; ours loads it once, after they meet.
+// Tried: strips named by pointer and by reference, mData in place of operator[], the test as an inline and
+// with continue, DrawStrip with early returns, with a reference, and reading the flags itself.
+// Records the strips as a display list. With weighByX each vertex gets bone weights from where it lies
+// between minX and maxX, for a model that bends along x.
+void ESubModelShader::BuildDisplayList(ESMBuildDisplayListData *data)
+{
+    bool weighByX = data->mMdf->field_0x1c;
+    bool keepStrips = data->mMdf->field_0xc;
+    f32 minX = data->mMinX;
+    f32 maxX = data->mMaxX;
+    if (mDL) {
+        _pGfx->Destroy(mDL);
+        mDL = 0;
+    }
+    ERC *rc = _pGfx->Open((RCMode)1);
+    rc->mName = data->mName;
+    bool modulate = false;
+    if (mShader->GetShader())
+        modulate = mShader->GetShader()->mDef.mPasses[0].field_0x1a != 0 &&
+                   mShader->GetShader()->mDef.mPasses[0].field_0x1a != 2 &&
+                   mShader->GetShader()->mDef.mPasses[0].field_0x1a != 3;
+    rc->EnableColorModulation(modulate);
+    for (int i = 0; i < mStrips.GetCount(); i++) {
+        if (mStrips[i].field_0x48) {
+            for (u32 j = 0; j < mStrips[i].mNumBones; j++)
+                rc->ModelMatrixIndex(j, mStrips[i].mBones[j]);
+        }
+        if (weighByX) {
+            u8 *weights = (u8 *)AllocStripData(mStrips[i].mVertexCount * 4);
+            for (u32 j = 0; j < mStrips[i].mVertexCount; j++) {
+                f32 share = ((f32)mStrips[i].mPositions[j * 4] - minX) * (1.0f / (maxX - minX));
+                if (share <= 0.0f)
+                    share = 0.0f;
+                else if (share >= 1.0f)
+                    share = 1.0f;
+                u8 weight = (u8)(share * 255.0f);
+                u8 rest = 255 - weight;
+                weights[j * 4 + 0] = weight;
+                weights[j * 4 + 1] = weight;
+                weights[j * 4 + 2] = rest;
+                weights[j * 4 + 3] = rest;
+            }
+            if (mStrips[i].field_0x10)
+                _modelman.Free(mStrips[i].field_0x10);
+            mStrips[i].field_0x10 = weights;
+        }
+        DrawStrip(rc, &mStrips[i], mFlags, weighByX);
+        if (mStrips[i].field_0x3c) {
+            MainHeap()->Free(mStrips[i].field_0x3c);
+            mStrips[i].field_0x3c = 0;
+        }
+    }
+    rc->EnableColorModulation(false);
+    mDL = _pGfx->Close(rc);
+    if (!keepStrips) {
+        for (int i = 0; i < mStrips.GetCount(); i++)
+            DeallocateStripData(&mStrips[i], true);
+    }
+    EShader *shader = mShader->GetShader();
+    if (shader)
+        data->mBlends |= shader->mDef.mPasses[0].BlendsWithScreen();
+}
+#endif
+
+// Records the strips as a display list. With weighByX each vertex gets bone weights from where it lies
+// between minX and maxX, for a model that bends along x.
+void ESubModelShader::BuildDisplayList(bool keepStrips, const char *name, bool weighByX, f32 minX, f32 maxX)
+{
+    if (mDL) {
+        _pGfx->Destroy(mDL);
+        mDL = 0;
+    }
+    ERC *rc = _pGfx->Open((RCMode)1);
+    rc->mName = name;
+    bool modulate = false;
+    if (mShader->GetShader())
+        modulate = mShader->GetShader()->mDef.mPasses[0].field_0x1a != 0 &&
+                   mShader->GetShader()->mDef.mPasses[0].field_0x1a != 2 &&
+                   mShader->GetShader()->mDef.mPasses[0].field_0x1a != 3;
+    rc->EnableColorModulation(modulate);
+    for (int i = 0; i < mStrips.GetCount(); i++) {
+        if (mStrips[i].field_0x48) {
+            for (u32 j = 0; j < mStrips[i].mNumBones; j++)
+                rc->ModelMatrixIndex(j, mStrips[i].mBones[j]);
+        }
+        if (weighByX) {
+            u8 *weights = (u8 *)AllocStripData(mStrips[i].mVertexCount * 4);
+            for (u32 j = 0; j < mStrips[i].mVertexCount; j++) {
+                f32 share = ((f32)mStrips[i].mPositions[j * 4] - minX) * (1.0f / (maxX - minX));
+                if (share <= 0.0f)
+                    share = 0.0f;
+                else if (share >= 1.0f)
+                    share = 1.0f;
+                u8 weight = (u8)(share * 255.0f);
+                u8 rest = 255 - weight;
+                weights[j * 4 + 0] = weight;
+                weights[j * 4 + 1] = weight;
+                weights[j * 4 + 2] = rest;
+                weights[j * 4 + 3] = rest;
+            }
+            if (mStrips[i].field_0x10)
+                _modelman.Free(mStrips[i].field_0x10);
+            mStrips[i].field_0x10 = weights;
+        }
+        DrawStrip(rc, &mStrips[i], mFlags, weighByX);
+    }
+    rc->EnableColorModulation(false);
+    mDL = _pGfx->Close(rc);
+    if (!keepStrips) {
+        for (int i = 0; i < mStrips.GetCount(); i++)
+            DeallocateStripData(&mStrips[i], true);
+    }
 }
 
 // Adds each registered target's offsets, as much as its weight says.

@@ -16,7 +16,7 @@ struct EffectsEmitterData {
     f32 mLifetime;       // 0x00  0 or less: every particle at once (PreRollParticles)
     u8 pad_0x4[0xc];
     f32 mRate;           // 0x10  the emitter's field_0x180
-    f32 field_0x14;      // 0x14  SharedInitPart2 only tests whether it is above 0
+    f32 mDuration;       // 0x14  Update calls Stop at this age. Name ours
     u8 pad_0x18[0x8];
     f32 field_0x20;      // 0x20
     u8 pad_0x24[0xc];
@@ -48,7 +48,7 @@ struct EffectsEmitterData {
     f32 field_0xac;      // 0xAC
     f32 field_0xb0;      // 0xB0
     u8 field_0xb4;       // 0xB4
-    u8 field_0xb5;       // 0xB5
+    u8 mAlphaReference;  // 0xB5
     u32 mTextureID;      // 0xB8
     f32 mDelay;          // 0xBC  seconds before it starts (Update)
     f32 field_0xc0;      // 0xC0
@@ -73,7 +73,7 @@ struct EffectsEmitterDataV1 {
     f32 field_0xb0;    // 0xA4
     u8 pad_0xa8[5];
     u8 field_0xb4;     // 0xAD
-    u8 field_0xb5;     // 0xAE
+    u8 mAlphaReference;     // 0xAE
     f32 mCycleLength;  // 0xB0
     f32 mCycleRate;    // 0xB4
     f32 field_0xa8;    // 0xB8

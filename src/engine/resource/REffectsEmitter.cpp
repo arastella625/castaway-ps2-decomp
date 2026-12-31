@@ -128,7 +128,7 @@ static inline void CopyV1EmitterInitData(EffectsEmitterData *to, const EffectsEm
     to->field_0xac = from->field_0xac;
     to->field_0xb0 = from->field_0xb0;
     to->field_0xb4 = from->field_0xb4;
-    to->field_0xb5 = from->field_0xb5;
+    to->mAlphaReference = from->mAlphaReference;
     to->mTextureID = from->mTextureID;
     to->field_0xc0 = 0.0f;
 }

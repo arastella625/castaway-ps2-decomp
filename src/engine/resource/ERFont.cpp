@@ -2,11 +2,15 @@
 #include "base/core/EDataHeader.h"
 #include "base/core/EFile.h"
 #include "common/EString.h"
+#include "common/StringFunctions.h"
 #include "engine/graphics/EGraphics.h"
 #include "engine/graphics/ERShader.h"
 #include "engine/manager/EShaderManager.h"
 #include "engine/resource/EResourceCtorInline.h"
 #include "engine/resource/EResourceInline.h"
+
+extern "C" void srand(unsigned int seed);
+extern "C" f32 fmodf(f32 a, f32 b);
 
 // The library's, called for real: under its own name GCC turns fabsf into abs.s.
 f32 CallFabsf(f32 x) __asm__("fabsf"); // 0x35D6E8
@@ -337,4 +341,93 @@ void ERFont::DoDrawAlign(ERC *erc, void *text, bool wide, EVec2 pos, EFontAlignX
         DoDrawNormalize(text, wide, snapX, snapY, corner, erc, size, 0, matrix, &pos, type, command);
     else
         DoDraw(text, wide, snapX, snapY, corner, erc, size, 0, matrix, &pos, type, command);
+}
+
+#define DTOR 0.0174532943f
+#define RANDOM() ((f32)rand() / (f32)0x7fffffff)
+
+// The matrix's upper three rows only, so a direction stays one. Name ours.
+static inline EVec3 RotateDirection(const EVec3 &v, const EMat4 &mat)
+{
+    EVec3 result(v.x * mat.m[0][0] + v.y * mat.m[1][0] + v.z * mat.m[2][0],
+                 v.x * mat.m[0][1] + v.y * mat.m[1][1] + v.z * mat.m[2][1],
+                 v.x * mat.m[0][2] + v.y * mat.m[1][2] + v.z * mat.m[2][2]);
+    return result;
+}
+
+void ERFont::ProcessFontFX(fontFXcommand *command, EMat4 *matrix, int index)
+{
+    EMat4 turn;
+    EVec3 axis;
+    f32 value;
+    int distance;
+    switch (command->mKind) {
+    case 0:
+        break;
+    case 1: { // shakes; now and then a letter grows
+        f32 amount = (f32)command->mAmount * 0.0000390625f;
+        srand(command->mValue | ((command->mValue ^ 0xa6) << 16));
+        value = RANDOM();
+        matrix->m[3][0] += value * amount - amount * 0.5f;
+        value = RANDOM();
+        matrix->m[3][1] += value * amount - amount * 0.5f;
+        value = RANDOM() * 2.0f - 1.0f;
+        matrix->PreRotateZ(value * 0.0981747732f);
+        value = RANDOM();
+        if (value < 0.1f)
+            matrix->PreScaleOutOfLine(EVec3(1.3f, 1.3f, 1.3f));
+        value = RANDOM();
+        command->mValue = (u8)(value * 255.0f);
+        break;
+    }
+    case 2: // a wave along the text
+        value = sinf(((f32)command->mValue + (f32)command->mLetter * ((f32)index * 0.234375f)) * 1.40625f *
+                     DTOR);
+        matrix->m[3][1] += value * (1.0f / 128.0f) * (f32)command->mAmount;
+        break;
+    case 3: // the letters around one grow
+        distance = (s8)command->mLetter - index;
+        index = abs(distance);
+        if (index > command->mAmount)
+            break;
+        value = 128.0f;
+        value += (f32)((command->mValue - 128) * (command->mAmount + 1 - index)) *
+                 (1.0f / (f32)(command->mAmount + 1));
+        value *= 1.0f / 128.0f;
+        matrix->PreScaleOutOfLine(EVec3(value, value, value));
+        break;
+    case 4: { // tumbles
+        value = (f32)command->mValue * 1.40625f;
+        if (command->mValue & 1)
+            value += ((f32)command->mAmount + (f32)command->mLetter * 256.0f) * 2.0f;
+        else
+            value -= ((f32)command->mAmount + (f32)command->mLetter * 256.0f) * 2.0f;
+        value = fmodf(value, 360.0f);
+        axis = EVec3(1.0f, 0.0f, 0.0f);
+        turn.RotateZ(value * DTOR);
+        axis = RotateDirection(axis, turn);
+        turn.Rotate(axis, 45.0f * DTOR);
+        EMat4 result;
+        result.Mult4x4(turn, *matrix);
+        *matrix = result;
+        command->mValue = (command->mValue << 2) | (command->mValue >> 6);
+        command->mValue ^= 0xa4;
+        command->mValue = (command->mValue << 1) | (command->mValue >> 7);
+        break;
+    }
+    case 5: // hides the letters from one on
+        distance = (s8)command->mLetter - index;
+        if (distance - 1 < 0) {
+            matrix->PreScale(0.0f);
+            matrix->m[3][1] = matrix->m[3][0] = -10.0f;
+        }
+        break;
+    case 6:
+        matrix->PreScale(1.4f);
+        break;
+    case 7:
+    case 8:
+        matrix->PreRotateZ((f32)command->mTurn * (1.0f / 32767.0f));
+        break;
+    }
 }

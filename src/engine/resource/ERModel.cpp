@@ -201,10 +201,10 @@ void ERModel::FinishLoad(char flags)
         data.mMdf = &mMdf;
         data.mMinX = min;
         data.mMaxX = max;
-        data.mSize = 0;
+        data.mBlends = false;
         for (int k = 0; k < mSubModels.GetCount(); k++)
             mSubModels[k].BuildDisplayList(&data);
-        field_0xc4 = data.mSize;
+        field_0xc4 = data.mBlends;
     }
 }
 

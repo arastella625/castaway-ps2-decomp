@@ -24,6 +24,13 @@ struct EVec3 {
         return *this;
     }
     // Wii: __amu__5EVec3Ff.
+    EVec3 &operator-=(const EVec3 &other)
+    {
+        x -= other.x;
+        y -= other.y;
+        z -= other.z;
+        return *this;
+    }
     EVec3 &operator*=(f32 s)
     {
         x *= s;

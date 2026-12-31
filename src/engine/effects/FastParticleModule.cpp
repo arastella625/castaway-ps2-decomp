@@ -5,7 +5,7 @@ namespace Effects {
 void FastParticleEmitter::InitModule()
 {
     InitParticlePool();
-    InitUnusedNumbers();
+    InitVifBuffers();
 }
 
 } // namespace Effects
