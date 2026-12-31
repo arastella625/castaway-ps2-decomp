@@ -106,7 +106,8 @@ public:
 
     int Init();     // 0x1E9330
     int Shutdown(); // 0x1E9440
-    void Event(int type, int a, int sourceID, ERSoundEvent *event, f32 b, bool c); // 0x1EA458
+    // Wii's name. a is a number, or where to put one; 1 unless the mixer isn't ready.
+    int Event(int type, int a, int sourceID, ERSoundEvent *event, f32 b, bool c); // 0x1EA458
     // Wii: GetAmbientScoreVolume and SetAmbientScoreVolume, inline here.
     int GetAmbientScoreVolume()
     {
@@ -199,6 +200,7 @@ public:
     inline ~cSoundPlayer();
     void Update();       // 0x1EF118
     void KillSourceEvent(int source); // 0x1EEF38
+    void KillAllEvent();              // 0x1EF030  Wii's name
     int GetGameMode();   // 0x24A008
     void QuietAll();     // 0x24A078
     void EnableSound(bool enable); // 0x24A028  Wii's name

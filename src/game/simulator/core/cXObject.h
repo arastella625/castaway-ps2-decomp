@@ -613,6 +613,9 @@ public:
             mFlags |= 0x8000;
     }
     void SetIsOnTopOfObject() { mFlags &= ~0xff; }
+    // Wii's names, inlined on PS2 (cXPerson::MoveOutOfWay).
+    void SetResolution(int resolution) { mResolution = resolution; }
+    void AllowAnyFacing() { mFacing = -3; }
     int SnapsToDirection() const { return mFlags & 0x1000; }
     bool IsTS2RoutingSlot() const { return (mFlags >> 17) & 1; }
     bool GetIgnoreRooms() const

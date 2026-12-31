@@ -191,6 +191,24 @@ struct ListNodeBase {
         node->mpPrev = mpPrev;
         asm volatile("");
     }
+    // Moves the nodes from first up to last in front of this one. The empty asm statements keep the
+    // stores in their order, as in insert(); the sort and merge of ScoredInteraction match with these.
+    void splice(ListNodeBase *first, ListNodeBase *last)
+    {
+        last->mpPrev->mpNext = this;
+        asm volatile("");
+        ListNodeBase *node = first->mpPrev;
+        node->mpNext = last;
+        node = mpPrev;
+        node->mpNext = first;
+        ListNodeBase *const temp = mpPrev;
+        asm volatile("");
+        mpPrev = last->mpPrev;
+        asm volatile("");
+        node = first->mpPrev;
+        last->mpPrev = node;
+        first->mpPrev = temp;
+    }
 };
 
 template <class T>
@@ -222,6 +240,11 @@ struct ListIterator {
         mpNode = (ListNode<T> *)mpNode->mpNext;
         return temp;
     }
+    ListIterator &operator--()
+    {
+        mpNode = (ListNode<T> *)mpNode->mpPrev;
+        return *this;
+    }
 };
 
 template <class T, class PointerA, class ReferenceA, class PointerB, class ReferenceB>
@@ -247,6 +270,14 @@ inline int distance(InputIterator first, InputIterator last)
         ++n;
     }
     return n;
+}
+
+// EASTL's distance hands its arguments on by value, which shows where the iterators' copies are calls
+// (cBoxX::Event).
+template <class InputIterator>
+inline int distance_by_value(InputIterator first, InputIterator last)
+{
+    return distance(first, last);
 }
 
 template <class T, class Allocator>
@@ -311,6 +342,19 @@ public:
         return position;
     }
     void remove(const T &value); // out of line in the game (0x124AB0 and 0x124B40)
+    void splice(iterator position, list &other)
+    {
+        if (!other.empty())
+            ((ListNodeBase *)position.mpNode)->splice((ListNodeBase *)other.mNode.mpNext, &other.mNode);
+    }
+    void splice(iterator position, list &, iterator first, iterator last)
+    {
+        if (first != last)
+            ((ListNodeBase *)position.mpNode)->splice(first.mpNode, last.mpNode);
+    }
+    // Out of line in the game. The file that sorts defines them as specializations.
+    void merge(list &other);
+    void sort();
     // EASTL keeps no count: size() walks the list, through const_iterators. Those have no copy
     // constructor of their own (the one above is a conversion for them), so they stay in
     // registers, and the end the loop compares with is a variable (PlanManager::DoStream).
@@ -1083,6 +1127,19 @@ public:
     multimap(const Allocator &allocator = Allocator()) : base_type(Compare(), allocator) {}
     iterator insert(const value_type &value) { return this->DoInsertValue(value, false_type()); }
     iterator erase(iterator position) { return base_type::erase(position); }
+    iterator erase(iterator first, iterator last) { return base_type::erase(first, last); }
+    pair<iterator, iterator> equal_range(const Key &key)
+    {
+        return pair<iterator, iterator>(this->lower_bound(key), this->upper_bound(key));
+    }
+    // Every pair with the key (cBoxX::Event).
+    unsigned int erase(const Key &key)
+    {
+        const pair<iterator, iterator> range(equal_range(key));
+        const unsigned int count = distance_by_value(range.first, range.second);
+        base_type::erase(range.first, range.second);
+        return count;
+    }
 };
 
 // The map with its nodes inside it, the same way.

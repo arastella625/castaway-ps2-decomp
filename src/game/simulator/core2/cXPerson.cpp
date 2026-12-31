@@ -316,6 +316,25 @@ int ActionQueue::SetIconObject(cXObject *object, u32 index)
     return 1;
 }
 
+#ifdef NON_MATCHING
+// 16 of 141 words differ, all from one test in the inlined IsVisibleAction: for "not hidden" the game sets
+// 1 and clears it with movn, ours flips the bit with xori, as the game does in every other copy of
+// this inline; the register numbers follow from that. Tried: the flag set and cleared in an if, an else, a ?:, a
+// switch, a loop, a do/while (0) and helpers returning int and bool, the hidden bit in a local, and the
+// caller with the answer in a local, either way round and with the action by pointer and reference.
+// Puts the action on the HUD, or takes it off when it isn't shown. False when nothing is at the index.
+bool ActionQueue::UpdateAction(u32 index)
+{
+    if (index >= Count())
+        return false;
+    if (!IsVisibleInline(*At(index)))
+        RemoveActionFromHUD(index);
+    else
+        AddActionToHUD(index);
+    return true;
+}
+#endif
+
 // Wii's name. Takes an action out. When the one that then comes first carries on from a visible one,
 // it is shown in its place.
 bool ActionQueue::Remove(u32 index)
@@ -654,33 +673,17 @@ cXPerson::RoutingState cXPerson::Routing_NeedFailureFeedback(bool &done, TreeRet
     return kRoutingFailed;
 }
 
-#ifdef NON_MATCHING
-// Not matched: 31 of 36 words line up (6 differ). The game loads the idle state with lh and
-// still sign-extends it into a second register before comparing with 3. Reading it as u16 and
-// comparing (s16)state with 3 is the only form found that keeps the extension, but it loads
-// with lhu. With an s16 or int read the compiler knows lh already extended and drops it (25 to
-// 28 of 36). Tried as well: IsIdling inline with GetIdleState as int, s16 or u16, the state as
-// an s16 parameter of an inline, one local or two reads, (s16)(u16) and & 0xFFFF casts. The
-// flag computed into a local before the if came from decomp-permuter.
 // Standing up: back to the start once the Sim is idle, else failure feedback with result 6.
 cXPerson::RoutingState cXPerson::Routing_WaitingForStand(bool &done, TreeReturnCode &code)
 {
     XRoute *route = GetCurrentRoute();
     SetPersonData(0x20, route->field_0x9c);
     int transition = GetLastTransition();
-    int standing = 0;
-    if (transition) {
-        // IsIdling (state 0 or 3), written out.
-        u16 state = mPersonData[0];
-        if (state == 0 || (s16)state == 3)
-            standing = 1;
-    }
-    if (standing)
+    if (transition && IsIdling())
         return kRoutingInitial;
     route->mResult = 6;
     return kRoutingNeedFailureFeedback;
 }
-#endif
 
 // Waits for a routing turn, then plans the route: InitRoute's answer is the tree's code.
 cXPerson::RoutingState cXPerson::Routing_FoundGoals(bool &done, TreeReturnCode &code)

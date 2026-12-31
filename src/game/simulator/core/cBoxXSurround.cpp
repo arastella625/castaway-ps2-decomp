@@ -1,8 +1,12 @@
 // The instance map calls the iterators' out-of-line copies.
 #define EASTL_TREE_ITERATOR_OUT_OF_LINE
+#define AMBIENTSCORE_INLINE inline
+#include "base/core/EThreadMutex.h"
 #include "common/EGlobal.h"
 #include "common/EVec2Length.h"
 #include "common/EVec3Length.h"
+#include "engine/core/EApp.h"
+#include "engine/core/EAudio.h"
 #include "game/GameData.h"
 #include "game/interactor/CameraManager.h"
 #include "game/simulator/core/AmbientScorePlayer.h"
@@ -284,4 +288,171 @@ void cBoxX::UpdateSndobVolPan(const InstanceMap::iterator &first, const Instance
             }
         }
     }
+}
+
+extern EMutex g_eventMutex; // 0x510768  Wii's name
+extern int lSimSpeed;       // 0x492470  Wii: a static of cBoxX::Event's
+
+// Wii's name. Everything the mixer is told goes through here: play a sound event from an object, stop them all,
+// the pauses, the mode and the volumes, which are 0 to 10 outside and 0 to 0x400 inside.
+int cBoxX::Event(int type, int a, int sourceID, ERSoundEvent *event, f32 b, bool c)
+{
+    EMutexLock lock(&g_eventMutex);
+    if (b < 1.0f)
+        b = _sysclock.GetSec();
+    if (type == 0)
+        return 1;
+    if (!mInitialized && type != 0x22)
+        return 1;
+    if (_pApp->mMoviePlaying)
+        return 1;
+    if (!g_bBoxXIsInitted)
+        return 0;
+    g_pHitMan->GetSoundCache()->CleanupIdleTracks();
+    g_pHitMan->GetSoundCache()->UpdateDuckingPriorities();
+    if (type == 0x17) {
+        if (sourceID == 0)
+            return 0;
+        KillSource(sourceID);
+        return 1;
+    }
+    if (mModeManager.Mode() != 3) {
+        int speed = GetSimulator()->GetSpeed();
+        if (speed != lSimSpeed)
+            lSimSpeed = speed;
+    }
+    switch (type) {
+    case 0x1e:
+        if (!event)
+            return 1;
+        KillSource(sourceID);
+        // and plays it
+    case 1: {
+        if (!event)
+            return 1;
+        cTrack *track = g_pHitMan->GetSoundCache()->GetTrackObject(event, true);
+        if (!track)
+            break;
+        if (track->GetControlGroup() == 2) {
+            if (mMusicPauseCount)
+                break;
+        } else {
+            bool busy = false;
+            if (_globals.mPlayerPerson)
+                busy = _globals.mPlayerPerson->GetPersonData(0x15) != 0;
+            if (GetSimulator()->GetSpeed() && busy)
+                return 1;
+            if (track->GetControlGroup() == 1) {
+                if (mSFXPauseCount)
+                    break;
+            } else if (track->GetControlGroup() == 3) {
+                if (mSFXPauseCount)
+                    break;
+            } else {
+                if (mSFXPauseCount)
+                    break;
+            }
+        }
+        if (!track->IsPlaying())
+            mInstances.erase(event);
+        if (track->GetArgsType() == 0 || sourceID == 0) {
+            track->PlayPause(sourceID, 0x400, 0x200, b);
+            track->Unpause();
+        } else {
+            AddToInstanceMap(event, sourceID);
+            int left, right, front, back;
+            int volume, pan;
+            GetSndobSurroundVols(event, left, right, front, back);
+            ConvertSurroundToVolPanInline(left, right, front, back, volume, pan);
+            track->field_0x44 = c;
+            track->PlayPause(sourceID, volume, pan, b);
+            track->SetVolume(volume);
+            track->SetPan(pan);
+            track->Unpause();
+        }
+        break;
+    }
+    case 0x13:
+        _pActualAudio->StopMusic();
+        break;
+    case 0x14:
+        g_pHitMan->GetSoundCache()->KillAll();
+        GetSoundPlayer()->KillAllEvent();
+        mInstances.erase(mInstances.begin(), mInstances.end());
+        if (mAmbientScore)
+            mAmbientScore->Stop();
+        UpdateAllSndobVolPan();
+        break;
+    case 0x15:
+        Pause();
+        break;
+    case 0x16:
+        Unpause();
+        break;
+    case 0x33:
+        PauseMusic();
+        break;
+    case 0x34:
+        UnpauseMusic();
+        break;
+    case 0x31:
+        PauseSFX();
+        break;
+    case 0x32:
+        UnpauseSFX();
+        break;
+    case 0x2f:
+        PauseAmbient();
+        break;
+    case 0x30:
+        UnpauseAmbient();
+        break;
+    case 0x22:
+        mInitialized = a != 0;
+        if (!mInitialized)
+            g_pHitMan->GetSoundCache()->KillAll();
+        break;
+    case 0x24: {
+        int mode = mModeManager.Mode();
+        mModeManager.SetMode(a);
+        SetAmbientScore(mode);
+        break;
+    }
+    case 0x25: {
+        int volume = a * 1024 / 10;
+        g_pHitMan->ControlGroup(1)->SetVolume(volume);
+        SetAmbientScoreVolume(volume);
+        break;
+    }
+    case 0x26:
+        g_pHitMan->ControlGroup(2)->SetVolume(a * 1024 / 10);
+        _pActualAudio->SetMusicVolume(a * 0.1f);
+        break;
+    case 0x27:
+        g_pHitMan->ControlGroup(3)->SetVolume(a * 1024 / 10);
+        break;
+    case 0x28:
+        *(int *)a = g_pHitMan->ControlGroup(1)->Volume() * 10 / 1024;
+        break;
+    case 0x29:
+        *(int *)a = g_pHitMan->ControlGroup(2)->Volume() * 10 / 1024;
+        break;
+    case 0x2a:
+        *(int *)a = g_pHitMan->ControlGroup(3)->Volume() * 10 / 1024;
+        break;
+    case 0x2b: {
+        int volume = a * 1024 / 10;
+        g_pHitMan->ControlGroup(1)->SetVolume(volume);
+        break;
+    }
+    case 0x2c:
+        SetAmbientScoreVolume(a * 1024 / 10);
+        break;
+    case 0x2d:
+        if (mAmbientScore)
+            *(int *)a = mAmbientScore->GetVolume() * 10 / 1024;
+        break;
+    }
+    UpdateAllSndobVolPan();
+    return 1;
 }

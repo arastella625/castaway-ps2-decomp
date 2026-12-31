@@ -49,13 +49,6 @@ long cXPerson::TestAutonomy(bool &full)
     return 1;
 }
 
-#ifdef NON_MATCHING
-// Not matched: 8 of 334 words differ, all in IsIdling, which is inlined twice. The game loads the
-// state with lh into v0, tests it for 0, and sign-extends it from 16 bits into v1 for the test
-// against 3. GCC drops that extension unless the value went through 64 bits (it keeps no sign
-// information for those); then the first test is on a copy extended from 32 bits. Tried: long, int,
-// s16 and u16 accessors, one local or two reads, a switch, the narrowing on either test or both.
-// Routing_WaitingForStand has the same pair.
 extern "C" f32 cosf(f32 x);
 extern "C" f32 sinf(f32 x);
 
@@ -127,4 +120,3 @@ long cXPerson::TryLookTowards(StackElem *elem, XPrimParam *param)
         OBJECT_ERROR_CHECK(false, 0x27);
     }
 }
-#endif

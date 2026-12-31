@@ -5,13 +5,6 @@
 #include "game/simulator/core/cGZSnd.h"
 #include "game/simulator/utility/Random.h"
 
-// 0x244E60. Wii: Stop.
-bool AmbientScorePlayer::Stop()
-{
-    mState = kStopped;
-    return KillAllAmbientSounds();
-}
-
 // 0x244F48. Wii: SoundRangeCoversCurTime. A range that ends before it starts runs past midnight.
 bool AmbientScorePlayer::SoundRangeCoversCurTime(const ERAmbientSound *sound) const
 {

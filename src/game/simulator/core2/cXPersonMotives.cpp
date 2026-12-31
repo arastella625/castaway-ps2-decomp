@@ -66,7 +66,8 @@ extern const int sMoodCurveMap[]; // 0x4B8858
 // 77 of 103 words line up (21 differ): in all three loops the counter and the byte offset take
 // $s0 and $s1 the other way round. Tried: a counter for each loop, the loop as an inline taking the
 // set by pointer and by reference, a pointer that walks the map, the curve as a reference, the
-// motive as a local, and do/while around the body and its first call.
+// motive as a local, do/while around the body, its first call and its second, a while loop, unsigned and
+// s16 counters, and the element through begin(), a pointer sum and a byte offset.
 void cXPerson::InitializeMotiveStatics()
 {
     if (!sMoodCurvesSetup) {

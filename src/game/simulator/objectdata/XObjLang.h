@@ -51,6 +51,13 @@ public:
     T *operator->() const { return mObject; }
 };
 
+// Wii: IObjectDataResource, what the data factory makes. Slot 3's name is ObjectDataBehaviorTree's.
+class IObjectDataResource : public IConsoleUnknown {
+public:
+    virtual int GetFromDataID(const ObjectDataID &id);
+    virtual int LoadFromDataID(const ObjectDataID &id);
+};
+
 // Wii: NamespaceSelector. What a namespace ID resolves to.
 class EREdithTreeSet;
 
@@ -58,9 +65,9 @@ class NamespaceSelector {
 public:
     // Wii: DataCache, one loaded resource.
     struct DataCache {
-        s16 mID;                             // 0x0
-        ConsoleAutoRefCount<IConsoleUnknown> mObject; // 0x4
-        int field_0x8;                       // 0x8
+        u16 mID;                             // 0x0
+        ConsoleAutoRefCount<IObjectDataResource> mObject; // 0x4
+        int mUses;                           // 0x8  GetCacheItem drops the one with the fewest
     };
     typedef eastl::list<DataCache, eastl::allocator> CacheList;
 
@@ -69,6 +76,7 @@ public:
     CacheList mStringSets;    // 0x08
     CacheList mConstants;     // 0x14
     CacheList mSounds;        // 0x20
+    // How often a string set couldn't be loaded, by its ID: once is enough not to try again.
     eastl::map<int, int, eastl::less<int>, eastl::allocator> field_0x2c; // 0x2c
     EREdithTreeSet *mTreeSet; // 0x48  the namespace's trees, a counted resource
 
@@ -97,7 +105,7 @@ public:
     {
         return (ObjectDataBehaviorConstants *)GetCacheItem(id, &mConstants, 0xebd8cab4, 3);
     }
-    void *GetCacheItem(s16 id, void *cache, u32 type, int kind);
+    void *GetCacheItem(s16 id, void *cache, u32 type, int kind); // 0x2010F8  Wii: a CacheList & and a count
     StringSet *GetStringSet(s16 id) { return (StringSet *)GetCacheItem(id, &mStringSets, 0x6bc37bc5, 2); }
     // Wii: GetSoundInfo, inlined on PS2 (TryPlaySound).
     class SoundInfo *GetSoundInfo(s16 id)
