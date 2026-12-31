@@ -74,6 +74,16 @@ public:
         u32 state = mState;
         return (state >> 1) & 1;
     }
+    bool IsInBuildState() const
+    {
+        u32 state = mState;
+        return (state >> 2) & 1;
+    }
+    bool IsInRemoveState() const
+    {
+        u32 state = mState;
+        return (state >> 3) & 1;
+    }
     // Wii's names from here, inlined too.
     bool IsInFreeState() const { return mState == 0; }
     bool IsInInvalidState() const
@@ -81,6 +91,12 @@ public:
         u32 state = mState;
         return (state >> 5) & 1;
     }
+    // Wii's name: the floor in hand, copied whole. The struct's name is ours.
+    struct SelectedFloor {
+        FloorPaintShader *mShader;
+        int mPattern;
+    };
+    SelectedFloor &GetSelectedFloorData() { return (SelectedFloor &)mParams.mShader; }
     // A stick that has just left the centre moves the cursor a whole tile once.
     void UpdateStickState()
     {

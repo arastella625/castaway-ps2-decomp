@@ -231,3 +231,33 @@ f32 MorphTargetParam::ConvertScaleToMorphVal(f32 scale, Character::eSpecies spec
         value = GetMorphTargetRangeValue(mInfo, species, 2);
     return value;
 }
+
+// The scale, 0 to 1, of a value between the region's start and its end.
+static inline f32 MorphValToScale(const CasSimTypeInfo *const &info, f32 value, Character::eSpecies species, int region)
+{
+    f32 start = GetLatticeStart(info, species, region);
+    f32 range = GetLatticeEnd(info, species, region) - GetLatticeStart(info, species, region);
+    return (value - start) / range;
+}
+
+// The original tests the division twice before it returns it; a macro, as the divisions show.
+#define LATTICE_SCALE \
+    (value - GetLatticeStart(mInfo, species, region)) / (GetLatticeEnd(mInfo, species, region) - GetLatticeStart(mInfo, species, region))
+
+f32 LatticeParam::ConvertMorphValToScale(f32 value, Character::eSpecies species, Sim::eLatticeMorphRegion region) const
+{
+    return LATTICE_SCALE >= 0.0f ? (LATTICE_SCALE <= 1.0f ? MorphValToScale(mInfo, value, species, region) : 1.0f) : 0.0f;
+}
+
+f32 MorphTargetParam::ConvertMorphValToScale(f32 value, Character::eSpecies species, Sim::eMorphTargetRegion region) const
+{
+    f32 start = GetMorphTargetRangeValue(mInfo, species, 0);
+    f32 range = GetMorphTargetRangeValue(mInfo, species, 2) - GetMorphTargetRangeValue(mInfo, species, 0);
+    f32 scale =
+        (value - start) / range;
+    if (scale < 0.0f)
+        return 0.0f;
+    if (scale > 1.0f)
+        scale = 1.0f;
+    return scale;
+}

@@ -1,5 +1,6 @@
 #include "game/animation/SAnimator2.h"
 
+#include "base/core/EVec3Decomp.h"
 #include "common/EGlobal.h"
 #include "engine/manager/EAnimManager.h"
 #include "game/animation/LowMotiveAnim.h"
@@ -7,6 +8,8 @@
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core/SoundPlayer.h"
 #include "game/simulator/core2/cXPerson.h"
+extern "C" f32 cosf(f32 x);
+extern "C" f32 sinf(f32 x);
 
 // What picks the clips for walking: the gait, the low-motive walks, and loading and dropping them.
 
@@ -54,55 +57,6 @@ void SAnimator2::UpdateTrackScale(EACTrack *track, bool scaled)
 {
     if (scaled)
         mESim->mAnimController.SetTrackScale(track, MiscTweakTool::kTrackScale);
-}
-
-// The clip for the current gait: run, a low-motive walk if its clip has loaded, or the walk.
-// Ghosts have their own two.
-inline void SAnimator2::getWalkRunSkillIDInline(const AnimRef *&ref, bool &scaled)
-{
-    scaled = false;
-    if (mWalkRunStyle == 3) {
-        if (mPerson->IsGhost()) {
-            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x4a), ref, scaled);
-        } else {
-            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x12), ref, scaled);
-            if (!_animman.GetRef(ref->mId))
-                GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x14), ref, scaled);
-        }
-    } else if (mWalkRunStyle == 4) {
-        if (mPerson->IsGhost()) {
-            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x4a), ref, scaled);
-        } else {
-            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x3b), ref, scaled);
-            if (!_animman.GetRef(ref->mId))
-                GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x14), ref, scaled);
-        }
-    } else if (mWalkRunStyle == 1 || mWalkRunStyle == 9 || mWalkRunStyle == 2) {
-        if (mPerson->IsGhost())
-            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x49), ref, scaled);
-        else
-            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x15), ref, scaled);
-    } else {
-        if (mPerson->IsGhost()) {
-            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x4a), ref, scaled);
-        } else {
-            switch (mLowMotive) {
-            case 5:
-                GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x12), ref, scaled);
-                if (!_animman.GetRef(ref->mId))
-                    GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x14), ref, scaled);
-                break;
-            case 9:
-                GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x3b), ref, scaled);
-                if (!_animman.GetRef(ref->mId))
-                    GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x14), ref, scaled);
-                break;
-            default:
-                GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x14), ref, scaled);
-                break;
-            }
-        }
-    }
 }
 
 void SAnimator2::getWalkRunSkillID(const AnimRef *&ref, bool &scaled)
@@ -658,7 +612,7 @@ void SAnimator2::handleImpatientIdleAnimation()
 // The clip for a turn on the spot, by its size (1 to 5) and its side: a negative one is the same
 // clip with `flipped` set. In follow stages 1 and 8, or under direct control, the set is another
 // one, whose two smallest turns share a clip.
-void SAnimator2::getTurnSkillID(const AnimRef *&ref, int turn, bool &flipped, bool &mirrored)
+inline void SAnimator2::getTurnSkillIDInline(const AnimRef *&ref, int turn, bool &flipped, bool &mirrored)
 {
     flipped = false;
     mirrored = false;
@@ -716,6 +670,11 @@ void SAnimator2::getTurnSkillID(const AnimRef *&ref, int turn, bool &flipped, bo
             break;
         }
     }
+}
+
+void SAnimator2::getTurnSkillID(const AnimRef *&ref, int turn, bool &flipped, bool &mirrored)
+{
+    getTurnSkillIDInline(ref, turn, flipped, mirrored);
 }
 
 #ifdef NON_MATCHING
@@ -847,5 +806,399 @@ void SAnimator2::updateFreeMoveState()
     } else if (mDesiredAnimState != mAnimState) {
         CheckOptionalMotionAnimStatusOnStateChange((eAnimState)mDesiredAnimState);
         mAnimState = mDesiredAnimState;
+    }
+}
+
+// Wii: the four helpers of handleSidestepAnimation.
+inline void SAnimator2::setSideStepSpeedFromAnimation(const AnimRef *ref)
+{
+    EVec3 trans;
+    EACTrack track;
+    if (!(mMeasuredClips & 0x10)) {
+        ERAnim *anim = (ERAnim *)_animman.AddRef(ref->mId, 0, 0);
+        if (anim) {
+            f32 duration = getAnimDuration(anim) * (DirectControlTweakTool::kSidestepStopMotionTrackPos - DirectControlTweakTool::kSidestepStartMotionTrackPos);
+            duration *= 0.5f;
+            if (0.0f != duration) {
+                track.mAnim = anim;
+                mESim->mAnimController.CreateStreams(&track);
+                EACTrackNodeStreams *streams = track.mStreams;
+                int index = anim->mNodes[1].field_0xc;
+                streams++;
+                if (index != 0) {
+                    if (index > 0)
+                        trans = *(EVec3 *)&anim->field_0x50[index];
+                    else
+                        trans = streams->field_0x8->GetFrame((anim->field_0x18 - 1) * 0.5f);
+                    f32 distance = CallFabsf(trans.y);
+                    if (distance > kMinWalkAnimDistance) {
+                        distance *= 16.0f;
+                        mClipVelocity[4] = distance / duration;
+                    }
+                }
+                mESim->mAnimController.DestroyStreams(&track);
+                track.mAnim = 0;
+            } else {
+                _animman.DelRef(anim, 1);
+            }
+            mMeasuredClips |= 0x10;
+        }
+    }
+}
+
+inline void SAnimator2::getSidestepSkillIDs(const AnimRef *&ref, const AnimRef *&side, f32 angle, bool &mirrored, bool &sideMirrored)
+{
+    bool front = 1;
+    bool left = 1;
+    mirrored = false;
+    sideMirrored = false;
+    if (angle < -1.5707964f || angle > 1.5707964f)
+        front = 0;
+    if (angle > 0.0f)
+        left = 0;
+    if (left == 1) {
+        GetStdAnimRef(mPerson, (StdAnimIdx)0x28, side, sideMirrored);
+        if (front == 1)
+            GetStdAnimRef(mPerson, (StdAnimIdx)0x2a, ref, mirrored);
+        else
+            GetStdAnimRef(mPerson, (StdAnimIdx)0x2c, ref, mirrored);
+    } else {
+        GetStdAnimRef(mPerson, (StdAnimIdx)0x27, side, sideMirrored);
+        if (front == 1)
+            GetStdAnimRef(mPerson, (StdAnimIdx)0x29, ref, mirrored);
+        else
+            GetStdAnimRef(mPerson, (StdAnimIdx)0x2b, ref, mirrored);
+    }
+}
+
+inline f32 SAnimator2::getSidestepIntensity()
+{
+    f32 intensity = sinf(mSpeedRatio);
+    intensity *= intensity;
+    if (intensity < 0.0001f)
+        intensity = 0.0f;
+    else if (intensity > 0.9999f)
+        intensity = 1.0f;
+    return intensity;
+}
+
+inline void SAnimator2::initSidestep()
+{
+    const AnimRef *ref;
+    const AnimRef *side;
+    bool mirrored;
+    bool sideMirrored;
+    if (mMonitoredTrack)
+        DetachMonitoredTrackInline();
+    getSidestepSkillIDs(ref, side, mSpeedRatio, mirrored, sideMirrored);
+    setSideStepSpeedFromAnimation(ref);
+    f32 intensity = getSidestepIntensity();
+    EACTrack *track;
+    if (1.0f == intensity) {
+        track = mESim->mAnimController.SetTrackAnim((eTrackFlags)0x40, side->mId, 2, BlendingTweakTool::kSidestepBlendTime, 0);
+        track->field_0x11 = 0;
+        UpdateTrackScale(track, sideMirrored);
+    } else {
+        mMonitoredTrack = mESim->mAnimController.SetTrackAnim((eTrackFlags)0x40, side->mId, 2, BlendingTweakTool::kSidestepBlendTime, 0);
+        UpdateTrackScale(mMonitoredTrack, sideMirrored);
+        mMonitoredTrack->mFlags &= ~0x40000;
+        mMonitoredTrack->field_0x11 = 0;
+        track = mESim->mAnimController.SetTrackAnim((eTrackFlags)2, ref->mId, 5, -1.0f, 0);
+        track->field_0x11 = 0;
+        UpdateTrackScale(track, mirrored);
+        mESim->mAnimController.SetTrackPhaseLock(mMonitoredTrack, track, 0.0f);
+        mESim->mAnimController.SetTrackIntensity(mMonitoredTrack, intensity, false);
+    }
+    mESim->mAnimController.SetTrackSpeed((eTrackFlags)0x20000, mPlayRate * DirectControlTweakTool::kRoutingSidestepVelocity / mClipVelocity[4]);
+    mAnimFlags |= 2;
+}
+
+void SAnimator2::handleSidestepAnimation()
+{
+    if (mFollowStage == 2) {
+        if (!(mAnimFlags & 2))
+            initSidestep();
+    }
+}
+
+// Walking and running under direct control: the clip, its speed, and one step of the Sim.
+void SAnimator2::handleFreeMoveWalkRunAnimation()
+{
+    EVec3 oldPos;
+    EVec2 facing;
+    u32 id = mESim->mAnimController.GetTrackAnimId((eTrackFlags)0x20000);
+    const AnimRef *ref;
+    bool scaled;
+    f32 time = _dt * mPlayRate * mPauseMultiplier;
+    int style = 9;
+    if (mAnimState == 13) {
+        style = 8;
+    } else if (mAnimState == 14 && mLowMotive) {
+        ref = 0;
+        if (mLowMotive == 5)
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x12), ref, scaled);
+        else if (mLowMotive == 9)
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x3b), ref, scaled);
+        if (ref && _animman.GetRef(ref->mId))
+            style = 8;
+    }
+    if (style != mWalkRunStyle) {
+        mOldWalkRunStyle = mWalkRunStyle;
+        mWalkRunStyle = style;
+    }
+    oldPos = mPos;
+    stopIdleOverlay();
+    getWalkRunSkillIDInline(ref, scaled);
+    if (ref->mId != id) {
+        if (mMonitoredTrack && !(mMonitoredTrack->mFlags & 0x4000000))
+            DetachMonitoredTrackInline();
+        setMovementVelocityFromAnimation();
+        EACTrack *old = 0;
+        EACTrack *track = mESim->mAnimController.SetTrackAnim((eTrackFlags)2, ref->mId, 2, BlendingTweakTool::kWalkRunBlendTime, &old);
+        UpdateTrackScale(track, scaled);
+        SetSkillName(ref);
+        if (old && (old->mFlags & 0x20000000))
+            track->mFlags |= 0x20000000;
+    }
+    f32 speed = GetMovementVelocityFromStyle((eWalkRunStyle)mWalkRunStyle);
+    speed += speed * field_0x164 * DirectControlTweakTool::kCameraZoomVelocityFactor;
+    speed *= GetTrackScaleVelocityFactor();
+    if (mWalkRunStyle == 8)
+        mESim->mAnimController.SetTrackSpeed((eTrackFlags)0x20000, mPlayRate * speed / mClipVelocity[0]);
+    else if (mWalkRunStyle == 9)
+        mESim->mAnimController.SetTrackSpeed((eTrackFlags)0x20000, mPlayRate * speed / mClipVelocity[1]);
+    mSpeedRatio = 0.0f;
+    EACTrack *outgoing = GetFirstOutgoingTrack(mESim->mAnimController);
+    if (outgoing) {
+        mSpeedRatio = 1.0f - outgoing->mIntensity;
+        f32 oldSpeed = 0.0f;
+        if (outgoing->mFlags & 2) {
+            oldSpeed = GetMovementVelocityFromStyle((eWalkRunStyle)mOldWalkRunStyle);
+            oldSpeed += oldSpeed * field_0x164 * DirectControlTweakTool::kCameraZoomVelocityFactor;
+            oldSpeed *= GetTrackScaleVelocityFactor();
+        }
+        speed = oldSpeed + (speed - oldSpeed) * mSpeedRatio;
+    }
+    facing.x = cosf(-mRealDir);
+    facing.y = sinf(-mRealDir);
+    EVec2 move(0.0f, 0.0f);
+    move = facing * time * speed;
+    mPos.x += move.x;
+    mPos.y += move.y;
+    mPerson->field_0x120 = 1;
+    CheckCollision(*(EVec2 *)&oldPos, *(EVec2 *)&mPos);
+    FTilePt tile;
+    tile.mX = (int)(mPos.x + 0.5f);
+    tile.mY = (int)(mPos.y + 0.5f);
+    if (!mPerson->CanPlace(tile, mPerson->GetLevelOutOfLine(), 0, 0))
+        mPos = oldPos;
+    else
+        mPerson->Place(tile, mPerson->GetLevelOutOfLine(), 0, 0);
+    mPerson->field_0x120 = 0;
+}
+
+inline void SAnimator2::getMotionCurveSkillID(const AnimRef *&ref, bool &scaled)
+{
+    if (mWalkRunStyle == 0)
+        GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x4b), ref, scaled);
+    else if (mWalkRunStyle == 1)
+        GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x4c), ref, scaled);
+    else
+        ref = 0;
+}
+
+inline void SAnimator2::SetupWalkRunCurveBlendTrack(EACTrack *track)
+{
+    f32 pos = mESim->mAnimController.GetTrackPos(mMonitoredTrack);
+    if (pos > 0.0f)
+        mESim->mAnimController.SetTrackPos(track, pos, false);
+}
+
+inline void SAnimator2::initWalkRun()
+{
+    const AnimRef *ref;
+    bool scaled;
+    const AnimRef *curve;
+    bool curveScaled;
+    EACTrack *old = 0;
+    if (!((mAnimFlags & 1) || (mAnimFlags & 0x40000000)))
+        UpdateNPCAutoRunState();
+    if (IsSmoothRouteEnabled() && mCurDestNode <= mMinMovementIndex + 1 && !(mAnimFlags & 0x40000000))
+        mWalkRunStyle = 0;
+    getWalkRunSkillIDInline(ref, scaled);
+    getMotionCurveSkillID(curve, curveScaled);
+    EACTrack *curveTrack = 0;
+    EACTrack *track;
+    if (!IsSmoothRouteEnabled()) {
+        f32 blend = -1.0f;
+        if (mPerson->IsPet() || mPerson->IsChimp() || mPerson->IsBoar())
+            blend = 0.0f;
+        track = mESim->mAnimController.SetTrackAnim((eTrackFlags)2, ref->mId, 2, blend, &old);
+    } else {
+        if (curve) {
+            curveTrack = mESim->mAnimController.SetTrackAnim((eTrackFlags)0x10000, curve->mId, 2, BlendingTweakTool::kDefaultBlendTime, 0);
+            curveTrack->field_0x11 = 0;
+            curveTrack->mFlags &= ~0x40000;
+            curveTrack->mFlags |= 0x4000000;
+            UpdateTrackScale(curveTrack, curveScaled);
+            track = mESim->mAnimController.SetTrackAnim((eTrackFlags)2, ref->mId, 4, -1.0f, &old);
+        } else {
+            track = mESim->mAnimController.SetTrackAnim((eTrackFlags)2, ref->mId, 4, -1.0f, &old);
+        }
+    }
+    if (curveTrack && track) {
+        mESim->mAnimController.SetTrackIntensity(curveTrack, 0.0001f, false);
+        mESim->mAnimController.SetTrackPhaseLock(curveTrack, track, 0.0f);
+    }
+    UpdateTrackScale(track, scaled);
+    SetSkillName(ref);
+    if (old) {
+        if (mMonitoredTrack)
+            DetachMonitoredTrackInline();
+        mMonitoredTrack = old;
+        if (old->mFlags & 0x20000000)
+            track->mFlags |= 0x20000000;
+        if (mAnimFlags & 0x40000000)
+            SetupWalkRunCurveBlendTrack(track);
+        else if (!IsSmoothRouteEnabled())
+            DetachMonitoredTrackInline();
+        else
+            mAnimFlags |= 4;
+        if (!(mAnimFlags & 0x40000000) && mPerson->IsPet())
+            mSpeedRatio = 1.0f;
+    }
+    mAnimFlags |= 2;
+    mAnimFlags &= ~0x40000000;
+}
+
+inline void SAnimator2::initWalkRunFadeOut()
+{
+    const AnimRef *ref;
+    bool scaled;
+    EACTrack *old = 0;
+    GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)3), ref, scaled);
+    UpdateTrackScale(mESim->mAnimController.SetTrackAnim((eTrackFlags)1, ref->mId, 4, -1.0f, &old), scaled);
+    SetSkillName(ref);
+    if (old) {
+        if (mMonitoredTrack)
+            DetachMonitoredTrackInline();
+        mMonitoredTrack = old;
+    }
+}
+
+void SAnimator2::handleWalkRunAnimation()
+{
+    if (mFollowStage == 3) {
+        if (!(mESim->mAnimController.ExecutingFlags() & 2))
+            mAnimFlags &= ~2;
+        if (!(mAnimFlags & 2))
+            initWalkRun();
+        if (mAnimFlags & 4) {
+            if (mMonitoredTrack) {
+                f32 intensity = 1.0f - mSpeedRatio;
+                if (intensity < 0.0001f)
+                    intensity = 0.0f;
+                mESim->mAnimController.SetTrackIntensity(mMonitoredTrack, intensity, false);
+                if (0.0f == intensity) {
+                    mMonitoredTrack = 0;
+                    mAnimFlags &= ~4;
+                }
+            }
+        } else if (mAnimFlags & 8) {
+            if ((mESim->mAnimController.ExecutingFlags() & 1) == 0)
+                initWalkRunFadeOut();
+            if (mMonitoredTrack) {
+                f32 intensity = mSpeedRatio;
+                if (intensity < 0.0001f)
+                    intensity = 0.0f;
+                mESim->mAnimController.SetTrackIntensity(mMonitoredTrack, intensity, false);
+                if (0.0f == intensity) {
+                    mMonitoredTrack = 0;
+                    mAnimFlags &= ~8;
+                }
+            }
+        }
+        f32 rate;
+        if (mMonitoredTrack && (mMonitoredTrack->mFlags & 2)) {
+            if (mWalkRunStyle == 1 || mWalkRunStyle == 2) {
+                rate = GetMovementVelocityFromStyle((eWalkRunStyle)mWalkRunStyle) / mClipVelocity[1] * GetTrackScaleVelocityFactor();
+            } else {
+                rate = GetTrackScaleVelocityFactor();
+            }
+        } else if (mWalkRunStyle == 0) {
+            rate = GetMovementVelocityFromStyle((eWalkRunStyle)mWalkRunStyle) / mClipVelocity[0] * mSpeedRatio * GetTrackScaleVelocityFactor();
+        } else if (mWalkRunStyle == 1 || mWalkRunStyle == 2) {
+            rate = GetMovementVelocityFromStyle((eWalkRunStyle)mWalkRunStyle) / mClipVelocity[1] * mSpeedRatio * GetTrackScaleVelocityFactor();
+        } else {
+            rate = GetTrackScaleVelocityFactor() * mSpeedRatio;
+        }
+        mESim->mAnimController.SetTrackSpeed((eTrackFlags)0x20000, mPlayRate * mPauseMultiplier * rate);
+        field_0x230 = 1;
+    } else {
+        field_0x22c = 0.0f;
+        field_0x230 = 0;
+    }
+}
+
+// Starts the clip for a turn on the spot, at the speed the Sim turns at (GetTurnRate has the same
+// numbers).
+void SAnimator2::handleTurnAnimation()
+{
+    if (!(mESim->mAnimController.ExecutingFlags() & 0xc))
+        mAnimFlags &= ~0x10;
+    if (mAnimFlags & 0x10)
+        return;
+    if (mPortalState == 2 || (mPortalState == 1 && mAnimState == 3))
+        return;
+    const AnimRef *ref;
+    bool flipped;
+    bool mirrored;
+    getTurnSkillIDInline(ref, field_0x1c4, flipped, mirrored);
+    u32 flags = 0;
+    if (mAnimState == 2 || mAnimState == 0x11) {
+        flags = 4;
+    } else if (mAnimState == 3 || mAnimState == 0xf) {
+        flags = 8;
+        if (mAnimState & 3)
+            mAnimFlags |= 0x10000000;
+    } else if (IsDirectControlEnabled()) {
+        flags = mESim->mAnimController.ExecutingFlags() & 2 ? 8 : 4;
+    }
+    f32 blend;
+    if (mESim->mAnimController.ExecutingFlags() & flags)
+        blend = BlendingTweakTool::kTurnToTurnBlendTime;
+    else
+        blend = BlendingTweakTool::kOtherToTurnBlendTime;
+    SetSkillName(ref);
+    EACTrack *track = mESim->mAnimController.SetTrackAnim((eTrackFlags)flags, ref->mId, -1, blend, 0);
+    UpdateTrackScale(track, mirrored);
+    if (mAnimFlags & 0x10000000)
+        mESim->mAnimController.SetTrackCleanup(track, TrackCleanup, (u32)this, 1);
+    mESim->mAnimController.SetTrackPos(track, 0.0f, true);
+    if (flipped)
+        track->mFlags |= 0x20000000;
+    track->field_0x11 = 1;
+    mAnimFlags |= 0x10;
+    f32 rate;
+    if (mAnimState == 0xc) {
+        f32 factor = DirectControlTweakTool::kTurnRateInPlace / mTurnRate;
+        mESim->mAnimController.SetTrackSpeed(track, mPlayRate * mPauseMultiplier * factor);
+    } else {
+        if (mPerson->IsPet()) {
+            f32 speed;
+            if (!IsSmoothRouteEnabled() && mFollowStage == 1)
+                speed = 11.309734f;
+            else
+                speed = 3.7699115f;
+            rate = speed / mTurnRate;
+        } else if (mPerson->IsChimp() || mPerson->IsBoar()) {
+            f32 speed = 3.0159292f;
+            rate = speed / mTurnRate;
+            if (mFollowStage != 1)
+                rate = mTurnRate;
+        } else {
+            rate = 6.9115043f / mTurnRate;
+        }
+        mESim->mAnimController.SetTrackSpeed(track, mPlayRate * mPauseMultiplier * rate);
     }
 }

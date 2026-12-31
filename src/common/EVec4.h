@@ -4,6 +4,7 @@
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "common/types.h"
 #include "common/EVec3.h"
+#include "common/FastSqrt.h"
 
 // Wii: EVec4, four floats. Wii has the constructor from an EVec3 (w = 1) and a conversion
 // to EVec3& that the colour setters use.
@@ -58,11 +59,33 @@ struct EVec4 {
         w = v;
         return *this;
     }
+    // Wii: __amu__5EVec4Ff (EvaluateLightAtVertices' corners by a wall).
+    EVec4 &operator*=(f32 s)
+    {
+        x *= s;
+        y *= s;
+        z *= s;
+        w *= s;
+        return *this;
+    }
+    f32 MagSq() const { return x * x + y * y + z * z + w * w; }
+    f32 Mag() const { return fastsqrtf(MagSq()); }
+    // All four, as EMat4::ToEulerXYZ does to its rows.
+    EVec4 &Normalize()
+    {
+        f32 mag = Mag();
+        if (mag != 0.0f)
+            *this *= 1.0f / mag;
+        return *this;
+    }
     // Wii: __vc__5EVec4Fi.
     f32 &operator[](int index) { return (&x)[index]; }
     const f32 &operator[](int index) const { return (&x)[index]; }
     // Wii: __ml__5EVec4CFf, __apl__5EVec4FRC5EVec4 and Mult__5EVec4FRC5EVec4RC5EVec4, inline here.
     EVec4 operator*(f32 s) const { return EVec4(x * s, y * s, z * s, w * s); }
+    // Wii: __pl__5EVec4CFRC5EVec4 (AptShaderWord::Draw); written out in E3DWindow::TransformToWorld.
+    EVec4 operator+(const EVec4 &v) const { return EVec4(x + v.x, y + v.y, z + v.z, w + v.w); }
+    EVec4 operator-(const EVec4 &v) const { return EVec4(x - v.x, y - v.y, z - v.z, w - v.w); }
     EVec4 &operator+=(const EVec4 &other)
     {
         x += other.x;
@@ -74,6 +97,8 @@ struct EVec4 {
     void Mult(const EVec4 &a, const EVec4 &b) { *this = EVec4(a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w); }
 };
 STATIC_ASSERT(EVec4_size, sizeof(EVec4) == 0x10);
+
+inline EVec4 operator*(f32 s, const EVec4 &v) { return EVec4(s * v.x, s * v.y, s * v.z, s * v.w); }
 
 inline EVec4 &EMat4::operator[](int row) { return *(EVec4 *)m[row]; }
 inline const EVec4 &EMat4::operator[](int row) const { return *(const EVec4 *)m[row]; }

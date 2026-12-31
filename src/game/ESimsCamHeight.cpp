@@ -1,35 +1,10 @@
 #include "game/interactor/CameraManager.h"
 #include "common/EGlobal.h"
+#include "game/ESimsCamMath.h"
 #include "game/animation/SAnimator2.h"
 #include "game/animation/TweakTools.h"
 #include "game/interactor/InteractorManager.h"
 #include "game/simulator/core2/cXPerson.h"
-
-extern f32 _dt; // 0x49FDC4
-
-// Wii: InterpolateSmooth, in an unnamed namespace there. Moves a value towards another one and
-// says whether it has arrived.
-template <class T>
-inline bool InterpolateSmooth(T *value, const T &to, f32 speed, f32 seconds)
-{
-    f32 distance = to - *value;
-    if (CallFabsf(distance) > 0.01f) {
-        f32 step = distance * speed * seconds;
-        if (CallFabsf(step) > CallFabsf(distance))
-            step = distance;
-        *value += step;
-        return false;
-    }
-    *value = to;
-    return true;
-}
-
-// The frame's time, from 0 to a quarter of a second.
-inline f32 GetCameraSeconds()
-{
-    f32 seconds = _dt;
-    return seconds >= 0.0f ? seconds <? 0.25f : 0.0f;
-}
 
 // Even states are settled; the odd one after each is the way there.
 int ESimsCam::GetStateFromFlag(u16 flags, bool a)
@@ -143,8 +118,6 @@ inline f32 SAnimator2::getPersonDirectionInline()
         direction -= 6.2831855f;
     return direction;
 }
-
-inline f32 ANGLE_RTOD(f32 angle) { return angle * 57.295776f; }
 
 // Without an angle the camera goes behind the player's Sim.
 void ESimsCam::ResetPos(f32 angle)

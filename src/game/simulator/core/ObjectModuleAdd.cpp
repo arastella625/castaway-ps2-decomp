@@ -9,7 +9,7 @@
 #include "game/simulator/core2/cXPortal.h"
 #include "game/statemachine/ELiveMode.h"
 
-s16 ObjectModule::AddObject(cXObject *object, s16 id, bool atEnd)
+int ObjectModule::AddObject(cXObject *object, s16 id, bool atEnd)
 {
     if (id == 0) {
         for (id = _pApp->mGameState == 2 ? 0x401 : 1; (u16)id <= mObjects.size(); id++) {

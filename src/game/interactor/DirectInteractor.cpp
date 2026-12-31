@@ -25,6 +25,7 @@
 #include "game/ui/core/OptionsRecon.h"
 #include "game/statemachine/StateMachineFlow.h"
 #include "engine/utility/Intersect.h"
+#include "common/FastSqrt.h"
 #include "game/level/EBaseInstance.h"
 
 extern "C" {
@@ -192,12 +193,15 @@ void InteractorModule::DirectInteractor::CancelQueuedActions()
     CancelQueuedActionsInline();
 }
 
-#ifdef NON_MATCHING
-// 21 of 161 words differ (dd.py: 140 aligned): the saved registers rotate (the game keeps
-// &_globals in s1, the command in s2 and the Sim in s3; here the command, the Sim, then
-// &_globals), and IsInControl's test becomes sltu where the game moves canSwitch's 1 and uses
-// movz. Tried: a globals pointer or reference (104), canSwitch as int or declared first, the
-// command copied to an int, and the pet test as an inline helper (120).
+// CameraDirector::IsInControl, with its test in one piece.
+static inline bool IsInControl(const CameraDirector *director)
+{
+    bool inControl = false;
+    if (director->mState && director->mState != 8)
+        inControl = true;
+    return inControl;
+}
+
 // Nothing while there is no player Sim or a flow change is pending. Command 0 (a pet only when
 // pets are selectable) marks the press; 0x17 toggles the hut's transparency; 0x12 opens the Sim
 // switcher once a cancellable camera lets go; 4 cancels every action; 0x1C, PS2 only, asks for
@@ -218,7 +222,7 @@ void InteractorModule::DirectInteractor::OnCommandPressed(InteractorInputManager
     } else if (command == 0x12) {
         bool canSwitch = true;
         CameraDirector *director = _globals.mCameraDirector;
-        if (director && director->IsInControl()) {
+        if (director && IsInControl(director)) {
             // Wii: CanCancel.
             if (director->mMode)
                 director->ReleaseCurrentCamera();
@@ -252,7 +256,6 @@ void InteractorModule::DirectInteractor::OnCommandPressed(InteractorInputManager
         CancelQueuedActionsInline();
     }
 }
-#endif
 
 // The limit is 100000 seconds, so holding the button never cancels.
 bool InteractorModule::DirectInteractor::CheckCancelTimer()
@@ -371,15 +374,6 @@ void InteractorModule::DirectInteractor::ExecuteObjectActionMenu(cXObject *objec
         objects.RemoveAll();
         ResetInputState();
     }
-}
-
-// CameraDirector::IsInControl, with its test in one piece.
-static inline bool IsInControl(const CameraDirector *director)
-{
-    bool inControl = false;
-    if (director->mState && director->mState != 8)
-        inControl = true;
-    return inControl;
 }
 
 // Command 0x12 held opens the Sim switcher, once a running camera sequence lets go.
@@ -590,6 +584,35 @@ inline void InteractorModule::DirectInteractor::SendNeutralFreeMoveInputInline()
 void InteractorModule::DirectInteractor::SendNeutralFreeMoveInput()
 {
     SendNeutralFreeMoveInputInline();
+}
+
+// Wii's name: 9 stands still, 13 walks and 14 runs, which takes the stick nearly all the way.
+static inline int GetDesiredAnimState(bool still, const EVec2 &stick)
+{
+    f32 length;
+    if (still || (length = fastsqrtf(stick.x * stick.x + stick.y * stick.y)) <= 0.0f)
+        return 9;
+    if (length <= 0.98f * 0.98f)
+        return 13;
+    return 14;
+}
+
+// The stick turns the Sim and says whether it walks or runs.
+void InteractorModule::DirectInteractor::InterpretFreeMoveInput()
+{
+    if (mPerson) {
+        SAnimator2 *animator = (SAnimator2 *)mPerson->mAnimator;
+        int state = GetDesiredAnimState(field_0x44, mAxis[0]);
+        f32 facing;
+        if (state != 9) {
+            f32 stickAngle = 0.0f;
+            facing = GetCameraRelativeStickAngle(mAxis[0], mCamera, &stickAngle);
+        } else {
+            facing = -10000.0f;
+        }
+        animator->SetDesiredFacing(facing);
+        animator->SetDesiredAnimState(state);
+    }
 }
 
 static inline bool IsOutOfBounds(const cFixedWorld *world, const CTilePt &tile)

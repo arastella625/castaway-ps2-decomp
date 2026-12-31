@@ -108,6 +108,7 @@ public:
         EmptyLookupList();
         field_0x104 = 0;
     }
+    ~ECheats(); // Wii: a function; inlined on PS2, in EGlobalReset.cpp
     // Wii: HashList::resetHash, inlined on PS2.
     void resetHash(int index)
     {

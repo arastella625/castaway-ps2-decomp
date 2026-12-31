@@ -37,7 +37,9 @@ public:
     void CalculateModelOffset(); // 0x13C840
 };
 // Inline so that CasSimDescription's destructor inlines it, as the game does.
+#ifndef SIMBODYPART_DESTRUCTOR_OUT_OF_LINE // the class's own .cpp has the copy the vtable names
 inline SimBodyPartSleeves::~SimBodyPartSleeves() {}
+#endif
 STATIC_ASSERT(SimBodyPartSleeves_size, sizeof(SimBodyPartSleeves) == 0x28);
 
 #endif

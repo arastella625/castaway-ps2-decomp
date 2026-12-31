@@ -109,7 +109,11 @@ public:
 
     Interactor(); // 0x14F3F0
     // Inline: the subclasses' destructors end with this vtable store. Copy at 0x175880.
+#ifdef INTERACTOR_DESTRUCTOR_OUT_OF_LINE
+    virtual ~Interactor();
+#else
     virtual ~Interactor() {}
+#endif
     virtual void OnCreate() = 0;
     virtual void OnDestroy() = 0;
     virtual void OnStart(const InteractorParams *params) = 0;

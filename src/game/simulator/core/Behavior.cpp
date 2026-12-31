@@ -7,14 +7,11 @@
 extern u32 sGlobNamespaceID;
 
 
-#ifdef NON_MATCHING
-// Not matched: 54 of 60 words line up, the same AddRef difference as ResourceBehavior::Init.
 // 0x246418. Wii: Init.
 void Behavior::Init(Language *language, ObjSelector *selector)
 {
     InitInline(language, selector);
 }
-#endif
 
 // 0x1E8468. Wii: the destructor. The last behaviour to go frees the cached trees.
 Behavior::~Behavior()
@@ -128,19 +125,7 @@ u32 Behavior::GetResFileID(s16 treeID)
 
 int Behavior::GetTree(s16 treeID, ObjectDataBehaviorTree **result, bool load)
 {
-    u32 resFile = GetResFileID(treeID);
-    if (resFile == (u32)-1)
-        return 0;
-
-    ObjectDataID id(resFile, (u16)treeID);
-    if (*result == 0)
-        GetSmartDataFactory()->GetData(0x2beb2426, id, result);
-    if (*result != 0) {
-        if (load)
-            return (*result)->LoadFromDataID(id);
-        return (*result)->GetFromDataID(id);
-    }
-    return 0;
+    return GetTreeInline(treeID, result, load);
 }
 
 u8 ObjectDataBehaviorTree::GetType() const

@@ -217,16 +217,21 @@ void EPictureInPicture::resetPiP()
 
 // In screen units from the top left corner: (mSize + 1) tenths of the screen wide, and as tall
 // as the screen's aspect makes that.
-TRect<f32> EPictureInPicture::GetPIPRect()
+inline TRect<f32> EPictureInPicture::GetPIPRectInline()
 {
     TRect<f32> rect;
     f32 width = (mSize + 1) * 0.1f;
     f32 height = width * _pGfx->GetScreenAspect();
     rect.left = 0.03125f;
-    rect.top = 0.0446428582f;
     rect.right = 0.03125f + width;
+    rect.top = 0.0446428582f;
     rect.bottom = 0.0446428582f + height;
     return rect;
+}
+
+TRect<f32> EPictureInPicture::GetPIPRect()
+{
+    return GetPIPRectInline();
 }
 
 // Showing the object already shown starts it again; show false closes the view. A view
@@ -265,4 +270,14 @@ void EPictureInPicture::DoPictureInPicture(bool show, cXObject *object, bool b, 
 EPictureInPicture::~EPictureInPicture()
 {
     RESOURCE_DELREF(mFont);
+}
+
+// The inset's camera window: 45 degrees over the screen's aspect, in the size's tenths.
+void EPictureInPicture::setupPortal()
+{
+    TRect<f32> rect = GetPIPRectInline();
+    f32 size = (mSize + 1) * 0.1f;
+    f32 aspect = _pGfx->GetScreenAspect();
+    mWindow.SetViewport(rect);
+    mWindow.SetProjection(45.0f / aspect * size, 1.0f, 1.0f, 200.0f);
 }

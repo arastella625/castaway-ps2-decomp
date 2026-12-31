@@ -1,5 +1,6 @@
 #include "engine/manager/EPS2ControllerManager.h"
 #include "base/core/EThreadMutexInline.h"
+#include "common/EVec2Length.h"
 #include "base/ngc/ESemaphore.h"
 #include "base/ngc/ESleep.h"
 #include "engine/utility/PadLibrary.h"
@@ -463,4 +464,32 @@ void EPS2Controller::UpdateCentre(int stick, int x, int y)
     }
     mLast[stick][0] = x;
     mLast[stick][1] = y;
+}
+
+void EPS2Controller::ReadStick(const u8 *data, const int *, f32 *stick)
+{
+    int value = data[0] - 127;
+    int range = value < 0 ? 127 : 128;
+    f32 x = (f32)value
+            / (f32)range;
+    value = data[1] - 127;
+    range = value < 0 ? 127 : 128;
+    f32 y = (f32)value
+            / (f32)range;
+    EVec2 pos(x, y);
+    f32 length = Mag(pos);
+    if (length > 1.0f)
+        length = 1.0f;
+    if (length < 0.375f) {
+        stick[0] = stick[1] = 0.0f;
+        return;
+    }
+    length -= 0.375f;
+    length *= 1.6f;
+    if (length > 1.0f)
+        length = 1.0f;
+    Normalize(pos);
+    pos *= length;
+    stick[0] = pos.x;
+    stick[1] = -pos.y;
 }

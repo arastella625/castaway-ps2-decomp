@@ -861,3 +861,9 @@ NamespaceSelector *ObjectFolder::GetNamespaceSelector(u32 namespaceID)
     return &mNamespaces[namespaceID];
 }
 #endif
+
+// Opens the file the selector's object comes from, unless it's open already.
+void ObjectFolder::OpenResFile(ObjSelector *selector)
+{
+    *(QuickResFile **)selector = mFiles->Get(selector->mResFileData);
+}

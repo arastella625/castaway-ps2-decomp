@@ -32,7 +32,7 @@ public:
     bool mDirty;      // 0xA0
     f32 *mWeights;    // 0xA4
     EVec3 mMin;       // 0xA8  the corner parameters count from
-    u8 pad_0xb4[0xc];
+    EVec3 mMax;       // 0xB4
     EVec3 mScale;     // 0xC0  turns a distance from it into 0 to 1
     // How the slope at a point follows from its neighbours: the next and the one before it, at the
     // start of a cell (field_0xd8, field_0xd0) and at its end. The guess fits the arithmetic only.
@@ -58,6 +58,7 @@ public:
     virtual void Read(EStream &stream);
     virtual void Read(EFile *file);
 
+    void ParameterizeControlPoints();  // 0x43B1E0  Wii's name
     void GenerateControlPointDeltas(); // 0x43B7C8
     void BlendVolumes(); // 0x43B978
     // The curve through the middle two of four points, t of the way along. Our name.

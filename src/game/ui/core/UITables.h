@@ -569,6 +569,15 @@ public:
     CBFunctor0 mUpdateFunctor; // 0x0c  Wii +0x10: Update3D, in the update table
     // vptr                       0x1c
 
+    // The lists are cleared before the functor and after the vtable is stored: in the original they
+    // are members of this class, not of a base.
+    CBFunctorBase::DummyInit *ClearLists()
+    {
+        mHead = 0;
+        mTail = 0;
+        mFree = 0;
+        return 0;
+    }
     UI3D();          // 0x272B68
     virtual ~UI3D(); // 0x27A620
     Record *FindEntry(const char *name);              // 0x27A718

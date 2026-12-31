@@ -4,7 +4,8 @@ These rules keep the decompilation trustworthy and the repo safe to publish. Fou
 enforce the parts a machine can check:
 
 - `tools/verify.py` builds `src/` with the game's compiler and fails unless every function
-  is byte-identical to the game.
+  is byte-identical to the game. A full run also warns about functions that matched in this
+  checkout before and that nothing in `src/` compiles any more.
 - `rebuild/rebuild.py` links `src/` into a complete executable and fails unless its SHA-1
   is the game's. It catches what `verify.py` can't: a wrong address in `config/symbols.txt`,
   a function whose size or neighbours are wrong, or a string literal that differs from the
@@ -27,6 +28,13 @@ its assembler saw a label at every source line, and it puts up to two `nop`s bet
 `div.s` or `sqrt.s`. The module copies those labels over from a second compile with `-g`. **So line
 breaks matter in a function that divides floats:** two divisions on one line and on two lines are
 different code. Don't reflow such a statement without running the verifier.
+
+`tools/local_statics.py` is part of the build and a check. The compiler numbers a function's own
+statics within the file, so the module renames them to something `config/symbols.txt` can hold:
+`<function>$<variable>`, `<function>$guard` for the flag that says it is built, and
+`<function>$exit` for the function that destroys it. Each one needs its line there. The verifier
+then compares the exit function's code, the static's first value, and whether two statics claim the
+same bytes. The function in the name is the one the compiler wrote out right after the static.
 
 The Apt library has its own build setting, `APT` in `tools/verify.py`: GNU `as`, no filter and
 one more compiler option. `APT_SOURCE` there says which files it covers. A new Apt source goes

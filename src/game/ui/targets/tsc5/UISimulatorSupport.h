@@ -115,7 +115,9 @@ int get_price(ObjSelector *selector);             // 0x2E8AE0, 0 without a defin
 
 inline s16 *get_definitionInline(ObjSelector *selector)
 {
-    return selector ? selector->GetDefinition() : 0;
+    if (selector == 0)
+        return 0;
+    return selector->GetDefinition();
 }
 
 // The selector's catalog name copied into name, or an empty string; 1 when there was one.

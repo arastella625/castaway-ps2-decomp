@@ -6,6 +6,7 @@
 #include "game/ui/targets/s2c/H2DTarget.h"
 #include "game/statemachine/UIObjectBase.h"
 #include "game/ui/core/UIQDTarget.h"
+#include "game/ui/targets/tsc5/UISimulatorSupport.h"
 
 // An array, not a literal, so that strcpy is called (see TutorialGUIManager.cpp).
 static const char sLoaded[] = "loaded";
@@ -67,17 +68,6 @@ SVQTarget::~SVQTarget()
     UIObjectBaseClean();
 }
 
-// Cancel on a dialog goes back to the one before it; on the confirmed quit it shuts the screen.
-void SVQTarget::OnCancelDialog()
-{
-    if (mDialogState == 4) {
-        Shutdown();
-    } else {
-        SpawnSaveQuitDialogBox(mDialogState);
-        mDialogState = 4;
-    }
-}
-
 void SVQTarget::OnPetPlazaQuitDialogClose(int selection)
 {
     if (selection == 1) {
@@ -86,35 +76,6 @@ void SVQTarget::OnPetPlazaQuitDialogClose(int selection)
     } else {
         Shutdown();
     }
-}
-
-void SVQTarget::OnNeighborhoodDialogClose(int selection)
-{
-    if (selection == 1) {
-        H2DTarget::ReleasePause(true);
-        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)0x2A);
-        UIObjectBase::AptViewer_CallFunction("O2T_GameSaveDone", 0, 0, 0, 0);
-    } else {
-        Shutdown();
-    }
-}
-
-void SVQTarget::OnQuitConfirmDialogClose(int selection)
-{
-    if (selection == 1) {
-        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)1);
-    } else {
-        SpawnSaveQuitDialogBox(mDialogState);
-        mDialogState = 4;
-    }
-}
-
-void SVQTarget::OnDeathQuitConfirmDialogClose(int selection)
-{
-    if (selection == 1)
-        StateMachineFlow::SetFlowRequest((StateMachineFlow::eGameState)1);
-    else
-        Shutdown();
 }
 
 void SVQTarget::OnSaveGameComplete(bool success)

@@ -1,4 +1,8 @@
 #include "engine/resource/ERDataset.h"
+#include "base/core/EDataHeader.h"
+#include "base/core/EFile.h"
+#include "engine/manager/EDatasetManager.h"
+#include "engine/resource/EResourceLoader.h"
 
 void ERDataset::SafeDelete()
 {
@@ -110,4 +114,65 @@ void ERDataset::Construct(ERDataset *object)
 void ERDataset::Destruct(ERDataset *object)
 {
     object->ERDataset::~ERDataset();
+}
+
+// 'DTST' version 10. After a name and a count, each entry is the name of a manager, the resource's
+// id, its size and how many bytes of notes follow. The callback says whether to load the resource;
+// a resource that isn't loaded is skipped, and its bytes with it.
+void ERDataset::Load(EFile *file, u32 size, LoadCallback callback, void *context, int arg)
+{
+    int start = file->Tell();
+    EDataHeader header;
+    if (!header.Read(*file, 0x44545354, 10, 10))
+        return;
+    header.GetName();
+    field_0x10_a = header.field_0x10;
+    _datasetman.SetLoadProgress(0.0f);
+    Deallocate();
+    char name[0x40];
+    file->Read(name, sizeof(name));
+    int count;
+    file->Read(&count, sizeof(count));
+    mResources.reserve(count);
+    for (int i = 0; i < count; i++) {
+        char managerName[0x20];
+        if (file->Read(managerName, sizeof(managerName)) != sizeof(managerName) || !managerName[0])
+            break;
+        EResourceManager *manager = _pResLoader->FindResourceManager(managerName);
+        if (!manager) {
+            u32 id;
+            int bytes;
+            int notes;
+            file->Read(&id, sizeof(id));
+            file->Read(&bytes, sizeof(bytes));
+            file->Read(&notes, sizeof(notes));
+            if (notes)
+                file->Seek(notes, EFile::SeekType_Current);
+            file->Seek(bytes, EFile::SeekType_Current);
+            continue;
+        }
+        int read = file->Tell() - start;
+        _datasetman.SetLoadProgress((f32)read / (f32)size);
+        u32 id;
+        int bytes;
+        int notes;
+        file->Read(&id, sizeof(id));
+        file->Read(&bytes, sizeof(bytes));
+        file->Read(&notes, sizeof(notes));
+        if (notes)
+            file->Seek(notes, EFile::SeekType_Current);
+        if (callback && !callback(GetResId(), id, context, arg)) {
+            file->Seek(bytes, EFile::SeekType_Current);
+            continue;
+        }
+        EResource *resource = manager->AddRef(id, file, bytes);
+        if (resource) {
+            ResourceInfo info;
+            info.mId = id;
+            info.mManager = manager;
+            info.mResource = resource;
+            mResources.push_back(info);
+        }
+    }
+    _datasetman.SetLoadProgress(-1.0f);
 }

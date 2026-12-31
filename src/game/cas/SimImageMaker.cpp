@@ -1,5 +1,6 @@
 #include "game/cas/SimImageMaker.h"
 
+#include "common/EVec3Length.h"
 #include "engine/graphics/ERC.h"
 #include "engine/resource/ERTexture.h"
 #include "game/cas/CasUtils.h"
@@ -102,4 +103,38 @@ void SimImageMaker::PoseCharacter(ERC *erc)
     int count = GetNodeCount(mAnimController.mNodeInfo);
     EMat4 *matrices = GetNodeMatrices(mAnimController);
     erc->ModelMatrixList(matrices, count);
+}
+
+// One set per file on the Wii; names ours.
+extern EVec3 kImagePosDefault;        // 0x50AAB0
+extern EVec3 kImageRotDefault;
+extern EVec3 kImageScaleDefault;
+extern EVec3 kImageAmbient;           // 0x50AA40
+extern EVec3 kImageLightColors[3];    // 0x50AA50
+extern EVec3 kImageLightDirections[3]; // 0x50AA80
+
+void SimImageMaker::SetToDefaultValues()
+{
+    SetSpecies(Character::SPECIES_1);
+    mShader = 0;
+    mWidth = 0x20;
+    mHeight = 0x20;
+    mDepth = 8;
+    field_0xc = 0;
+    delete mModel;
+    mModel = 0;
+    memset(mModels, 0, sizeof(mModels));
+    mAnimID = kDefaultAnimID[SimModelTSC6::ConvertSpeciesToGenderIndex(mSpecies)];
+    field_0x1c4 = kImagePosDefault;
+    field_0x1d0 = kImageRotDefault;
+    field_0x1dc = kImageScaleDefault;
+    field_0x1e8 = 14.0f;
+    mLights.mAmbient = kImageAmbient;
+    mLights.mNumDirectional = 3;
+    mLights.mNumPoints = 0;
+    for (int i = 0; i < 3; i++) {
+        mLights.mDirectional[i].mColor = kImageLightColors[i];
+        mLights.mDirectional[i].mDirection = kImageLightDirections[i];
+        Normalize(mLights.mDirectional[i].mDirection);
+    }
 }

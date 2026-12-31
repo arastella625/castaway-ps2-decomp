@@ -10,6 +10,7 @@
 #include "game/simulator/core2/StackElem.h"
 #include "game/simulator/core/Behavior.h"
 #include "game/simulator/core/Neighborhood.h"
+#include "game/simulator/core/ObjDefinition.h"
 #include "game/simulator/core/ObjSelector.h"
 #include "game/simulator/core/Lot.h"
 #include "game/GameData.h"
@@ -27,6 +28,8 @@
 #include "game/simulator/core2/cXPortal.h"
 #include "game/simulator/objectdata/XObjLang.h"
 #include "game/simulator/core/Commander.h"
+#include "game/simulator/utility/BString.h"
+#include "game/simulator/utility/BString2.h"
 #include "game/EHouse.h"
 
 class ESpriteRenderMan {
@@ -435,6 +438,99 @@ void ObjectModule::DoReconObject(ReconBuffer *buffer, cXObject **object)
     DoReconObjectInline(buffer, object);
 }
 
+// Wii's name. Every object with its selector, then what each one saves of itself. Objects that
+// were saved as the type with GUID 0xB54AF253 are killed after a load.
+void ObjectModule::DoStream(ReconBuffer *buffer, int version)
+{
+    cXObject *object;
+    if (version >= 0x2f) {
+        bool compressed = true;
+        buffer->ReconBool(&compressed);
+        if (compressed)
+            buffer->EnableCompression();
+        ObjSelector *placeholder = GetObjectFolder()->GetSelectorByGUIDInline(0x7fd96b54);
+        if (!buffer->IsReading()) {
+            for (object = mFirst; object; object = object->GetNext()) {
+                s16 id = object->GetID();
+                buffer->Recon16(&id, 1);
+                ObjSelector *selector = object->GetSelector();
+                GetObjectFolder()->ReconSelector(&selector, buffer, true, version);
+            }
+            s16 end = 0;
+            buffer->Recon16(&end, 1);
+        } else {
+            s16 id;
+            buffer->Recon16(&id, 1);
+            while (id) {
+                ObjSelector *selector;
+                GetObjectFolder()->ReconSelector(&selector, buffer, true, version);
+                if (selector && ((ObjDefinition *)selector->GetDefinition())->mType == 9)
+                    selector = GetObjectFolder()->GetSelectorByGUIDInline(0xb54af253);
+                AddObject(ConstructObject(selector, 0), id, true);
+                buffer->Recon16(&id, 1);
+            }
+        }
+        buffer->ReconMark();
+
+        for (object = mFirst; object; object = object->GetNext()) {
+            ObjSelector *selector = object->GetSelector();
+            bool replaced = selector == placeholder || ((ObjDefinition *)selector->GetDefinition())->mGUID == (int)0xb54af253;
+            if (buffer->IsReading()) {
+                object->Initialize();
+                object->ReconStream(buffer, version, replaced);
+                object->SetMiscFlag(0x80, true);
+            } else {
+                object->ReconStream(buffer, version, replaced);
+            }
+            if (version >= 0x36) {
+                buffer->ReconInt(&mSimFlags[object->GetID() - 1], 1);
+                if (version < 0x39) {
+                    mSimFlags[object->GetID() - 1] &= 0xffff;
+                    mSimFlags[object->GetID() - 1] |= 0x10000;
+                }
+            }
+            if (buffer->IsReading())
+                buffer->ReadToNextMark();
+            buffer->ReconMark();
+        }
+        for (object = mFirst; object; object = object->GetNext())
+            Globs::pEORGlobals->AllocInstance(object);
+    }
+
+    DoReconObjectInline(buffer, &mTutorialObject);
+    if (version >= 0x34) {
+        int count = mModeBlockers.size();
+        buffer->ReconInt(&count, 1);
+        mModeBlockers.resize(count);
+        for (u32 i = 0; i < mModeBlockers.size(); i++)
+            DoReconObjectInline(buffer, &mModeBlockers[i]);
+        if (version < 0x40) {
+            BString name;
+            buffer->ReconString(name);
+        } else {
+            buffer->ReconString(cXObject::sLastUserTypedName);
+        }
+    }
+
+    cXObject *lost = mFirst;
+    while (lost) {
+        if (((ObjDefinition *)lost->GetSelector()->GetDefinition())->mGUID == (int)0xb54af253) {
+            KillObject(lost->GetID());
+            lost = mFirst;
+        } else {
+            lost = lost->GetNext();
+        }
+    }
+
+    PassiveInfluenceSystem *influence = GetSimulator()->GetPassiveInfluenceSystem();
+    if (influence) {
+        for (object = mFirst; object; object = object->GetNext()) {
+            if (object->IsInWorld())
+                influence->MoveObjectInWorld(object);
+        }
+    }
+}
+
 void ObjectModule::DoReconPerson(ReconBuffer *buffer, cXPerson **person)
 {
     cXObject *object = (cXObject *)*person;
@@ -564,13 +660,6 @@ bool ObjectModule::IsSelectionSwitchingAllowed()
     return true;
 }
 
-#ifdef NON_MATCHING
-// The compiler's output has the game's instructions (bnel to the next object, j $31 with
-// li 1, then bnez back to the loop and the shared return 0), but the loop closes with a
-// branch in reorder mode, which tools/asm_filter.py refuses ("a short loop ends in a branch
-// outside .set noreorder"). The game's loop is that branch plus the assembler's implicit
-// nop, the same case as cXObject::Simulate's sprite-slot loop in HANDOFF; it waits for the
-// filter question, not for a source change.
 bool ObjectModule::IsValidObject(const cXObject *object)
 {
     for (cXObject *it = mFirst; it != 0; it = it->mNext) {
@@ -579,7 +668,6 @@ bool ObjectModule::IsValidObject(const cXObject *object)
     }
     return false;
 }
-#endif
 
 void ObjectModule::AdvanceSelectedPerson()
 {
@@ -813,6 +901,8 @@ cXObject *ObjectModule::GetObjectByGUID(int guid)
 // different. The loop's first test uses v1 for v0, and the test of `id` branches to the shared
 // `return 0` instead of over it. Tried: the null checks as one test or two, five loop forms, the
 // iterator inside and outside the loop, `id` as an int, and four orders of the ending.
+// An empty asm statement before that `return 0` gives the game's code, so something the compiler
+// drops later stood there; 24 more spellings of the test didn't find it.
 int StartFireAtObjectLoc(cXObject *object, ObjSelector *selector)
 {
     if (!object)

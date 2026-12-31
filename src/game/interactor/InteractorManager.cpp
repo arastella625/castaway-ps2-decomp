@@ -144,15 +144,11 @@ bool InteractorModule::InteractorManager::ChangeActiveInteractorToNull(int id)
     return true;
 }
 
-#ifdef NON_MATCHING
-// Not measured: asm_filter.py refuses it. The range tests branch back to the first return, a
-// short loop to the assembler, which is where the game has its extra nops.
 // Nothing before Initialize, and no more than eight players.
 int InteractorModule::InteractorManager::IsValidPlayerId(int id) const
 {
     return IsValidPlayerIdInline(id);
 }
-#endif
 
 // Makes the input sessions, the visualizer and each player's interactors; a second call
 // replaces them. The first param is the player count, no larger than the second.

@@ -78,16 +78,19 @@ float AptCIH::GetProceduralProperty(AptProceduralProperty property)
 }
 
 // changed says that a script did it.
-// NON_MATCHING: 32 of 492 words differ, only in the float registers of the rotated halves of
-// Width, Height, XScale and YScale (the length, the cosine and mMatrix.a trade places). Tried:
-// the length, cosine and sine as locals of the function and of each case, the length and the
-// scale as one variable, the divisions in place, GetVectorLength with one return. What did
-// matter: scale starts at 0 before the test, and one variable holds the old and new cosine.
+// NON_MATCHING: 14 of 492 words differ, in the rotated halves of two cases. In Width the last two
+// products are made in the other order; in Height the game keeps the scale in f2 and ours in f12,
+// which moves the cosine and the sine. Tried: every mix, in each case, of locals of the function
+// or of the case for the length, cosine and sine, their order, the scale as one variable or two,
+// the factors' order and the stores' order; also the divisions in place and GetVectorLength with
+// one return. What did matter: scale starts at 0 before the test, one variable holds the old and
+// new cosine, and which case shares the function's length and sine.
 #ifdef NON_MATCHING
 void AptCIH::setProceduralProperty(AptProceduralProperty property, float value, bool changed)
 {
     AptRect rect;
     float length;
+    float sine;
     switch (property) {
     case AptProceduralProperty_Width: {
         setASChanged(changed != 0);
@@ -109,14 +112,14 @@ void AptCIH::setProceduralProperty(AptProceduralProperty property, float value, 
                 scale = 1.1322573f;
             setProceduralProperty(AptProceduralProperty_XScale, scale, true);
         } else {
-            length = getVectorLength(&mMatrix);
+            float length = getVectorLength(&mMatrix);
             float cosine = mMatrix.a / length;
             float sine = mMatrix.b / length;
             float scale = mMatrix.a / cosine + (value - width) / width;
             if (scale < 1.1322573f)
                 scale = 1.1322573f;
-            mMatrix.a = scale * cosine;
-            mMatrix.b = scale * sine;
+            mMatrix.b = sine * scale;
+            mMatrix.a = cosine * scale;
         }
         break;
     }
@@ -180,8 +183,8 @@ void AptCIH::setProceduralProperty(AptProceduralProperty property, float value, 
             mMatrix.a = value;
         } else {
             length = getVectorLength(&mMatrix);
+            sine = mMatrix.b / length;
             float cosine = mMatrix.a / length;
-            float sine = mMatrix.b / length;
             mMatrix.a = value * cosine;
             mMatrix.b = value * sine;
         }
@@ -192,9 +195,9 @@ void AptCIH::setProceduralProperty(AptProceduralProperty property, float value, 
         if (mMatrix.b == 0.0f && mMatrix.c == 0.0f) {
             mMatrix.d = value;
         } else {
-            length = getVectorLength(&mMatrix);
-            float cosine = mMatrix.a / length;
+            float length = getVectorLength(&mMatrix);
             float sine = mMatrix.b / length;
+            float cosine = mMatrix.a / length;
             mMatrix.d = value * cosine;
             mMatrix.c = value * -sine;
         }

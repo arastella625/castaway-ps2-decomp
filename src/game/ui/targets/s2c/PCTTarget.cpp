@@ -23,6 +23,7 @@
 #include "game/ui/core/CURTarget.h"
 #include "game/ui/core/UIScreenManager.h"
 #include "game/ui/targets/s2c/BBHTarget.h"
+#include "game/ui/targets/s2c/G2DTarget.h"
 #include "game/ui/targets/s2c/H2DTarget.h"
 #include "game/ui/targets/tsc5/UISimulatorSupport.h"
 #ifdef NON_MATCHING // for the constructor
@@ -2234,4 +2235,109 @@ bool PCTTarget::calc_motive_ratings()
         ++it;
     }
     return true;
+}
+
+// What the grab tool reports: nothing in hand (0 and 1), an object to sell or delete (2), one
+// picked up (3), and the ways out.
+bool PCTTarget::GrabManipulatorCallback(const InteractorModule::Interactor::CallbackData *callback)
+{
+    InteractorModule::GrabManipulator::CallbackData *data =
+        (InteractorModule::GrabManipulator::CallbackData *)callback;
+    switch (data->mState) {
+    case 4:
+        UISimulatorSupport::set_interactor_to_null();
+        set_dialog_visible_shown(false);
+        SetUIStatusText(0);
+        UISimulatorSupport::play_sound(0x048AE94F);
+        return true;
+    case 1:
+        if (mBBH) {
+            mBBH->SetBBHModeInline(2);
+            mBBH->SetCurrentPriceAndShaderID(0, 0);
+            mBBH->SetSellingPigInline(false);
+        }
+        SetUIStatusText(0);
+        return true;
+    case 0:
+        Globs::pHouse->ComputeAndStoreLotData();
+        if (mBBH) {
+            mBBH->SetBBHModeInline(2);
+            mBBH->SetCurrentPriceAndShaderID(0, 0);
+            mBBH->SetSellingPigInline(false);
+        }
+        if (data->field_0xc) {
+            if (!_globals.mEnableFreeItems) {
+                NotifyWantsFearsSystemOfPurchase(data->mObject->GetSelector());
+                int price = UISimulatorSupport::get_price(data->mObject->GetSelector());
+                SetSimulatorFunds(GetSimulatorFunds() - price);
+            }
+            UISimulatorSupport::play_sound(0x80E1A9CD);
+        } else {
+            UISimulatorSupport::play_sound(0x80E1A9CD);
+        }
+        SetUIStatusText(0);
+        return true;
+    case 3:
+        PickedUpObject(data->mObject, data->field_0xc);
+        return true;
+    case 2: {
+        cXObject *object = data->mObject;
+        if (object) {
+            bool sell = object->GetWasPlacedByPlayer();
+            if (_globals.mEnableFreeItems)
+                sell = true;
+            mDialog.field_0xc = 1;
+            mDialog.field_0x14 = 0;
+            if (sell) {
+                mDialog.mNumButtons = 3;
+                mDialog.field_0x4 = 2;
+                mDialog.field_0x30 = _globals.GetPDAString("cat_sell_dialog_title");
+                mDialog.field_0x2c = _globals.GetPDAString("cat_sell_dialog_body");
+                mDialog.field_0x34 = _globals.GetNewUIString("yes", 0);
+                mDialog.field_0x38 = _globals.GetNewUIString("dlg_add_to_inventory", 0);
+                mDialog.field_0x3c = _globals.GetNewUIString("no", 0);
+                mDialog.mSelectionFunctor =
+                    makeFunctor((CBFunctor1<int> *)0, *this, &PCTTarget::sell_dialog_selection_callback);
+                mDialog.mZeroInputFunctor =
+                    makeFunctor((CBFunctor0 *)0, mDialog, &UIDialog::ZeroInputCallback);
+                mDialog.mClosedFunctor =
+                    makeFunctor((CBFunctor0 *)0, mDialog, &UIDialog::DialogClosedCallback);
+            } else {
+                mDialog.mNumButtons = 2;
+                mDialog.field_0x4 = 1;
+                mDialog.field_0x30 = _globals.GetPDAString("inv_add_reject_delete_title");
+                mDialog.field_0x2c = _globals.GetPDAString("inv_add_reject_delete_query");
+                mDialog.field_0x34 = _globals.GetNewUIString("yes", 0);
+                mDialog.field_0x38 = _globals.GetNewUIString("no", 0);
+                mDialog.mSelectionFunctor =
+                    makeFunctor((CBFunctor1<int> *)0, *this, &PCTTarget::delete_dialog_selection_callback);
+                mDialog.mZeroInputFunctor =
+                    makeFunctor((CBFunctor0 *)0, *this, &PCTTarget::ZeroInputCallback);
+                mDialog.mClosedFunctor =
+                    makeFunctor((CBFunctor0 *)0, *this, &PCTTarget::DialogClosedCallback);
+            }
+            field_0xfc = 1;
+            _globals.mG2D->SpawnDialog(&mDialog);
+        }
+        return true;
+    }
+    case 7:
+        launch_bbs();
+        return true;
+    case 8:
+        UISimulatorSupport::play_sound(0x048AE94F);
+        UISimulatorSupport::set_interactor_to_null();
+        if (mMode == 100) {
+            set_dialog_visible_shown(false);
+        } else {
+            mMode = 600;
+            mTabs = (PCTTabInfo *)BB5TabInfoForTools;
+            mTabCount = 10;
+            launch_bbs();
+        }
+        return true;
+    case 10:
+        return on_undo();
+    }
+    return false;
 }

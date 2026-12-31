@@ -19,6 +19,14 @@ inline int SaveInline(T *object, iResFile *file, int type, int id, int version)
     return builder.Compact(&recon, version, file, shortID);
 }
 
+template <class T>
+inline int LoadInline(T *object, iResFile *file, int type, s16 id, int *version)
+{
+    SimpleReconObject<T> recon(object, type);
+    ReconBuilder builder;
+    return builder.Reconstitute(&recon, file, id, version);
+}
+
 // The game's copies of the save and load templates, one set for each class streamed whole into a
 // resource.
 #define SIMPLE_RECON(T)                                                                        \
@@ -73,6 +81,7 @@ RECON_LOAD(House)
 RECON_LOAD(cSimulator)
 RECON_LOAD(ObjectFolder)
 RECON_LOAD(ObjectModule)
+RECON_LOAD(Neighborhood)
 RECON_LOAD(ObjectSaveTypeTable)
 
 template <>
@@ -101,4 +110,12 @@ int ReconSavePtrVector(eastl::vector<Neighbor *, eastl::allocator> &objects, iRe
 {
     ReconStreamPtrVector<Neighbor> items(objects, type);
     return SaveInline(&items, file, type, id, version);
+}
+
+template <>
+int ReconLoadPtrVector(eastl::vector<Neighbor *, eastl::allocator> &objects, iResFile *file, int type, s16 id,
+                       int *version)
+{
+    ReconStreamPtrVector<Neighbor> items(objects, type);
+    return LoadInline(&items, file, type, id, version);
 }

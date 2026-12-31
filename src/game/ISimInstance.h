@@ -4,6 +4,8 @@
 #pragma interface
 
 #include "common/types.h"
+#include "engine/graphics/ELights.h"
+#include "engine/graphics/RaycastLastHit.h"
 #include "game/animation/SAnimator2.h"
 #include "game/level/EIStaticModel.h"
 #include "game/simulator/core2/TreeSim.h"
@@ -54,9 +56,24 @@ public:
     int mInteractionsFrame;  // 0x44c  HasInteractions asks again after it. Name ours
     bool mHasInteractions;   // 0x450  its last answer (Wii: a byte). Name ours
     class EILight *mLights[2]; // 0x454  Wii +0x42C: the destructor takes both out of the level. Name ours
-    u8 pad_0x45c[0x90];      // 0x45c  Wii: three RaycastLastHits
+    RaycastLastHit mGroundHit;   // 0x45c  where the ground was last found: under the model, under it
+    RaycastLastHit mTerrainHit;  // 0x48c  once more, and for its shadow. Names ours
+    RaycastLastHit mShadowHit;   // 0x4bc
+
+    static EVec3 _ERRORLight;    // 0x5252D0  Wii's names: the light on an object that can't be placed
+    static ELights _ERRORLightCur; // 0x5251D8
+
+    ISimInstance(); // 0x338260
+    void *operator new(unsigned int size);              // 0x343508
+    void *operator new(unsigned int size, void *where); // 0x343568
+
+    // The type-info object's callbacks (Wii names).
+    static EStorable *New();                     // 0x343400
+    static void Construct(ISimInstance *object); // 0x343428
+    static void Destruct(ISimInstance *object);  // 0x343450
 
     void SetHighlight(u32 mask, bool on); // 0x34D498  Wii's name: sets or clears bits of mFlags
+    EVec3 GetLastNodePos(); // 0x338580  Wii's name
     int GetIsPerson(); // 0x34D4C0, Wii's name
     class ObjSelector *GetSelector(); // 0x34D4F0  Wii's name
 };

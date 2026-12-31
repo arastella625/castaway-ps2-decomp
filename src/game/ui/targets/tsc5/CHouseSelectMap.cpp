@@ -18,6 +18,8 @@
 #include "game/ISimsObjectModel.h"
 #include "game/CameraDirector.h"
 #include "game/interactor/CameraManager.h"
+#include "game/level/EIDirLight.h"
+#include "game/level/ERLevel.h"
 #include "game/level/EResourceManager.h"
 #include "game/simulator/core/Neighborhood.h"
 #include "game/statemachine/LoadingScreenStateMachine.h"
@@ -231,6 +233,79 @@ void CHouseSelectMap::DeallocateCurrentLot()
     }
     if (mLevelID)
         _levelman.DelRefAsync(mLevelID, (EResourceManager::DelRefMode)1);
+}
+
+// Shows mLevel: the weather and the light for its lot (one fixed light with the old main menu),
+// the camera, and the choice of the next lot.
+void CHouseSelectMap::Reset()
+{
+    mLevelPending = 0;
+    // Wii: EEngine::SetCurrentLevel, inlined on PS2.
+    ((ERLevel **)_pEngine)[8] = mLevel;
+    WeatherManager *weather = GetWeatherManager();
+    if (_globals.mEnableNewMainMenu) {
+        if (weather->IsSuspended())
+            weather->Resume(mTime);
+        else
+            weather->SetCurrentTime(mTime);
+        weather->SetLevelData(s_lots[mLot].mLot);
+        weather->SetForceRain(true);
+        SetLightningSpeedMultiplier(weather, 1.0f);
+        SetLightningRateMultiplier(weather, 75.0f / mTimeSpeed);
+        mLevel->CreateMidLotObjects();
+        mLevel->SetDayNightLightTable(_globals.GetHouseLightingSequence(s_lots[mLot].mLot));
+    } else {
+        mLevel->SetDayNightLightTable(_globals.GetDefaultLightingSequence());
+    }
+    mLevel->SetSunYawOffset(0.0f);
+    if (!_globals.mEnableNewMainMenu) {
+        EIDirLight *sun = (EIDirLight *)mLevel->GetSun();
+        sun->SetDir(EVec3(0.5773f, 0.5773f, -0.5773f));
+        sun->SetColor(EVec3(1.0f, 1.0f, 1.0f));
+        sun->SetIntensity(1.5f);
+        EIDirLight *moon = (EIDirLight *)mLevel->GetMoon();
+        moon->SetDir(EVec3(0.5773f, 0.5773f, -0.5773f));
+        moon->SetColor(EVec3(1.0f, 1.0f, 1.0f));
+        moon->SetIntensity(0.0f);
+        EILight *ambient = mLevel->GetSunAmbient();
+        ambient->SetColor(EVec3(0.9f, 0.9f, 1.0f));
+        ambient->SetIntensity(0.3f);
+        mLevel->mGroundHeight = 1.0f;
+    }
+    mLevel->SetRoomCount(1);
+    CreatedLightingEntry entry;
+    mLevel->OutsideLightsInit(mHour, entry);
+    mLevel->ResetLightLocations();
+    mLevel->InitializeLightingGrid();
+    if (!_globals.mEnableNewMainMenu)
+        mLevel->Update();
+    CameraDirector *director = _globals.mCameraDirector;
+    if (director) {
+        _globals.SetCameraDirector(director);
+        director->RegisterCurrentCamera(mCamera, true);
+        director->Enable();
+        if (!_globals.mEnableNewMainMenu) {
+            director->StartAnim((int)0xBA7C00F0, false, false);
+        } else {
+            EVec3 up(0.0f, 0.0f, 1.0f);
+            mCamera->SetAnimationMode((CameraAnimationMode)4, 0, 0, true);
+            mCamera->ForcePosition(s_lots[mLot].mEye, s_lots[mLot].mTarget, up);
+        }
+    }
+    if (_globals.mEnableNewMainMenu) {
+        if (mDatasetID) {
+            _datasetman.EResourceManager::DelRef(mDatasetID, (EResourceManager::DelRefMode)0);
+            mDatasetID = 0;
+        }
+        if (mNumLots > 1) {
+            do {
+                mNextLot = rand() % mNumLots;
+            } while (mNextLot == mLot);
+        }
+        mNextDatasetPending = 0;
+        mShowTime = 15.0f;
+        mNextLevelPending = 0;
+    }
 }
 
 void CHouseSelectMap::DeallocateNextLot()

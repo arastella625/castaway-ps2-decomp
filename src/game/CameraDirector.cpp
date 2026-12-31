@@ -79,8 +79,8 @@ void CameraDirector::Reset()
     ((EMat4 *)field_0x140)->Id();
     ((EMat4 *)field_0x100)->Id();
     mCamera = 0;
-    field_0x280 = 0.0f;
-    field_0x27c = 0.0f;
+    mInterpTime = 0.0f;
+    mInterpStart = 0.0f;
     field_0x2c0 = 0;
     ((EMat4 *)field_0x80)->Id();
     field_0x288 = 0.0f;
@@ -238,8 +238,8 @@ void CameraDirector::ReleaseCurrentCamera()
     field_0x2b4 = 0;
     field_0x2b8 = 0;
     mCamera = 0;
-    field_0x280 = 0.0f;
-    field_0x27c = 0.0f;
+    mInterpTime = 0.0f;
+    mInterpStart = 0.0f;
     field_0x2c0 = 0;
     field_0x294 = 0.0f;
     field_0x2c8 = 1;
@@ -270,7 +270,7 @@ void CameraDirector::InitSimsCamera()
     mSavedParam_0x6c = mCamera->mParams->field_0x6c;
     mSavedParam_0x68 = mCamera->mParams->field_0x68;
     mSavedTilt = mCamera->GetTilt();
-    field_0x278 = 0.5f;
+    mGroundZ = 0.5f;
     mCamera->mParams->field_0x6c = 0.6f;
     mCamera->mParams->field_0x68 = 0.5f;
 }

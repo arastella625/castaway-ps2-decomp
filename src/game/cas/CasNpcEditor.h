@@ -88,6 +88,9 @@ public:
     bool IsLoadInProgress() const;
     bool SaveSim();
     bool SaveNpc();          // 0x1263C8
+    // Wii's names; the second is inlined on PS2.
+    bool WriteCompositedTextures(CasSimDescription &description); // 0x126FE0
+    EString GetNPCCompositeTextureName(CasSimDescription &description, u8 location);
     bool SaveIcon();         // 0x1275F8
     void SetBodyPartData();
 };

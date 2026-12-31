@@ -42,6 +42,8 @@ public:
     inline void FadeOutMusicInline(u32 frames);
     inline void FadeOutSFXInline(u32 frames);
     void StartMusicTrack(const char *name, f32 scale); // 0x246F88  name ours
+    // Wii's name, inlined on PS2 (cBoxX::UpdateSndobVolPan).
+    bool IsFadingMusic() const { return mFadingOutMusic || mFadingInMusic; }
     void SetMode(int mode);        // 0x1EBAB0
     void UpdateMusicVolume();      // 0x1EBBD8
     void UpdateSFXVolume();        // 0x1EBF28
@@ -92,7 +94,7 @@ public:
         f32 near, f32 far, int &a, int &b, int &c, int &d); // 0x1E9C68  Wii's name
     // Wii's names. The four volumes are the surround speakers'; person is the Sim's ID or 0.
     static int GetSurroundVol(EVec3 &position, f32 near, f32 far, int &a, int &b, int &c, int &d, int person); // 0x1E9A00
-    // The same for an ambient sound: the loudest of the score's listeners.
+    // The same for an ambient sound: as the score's first listener hears it.
     static int GetSurroundVol(const AmbientScorePlayer *score, EVec3 &position, f32 near, f32 far, int &a, int &b, int &c,
         int &d); // 0x1E97A0
     static void ConvertSurroundToVolPan(int a, int b, int c, int d, int &volume, int &pan); // 0x2469E8  Wii's name
@@ -104,7 +106,8 @@ public:
 
     int Init();     // 0x1E9330
     int Shutdown(); // 0x1E9440
-    void Event(int type, int a, int sourceID, ERSoundEvent *event, f32 b, bool c); // 0x1EA458
+    // Wii's name. a is a number, or where to put one; 1 unless the mixer isn't ready.
+    int Event(int type, int a, int sourceID, ERSoundEvent *event, f32 b, bool c); // 0x1EA458
     // Wii: GetAmbientScoreVolume and SetAmbientScoreVolume, inline here.
     int GetAmbientScoreVolume()
     {
@@ -191,12 +194,14 @@ public:
     Queue mQueue;        // 0x18  Wii +0x14
 
     bool IsPaused() const { return mPaused; }
+    inline cSoundPlayer(); // GlobsStartup.cpp
     void Initialize();   // 0x1EEDE8
     // Wii's names; both inlined on PS2 (Globs::Shutdown).
     inline void Shutdown();
     inline ~cSoundPlayer();
     void Update();       // 0x1EF118
     void KillSourceEvent(int source); // 0x1EEF38
+    void KillAllEvent();              // 0x1EF030  Wii's name
     int GetGameMode();   // 0x24A008
     void QuietAll();     // 0x24A078
     void EnableSound(bool enable); // 0x24A028  Wii's name

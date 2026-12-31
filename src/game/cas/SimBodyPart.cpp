@@ -301,18 +301,14 @@ const char *SimBodyPart::GetTextureVariationName() const
     return "";
 }
 
-#ifdef NON_MATCHING
-// One of 29 words differs. The game gives each `return 0` its own copy of the return; here
-// the second one branches back to the first. Four phrasings tried; this is the closest.
 u32 SimBodyPart::GetModelID() const
 {
     if (clothingSetIndex >= geometryVector->size())
         return 0;
-    if (modelIndex < clothingSetData->modelIDs.size())
-        return clothingSetData->modelIDs[modelIndex];
-    return 0;
+    if (modelIndex >= clothingSetData->modelIDs.size())
+        return 0;
+    return clothingSetData->modelIDs[modelIndex];
 }
-#endif
 
 u32 SimBodyPart::GetTextureID(bool a) const
 {

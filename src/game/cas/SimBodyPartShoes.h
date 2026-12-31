@@ -23,7 +23,9 @@ public:
     virtual u8 CalculateStyleIndexFromModelIndex(u8 modelIndex) const;
 };
 // Inline so that CasSimDescription's destructor inlines it, as the game does.
+#ifndef SIMBODYPART_DESTRUCTOR_OUT_OF_LINE // the class's own .cpp has the copy the vtable names
 inline SimBodyPartShoes::~SimBodyPartShoes() {}
+#endif
 STATIC_ASSERT(SimBodyPartShoes_size, sizeof(SimBodyPartShoes) == 0x24);
 
 #endif

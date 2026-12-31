@@ -280,9 +280,6 @@ int EThread::GetStackSize()
     return mStackSize;
 }
 
-#ifdef NON_MATCHING
-// Not compared: tools/asm_filter.py refuses DisableInterrupts' loop (see PPMMutexLock in
-// base/core/GeneralAllocator.cpp).
 // Waits only when the timeout is forever; any other value is a single try.
 bool ESemaphore::Acquire(u32 timeout)
 {
@@ -318,7 +315,6 @@ bool ESemaphore::Release()
     }
     return true;
 }
-#endif
 
 void ESemaphore::ReleaseFromInterrupt()
 {

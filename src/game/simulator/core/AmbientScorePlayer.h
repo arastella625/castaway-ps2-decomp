@@ -147,6 +147,13 @@ AMBIENTSCORE_INLINE void AmbientScorePlayer::SetListenerCount(int count)
     mListeners.resize(count);
 }
 
+// 0x244E60. Wii: Stop. Inline in cBoxX::Event.
+AMBIENTSCORE_INLINE bool AmbientScorePlayer::Stop()
+{
+    mState = kStopped;
+    return KillAllAmbientSounds();
+}
+
 // 0x244D00.
 AMBIENTSCORE_INLINE AmbientScorePlayer::~AmbientScorePlayer()
 {

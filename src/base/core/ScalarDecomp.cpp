@@ -53,9 +53,6 @@ void ScalarDecomp::LastSegment(f32 time)
     GetVPoint(mSegment, mPoint0);
 }
 
-// Matches, but the rebuild keeps it as assembly: it compares a constant in .rodata up to the first
-// zero byte, and FLT_MAX has none. The game's word is the same (0x4FDEDC).
-#ifdef NON_MATCHING
 void ScalarDecomp::Reset()
 {
     mSegment = 0;
@@ -64,11 +61,7 @@ void ScalarDecomp::Reset()
     mSegmentEnd = GetLength(this, 1) + 1;
     ReadAllVs();
 }
-#endif
 
-// Matches, but the rebuild keeps it as assembly: it compares a constant in .rodata up to the first
-// zero byte, and FLT_MAX has none. The game's word is the same (0x4FDEE0).
-#ifdef NON_MATCHING
 void ScalarDecomp::ResetEnd()
 {
     mSegment = mNumKeys - 2;
@@ -79,7 +72,6 @@ void ScalarDecomp::ResetEnd()
     mSegmentStart = start - length;
     ReadAllVs();
 }
-#endif
 
 void ScalarDecomp::ReadAllVs()
 {
@@ -129,4 +121,143 @@ void ScalarDecomp::GetKeyframe(int index, ScalarKeyframe &key)
     key.field_0x8 = field_0x14 * mBits->GetSignedBits(bit, field_0x3c);
     bit += field_0x3c;
     GetVal(bit, key.mPoint);
+}
+
+// The frame's value: between keyframes a Hermite curve, or a straight line when the caller moves too fast for one.
+f32 ScalarDecomp::GetFrame(f32 frame)
+{
+    if (frame < 0.0f || frame > mNumFrames - 1)
+        return 0.0f;
+    if (!mBits)
+        return 0.0f;
+    f32 end = mSegmentEnd;
+    f32 start = mSegmentStart;
+    if (frame > end) {
+        // From the segment held now or back from the end, whichever is nearer.
+        if (frame - end <= (mNumFrames - 1) - frame) {
+            do {
+                NextSegment(frame);
+                end = mSegmentEnd;
+            } while (frame > end);
+            start = mSegmentStart;
+        } else {
+            ResetEnd();
+            start = mSegmentStart;
+            while (frame < start) {
+                LastSegment(frame);
+                start = mSegmentStart;
+            }
+            end = mSegmentEnd;
+        }
+    } else if (frame < start) {
+        if (start - frame <= frame) {
+            do {
+                LastSegment(frame);
+                start = mSegmentStart;
+            } while (frame < start);
+            end = mSegmentEnd;
+        } else {
+            Reset();
+            end = mSegmentEnd;
+            while (frame > end) {
+                NextSegment(frame);
+                end = mSegmentEnd;
+            }
+            start = mSegmentStart;
+        }
+    }
+    f32 t = (frame - start) / (end - start);
+    mTime = frame;
+    f32 value;
+    if (mSkipVs) {
+        value = t * mPoint0 + (1.0f - t) * mPoint1; // BUG: the two ends are swapped
+    } else {
+        f32 t2 = t * t;
+        f32 t3 = t2 * t;
+        f32 h0 = 2.0f * t3 - 3.0f * t2 + 1.0f;
+        f32 h1 = -2.0f * t3 + 3.0f * t2;
+        f32 v1 = t3 - t2;
+        f32 v0 = t3 - 2.0f * t2 + t;
+        value = mPoint0 * h0 + mV0 * v0 + mPoint1 * h1 + mV1 * v1;
+    }
+    return value;
+}
+
+// The slope at a keyframe, on the side of the segment after it (0) or before it (1).
+void ScalarDecomp::GetV(int which, int index, f32 &v)
+{
+    ScalarKeyframe last;
+    ScalarKeyframe key;
+    ScalarKeyframe next;
+    GetKeyframe(index, key);
+    if (index == 0) {
+        GetKeyframe(1, next);
+        if (mNumKeys == 2) {
+            v = next.mPoint - key.mPoint;
+        } else {
+            f32 other;
+            GetV(0, 1, other);
+            v = (next.mPoint - key.mPoint) * 1.5f - other * 0.5f;
+        }
+    } else if (index == mNumKeys - 1) {
+        GetKeyframe(index - 1, last);
+        if (mNumKeys == 2) {
+            v = key.mPoint - last.mPoint;
+        } else {
+            f32 other;
+            GetV(1, index - 1, other);
+            v = (key.mPoint - last.mPoint) * 1.5f - other * 0.5f;
+        }
+    } else {
+        GetKeyframe(index - 1, last);
+        GetKeyframe(index + 1, next);
+        int before = key.mFrame - last.mFrame;
+        int after = next.mFrame - key.mFrame;
+        const ScalarKeyframe *a = &last;
+        const ScalarKeyframe *b = &key;
+        const ScalarKeyframe *c = &next;
+        f32 part;
+        if (which == 0)
+            part = before;
+        else
+            part = after;
+        part = part / (before + after);
+        v = ((b->mPoint - a->mPoint) * (1.0f + key.field_0x8)
+            + (c->mPoint - b->mPoint) * (1.0f - key.field_0x8)) * part;
+    }
+}
+
+// The header, then the length of every segment, which add up to the number of frames.
+void ScalarDecomp::Init(EBitArray *bits, int start)
+{
+    mBits = bits;
+    mSkipVs = 0;
+    int bit = start;
+    mNumKeys = mBits->GetBits(bit, 20);
+    bit += 20;
+    mLengthBits = mBits->GetBits(bit, 5);
+    bit += 5;
+    field_0x3c = mBits->GetBits(bit, 5);
+    bit += 5;
+    if (field_0x3c)
+        field_0x14 = 1.0f / ((1 << (field_0x3c - 1)) - 1);
+    else
+        field_0x14 = 0.0f;
+    mValueBits = mBits->GetBits(bit, 5);
+    bit += 5;
+    if (mValueBits == 0)
+        mValueBits = 32;
+    f32 scale = mBits->GetFloat(bit);
+    mScale = mValueBits == 32 ? scale : 1.0f / ((1 << mValueBits) - 1) * scale;
+    bit += 32;
+    mBase = mBits->GetFloat(bit);
+    bit += 32;
+    mPointBits = mLengthBits + field_0x3c + mValueBits;
+    mStart = bit;
+    mNumFrames = 0;
+    for (int i = 0; i < mNumKeys; i++) {
+        s16 length = GetLength(this, i) + 1;
+        mNumFrames += length;
+    }
+    Reset();
 }

@@ -35,6 +35,8 @@ public:
     // The tree ID at that entry point; 0 is none. The index is an int: cXObject::RunTree passes
     // its ObjEntryPoint without narrowing it, which this compiler always does for a short.
     virtual int HasFunction(int index);
+    // The check tree there, 0 for none (TryFindFunctionalObject). Wii's name.
+    virtual int GetCheckTreeID(int index);
 };
 
 // An object's type: the namespace IDs that a tree's ID range selects, its definition, and its
@@ -133,6 +135,10 @@ public:
     ObjSelector();                  // 0x19E438
     ~ObjSelector();                 // 0x19E508
     bool IsPreloaded() const;       // 0x19E5D0  Wii's name
+
+    // Wii's names: the object's file, opened when it isn't.
+    class iResFile *loadFile();     // 0x1D9DC0
+    class iResFile *GetFile() { return field_0x0 ? (class iResFile *)field_0x0 : loadFile(); }
 
     ObjectFunctionTable *GetFnTable();
     int GetGUID() const;

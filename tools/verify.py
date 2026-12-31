@@ -6,6 +6,10 @@ Usage: verify.py --compilers <dir> --slus <SLUS_216.64> [-D NAME] [-v] [source.c
 Every function compiled from src/ must be listed in config/symbols.txt and must be
 byte-identical to the game at its listed address. Exit status is 0 only when that holds.
 
+A full run also warns about lost functions: ones that matched in this checkout before and that
+nothing in src/ compiles any more. Such a function fails nothing by itself. The list is
+build/matched.txt; delete it to start again. The warning doesn't change the exit status.
+
 Run it in WSL. The compiler is an old proprietary Windows binary, so it runs under Wine
 inside a network namespace with no interfaces; the script re-executes itself under
 `unshare -rn` when it finds a network. It uses the standard library only, so nothing
@@ -25,11 +29,13 @@ from typing import NamedTuple
 
 import asm_filter
 import line_labels
+import local_statics
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
 BUILD = ROOT / 'build'
 SYMBOLS = ROOT / 'config' / 'symbols.txt'
+MATCHED = BUILD / 'matched.txt'  # every function a full run here has seen match
 TARGET_SHA1 = ROOT / 'pkg' / 'target.sha1'
 
 COMPILER = 'ee-gcc2.95.3-136'
@@ -58,7 +64,8 @@ class Tools(NamedTuple):
         """Everything that decides what an object file holds, for the build cache."""
         return (CPPFLAGS + self.cflags + [self.assembler] + self.asflags
                 + (['asm_filter ' + asm_filter.VERSION] if self.pad_loops else [])
-                + (['line_labels ' + line_labels.VERSION] if self.line_labels else []))
+                + (['line_labels ' + line_labels.VERSION] if self.line_labels else [])
+                + ['local_statics ' + local_statics.VERSION])
 
 
 # The game was compiled with debug information and stripped afterwards. It shows in the nops before
@@ -72,6 +79,7 @@ GAME = Tools(CFLAGS, ASSEMBLER, ASFLAGS, True, True)
 APT = Tools(CFLAGS + ['-mvu0-use-vf0-vf31'], 'as.exe', ASFLAGS, False, False)
 APT_SOURCE = re.compile(r'(_?Apt\w*|DogmaAllocator|EAString\w*)\.cpp')  # directly under src/ only
 TOOL_TIMEOUT = 120  # seconds; a hung Wine process must not hang the build
+LOST_SHOWN = 20  # lost functions named in the output
 JOBS = min(8, os.cpu_count() or 1)  # source files compiled at once
 INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 
@@ -222,6 +230,7 @@ def compile_source(tool_dir, ii, asm, tools, extra=()):
     run_tool(tool_dir, 'cc1plus.exe', flags + [r(ii), '-o', r(asm)])
     text = asm.read_bytes().decode('latin-1')
     if not (tools.line_labels and line_labels.needed(text)):
+        asm.write_bytes(local_statics.name_statics(text).encode('latin-1'))
         return
     debug = asm.with_suffix('.debug.s')
     run_tool(tool_dir, 'cc1plus.exe', flags + ['-g', r(ii), '-o', r(debug)])
@@ -229,7 +238,7 @@ def compile_source(tool_dir, ii, asm, tools, extra=()):
         text = line_labels.add_line_labels(text, debug.read_bytes().decode('latin-1'))
     except line_labels.LabelError as error:
         raise VerifyError('%s: %s' % (asm.name, error))
-    asm.write_bytes(text.encode('latin-1'))
+    asm.write_bytes(local_statics.name_statics(text).encode('latin-1'))
 
 
 def assemble(tool_dir, asm, obj, tools=GAME):
@@ -297,8 +306,34 @@ def build_all(function, sources):
         return list(pool.map(function, sources))
 
 
-def compare(obj_path, game, game_base, addresses, verbose):
-    """Compare each function in the object with the game. Returns (bytes, functions, problems)."""
+def load_matched():
+    """build/matched.txt -> {address: name}; empty before the first full run."""
+    if not MATCHED.is_file():
+        return {}
+    lines = (line.split() for line in MATCHED.read_text().splitlines())
+    return {int(address, 16): name for address, name in lines}
+
+
+def update_matched(matched, compiled):
+    """Add this full run's matches to the list. Returns the listed functions it didn't compile.
+
+    `matched` is {address: name} and `compiled` every address compiled, matching or not. Functions
+    are told apart by address, so a renamed one isn't lost. A lost one stays listed, so the
+    warning comes back on every run until the function does.
+    """
+    before = load_matched()
+    known = dict(before)
+    known.update(matched)
+    MATCHED.parent.mkdir(parents=True, exist_ok=True)
+    MATCHED.write_text(''.join('0x%08X %s\n' % item for item in sorted(known.items())))
+    return {address: name for address, name in sorted(before.items()) if address not in compiled}
+
+
+def compare(obj_path, game, game_base, addresses, verbose, seen):
+    """Compare each function in the object with the game. Returns (bytes, functions, problems).
+
+    Adds {address: (name, whether it matches)} to `seen` for each one.
+    """
     obj = Elf32(obj_path)
     text_index, text = obj.section('.text')
     code = obj.contents(text)
@@ -314,6 +349,7 @@ def compare(obj_path, game, game_base, addresses, verbose):
         if address is None:
             problems.append('%s: not in %s' % (name, SYMBOLS.name))
             continue
+        seen[address] = name, False
         offset = address - game_base
         if offset < 0 or offset + (end - start) > len(game):
             problems.append('%s: address 0x%08X is outside the game .text' % (name, address))
@@ -348,6 +384,7 @@ def compare(obj_path, game, game_base, addresses, verbose):
         else:
             matched += end - start
             count += 1
+            seen[address] = name, True
             if verbose:
                 print('  match 0x%08X %4d bytes  %s%s' % (address, end - start, name, note))
     return matched, count, problems
@@ -377,11 +414,14 @@ def main():
         game, game_base = slus.contents(text), text['addr']
         addresses = load_symbols()
         sources = [p.resolve() for p in args.sources] or sorted(SRC.rglob('*.cpp'))
-        total, count, failed = 0, 0, 0
+        total, count, failed, seen, statics = 0, 0, 0, {}, {}
         objects = build_all(lambda source: build(tool_dir, source, args.defines), sources)
         for source, obj in zip(sources, objects):
             print(source.relative_to(ROOT).as_posix())
-            matched, functions, problems = compare(obj, game, game_base, addresses, args.verbose)
+            matched, functions, problems = compare(obj, game, game_base, addresses, args.verbose, seen)
+            found, wrong = local_statics.check(Elf32(obj), addresses, slus)
+            statics.update(found)
+            problems += wrong + local_statics.overlaps(found, addresses)
             total += matched
             count += functions
             failed += len(problems)
@@ -389,6 +429,14 @@ def main():
                 print('  FAIL ' + p)
         print('%d functions match: %d bytes, %.3f%% of the game code; %d problems'
               % (count, total, 100.0 * total / len(game), failed))
+        print('%d function-local statics checked' % len(statics))
+        if not args.sources and not args.defines:
+            lost = update_matched({a: name for a, (name, matches) in seen.items() if matches}, seen)
+            for address, name in list(lost.items())[:LOST_SHOWN]:
+                print('  LOST 0x%08X %s' % (address, name))
+            if lost:
+                print('warning: %d functions that matched before are no longer compiled; if that is meant, delete %s'
+                      % (len(lost), MATCHED.relative_to(ROOT).as_posix()))
         return 1 if failed else 0
     except VerifyError as e:
         print('verify: ' + str(e), file=sys.stderr)

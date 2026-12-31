@@ -42,10 +42,10 @@ public:
     f32 mSavedParam_0x6c;    // 0x26c
     f32 mSavedParam_0x68;    // 0x270
     f32 mSavedTilt;          // 0x274
-    f32 field_0x278;         // 0x278
-    f32 field_0x27c;         // 0x27c
-    f32 field_0x280;         // 0x280
-    u32 pad_0x284;
+    f32 mGroundZ;            // 0x278  the height Interp follows both views down to. Name ours
+    f32 mInterpStart;        // 0x27c  _sysclock's seconds when SetUpInterpCamera ran. Name ours
+    f32 mInterpTime;         // 0x280  how long it takes. Name ours
+    f32 mInterpFov;          // 0x284  the field of view it starts from, radians. Name ours
     f32 field_0x288;         // 0x288
     f32 mAnimTicks;          // 0x28c  ProcessPropertyEventTags: milliseconds not used yet
     f32 mAnimTime;           // 0x290  and the whole ones used so far. Names ours
@@ -96,6 +96,8 @@ public:
     // Wii: a function; inlined on PS2 (RayInteractor::Draw).
     bool IsInSocialModePlayerControlledCameraMode() const { return mState == 8; }
     int GetLetterBox() const { return mLetterBox; }
+    // Wii: a function; inlined on PS2 (SetupInterestFade).
+    const EMat4 *GetOffsetMatrix() const { return mOffsetMat; }
     // Wii: IsLockedState, inlined on PS2 (EGlobal::IsSaveGameEnabled).
     bool IsLockedState() const { return mState == 1; }
     // Wii: a function; inlined on PS2 (ELiveMode::UpdateIntroCamera).
@@ -106,6 +108,7 @@ public:
     void ReleaseCurrentCamera();              // 0x30ED20
     int AnimEventHandler(const AnimRef *anim, const EAnimNote &note, int arg); // 0x311698
     FrameEffectsManager *GetFrameEffectsManager(); // 0x3464F0  Wii's name
+    void Draw(class ERC *erc);                     // 0x311390  Wii's name
     bool ReleaseToGameCamera();               // 0x30F970  Wii's name
     void CalcSimsCam();                       // 0x30FD30  Wii's name
 
@@ -115,6 +118,8 @@ public:
     void Reset();
     void Update(); // 0x310B38  Wii's name
     CameraDirector(); // 0x30EB40
+    ~CameraDirector(); // Wii: a function; inlined on PS2, in EGlobalReset.cpp
+    void operator delete(void *block) { MainHeap()->Free(block); }
     void *operator new(unsigned int size) { return MainHeap()->MallocAlignedWrapper(size, 16, 0, 0); }
     void SetCameraCutAnim(int anim);          // 0x30EFF0  Wii's name
     void UpdateCameraPosAndFOV();             // 0x310FE8  Wii's name

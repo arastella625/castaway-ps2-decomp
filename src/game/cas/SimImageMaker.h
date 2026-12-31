@@ -10,6 +10,7 @@
 #include "game/cas/CasSimDescription.h"
 
 class EIStaticModel;
+class E3DWindow;
 class ERC;
 class ERTexture;
 class EShader;
@@ -69,6 +70,7 @@ public:
     void OverridePose(u32 anim) { mAnimID = anim; }
     void SetUseShadowMapAsRenderSurface(bool use) { field_0x10 = use; }
     inline void OverrideBackgroundInline(u32 background);
+    void InitWindow(E3DWindow &window, ERC *erc);             // 0x135220
     ETexture *CreateImage(bool a);                            // 0x134E78
     ETexture *CreateImage32x32(bool a);                       // 0x135D70
     ETexture *CopyToFinalImage(ETexture *image, bool a);      // 0x1353F0

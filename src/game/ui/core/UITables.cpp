@@ -230,14 +230,11 @@ bool UI3D::ContainsEntry(const char *name)
     return Find(name) != 0;
 }
 
-// Parked: the assembler filter refuses the loop, which is short enough to need the game's nops.
-#ifdef NON_MATCHING
 void UI3D::Update3D()
 {
     for (Record *record = mHead; record != 0; record = record->mNext)
         record->mDisplay->Update();
 }
-#endif
 
 CUnlockDisplay *UI3D::GetDisplayObject(const char *name)
 {
@@ -319,4 +316,11 @@ void UIDrawTable::ExecuteDrawsPostFlash(ERC *rc)
             (*record->mFunctor)(rc);
         record = next;
     }
+}
+
+UI3D::UI3D() : mUpdateFunctor(ClearLists())
+{
+    MakeRecords(16);
+    mUpdateFunctor = makeFunctor((CBFunctor0 *)0, *this, &UI3D::Update3D);
+    UIUpdateTable::Instance()->InstallEntry((UIUpdateTable::UpdateTablePriority)0x4B, mUpdateFunctor, "__3D_UPDATE_");
 }

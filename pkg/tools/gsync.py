@@ -113,6 +113,10 @@ def demangle(mangled):
     if s.startswith("_$_") or s.startswith("_._"):
         cls, _ = read_class(s[3:], 0)
         return "%s::~%s" % (cls, cls.split("::")[-1].split("<")[0]) if cls else None
+    local = re.match(r"(.+__.+)\$(\w+)$", s)
+    if local and not s.startswith("_"):  # a function-local static (tools/local_statics.py)
+        owner = demangle(local.group(1))
+        return "%s$%s" % (owner, local.group(2)) if owner else None
     if "$" in s and s.startswith("_"):
         cls, i = read_class(s[1:], 0)
         if cls and s[1 + i:].startswith("$"):

@@ -65,7 +65,9 @@ public:
         mIntensityScaled = 1;
     }
     int IsOutside();                  // 0x1BA7E8
+    void CollectTileStats(const CTilePt &tile); // 0x1BA238
     void CollectObjectStats(class ObjectIterator it); // 0x1BA590
+    void ComputeRoom();               // 0x1B9E70  Wii's name
     int GetPeopleCount();             // 0x1BA910
     void SetOverheadLights(bool on);  // 0x1E0000
     f32 GetAmbientLight() const;         // 0x1E00D0  the interpreter's room light (temp 0x17)
@@ -128,9 +130,9 @@ public:
     u32 mDiagonals[0x6]; // 0x1c  a map from a tile to its two DiagonalNodes (ResolveDiagonal)
     u32 pad_0x34;
     int mDirty;        // 0x38  Wii: a byte the room-change functions set
-    u32 pad_0x3c;
+    int mLightsReady;  // 0x3c  Wii: a byte; ComputeRooms has called InitLights
     f32 mOutsideScore; // 0x40
-    int field_0x44;    // 0x44  cleared by the constructor
+    f32 mOutsideObjectScore; // 0x44  the outdoor rooms' basic scores added up
 
     RoomManager();                       // 0x1B8C00
     ~RoomManager();                      // 0x1B8CA8
@@ -192,6 +194,7 @@ public:
     void AllRoomsLightingChanged();      // 0x1DFD78
     void AllRoomsScoreChanged();         // 0x1DFE08
     void ComputeRooms();                 // 0x1B8DC8
+    void InitLights();                   // 0x1DFF68  Wii's name; empty
     void ClearRoomPartitions();          // 0x1B96F0
     void UpdateRooms();                  // 0x1DFF28
 
@@ -234,10 +237,12 @@ public:
     static const s16 GameStartHour;   // 0x4B6736
     static const s16 GameStartMinute; // 0x4B6738
     static const s16 GameStartSecond; // 0x4B673A
-    static int SecondsInAnHour; // 0x4B6714  Wii's name (WeatherManager::GetDamageEvents)
-    static s16 EpochMonth;  // 0x4B6726  Wii's name (WeatherManager::ChooseNewWeatherState)
-    static s16 EpochHour;   // 0x4B672A
-    static s16 EpochMinute; // 0x4B672C
+    static const int SecondsInAnHour; // 0x4B6714  Wii's name (WeatherManager::GetDamageEvents)
+    static const s16 EpochMonth;  // 0x4B6726  Wii's name (WeatherManager::ChooseNewWeatherState)
+    static const s16 EpochDay;    // 0x4B6728
+    static const s16 EpochHour;   // 0x4B672A
+    static const s16 EpochMinute; // 0x4B672C
+    static const s16 EpochSecond; // 0x4B672E
     GameTime();              // 0x1E3128
     // With a copy constructor the class is always in memory, and two in blocks of their own
     // share a stack slot (LotManager::SetTimeSinceLastLotExit).
@@ -256,9 +261,16 @@ public:
     void GetTimeParts(s16 &year, s16 &month, s16 &day, s16 &hour, s16 &minute,
         s16 &second); // 0x1E3290
     int GetDeltaSeconds(GameTime later); // 0x1E3338
+    f32 GetTimeInHours();                // 0x1C2170  Wii's name
     // Wii keeps it as a function; PS2 inlines it (WeatherManager::GetDamageEvents).
     bool operator>=(const GameTime &other) const { return mSeconds >= other.mSeconds; }
     bool operator<(const GameTime &other) const { return mSeconds < other.mSeconds; }
+    // Wii: a function, inlined on PS2 (CasSceneInGame::Reload).
+    GameTime &operator=(const int &seconds)
+    {
+        mSeconds = seconds;
+        return *this;
+    }
     static GameTime Now();               // 0x1E3348
     static GameTime GetGameStartTime();  // 0x1E3380  Wii's name
     // Wii keeps it as a function; PS2 inlines it (WeatherManager::SetWaitTimes).

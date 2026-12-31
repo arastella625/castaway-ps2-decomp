@@ -1,5 +1,7 @@
 #include "game/Intersection.h"
 
+#include "common/EVec2Length.h"
+
 void Intersection::Reset()
 {
     mTime = 1.0f;

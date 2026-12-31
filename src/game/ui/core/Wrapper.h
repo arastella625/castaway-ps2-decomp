@@ -1,6 +1,8 @@
 #ifndef GAME_UI_CORE_WRAPPER_H
 #define GAME_UI_CORE_WRAPPER_H
 
+#pragma interface
+
 #include "common/eastl.h"
 #include "game/statemachine/UIObjectBase.h"
 
@@ -14,6 +16,14 @@ public:
     eastl::vector<WrapperPaneBase *, eastl::allocator> mPanes; // 0x90
     int field_0xa0;        // 0xa0
     int field_0xa4;        // 0xa4  WrapperDraw draws the panes' second layer while it is set
+
+    // Wii: a function; inlined on PS2 (the logo and nunchuck states' Startups).
+    Wrapper(const char *name) : mName(name), mParent(0), mPanes(eastl::allocator("Wrapper"))
+    {
+        field_0xa0 = 1;
+        field_0xa4 = 1;
+    }
+    virtual ~Wrapper(); // 0x2717F0
 
     void WrapperStartup(UIObjectBase *parent); // 0x19CDD8
     // Adds a pane once and returns it.
@@ -32,6 +42,7 @@ public:
     static f32 s_defaultMenuFontSize;     // 0x50A6CC
     static int s_defaultButtonStyle;      // 0x50A6D0
     static f32 s_defaultButtonFontSize;   // 0x50A6D4
+    static void SetDefaultFont(class ERFont *font) { s_pDefaultFont = font; }
     static class ERFont *GetDefaultFont() { return s_pDefaultFont; }
     static int GetDefaultTextStyle() { return s_defaultTextStyle; }
     static f32 GetDefaultTextFontSize() { return s_defaultTextFontSize; }

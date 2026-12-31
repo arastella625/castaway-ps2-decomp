@@ -1,18 +1,5 @@
 #include "game/interactor/CameraManager.h"
-
-// The target, zoom, angle and tilt, which the camera keeps twice: the ones aimed at from 0x6fc and
-// the ones in use from 0x71c. Name ours.
-struct CameraAim {
-    EVec3 mTarget;
-    f32 mZoom;
-    f32 mRotAng;
-    f32 mTilt;
-};
-
-inline void ESimsCam::SnapActualCameraParamsToTarget()
-{
-    *(CameraAim *)pad_0x71c = *(CameraAim *)&mTarget;
-}
+#include "common/EVec3Length.h"
 
 // Puts the camera behind the target on the eye's side, at the lowest tilt and the default zoom. The
 // angle is measured from the one between the parameters' two points.
@@ -28,6 +15,44 @@ void ESimsCam::SetPosAndReset(const EVec3 &eye, const EVec3 &target, const EVec3
     mTarget = target;
     mUp = up;
     field_0x764 = 0.0f;
+    SnapActualCameraParamsToTarget();
+    SetWinPos(*GetWin());
+}
+
+// Puts the camera at `eye`, looking at `target`, with the zoom, tilt and angle that give that.
+void ESimsCam::SetPos(const EVec3 &eye, const EVec3 &target, const EVec3 &up)
+{
+    mEye = eye;
+    EVec3 direction = target - eye;
+    f32 pitch = CalcPitch(direction);
+    f32 angle = CalcZAxisTheta(direction);
+    angle -= CalcZAxisTheta(mParams->mStartTarget - mParams->field_0xac);
+    if (angle < 0.0f)
+        angle += 6.2831855f;
+    mTilt = pitch * 57.295776f;
+    mRotAng = angle * 57.295776f;
+    mZoom = Mag(direction);
+    mTarget = target;
+    mUp = up;
+    SnapActualCameraParamsToTarget();
+    SetWinPos(*GetWin());
+}
+
+// The same body, as on the Wii.
+void ESimsCam::ForcePosition(const EVec3 &eye, const EVec3 &target, const EVec3 &up)
+{
+    mEye = eye;
+    EVec3 direction = target - eye;
+    f32 pitch = CalcPitch(direction);
+    f32 angle = CalcZAxisTheta(direction);
+    angle -= CalcZAxisTheta(mParams->mStartTarget - mParams->field_0xac);
+    if (angle < 0.0f)
+        angle += 6.2831855f;
+    mTilt = pitch * 57.295776f;
+    mRotAng = angle * 57.295776f;
+    mZoom = Mag(direction);
+    mTarget = target;
+    mUp = up;
     SnapActualCameraParamsToTarget();
     SetWinPos(*GetWin());
 }

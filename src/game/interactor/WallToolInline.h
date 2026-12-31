@@ -1,6 +1,7 @@
 #ifndef GAME_INTERACTOR_WALLTOOLINLINE_H
 #define GAME_INTERACTOR_WALLTOOLINLINE_H
 
+#include "common/EVec3Length.h"
 #include "game/interactor/Interactor.h"
 #include "game/simulator/core/CTilePt.h"
 #include "game/simulator/core/FixedWorld.h"
@@ -69,6 +70,19 @@ inline void EorGetAdjacentTile(int &segment, int side, int &diagonal, CTilePt &f
             from += CTilePt::sDirections[perp];
             to += CTilePt::sDirections[perp];
         }
+    }
+}
+
+// EVec3::Normalize for a line whose z was cleared. PS2 leaves z out of the length and out of the
+// scaling, and loads the 0 before the root. Name ours.
+inline void NormalizeOnGround(EVec3 &v)
+{
+    f32 zero = 0.0f;
+    f32 length = MagXY(v);
+    if (length != zero) {
+        f32 scale = 1.0f / length;
+        v.x *= scale;
+        v.y *= scale;
     }
 }
 

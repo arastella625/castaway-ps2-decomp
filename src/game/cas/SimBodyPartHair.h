@@ -50,7 +50,9 @@ public:
     const char *GetModelCodeForTexture() const;
 };
 // Inline so that CasSimDescription's destructor inlines it, as the game does.
+#ifndef SIMBODYPART_DESTRUCTOR_OUT_OF_LINE // the class's own .cpp has the copy the vtable names
 inline SimBodyPartHair::~SimBodyPartHair() {}
+#endif
 STATIC_ASSERT(SimBodyPartHair_size, sizeof(SimBodyPartHair) == 0x2c);
 
 #endif

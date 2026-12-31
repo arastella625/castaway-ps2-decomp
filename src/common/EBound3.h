@@ -17,12 +17,23 @@ struct EBound3 {
         mMin = other.mMin;
         mMax = other.mMax;
     }
+    // Wii: __ct__7EBound3FRC5EVec3RC5EVec3.
+    EBound3(const EVec3 &min, const EVec3 &max)
+    {
+        mMin = min;
+        mMax = max;
+    }
     // Both corners at one value; inlined in ERModel's constructor. Name and argument ours.
     explicit EBound3(f32 v) { mMin = mMax = EVec3(v); }
 
     // Wii: EVec3's operator[]. Name ours.
     static f32 &At(EVec3 &v, int i) { return (&v.x)[i]; }
     static const f32 &At(const EVec3 &v, int i) { return (&v.x)[i]; }
+
+    // Wii: functions; inlined on PS2 (ERLevel::Draw).
+    f32 Width() const { return At(mMax, 0) - At(mMin, 0); }
+    f32 Height() const { return At(mMax, 1) - At(mMin, 1); }
+    f32 Depth() const { return At(mMax, 2) - At(mMin, 2); }
 
     // Wii: EVec3's + operator. The box's maximum reaches it by reference. Above Center, or GCC
     // leaves it out of line.

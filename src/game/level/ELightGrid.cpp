@@ -1,13 +1,13 @@
 #include "game/level/ELightGrid.h"
+#include "game/level/LevelLightingTuning.h"
+#include "game/simulator/core/Lot.h"
+
+extern f32 sAmbientPortalScaler; // 0x492104  Wii's name
+extern f32 k_maxPortalColor;     // 0x492100  Wii's name
 
 static inline f32 ClampColor(f32 value)
 {
     return value >= 0.0f ? value <? 2.0f : 0.0f;
-}
-
-static inline int ClampTile(int value)
-{
-    return value < 0 ? 0 : value <= 62 ? value : 62;
 }
 
 void ELightGrid::LightData::Clear()
@@ -28,6 +28,32 @@ void ELightGrid::RoomData::Flush()
     mFirstPortal = 0;
     mEndPoint = 256;
     mFirstPoint = 256;
+}
+
+// Keeps the `count` strongest lights of a range, strongest first: by reach over distance, squared,
+// on the ground.
+void ELightGrid::RoomData::FindClosestLights(const EVec3 &pos, int first, int end, const LightData *lights,
+                                             LightWeight *weights, int count)
+{
+    for (int i = first; i < end; i++) {
+        const LightData &light = lights[i];
+        EVec3 offset;
+        offset.x = pos.x - light.mPos.x;
+        offset.y = pos.y - light.mPos.y;
+        f32 distance = offset.x * offset.x + offset.y * offset.y;
+        if (distance == 0.0f)
+            distance = 0.0001f;
+        f32 weight = light.mFalloff * light.mFalloff / distance;
+        for (int j = 0; j < count; j++) {
+            if (weight > weights[j].mWeight) {
+                for (int k = count - 1; k > j; k--)
+                    weights[k] = weights[k - 1];
+                weights[j].mIndex = i;
+                weights[j].mWeight = weight;
+                break;
+            }
+        }
+    }
 }
 
 int ELightGrid::RoomData::GetStrongestDirectionalLightIndex() const
@@ -105,16 +131,7 @@ void ELightGrid::EvaluatePortalLights(int first, int end)
 
 const s16 *ELightGrid::GetLightsAtLocation(const EVec3 &pos, int room) const
 {
-    int x = (int)(pos.x + 0.5f);
-    int y = (int)(pos.y + 0.5f);
-    x = ClampTile(x);
-    y = ClampTile(y);
-    const VertexData &vertex = mVertices[x][y];
-    for (int i = 0; i < 4; i++) {
-        if (vertex.mRooms[i] == room)
-            return vertex.mLights[i];
-    }
-    return m_lightVertexDummy;
+    return GetLightsAtLocationInline(pos, room);
 }
 
 // Finds the lights behind each of the room's portal lights, and adds up what comes in from outside.
@@ -259,4 +276,124 @@ void ELightGrid::GetLightWeightsAtLocation(const EVec3 &pos, int room, LightWeig
     MergeLightWeights(room, vertex, u, weights, count);
     vertex = &mVertices[x][y + 1];
     MergeLightWeights(room, vertex, v, weights, count);
+}
+
+// Sorts the level's lights by room and kind, or only asks them again when none has changed.
+void ELightGrid::Update(const TNodeList<EILight *> &lights, EInstance **, int, int numRooms)
+{
+    if (mOutdated || EILight::HaveLightsChanged()) {
+        mOutdated = false;
+        EILight::SetHaveLightsChanged(false);
+        mNumUpdates++;
+        mNumEvaluations = 0;
+        if (lights.GetSize() == 0)
+            return;
+        if (numRooms == 0)
+            return;
+        mFirstPortal = mEndPortal = 0;
+        mFirstPoint = mEndPoint = 256;
+        mNumRooms = numRooms;
+        for (int i = 0; i < numRooms; i++) {
+            RoomData &room = mRooms[i];
+            room.mFirstPortal = mEndPortal;
+            room.mFirstPoint = mEndPoint;
+            room.mNumDirectional = 0;
+            for (NLIteratorPtrType *node = lights.Head(); node; node = node->mNext) {
+                EILight *light = TNodeList<EILight *>::GetValue(node);
+                s16 id, roomId, otherRoom;
+                light->GetLocationId(id, roomId);
+                if (roomId == i) {
+                    int type = light->GetLightType();
+                    if (type == 4) {
+                        light->GetOtherSide(id, otherRoom);
+                        if (roomId != otherRoom && otherRoom >= 0 && otherRoom < numRooms && mEndPortal < 256) {
+                            LightData &data = mLights[mEndPortal++];
+                            data.mLight = light;
+                        }
+                    } else if (type == 1) {
+                        room.mAmbient.mLight = light;
+                    } else if (type == 2) {
+                        if (room.mNumDirectional >= 0 && room.mNumDirectional < 4) {
+                            room.mDirectional[room.mNumDirectional].mLight = light;
+                            room.mNumDirectional++;
+                        }
+                    } else if (type == 3) {
+                        if (mEndPoint < 512) {
+                            LightData &data = mLights[mEndPoint++];
+                            data.mLight = light;
+                        }
+                    }
+                }
+            }
+            room.mEndPortal = mEndPortal;
+            room.mEndPoint = mEndPoint;
+            EvaluatePointLights(room.mFirstPoint, room.mEndPoint);
+            room.EvaluateAmbientAndDirectionalLights();
+        }
+        for (int i = 0; i < numRooms; i++) {
+            RoomData &room = mRooms[i];
+            f32 lumina = ConnectPortalLights(&room);
+            if (i == 0) {
+                room.mPortalLumina = 1.0f;
+            } else {
+                f32 perTile = lumina;
+                perTile /= (f32)RoomManager::GetRoomManager()->GetRoom(i)->GetArea();
+                if (perTile > 1.0f)
+                    perTile = 1.0f;
+                perTile *= g_levelLightingTuning.mPortalLuminaScale;
+                room.mPortalLumina = perTile;
+            }
+            EvaluatePortalLights(room.mFirstPortal, room.mEndPortal);
+        }
+        AddLightsToVertices();
+        EvaluateOuterLotLights();
+    } else {
+        EvaluateLights();
+        if (mNumUpdates > 1) {
+            if (mNumEvaluations >= 2)
+                field_0x2abfc = true;
+            else
+                mNumEvaluations++;
+        }
+    }
+}
+
+// A door's or window's light: the other side's own light, and the lamps near it there.
+void ELightGrid::EvaluatePortalLight(LightData *light, LightData **sources)
+{
+    EVec3 color(0.0f);
+    EIPortalPointLight *portal = (EIPortalPointLight *)light->mLight;
+    s16 id, otherRoom;
+    portal->GetOtherSide(id, otherRoom);
+    if (portal->GetRoomId() == 0 && otherRoom != 0)
+        color += mRooms[otherRoom].mAmbient.mColor * sAmbientPortalScaler;
+    if (otherRoom == 0) {
+        int strongest = mRooms[otherRoom].GetStrongestDirectionalLightIndexInline();
+        if (strongest >= 0)
+            color += mRooms[otherRoom].mDirectional[strongest].mColor;
+    }
+    EVec3 pos(light->mPos);
+    for (int i = 0; i < 8; i++) {
+        LightData *source = sources[i];
+        if (!source)
+            break;
+        EVec3 offset = source->mPos - pos;
+        f32 distance = offset.MagSq();
+        if (distance == 0.0f)
+            distance = 0.0001f;
+        f32 weight = source->mFalloff * source->mFalloff / distance;
+        weight = weight <? 1.0f;
+        color += weight * source->mColor;
+    }
+    f32 most = k_maxPortalColor;
+    if (color.x > most)
+        most = color.x;
+    if (color.y > most)
+        most = color.y;
+    if (color.z > most)
+        most = color.z;
+    color *= k_maxPortalColor / most;
+    portal->SetColor(color);
+    EVec3 dir;
+    portal->LightingParameters(dir, light->mFalloff, light->mPos, light->mColor);
 }

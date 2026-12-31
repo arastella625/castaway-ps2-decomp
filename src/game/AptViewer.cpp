@@ -6,6 +6,7 @@
 #include "engine/core/EClockMan.h"
 #include "engine/core/EApp.h"
 #include "engine/graphics/EGraphics.h"
+#include "engine/graphics/ERC.h"
 #include "engine/manager/EFontManager.h"
 #include "engine/graphics/ERFont.h"
 #include "common/EGlobal.h"
@@ -403,7 +404,7 @@ void AptViewer::UpdateAll()
 
 inline void AptAuxPCEorGL_LoadFile(const char *file)
 {
-    EString path(_pApp->GetMediaPath());
+    EString path(_pApp->GetRootDirectory());
     path += "data/";
     path += "flash/";
     path += file;
@@ -422,10 +423,6 @@ inline void WaitOn(const char *file)
     gszFlashInitFile = 0;
 }
 
-#ifdef NON_MATCHING
-// Not measured by the verifier: asm_filter.py stops at WaitOn's loop. It takes it for a short
-// one, because it counts 4 lines before the branch and not the nop the assembler puts after
-// the first call. With one more call in the loop, every other instruction is the game's.
 void AptViewer::Load(const char *file, bool wait)
 {
     if (file && *file) {
@@ -439,7 +436,6 @@ void AptViewer::Load(const char *file, bool wait)
         AptSetValidFocusButton();
     }
 }
-#endif
 
 // Turns one controller's commands into Flash's key presses.
 int AptViewer::OnePlayerReadController(int player, int pad)
@@ -606,3 +602,63 @@ int AptViewer::OnePlayerReadController(int player, int pad)
         AptAddToInputQueue((AptInputType)'s', AptInputState_Pressed, input);
     return 0;
 }
+
+#ifdef NON_MATCHING
+extern EMat4 vertexMatrix; // 0x511A50  AptAux.cpp's three
+extern ERC *gPrc;          // 0x525C48
+extern int iUseStencil;    // 0x49A71C
+void AptGetAnimationSize(int *width, int *height); // 0x3617E8
+void AptRender();                                  // 0x362F58
+
+// The movie, between what the UI draws before and after it. The first time, once the movie's size
+// is known, the window is set to look straight at it.
+// Aligned, 229 of the 237 words match; by position 80 differ. On the wide screen's branch the game
+// makes the top edge's zero anew after the two ratios, where ours has it in a register from before,
+// and the instructions round it move with it. Tried: the edges cleared in either order, in each branch,
+// in one statement or as literals in the fields' stores, a separate zero for the call declared in eight
+// places, an array of edges, and a do and while round the ratios (96).
+void AptViewer::Draw(ERC *rc)
+{
+    if (mLoaded) {
+        mMutex.Acquire(0xFFFFFFFF);
+        UIDrawTable::Instance()->ExecuteDrawsPreFlash(rc);
+        gPrc = rc; // Wii: AptAuxPCEorGL_SetRC
+        int movieWidth, movieHeight;
+        AptGetAnimationSize(&movieWidth, &movieHeight);
+        if (movieWidth && movieHeight && !field_0x354) {
+            int width = movieWidth;
+            int height = movieHeight;
+            int left = 0;
+            int top = 0;
+            if (_pGfx->GetActualScreenXSize() > 640) {
+                _pGfx->GetActualScreenYSize();
+                left = 0;
+                width = _pGfx->GetActualScreenXSize();
+                height = _pGfx->GetActualScreenYSize();
+            }
+            field_0x40c = height;
+            field_0x408 = top;
+            field_0x400 = left;
+            field_0x404 = width;
+            if (movieWidth < _pGfx->GetActualScreenXSize()) {
+                f32 ratioY = (f32)_pGfx->GetActualScreenYSize() / (f32)movieHeight;
+                f32 ratioX = (f32)_pGfx->GetActualScreenXSize() / (f32)movieWidth;
+                mWindow.SetOrthoProjectionForUIHD(left, width, height, top, 1.0f, 1000.0f, ratioX, ratioY, 1.0f, 1.0f,
+                                                  1.0f);
+            } else {
+                mWindow.SetOrthoProjection(left, width, height, top, 1.0f, 1000.0f);
+            }
+            mWindow.SetLookAt(EVec3(0.0f, 0.0f, 35.0f), EVec3(0.0f, 0.0f, 0.0f), EVec3(0.0f, 1.0f, 0.0f));
+            field_0x354 = 1;
+        }
+        mWindow.Select(rc);
+        iUseStencil = 0;
+        rc->StencilClear(0.0f, 0.0f, 1.0f, 1.0f, 0);
+        vertexMatrix.Id();
+        rc->DisableGeometryModes(6);
+        AptRender();
+        UIDrawTable::Instance()->ExecuteDrawsPostFlash(rc);
+        mMutex.Release();
+    }
+}
+#endif

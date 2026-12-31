@@ -14,7 +14,8 @@ class ERFont;
 // Wii's name: the font the text classes measure and draw with.
 extern ERFont *gpFont; // 0x49A728
 
-// The four bytes AptFormat copies whole. Not read yet.
+// The effect a word is drawn with: the kind, then up to three bytes or an s16 the kind reads.
+// AptWord::Draw passes it to ERFont as its fontFXcommand.
 struct AptFormatExtra {
     u8 mBytes[4];
 };
@@ -50,6 +51,10 @@ public:
     AptFormat(AptWord *word); // 0x302BC0
     virtual ~AptFormat();     // 0x344558
     void CopyForward(AptFormat *from); // 0x303708  Wii's name
+    void Draw(EMat4 *matrix, const EVec4 *multiply, const EVec4 *add); // 0x302D98  Wii's name
+
+    // The matrix as it was before the word's effect. Wii's name.
+    static EMat4 s_restoreMatrix; // 0x513920
 };
 STATIC_ASSERT(AptFormat_size, sizeof(AptFormat) == 0x70);
 

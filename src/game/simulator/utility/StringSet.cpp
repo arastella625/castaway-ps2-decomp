@@ -11,11 +11,6 @@ void QuickStringSet::Copy(StringSet *other)
 {
 }
 
-// NON_MATCHING: tools/asm_filter.py refuses it, so there is no count. Both sizes share one load,
-// which the second test reaches by branching back; the filter takes that for a short loop whose
-// branch GCC left in reorder mode (as in cXObject::Simulate). The game has the same branch, at
-// 0x2637AC, with the implicit nop.
-#ifdef NON_MATCHING
 int QuickStringSet::Count(char language)
 {
     if (mStrings)
@@ -24,7 +19,6 @@ int QuickStringSet::Count(char language)
         return mLocStrings->mStrings.size();
     return 0;
 }
-#endif
 
 int QuickStringSet::size()
 {

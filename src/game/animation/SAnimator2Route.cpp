@@ -1,6 +1,8 @@
 #include "game/animation/SAnimator2.h"
 
+#include "base/core/EVec3Decomp.h"
 #include "common/EGlobal.h"
+#include "common/FastSqrt.h"
 #include "engine/manager/EAnimManager.h"
 #include "game/EHouse.h"
 #include "game/animation/AwarenessManager.h"
@@ -12,6 +14,7 @@
 
 extern f32 _dt; // 0x49FDC4
 extern "C" f32 cosf(f32 x);
+extern "C" f32 sinf(f32 x);
 
 // Following a route: wading, the direction faced, the end of a walk, and who is in control.
 
@@ -166,18 +169,6 @@ void SAnimator2::setPersonDirection(f32 direction)
 }
 
 // Takes the direction back from the object's variable.
-// Wii: getPersonDirection. The object's eighth of a turn, variable 1, in radians.
-inline f32 SAnimator2::getPersonDirectionInline()
-{
-    f32 direction = (f32)mPerson->mVars[1] - 2.0f;
-    direction *= -0.7853982f;
-    if (direction < -3.1415927f)
-        direction += 6.2831855f;
-    if (direction > 3.1415927f)
-        direction -= 6.2831855f;
-    return direction;
-}
-
 void SAnimator2::SetIdleInitialized(bool initialized)
 {
     mIdleInitialized = initialized;
@@ -745,20 +736,6 @@ void SAnimator2::awarenessMove()
     setPersonDirection(mRealDir);
 }
 
-#ifdef NON_MATCHING
-// 144 words differ by position and 162 of 219 align. (Counted before the build
-// had line labels, which add the nops before each sqrt.s.) The rest is s0 and s1 swapped between
-// `this` and the mirror flag. It also needs EAnimController's UpdateMirrorForTrack (0x3F51E0) and
-// UpdateTrackPhaseLockOffset (0x3F5390) declared. Tried: the length as a function and a local, the
-// asm volatile and not, the root's argument by reference, the flag from an if.
-// Wii: fastsqrtf, a bare sqrt.s on PS2.
-static inline f32 FastSqrt(f32 x)
-{
-    f32 root;
-    __asm__ __volatile__("sqrt.s %0,%1" : "=f"(root) : "f"(x));
-    return root;
-}
-
 // How fast and how sharply a walking Sim turns towards the next node of its route, so that its
 // path is an arc from where it stands to the node.
 void SAnimator2::SetMovingTurnRate(int count, f32 turn)
@@ -768,15 +745,15 @@ void SAnimator2::SetMovingTurnRate(int count, f32 turn)
     EVec2 offset(0.0f, 0.0f);
     offset.x = (*mRoute)[mCurDestNode].mX - mPos.x;
     offset.y = (*mRoute)[mCurDestNode].mY - mPos.y;
-    if (offset.x * offset.x + offset.y * offset.y < 4.0f) {
-        mSmoothTurnRate = 628.3185f;
+    if (MagnitudeSquared(offset) < 4.0f) {
+        mSmoothTurnRate = 100.0f * 6.2831855f;
         mESim->mAnimController.SetTrackIntensity((eTrackFlags)0x10000, 0.0001f);
         return;
     }
     f32 radius;
     f32 chord = 1.0f - cosf(2.0f * turn);
     if (chord > 0.01f) {
-        radius = FastSqrt(offset.x * offset.x + offset.y * offset.y) / FastSqrt(2.0f * chord);
+        radius = Magnitude(offset) / fastsqrtf(2.0f * chord);
     } else {
         mESim->mAnimController.SetTrackIntensity((eTrackFlags)0x10000, 0.0001f);
         mSmoothTurnRate = 6.2831855f;
@@ -802,18 +779,376 @@ void SAnimator2::SetMovingTurnRate(int count, f32 turn)
     else
         rate = velocity / radius;
     rate *= GetTrackScaleVelocityFactor();
+    f32 slowest = 3.1415927f;
     if (rate > 6.2831855f)
         mSmoothTurnRate = 100.0f * rate;
-    else if (rate < 3.1415927f)
-        mSmoothTurnRate = 1.25f * 3.1415927f;
+    else if (rate < slowest)
+        mSmoothTurnRate = 1.25f * slowest;
     else
-        mSmoothTurnRate = 3.1415927f + 2.0f * rate;
+        mSmoothTurnRate = slowest + 2.0f * rate;
     f32 circle = GetMovementVelocityFromStyle((eWalkRunStyle)mWalkRunStyle) / mSmoothTurnRate;
-    mESim->mAnimController.SetTrackIntensity((eTrackFlags)0x10000,
-                                            16.0f * GetMinWalkTurnRadius() / (6.2831855f * circle));
+    f32 least = 16.0f * GetMinWalkTurnRadius();
+    f32 intensity = least / (6.2831855f * circle);
+    mESim->mAnimController.SetTrackIntensity((eTrackFlags)0x10000, intensity);
 }
 
-#endif
+// How fast the Sim moves in the walk or run clip of its style: the distance its root travels over
+// the clip, measured once a clip.
+void SAnimator2::setMovementVelocityFromAnimation()
+{
+    EVec3 trans;
+    EACTrack track;
+    f32 *velocity;
+    u32 flag;
+    if (mLocomotionState == 0) {
+        if (mWalkRunStyle == 3) {
+            velocity = &mClipVelocity[5];
+            flag = 4;
+        } else if (mWalkRunStyle == 4) {
+            velocity = &mClipVelocity[6];
+            flag = 8;
+        } else if (mWalkRunStyle == 1 || mWalkRunStyle == 9 || mWalkRunStyle == 2) {
+            velocity = &mClipVelocity[1];
+            flag = 2;
+        } else {
+            velocity = &mClipVelocity[0];
+            flag = 1;
+        }
+    } else {
+        if (mWalkRunStyle == 1 || mWalkRunStyle == 9 || mWalkRunStyle == 2) {
+            velocity = &mClipVelocity[3];
+            flag = 0x10000000;
+        } else {
+            velocity = &mClipVelocity[2];
+            flag = 0x8000000;
+        }
+    }
+    if (!(mMeasuredClips & flag)) {
+        const AnimRef *ref;
+        bool scaled;
+        getWalkRunSkillID(ref, scaled);
+        ERAnim *anim = (ERAnim *)_animman.AddRef(ref->mId, 0, 0);
+        if (anim) {
+            f32 duration = getAnimDuration(anim);
+            duration = duration * ((f32)(anim->field_0x18 - 2) / (f32)(anim->field_0x18 - 1));
+            if (0.0f != duration) {
+                track.mAnim = anim;
+                mESim->mAnimController.CreateStreams(&track);
+                EACTrackNodeStreams *streams = track.mStreams;
+                int index = anim->mNodes[1].field_0xc;
+                streams++;
+                if (index != 0) {
+                    if (index > 0)
+                        trans = *(EVec3 *)&anim->field_0x50[index];
+                    else
+                        trans = streams->field_0x8->GetFrame(anim->field_0x18 - 2);
+                    f32 distance = trans.y;
+                    if (distance > kMinWalkAnimDistance) {
+                        distance *= 16.0f;
+                        *velocity = distance / duration;
+                    }
+                }
+                mESim->mAnimController.DestroyStreams(&track);
+                track.mAnim = 0;
+            } else {
+                _animman.DelRef(anim, 1);
+            }
+            mMeasuredClips |= flag;
+        }
+    }
+}
+
+// Moves a sidestepping Sim towards the next node, and takes the time that took from `time`.
+void SAnimator2::sidestepAlongNode(f32 &time)
+{
+    EVec2 node;
+    f32 speed = GetMovementVelocityFromStyle((eWalkRunStyle)mWalkRunStyle);
+    speed *= GetTrackScaleVelocityFactor();
+    EVec2 offset;
+    node.x = (*mRoute)[mCurDestNode].mX;
+    node.y = (*mRoute)[mCurDestNode].mY;
+    offset.x = node.x - mPos.x;
+    offset.y = node.y - mPos.y;
+    f32 distance = offset.x * offset.x + offset.y * offset.y;
+    distance = fastsqrtf(distance);
+    if (distance < 0.0001f) {
+        mPos.x = node.x;
+        mPos.y = node.y;
+        return;
+    }
+    offset /= distance;
+    f32 step = speed * time;
+    if (step > distance && step > 0.0f) {
+        time *= (step - distance) / step;
+        mPos.x = node.x;
+        mPos.y = node.y;
+    } else {
+        time = 0.0f;
+        EVec2 move(0.0f, 0.0f);
+        move = offset * step;
+        mPos.x += move.x;
+        mPos.y += move.y;
+    }
+}
+
+// Wii: GetWalkRunIntensityRatio. Where the speed lies between a walk and a run, 0 to 1.
+inline f32 SAnimator2::GetWalkRunIntensityRatio()
+{
+    f32 run = GetMovementVelocityFromStyle((eWalkRunStyle)1) * GetTrackScaleVelocityFactor();
+    f32 walk = GetMovementVelocityFromStyle((eWalkRunStyle)0) * GetTrackScaleVelocityFactor();
+    f32 range = run - walk;
+    return (mSpeed - walk) / range;
+}
+void SAnimator2::UpdateWalkRunMonitoredTrackOutOfLine(f32 intensity)
+{
+    if (intensity >= 0.0001f) {
+        mESim->mAnimController.SetTrackIntensity(mMonitoredTrack, intensity, false);
+    } else {
+        mESim->mAnimController.SetTrackIntensity(mMonitoredTrack, 0.0f, false);
+        mMonitoredTrack = 0;
+    }
+}
+void SAnimator2::UpdateWalkRunStyleForMovingTurns()
+{
+    if (mMonitoredTrack && (mMonitoredTrack->mFlags & 2)) {
+        f32 ratio = GetWalkRunIntensityRatio();
+        switch (mWalkRunStyle) {
+        case 0:
+            UpdateWalkRunMonitoredTrackOutOfLine(ratio);
+            break;
+        case 1:
+            UpdateWalkRunMonitoredTrackOutOfLine(1.0f - ratio);
+            break;
+        }
+    }
+    if ((u32)mWalkRunStyle <= 1)
+        UpdateWalkRunAnimation();
+}
+
+// Runs on the middle of a long leg and walks near its ends, where the Sim has to stop.
+void SAnimator2::UpdateWalkRunAnimation()
+{
+    int x = (int)mPos.x - (*mRoute)[mCurDestNode - 1].mX;
+    int y = (int)mPos.y - (*mRoute)[mCurDestNode - 1].mY;
+    int nextX = (int)mPos.x - (*mRoute)[mCurDestNode].mX;
+    int nextY = (int)mPos.y - (*mRoute)[mCurDestNode].mY;
+    f32 walked = (f32)(x * x) + (f32)(y * y);
+    walked = fastsqrtf(walked);
+    f32 left = (f32)(nextX * nextX) + (f32)(nextY * nextY);
+    left = fastsqrtf(left);
+    if (walked > GetWalkToRunDistance()) {
+        f32 limit = GetRunToWalkDistance();
+        if (left > limit) {
+            mESim->mAnimController.SetTrackIntensity((eTrackFlags)0x10000, 0.0001f);
+            int style = mPerson->GetData(0x11);
+            if (mWalkRunStyle != style) {
+                mWalkRunStyle = style;
+                mAnimFlags = (mAnimFlags & ~2) | 0x40000000;
+            }
+        }
+        bool stop;
+        if (mCurDestNode >= (int)mRoute->size() - 2)
+            stop = true;
+        else
+            stop = !mSmoothRoute->SmoothThisSegment(mCurDestNode - 1);
+        if (!stop) {
+            int legX = (*mRoute)[mCurDestNode + 1].mX - (*mRoute)[mCurDestNode].mX;
+            int legY = (*mRoute)[mCurDestNode + 1].mY - (*mRoute)[mCurDestNode].mY;
+            if (fastsqrtf((f32)(legX * legX) + (f32)(legY * legY)) < limit)
+                stop = true;
+        }
+        if (stop && left < limit && mWalkRunStyle != 0) {
+            mWalkRunStyle = 0;
+            mAnimFlags = (mAnimFlags & ~2) | 0x40000000;
+        }
+    }
+}
+
+// Wii: getUseSpeed. Speeds up from a stand, and slows down for the end of the route.
+inline f32 SAnimator2::getUseSpeed(f32 speed, f32 stopTime, f32 distance, f32 time)
+{
+    f32 decel = -speed / stopTime;
+    f32 stopDistance = decel * (0.5f * stopTime) * stopTime + speed * stopTime;
+    f32 use = mSpeed;
+    if (distance < stopDistance && mCurDestNode >= (int)mRoute->size() - 2) {
+        if (mPerson->GetData(9) == 0) {
+            use = speed + (-speed + fastsqrtf(speed * speed + 2.0f * decel * (stopDistance - distance)));
+            use *= 1.001f;
+        } else {
+            f32 ratio = fastsqrtf(distance / stopDistance);
+            if (ratio < 0.3f)
+                ratio = 0.3f;
+            if (mPortalState == 1)
+                use = speed;
+            else
+                use = ratio * speed;
+        }
+    } else if (use > speed) {
+        use = mSpeed + decel * (time * 0.5f);
+        if (use < speed)
+            use = speed;
+        return use;
+    } else {
+        use = mSpeed + -decel * time;
+    }
+    if (use > speed)
+        use = speed;
+    return use;
+}
+
+// Wii: EnableWalkFade.
+inline void SAnimator2::EnableWalkFade(u32 &flags, f32 distance, f32 speed, f32 time)
+{
+    int last = (int)mRoute->size() - 2;
+    if (mCurDestNode < last) {
+        flags &= ~8;
+    } else if (mCurDestNode > last) {
+        if (mPortalState != 1 && IsSmoothRouteEnabled())
+            flags |= 8;
+    } else {
+        f32 decel = -speed / time;
+        f32 fade = time * time * decel * 0.5f + speed * time;
+        if (distance / fade < 1.0f) {
+            if (mPortalState != 1 && IsSmoothRouteEnabled())
+                flags |= 8;
+        } else {
+            flags &= ~8;
+        }
+    }
+}
+
+void SAnimator2::moveTowardsDestination(f32 &time, EVec2 &destination)
+{
+    f32 speed = GetMovementVelocityFromStyle((eWalkRunStyle)mWalkRunStyle);
+    speed *= GetTrackScaleVelocityFactor();
+    EVec2 offset;
+    offset.x = destination.x - mPos.x;
+    offset.y = destination.y - mPos.y;
+    f32 distance = offset.x * offset.x + offset.y * offset.y;
+    distance = fastsqrtf(distance);
+    if (distance < 0.0001f) {
+        if (mMonitoredTrack)
+            DetachMonitoredTrackInline();
+        mAnimFlags &= ~8;
+        mSpeedRatio = 0.0f;
+        return;
+    }
+    offset /= distance;
+    f32 stopTime;
+    f32 fadeTime;
+    if (mWalkRunStyle == 1)
+        stopTime = 1.0f;
+    else if (mWalkRunStyle == 2)
+        stopTime = 0.3f;
+    else
+        stopTime = 0.1f;
+    if (0.0f != mPlayRate) {
+        f32 rate = mPlayRate * mPauseMultiplier;
+        fadeTime = 0.1f / rate;
+        stopTime = stopTime / rate;
+    } else {
+        stopTime = 1e12f;
+        fadeTime = stopTime;
+    }
+    f32 use = getUseSpeed(speed, stopTime, distance, time);
+    EnableWalkFade(mAnimFlags, distance, speed, fadeTime);
+    mSpeed = use;
+    f32 step = use * time;
+    if (step > distance && step > 0.0f) {
+        time *= (step - distance) / step;
+        mPos.x = destination.x;
+        mPos.y = destination.y;
+    } else {
+        time = 0.0f;
+        EVec2 move(0.0f, 0.0f);
+        if (!IsSmoothRouteEnabled() || (mAnimFlags & 0x20000000)) {
+            move = offset * step;
+        } else {
+            move.x = cosf(mRealDir) * step;
+            move.y = sinf(-mRealDir) * step;
+        }
+        mPos.x += move.x;
+        mPos.y += move.y;
+    }
+    mSpeedRatio = use / speed;
+    if (mFollowStage != 3)
+        mSpeedRatio = 0.0f;
+}
+
+// Wii: setRotationRateFromShuffleDir. How long the turning clip lasts, measured once a clip; both
+// directions of a turn count as measured.
+inline f32 SAnimator2::setRotationRateFromShuffleDir(int shuffle, f32 delta)
+{
+    f32 angle = CallFabsf(delta);
+    int flying = 0;
+    if (mAnimState != 1 && ((mESim->mAnimController.ExecutingFlags() & 0x21) || (mESim->mAnimController.ExecutingFlags() & 4)))
+        flying = 1;
+    u32 bit = 1 << (shuffle + 8 + (flying ? 0 : 11));
+    int index = shuffle + 5;
+    int row = flying ^ 1;
+    if (!(mMeasuredClips & bit)) {
+        const AnimRef *ref;
+        bool flipped;
+        bool mirrored;
+        getTurnSkillID(ref, shuffle, flipped, mirrored);
+        ERAnim *anim = (ERAnim *)_animman.AddRef(ref->mId, 0, 0);
+        if (anim) {
+            f32 duration = getAnimDuration(anim);
+            if (0.0f != duration) {
+                mTurnTimes[row][-shuffle + 5] = mTurnTimes[row][index] = duration;
+            }
+            _animman.DelRef(anim, 1);
+        }
+        mMeasuredClips |= bit;
+        mMeasuredClips |= 1 << (-shuffle + 8 + (flying ? 0 : 11));
+    }
+    mTurnRate = angle / mTurnTimes[row][index];
+    if (row == 1 && mPerson->IsPet())
+        mTurnRate = 6.2831855f;
+    if (mTurnRate < 0.3926991f)
+        mTurnRate = 0.3926991f;
+    return mTurnTimes[row][index];
+}
+
+void SAnimator2::initShuffleRotation(f32 delta)
+{
+    mAnimFlags |= 0x40;
+    int shuffle = getShuffleDirFromDeltaDir(delta);
+    field_0x1c4 = shuffle;
+    f32 time = setRotationRateFromShuffleDir(shuffle, delta);
+    field_0xd0 = 0.0f;
+    if (time > field_0xd0) {
+        field_0xd0 = (delta - getDeltaDirFromShuffleDir(field_0x1c4)) / time;
+    }
+    mAnimFlags &= ~0x10;
+    mTurnStartDir = mRealDir;
+}
+
+// The turn in eighths of a circle, -4 to 4, that leaves the least to turn.
+int SAnimator2::getShuffleDirFromDeltaDir(f32 delta)
+{
+    int shuffle = (int)(delta * -1.2732395f);
+    if (shuffle == 4 || shuffle == -4) {
+        if (delta < 0.0f)
+            shuffle++;
+        else
+            shuffle--;
+    } else if (0.0f != delta) {
+        int half = (int)(delta * -2.546479f);
+        if (half != 0)
+            shuffle += half > 0 ? 1 : -1;
+        if (delta < 0.0f)
+            shuffle++;
+        else
+            shuffle--;
+    }
+    return shuffle;
+}
+
+f32 SAnimator2::getDesiredDir()
+{
+    return getDesiredDirInline();
+}
 
 inline void SAnimator2::updateDesiredAndDeltaDir(f32 &desired, f32 &delta)
 {
@@ -967,10 +1302,6 @@ void SAnimator2::moveAnimation()
     endMoveAnimation();
 }
 
-#ifdef NON_MATCHING
-// All 218 words are the game's but one: the nop between c.le.s and bc1t in the second turn's last
-// loop. The assembler adds that nop itself, but asm_filter.py hides the branch of a loop this
-// short from it, and the loop already has the six instructions the filter pads to.
 // Turns the Sim towards a direction; 1 when it faces it. Wading, the turning clip does it.
 int SAnimator2::rotateAnimation(f32 time, f32 desired, f32 delta)
 {
@@ -1028,9 +1359,58 @@ int SAnimator2::rotateAnimation(f32 time, f32 desired, f32 delta)
     }
     return 0;
 }
-#endif
 
 EAnimController *SAnimator2::GetAnimControllerOutOfLine() const
 {
     return &mESim->mAnimController;
+}
+
+// The Sim turns back to its route, or to where it faces outside one.
+void SAnimator2::setAwarenessFollowEnd()
+{
+    setAwarenessFollowEndInline();
+}
+
+// The facing to draw: while a turning clip plays, the share of the turn its frames have made.
+f32 SAnimator2::GetZRotation()
+{
+    if (mLocomotionState == 0)
+        return mRealDir;
+    if (mLocomotionState == 1) {
+        if (mAnimState == 2 || mAnimState == 3 || mAnimState == 12) {
+            if (GetAnimController()->ExecutingFlags() & 0xc) {
+                return mTurnStartDir + field_0xd0 * (GetAnimController()->GetTrackFrame((eTrackFlags)0xc) * 0.033333333f);
+            }
+            mAnimFlags &= ~0x10;
+            return mTurnStartDir;
+        }
+        if ((mAnimFlags & 4) || (mAnimFlags & 0x10000000)) {
+            f32 ratio = 0.0f;
+            f32 start = mTurnStartDir;
+            f32 direction;
+            if (mAnimFlags & 0x10000000) {
+                if (mMonitoredTrack && (mMonitoredTrack->mFlags & 0xc)) {
+                    start += field_0xd0 * mMonitoredTrack->mFrame / mMonitoredTrack->field_0x0;
+                    ratio = 1.0f - mMonitoredTrack->mIntensity;
+                }
+            } else {
+                ratio = mSpeedRatio;
+            }
+            if (fabsf(start - mRealDir) > 3.1415927f) {
+                if (start < 0.0f)
+                    direction = start * (1.0f - ratio) + (mRealDir + -6.2831855f) * ratio;
+                else
+                    direction = start * (1.0f - ratio) + (mRealDir + 6.2831855f) * ratio;
+            } else {
+                direction = start * (1.0f - ratio) + mRealDir * ratio;
+            }
+            while (direction < -3.1415927f)
+                direction += 6.2831855f;
+            while (direction > 3.1415927f)
+                direction -= 6.2831855f;
+            return direction;
+        }
+        return mRealDir;
+    }
+    return mRealDir;
 }

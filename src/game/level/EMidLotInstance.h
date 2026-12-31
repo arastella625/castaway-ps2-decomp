@@ -157,6 +157,7 @@ public:
 class BranchInstance : public EMidLotInstance {
 public:
     int mBranchStyle; // 0x3c0  Wii +0x3B4, WindTree::eBranchStyle
+    u32 mBranchOrient; // 0x3c4  Wii +0x3B8: GetBranchOrient, one of 36 directions (WindTree::eBranchOrientation)
 
     BranchInstance(MidLotObject *object); // Wii
     virtual int VisibilityTest(E3DWindow &window); // 0x17C590
@@ -171,6 +172,7 @@ public:
     void UpdateDrawRotation(EVec3 &rotation); // 0x1925F0
     void RegisterBranchInstance();            // 0x192698
     void UpdateDrawPosition(EVec3 &offset);   // 0x192550
+    inline void UpdateDrawPositionInline(EVec3 &offset);
     static void BranchMidOrderTableCallback(ELevelDrawData &data, EOrderTableData *entry); // 0x17C1F8
     static void BranchSimOrderTableCallback(ELevelDrawData &data, EOrderTableData *entry); // 0x17C3B8
 };
@@ -179,6 +181,7 @@ public:
 class TreeInstance : public EMidLotInstance {
 public:
     int mBranchStyle; // 0x3c0  Wii +0x3B4: the constructor stores the WindTree type
+    int mStyle;       // 0x3c4  RegisterBranchStyle sets it: how TreeBranchManager::Draw draws the branches
 
     TreeInstance(WindTree::eTreeType type, MidLotObject *object); // 0x197270
     virtual ~TreeInstance();       // 0x18CC78

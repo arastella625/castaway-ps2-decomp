@@ -4,11 +4,14 @@
 #pragma interface
 
 #include "common/types.h"
+#include "common/EGlobal.h"
 #include "game/cas/CasScene.h"
 #include "game/cas/Fader.h"
+#include "game/AptViewer.h"
+#include "game/ui/core/UIAUDIO.h"
+#include "game/ui/targets/tsc6/CELTarget.h"
 
 class CasMediator;
-class CELTarget;
 class EMidLotInstance;
 
 // Wii: CasSceneDefault, the create-a-sim scene of a new game, on the boat. Its closing
@@ -18,16 +21,16 @@ public:
     class EResource *field_0xb0; // 0xb0
     class EMirrorPortal *mMirror; // 0xb4  Wii +0xB0
     EMidLotInstance *mMidLot;   // 0xb8  Wii +0xB4
-    int field_0xbc;             // 0xbc
-    int field_0xc0;             // 0xc0
-    int field_0xc4;             // 0xc4
-    int field_0xc8;             // 0xc8
-    int field_0xcc;             // 0xcc
-    int field_0xd0[3];          // 0xd0  the constructor clears them with memset
+    EMidLotInstance *field_0xbc; // 0xbc
+    EMidLotInstance *field_0xc0; // 0xc0
+    EMidLotInstance *field_0xc4; // 0xc4
+    EMidLotInstance *field_0xc8; // 0xc8
+    EMidLotInstance *field_0xcc; // 0xcc
+    EMidLotInstance *field_0xd0[3]; // 0xd0  the constructor clears them with memset
     int field_0xdc;             // 0xdc
-    int field_0xe0;             // 0xe0
-    int field_0xe4;             // 0xe4
-    int field_0xe8;             // 0xe8
+    EMidLotInstance *field_0xe0; // 0xe0
+    EMidLotInstance *field_0xe4; // 0xe4
+    EMidLotInstance *field_0xe8; // 0xe8
     int mClosing;               // 0xec  Wii byte +0xE8; PlayClosingSequence runs once
     int mSnapShot;              // 0xf0  which snapshot is up, 0 to 5
     f32 field_0xf4;             // 0xf4  Wii +0xF0, seconds into the snapshot
@@ -37,6 +40,8 @@ public:
     int mPaused;                // 0x110 Wii byte +0x109
 
     static const u32 kSnapshotSimAnimations[][6];     // 0x491F48
+    static const char *kSnapShotPhoneStates[5];       // 0x491F30  Wii's name
+    static const u32 kSnapShotBoatAnimations[6];      // 0x4AB048  Wii's name
     static const u32 kCASToCAFPositionMap[6][6];      // 0x4AAF88  Wii's names, all of these
     static const int kSimBoatLocatorBones[6];         // 0x4AB018
     static const f32 kSnapShotIntervalDuration[6];    // 0x4AB030
@@ -61,11 +66,22 @@ public:
     virtual ~CasSceneDefault();                        // 0x13F720
 
     void UpdateClosingSnapshot(f32 dt);                // 0x1402F8
+    void AdvanceClosingSnapshot();                     // 0x140510  Wii's name
+    // Wii: a function, inlined on PS2. Shows one screen of the cell phone, with a sound.
+    bool SwitchCellPhone(const char *state)
+    {
+        if (mCELTarget && mCELTarget->IsLoaded()) {
+            _globals.mAptViewer->NewCallFunction(state, 0, 0, 0);
+            UIAUDIO::Instance()->PlaySound(0x8db8e11a);
+            return true;
+        }
+        return false;
+    }
     void SetMirrorProjectionParams(f32 fieldOfView, f32 nearPlane, f32 farPlane); // 0x149BD0
     void CheckStartFade();                             // 0x149E48
 
     // 0x4AB068. Wii: kSnapShotSamples, the camera-shutter sound.
-    static u32 kSnapShotSamples;
+    static u32 kSnapShotSamples[5];
 
     virtual void PlayClosingSequence();               // 0x140120
 

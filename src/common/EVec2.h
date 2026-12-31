@@ -22,12 +22,28 @@ struct EVec2 {
     // Wii: __pl, __mi and __amu of EVec2 (DrawBPWallCaps).
     EVec2 operator+(const EVec2 &v) const { return EVec2(x + v.x, y + v.y); }
     EVec2 operator-(const EVec2 &v) const { return EVec2(x - v.x, y - v.y); }
+    EVec2 operator-() const { return EVec2(-x, -y); }
     // Wii: __eq__5EVec2CFRC5EVec2 (UpdateRaycastElevations).
     bool operator==(const EVec2 &v) const { return x == v.x && y == v.y; }
+    // Wii: __adv__5EVec2Ff, by the reciprocal (sidestepAlongNode).
+    EVec2 &operator/=(f32 s)
+    {
+        f32 inverse = 1.0f / s;
+        x *= inverse;
+        y *= inverse;
+        return *this;
+    }
     EVec2 &operator*=(f32 s)
     {
         x *= s;
         y *= s;
+        return *this;
+    }
+    // Wii: __apl__5EVec2FRC5EVec2 (AptWord::Draw).
+    EVec2 &operator+=(const EVec2 &v)
+    {
+        x += v.x;
+        y += v.y;
         return *this;
     }
     // Wii: __ami__5EVec2FRC5EVec2.
@@ -40,11 +56,15 @@ struct EVec2 {
 };
 STATIC_ASSERT(EVec2_size, sizeof(EVec2) == 8);
 
+// Wii: __ml__FfRC5EVec2.
+inline EVec2 operator*(f32 s, const EVec2 &v) { return EVec2(s * v.x, s * v.y); }
+
 class RaycastLastHit;
 
 // Wii: CollisionMap, the free-movement grid. Only the checks other files make are declared.
 class CollisionMap {
 public:
+    static void ResetCollisionMap(); // 0x346980  Wii's name
     // Wii: IsLocationGood(const EVec2 &, bool ghost, bool).
     static bool IsLocationGood(const EVec2 &location, bool ghost, bool a); // 0x3157A8
     // Whether a circle moved from one point to the other meets a wall; `hit` is where. Wii's name.

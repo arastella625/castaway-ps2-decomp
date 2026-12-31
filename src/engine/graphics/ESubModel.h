@@ -24,7 +24,7 @@ struct ESMBuildDisplayListData {
     MdfData *mMdf;     // 0x04
     f32 mMinX;         // 0x08
     f32 mMaxX;         // 0x0C
-    u32 mSize;         // 0x10  the display lists' total
+    bool mBlends;      // 0x10  set when a pass blends with what is on the screen
 };
 
 // Wii: ESMSStrip, one triangle strip. The field names are ours.

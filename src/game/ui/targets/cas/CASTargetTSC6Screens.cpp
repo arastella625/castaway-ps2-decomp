@@ -298,9 +298,6 @@ void CASTargetTSC6::PreloadIdleAnimations()
     s_pIdleCharacter = _characterman.AddRef(0x1fb80af4, 0, 0);
 }
 
-#ifdef NON_MATCHING
-// 12 of 52 words differ: s2 and s3 are swapped between the count and the array's address. Tried:
-// a plain if, the macro, the doubling in the loop condition, a separate total and a while loop.
 void CASTargetTSC6::UnloadIdleAnimations()
 {
     if (s_pIdleAnimations) {
@@ -308,11 +305,11 @@ void CASTargetTSC6::UnloadIdleAnimations()
         for (u32 i = 0; i < count; i++) {
             RELEASE_RESOURCE(s_pIdleAnimations[i]);
         }
-        DELETE_ARRAY(s_pIdleAnimations);
+        delete[] s_pIdleAnimations;
+        s_pIdleAnimations = 0;
         RELEASE_RESOURCE(s_pIdleCharacter);
     }
 }
-#endif
 
 // Leaves Create-a-Sim, keeping the Sim or not. Inside Create-a-Family the family screen goes on.
 void CASTargetTSC6::BackoutAndShutdown(bool keep)

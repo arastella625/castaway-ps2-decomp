@@ -45,9 +45,8 @@ bool HoodManager::ShouldObjectBeDeletedOnEvict(ObjSelector *selector)
     return false;
 }
 
-// 0x32C878: tools/asm_filter.py refuses the chair loop, whose branch the assembler gives its delay
-// slot. Without that loop 344 of our 387 words line up with the game's 398. `error` lives on the
-// stack here and in a register there, which rotates the registers after it.
+// 0x32C878: 354 of our 395 words line up with the game's 398. `error` lives on the stack here and in
+// a register there, which rotates the registers after it.
 #ifdef NON_MATCHING
 #include "base/core/ewcs.h"
 #include "common/EGlobal.h"

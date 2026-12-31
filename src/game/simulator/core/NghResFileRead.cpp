@@ -11,28 +11,71 @@
 // compiled out: its loops are still there and do nothing.
 inline bool NghResFile::IsSectionLoaded(u32 section) const
 {
+    bool loaded = false;
     u32 i;
     switch (section) {
     case 0:
         if (mNghLists[2] == 0) {
             for (i = 0; i < sNumHouses; i++) {
             }
-            return false;
+            loaded = false;
         } else {
             for (i = 0; i < sNumHouses; i++) {
             }
-            return true;
+            loaded = true;
         }
+        break;
     case 1:
         if (mNghLists[0] == 0)
-            return false;
-        return true;
+            loaded = false;
+        else
+            loaded = true;
+        break;
     case 2:
-        return mUserLists[1] != 0;
+        loaded = mUserLists[1] != 0;
+        break;
     case 3:
-        return AreHouseContentsLoaded(GetCurrentHouse());
+        loaded = AreHouseContentsLoaded(GetCurrentHouse());
+        break;
     }
-    return false;
+    return loaded;
+}
+
+// Wii: FlushSection. A section's lists are emptied if they hold anything: the host section's are
+// a neighbourhood list and two of every house's, the current house staying what it was.
+void NghResFile::FlushSection(u32 section)
+{
+    if (!IsSectionLoaded(section))
+        return;
+    u32 house = GetCurrentHouse();
+    u32 i;
+    switch (section) {
+    case 0: {
+        FlushList('TATT');
+        for (i = 0; i < sNumHouses; i++) {
+            SetCurrentHouseInline(i + 1);
+            FlushList('SIMI');
+            FlushList('HOUS');
+        }
+        SetCurrentHouseInline(house);
+        break;
+    }
+    case 1:
+        FlushList('NGBH');
+        FlushList('NBRS');
+        FlushList('FAMI');
+        FlushList('User');
+        break;
+    case 2: {
+        FlushList('thmb');
+        for (i = 0; i < (u32)s_nNumThumbnails; i++)
+            mThumbnails[i] = 0;
+        break;
+    }
+    case 3:
+        FlushHouseContents(house);
+        break;
+    }
 }
 
 NghResFileSectionHeader *NghResFile::DecompressSection(NghResFileSectionHeader *section, bool)

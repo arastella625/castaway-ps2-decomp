@@ -948,6 +948,89 @@ static inline EVec3 &FlatMul(EVec3 &v, const EMat4 &mat)
     return v;
 }
 
+#ifdef NON_MATCHING
+// A copy the caller gets by value: the game makes the address of its matrix anew at each use. Name
+// ours.
+static inline EMat4 CopyMatrix(const EMat4 &mat) { return mat; }
+
+// Draws a text field: its paragraph if it has one, or else its text in the middle of its box. The
+// text's colour goes through the movie's colour transform and its place through the movie's matrix.
+// With -ffast-math all 586 words match as written here. Without it ours has 594, 244 of them different:
+// the game leaves out the third row's products for the first corner, whose z is 0, and keeps them for
+// the others, whose z is 0 too but is copied from the first. FlatMul for the first corner gives 580
+// words, 25 of them different: its products come in other registers.
+void drawStringEor(void *handle, AptMaskRenderOperation operation)
+{
+    AptAuxString *string = (AptAuxString *)handle;
+    if (gpFont) {
+        strlen(string->mText);
+        EVec4 colour;
+        EVec4 scale;
+        EVec4 translate;
+        colour.x = ((string->mColour >> 16) & 0xff) * (1.0f / 255.0f);
+        colour.y = ((string->mColour >> 8) & 0xff) * (1.0f / 255.0f);
+        colour.z = (string->mColour & 0xff) * (1.0f / 255.0f);
+        colour.w = 1.0f;
+        GetColourTransform(scale, translate);
+        colour.Mult(colour, scale);
+        colour += translate;
+        EVec2 offset;
+        offset.x = vertexMatrix[3][0] / (f32)_pGfx->mActualScreenXSize;
+        offset.y = vertexMatrix[3][1] / (f32)_pGfx->mActualScreenYSize;
+        EVec2 size;
+        size.x = vertexMatrix[0][0];
+        size.y = vertexMatrix[1][1];
+        if (_globals.mEnableFlashBoundingBoxes) {
+            EVec3 corner(string->mX1, string->mY1, 0.0f);
+            EVec3 opposite(string->mX2, string->mY2, 0.0f);
+            const EMat4 &projection = _gpAptViewer->GetNormalizedProjection();
+            corner *= vertexMatrix;
+            corner *= projection;
+            opposite *= vertexMatrix;
+            opposite *= projection;
+            int number = (int)(corner.y * 16.0f + corner.x * 16.0f);
+            Debug_DrawTextBox(gPrc, *(EVec2 *)&corner, *(EVec2 *)&opposite, number);
+        }
+        gpFont->Select(gPrc);
+        gpFont->SetColor(colour);
+        if (string->mParagraph) {
+            if (iUseStencil) {
+                gPrc->Stencil(1, 2, 0);
+                gPrc->ZTest(false, 2, 0, 0);
+            } else {
+                gPrc->Stencil(1, 0, 0);
+            }
+            EMat4 matrix(CopyMatrix(vertexMatrix));
+            EShader::m_gLastShaderSet = 0;
+            gpFont->SetSize(string->mParagraph->mSize, 1.0f, true);
+            string->mParagraph->Draw(gPrc, &matrix, &scale, &translate);
+        } else {
+            EVec2 low;
+            low.x = string->mX1 / (f32)_pGfx->mActualScreenXSize;
+            low.y = string->mY1 / (f32)_pGfx->mActualScreenYSize;
+            EVec2 high;
+            high.x = string->mX2 / (f32)_pGfx->mActualScreenXSize;
+            high.y = string->mY2 / (f32)_pGfx->mActualScreenYSize;
+            EVec2 extent;
+            extent.x = high.x - low.x;
+            extent.y = high.y - low.y;
+            EVec2 start;
+            start.x = low.x + offset.x;
+            start.y = low.y + offset.y;
+            EVec2 middle;
+            middle.x = start.x + extent.x * 0.5f;
+            middle.y = start.y + extent.y * 0.5f;
+            u16 *text = (u16 *)MainHeap()->MallocWrapper(0x1000, 0);
+            UTF8ToUCS2(string->mText, strlen(string->mText) + 1, text);
+            EVec2 textSize;
+            textSize = gpFont->GetStringSize(text, 0, false);
+            gpFont->Draw(gPrc, text, middle, (EFontAlignX)2, (EFontAlignY)2, 0, 0, (EFontMatrixType)0, 0, 0);
+            MainHeap()->Free(text);
+        }
+    }
+}
+#endif
+
 // Draws a clip that the game fills in. CCR2D is one of UI2D's shaders, CCRMA and CCRMS the same
 // but adding to or taking from the mask, CCR3D a 3D object and CCRCB what a UI target draws. The
 // last part of the variables' path is its name, and the shape under it gives the place.

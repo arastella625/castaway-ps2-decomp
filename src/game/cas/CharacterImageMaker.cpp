@@ -1,6 +1,13 @@
 #include "game/cas/SimImageMaker.h"
 
 #include "base/core/engine/dependencies/ERTQuantize.h"
+#include "common/EGlobal.h"
+#include "common/EVec2.h"
+#include "common/EVec4.h"
+#include "engine/graphics/E3DWindow.h"
+#include "engine/graphics/ERC.h"
+#include "engine/graphics/ERShader.h"
+#include "engine/graphics/ERenderSurface.h"
 #include "engine/manager/ETextureManager.h"
 #include "engine/graphics/EGraphics.h"
 #include "engine/graphics/ETexture.h"
@@ -278,5 +285,76 @@ ETexture *CharacterImageMaker::CreateImage32x32(bool a)
     OverrideImageSizeInline(0x20, 0x20, depth);
     ETexture *result = CopyToFinalImage(half, a);
     DESTROY_GFX(half);
+    return result;
+}
+
+// The shadow map's surface serves when it is asked for and there is one.
+void CharacterImageMaker::InitWindow(E3DWindow &window, ERC *erc)
+{
+    ERenderSurface *surface = 0;
+    if (field_0x10)
+        surface = _pGfx->GetShadowMapRenderSurface();
+    if (!surface) {
+        if (field_0x10)
+            field_0x10 = 0;
+        ERenderSurfaceDef def;
+        def.mClearColor = EVec3(0.0f);
+        def.mXSize = mWidth;
+        def.mYSize = mHeight;
+        def.field_0x18 = mDepth != 0x10;
+        def.field_0x1c = 0;
+        _pGfx->Flush();
+        _pGfx->DiscardAllVram();
+        surface = _pGfx->CreateRenderSurface(def);
+    }
+    window.SetProjection(field_0x1e8, 1.0f, 0.05f, 5.0f);
+    window.SetRenderSurface(surface, 5);
+    window.SetLookAt(field_0x1c4, field_0x1d0, field_0x1dc);
+    window.Select(erc);
+}
+
+extern EVec4 kDefaultBackgroundColor; // 0x50AA30
+
+// Draws the character on the background colour and copies the picture into a texture.
+ETexture *CharacterImageMaker::CreateImage(bool a)
+{
+    if (field_0x10) {
+        mWidth = 0x80;
+        mHeight = 0x80;
+        mDepth = 0x20;
+    }
+    if (!field_0x10 && mWidth == 0x20 && mHeight == 0x20)
+        return CreateImage32x32(a);
+    ERC *erc = _pGfx->Open((RCMode)0);
+    E3DWindow window;
+    InitWindow(window, erc);
+    _globals.mDefaultShader->Select(erc, 0);
+    erc->Rect(EVec2(0, 0), EVec2(1, 1), EVec2(0, 1), EVec2(1, 0), kDefaultBackgroundColor, 0.0f);
+    erc->Lights(&mLights);
+    PoseCharacter(erc);
+    RenderCharacter(erc);
+    _pGfx->Flush();
+    ETextureDef def;
+    def.mName = "*SimImageMaker_temp*";
+    def.mWidth = mWidth;
+    def.mHeight = mHeight;
+    def.mBitsPerPixel = mDepth == 0x10 ? 0x10 : 0x20;
+    def.field_0x18 = 1;
+    def.field_0x19 = 0;
+    def.field_0x14 = 0;
+    ETexture *image = _pGfx->CreateTexture(def);
+    ERenderSurface *surface = window.mSurface;
+    surface->CopyToTexture(image);
+    erc->RenderSurface(0, 5);
+    window.SetRenderSurface(0, 5);
+    window.Select(erc);
+    if (!field_0x10)
+        _pGfx->Destroy(surface);
+    _pGfx->Close(erc);
+    TextureUtils::VerticalFlip(image);
+    if (field_0xc)
+        TextureUtils::MakeTextureSepiaTone(image);
+    ETexture *result = CopyToFinalImage(image, a);
+    DESTROY_GFX(image);
     return result;
 }

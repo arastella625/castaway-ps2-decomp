@@ -53,8 +53,8 @@ void ESim::InitModel()
         field_0x730 = _modelman.AddRef(0x6D1F0956, 0, 0);
         TryCacheModel(false);
     }
-    RESOURCE_DELREF(field_0x740);
-    field_0x740 = _modelman.AddRef(0xC1A394FD, 0, 0);
+    RESOURCE_DELREF(mCursorModel);
+    mCursorModel = _modelman.AddRef(0xC1A394FD, 0, 0);
     field_0x750 = _modelman.AddRef(0x3887FCCD, 0, 0);
     field_0x794 = 0;
     mPendingAnim = -1;

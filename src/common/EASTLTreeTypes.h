@@ -3,6 +3,7 @@
 
 #include "common/EASTLTree.h"
 #include "common/types.h"
+#include "game/ModelDat.h"
 
 class Room;
 class FTilePt;
@@ -39,9 +40,6 @@ struct FileRec {
     int field_0x0, field_0x4;
 };
 class ERModel;
-struct model_dat {
-    int field_0x0, field_0x4, field_0x8;
-};
 typedef eastl::pair<DiagonalNode, DiagonalNode> DiagonalPair;
 typedef const ResFile *ResFilePtr;
 

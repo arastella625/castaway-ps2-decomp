@@ -138,7 +138,7 @@ bool ESimsCam::IsManipulatorOnIllegalSpot()
 }
 
 // Between the two functions with a jump table: the rebuild reads a table up to the first word that
-// isn't an entry, and Reset's constant up to the next zero byte.
+// isn't an entry.
 void ESimsCam::Reset()
 {
     SimsCameraParameters params;
@@ -170,8 +170,8 @@ inline void SimsCameraParameters::Validate()
 void ESimsCam::Update()
 {
     mParams->Validate();
-    if (__builtin_fabsf(field_0x724) > 5000.0f)
-        field_0x724 = 0.0f;
+    if (__builtin_fabsf(mActual.mTarget.z) > 5000.0f)
+        mActual.mTarget.z = 0.0f;
     if (CursorNotActive())
         SetActiveNoiseSetting((CameraNoiseSetting)5);
     else

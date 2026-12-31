@@ -31,6 +31,11 @@ public:
     int field_0x10c;           // 0x10c  Wii +0x104
     int field_0x110;           // 0x110  Wii +0x108
     EBound3 mFloorBounds;      // 0x114  VisibilityTest
+    // ERLevel::Draw sets both each frame. Names ours.
+    f32 mOcclusionHeight;      // 0x12c  what is lower can't be seen through the door from outside
+    bool mOutOfSight;          // 0x130
+    u32 pad_0x134;
+    int field_0x138;           // 0x138
 
     static ETypeInfo m_typeInfo; // 0x5B9070
 
@@ -52,6 +57,7 @@ public:
     virtual int GetNumRoomID();                      // 0x347638
 
     void Cleanup();                    // 0x34BE10
+    void DrawStencil(ELevelDrawData &data, int value); // 0x34BAB8  Wii's name
     static class ERShader *m_sCeilingShader; // 0x49AD90  Wii's name
     static void LoadCeilingShader();   // 0x34BD80
     static void UnloadCeilingShader(); // 0x34BDD0

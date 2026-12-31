@@ -31,6 +31,9 @@ public:
     // Wii's names; GetWantToSaveString fills the first dialog.
     void Setup_MainMenuPetPlazaDialog(); // 0x2DAE18
     void GetWantToSaveString();          // 0x2DAF70
+    void Setup_NeighborhoodDialog();     // 0x2DB0F0
+    void Setup_QuitConfirmDialog();      // 0x2DB248
+    void Setup_DeathQuitConfirmDialog(); // 0x2DB3A8
     // Wii's SQVDialogState is an int here.
     void SpawnSaveQuitDialogBox(int state); // 0x2DAC28
 

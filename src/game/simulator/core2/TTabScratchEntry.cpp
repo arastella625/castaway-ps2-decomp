@@ -1,4 +1,5 @@
 #include "game/simulator/core2/TTabScratchEntry.h"
+#include "game/simulator/utility/BString2.h"
 
 s16 TTabScratchEntry::GetIndex() const
 {
@@ -420,4 +421,11 @@ int TTabScratchEntry::Release()
 // Empty: the compiler destroys the sixteen ads, last first, through their virtual destructor.
 TTabScratchEntry::~TTabScratchEntry()
 {
+}
+
+// The scratch entry has no name of its own.
+const char *TTabScratchEntry::GetName() const
+{
+    static BString2 empty;
+    return (const char *)empty.c_str();
 }

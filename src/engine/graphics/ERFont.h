@@ -12,7 +12,20 @@
 class ERC;
 class EWindow;
 struct EMat4;
-struct fontFXcommand;
+
+// Wii: fontFXcommand, one effect on the letters of a text; a list of them ends with a kind of 0. PS2 does not
+// name the fields.
+struct fontFXcommand {
+    u8 mKind;  // 0x0
+    u8 mValue; // 0x1  a random seed or an angle, by kind
+    union {
+        struct {
+            u8 mAmount; // 0x2
+            u8 mLetter; // 0x3  signed for the kinds that single out one letter
+        };
+        s16 mTurn; // 0x2
+    };
+};
 
 // Wii: the font's horizontal and vertical alignment. Values not mapped yet: GameData::
 // CopyrightDraw passes 2 and 0.
@@ -35,6 +48,7 @@ public:
     u8 pad_0x74[0xc];  // 0x74  New allocates 0x80 bytes
 
     static ETypeInfo m_typeInfo; // 0x5B9520
+    static EVec2 m_vScaler;      // 0x5A82F0  Wii's name; SetSize multiplies by it
 
     virtual void SafeDelete();
     virtual const ETypeInfo *GetTypeInfo() const;
@@ -68,6 +82,9 @@ public:
     void SnapPosToPixelNormalize(EVec2 &pos, bool x, bool y, EWindow *window); // 0x4421A0  Wii name and signature
     void Draw(ERC *erc, const char *text, const EVec2 &pos, EFontAlignX alignX, EFontAlignY alignY, EVec2 *size,
               EMat4 *matrix, EFontMatrixType type, fontFXcommand *command, bool a); // 0x4535C8
+
+    // Turns, scales or moves the matrix of letter `index`.
+    void ProcessFontFX(fontFXcommand *command, EMat4 *matrix, int index); // 0x442898
 
     void SetColor(const EVec4 &color) { mColor = color; }
     void SetSize(f32 width, f32 height, bool a); // 0x440560  Wii's name

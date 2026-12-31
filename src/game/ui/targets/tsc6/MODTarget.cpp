@@ -272,3 +272,28 @@ int MODTarget::GetTimeOfDayDisplayValue()
     minute += hour * 60;
     return (int)((u32)minute / 5) % 288;
 }
+
+MODTarget::MODTarget()
+    : mMoodShown(0), field_0x90(0), field_0x94(0), mMeterMuted(1), mRelationshipChanged(0),
+      mMeterValue(8), mWarningBar(-1), mWarning(-1)
+{
+    UI_OBJECT_FUNCTORS(MODTarget);
+    mBankName = "MODTarget";
+    UIObjectBaseInit();
+    field_0x9c = 0;
+    InstallUpdate((UIUpdateTable::UpdateTablePriority)0x4B);
+    InstallGetVariableCommand("HUD_exists");
+    InstallGetVariableCommand("HUD_meter");
+    InstallGetVariableCommand("HUD_tod");
+    InstallGetVariableCommand("HUD_cloudy");
+    InstallGetVariableCommand("HUD_moon");
+    InstallGetLocalizableCommand("HUD_warning_text");
+    Install2DObject("HUD_warning_icon", get_blank_shader_id(), 0);
+    if (mEnabled) {
+        mUserDrawFunctor = new UIUserDrawCBTable::Functor(0);
+        *mUserDrawFunctor =
+            makeFunctor((UIUserDrawCBTable::Functor *)0, *this, &MODTarget::DrawMoodHeadCallback);
+        mUserDrawTable->InstallEntry("HUD_icon", mUserDrawFunctor, mBankName);
+    }
+    _globals.mScreenManager->LoadUIScreen((UIScreenID)0x3a);
+}

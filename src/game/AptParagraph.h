@@ -21,9 +21,11 @@ public:
     AptLine *mLines;       // 0x00  a list, which Clear deletes. Name ours.
     EVec2 field_0x4;       // 0x04  0.5, 0.5
     void *mBuffer;         // 0x0c  16 bytes, 16-aligned
-    u32 pad_0x10[5];
+    EVec2 mOrigin;         // 0x10  Build's arguments, to mAlignment. Names ours.
+    EVec2 mBounds;         // 0x18
+    f32 mSize;             // 0x20  the font's, which drawStringEor sets
     f32 mPrintWidth;       // 0x24
-    u32 pad_0x28;
+    AptStringAlignment mAlignment; // 0x28
     EVec2 field_0x2c;      // 0x2c
     u32 mCount;            // 0x34  cleared with the list
     // vptr                   0x38
@@ -40,6 +42,11 @@ public:
     }
     virtual ~AptParagraph(); // 0x2B9160
 
+    // Wii's names, both functions there. The gap between two lines is a pixel.
+    inline void AddLine(AptLine *line);
+    f32 GetLineGap() const { return 1.0f; }
+
+    inline void ClearInline();
     void Clear(); // 0x3448A8, Wii: Empty
     void Build(EVec2 &origin, EVec2 &bounds, f32 size, EVec4 &colour, AptStringAlignment alignment,
                u16 *text); // 0x3045D8

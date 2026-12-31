@@ -48,7 +48,7 @@ public:
 
     EVec3 mAnchor;           // 0x18c  where the line starts
     EVec3 mAnchorDrawPos;    // 0x198  Wii's GetAnchorDrawPos returns it
-    u8 pad_0x1a4[0xc];
+    EVec3 mHoldPos;          // 0x1a4  SaveInHoldPos keeps the line's start here. Name ours
     f32 mCursorRotation;     // 0x1b0  AdjustCursorPosition turns the cursor to the visible side
     u32 mFlags;              // 0x1b4  bits: 0 anchored, 4 the whole room (Wii's two below)
     const WallTile *mTile;   // 0x1b8  the paper laid
@@ -60,7 +60,14 @@ public:
     int mValid;              // 0x1fc  Wii +0x211, a byte: a line can start here (OnCommandPressed). Name ours
     UndoRedoCommand mUndo;   // 0x200
 
-    bool IsAnchored() const { return mFlags & 1; }
+    // An if with two returns, not the expression: SendBuildItemCountChangeEvent has the 1 of its
+    // true in a register before the test.
+    bool IsAnchored() const
+    {
+        if (mFlags & 1)
+            return true;
+        return false;
+    }
     // Its own expression, not !IsAnchored(): OnCommandPressed flips the bit before it tests it.
     bool IsFree() const { return !(mFlags & 1); }
     bool IsRoomPreview() const { return ((int)mFlags >> 4) & 1; }
@@ -69,9 +76,33 @@ public:
     // Wii's names.
     static int CalculateAvailableItemCount(int price); // 0x17B808
     void AdjustCursorPosition();    // 0x16A8D8
+    void HandleFinalizeRequest();   // 0x16A7B8
+    void CommitTransaction(int state); // 0x16A570
+    void SendBuildItemCountChangeEvent(int count); // 0x16D2C8
+    void SaveInHoldPos(const EVec3 &pos); // 0x17B750
+    void RestoreFromHoldPos(EVec3 &pos);  // 0x17B790
+    // The next five are inlined in Update.
+    inline void HandleSwapRequest();
+    inline void HandleExitRequest();
+    void SetAnchorPoint(EVec3 &pos) { mAnchor = pos; }
+    void SetAnchorPointDrawPos(EVec3 &pos) { mAnchorDrawPos = pos; }
+    // Wii's name, inlined in Update. Two bits: a stick is off centre, and it was not a frame ago.
+    void UpdateStickState()
+    {
+        if (mAxis[0].x != 0.0f || mAxis[0].y != 0.0f) {
+            if (mFlags & 0x100)
+                mFlags &= ~0x200;
+            else
+                mFlags |= 0x300;
+        } else {
+            mFlags &= ~0x300;
+        }
+    }
+
     bool FinalizePaperForLine();    // 0x16CA90
     bool FinalizeSellPaperForLine(); // 0x16CBD0
     void CountWallsInRoomSelection(); // 0x16BE20
+    void ValidateWallSegment();     // 0x16AA38
     bool FinalizePaperForRoom();    // 0x16C450
     bool SubmitPaperLine(const EVec2 &from, const EVec2 &to, int pattern, int side); // 0x16CCB8
     int calc_paper_price(const eastl::vector<PatternSellCount, eastl::allocator> &sold) const; // 0x17B800

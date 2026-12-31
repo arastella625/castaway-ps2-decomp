@@ -32,6 +32,9 @@ public:
     // Walks from one point to the next. Returns the facing at the end; `ok` turns 0 when the Sim
     // can't turn fast enough or meets something.
     f32 SimulateWalk(EVec2 &from, EVec2 &to, f32 direction, f32 step, bool &ok); // 0x115728
+    bool CanPlace(EVec2 &point); // Wii: a function of its own, inlined on PS2
+    // Wii's name. Radians per second for the turn on the way; `ok` turns 0 when it's too sharp.
+    f32 GetAngularVelocity(f32 speed, f32 distance, f32 turn, bool &ok); // 0x1234F0
     bool MomentumSmooth(TileList *route, eastl::vector<int, eastl::allocator> &skip, int start); // 0x1154F0
 };
 
@@ -54,6 +57,10 @@ public:
     EVec2 ConvertFTilePtToEVec2(FTilePt &tile);                        // 0x1233C8
     bool SmoothThisSegment(int index);                                 // 0x1233F8
     bool ShouldRemoveMiddle(EVec2 &from, EVec2 &middle, EVec2 &to);    // 0x1151F0
+    // Wii's names.
+    bool ClearPathBetweenEndPointsApproximateTest(EVec2 &from, EVec2 &to, f32 step); // 0x1153A8
+    EVec2 MoveMiddlePoint(EVec2 &from, EVec2 &middle, EVec2 &to);  // 0x114F18
+    EVec2 FindIntermediateUnitVector(EVec2 &from, EVec2 &to);      // 0x123230
     void TrimNearPoints(int start, TileList *route);                   // 0x114A68
     void TrimNearLinearSegments(int start, TileList *route);           // 0x114D48
     void TrimTileList(int start, TileList *route)

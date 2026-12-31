@@ -7,6 +7,10 @@
 #include "engine/graphics/EGraphics.h"
 #include "engine/graphics/ERC.h"
 #include "engine/manager/EAnimManager.h"
+#include "base/core/ewcs.h"
+#include "game/UIDB.h"
+#include "game/animation/AdultMaleSimAnimator.h"
+#include "game/cas/CasMediatorInline.h"
 #include "game/cas/CasEvents.h"
 #include "game/cas/CasSimDescription.h"
 #include "game/cas/SimImageMaker.h"
@@ -39,6 +43,43 @@ void CasSimRenderer::SetupSim()
         mAnimController.SetTrackAnim((eTrackFlags)1, mAnimations[0], -1, -1.0f, 0);
     mAnimController.RestartTrack((eTrackFlags)1);
     field_0xc0 = 0;
+}
+
+// Builds the model for the Sim being edited, with a new skeleton pose when the sex changed, and
+// a skin named after the Sim.
+void CasSimRenderer::SetupSimCommon(bool newSpecies)
+{
+    CasSimDescription *current = mModel->GetSimDescription();
+    CasSimDescription *edited = mMediator->GetEditSimDescriptionInline();
+    if (edited) {
+        int gender = SimModelTSC6::ConvertSpeciesToGenderIndex(edited->GetSpecies());
+        if (!newSpecies && current) {
+            if (gender != SimModelTSC6::ConvertSpeciesToGenderIndex(current->GetSpecies()))
+                newSpecies = true;
+        } else {
+            newSpecies = true;
+        }
+        UIDB::UIDBSetInt("CAS_gender", gender);
+        if (newSpecies) {
+            edited->GetFlag(0);
+            mAnimController.Shutdown();
+            mAnimController.Init(0x1fb80af4, (eAnimatedObjectType)3, 0);
+            mAnimController.SetModelScaler(1.0f / 4096.0f);
+            mAnimController.SetGlobalSpeed(1.18f);
+            AdultMaleSimAnimator::UpdateTranslationBones(mAnimController, edited->GetFlag(0));
+            edited->SetFlag(1, false);
+            mModel->Init(edited, !mFlags[0]);
+            SetupSim();
+            char first[0x20];
+            char last[0x20];
+            EString name;
+            CopyWStringToCharStr(edited->firstName, first, 0x20);
+            CopyWStringToCharStr(edited->lastName, last, 0x20);
+            name.Format("%s_%s", first, last);
+            name.MakeLegalSymbolName();
+            mModel->CreateSkin(name.c_str());
+        }
+    }
 }
 
 // The model is built in Update; this only says how.

@@ -1,5 +1,6 @@
 #include "game/simulator/core/cXObject.h"
 
+#include "common/ApproxSqrt.h"
 #include "common/EGlobal.h"
 #include "common/ReconBuffer.h"
 #include "game/simulator/core2/RelMatrix.h"
@@ -210,12 +211,6 @@ void cXObject::Error(s16 code)
     mModule->SetSimFlag(mID, ObjectModule::kSimFlagError, true);
 }
 
-// Not built: the sprite-slot loop is five instructions whose closing branch GCC leaves in
-// reorder mode, so the assembler's implicit nop is its sixth, and tools/asm_filter.py refuses a
-// short loop it cannot see whole ("a short loop ends in a branch outside .set noreorder"). The
-// game's loop (0x255C90) is exactly that: jal, delay slot, addiu, lw, bne, nop. Evidence for the
-// filter learning that case; until then the logic is complete and unverified.
-#ifdef NON_MATCHING
 // The tree step, then the object's own tick: variable 0x19 counts down and every sprite slot
 // ticks.
 int cXObject::Simulate(int a)
@@ -229,7 +224,6 @@ int cXObject::Simulate(int a)
     }
     return result;
 }
-#endif
 
 // Runs a tree of another object's behaviour on this stack, with that object as the stack object.
 int cXObject::GosubObjectTree(cXObject *object, s16 *params, s16 treeID, bool a)
@@ -612,21 +606,9 @@ void cXObject::UpdateChairFacing()
     }
 }
 
-// Not matched: 9 of 137 words differ, all in ApproxSqrt's float block: the game keeps the root in
-// f0 throughout where ours uses f1 and f2. Tried: the root assigned to the end and returned, and
-// returned as an expression; one exit with the root starting at 0, an if and else, and a step per
-// statement (18 to 20 words).
-// The logic is complete, and bhav.md describes it.
-#ifdef NON_MATCHING
-// Wii: ApproxSqrt, inlined on PS2: two Newton steps from x / 20 + 1, and 0 for x <= 0.
-static inline f32 ApproxSqrt(f32 x)
+f32 cXObject::CalcShortDistance(cXObject *object) const
 {
-    if (x <= 0.0f)
-        return 0.0f;
-    f32 root = x * 0.05f + 1.0f;
-    root = (root + x / root) * 0.5f;
-    root = (root + x / root) * 0.5f;
-    return root;
+    return CalcShortDistanceInline(object);
 }
 
 // 0x212C08. Wii: CalcShortDistanceIn16thsOfTiles. Each end is the object's position, moved to
@@ -657,7 +639,61 @@ f32 cXObject::CalcShortDistanceIn16thsOfTiles(cXObject *object)
     }
     return ApproxSqrt(to.SquareDist(from));
 }
-#endif
+
+// CalcDistanceWithPentalties' numbers. Wii keeps them as statics of the function, under these names.
+extern f32 sImpassiblePenalty;   // 0x49282C
+extern f32 sOtherRoomPenalty;    // 0x492830
+extern f32 sShortDistanceCutoff; // 0x492834  nearer than this, the distance alone
+extern f32 sTileDeltaToCheck;    // 0x492838  the length of a step, in sixteenths of a tile
+
+// 0x212E30. Wii's name and spelling. Walks the straight line from this object to the other a step at a time;
+// each tile that can't be crossed, or is in another room than this object, adds to the distance.
+f32 cXObject::CalcDistanceWithPentalties(cXObject *object) const
+{
+    f32 distance = CalcShortDistanceInline(object);
+    if (distance < sShortDistanceCutoff)
+        return distance;
+    f32 penalty = 0.0f;
+    FTilePt to = object->GetLocationRef();
+    u16 room = GetData(0x1d);
+    f32 dx = (to.mX - mTileX) * sTileDeltaToCheck / distance;
+    f32 dy = (to.mY - mTileY) * sTileDeltaToCheck / distance;
+    f32 x = mTileX + dx;
+    f32 y = mTileY + dy;
+    cFixedWorld *world = GetFixedWorld();
+    int alongY = 0;
+    int increasing;
+    if (mTileX == to.mX) {
+        alongY = 1;
+        increasing = mTileY < to.mY;
+    } else {
+        increasing = mTileX < to.mX;
+    }
+    int done = 0;
+    do {
+        CTilePt tile((int)x >> 4, (int)y >> 4, 1);
+        if (world->GetFlags(tile) & 0x10)
+            penalty += sImpassiblePenalty;
+        else if (world->GetRoom(tile) != room)
+            penalty += sOtherRoomPenalty;
+        x += dx;
+        y += dy;
+        if (alongY) {
+            if (increasing) {
+                if (y > to.mY)
+                    done = 1;
+            } else if (y < to.mY)
+                done = 1;
+        } else {
+            if (increasing) {
+                if (x > to.mX)
+                    done = 1;
+            } else if (x < to.mX)
+                done = 1;
+        }
+    } while (!done);
+    return distance + penalty;
+}
 
 inline void cXObject::ReconHeader(ReconBuffer *buffer, int version)
 {

@@ -1,28 +1,29 @@
 #include "engine/resource/EResPrefetch.h"
 #include "engine/core/EApp.h"
 #include "base/ngc/ESemaphore.h"
+#include "game/level/EResourceManager.h"
 
 static inline void ResetBody(EResPrefetch *prefetch)
 {
-    prefetch->field_0xb4 = 0;
-    prefetch->field_0xb8 = 0;
-    prefetch->field_0xbc = 0;
-    prefetch->field_0xc4 = 0;
-    prefetch->field_0xc0 = 0;
-    prefetch->field_0xc8 = 0;
-    prefetch->field_0xcc = 0;
-    prefetch->field_0xdc = 0;
+    prefetch->mManager = 0;
+    prefetch->mResourceID = 0;
+    prefetch->mPosition = 0;
+    prefetch->mStart = 0;
+    prefetch->mSize = 0;
+    prefetch->mWholeBlocks = 0;
+    prefetch->mLastSize = 0;
+    prefetch->mBlocksRead = 0;
     prefetch->mBuffer = 0;
-    prefetch->field_0xe4 = 0;
-    prefetch->field_0xe8 = 0;
-    prefetch->field_0xec = 0;
+    prefetch->mBufferStart = 0;
+    prefetch->mProgress = 0;
+    prefetch->mBusy = 0;
     _scratchBuffMan.ReleaseIfHeld(prefetch);
 }
 
 bool EResPrefetch::HasQueuedCommand()
 {
     bool queued = false;
-    if (!field_0xec)
+    if (!mBusy)
         queued = mQueue.GetCount() != 0;
     return queued;
 }
@@ -41,7 +42,7 @@ EResPrefetch::~EResPrefetch()
 
 void EResPrefetch::TerminateThread()
 {
-    EResPrefetchCommand *command = new EResPrefetchCommand;
+    EPrefetchMsg *command = new EPrefetchMsg;
     command->mType = 3;
     mQueue.Send((u32)command, true);
 }
@@ -75,9 +76,9 @@ void EResPrefetch::Shutdown()
 
 void EResPrefetch::ScratchBufferCallback(void *buffer, int event)
 {
-    field_0xe4 = buffer;
-    field_0xdc = 0;
-    mBuffer = buffer;
+    mBufferStart = buffer;
+    mBlocksRead = 0;
+    mBuffer = (u8 *)buffer;
 }
 
 void EResPrefetch::ScratchBufferReleased(EScratchBuffUser *user)
@@ -87,17 +88,105 @@ void EResPrefetch::ScratchBufferReleased(EScratchBuffUser *user)
 
 void EResPrefetch::Flush()
 {
-    if (!field_0xec)
+    if (!mBusy)
         return;
     ESemaphore done;
     done.Create(1, 0);
-    EResPrefetchCommand command;
+    EPrefetchMsg command;
     command.mType = 2;
-    command.field_0x4 = 0xFFFFFFFF;
+    command.mResourceID = 0xFFFFFFFF;
     command.mDone = &done;
-    command.field_0xc = 0;
+    command.mManager = 0;
     command.field_0x8 = 0;
     mQueue.Send((u32)&command, true);
     done.Acquire(0xFFFFFFFF);
     done.Destroy();
+}
+
+inline void EResPrefetch::DoBegin(EPrefetchMsg *message)
+{
+    if (mBufferSize) {
+        _scratchBuffMan.TryAcquireBuffer(this, "../../common/engine/resource/e_resprefetch.cpp", 0xF8);
+        mManager = message->mManager;
+        mResourceID = message->mResourceID;
+        mPosition = mStart = mManager->GetOffset(mResourceID);
+        mSize = mManager->GetSize(mResourceID);
+        mWholeBlocks = mSize / mBlockSize;
+        mLastSize = mSize % mBlockSize;
+        mBusy = true;
+        mProgress = 0.0f;
+    }
+    delete message;
+}
+
+// A resource that doesn't fit is read until the buffer is full; one that does, to its end.
+void EResPrefetch::LoadAnotherBlock()
+{
+    if (mSize > mBufferSize) {
+        if (mBlocksRead < mBlockCount) {
+            mManager->ReadData(mBuffer, mPosition, mBlockSize);
+            mBuffer += mBlockSize;
+            mPosition += mBlockSize;
+            mBlocksRead++;
+            mProgress = (f32)mBlocksRead / (f32)mBlockCount;
+        }
+        if (mBlocksRead == mBlockCount) {
+            mBusy = false;
+            mProgress = 1.0f;
+        }
+    } else if (mBlocksRead < mWholeBlocks) {
+        mManager->ReadData(mBuffer, mPosition, mBlockSize);
+        mBuffer += mBlockSize;
+        mPosition += mBlockSize;
+        mBlocksRead++;
+        mProgress = (f32)mBlocksRead / (f32)mWholeBlocks;
+        if (!mLastSize && mBlocksRead == mWholeBlocks) {
+            mBusy = false;
+            mProgress = 1.0f;
+        }
+    } else if (mLastSize) {
+        mManager->ReadData(mBuffer, mPosition, mLastSize);
+        mBuffer += mLastSize;
+        mPosition += mLastSize;
+        mBusy = false;
+        mProgress = 1.0f;
+    }
+}
+
+// Waits for a message only while there is nothing to read. Case 3 comes first in the game's code.
+void EResPrefetch::Main()
+{
+    while (true) {
+        u32 word = 0;
+        if (mQueue.Receive(&word, !mBusy)) {
+            EPrefetchMsg *message = (EPrefetchMsg *)word;
+            switch (message->mType) {
+            case 3:
+                delete message;
+                return;
+            case 0: {
+                ResetBody(this);
+                ESemaphore *done = message->mDone;
+                if (done->GetCount() < done->GetMaxCount())
+                    done->ESemaphore::Release();
+                break;
+            }
+            case 1:
+                DoBegin(message);
+                break;
+            case 2: {
+                while (mBusy)
+                    LoadAnotherBlock();
+                ESemaphore *done = message->mDone;
+                if (done) {
+                    if (done->GetCount() < done->GetMaxCount())
+                        done->ESemaphore::Release();
+                }
+                break;
+            }
+            }
+        } else {
+            LoadAnotherBlock();
+        }
+    }
 }

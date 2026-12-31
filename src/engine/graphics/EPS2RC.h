@@ -5,10 +5,21 @@
 
 #include "engine/graphics/ERC.h"
 
+typedef unsigned long u64; // what the graphics chip's registers take
+
 // The render states a list needs, kept here until something is drawn. Two blocks, because the
 // second starts at an odd word and is copied on its own.
 struct EPS2RCModes {
-    u8 pad_0x0[0x170];
+    u8 pad_0x0[0x30];
+    // Values for the graphics chip's registers.
+    u64 mXYOffset;       // 0x030
+    u8 pad_0x38[0x18];
+    u64 mAlpha;          // 0x050
+    u8 pad_0x58[0x8];
+    u64 mTest;           // 0x060
+    u8 pad_0x68[0x28];
+    u64 mZBuffer;        // 0x090
+    u8 pad_0x98[0xD8];
     u32 mGeometryModes;  // 0x170
     u32 mRasterModes[4]; // 0x174  per texture stage; at least two are used
     u8 pad_0x184[0xC];
@@ -43,7 +54,11 @@ public:
     int mNumSaved;            // 0x5E0
 
     EPS2RC();
+    void FlushChanges(int unused); // 0x434320  sends what mChanged marks. Name ours; the caller passes 1
     void SetShadowModes(); // 0x437BE0  the blend and test registers a shadow is drawn with. Name ours
+    // Draws a list whose pieces each name the bones they need, whose matrices it sends first. Only
+    // the trees' branches use it. Name ours.
+    void DisplayListSkinned(EDL *dl); // 0x41EAC0
     virtual ~EPS2RC();                               // 0x431410
     virtual void Texture(ETexture *texture, int stage); // 0x435E30
     virtual void EnableGeometryModes(u32 modes);     // 0x435E98
@@ -56,6 +71,16 @@ public:
     virtual void RestoreState();                     // 0x436050
 };
 
+// The context that draws at once, writing its packets into the scratchpad (vtable 0x5041B8,
+// destructor 0x434378). Only what a caller needs is declared. All its names are ours.
+class EPS2DrawRC : public EPS2RC {
+public:
+    void SetProgram(int program);     // 0x434788  the vector unit's; -1 leaves it
+    u64 *Reserve(int quadwords);      // 0x434630  sends what there is when that many don't fit
+    u64 *GetPacket();                 // 0x434698  where the next packet goes
+    void SetPacket(u64 *packet);      // 0x4346A0
+};
+
 // The PS2 context that records mode 1 lists, the ones a model keeps (vtable 0x503BB0, destructor
 // 0x437130). Only what a caller needs is declared. All its names are ours.
 class EPS2ModelRC : public EPS2RC {
@@ -65,6 +90,9 @@ public:
     virtual void TriStripPacked(void *packets, int count, const s16 *positions, const s16 *uvs,
                                 const u8 *colors, const s8 *normals, const u8 *matrixIds, s16 **morphs,
                                 bool twoUvs); // 0x429808
+    // What its TriStrips come down to. With flagWinding it first marks every other vertex.
+    void RecordStrip(int count, s16 *positions, const s16 *uvs, const u8 *colors, const s8 *normals,
+                     const u8 *matrixIds, s16 **morphs, bool flagWinding, bool twoUvs); // 0x42A130
 };
 
 #endif

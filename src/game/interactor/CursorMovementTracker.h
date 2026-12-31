@@ -31,10 +31,15 @@ public:
     void Update(const EVec2 &stick, EVec2 &pos, EVec2 &out, bool raw,
                 const EVec2 &cursor = EVec2(0.0f)); // 0x177170
     void UpdateCursorPositionFromJoystick(); // 0x14F1F8, Wii's name
+    // Wii's names. How far into the fuzzy edge a position is, 0 to 1; the most of the four
+    // edges, with the way out; and what a move toward it is slowed by.
+    f32 GetEdgeInfluence(int full, int edge, int position);           // 0x176FD0
+    f32 GetTotalBorderInfluence(int x, int y, EVec2 *direction);      // 0x14F028
+    void UpdateCurrentFuzzyEdgeInfluence(int x, int y);               // 0x177068
 
     f32 field_0x0;    // 0x00  400 after the constructor
-    f32 field_0x4;    // 0x04  UpdateCurrentFuzzySpeed's result
-    int field_0x8;    // 0x08
+    f32 field_0x4;    // 0x04  UpdateCurrentFuzzyEdgeInfluence's result
+    f32 field_0x8;    // 0x08  the speed, up to field_0x0
     int mEdgeFuzziness; // 0x0c  Wii SetEdgeFuzziness; 20 after the constructor
     int field_0x10;   // 0x10  the constructor's four: the box's left, right, top and bottom,
     int field_0x14;   // 0x14  by the Wii, which widens the second for wide screens
@@ -49,7 +54,7 @@ public:
 inline void CursorMovementTracker::InitInline(int a, int b, int c, int d)
 {
     field_0x0 = 400.0f;
-    field_0x8 = 0;
+    field_0x8 = 0.0f;
     mEdgeFuzziness = 20;
     field_0x10 = a;
     field_0x14 = b;
@@ -70,7 +75,7 @@ inline void CursorMovementTracker::SetCursorInline(int x, int y)
 
 inline void CursorMovementTracker::ResetInline()
 {
-    field_0x8 = 0;
+    field_0x8 = 0.0f;
     CURTarget::Instance()->SetPosition(mX, mY);
 }
 

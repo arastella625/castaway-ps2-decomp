@@ -37,21 +37,17 @@ inline ObjSelector *FindSelectorContainingResData(ObjSelector *selector)
 
 inline ObjectResData *GetResDataFromSelectorInline(ObjSelector *selector)
 {
-    ObjSelector *found = FindSelectorContainingResData(selector);
-    if (found == 0)
+    selector = FindSelectorContainingResData(selector);
+    if (selector == 0)
         return 0;
-    s16 *definition = found->GetDefinition();
-    return *(ObjectResData **)&definition[0x60];
+    return GetResData(selector->GetDefinition());
 }
 
 // Wii's name.
 inline u32 GetObjectIconFromSelector(ObjSelector *selector)
 {
     ObjectResData *data = GetResDataFromSelectorInline(selector);
-    u32 icon = 0;
-    if (data)
-        icon = data->mIconShader;
-    return icon;
+    return data ? data->mIconShader : 0;
 }
 
 }

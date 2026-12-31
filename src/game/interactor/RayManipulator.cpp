@@ -2,14 +2,16 @@
 #include "game/interactor/RayManipulator.h"
 
 #include "common/EGlobal.h"
+#include "game/level/ERLevel.h"
+#include "game/animation/SAnimator2.h"
+#include "game/ISimInstance.h"
+#include "engine/graphics/E3DWindow.h"
+#include "common/EBoundSphere.h"
+#include "common/EVec3Length.h"
 #include "game/EHouse.h"
 #include "game/interactor/InteractorManager.h"
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/simulator/core/FixedWorld.h"
-
-// The library function: the game calls it here, and a declaration under its own name would be
-// taken for the compiler's builtin, which is one abs.s.
-extern "C" f32 CallFabsf(f32 x) __asm__("fabsf"); // 0x35D6E8
 
 void InteractorModule::RayManipulator::UpdateObjectGrabOffset(const EVec3 &a)
 {
@@ -244,4 +246,109 @@ void InteractorModule::RayManipulator::UpdateCameraPosition()
 void InteractorModule::RayManipulator::UpdateFloorOffset(f32 offset)
 {
     field_0x184 = offset;
+}
+
+// The end of the wall that is nearer the point, on the ground.
+EVec3 InteractorModule::RayManipulator::GetWallCorner(EInstance *wall, const EVec3 &pos)
+{
+    EVec3 corner;
+    EBound3 bounds(*wall->GetBounds());
+    EVec3 max(bounds.mMax);
+    max.z = 0.0f;
+    EVec3 min(bounds.mMin);
+    min.z = 0.0f;
+    EVec3 at(pos);
+    at.z = 0.0f;
+    EVec3 a = at - min;
+    f32 toMin = MagXY(a);
+    EVec3 b = at - max;
+    f32 toMax = MagXY(b);
+    if (toMin < toMax)
+        corner = min;
+    else
+        corner = max;
+    corner.z = 0.0f;
+    return corner;
+}
+
+// Where the cursor's ray leaves the lot's box, whose floor is the height of the drawn grid.
+void InteractorModule::RayManipulator::CastRay()
+{
+    EVec2 screen(mArrowPos.x / mScreenWidth, mArrowPos.y / mScreenHeight);
+    EVec3 direction;
+    _globals.TransformToWorld(screen, direction);
+    field_0x90 = direction;
+    E3DWindow *window = _globals.GetWin();
+    if (window) {
+        EVec3 eye(window->mPosition);
+        EVec3 hit;
+        f32 distance = 1000.0f;
+        f32 height = (f32)gFixedWorld->GetYSize() - 1.0f;
+        f32 width = (f32)gFixedWorld->GetXSize() - 1.0f;
+        f32 floor = InteractorVisualizer::s_gridDrawOffset[_globals.mHouse->GetLotNum() - 1];
+        EBound3 box(0.0f);
+        box.mMin = EVec3(0.0f, 0.0f, floor);
+        box.mMax = EVec3(height, width, height);
+        RayPicker::IntersectRayAABB(eye, direction, box, distance, hit);
+        mFloorPos = hit;
+    }
+}
+
+// A Sim's box is a metre around its third bone; an object's stands on the ground under it. Both
+// then grow to the box of their sphere.
+int InteractorModule::RayManipulator::SimInstanceHitAABB(const EVec3 &direction, const EVec3 &from, ISimInstance *instance, EVec3 &hit, f32 &distance)
+{
+    EBoundSphere sphere;
+    EBound3 bounds(0.0f);
+    if (instance->mObject->IsPerson()) {
+        ESim *sim = (ESim *)instance;
+        int loaded = sim->mModelLoaded;
+        bool changing = sim->GetIsChangingOutfit();
+        if (!loaded || changing)
+            return 0;
+        EVec3 pos;
+        EMat4 mat;
+        if (instance->mAnimController.GetNodeCount() > 3) {
+            instance->mAnimController.CalcNodeOrient(3, mat);
+            pos = *(EVec3 *)mat.m[3];
+        } else {
+            instance->GetPos(pos);
+        }
+        EVec3 min(pos.x - 0.5f, pos.y - 0.5f, pos.z - 0.5f);
+        EVec3 max(pos.x + 0.5f, pos.y + 0.5f, pos.z + 0.5f);
+        bounds.mMin = min;
+        bounds.mMax = max;
+    } else {
+        bounds = *instance->GetBounds();
+        f32 height;
+        if (ERLevel::FindOuterLotIntersectionDown(*(EVec3 *)instance->mOrient.m[3], 1000.0f, height, &instance->mGroundHit)) {
+            bounds.mMin.z += height;
+            bounds.mMax.z += height;
+        }
+    }
+    bounds.CalcBoundSphere(sphere);
+    if (sphere.mRadius < 1.0f)
+        sphere.mRadius = 1.0f;
+    bounds.Compute(sphere);
+    return RayPicker::IntersectRayAABB(from, direction, bounds, distance, hit);
+}
+
+// Where a point of the lot is on the screen, for the arrow there; the middle when it is behind
+// the camera.
+EVec2 InteractorModule::RayManipulator::CalculateArrowPos(const EVec3 &pos)
+{
+    EVec2 screen(0.5f, 0.5f);
+    E3DWindow *window = _globals.GetWin();
+    if (!window)
+        return screen;
+    if (!window->TransformToScreen(pos, screen)) {
+        screen.x = mScreenWidth * 0.5f;
+        screen.y = mScreenHeight * 0.5f;
+        return screen;
+    }
+    screen.x *= mScreenWidth;
+    screen.x = eastl::min(screen.x, mScreenWidth);
+    screen.y *= mScreenHeight;
+    screen.y = eastl::min(screen.y, mScreenHeight);
+    return screen;
 }

@@ -33,6 +33,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import verify  # noqa: E402  (shares the compiler flags and the Wine sandbox)
+import local_statics  # noqa: E402
 
 WORK = verify.BUILD / 'rebuild'
 UNLINKED = '__unlinked'
@@ -77,8 +78,14 @@ def game_bytes(slus, address, length):
     return None
 
 
-def same_data(obj, ro_bytes, ro_relocs, symbols, ours, slus, theirs, text_index, base):
-    """Does the game hold, at `theirs`, the same thing our .rodata holds at offset `ours`?"""
+def same_data(obj, ro_bytes, ro_relocs, symbols, ours, slus, theirs, text_index, base, length):
+    """Does the game hold, at `theirs`, the same thing our .rodata holds at offset `ours`?
+
+    `length` is as far as the constant can reach: to the next place our code points into
+    .rodata, or a named constant's own size. A C string is compared through its NUL. Anything
+    else is compared up to its last nonzero byte, rounded up to a word: the zeros after that may
+    be padding, and the game may put a different item there.
+    """
     if ours in ro_relocs:
         # A jump table: each entry is an address inside the function that uses it.
         while ours in ro_relocs:
@@ -90,10 +97,24 @@ def same_data(obj, ro_bytes, ro_relocs, symbols, ours, slus, theirs, text_index,
                 return False
             ours, theirs = ours + 4, theirs + 4
         return True
-    end = ro_bytes.find(b'\0', ours)
-    if ours < 0 or end < 0:
+    if ours < 0 or length <= 0 or ours + length > len(ro_bytes):
         return False
-    return game_bytes(slus, theirs, end + 1 - ours) == ro_bytes[ours:end + 1]
+    item = ro_bytes[ours:ours + length]
+    end = item.find(b'\0')
+    if end >= 0 and is_text(item[:end]):
+        length = end + 1
+    else:
+        length = min(length, (len(item.rstrip(b'\0')) + 3) // 4 * 4) or 1
+    return game_bytes(slus, theirs, length) == ro_bytes[ours:ours + length]
+
+
+def is_text(raw):
+    """Is this the body of a C string: UTF-8 with no control characters but whitespace?"""
+    try:
+        text = raw.decode('utf-8')
+    except UnicodeDecodeError:
+        return False
+    return all(c >= ' ' or c in '\t\n\r' for c in text) and '\x7f' not in text
 
 
 def load_exceptions():
@@ -153,6 +174,20 @@ def resolve_local_data(source, dest, addresses, slus, allow_ptmf=frozenset()):
     if ro_index is not None:
         ro_bytes = obj.contents(obj.sections[ro_index])
         ro_relocs = obj.relocations(ro_index)
+        # Where each constant can end: at the next place our code or a symbol points into
+        # .rodata, or at the end of the section. A named constant has its own size.
+        bounds = {len(ro_bytes)} | {s[1] for s in symbols if s[4] == ro_index and s[3] == STT_OBJECT}
+        for rel in obj.sections:
+            if rel['type'] != verify.SHT_REL or not obj.sections[rel['info']]['name'].startswith('.text.'):
+                continue
+            code = obj.sections[rel['info']]['offset']
+            for pos in range(rel['offset'], rel['offset'] + rel['size'], 8):
+                r_offset, r_info = struct.unpack_from('<II', data, pos)
+                sym = symbols[r_info >> 8]
+                if sym[4] == ro_index and r_info & 0xFF == R_MIPS_LO16:
+                    word = struct.unpack_from('<I', data, code + r_offset)[0]
+                    bounds.add((sym[1] if sym[3] == STT_OBJECT else 0) + sext16(word & 0xFFFF))
+        reach = lambda here: min(b for b in bounds if b > here) - here if here < len(ro_bytes) else 0
         for rel in obj.sections:
             target = obj.sections[rel['info']] if rel['type'] == verify.SHT_REL else None
             if target is None or not target['name'].startswith('.text.'):
@@ -169,17 +204,18 @@ def resolve_local_data(source, dest, addresses, slus, allow_ptmf=frozenset()):
                 r_offset, r_info = struct.unpack_from('<II', data, pos)
                 sym = symbols[r_info >> 8]
                 if sym[4] == ro_index and sym[3] in (STT_SECTION, STT_OBJECT):
-                    sites.append((pos, r_offset, r_info & 0xFF, sym[1] if sym[3] == STT_OBJECT else 0))
-            if not sites or any(kind not in (R_MIPS_HI16, R_MIPS_LO16) for _, _, kind, _ in sites):
+                    sites.append((pos, r_offset, r_info & 0xFF, sym[1] if sym[3] == STT_OBJECT else 0,
+                                  sym[2] if sym[3] == STT_OBJECT else None))
+            if not sites or any(kind not in (R_MIPS_HI16, R_MIPS_LO16) for _, _, kind, _, _ in sites):
                 continue
             ours = lambda offset: struct.unpack_from('<I', data, target['offset'] + offset)[0]
-            words = {offset: game_bytes(slus, base + offset, 4) for _, offset, _, _ in sites}
+            words = {offset: game_bytes(slus, base + offset, 4) for _, offset, _, _, _ in sites}
             if None in words.values():
                 continue
             game = {offset: struct.unpack('<I', w)[0] for offset, w in words.items()}
-            highs = {game[o] & 0xFFFF for _, o, kind, _ in sites if kind == R_MIPS_HI16}
+            highs = {game[o] & 0xFFFF for _, o, kind, _, _ in sites if kind == R_MIPS_HI16}
             targets, ok, used = set(), True, False
-            for _, offset, kind, start in sites:
+            for _, offset, kind, start, size in sites:
                 if kind == R_MIPS_HI16:
                     ok = ok and ours(offset) & 0xFFFF == 0  # our .rodata is far smaller than 64 KB
                     continue
@@ -193,16 +229,17 @@ def resolve_local_data(source, dest, addresses, slus, allow_ptmf=frozenset()):
                         if name in allow_ptmf and same_ptmf(found, here, slus, t, addresses):
                             fits.add(t)
                             used = True
-                    elif same_data(obj, ro_bytes, ro_relocs, symbols, here, slus, t, rel['info'], base):
+                    elif same_data(obj, ro_bytes, ro_relocs, symbols, here, slus, t, rel['info'], base,
+                                   size if size and here == start else reach(here)):
                         fits.add(t)
                 ok = ok and len(fits) == 1
                 targets |= fits
             # every lui must be the top half of an address that was checked
             ok = ok and all(any((t + 0x8000) >> 16 & 0xFFFF == game[o] & 0xFFFF for t in targets)
-                            for _, o, kind, _ in sites if kind == R_MIPS_HI16)
+                            for _, o, kind, _, _ in sites if kind == R_MIPS_HI16)
             if not ok:
                 continue
-            for pos, offset, _, _ in sites:
+            for pos, offset, _, _, _ in sites:
                 struct.pack_into('<I', data, target['offset'] + offset, ours(offset) & 0xFFFF0000 | game[offset] & 0xFFFF)
                 struct.pack_into('<I', data, pos + 4, R_MIPS_NONE)
             if used:
@@ -272,6 +309,17 @@ def compile_functions(tool_dir, source, addresses, slus, exceptions):
         verify.compile_source(tool_dir, ii, asm, tools, ['-ffunction-sections'])
         assemble(asm, raw)
         stamp.write_text(key)
+    # A checked static is linked at the game's address: with its definition renamed, the references
+    # to it go to the address config/symbols.txt gives, like those to any other data.
+    statics, _ = local_statics.check(verify.Elf32(raw), addresses, slus)
+    if statics:
+        text = asm.read_bytes().decode('latin-1')
+        text = re.sub(r'(?m)^(\t\.(?:size|type)\t ?)?(%s)(?=[:,])' % '|'.join(map(re.escape, statics)),
+                      r'\1\2%s' % UNLINKED, text)
+        asm = base.with_suffix('.static.s')
+        asm.write_bytes(text.encode('latin-1'))
+        raw = base.with_suffix('.static.o')
+        assemble(asm, raw)
     excepted, wanted = resolve_local_data(raw, settled, addresses, slus, allow_ptmf)
     linked, kept = classify(verify.Elf32(settled), addresses)
     for name in wanted & set(kept):

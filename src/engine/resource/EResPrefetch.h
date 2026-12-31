@@ -39,12 +39,14 @@ public:
 };
 extern EScratchBuffMan _scratchBuffMan; // 0x58E6F8
 
-// What EResPrefetch's queue carries. Name ours, and the fields'; the types' are from their use.
-struct EResPrefetchCommand {
-    int mType;        // 0x00  2 releases mDone (Flush), 3 ends the thread (TerminateThread)
-    u32 field_0x4;    // 0x04  ~0 in Flush's
+// Wii: EPrefetchMsg, what EResPrefetch's queue carries. The fields' names are ours.
+struct EPrefetchMsg {
+    // 0x00  0 resets, 1 starts a resource, 2 waits for it and releases mDone (Flush), 3 ends the
+    // thread (TerminateThread)
+    int mType;
+    u32 mResourceID;  // 0x04  ~0 in Flush's
     u32 field_0x8;    // 0x08
-    u32 field_0xc;    // 0x0C
+    class EResourceManager *mManager; // 0x0C
     class ESemaphore *mDone; // 0x10
 };
 
@@ -56,22 +58,23 @@ public:
     EResPrefetchFile mFile; // 0x28
     EMsgQueue mQueue;   // 0x6C  Wii 0x388, 0x800 messages
     bool mStarted;      // 0xB0  Wii 0x3D4 (a byte there)
-    u32 field_0xb4;     // 0xB4  Reset clears these seven and the five from 0xDC
-    u32 field_0xb8;     // 0xB8
-    u32 field_0xbc;     // 0xBC
-    u32 field_0xc0;     // 0xC0
-    u32 field_0xc4;     // 0xC4
-    u32 field_0xc8;     // 0xC8
-    u32 field_0xcc;     // 0xCC
+    // The names from here on are ours, from LoadAnotherBlock and DoBegin. Reset clears the first
+    // seven and the five from 0xDC.
+    class EResourceManager *mManager; // 0xB4  whose resource is being read
+    u32 mResourceID;    // 0xB8
+    u32 mPosition;      // 0xBC  where in the manager's file the next block is
+    u32 mSize;          // 0xC0
+    u32 mStart;         // 0xC4  where the resource starts
+    u32 mWholeBlocks;   // 0xC8
+    u32 mLastSize;      // 0xCC  what is left after them
     u32 mBlockSize;     // 0xD0  Wii 0x3F4: EApp::GetPrefetchBlockSize
     u32 mBufferSize;    // 0xD4  Wii 0x3F8: the scratch buffer's size
     u32 mBlockCount;    // 0xD8  Wii 0x3FC: buffer size / block size, 0 with no block size
-
-    u32 field_0xdc;     // 0xDC
-    void *mBuffer;      // 0xE0  the scratch buffer, while it is held
-    void *field_0xe4;   // 0xE4  set to the same address
-    u32 field_0xe8;     // 0xE8
-    int field_0xec;     // 0xEC  not 0 while a command is being worked on
+    u32 mBlocksRead;    // 0xDC
+    u8 *mBuffer;        // 0xE0  where the next block goes
+    void *mBufferStart; // 0xE4  the scratch buffer, while it is held
+    f32 mProgress;      // 0xE8  0 to 1
+    bool mBusy;         // 0xEC  while there is more to read
 
     virtual ~EResPrefetch();                                    // 0x452728
     virtual void ScratchBufferCallback(void *buffer, int event); // 0x452938
@@ -80,6 +83,8 @@ public:
     virtual void TerminateThread();  // 0x4527D0
     virtual void Main();             // EThread's slot, in the secondary table
 
+    void DoBegin(EPrefetchMsg *message); // Wii's name, inlined in Main
+    void LoadAnotherBlock();             // 0x43F990  Wii's name
     void Reset();    // 0x4526C0  name ours; ScratchBufferReleased inlines it
     void Flush();    // 0x4529B8
     bool Init();     // 0x452810

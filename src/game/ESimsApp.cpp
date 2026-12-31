@@ -1,4 +1,5 @@
 #include "game/ESimsApp.h"
+#include "game/ScreenshotWriter.h"
 #include "base/core/EFile.h"
 #include "base/core/EFileSystem.h"
 #include "engine/graphics/EGraphics.h"
@@ -73,17 +74,6 @@ static inline RendererPasses *GetCurrentRenderer()
 {
     return (RendererPasses *)_pRend;
 }
-
-// PS2 only: it writes a screenshot drawn in tiles to one TGA file, a row of tiles at a time.
-// Names ours.
-class ScreenshotWriter {
-public:
-    void Open(const char *name, int tilesX, int tilesY);                           // 0x41B378
-    void GrabTile(int a, int tileX, int b, int tilesX, int c, int d);              // 0x41B530
-    void WriteRow(int tilesX, int tilesY);                                         // 0x433FD0
-    void Close();                                                                  // 0x434018
-};
-extern ScreenshotWriter gScreenshotWriter; // 0x594FD0
 
 extern EAmbientScoreManager g_ambientscoreman;      // 0x584828
 extern EffectsEmitterManager g_effectsEmitterMan;     // 0x582DB8

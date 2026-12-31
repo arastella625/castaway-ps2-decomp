@@ -1,8 +1,10 @@
 #include "engine/graphics/EGraphics.h"
 #include "engine/graphics/EDLInline.h"
+#include "engine/graphics/ERFont.h"
 #include "engine/graphics/ERShader.h"
 #include "base/core/engine/dependencies/EAHeap.h"
 #include "game/level/EResourceManager.h"
+#include "common/StringFunctions.h"
 #include "engine/core/EApp.h"
 #include "engine/core/EEngine.h"
 #include "engine/graphics/EScheduler.h"
@@ -15,6 +17,14 @@
 
 // Wii: _evenodd, which of the two frame buffers is drawn.
 extern int _evenodd; // 0x49FDB4
+
+// The times DrawTiming shows. Wii's names for the first three; the last two are ours, from the
+// labels "Ren:" and "Vrt:".
+extern int _fps;            // 0x49FDD0
+extern f32 _cputime;        // 0x49FDD4
+extern f32 _retracetime;    // 0x57B2D4
+extern f32 _rendertime;     // 0x49FDE0
+extern int _verticesDrawn;  // 0x4A3F40
 
 EGraphics::EGraphics() : EGlobalManagerClient(4)
 {
@@ -472,4 +482,44 @@ void EGraphics::SetCensorRect(const EVec3 &a, const EVec3 &b, bool flag)
 EVec2 EGraphics::GetFrameBufferTextureCoordinate(EVec2 coordinate)
 {
     return coordinate;
+}
+
+// The frame rate, the CPU's and the renderer's time as parts of a video frame, and a count, two
+// columns in the system font.
+void EGraphics::DrawTiming()
+{
+    if (!mDisplayTiming || !mTimingFont)
+        return;
+    f32 height = 0.0291666687f;
+    ERC *erc = Open((RCMode)0);
+    EWindow window;
+    window.Select(erc);
+    mTimingFont->Select(erc);
+    char text[32];
+    f32 left = mTimingPosition.x;
+    f32 top = mTimingPosition.y;
+    EVec2 size = mTimingFont->DoGetStringSize((void *)"XXXX: ", false, true, 0);
+    f32 width = size.x;
+    EVec2 pos;
+    pos.Set(left, top);
+    mTimingFont->Draw(erc, "FPS:", pos, (EFontAlignX)0, (EFontAlignY)0, 0, 0, (EFontMatrixType)0, 0, true);
+    Sprintf(text, "%d", _fps);
+    pos.Set(left + width, top);
+    mTimingFont->Draw(erc, text, pos, (EFontAlignX)0, (EFontAlignY)0, 0, 0, (EFontMatrixType)0, 0, true);
+    pos.Set(left, top + height);
+    mTimingFont->Draw(erc, "CPU:", pos, (EFontAlignX)0, (EFontAlignY)0, 0, 0, (EFontMatrixType)0, 0, true);
+    SPRINTF_FLOAT(text, "%.2f", _cputime / _retracetime);
+    pos.Set(left + width, top + height);
+    mTimingFont->Draw(erc, text, pos, (EFontAlignX)0, (EFontAlignY)0, 0, 0, (EFontMatrixType)0, 0, true);
+    pos.Set(left, top + height * 2.0f);
+    mTimingFont->Draw(erc, "Ren:", pos, (EFontAlignX)0, (EFontAlignY)0, 0, 0, (EFontMatrixType)0, 0, true);
+    SPRINTF_FLOAT(text, "%.2f", _rendertime / _retracetime);
+    pos.Set(left + width, top + height * 2.0f);
+    mTimingFont->Draw(erc, text, pos, (EFontAlignX)0, (EFontAlignY)0, 0, 0, (EFontMatrixType)0, 0, true);
+    pos.Set(left, top + height * 3.0f);
+    mTimingFont->Draw(erc, "Vrt:", pos, (EFontAlignX)0, (EFontAlignY)0, 0, 0, (EFontMatrixType)0, 0, true);
+    Sprintf(text, "%d", _verticesDrawn);
+    pos.Set(left + width, top + height * 3.0f);
+    mTimingFont->Draw(erc, text, pos, (EFontAlignX)0, (EFontAlignY)0, 0, 0, (EFontMatrixType)0, 0, true);
+    Close(erc);
 }

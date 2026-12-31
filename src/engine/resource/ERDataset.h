@@ -43,7 +43,7 @@ public:
     typedef bool (*LoadCallback)(u32, u32, void *, int);
 
     void Deallocate();
-    bool Load(EFile *file, u32 id, LoadCallback callback, void *context, int arg); // 0x43E0B8
+    void Load(EFile *file, u32 size, LoadCallback callback, void *context, int arg); // 0x43E0B8
 
     // New, Construct and Destruct are the type-info object's callbacks (Wii names): a new
     // object, one built in place, and one destroyed in place.

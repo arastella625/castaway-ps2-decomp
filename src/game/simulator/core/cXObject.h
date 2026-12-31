@@ -5,6 +5,7 @@
 #pragma interface
 
 #include "common/eastl.h"
+#include "common/ApproxSqrt.h"
 #include "common/types.h"
 #include "common/EVec2.h"
 #include "game/simulator/core/EdithVariableSet.h"
@@ -120,6 +121,12 @@ public:
     bool operator!=(const FTilePt &other) const { return !(*this == other); }
     // Wii: FTilePt(int, int), whole tiles. Inline on PS2, and it calls Set's copy.
     FTilePt(int x, int y) { SetOutOfLine(x, y); }
+    // Wii: FTilePt(const FTilePt &, const FTilePt &, float), a point between two, rounded. Inlined on PS2.
+    FTilePt(const FTilePt &from, const FTilePt &to, f32 part)
+    {
+        mX = (int)(from.mX + part * (to.mX - from.mX) + 0.5f);
+        mY = (int)(from.mY + part * (to.mY - from.mY) + 0.5f);
+    }
     // Set's copy. 0x175800 is not the constructor: it doesn't return `this` in v0.
     void SetOutOfLine(int x, int y); // 0x175800
 
@@ -190,11 +197,11 @@ public:
         }
         if (dy < 0) {
             switch (dir) {
-            case 4:
-                dir = 0;
-                break;
             case 3:
                 dir = 1;
+                break;
+            case 4:
+                dir = 0;
                 break;
             case 5:
                 dir = 7;
@@ -459,19 +466,20 @@ public:
     int mTicksLeft;     // 0x10  Tick counts it down: 0 is off, -1 for ever. Name ours
     int mTicks;         // 0x14  how long it shows, or with -1 how long it has shown. Name ours
     int mSpriteID;      // 0x18  Wii: GetSpriteID
-    int field_0x1c;     // 0x1c
-    int field_0x20;     // 0x20  400 from the constructor
+    int field_0x1c;     // 0x1c  the sprite that AlternateWithSprite takes turns with
+    int field_0x20;     // 0x20  and how many ticks each shows; 400 from the constructor
     int field_0x24;     // 0x24
     // An anonymous union: the compiler's copy constructor copies it after every named member,
     // past the loop for field_0x50, as SlotLoader::Load's push_back does. Its members are ours.
     union {
         int field_0x28;
         f32 field_0x28f;
+        class ObjSelector *mShownSelector; // what SetSprite was given in place of a sprite
     };                  // 0x28
-    int field_0x2c;     // 0x2c
-    int field_0x30;     // 0x30
-    int field_0x34;     // 0x34
-    int field_0x38;     // 0x38
+    int field_0x2c;     // 0x2c  the number of frames
+    int field_0x30;     // 0x30  the frame it is on
+    int field_0x34;     // 0x34  the step to the next one, -1 backward
+    int field_0x38;     // 0x38  ticks in this frame, a guess: Activate clears it
     int mBalloonSprite; // 0x3c  Wii: UseBalloonSprite, -1 for none
     int mOverlaySprite; // 0x40  Wii: UseOverlaySprite, -1 for none
     int mPriority;      // 0x44  Wii: GetPriority
@@ -495,12 +503,33 @@ public:
     virtual void WriteSlot(SlotDescriptor *descriptor) const;
 
     bool IsActive() const { return mTicksLeft != 0; }
+    int IsSkillMeter() const { return (mOptions >> 4) & 1; } // Wii's name
 
     void Reset(); // 0x1E1C00
     int Tick(); // 0x1C0AD8  1 when the animation moved to another frame
     void ChangeToSprite(int sprite); // Wii's name, inlined on PS2 (SpriteSlot.cpp)
     void SetSprite(int id, int frames, bool backward); // 0x1E1A98  Wii's name
-    void ActivateForTicks(int ticks);                  // 0x1E1B80  Wii's name, -1 for ever
+    // Wii's names. The selector's catalogue picture in place of a numbered sprite.
+    void SetSprite(class ObjSelector *selector);       // 0x1E1B00
+    void AlternateWithSprite(int sprite, int ticks);   // 0x1E1B68
+    void ActivateForTicks(int ticks);                  // 0x1E1B80  -1 for ever
+    void ActivateForLoops(int loops);                  // 0x1E1BB8
+    // ActivateForTicks' body, which ActivateForLoops has too.
+    void ActivateForTicksInline(int ticks)
+    {
+        // Wii: an assert on a sprite that is already showing, which goes on to the object's name. On PS2
+        // only the IsSkillMeter test is left. The equal branches give the game's code, from which the
+        // compiler drops the test but not what it tests; how the original spelled them is not known.
+        if (IsActive() && IsSkillMeter())
+            field_0x38 = 0;
+        else
+            field_0x38 = 0;
+        mTicksLeft = ticks;
+        if (ticks == -1)
+            mTicks = 0;
+        else
+            mTicks = ticks;
+    }
 };
 STATIC_ASSERT(SpriteSlot_size, sizeof(SpriteSlot) == 0x6c);
 
@@ -606,6 +635,9 @@ public:
             mFlags |= 0x8000;
     }
     void SetIsOnTopOfObject() { mFlags &= ~0xff; }
+    // Wii's names, inlined on PS2 (cXPerson::MoveOutOfWay).
+    void SetResolution(int resolution) { mResolution = resolution; }
+    void AllowAnyFacing() { mFacing = -3; }
     int SnapsToDirection() const { return mFlags & 0x1000; }
     bool IsTS2RoutingSlot() const { return (mFlags >> 17) & 1; }
     bool GetIgnoreRooms() const
@@ -848,6 +880,7 @@ public:
     int GetNumRoutingSlots() { return mRoutingSlots.size(); }
     RoutingSlot *GetRoutingSlot(int index) { return &mRoutingSlots[index]; }
     FTilePt &GetLocationRef() { return *(FTilePt *)&mTileX; }
+    const FTilePt &GetLocationRef() const { return *(const FTilePt *)&mTileX; }
     // Wii keeps this as a function; PS2 inlines it, and its two calls go to the out-of-line
     // copies of GetObjectSlot and GetObjectFromID (0x2537D0 and 0x2457B0) that the game has
     // beside the inlined ones. GCC 2.95 compiles a body in the order it meets them and
@@ -966,6 +999,7 @@ public:
     void CalcRoomScoreImpact();         // 0x21ADA0
     // Wii: sXDirTable and sYDirTable, a step in each of the eight directions, north first.
     // A ninth entry of 0, 0 is the tile itself: TestIntersection loops over all nine.
+    static class BString2 sLastUserTypedName; // 0x5108B0  Wii's name
     static int sXDirTable[9]; // 0x4927C8  0, 1, 1, 1, 0, -1, -1, -1, 0
     static int sYDirTable[9]; // 0x4927F0  -1, -1, 0, 1, 1, 1, 0, -1, 0
 
@@ -994,7 +1028,12 @@ public:
     long TryCallNamedTree(StackElem *, XPrimParam *);
     long TryMakeActionString(StackElem *, XPrimParam *);
     long TryGenericSimCall(StackElem *, XPrimParam *);
-    f32 CalcShortDistance(cXObject *object) const;
+    f32 CalcShortDistance(cXObject *object) const; // 0x253A98
+    // Its body, where the game has it inlined. In tiles.
+    f32 CalcShortDistanceInline(cXObject *object) const
+    {
+        return ApproxSqrt(object->GetLocationRef().SquareDist(GetLocationRef()) * (1.0f / 256.0f));
+    }
     // Wii's name and spelling: more for tiles the way crosses in another room or can't.
     f32 CalcDistanceWithPentalties(cXObject *object) const; // 0x212E30
     // Wii: CalcShortDistanceIn16thsOfTiles, from tile centres for anything but a Sim.
@@ -1064,7 +1103,7 @@ public:
     long TryPlaySound(StackElem *, PlaySoundParam *);
     long TryKillSounds(StackElem *, KillSoundsParam *);
     long TrySetToNext(StackElem *, XPrimParam *);
-    long TryBurn(StackElem *, XPrimParam *);
+    int TryBurn(StackElem *, XPrimParam *);
     long TryUserEvent(StackElem *, XPrimParam *);
     long TryRoomEffect(StackElem *, XPrimParam *);
     long TryCheckObject(StackElem *, XPrimParam *);
@@ -1081,6 +1120,7 @@ public:
     long TrySetMotiveDelta(StackElem *, XPrimParam *);
     long TryAnimate(StackElem *, const AnimateNewParam *);
     long TryCustomUI(StackElem *, XPrimParam *);
+    int CreateOOWObjectByGuid(int guid); // 0x255F38, Wii's name
     long TryLotTransition(StackElem *, XPrimParam *);
     void TransitionToLot(s16 destination, s16 type, s16 transition);
     long TryFamilyInventory(StackElem *, XPrimParam *);

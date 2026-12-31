@@ -1,6 +1,10 @@
 // The game calls CTilePt's out-of-line copies here.
 #define CTILEPT_DECLARE_ONLY
 #include "game/interactor/SimInteractor.h"
+#include "engine/resource/ERModel.h"
+#include "engine/graphics/ERC.h"
+#include "engine/graphics/ELights.h"
+#include "common/EVec3Length.h"
 #include "game/interactor/InteractorVisualizer.h"
 #include "common/EGlobal.h"
 #include "game/interactor/InteractorManager.h"
@@ -221,6 +225,44 @@ void InteractorModule::SimInteractor::UpdateOverlapIntersection(OverlapData *dat
         mOverlapPos.z = 0.0f;
         mOverlapDistSq = kSimOverlapFar;
     }
+}
+
+// Wii: ERC::ModelMatrix, inlined on PS2.
+static inline void ModelMatrix(ERC *rc, const EMat4 *matrix)
+{
+    rc->ModelMatrices(matrix, 1);
+}
+
+// A square of light on the floor where the cursor was; it grows as it fades.
+void FadeSquare::Draw(ERC *rc, EVec3 &color)
+{
+    if (!mModel)
+        return;
+    ELights lights;
+    lights.mNumDirectional = 1;
+    lights.mNumPoints = 0;
+    ESimsCam *camera = _globals.GetCam();
+    lights.mDirectional[0].mDirection = camera->mTarget - camera->mEye;
+    f32 y = lights.mDirectional[0].mDirection.y;
+    lights.mDirectional[0].mDirection.y = lights.mDirectional[0].mDirection.x;
+    lights.mDirectional[0].mDirection.x = -y;
+    Normalize(lights.mDirectional[0].mDirection);
+    lights.mDirectional[0].mColor = color;
+    lights.mAmbient = color * PlumbBob::s_plumbBobParms.mAmbient;
+    EMat4 mat;
+    mat.Id();
+    mat.PostTranslate(mPos);
+    if (mGrowing)
+        mat.PreScale(mModel->mScale * (mFade * 4.0f + 1.0f));
+    else
+        mat.PreScale(mModel->mScale * (mFade + 0.5f));
+    rc->Lights(&lights);
+    ModelMatrix(rc, &mat);
+    if (mGrowing)
+        rc->SetAlpha(0.5f - mFade);
+    else
+        rc->SetAlpha(mFade);
+    mModel->Draw(rc);
 }
 
 void FadeSquare::StopDraw()
@@ -606,8 +648,7 @@ void InteractorModule::SimInteractor::UpdateObjectHighlights(EIObjectMan *man)
     }
 }
 
-// Last in the file so that zeros follow its float in .rodata, as in the game: the rebuild
-// compares a literal up to the first zero byte.
+// Last in the file so that zeros follow its float in .rodata, as in the game.
 InteractorModule::SimInteractor::SimInteractor()
     : field_0x188(0), mBeamTime(0.0f), mSnapTimer(0.0f), field_0x194(0), field_0x198(0), field_0x19c(0xffffffff),
       mPlumbBob(0), mOverlapPos(0.0f), mOverlapDistSq(3.4e38f), mLastOverlapPos(0.0f), field_0x210(0.0f),

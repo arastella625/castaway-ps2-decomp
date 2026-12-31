@@ -212,17 +212,12 @@ void ESpriteRender::UpdateSkillMeter()
     UpdateSkillMeter(a, b);
 }
 
-// The loop is shorter than six instructions and the game pads it with a nop before its branch;
-// tools/asm_filter.py refuses the branch the compiler leaves here, so there is no count. Logic
-// complete.
-#ifdef NON_MATCHING
 void ESpriteRenderMan::Update()
 {
     for (ENodeListNode *node = mList.mHead; node; node = node->mNext)
         ((ESpriteRender *)node->mData)->Update();
     RemoveMarkedSprites();
 }
-#endif
 
 void ESpriteRenderMan::RemoveMarkedSprites()
 {
@@ -240,8 +235,6 @@ void ESpriteRenderMan::RemoveMarkedSprites()
     }
 }
 
-// As Update: the loops the filter refuses.
-#ifdef NON_MATCHING
 void ESpriteRenderMan::DrawIntoOrderTable()
 {
     for (ENodeListNode *node = mList.mHead; node; node = node->mNext)
@@ -253,4 +246,3 @@ void ESpriteRenderMan::DrawDirectly(ERC *rc)
     for (ENodeListNode *node = mList.mHead; node; node = node->mNext)
         ((ESpriteRender *)node->mData)->DrawDirectly(rc);
 }
-#endif

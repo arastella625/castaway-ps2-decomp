@@ -469,8 +469,8 @@ void ERLevel::Init()
         mInstances[i]->Init();
     }
     mInstancesByID.AutoSizeTable();
-    field_0x2b55c = 0.0f;
-    field_0x2b560 = 100.0f;
+    mSortMin = 0.0f;
+    mSortMax = 100.0f;
 }
 
 inline void ERLevel::RemoveInstanceFromIdMap(EInstance *instance)
@@ -561,7 +561,7 @@ void ERLevel::Update()
     }
     for (int i = 0; i < mNumMidLotInstances; ++i)
         mMidLotInstances[i]->Update();
-    ((WallPostCollection *)mWallPosts)->Update();
+    mWallPosts.Update();
     if (mNumMidLotInstances)
         TreeBranchManager::GetManager()->Update();
     for (int j = 0; j < mNumInstances; ++j)
@@ -596,7 +596,7 @@ void ERLevel::DrawOuterLotInstancesWithShadow(int first, bool all)
 // 0x196A80
 void ERLevel::UpdateWallPosts(cXObject *object)
 {
-    ((WallPostCollection *)mWallPosts)->UpdateWallPosts(object);
+    mWallPosts.UpdateWallPosts(object);
 }
 
 // 0x189EE8
@@ -721,4 +721,24 @@ void ERLevel::InsertHouseObject(EOrderTableData *data)
 bool ERLevel::MidLotInitDone()
 {
     return mMidLotInitDone;
+}
+
+// The four point lights that reach a place.
+void ERLevel::GetLightsAtLocation(const EVec3 &pos, int room, ELights &lights)
+{
+    const s16 *indexes = GetLightGrid()->GetLightsAtLocationInline(pos, room);
+    const ELightGrid::LightData *grid = GetLightGrid()->mLights;
+    lights.mNumPoints = 0;
+    for (int i = 0; i < 4; i++) {
+        int index = indexes[i];
+        if (index == -1)
+            return;
+        const ELightGrid::LightData &from = grid[index];
+        ELights::Point &to = lights.mPoints[lights.mNumPoints];
+        to.mLight = from.mLight;
+        to.mFalloff = from.mFalloff;
+        to.mPosition = from.mPos;
+        to.mColor = from.mColor;
+        lights.mNumPoints++;
+    }
 }

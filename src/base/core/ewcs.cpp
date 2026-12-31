@@ -127,7 +127,6 @@ unsigned int IntToWString(int value, u16 *to, unsigned int size, int width)
 
 // As strncpy: the rest of the buffer is cleared, and a full one gets no terminator. The Wii's
 // `unsigned long` is 32 bits; the decrements here are too, so the PS2 count is a u32.
-// common/EGlobal.h still declares it with the Wii's type, so symbols.txt has both names.
 u16 *ewcsncpy(u16 *to, const u16 *from, u32 count)
 {
     u16 *start = to;

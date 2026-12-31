@@ -1,5 +1,4 @@
-// The header's inline destructor gets its out-of-line copy here.
-#pragma implementation
+#define SIMBODYPART_DESTRUCTOR_OUT_OF_LINE
 #include "game/cas/SimBodyPartHead.h"
 
 #include "game/cas/CasSimDescription.h"
@@ -103,3 +102,6 @@ void SimBodyPartHead::Validate()
     }
 }
 
+SimBodyPartHead::~SimBodyPartHead()
+{
+}

@@ -55,6 +55,23 @@ int EIFloor::GetNumRoomID()
     return mNumRooms;
 }
 
+// Marks the floor's pixels in the stencil with `value`.
+void EIFloor::DrawStencil(ELevelDrawData &data, int value)
+{
+    data.DirtyModelMatrix();
+    ERC *erc = data.mRC;
+    erc->ModelMatrixId();
+    erc->Texture(0, 0);
+    erc->Stencil(2, 0, value);
+    EFloorTileGroup *group = mGroups;
+    while (group) {
+        erc->DisplayList(group->mDL);
+        group = group->mNext;
+    }
+    erc->Stencil(0, 0, 0);
+    data.DirtyShader();
+}
+
 void EIFloor::DrawShadow(ELevelDrawData &data)
 {
     EFloorTileGroup *group = mGroups;

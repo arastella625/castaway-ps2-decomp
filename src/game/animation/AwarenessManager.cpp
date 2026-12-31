@@ -11,6 +11,11 @@
 #include "game/simulator/core/Neighborhood.h"
 #include "game/simulator/core2/cXPerson.h"
 
+AwarenessManager::AwarenessManager()
+{
+    Construct();
+}
+
 // Starts looking at an object, if the Sim isn't aware of one already.
 int AwarenessManager::SetAwareOfObject(cXObject *object)
 {
@@ -364,10 +369,6 @@ void AwarenessManager::UpdateAwarenessAngle(u32 time)
     }
 }
 
-#ifdef NON_MATCHING
-// 15 of 86 words: the same instructions, with the turn rate loaded before the rotation's
-// zeros instead of after them. Tried: the rate read in the loop, as a const, at four places
-// before it, and the rotation set by constructor, by hand and through a pointer.
 // Turns mAngle toward mTarget and returns the part of it within the limit, for the first bone.
 EQuat AwarenessManager::GetFirstNodeRotation(f32 time, const EVec3 &limit)
 {
@@ -375,10 +376,9 @@ EQuat AwarenessManager::GetFirstNodeRotation(f32 time, const EVec3 &limit)
     EQuat rotation;
     EVec3 clamped;
     rotation.Id();
-    f32 rate = AwarenessTweakTool::kAwarenessAngleTurnRate;
     for (int i = 0; i <= 2; i++) {
         if (mAngle[i] != mTarget[i]) {
-            f32 step = time * rate;
+            f32 step = time * AwarenessTweakTool::kAwarenessAngleTurnRate;
             if (mTarget[i] - mAngle[i] < 0.0f)
                 step = -step;
             next[i] = mAngle[i] + step;
@@ -397,7 +397,6 @@ EQuat AwarenessManager::GetFirstNodeRotation(f32 time, const EVec3 &limit)
     rotation.Set(clamped.x, clamped.y, clamped.z);
     return rotation;
 }
-#endif
 
 // The rest of the turn, past the limit, for the second bone.
 EQuat AwarenessManager::GetSecondNodeRotation(const EVec3 &limit) const
@@ -494,4 +493,54 @@ void AwarenessManager::startAutoCarry()
     mFlags |= 0x200;
     if (mAnimator->getIndexOfPropID(0x1F5AFFFD) >= 0)
         mFlags |= 0x400;
+}
+
+// Wii: cXObject::GetMiscFlag and SpriteSlot::GetSpriteID, functions there.
+static inline bool GetMiscFlag(const cXObject *object, int flag) { return (object->mMiscFlags & flag) != 0; }
+static inline int GetSpriteID(const SpriteSlot *slot) { return slot->mSpriteID; }
+
+// Ends what the Sim is aware of: the turn towards it, its clip and its balloon, and the person
+// that is the object is told.
+void AwarenessManager::MemoryAwarenessClearAction()
+{
+    if (mFlags & 0x10) {
+        if (field_0x50)
+            _animman.DelRefAsync(field_0x50, 1);
+        field_0x50 = 0;
+        mFlags &= ~0x10;
+    }
+    if ((mAnimator && mAnimator->mFollowStage == 6) || mAnimator->mFollowStage == 7)
+        mAnimator->setAwarenessFollowEndInline();
+    if (mController && mController->mTracks && mController->IsTrackValid((eTrackFlags)0x400))
+        mController->SetTrackBlendSmooth((eTrackFlags)0x400, 0.0f, BlendingTweakTool::kAwarenessBlendTime, 0.01f);
+    if (mFlags & 2) {
+        mTarget = EVec3(0.0f);
+        mFlags |= 8;
+    }
+    if ((GetMiscFlag(mPerson, 0x40) || GetMiscFlag(mPerson, 0x800)) && !(mFlags & 0x80) && !(mFlags & 0x800) && mObject) {
+        cXPerson *person = mObject->GetPerson();
+        if (person)
+            person->SetAwareOfObjectKilled(mPerson);
+    }
+    if (mObject && !(mFlags & 0x80) && !(mFlags & 0x20) && !(mFlags & 0x800)) {
+        cXPerson *person = mObject->GetPerson();
+        if (person)
+            person->ClearAwareOfObject(mPerson);
+    }
+    mFlags &= ~0x20;
+    mFlags &= ~0x80;
+    mObject = 0;
+    field_0x1c = -1;
+    field_0x20 = 0;
+    mTarget = EVec3(0.0f);
+    if (mPerson) {
+        SpriteSlot *slot = mPerson->GetSpriteSlot(0);
+        if (slot->IsActive()) {
+            bool memory = false;
+            if (GetSpriteID(slot) >= 0x387 && GetSpriteID(slot) <= 0x38e)
+                memory = true;
+            if (memory || ((slot->mOptions >> 7) & 1))
+                slot->mOptions |= 0x28;
+        }
+    }
 }

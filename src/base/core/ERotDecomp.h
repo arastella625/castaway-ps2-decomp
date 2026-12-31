@@ -38,9 +38,10 @@ public:
     int mNumKeys;             // 0x058
     s16 mPointBits;           // 0x05C  bits per point
     s8 mLengthBits;           // 0x05E
-    s8 field_0x5f;
+    s8 mValueBits;            // 0x05F  of x, y and z each: 32 for a plain float, or a signed fraction
     s8 field_0x60;            // 0x060  more bits before the point's flag
-    u8 field_0x61[0x7];
+    u8 field_0x61[0x3];
+    f32 mValueScale;          // 0x064
     f32 field_0x68;           // 0x068  the scale of ERotKeyframe's 0x14
     f32 mTime;                // 0x06C
     bool mFlag0;              // 0x070
@@ -102,7 +103,7 @@ public:
     f32 mV0;           // 0x38
     f32 mV1;           // 0x3C
     f32 mAngle1;       // 0x40
-    u8 field_0x44[0xc];
+    EVec3 mAxis;       // 0x44
 
     ERotDecomp1Dof() { mBits = 0; }
     void Init(EBitArray *bits, int start); // 0x3CE7E0

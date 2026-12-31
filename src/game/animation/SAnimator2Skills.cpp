@@ -3,7 +3,9 @@
 #include "common/EGlobal.h"
 #include "engine/manager/EAnimManager.h"
 #include "game/animation/AwarenessManager.h"
+#include "game/animation/LowMotiveAnim.h"
 #include "game/animation/SAnimator2Inlines.h"
+#include "game/ISimInstance.h"
 #include "game/simulator/core/ObjectModule.h"
 #include "game/simulator/core2/StackElem.h"
 #include "game/simulator/core2/cXPerson.h"
@@ -634,4 +636,169 @@ long SAnimator2::TryIdleAnimate(StackElem *elem, IdleAnimateParam *param)
         }
     }
     return result;
+}
+
+// Starts a clip on a track, `time` seconds in (not for one that goes on from where it was, by
+// mResume), and runs the events of what it skips.
+bool SAnimator2::startSkill(const AnimRef *ref, bool backwards, u32 flags, bool scaled, f32 time, bool mirrored)
+{
+    if (!mESim->mAnimController.mTracks)
+        return false;
+    mAnimFlags |= 0x10000;
+    ERAnim *anim;
+    if (mResume == 1 && mResumeClip == ref->mId)
+        anim = (ERAnim *)_animman.AddRef(ref->mId, 0, 0);
+    else
+        anim = (ERAnim *)_animman.GetRef(ref->mId);
+    int length = 0;
+    if (anim)
+        length = anim->field_0x14;
+    if (mCurAnim)
+        MakeSureAllAnimEventsAreDone(mCurAnim, mEventFrame);
+    mCurAnim = ref;
+    bool fresh = true;
+    f32 pos = 0.0f;
+    if (mResume == 1 && mResumeClip == ref->mId) {
+        if (length) {
+            pos = (f32)mEventFrame / (f32)length;
+            pos = pos >= 0.0f ? pos <? 1.0f : 0.0f;
+            fresh = false;
+        }
+        _animman.DelRef(ref->mId, 1);
+    } else {
+        mEventFrame = 0;
+        field_0x17c = 0.0f;
+    }
+    mResume = 0;
+    mResumeClip = 0;
+    mMainClip = ref->mId;
+    EACTrack *track;
+    if (mESim->mAnimController.ExecutingFlags() & 0x21)
+        track = mESim->mAnimController.SetTrackAnim((eTrackFlags)flags, ref->mId, -1, BlendingTweakTool::kIdleToSkillBlendTime, 0);
+    else
+        track = mESim->mAnimController.SetTrackAnim((eTrackFlags)flags, ref->mId, -1, -1.0f, 0);
+    if (mirrored)
+        track->mFlags |= 0x20000000;
+    UpdateTrackScale(track, scaled);
+    if (fresh && track && track->mAnim) {
+        f32 seconds = (f32)(int)track->mAnim->field_0x14 * 0.001f;
+        pos = GetAnimControllerOutOfLine()->field_0x5c * time / seconds;
+        pos = pos >= 0.0f ? pos <? 1.0f : 0.0f;
+    }
+    if (backwards == true) {
+        mESim->mAnimController.SetTrackSpeed(track, -mPlayRate);
+        mESim->mAnimController.SetTrackPos(track, 1.0f, true);
+        mAnimFlags |= 0x100;
+        mESim->mAnimController.GetMainTrack()->mFlags |= 0x8000000;
+    } else {
+        mESim->mAnimController.SetTrackSpeed(track, mPlayRate);
+        mESim->mAnimController.SetTrackPos(track, pos, true);
+        mAnimFlags &= ~0x100;
+    }
+    if (fresh && time != 0.0f) {
+        int frame = (int)(GetAnimControllerOutOfLine()->field_0x5c * time * 1000.0f);
+        processEvents(mCurAnim, 0, frame, ((int)mAnimFlags >> 8) & 1, false);
+        mEventFrame = frame;
+    }
+    ClearLowMotivePendingAnimInline();
+    mRealDir = getPersonDirectionInline();
+    return true;
+}
+
+// Wii: ObjectSlot::GetObjectID, as in AdultSimAnimator.cpp.
+static inline s16 GetSlotID(const ObjectSlot *slot)
+{
+    return slot->mObjectID;
+}
+
+// Lets the arm down, and lets the camera fade the object again (startCarry stopped that).
+inline void SAnimator2::stopCarry()
+{
+    ObjectModule *module = GetObjectModule();
+    if (field_0x210) {
+        cXObject *object = module->GetObjectFromID(field_0x210);
+        if (object && object->GetISimInstance())
+            ((EIStaticModel *)object->GetISimInstance())->mInterestFade = 1;
+        field_0x210 = 0;
+    }
+    if (mIdleFlags & 2) {
+        const AnimRef *ref;
+        bool mirrored;
+        GetStdAnimRef(mPerson, (StdAnimIdx)0x26, ref, mirrored);
+        if (!_animman.GetRef(ref->mId))
+            _animman.DelRefAsync(ref->mId, 1);
+        else
+            _animman.EResourceManager::DelRef(ref->mId, 1);
+        mIdleFlags &= ~2;
+    } else {
+        if (mAnimFlags & 0x400)
+            mESim->mAnimController.SetTrackIntensity((eTrackFlags)0x800, 0.0f);
+        else
+            mESim->mAnimController.SetTrackBlendSmooth((eTrackFlags)0x800, 0.0f, BlendingTweakTool::kCarryBlendTime, 0.01f);
+        clearSuspendedCarry();
+        mAnimFlags &= ~0x800;
+    }
+}
+
+// Holds the arm's clip while its track is silent, picks the clip for the object carried, by its
+// type, and ends the carrying once the hands are empty.
+void SAnimator2::updateCarryAnimation()
+{
+    if ((mAnimFlags & 0x400)
+        && 0.0001f == mESim->mAnimController.GetTrackIntensity((eTrackFlags)0x800))
+        mESim->mAnimController.SuspendTrack((eTrackFlags)0x800);
+    if (mAnimFlags & 0x800) {
+        if (mAnimFlags & 1) {
+            if (!(mAnimFlags & 0x4000)) {
+                if (mPerson->IsCarryingDCObject()) {
+                    u32 id = 0;
+                    s16 carried = GetSlotID(mPerson->GetObjectSlotOutOfLine(0));
+                    cXObject *object = mPerson->GetObjectFromID(carried);
+                    switch (object->GetDef()[5]) {
+                    case 0x23:
+                        id = 0xaf5d68a9;
+                        break;
+                    case 0x24:
+                        id = 0xa3cdf677;
+                        break;
+                    case 0x25:
+                        id = 0;
+                        break;
+                    }
+                    if (id)
+                        mESim->mAnimController.SetTrackAnim((eTrackFlags)0x800, id, 0, -1.0f, 0);
+                    mAnimFlags |= 0x4000;
+                }
+            }
+        }
+        if (GetSlotID(mPerson->GetObjectSlotOutOfLine(0)) == 0)
+            stopCarry();
+    }
+}
+
+// Any of the low bits of person data 11 asks for the censor square. Only a Sim with a face has
+// the 51 bones.
+void SAnimator2::updateCensor()
+{
+    s16 censor = mPerson->GetPersonData(0xb);
+    if (mESim->mAnimController.GetNodeCount() >= 0x33) {
+        field_0x228 = 0;
+        mESim->field_0x794 = 0;
+        if (censor & 0x80)
+            field_0x228 = 1;
+        if (censor & 1)
+            field_0x228 = 1;
+        if (censor & 2)
+            field_0x228 = 1;
+        if (censor & 4)
+            field_0x228 = 1;
+        if (censor & 8)
+            field_0x228 = 1;
+        if (censor & 0x10)
+            field_0x228 = 1;
+        if (censor)
+            ((EIStaticModel *)mESim)->mFrontPlaneFade = 2;
+        else
+            ((EIStaticModel *)mESim)->mFrontPlaneFade = 1;
+    }
 }

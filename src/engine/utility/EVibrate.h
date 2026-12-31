@@ -53,6 +53,7 @@ public:
     static u8 s_u8SysAlign[6]; // 0x50A768
 
     EVibrate(); // 0x4638E0
+    ~EVibrate(); // 0x463950
     // Wii's names.
     bool Enable();                    // 0x459870
     void Disable();                   // 0x463978

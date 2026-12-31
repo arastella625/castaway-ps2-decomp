@@ -64,6 +64,8 @@ public:
 
     MotiveCurveSet(MotiveCurve *curves, int count) : mCurves(curves), mCount(count) {}
     int size() const { return mCount; }
+    MotiveCurve *begin() { return mCurves; }
+    MotiveCurve *end() { return mCurves + mCount; }
     MotiveCurve &operator[](int index) { return mCurves[index]; }
     void LoadFromFile(u32 resFile, s16 id); // 0x1FF120
 };
@@ -103,6 +105,7 @@ public:
 
     MotiveEffects(cXPerson *person); // 0x1FF228
     f32 GetCurrentScore(); // 0x1FF348  Wii's name
+    f32 GetInteractionScore(const class ITreeTableEntry *entry, cXObject *object, int relationship); // 0x1FF480  Wii's name
     f32 CalcRelationshipModifier(cXObject *object, const ITreeTableAd *ad, int relationship); // 0x1FF7F8
 };
 

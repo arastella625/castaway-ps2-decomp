@@ -260,10 +260,6 @@ void CAFTarget::DialogNoSelectionCallback()
     }
 }
 
-#ifdef NON_MATCHING
-// 36 of 39 words differ, all from the loop's shape: the game keeps the position's return inside
-// the loop and steps the index before its three tests. Tried: nested ifs, continue, a local for
-// the renderer and for the array, the flag in the loop condition, and signed counters.
 // The lowest standing place that no other Sim has.
 int CAFTarget::PickFreeSimPositionNum(CasSimRenderer *renderer)
 {
@@ -271,19 +267,22 @@ int CAFTarget::PickFreeSimPositionNum(CasSimRenderer *renderer)
         return 0;
     for (u32 position = 0; position < NghResFile::GetNumSimsPerFamily(); position++) {
         bool free = true;
-        for (u32 i = 0; i < NghResFile::GetNumSimsPerFamily(); i++) {
-            CasSimRenderer *other = mRenderers[i];
-            if (other && other != renderer && other->mPositionNum == position) {
-                free = false;
-                break;
-            }
+        u32 i = 0;
+        if (i < NghResFile::GetNumSimsPerFamily()) {
+            do {
+                CasSimRenderer *other = mRenderers[i];
+                if (other && other != renderer && other->mPositionNum == position) {
+                    free = false;
+                    break;
+                }
+                i++;
+            } while (i < NghResFile::GetNumSimsPerFamily());
         }
         if (free)
             return position;
     }
     return 0;
 }
-#endif
 
 void CAFTarget::ShutdownMediator()
 {

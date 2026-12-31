@@ -32,7 +32,7 @@ void ISimsObjectModel::Draw(ELevelDrawData &data)
     mData.field_0x10 = mData.mBoundSphere.mCenter;
     if (ShouldPlaceOnTerrain()
         && ERLevel::FindOuterLotIntersectionDown(mData.mBoundSphere.mCenter, 1000.0f, height,
-                                                 (RaycastLastHit *)&pad_0x45c[0x60]))
+                                                 &mShadowHit))
         mData.field_0x10.z += height;
     int count = mData.mNumDigests;
     entry.mPos = &mData.field_0x10;
@@ -71,7 +71,7 @@ void ISimsObjectModel::Draw(ELevelDrawData &data)
                         f32 ground;
                         mAnimMatrix = mMatrix;
                         if (ERLevel::FindOuterLotIntersectionDown(*(EVec3 *)mAnimMatrix.m[3], 1000.0f, ground,
-                                                                  (RaycastLastHit *)pad_0x45c)) {
+                                                                  &mGroundHit)) {
                             if (mObject)
                                 mObject->SetElevation(ground * 16.0f);
                             mAnimMatrix.m[3][2] += ground;
@@ -100,7 +100,7 @@ void ISimsObjectModel::Draw(ELevelDrawData &data)
                 if (ShouldPlaceOnTerrain()) {
                     f32 ground;
                     if (ERLevel::FindOuterLotIntersectionDown(*(EVec3 *)mAnimMatrix.m[3], 1000.0f, ground,
-                                                              (RaycastLastHit *)pad_0x45c)) {
+                                                              &mGroundHit)) {
                         if (mObject)
                             mObject->SetElevation(ground * 16.0f);
                         mAnimMatrix.m[3][2] += ground;

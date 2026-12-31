@@ -85,6 +85,10 @@ public:
     s16 mSavedTemps[8];     // 0x08  mTempObject's temps, put back by the destructor
     cXObject *mTempObject;  // 0x18
 
+#ifdef OBJTESTSIM_DECLARE_ONLY // for the files whose functions call the two
+    ObjTestSim(cXPerson *person, cXObject *object); // 0x1DA5A0
+    ~ObjTestSim();                                  // 0x1DA5D8
+#else
     ObjTestSim(cXPerson *person, cXObject *object)
     {
         mPerson = person;
@@ -92,6 +96,7 @@ public:
         mTempObject = 0;
         SetStackObject(object);
     }
+#endif
     // Wii: ObjTestSim(cXPerson *), inline in TryFindBestAction.
     ObjTestSim(cXPerson *person)
     {
@@ -99,6 +104,7 @@ public:
         mStackObject = 0;
         mTempObject = 0;
     }
+#ifndef OBJTESTSIM_DECLARE_ONLY
     ~ObjTestSim()
     {
         if (mTempObject) {
@@ -107,6 +113,7 @@ public:
             mTempObject = 0;
         }
     }
+#endif
     void SetStackObject(cXObject *object); // 0x1DA640
     // Its body, for cXPerson::GatherInteractions, which has it inlined.
     void SetStackObjectInline(cXObject *object)

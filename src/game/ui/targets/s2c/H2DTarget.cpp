@@ -44,11 +44,6 @@
 
 // The pause loop, the filter, then each owned UI object deleted through its vtable and its
 // pointer cleared, in this order. Wii calls DelVisibilityRef where PS2 calls AddVisibilityRef.
-// Parked: the logic is complete, but the pause loop is a short loop whose closing branch GCC
-// leaves in reorder mode, which tools/asm_filter.py refuses (the cXObject::Simulate case in
-// HANDOFF.md). With the loop written as an if, dr.ps1 aligns 181 of 199 words, and the 18 that
-// differ are the loop and the registers it shifts (the game keeps the count's base in s1).
-#ifdef NON_MATCHING
 H2DTarget::~H2DTarget()
 {
     while (s_PauseCount)
@@ -78,7 +73,6 @@ H2DTarget::~H2DTarget()
     UIObjectBaseClean();
     CURTarget::Instance()->AddVisibilityRef(mCursorRef, "H2DTarget::~H2DTarget");
 }
-#endif
 
 // A string array, not a literal: strcpy from a literal is expanded inline, and the game calls it.
 static const char sLoaded[] = "loaded";
@@ -332,33 +326,25 @@ void H2DTarget::RelationshipChangeOccured(int change)
         mMood->RelationshipChangeOccured();
 }
 
-// Not matched: 3 of 60 words, the end: the game tests LoadInProgress's answer with a branch over
-// `move v0,zero`, ours with sltiu. Tried: `return !...`, if/else, a conditional, one ||-chain,
-// one &&-chain and separate tests.
 // HUDTarget::ShouldHUDBeVisible's test with the HUD's own flags left out, and not during a load.
-#ifdef NON_MATCHING
 bool H2DTarget::ShouldH2DBeVisible() const
 {
     if (_gd.mHudTarget == 0)
         return false;
-    if (GetSimulator() && _gd.mDrawGameStates && _gd.mInLevel) {
-        CameraDirector *director = _globals.mCameraDirector;
-        if (director) {
-            if (director->IsInControl() && director->GetLetterBox())
-                return false;
-            if (director->IsForceDisableHud())
-                return false;
-        }
-        if (_globals.field_0x484 || _globals.field_0x480 || _gd.mHudTarget->GetHudTransitionTarget())
+    if (!GetSimulator() || !_gd.mDrawGameStates || !_gd.mInLevel)
+        return false;
+    CameraDirector *director = _globals.mCameraDirector;
+    if (director) {
+        if (director->IsInControl() && director->GetLetterBox())
             return false;
-        if (LoadingScreenStateMachine::LoadInProgressOutOfLine())
+        if (director->IsForceDisableHud())
             return false;
-        else
-            return true;
     }
-    return false;
+    if (_globals.field_0x484 || _globals.field_0x480 || _gd.mHudTarget->GetHudTransitionTarget() ||
+        LoadingScreenStateMachine::LoadInProgressOutOfLine())
+        return false;
+    return true;
 }
-#endif
 
 void H2DTarget::TryCreateTutorialDialog(UISimulatorSupport::TutorialGUIManager::TutorialUnlockIndex index,
                                         char *title, char *body, bool a, bool b, void (*callback)(int))

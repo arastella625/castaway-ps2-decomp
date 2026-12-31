@@ -65,11 +65,6 @@ bool ISimsObjectModel::animEventHandler(const ERAnim *anim, const EAnimNote &not
     return false;
 }
 
-#ifdef NON_MATCHING
-// 0x334610: 11 of 118 words differ. In the first loop the index and the notes' offset have each
-// other's registers ($s1, $s2); the second loop is right. Tried: the index, `when`, `early` and the
-// end as locals of either loop or of both, a while loop, a reference to the note, `continue`, and
-// the comparisons turned round. `lead` has to be one variable for both loops.
 // The notes of a clip between two times, in order, or backwards from its end. A sound (type 5)
 // starts 400 early, and `early` is how far before the clip's start that would be. The result is
 // the time of the earliest note that wants to be asked again.
@@ -85,21 +80,25 @@ int ISimsObjectModel::processAnimEvents(const ERAnim *anim, int time, int elapse
     int lead;
     if (!backwards) {
         result = time + elapsed;
-        for (int i = 0; i < count; i++) {
-            lead = 0;
-            int when;
-            if ((*notes)[i].mType == 5)
-                lead = 400;
-            when = (*notes)[i].field_0x0 - lead;
-            int early = 0;
-            if (when < 0) {
-                early = when;
-                when = 0;
-            }
-            if (when >= time && (elapsed < 0 || when < time + elapsed)) {
-                if (animEventHandler(anim, (*notes)[i], i, early) && result > when)
-                    result = (*notes)[i].field_0x0;
-            }
+        int i = 0;
+        if (count > 0) {
+            do {
+                lead = 0;
+                int when;
+                if ((*notes)[i].mType == 5)
+                    lead = 400;
+                when = (*notes)[i].field_0x0 - lead;
+                int early = 0;
+                if (when < 0) {
+                    early = when;
+                    when = 0;
+                }
+                if (when >= time && (elapsed < 0 || when < time + elapsed)) {
+                    if (animEventHandler(anim, (*notes)[i], i, early) && result > when)
+                        result = (*notes)[i].field_0x0;
+                }
+                i++;
+            } while (i < count);
         }
     } else {
         int i = count - 1;
@@ -124,4 +123,3 @@ int ISimsObjectModel::processAnimEvents(const ERAnim *anim, int time, int elapse
     }
     return result;
 }
-#endif
