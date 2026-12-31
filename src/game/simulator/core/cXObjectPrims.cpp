@@ -16,6 +16,7 @@
 #include "game/simulator/core/Plan.h"
 #include "game/simulator/core/Inventory.h"
 #include "game/simulator/core/cXMTObject.h"
+#include "game/simulator/core2/FamilyImpl.h"
 #include "game/simulator/core2/ObjTestSim.h"
 #include "game/simulator/core2/cXPerson.h"
 #include "game/simulator/objectdata/XObjLang.h"
@@ -589,11 +590,131 @@ cXObject *cXObject::GetInteractionLeader()
     return this;
 }
 
-#ifdef NON_MATCHING
-// Not matched: ours is 733 words to the game's 732 and 593 line up with s1 and s4 swapped. The
-// neighbour lookups match since FindNeighborByID got its compiled-out assert back. Left: the game
-// keeps the high half of pNeighborhood in $fp for the whole function and `from` on the stack,
-// where ours has `from` in $fp.
+// Name ours. The neighbourhood is fetched before the first store, so it is an argument.
+inline void MarkDirty(Neighborhood *neighborhood, Neighbor *neighbor)
+{
+    neighbor->mDirty = 1;
+    // The game stores the flag directly, not through the virtual SetFriendCountDirty.
+    FamilyImpl *family = (FamilyImpl *)neighborhood->GetFamily(neighbor->mPersonData[0x28]);
+    if (family)
+        family->mFriendCountDirty = 1;
+}
+
+// Wii: ObjectModule::RelationshipAccessed. An assignment marks both neighbours and their families.
+inline void RelationshipAccessed(ObjectModule *module, Neighbor *a, Neighbor *b, bool assign)
+{
+    if (assign) {
+        MarkDirty(GetNeighborhood(), a);
+        MarkDirty(GetNeighborhood(), b);
+        module->mRelationsDirty = 1;
+    }
+}
+
+// Primitive 0x0b: read or write one field of a relationship. The older of the two.
+class RelationshipParam {
+public:
+    s8 mAssign; // 0x00  0 read the field into the parameter, else write it
+    s8 mField;  // 0x01
+    s8 mParam;  // 0x02  the parameter that holds the value
+    s8 mWho;    // 0x03  0 me to stack object, 1 stack object to me, 2 stack object to parameter 0,
+                //       3 parameter 0 to stack object
+    u8 mFlags;  // 0x04  bit 0 don't create, 1 neighbour IDs
+
+    bool GetCreate() const { return (mFlags ^ 1) & 1; }
+    bool GetUseNeighbors() const { return (mFlags >> 1) & 1; }
+};
+
+// BUG: with who 2 or 3 objects and neighbours go opposite ways. In 2, objects are read from parameter 0 to the
+// stack object, and neighbours from the stack object to parameter 0.
+long cXObject::TryRelationship(StackElem *elem, XPrimParam *primParam)
+{
+    RelationshipParam *param = (RelationshipParam *)primParam;
+    int field = param->mField;
+    Neighborhood *neighborhood = GetNeighborhood();
+    bool assign = param->mAssign != 0;
+    RelMatrix *matrix;
+    s16 key;
+
+    if (param->GetUseNeighbors()) {
+        Neighbor *source = 0;
+        Neighbor *to = 0;
+        cXPerson *person;
+        switch (param->mWho) {
+        case 0:
+            person = GetPerson();
+            OBJECT_ERROR_CHECK(person, 0x1c);
+            source = neighborhood->FindNeighborByIDJoined(person->GetNeighborID());
+            to = neighborhood->FindNeighborByIDJoined(elem->mStackObject);
+            break;
+        case 1:
+            person = GetPerson();
+            OBJECT_ERROR_CHECK(person, 0x1c);
+            source = neighborhood->FindNeighborByIDJoined(elem->mStackObject);
+            to = neighborhood->FindNeighborByIDJoined(person->GetNeighborID());
+            break;
+        case 2:
+            source = neighborhood->FindNeighborByIDJoined(elem->mStackObject);
+            to = neighborhood->FindNeighborByIDJoined(elem->GetParams()[0]);
+            break;
+        case 3:
+            source = neighborhood->FindNeighborByIDJoined(elem->GetParams()[0]);
+            to = neighborhood->FindNeighborByIDJoined(elem->mStackObject);
+            break;
+        }
+        OBJECT_ERROR_CHECK(source && to, 0x15);
+        matrix = source->mRelations;
+        key = to->GetID();
+        RelationshipAccessed(mModule, source, to, assign);
+    } else {
+        cXObject *first = 0;
+        cXObject *second = 0;
+        switch (param->mWho) {
+        case 0:
+            first = this;
+            second = GetObjectFromID(elem->mStackObject);
+            break;
+        case 1:
+            second = this;
+            first = GetObjectFromID(elem->mStackObject);
+            break;
+        case 2:
+            second = GetObjectFromID(elem->GetParams()[0]);
+            first = GetObjectFromID(elem->mStackObject);
+            break;
+        case 3:
+            first = GetObjectFromID(elem->GetParams()[0]);
+            second = GetObjectFromID(elem->mStackObject);
+            break;
+        }
+        OBJECT_ERROR_CHECK(first && second, 0x15);
+        matrix = first->mRelMatrix;
+        key = second->mID;
+        if (first->GetType() == 2 && second->GetType() == 2) {
+            Neighbor *source = neighborhood->FindNeighborByIDJoined(first->GetPerson()->GetNeighborID());
+            matrix = source->mRelations;
+            key = second->GetPerson()->GetNeighborID();
+            RelationshipAccessed(mModule, source, neighborhood->FindNeighborByIDJoined(key), assign);
+        }
+    }
+
+    if (matrix->GetArraySize(key) <= field) {
+        if (!param->GetCreate())
+            return 0;
+        matrix->SetArraySize(key, field + 1);
+        if (matrix->GetArraySize(key) <= field)
+            return 1;
+    }
+    int index = param->mParam;
+    // BUG: any parameter at all will do; the index isn't compared with the count.
+    OBJECT_ERROR_CHECK(index >= 0 && elem->mNumParams, 8);
+    s16 *value = &elem->GetParams()[index];
+    if (param->mAssign)
+        matrix->SetValue(key, field, *value);
+    else
+        *value = matrix->GetValue(key, field);
+    return 1;
+}
+
 // Primitive 0x1a: read or write one field of a relationship.
 class Relationship2Param {
 public:
@@ -610,22 +731,6 @@ public:
     bool GetAssign() const { return (mFlags >> 2) & 1; }
     bool GetPetOwnership() const { return (mFlags >> 3) & 1; }
 };
-
-// Wii: ObjectModule::RelationshipAccessed. An assignment marks both neighbours and their families.
-inline void RelationshipAccessed(ObjectModule *module, Neighbor *a, Neighbor *b, bool assign)
-{
-    if (assign) {
-        a->mDirty = 1;
-        int *family = GetNeighborhood()->GetFamily(a->mPersonData[0x28]);
-        if (family)
-            family[9] = 1;
-        b->mDirty = 1;
-        family = GetNeighborhood()->GetFamily(b->mPersonData[0x28]);
-        if (family)
-            family[9] = 1;
-        module->mRelationsDirty = 1;
-    }
-}
 
 long cXObject::TryRelationship2(StackElem *elem, XPrimParam *primParam)
 {
@@ -648,9 +753,7 @@ long cXObject::TryRelationship2(StackElem *elem, XPrimParam *primParam)
                 other = GetObjectFromID(elem->mStackObject);
             break;
         case 1:
-            if (param->GetUseNeighbors()) {
-                OBJECT_ERROR_CHECK(false, 0x5b);
-            }
+            OBJECT_ERROR_CHECK(!param->GetUseNeighbors(), 0x5b);
             owner = GetObjectFromID(elem->mStackObject);
             neighbor = neighborhood->FindNeighborByIDJoined(mID);
             break;
@@ -672,34 +775,29 @@ long cXObject::TryRelationship2(StackElem *elem, XPrimParam *primParam)
             break;
         }
         if (!param->GetUseNeighbors()) {
-            if (!(other && other->GetPerson())) {
-                OBJECT_ERROR_CHECK(false, 0x5c);
-            }
+            OBJECT_ERROR_CHECK(other && other->GetPerson(), 0x5c);
             neighbor = other->GetPerson()->GetNeighbor();
         }
-        if (!(owner && neighbor)) {
-            OBJECT_ERROR_CHECK(false, 0x15);
-        }
+        OBJECT_ERROR_CHECK(owner && neighbor, 0x15);
         matrix = owner->mRelMatrix;
         key = neighbor->GetID();
     } else if (param->GetUseNeighbors()) {
         Neighbor *source = 0;
         Neighbor *to = 0;
+        cXPerson *person;
         switch (param->mWho) {
-        case 0: {
-            cXPerson *person = GetPerson();
+        case 0:
+            person = GetPerson();
             OBJECT_ERROR_CHECK(person, 0x1c);
             source = neighborhood->FindNeighborByIDJoined(person->GetNeighborID());
             to = neighborhood->FindNeighborByIDJoined(elem->mStackObject);
             break;
-        }
-        case 1: {
-            cXPerson *person = GetPerson();
+        case 1:
+            person = GetPerson();
             OBJECT_ERROR_CHECK(person, 0x1c);
             source = neighborhood->FindNeighborByIDJoined(elem->mStackObject);
             to = neighborhood->FindNeighborByIDJoined(person->GetNeighborID());
             break;
-        }
         case 2:
             OBJECT_ERROR_CHECK(param->mLocal < elem->mNumLocals, 0x34);
             source = neighborhood->FindNeighborByIDJoined(elem->mStackObject);
@@ -711,10 +809,11 @@ long cXObject::TryRelationship2(StackElem *elem, XPrimParam *primParam)
             to = neighborhood->FindNeighborByIDJoined(elem->mStackObject);
             break;
         }
-        if (!(source && to)) {
-            OBJECT_ERROR_CHECK(false, 0x15);
+        OBJECT_ERROR_CHECK(source && to, 0x15);
+        if (param->mField == 2) {
+            TREE_ERROR(0x56);
+            return -1;
         }
-        OBJECT_ERROR_CHECK(param->mField != 2, 0x56);
         matrix = source->mRelations;
         key = to->GetID();
         RelationshipAccessed(mModule, source, to, param->GetAssign());
@@ -742,17 +841,18 @@ long cXObject::TryRelationship2(StackElem *elem, XPrimParam *primParam)
             second = GetObjectFromID(elem->mStackObject);
             break;
         }
-        if (!(first && second)) {
-            OBJECT_ERROR_CHECK(false, 0x15);
-        }
+        OBJECT_ERROR_CHECK(first && second, 0x15);
         matrix = first->mRelMatrix;
         key = second->mID;
         if (first->GetType() == 2 && second->GetType() == 2) {
             Neighbor *source = neighborhood->FindNeighborByIDJoined(first->GetPerson()->GetNeighborID());
-            from = source;
             matrix = source->mRelations;
+            from = source;
             key = second->GetPerson()->GetNeighborID();
-            OBJECT_ERROR_CHECK(param->mField != 2, 0x56);
+            if (param->mField == 2) {
+                TREE_ERROR(0x56);
+                return -1;
+            }
             RelationshipAccessed(mModule, source, neighborhood->FindNeighborByIDJoined(key), param->GetAssign());
         }
     }
@@ -769,23 +869,19 @@ long cXObject::TryRelationship2(StackElem *elem, XPrimParam *primParam)
     if (InterpValue(param->mScope, param->mData, &ref, 0, &value, 0) == -1)
         return -1;
     if (param->GetAssign()) {
-        s16 before = matrix->GetValue(key, param->mField);
+        int before = matrix->GetValue(key, param->mField);
         matrix->SetValue(key, param->mField, value);
         if (_globals.mPlayerPerson && from && from == _globals.mPlayerPerson->GetNeighbor()) {
             H2DTarget *target = *(H2DTarget **)((char *)&_gd + 0x54);
             if (target && before)
                 target->RelationshipChangeOccured(value - before);
         }
-        return 1;
-    }
-    if (ref) {
+    } else {
+        OBJECT_ERROR_CHECK(ref, 0x13);
         InterpWriteValue(param->mScope, param->mData, &ref, matrix->GetValue(key, param->mField));
-        return 1;
     }
-    OBJECT_ERROR_CHECK(false, 0x13);
+    return 1;
 }
-
-#endif
 
 // Primitive 0x12: kill me, the stack object, or nothing.
 class KillObjectParam {

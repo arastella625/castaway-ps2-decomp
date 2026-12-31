@@ -315,7 +315,6 @@ public:
     int GetNumberOfPeopleOnIslands(); // 0x205AA0  Wii's name: characters in families 1 to 7
     Family *GetFamilyByIndex(int index);
 
-    int *GetFamily(s16 id);
     Family *GetFamily(int number);        // 0x2517A8  Wii's names, by PreGameSetupState::Startup
     Family *GetFamilyInHouse(int house);  // 0x251828
     // MakeNewFreePlayFamily's own copy, under another name: the inline above is not defined here.

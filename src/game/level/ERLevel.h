@@ -100,7 +100,12 @@ public:
     int mNumInstances2af80;      // 0x2af80
     EInstance *mInstances2af84[10]; // 0x2af84
     int mNumInstances2afac;      // 0x2afac
-    EInstance *mInstances2afb0[103]; // 0x2afb0
+    EInstance *mInstances2afb0[100]; // 0x2afb0
+    // One bit a tile, by y and x. cFixedWorld::Load copies them to the tile flags and deletes them.
+    // Names ours.
+    class BitArray2D *mBuildableTiles; // 0x2b140  flag 1
+    class BitArray2D *mClearTiles;     // 0x2b144  flags 0x10 and 0x20 are off where it's set
+    class BitArray2D *mFlag80Tiles;    // 0x2b148  flag 0x80
     u8 mWallPosts[0x48];         // 0x2b14c  a WallPostCollection
     bool mMidLotInitDone;        // 0x2b194  Wii's getter: MidLotInitDone
     u8 pad_0x2b198[0x18];        // 0x2b198

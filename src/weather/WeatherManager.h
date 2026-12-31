@@ -64,7 +64,9 @@ public:
         WindyPlantInfo() : mInstance(0), mStart(0) {}
     };
 
-    static const char *ms_szWindLevelNames[]; // 0x49AF78  Wii's names
+    static const char *ms_szWeatherStateNames[]; // 0x49AF68  Wii's names
+    static const f32 MAX_WIND_SPEED;             // 0x4DC4E8  100
+    static const char *ms_szWindLevelNames[]; // 0x49AF78
     static const char *ms_szRainLevelNames[]; // 0x49AF90
     static const char *ms_szFogLevelNames[];  // 0x49AFB0
 
@@ -167,6 +169,18 @@ public:
     // Pitch in x, yaw in y; the two fields read as one vector.
     const EVec2 &GetLightningPitchYaw() const { return *(const EVec2 *)&mLightningPitch; }
     int GetMoonPhase() const { return mMoonPhase; }
+    // Wii's names; PS2 inlines them all (cXObject::TryRoomEffect).
+    int GetWeatherStateSequenceNumber() { return mSequenceIndex; }
+    f32 GetWindSpeed() const { return mWindSpeed; }
+    void SetWindSpeed(f32 speed) { mWindSpeed = speed; }
+    const EVec3 &GetWindDirection() const { return mWindDirection; }
+    void SetWindDirection(const EVec3 &direction) { mWindDirection = direction; }
+    f32 GetGloomLevel() const { return mGloomLevel; }
+    f32 GetFogIntensity() const { return mFogIntensity; }
+    void SetFogIntensity(f32 intensity) { mFogIntensity = intensity; }
+    // Bit 1 holds the weather as it is.
+    int GetWeatherCanChange() const { return mFlags[1] != true; }
+    void SetWeatherCanChange(bool canChange) { mFlags.setFlag(1, !canChange); }
     ~WeatherManager(); // 0x352578
     // Wii's name; CreateASimBaseState::Reset calls it at the same place.
     void Suspend(); // 0x353140

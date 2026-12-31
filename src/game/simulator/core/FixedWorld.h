@@ -270,7 +270,8 @@ public:
     int SetSize(int xSize, int ySize, bool keep);              // 0x1C4790
     static void CreateTheWorld();                              // 0x1E4C70
     static void DestroyTheWorld();                             // 0x1E4D00
-    void Load(class iResFile *file, int version);              // 0x1C4E30
+    // Wii's name. 0, or the error reading one of the three grids.
+    int Load(class iResFile *file, int version);               // 0x1C4E30
     int GetMaxSize() const;                                    // 0x1E4388  always 0x40
     inline void ClampToGrid(CTilePt &tile) const; // Wii's name; FixedWorldGetFloor.cpp
     FloorPattern GetFloor(const CTilePt &tile);                     // 0x1E4390  Wii's name

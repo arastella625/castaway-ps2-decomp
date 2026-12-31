@@ -466,19 +466,20 @@ public:
     int mTicksLeft;     // 0x10  Tick counts it down: 0 is off, -1 for ever. Name ours
     int mTicks;         // 0x14  how long it shows, or with -1 how long it has shown. Name ours
     int mSpriteID;      // 0x18  Wii: GetSpriteID
-    int field_0x1c;     // 0x1c
-    int field_0x20;     // 0x20  400 from the constructor
+    int field_0x1c;     // 0x1c  the sprite that AlternateWithSprite takes turns with
+    int field_0x20;     // 0x20  and how many ticks each shows; 400 from the constructor
     int field_0x24;     // 0x24
     // An anonymous union: the compiler's copy constructor copies it after every named member,
     // past the loop for field_0x50, as SlotLoader::Load's push_back does. Its members are ours.
     union {
         int field_0x28;
         f32 field_0x28f;
+        class ObjSelector *mShownSelector; // what SetSprite was given in place of a sprite
     };                  // 0x28
-    int field_0x2c;     // 0x2c
-    int field_0x30;     // 0x30
-    int field_0x34;     // 0x34
-    int field_0x38;     // 0x38
+    int field_0x2c;     // 0x2c  the number of frames
+    int field_0x30;     // 0x30  the frame it is on
+    int field_0x34;     // 0x34  the step to the next one, -1 backward
+    int field_0x38;     // 0x38  ticks in this frame, a guess: Activate clears it
     int mBalloonSprite; // 0x3c  Wii: UseBalloonSprite, -1 for none
     int mOverlaySprite; // 0x40  Wii: UseOverlaySprite, -1 for none
     int mPriority;      // 0x44  Wii: GetPriority
@@ -502,12 +503,33 @@ public:
     virtual void WriteSlot(SlotDescriptor *descriptor) const;
 
     bool IsActive() const { return mTicksLeft != 0; }
+    int IsSkillMeter() const { return (mOptions >> 4) & 1; } // Wii's name
 
     void Reset(); // 0x1E1C00
     int Tick(); // 0x1C0AD8  1 when the animation moved to another frame
     void ChangeToSprite(int sprite); // Wii's name, inlined on PS2 (SpriteSlot.cpp)
     void SetSprite(int id, int frames, bool backward); // 0x1E1A98  Wii's name
-    void ActivateForTicks(int ticks);                  // 0x1E1B80  Wii's name, -1 for ever
+    // Wii's names. The selector's catalogue picture in place of a numbered sprite.
+    void SetSprite(class ObjSelector *selector);       // 0x1E1B00
+    void AlternateWithSprite(int sprite, int ticks);   // 0x1E1B68
+    void ActivateForTicks(int ticks);                  // 0x1E1B80  -1 for ever
+    void ActivateForLoops(int loops);                  // 0x1E1BB8
+    // ActivateForTicks' body, which ActivateForLoops has too.
+    void ActivateForTicksInline(int ticks)
+    {
+        // Wii: an assert on a sprite that is already showing, which goes on to the object's name. On PS2
+        // only the IsSkillMeter test is left. The equal branches give the game's code, from which the
+        // compiler drops the test but not what it tests; how the original spelled them is not known.
+        if (IsActive() && IsSkillMeter())
+            field_0x38 = 0;
+        else
+            field_0x38 = 0;
+        mTicksLeft = ticks;
+        if (ticks == -1)
+            mTicks = 0;
+        else
+            mTicks = ticks;
+    }
 };
 STATIC_ASSERT(SpriteSlot_size, sizeof(SpriteSlot) == 0x6c);
 

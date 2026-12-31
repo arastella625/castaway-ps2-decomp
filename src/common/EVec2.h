@@ -45,6 +45,7 @@ class RaycastLastHit;
 // Wii: CollisionMap, the free-movement grid. Only the checks other files make are declared.
 class CollisionMap {
 public:
+    static void ResetCollisionMap(); // 0x346980  Wii's name
     // Wii: IsLocationGood(const EVec2 &, bool ghost, bool).
     static bool IsLocationGood(const EVec2 &location, bool ghost, bool a); // 0x3157A8
     // Whether a circle moved from one point to the other meets a wall; `hit` is where. Wii's name.
