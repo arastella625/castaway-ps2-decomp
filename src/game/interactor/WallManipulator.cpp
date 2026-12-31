@@ -4,6 +4,8 @@
 #include "game/interactor/InteractorVisualizer.h"
 #include "game/interactor/InteractorManager.h"
 #include "common/EGlobal.h"
+#include "game/interactor/CameraManager.h"
+#include "common/EVec3Length.h"
 #include "game/interactor/BlueprintInteractor.h"
 #include "game/ui/core/CURTarget.h"
 #include "game/simulator/core/FixedWorld.h"
@@ -1159,4 +1161,202 @@ void InteractorModule::WallManipulator::CommitTransaction(int state)
     GlobalDispatch(0x86, 0);
     GlobalDispatch(0x94, 0);
     GlobalDispatch(0x8b, 1);
+}
+
+// The library functions. fabsf is GCC's builtin, one abs.s; the other two are calls.
+extern "C" {
+float fabsf(float);
+float cosf(float);
+float sinf(float);
+}
+
+inline int InteractorModule::WallManipulator::CountWallsInRoomSelection()
+{
+    mItemCount = 0;
+    int total = 0;
+    EVec3 corners[4];
+    if (!FillRoomEndpointsArray(corners))
+        return 0;
+    for (int i = 0; i < 4; i++) {
+        int count = CheckForAffectedWalls(corners[i], corners[(i + 1) % 4]);
+        if (count == -1)
+            return -1;
+        total += count;
+    }
+    return total;
+}
+
+// The flag bit 0x80: the line runs along an axis or a diagonal, or the room's four sides can be
+// built, and the family can pay for it. Without a mode of its own, a line over walls deletes them.
+void InteractorModule::WallManipulator::ValidateWallSegment()
+{
+    int valid = 0;
+    mItemCount = 0;
+    mSectionCount = 0;
+    field_0x1e4 = EVec3(0.0f);
+    if (mFlags & 0x10) {
+        mSectionCount = CountWallsInRoomSelection();
+        if (mItemCount) {
+            if (IsSellMode()) {
+                valid = mSectionCount > 0;
+            } else if (mItemCount > mSectionCount) {
+                if (mItemCount <= mAvailable)
+                    valid = 1;
+                else
+                    valid = mAvailable == -1;
+            }
+        }
+    } else {
+        EVec3 direction = mSnapPos - mAnchor;
+        direction.z = 0.0f;
+        NormalizeOnGround(direction);
+        f32 skew = fabsf(fabsf(direction.x) - fabsf(direction.y));
+        if (direction.x == 0.0f || direction.y == 0.0f || skew < 0.001f)
+            valid = 1;
+        if (valid == 1) {
+            EVec3 from(mAnchor);
+            EVec3 to(mSnapPos);
+            GetVisibleSideOfWall(CameraManager::GetSingleton()->GetCamera(), from, to, &field_0x1e4);
+            from += field_0x1e4;
+            to += field_0x1e4;
+            mItemCount = 0;
+            mSectionCount = CheckForAffectedWalls(from, to);
+            if (mSectionCount != -1) {
+                if (mSectionCount == 0) {
+                    if (!(mFlags & 0x200))
+                        mFlags = (mFlags | 4) & ~8;
+                    else
+                        valid = 0;
+                } else if (!(mFlags & 0x200)) {
+                    mFlags = (mFlags | 8) & ~4;
+                }
+            } else {
+                valid = 0;
+            }
+        }
+    }
+    if (valid == 1)
+        mFlags |= 0x80;
+    else
+        mFlags &= ~0x80;
+}
+
+inline void InteractorModule::WallManipulator::HandleSwapRequest()
+{
+    mFlags = 0;
+    UISimulatorSupport::play_sound(0x64AC15);
+    CommitTransaction(5);
+}
+inline void InteractorModule::WallManipulator::HandleExitRequest()
+{
+    if ((mFlags & 1) || (mFlags & 0x10)) {
+        UISimulatorSupport::play_sound(0x2AAFF358);
+        mFlags &= ~0x55;
+        if (!(mFlags & 0x200))
+            mFlags &= ~8;
+    } else {
+        mFlags &= ~0x40;
+        OnCommandPressed((InteractorInputManager::InteractorCommand)0x18, 0.0f);
+    }
+}
+
+// The cursor's frame. While a line is drawn its end is the nearest point of eight directions from
+// the anchor, 45 degrees apart.
+void InteractorModule::WallManipulator::Update(float seconds)
+{
+    if (!mCamera)
+        return;
+    ClearWallFadeOffList();
+    mSold.clear();
+    if (BlueprintInteractor::m_blueprintMode) {
+        SetCameraRotationPoint(mPos);
+        Interactor::Update(seconds);
+        mDrawingEnabled = 1;
+    } else if ((mFlags & 1) || (mFlags & 0x10)) {
+        mDrawingEnabled = 1;
+        ParseControls();
+        if (!field_0x48) {
+            mCamera->SetTarget(mPos);
+            SetNewArrowPosition(CalculateArrowPos(mPos));
+        } else {
+            RayManipulator::Update(seconds);
+        }
+    } else {
+        RayManipulator::Update(seconds);
+        mDrawingEnabled = CurrentHitPointisValid();
+    }
+    bool valid = IsValidWallSegment();
+    bool on = true;
+    if (!IsAnchored() && !IsRoomPreview())
+        valid = on;
+    if (mFlags & 2)
+        valid = on;
+    CURTarget::Instance()->SetCursorHighlight(valid);
+    UpdateStickState();
+    if (CallFabsf(mAxis[0].x) == 20.0f)
+        mAxis[0].x *= 0.05f;
+    if (CallFabsf(mAxis[0].y) == 20.0f)
+        mAxis[0].y *= 0.05f;
+    if (mFlags & 2) {
+        SnapPositionToTile(mPos, mSnapPos, kSnapCorner);
+        SetAnchorPoint(mSnapPos);
+        SetAnchorPointDrawPos(mSnapPos);
+        if (BlueprintInteractor::m_blueprintMode) {
+            if (mAxis[0].x == 0.0f && mAxis[0].y == 0.0f) {
+                EVec2 up(0.0f, 1.0f);
+                MoveCursorOneTileAlongCameraTargetVector(mPos, up, mCamera, kSnapCorner);
+            } else {
+                MoveCursorOneTileAlongCameraTargetVector(mPos, mAxis[0], mCamera, kSnapCorner);
+            }
+        }
+        mFlags &= ~2;
+    } else if (BlueprintInteractor::m_blueprintMode) {
+        if (mFlags & 0x800)
+            MoveCursorOneTileAlongCameraTargetVector(mPos, mAxis[0], mCamera, kSnapCorner);
+        else
+            MoveCursorAlongCameraTargetVector(mPos, mAxis[0], mCamera, mCamera->GetCursorSpeed());
+    }
+    ClampPosToWorld(mPos);
+    if (!(mFlags & 1) && !(mFlags & 0x10)) {
+        mItemCount = 0;
+        SnapPositionToTile(mPos, mSnapPos, kSnapCorner);
+        SetAnchorPoint(mSnapPos);
+        SetAnchorPointDrawPos(mSnapPos);
+    } else {
+        EVec3 end(mPos);
+        if (!(mFlags & 0x10)) {
+            f32 length = Mag(mAnchor - mPos);
+            EVec3 point(0.0f);
+            if (length > 1.0f) {
+                f32 nearest = 3.4028235e38f;
+                for (int i = 0; i < 360; i += 45) {
+                    f32 angle = i * 0.017453294f;
+                    point.x = mAnchor.x + cosf(angle) * length;
+                    point.y = mAnchor.y + sinf(angle) * length;
+                    f32 distance = Mag(mPos - point);
+                    if (distance < nearest) {
+                        end = point;
+                        nearest = distance;
+                    }
+                }
+            }
+        }
+        SnapPositionToTile(mPos, mSnapPos, kSnapCorner);
+        SnapPositionToTile(end, mSnapPos, kSnapCorner);
+        ValidateWallSegment();
+    }
+    if (BlueprintInteractor::m_blueprintMode != BlueprintInteractor::m_lastBlueprintMode) {
+        if (BlueprintInteractor::m_blueprintMode)
+            EnterBlueprintMode(false);
+        else
+            ExitBlueprintMode();
+        BlueprintInteractor::m_lastBlueprintMode = BlueprintInteractor::m_blueprintMode;
+    }
+    if (mFlags & 0x20)
+        HandleFinalizeRequest();
+    if (mFlags & 0x1000)
+        HandleSwapRequest();
+    SendBuildItemCountChangeEvent(mItemCount);
+    if (mFlags & 0x40)
+        HandleExitRequest();
 }

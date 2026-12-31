@@ -70,7 +70,7 @@ public:
     // remove mode, where bit 3 is the sell cursor (Wii IsSellMode).
     u32 mFlags;              // 0x1f0
     int mAvailable;          // 0x1f4  Wii +0x20c; OnStart copies the params' count
-    u32 pad_0x1f8;
+    int mSectionCount;       // 0x1f8  Wii +0x210: sections the line or the room changes. Name ours
     int mItemCount;          // 0x1fc  Wii +0x214; OnStart sends 0 as the build item count
     int mFenceId;            // 0x200  Wii +0x218; the fence's id, or 1 for the plain wall
     WallData mWallData;      // 0x204  Wii +0x21c; the params' fence, when it is one
@@ -97,12 +97,33 @@ public:
     bool SubmitLine(const EVec3 &start, const EVec3 &end, int &count, bool apply, bool remove); // 0x167DF0
     int GetWallLineCost(const EVec3 &start, const EVec3 &end, bool &any, bool remove); // 0x167BB8
     int CheckForAffectedWalls(const EVec3 &start, const EVec3 &end); // 0x1695A8
+    // Wii's names. The room being drawn changes this many sections; -1 when one side can't be built.
+    inline int CountWallsInRoomSelection();
+    void ValidateWallSegment();     // 0x166920
     bool PreviewNRooms();           // 0x1694E0
     bool FinalizePlacement();       // 0x165F40
     bool FinalizeWallDel(const EVec3 &start, const EVec3 &end, int &count); // 0x166130
     bool FinalizeRoom();            // 0x166408
     void HandleFinalizeRequest();   // 0x166778
     void CommitTransaction(int state); // 0x165B38
+    // The next four are inlined in Update.
+    inline void HandleSwapRequest();
+    inline void HandleExitRequest();
+    void SetAnchorPoint(EVec3 &pos) { mAnchor = pos; }
+    void SetAnchorPointDrawPos(EVec3 &pos) { mAnchorDrawPos = pos; }
+    // Wii's name, inlined in Update. Two bits: a stick is off centre, and it was not a frame ago.
+    void UpdateStickState()
+    {
+        if (mAxis[0].x != 0.0f || mAxis[0].y != 0.0f) {
+            if (mFlags & 0x400)
+                mFlags &= ~0x800;
+            else
+                mFlags |= 0xC00;
+        } else {
+            mFlags &= ~0xC00;
+        }
+    }
+
     void IncrementSellCountForStyle(int style); // 0x17B320
     // CheckForAffectedWalls has it inlined.
     inline void IncrementSellCountForStyleInline(int style);
