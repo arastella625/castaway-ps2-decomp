@@ -14,13 +14,13 @@ class RayPicker {
 public:
     f32 mScreenWidth;   // 0x00  640
     f32 mScreenHeight;  // 0x04  448
-    s16 field_0x8;      // 0x08  128
-    s16 field_0xa;      // 0x0a  64
-    s16 field_0xc;      // 0x0c  32
+    u16 mWidth;         // 0x08  128
+    u16 mHeight;        // 0x0a  64
+    u16 mDepth;         // 0x0c  32
     u16 pad_0xe;        // 0x0e
     int field_0x10;     // 0x10
     int mMultisampling; // 0x14  Wii: SetMultisamplingOn
-    int field_0x18;     // 0x18  5
+    int mRadius;        // 0x18  5: how far from the point CreateImageMultiSampled looks
 
     RayPicker();  // 0x17A5E0
     ~RayPicker(); // 0x17A628
@@ -33,6 +33,15 @@ public:
     EInstance *FindClosestBasedOnBBox(const eastl::vector<EInstance *, eastl::allocator> &instances,
                                       class ESimsCam *camera, u32 x, u32 y, f32 &distance,
                                       EVec3 &hit); // 0x1631A8
+    void InitWindow(class E3DWindow &window, class ERC *erc); // 0x161EC0  Wii's name
+    // Wii's name. Draws each instance into a small picture in a green of its own, and adds those
+    // whose colour is found near the point to `hits`. `nothing` is set when most of the pixels
+    // looked at are empty. The Wii draws the walls as well, for its last argument.
+    eastl::vector<class ISimInstance *, eastl::allocator> &CreateImageMultiSampled(
+        const eastl::vector<class ISimInstance *, eastl::allocator> &instances, int x, int y,
+        const eastl::vector<EInstance *, eastl::allocator> &walls,
+        eastl::vector<class ISimInstance *, eastl::allocator> &hits, bool &nothing, bool &b); // 0x1625D0
+    inline void GetColorFromFrameBuffer(class ETexture *texture, int x, int y, u8 *color); // Wii's name; inlined on PS2
     // Wii's name; inlined on PS2 (SAnimator2::FindClosestWall).
     static bool IntersectRayAABB(EVec3 pos, const EVec3 &dir, const EBound3 &box, f32 &distance, EVec3 &hit);
 };
@@ -80,12 +89,12 @@ inline bool RayPicker::IntersectRayAABB(EVec3 pos, const EVec3 &dir, const EBoun
 RAYPICKER_INLINE RayPicker::RayPicker()
     : mScreenWidth(640.0f),
       mScreenHeight(448.0f),
-      field_0x8(128),
-      field_0xa(64),
-      field_0xc(32),
+      mWidth(128),
+      mHeight(64),
+      mDepth(32),
       field_0x10(0),
       mMultisampling(0),
-      field_0x18(5)
+      mRadius(5)
 {
 }
 
