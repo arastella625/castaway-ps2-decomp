@@ -1,7 +1,9 @@
 #ifndef GAME_LEVEL_LIGHTINGENTRY_H
 #define GAME_LEVEL_LIGHTINGENTRY_H
 
+#include "common/BitFlags.h"
 #include "common/EVec3.h"
+#include "common/Vector.h"
 #include "common/types.h"
 
 namespace Level {
@@ -18,7 +20,7 @@ struct LightingSkyLight {
 // the field names are ours. A lightning flash (ApplyWeatherEffects) takes light from the first
 // light and the sky's second, gives it to the others, and turns the second light its own way.
 struct LightingEntry {
-    u8 pad_0x0[0x4];
+    f32 mTime;                  // 0x00  hours
     EVec3 *mColor;              // 0x04
     f32 mIntensity;             // 0x08
     f32 mShade;                 // 0x0C  gloom takes it to 0.18
@@ -31,6 +33,35 @@ struct LightingEntry {
     f32 mOutsideIntensity;      // 0x28
     u8 pad_0x2c[0x10];
     LightingSkyLight mSkyLight; // 0x3C
+    // Bit 0: the sun is up; bits 1 and 2: the time counts from sunrise or sunset
+    // (WeatherManager::UpdateSunMoon).
+    BitFlags<u32> mFlags;       // 0x4C
+};
+STATIC_ASSERT(LightingEntry, sizeof(LightingEntry) == 0x50);
+
+// Wii: Level::LightingSequence. Field names ours.
+struct LightingSequence {
+    VECTOR<LightingEntry> mEntries; // 0x00
+    int mSunrise;                   // 0x04  the entry whose time is sunrise
+    int mSunset;                    // 0x08
+
+    // Wii: a function, inlined on PS2 (WeatherManager::UpdateSunMoon). The entries around a time.
+    void GetIndices(f32 time, f32 sunrise, f32 sunset, int &last, int &next) const
+    {
+        int count = mEntries.size();
+        int i;
+        for (i = 0; i < count; i++) {
+            f32 start = mEntries[i].mTime;
+            if (mEntries[i].mFlags[1])
+                start += sunrise;
+            else if (mEntries[i].mFlags[2])
+                start += sunset;
+            if (start > time)
+                break;
+        }
+        last = (i - 1 + count) % count;
+        next = i % count;
+    }
 };
 
 }

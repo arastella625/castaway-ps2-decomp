@@ -23,12 +23,29 @@ struct LevelData {
     f32 mQuakeChance; // 0x0c
     // Scales the weather's damage, one per damage type (GetDamageEvents). Name ours.
     VECTOR<f32> mDamageScale; // 0x10
-    u32 pad_0x14;
+    f32 mSkyHeight; // 0x14  added to the sun's and the moon's height (UpdateSunMoon). Name ours.
     // Both are added to the weather's fog (WeatherManager::SetFogLevel). Names ours.
     f32 mFogIntensity;     // 0x18
     VECTOR<f32> mFogColor; // 0x1c
 };
 STATIC_ASSERT(LevelData, sizeof(LevelData) == 0x20);
+
+// Wii: Level::MonthData, one per month: WeatherManager::CalculateSunData blends a month with the next.
+// Names ours.
+struct MonthData {
+    f32 mSunrise;  // 0x00  hours, added to the lighting sequence's
+    f32 mSunset;   // 0x04
+    f32 mSunAngle; // 0x08  degrees
+};
+
+// Wii: Level::DayData, one per day of a month: the moon that night (CalculateMoonData). Names ours.
+struct DayData {
+    f32 mMoonrise;  // 0x00  hours, added to the sunset's
+    f32 mMoonAngle; // 0x04  degrees
+    u32 pad_0x8[2];
+    int mMoonPhase; // 0x10
+};
+STATIC_ASSERT(DayData, sizeof(DayData) == 0x14);
 
 // Wii: Level::WorldData, the one row of table "WorldData".
 struct WorldData {
@@ -42,6 +59,9 @@ struct WorldData {
     // The rain's model and skeleton (WeatherManager::SetRainLevel). Names ours.
     u32 mRainModelID;     // 0x14
     u32 mRainCharacterID; // 0x18
+    u32 pad_0x1c[6];
+    VECTOR<MonthData> mMonths; // 0x34  Names ours
+    VECTOR<DayData> mDays;     // 0x38
 };
 }
 

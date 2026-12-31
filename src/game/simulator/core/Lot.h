@@ -234,10 +234,12 @@ public:
     static const s16 GameStartHour;   // 0x4B6736
     static const s16 GameStartMinute; // 0x4B6738
     static const s16 GameStartSecond; // 0x4B673A
-    static int SecondsInAnHour; // 0x4B6714  Wii's name (WeatherManager::GetDamageEvents)
-    static s16 EpochMonth;  // 0x4B6726  Wii's name (WeatherManager::ChooseNewWeatherState)
-    static s16 EpochHour;   // 0x4B672A
-    static s16 EpochMinute; // 0x4B672C
+    static const int SecondsInAnHour; // 0x4B6714  Wii's name (WeatherManager::GetDamageEvents)
+    static const s16 EpochMonth;  // 0x4B6726  Wii's name (WeatherManager::ChooseNewWeatherState)
+    static const s16 EpochDay;    // 0x4B6728
+    static const s16 EpochHour;   // 0x4B672A
+    static const s16 EpochMinute; // 0x4B672C
+    static const s16 EpochSecond; // 0x4B672E
     GameTime();              // 0x1E3128
     // With a copy constructor the class is always in memory, and two in blocks of their own
     // share a stack slot (LotManager::SetTimeSinceLastLotExit).

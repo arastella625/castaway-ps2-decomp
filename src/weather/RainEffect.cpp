@@ -132,8 +132,11 @@ void RainEffect::SetWindAcceleration()
     mMatrix = mat;
 }
 
-// Parked: ours is 308 words long and the game's 306, and 230 of them line up. The game keeps the
-// tile's address in a register from its first use to the destructor.
+// Parked: 48 of 305 words differ; ours is one word shorter. The game keeps the address of the matrix's
+// last row in a register where ours keeps the matrix's own, and in the loop the flag and the
+// position trade registers. Tried: the row by operator[] (266), by a reference, gFixedWorld read at
+// each use (53), eight forms of the loop. The jump into the loop is what stops the compiler from
+// moving 0.0 and 2.0 out of it, as in the game.
 #ifdef NON_MATCHING
 void RainEffect::Draw(ERC *erc)
 {
@@ -164,14 +167,20 @@ void RainEffect::Draw(ERC *erc)
                     found = true;
                     offset.Set(ahead.x - eye.x, ahead.y - eye.y);
                     bool done = false;
-                    for (f32 distance = 13.0f; !done && distance > 0.0f; distance -= 2.0f) {
+                    f32 distance = 13.0f;
+                    goto start;
+                    do {
+                        if (!(distance > 0.0f))
+                            break;
+                    start:
                         EVec2 pos = GetPositionInFrontOfCamera(distance);
                         CTilePt tile(pos.y, pos.x, 0);
                         if (!world->GetRoom(tile))
                             offset.Set(pos.x - eye.x, pos.y - eye.y);
                         else
                             done = true;
-                    }
+                        distance -= 2.0f;
+                    } while (!done);
                 }
             }
         }
@@ -190,13 +199,13 @@ void RainEffect::Draw(ERC *erc)
             position.z = -100.0f;
         }
     }
-    mat[3] = position;
+    *(EVec4 *)mat.m[3] = position;
     EMat4 *matrix = mInstance->GetDrawMatrix();
     if (matrix) {
         (*matrix)[0] = mMatrix[0];
         (*matrix)[1] = mMatrix[1];
         (*matrix)[2] = mMatrix[2];
-        (*matrix)[3] = mat[3];
+        (*matrix)[3] = *(EVec4 *)mat.m[3];
         mInstance->SetDrawMatrix(*matrix);
     }
     mInstance->Draw(erc);

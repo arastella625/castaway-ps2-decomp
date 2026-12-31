@@ -119,7 +119,8 @@ static inline EVec3 Rotate(const EVec3 &v, const EMat4 &mat)
 static inline void SetPlane(E3DWindow *window, EVec4 &plane, u8 *cornerA, u8 *cornerB, const EVec3 &normal)
 {
     plane = EVec4(normal.x, normal.y, normal.z,
-                  -(normal.x * window->mPosition.x + normal.y * window->mPosition.y + normal.z * window->mPosition.z));
+                  -(normal.x * window->mPosition.x + normal.y * window->mPosition.y +
+                    normal.z * window->mPosition.z));
     for (int axis = 0; axis < 3; axis++) {
         if ((&normal.x)[axis] >= 0.0f) {
             cornerA[axis] = axis * 4;

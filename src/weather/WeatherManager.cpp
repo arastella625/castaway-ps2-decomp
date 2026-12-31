@@ -10,6 +10,8 @@
 #include "engine/manager/ECharacterManager.h"
 #include "engine/manager/EModelManager.h"
 #include "game/EHouse.h"
+#include "game/level/LightingEntry.h"
+#include "game/level/ELightGrid.h"
 #include "game/animation/SAnimator2.h"
 #include "game/animation/WindTree.h"
 #include "weather/RainEffect.h"
@@ -23,6 +25,10 @@ static inline const char *GetRowName(ERQuickdata *quickdata, const void *row)
         return ((const char **)table->field_0x8)[index];
     return 0;
 }
+
+// Back to the other end past either one. A macro in the game: its argument is worked out each time.
+// Name ours.
+#define Wrap(value, low, high) ((value) < (low) ? (high) : (value) > (high) ? (low) : (value))
 
 // Its arguments are references: with values the compiler tests against -1 (SetCurrentTime).
 static inline int Max(const int &a, const int &b) { return a < b ? b : a; }
@@ -744,4 +750,286 @@ void WeatherManager::ChangeWind()
     }
     if (mRainEffect)
         mRainEffect->SetWindAcceleration();
+}
+
+// Runs the weather's clock: the state's steps, lightning, wind, earthquakes, damage, the rain and the
+// sky. A time before the last one starts all the waits again.
+void WeatherManager::Update(const GameTime &time)
+{
+    if (mFlags[2])
+        return;
+    if (time < mTime) {
+        int delta = mTime.mSeconds - time.mSeconds;
+        mTime = time;
+        SetWaitTimesInline();
+        mSequenceStart.mSeconds = Max(mSequenceStart.mSeconds - delta, 0);
+    } else {
+        mTime = time;
+    }
+    if (!mSequence)
+        SetWeatherState("clear", 0, false);
+    if (!mSequence)
+        return;
+    int elapsed = AdvanceTime(mTime);
+    if (elapsed > 0 && elapsed < mSequence->mTransitionSeconds) {
+        SetTransitionVariables((f32)elapsed / mSequence->mTransitionSeconds);
+    } else if (!mFlags[0]) {
+        SetTransitionVariables(1.0f);
+        mFlags.setFlag(0, true);
+    }
+    if (mSequence->mLightningDelay > 0 && mSequence->mLightningChance > 0.0f && mTime >= mLightningTime) {
+        mLightningTime = mTime + (int)(mSequence->mLightningDelay *
+            (Effects::Rand2f() / mLightningRateMultiplier));
+        f32 chance = Effects::Rand2f();
+        if (mRainBlend > 0.75f && chance < mSequence->mLightningChance)
+            TriggerLightningEffect();
+    }
+    const Weather::WindLevelRef *wind = mWind;
+    if (wind->mSeconds > 0 && mTime >= mNextWindTime) {
+        mNextWindTime = mTime + wind->mSeconds;
+        ChangeWind();
+    }
+    if (mWindyPlantAnimID)
+        UpdateWindyPlantAssetLoad();
+    if (mFlags[6])
+        StartWindyPlantAnimation();
+    if (elapsed > 0 && mLevelData && mTime >= mQuakeTime) {
+        const Level::LevelData *level = _globals.GetCurrentLevelData();
+        mLevelData = level;
+        if (level) {
+            mQuakeTime = mTime + level->mQuakeCheckSeconds;
+            if (Effects::Rand2f() < mLevelData->mQuakeChance)
+                TriggerEarthquakeEffect();
+        }
+    }
+    if (mTime >= mDamageTime) {
+        int hours;
+        if ((mTime.mSeconds - mDamageTime.mSeconds) / GameTime::SecondsInAnHour > 0)
+            hours = (mTime.mSeconds - mDamageTime.mSeconds) / GameTime::SecondsInAnHour;
+        else
+            hours = 1;
+        mDamageTime = mTime + 3600;
+        if (!mLevelFlags[9] && gSimulator && _globals.mHouse) {
+            for (; hours > 0; hours--)
+                ApplyGlobalDamage();
+        }
+    }
+    if (mRainEffect) {
+        mRainEffect->Update();
+        if (!mLevelFlags[4])
+            mRainEffect->DoAnimation();
+    }
+    if (mTime >= field_0x438) {
+        field_0x438 = mTime + 15;
+        UpdateSunMoon();
+    }
+}
+
+// Starts the wind's animation on every plant, each at a place of its own, and lets go of it.
+void WeatherManager::StartWindyPlantAnimation()
+{
+    if (mFlags[6] && mWindyPlantAnim) {
+        if (mLevelFlags[1]) {
+            RELEASE_RESOURCE(mWindyPlantAnim);
+            mFlags.setFlag(6, false);
+        } else {
+            for (WindyPlantInfo *it = mWindyPlants.begin(); it != mWindyPlants.end(); ++it) {
+                EAnimController *anims = it->mInstance->GetAnimController();
+                EACTrack *track = anims->SetTrackAnim((eTrackFlags)1, mWindyPlantAnim->GetResId(), 0,
+                    0.0f, 0);
+                if (track)
+                    anims->SetTrackPos(track, it->mStart * 0.1f, true);
+            }
+            RELEASE_RESOURCE(mWindyPlantAnim);
+            mFlags.setFlag(6, false);
+        }
+    }
+}
+
+// An hour's damage from the wind and the rain. The skin's share only counts while the sun is up.
+void WeatherManager::ApplyGlobalDamage()
+{
+    if (mLevelFlags[9] || !gSimulator || !_globals.mHouse)
+        return;
+    Weather::DamageEvent damage;
+    bool any = false;
+    for (int i = 0; i < 4; i++) {
+        if (i == 3 && (mTime >= mSunsetTime || mTime < mSunriseTime))
+            continue;
+        f32 scale = 1.0f;
+        if (mLevelData)
+            scale = mLevelData->mDamageScale[i];
+        mDamage[i] += mRain->mDamage[i] * scale;
+        mDamage[i] += mWind->mDamage[i] * scale;
+        if (mDamage[i] >= 1.0f) {
+            any = true;
+            f32 whole = floorf(mDamage[i]);
+            damage.amounts[i] = (int)whole;
+            mDamage[i] -= whole;
+        }
+    }
+    if (any)
+        gSimulator->ApplyGlobalDamage(damage);
+}
+
+// Puts the sun and the moon in the sky: the time from rise to set gives the pitch, the day the yaw,
+// and both go round the lot on an ellipse.
+// A macro in the game, all on the division's line. Name ours.
+#define Clamp01(value) ((value) >= 0.0f ? (value) <? 1.0f : 0.0f)
+
+void WeatherManager::UpdateSunMoon()
+{
+    if (mLevelFlags[11])
+        return;
+    const Level::LightingSequence *lighting = _globals.GetCurrentHouseLightingSequence();
+    if (!lighting)
+        return;
+    s16 year, month, day, hour, minute, second;
+    mTime.GetTimeParts(year, month, day, hour, minute, second);
+    mCurrentMonth = month - GameTime::EpochMonth;
+    mCurrentDay = day - GameTime::EpochDay;
+    mCurrentHour = hour - GameTime::EpochHour;
+    mCurrentMinute = minute - GameTime::EpochMinute;
+    mMonthData = &mWorldData->mMonths[mCurrentMonth];
+    mDayData = &mWorldData->mDays[mCurrentDay];
+    int last = 0;
+    int next = 0;
+    lighting->GetIndices((f32)(hour * GameTime::SecondsInAnHour + minute * GameTime::SecondsInAMinute +
+                               second) / GameTime::SecondsInAnHour,
+                         mSunrise, mSunset, last, next);
+    const Level::LightingEntry &entry = lighting->mEntries[next];
+    if (mTime >= field_0x4b0) {
+        field_0x4b0 = mTime + SECONDS_BETWEEN_MOON_PHASE_UPDATE;
+        mMoonData = mDayData;
+        mMoonPhase = mMoonData->mMoonPhase;
+        CalculateMoonData(year, month, day);
+        CalculateSunData(year, month, day);
+    }
+    if (entry.mFlags[0]) {
+        if (!mFlags[3]) {
+            CalculateSunData(year, month, day);
+            mFlags.setFlag(3, true);
+            mFlags.setFlag(4, false);
+        }
+    } else if (!mFlags[4]) {
+        CalculateMoonData(year, month, day);
+        mFlags.setFlag(3, false);
+        mFlags.setFlag(4, true);
+    }
+    int length = mSunsetTime.mSeconds - mSunriseTime.mSeconds;
+    int passed = mTime.mSeconds - mSunriseTime.mSeconds;
+    if (length > 0) {
+        f32 part = Clamp01((f32)passed / (f32)length);
+        mSunPitch = 1.57079637f - sinf(part * 3.14159274f) * 1.57079637f;
+        if (part < 0.5f)
+            mSunYaw = mSunAngle * 0.0174532943f;
+        else
+            mSunYaw = mSunAngle * 0.0174532943f + 3.14159274f;
+    }
+    length = mMoonsetTime.mSeconds - mMoonriseTime.mSeconds;
+    passed = mTime.mSeconds - mMoonriseTime.mSeconds;
+    if (length > 0) {
+        f32 part = Clamp01((f32)passed / (f32)length);
+        mMoonPitch = 1.57079637f - sinf(part * 3.14159274f) * 1.57079637f;
+        if (part < 0.5f)
+            mMoonYaw = mMoonAngle * 0.0174532943f;
+        else
+            mMoonYaw = mMoonAngle * 0.0174532943f + 3.14159274f;
+    }
+    f32 sizeY = gFixedWorld->GetYSize() + 1.0f;
+    f32 sizeX = gFixedWorld->GetXSize() + 1.0f;
+    f32 centreY = sizeY * 0.5f;
+    f32 centreX = sizeX * 0.5f;
+    f32 sinYaw, cosYaw, sinPitch, cosPitch;
+    Effects::SinCosf(mSunYaw, sinYaw, cosYaw);
+    Effects::SinCosf(mSunPitch, sinPitch, cosPitch);
+    mSunPosition.x = sinPitch * (cosYaw * 100.0f) + centreY;
+    mSunPosition.y = sinPitch * (sinYaw * 100.0f) + centreX;
+    mSunPosition.z = cosPitch * 50.0f;
+    if (mLevelData)
+        mSunPosition.z += mLevelData->mSkyHeight;
+    mSunPosition += mSunMoonAdditionalOffset;
+    mSunDirection = -mSunPosition;
+    Normalize(mSunDirection);
+    Effects::SinCosf(mMoonYaw, sinYaw, cosYaw);
+    Effects::SinCosf(mMoonPitch, sinPitch, cosPitch);
+    mMoonPosition.x = sinPitch * (cosYaw * 100.0f) + centreY;
+    mMoonPosition.y = sinPitch * (sinYaw * 100.0f) + centreX;
+    mMoonPosition.z = cosPitch * 50.0f;
+    if (mLevelData)
+        mMoonPosition.z += mLevelData->mSkyHeight;
+    mMoonPosition += mSunMoonAdditionalOffset;
+    mMoonDirection = -mMoonPosition;
+    Normalize(mMoonDirection);
+    ERLevel *level = _pEngine->GetCurrentLevel();
+    if (level)
+        level->GetLightGrid()->SetOutdated(true);
+}
+
+// When the sun rises and sets on a day, and the angle it does so at: between this month's numbers and
+// the next's, by how much of the month is left.
+void WeatherManager::CalculateSunData(s16 year, s16 month, s16 day)
+{
+    s16 nextMonth = Wrap(mCurrentMonth + 1, 0, GameTime::MonthsInAYear - GameTime::EpochMonth);
+    const Level::MonthData &next = mWorldData->mMonths[nextMonth];
+    f32 left = (f32)(GameTime::DaysInAMonth - mCurrentDay) / GameTime::DaysInAMonth;
+    f32 gone = 1.0f - left;
+    mSunrise = mMonthData->mSunrise * left + next.mSunrise * gone;
+    mSunset = mMonthData->mSunset * left + next.mSunset * gone;
+    mSunAngle = mMonthData->mSunAngle * left + next.mSunAngle * gone;
+    const Level::LightingSequence *lighting = _globals.GetCurrentHouseLightingSequence();
+    if (lighting) {
+        f32 sunrise = lighting->mEntries[lighting->mSunrise].mTime + mSunrise;
+        f32 sunset = lighting->mEntries[lighting->mSunset].mTime + mSunset;
+        int hour = GameTime::SecondsInAnHour;
+        int sunriseSeconds = (int)(sunrise * hour);
+        mSunriseTime.SetTime(year, month, day, GameTime::EpochHour, GameTime::EpochMinute,
+                             GameTime::EpochSecond);
+        mSunsetTime = mSunriseTime;
+        mSunriseTime.mSeconds += sunriseSeconds;
+        mSunsetTime.mSeconds += (int)(sunset * hour);
+        ERLevel *level = _pEngine->GetCurrentLevel();
+        if (level)
+            level->SetSunTimes(mSunrise, mSunset);
+    }
+}
+
+// When the moon rises and sets on a day: it is up for twelve hours.
+void WeatherManager::CalculateMoonData(s16 year, s16 month, s16 day)
+{
+    if (!mMoonData) {
+        field_0x4b0 = mTime + SECONDS_BETWEEN_MOON_PHASE_UPDATE;
+        mMoonData = mDayData;
+        mMoonPhase = mMoonData->mMoonPhase;
+    }
+    int hour = GameTime::SecondsInAnHour;
+    int moonrise = (int)((mMoonData->mMoonrise + mSunset) * hour);
+    mMoonriseTime.SetTime(year, month, day, GameTime::EpochHour, GameTime::EpochMinute,
+                          GameTime::EpochSecond);
+    mMoonriseTime.mSeconds += moonrise;
+    mMoonsetTime = mMoonriseTime;
+    mMoonsetTime.mSeconds += hour * 12;
+    mMoonAngle = mMoonData->mMoonAngle;
+}
+
+WeatherManager::WeatherManager()
+    : mQuickdata(0), mStateTable(0), mWindLevelTable(0), mRainLevelTable(0), mFogLevelTable(0),
+      mSoundsTable(0), mWorldData(0), mCurrentMonth(0), mCurrentDay(0), mCurrentHour(0),
+      mCurrentMinute(0), mMonthData(0), mDayData(0), mState(0), mSequence(0), mLastSequence(0),
+      mSequenceIndex(0), mWind(0), mWindLevel(0), mWindSpeed(0.0f), mRain(0), mRainLevel(0),
+      mRainBlend(0.0f), mRainEffect(0), mLightningLevel(0.0f), mLightningSpeedMultiplier(1.0f),
+      mLightningRateMultiplier(1.0f), mTargetGloomLevel(0.0f), mGloomLevel(0.0f), mCloudLevel(0), mFog(0),
+      mFogLevel(0), mFogIntensity(0.0f), mTargetFogIntensity(0.0f), mFogColor(1.0f),
+      mLevelData(0), mFirstEvent(0), mNumWeatherEvents(0), mSunrise(0.0f), mSunset(0.0f), mSunAngle(0.0f),
+      mSunPitch(0.0f), mSunYaw(0.0f), mSunPosition(0.0f), mSunDirection(0.0f), mMoonPhase(0), mMoonData(0),
+      mMoonPitch(0.0f), mMoonYaw(0.0f), mMoonPosition(0.0f), mMoonDirection(0.0f), mMoonAngle(0.0f),
+      mSunMoonAdditionalOffset(0.0f), mWindyPlants(eastl::allocator()), mWindyPlantAnimID(0),
+      mWindyPlantAnim(0),
+      mMaxOutsideGloomIntensity(0.5f), mMaxSkylightGloomIntensity(0.3f), mRainModel(0), mRainCharacter(0)
+{
+    for (int i = 0; i < GameTime::MonthsInAYear; i++)
+        mMonthWeightTotals[i] = 0;
+    ResetDamageAccumulation();
+    memset(mEvents, 0, sizeof(mEvents));
+    memset(mRainAnims, 0, sizeof(mRainAnims));
 }

@@ -143,7 +143,8 @@ public:
     u8 pad_0x2f764[0xb0];        // 0x2f764
     u8 mMoon[0xbc];              // 0x2f814  an EIDirLight: GetMoon
     const Level::LightingSequence *mDayNightLightTable; // 0x2f8d0
-    u8 pad_0x2f8d4[8];           // 0x2f8d4
+    f32 mSunrise;                // 0x2f8d4  Wii: SetSunTimes. Name ours
+    f32 mSunset;                 // 0x2f8d8  read next to it at 0x18AFE8. Name ours
     f32 mSunYawOffset;           // 0x2f8dc
     u32 pad_0x2f8e0;             // 0x2f8e0
     f32 mPointLightDimmer;       // 0x2f8e4  Wii: GetPointLightDimmer
@@ -264,6 +265,13 @@ public:
     typedef void (*WallShadowsFunc)(const TNodeList<EInstance *> &instances, const EVec3 &pos,
                                     ELevelDrawData &data);
     void SetDrawWallShadowsFunc(WallShadowsFunc func) { mDrawWallShadows = func; }
+    // BUG: the sunset is never kept. Nothing is stored for it in either build, and the self-assignment
+    // is what moves the sunrise to $f1 in WeatherManager::CalculateSunData, its only inlined use.
+    void SetSunTimes(f32 sunrise, f32 sunset)
+    {
+        mSunrise = sunrise;
+        mSunset = mSunset;
+    }
     void SetDayNightLightTable(const Level::LightingSequence *table) { mDayNightLightTable = table; }
     void SetRainBlend(f32 blend) { mRainBlend = blend; }
     void SetSunYawOffset(f32 offset) { mSunYawOffset = offset; }

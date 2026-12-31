@@ -1,6 +1,13 @@
 #include "engine/resource/ERModel.h"
+#include "base/core/EFloatTree.h"
 #include "base/core/EDataHeader.h"
 #include "base/core/EFile.h"
+#include "common/EVec3Length.h"
+#include "common/EVec4.h"
+#include "common/EVecMath.h"
+#include "engine/graphics/E3DWindow.h"
+#include "engine/graphics/EACNodeState.h"
+#include "engine/graphics/ERC.h"
 #include "engine/resource/EResourceCtorInline.h"
 #include "engine/resource/EResourceInline.h"
 #include "engine/resource/EResourceRefInline.h"
@@ -276,6 +283,63 @@ void ERModel::Draw(ERC *erc)
 {
     for (int i = 0; i < mSubModels.GetCount(); i++)
         mSubModels[i].Draw(erc);
+}
+
+static inline void AddPart(EFloatTree &tree, f32 distance, ESubModel *part)
+{
+    tree.Insert(distance, (u32)part, true);
+}
+
+struct ViewPlane : public EVec4 {
+    ViewPlane(const EVec3 &point, const EVec3 &direction)
+{
+    EVec3 &normal = *(EVec3 *)this;
+    normal = direction;
+    ::Normalize(normal);
+    w = 1.0f;
+    w = -Dot(point, normal);
+}
+    f32 Distance(const EVec3 &point) const
+    {
+        return Dot(*(const EVec3 *)this, point) + w;
+    }
+};
+
+// Draws the parts that hang from the skeleton's nodes. A translucent model's parts go in order of
+// their distance along the view; a part of no node is drawn at once.
+void ERModel::DrawHierarchical(ERC *erc, EMat4 *matrices, EACNodeState *states, int count)
+{
+    if (!count || !matrices)
+        return;
+    if (field_0x9c)
+        erc->ModelMatrixList(matrices, count);
+    else
+        erc->ModelMatrices(matrices, count);
+    E3DWindow *window = (E3DWindow *)EWindow::m_pCurrent3DWindow;
+    if (mMdf.field_0x8 && window) {
+        ViewPlane plane(window->mPosition, window->mDirection);
+        EFloatTree tree;
+        for (int i = 0; i < mSubModels.GetCount(); i++) {
+            ESubModel &part = mSubModels[i];
+            int node = part.field_0xc;
+            if (node >= 0) {
+                if (!(states[node].mFlags & 8)) {
+                    AddPart(tree, plane.Distance((const EVec3 &)matrices[node][3]), &part);
+                }
+            } else {
+                part.Draw(erc);
+            }
+        }
+        for (EFloatTreeNode *node = tree.mList.mTail; node; node = node->mLast)
+            ((ESubModel *)node->mValue)->Draw(erc);
+    } else {
+        for (int i = 0; i < mSubModels.GetCount(); i++) {
+            ESubModel &part = mSubModels[i];
+            int node = part.field_0xc;
+            if (node < 0 || !(states[node].mFlags & 8))
+                part.Draw(erc);
+        }
+    }
 }
 
 void ERModel::RebuildAfterWelding()

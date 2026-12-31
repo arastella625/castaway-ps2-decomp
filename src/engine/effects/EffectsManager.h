@@ -266,6 +266,8 @@ union FloatBits {
     u32 i;
 };
 
+void SinCosf(f32 angle, f32 &sine, f32 &cosine); // 0x3E93E0  Wii's name
+
 // Wii keeps Rand2 and Rand2f as functions; PS2 inlines them (WeatherManager::GetDamageEvents).
 // The index is stored wrapped and then stepped; the compiler drops the first store in some copies.
 inline u32 Rand2()

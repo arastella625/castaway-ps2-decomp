@@ -38,6 +38,18 @@ public:
     EVec2 mHouseOffset;         // 0x9c
     // To 0xb0: the matrix is aligned to 16.
 
+    // Wii's names; inlined on PS2 (WeatherManager::Update).
+    void Update()
+    {
+        if (mInstance)
+            mInstance->Update();
+    }
+    void DoAnimation()
+    {
+        if (mInstance)
+            mInstance->DoAnimation();
+    }
+
     void *operator new(unsigned int size)
     {
         return MainHeap()->MallocAlignedWrapper(size, 0x10, 0, 0);

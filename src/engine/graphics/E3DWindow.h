@@ -65,7 +65,8 @@ public:
     void SetViewport(const TRect<f32> &rect);         // 0x402E88
     // Wii's names. The second also scales and stretches the result; the last two arguments' meaning
     // is open.
-    void SetOrthoProjection(f32 left, f32 right, f32 bottom, f32 top, f32 nearPlane, f32 farPlane); // 0x3EA4C0
+    // 0x3EA4C0
+    void SetOrthoProjection(f32 left, f32 right, f32 bottom, f32 top, f32 nearPlane, f32 farPlane);
     void SetOrthoProjectionForUIHD(f32 left, f32 right, f32 bottom, f32 top, f32 nearPlane, f32 farPlane,
         f32 scaleX, f32 scaleY, f32 scaleZ, f32 stretchX, f32 stretchY); // 0x3EA220
     // Wii's name. The field of view in degrees, the aspect, and the near and far distances.
