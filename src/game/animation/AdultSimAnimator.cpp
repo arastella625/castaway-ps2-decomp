@@ -1,5 +1,7 @@
 #include "game/animation/AdultSimAnimator.h"
 
+#include "engine/graphics/E3DWindow.h"
+#include "engine/graphics/EGraphics.h"
 #include "engine/manager/EAnimManager.h"
 #include "game/animation/SAnimator2Inlines.h"
 #include "game/animation/TweakTools.h"
@@ -329,4 +331,154 @@ void AdultSimAnimator::startCarry()
                 mESim->mAnimController.SuspendTrack(track);
         }
     }
+}
+
+// As AptAux.cpp's: a point times a matrix, leaving out the third row for a point without depth.
+static inline EVec3 TransformFlat(const EVec3 &v, const EMat4 &mat)
+{
+    f32 x = v.x * mat.m[0][0] + v.y * mat.m[1][0];
+    f32 y = v.x * mat.m[0][1] + v.y * mat.m[1][1];
+    f32 z = v.x * mat.m[0][2] + v.y * mat.m[1][2];
+    if (v.z != 0.0f) {
+        x += v.z * mat.m[2][0];
+        y += v.z * mat.m[2][1];
+        z += v.z * mat.m[2][2];
+    }
+    return EVec3(x + mat.m[3][0], y + mat.m[3][1], z + mat.m[3][2]);
+}
+
+void Transform(EVec4 &result, const EMat4 &matrix, const EVec4 &v); // 0x3DB168
+
+// Wii: EVec4 * EMat4. The result goes in through operator[], which keeps its address in a register.
+static inline EVec4 Project(const EVec4 &v, const EMat4 &mat)
+{
+    EVec4 result;
+    Transform(*(EVec4 *)&result[0], mat, v);
+    return result;
+}
+
+// Blurs the parts of an undressed Sim that mustn't be seen: finds the chest, the hips and two
+// more bones on the screen, and gives the renderer a rectangle for each. Person data 11 says which:
+// 1 the hips, 2 the chest, 4 behind, 8 and 16 one of the last two bones each. A naked Sim (outfit 1)
+// gets the first, and the second as well if a woman; one that isn't an adult gets one for the
+// whole body. The last argument tells the renderer that it is night.
+void AdultSimAnimator::DrawCensor(ERC *erc)
+{
+    if (mESim->HasQueuedOperation() || !field_0x228)
+        return;
+    E3DWindow *window = (E3DWindow *)EWindow::m_pCurrent3DWindow;
+    if (!window)
+        return;
+    EMat4 mat;
+    mESim->mAnimController.CalcNodeOrient(14, mat);
+    EVec3 chest;
+    EVec3 chestPos;
+    chestPos = TransformFlat(EVec3(0.0f, 0.1f, 0.0f), mat);
+    if (!window->TransformToScreen(chestPos, chest, s_censor_rect_Z_offset))
+        return;
+    mESim->mAnimController.CalcNodeOrient(3, mat);
+    EVec3 hips;
+    EVec3 hipsPos;
+    hipsPos = TransformFlat(EVec3(-0.1f, 0.05f, 0.0f), mat);
+    if (!window->TransformToScreen(hipsPos, hips, s_censor_rect_Z_offset))
+        return;
+    mESim->mAnimController.CalcNodeOrient(43, mat);
+    EVec3 left;
+    EVec3 leftPos;
+    leftPos = TransformFlat(EVec3(0.0f, 0.1f, 0.0f), mat);
+    if (!window->TransformToScreen(leftPos, left, s_censor_rect_Z_offset))
+        return;
+    mESim->mAnimController.CalcNodeOrient(51, mat);
+    EVec3 right;
+    EVec3 rightPos;
+    rightPos = TransformFlat(EVec3(0.0f, 0.1f, 0.0f), mat);
+    if (!window->TransformToScreen(rightPos, right, s_censor_rect_Z_offset))
+        return;
+    EVec3 middle = (chestPos + hipsPos) * 0.5f;
+    EVec4 clip = Project(middle, window->mLookAtProjection);
+    f32 scale = 1.0f / clip.w;
+    scale *= window->mWindowViewport.mScale[1] * 1.1f;
+    if (scale < 0.0f)
+        scale = -scale;
+    f32 depth = chest.z;
+    if (hips.z < depth)
+        depth = hips.z;
+    EVec3 centre;
+    EVec3 low;
+    EVec3 high;
+    bool night = gSimulator->GetTimeOfDay() == 2;
+    low.z = depth;
+    high.z = depth;
+    int flags = mPerson->GetPersonData(11);
+    if (mPerson->GetPersonData(2) == 1) {
+        if (mPerson->IsFemale())
+            flags |= 2;
+        flags |= 1;
+    }
+    if ((flags & 7) && !mPerson->IsAdult()) {
+        centre = 0.83f * hips + (1.0f - 0.83f) * chest;
+        f32 w = 0.67f * scale;
+        f32 h = 0.83f * scale;
+        low.x = centre.x - w;
+        high.x = centre.x + w;
+        low.y = centre.y - h;
+        high.y = centre.y + h;
+        _pGfx->SetCensorRect(low, high, night);
+    } else {
+        if (flags & 1) {
+            centre = 0.95f * hips + (1.0f - 0.95f) * chest;
+            f32 w = 0.39f * scale;
+            f32 h = 0.35999998f * scale;
+            low.x = centre.x - w;
+            high.x = centre.x + w;
+            low.y = centre.y - h;
+            high.y = centre.y + h;
+            _pGfx->SetCensorRect(low, high, night);
+        }
+        if (flags & 2) {
+            centre = 0.2f * hips + (1.0f - 0.2f) * chest;
+            f32 w = 0.41f * scale;
+            f32 h = 0.34f * scale;
+            low.x = centre.x - w;
+            high.x = centre.x + w;
+            low.y = centre.y - h;
+            high.y = centre.y + h;
+            _pGfx->SetCensorRect(low, high, night);
+        }
+        if (flags & 4) {
+            centre = 1.2f * hips + (1.0f - 1.2f) * chest;
+            f32 w = 0.67f * scale;
+            low.x = centre.x - w;
+            high.x = centre.x + w;
+            low.y = centre.y - w;
+            high.y = centre.y + w;
+            _pGfx->SetCensorRect(low, high, night);
+        }
+        if (flags & 8) {
+            f32 size = 0.37f;
+            centre = right;
+            size *= scale;
+            low.x = centre.x - size;
+            high.x = centre.x + size;
+            low.y = centre.y - size;
+            high.y = centre.y + size;
+            high.z = centre.z;
+            low.z = centre.z;
+            _pGfx->SetCensorRect(low, high, night);
+        }
+        if (flags & 0x10) {
+            f32 size = 0.37f;
+            centre = left;
+            size *= scale;
+            low.x = centre.x - size;
+            high.x = centre.x + size;
+            low.y = centre.y - size;
+            high.y = centre.y + size;
+            high.z = centre.z;
+            low.z = centre.z;
+            _pGfx->SetCensorRect(low, high, night);
+        }
+    }
+    _pGfx->DrawCensorRects(erc);
+    window->Select(erc);
 }

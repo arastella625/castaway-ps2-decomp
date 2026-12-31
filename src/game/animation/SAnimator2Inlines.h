@@ -3,6 +3,7 @@
 
 // SAnimator2's helpers that PS2 inlines in more than one of its files.
 
+#include "common/FastSqrt.h"
 #include "engine/resource/ERAnim.h"
 #include "game/animation/AwarenessManager.h"
 #include "game/animation/SAnimator2.h"
@@ -12,6 +13,7 @@
 #include "game/animation/AnimProps.h"
 #include "game/simulator/core/Interaction.h"
 
+extern "C" f32 atan2f(f32 y, f32 x);
 extern "C" f32 fabsf(f32 x); // abs.s here, unlike CallFabsf
 
 // Wii: DetachMonitoredTrack, which PS2 also has as a function.
@@ -19,6 +21,80 @@ inline void SAnimator2::DetachMonitoredTrackInline()
 {
     mESim->mAnimController.SetTrackBlendSmooth(mMonitoredTrack, 0.0f, BlendingTweakTool::kFastRemoveBlendTime, 0.01f);
     mMonitoredTrack = 0;
+}
+
+// Wii: getPersonDirection. The object's eighth of a turn, variable 1, in radians.
+inline f32 SAnimator2::getPersonDirectionInline()
+{
+    f32 direction = (f32)mPerson->mVars[1] - 2.0f;
+    direction *= -0.7853982f;
+    if (direction < -3.1415927f)
+        direction += 6.2831855f;
+    if (direction > 3.1415927f)
+        direction -= 6.2831855f;
+    return direction;
+}
+
+// Wii: EVec2's Magnitude and MagnitudeSquared.
+static inline f32 MagnitudeSquared(const EVec2 &v) { return v.x * v.x + v.y * v.y; }
+static inline f32 Magnitude(const EVec2 &v) { return fastsqrtf(v.x * v.x + v.y * v.y); }
+
+// Wii: getDesiredDir, which PS2 also has as a function.
+inline f32 SAnimator2::getDesiredDirInline()
+{
+    EVec2 offset;
+    int node = mCurDestNode;
+    if (node == 0) {
+        offset.x = (*mRoute)[mCurDestNode + 1].mX - (*mRoute)[mCurDestNode].mX;
+        offset.y = (*mRoute)[mCurDestNode + 1].mY - (*mRoute)[mCurDestNode].mY;
+        mAnimFlags |= 0x20000000;
+    } else {
+        offset.x = (*mRoute)[mCurDestNode].mX - (*mRoute)[mCurDestNode - 1].mX;
+        offset.y = (*mRoute)[mCurDestNode].mY - (*mRoute)[mCurDestNode - 1].mY;
+        if (IsSmoothRouteEnabled()) {
+            if (Magnitude(offset) > 5.0f) {
+                offset.x = (*mRoute)[mCurDestNode].mX - mPos.x;
+                offset.y = (*mRoute)[mCurDestNode].mY - mPos.y;
+                mAnimFlags &= ~0x20000000;
+            } else {
+                mAnimFlags |= 0x20000000;
+            }
+        }
+    }
+    f32 direction;
+    if (offset.x > -0.001f && offset.x < 0.001f && offset.y > -0.001f && offset.y < 0.001f) {
+        direction = mRealDir;
+    } else {
+        direction = atan2f(-offset.y, offset.x);
+        if (mFollowStage == 4) {
+            direction += 0.3926991f;
+            direction = CallFloorf(direction * 1.2732395f) * 0.7853982f;
+        }
+    }
+    return direction;
+}
+
+// Wii: setAwarenessFollowEnd, which PS2 also has as a function.
+inline void SAnimator2::setAwarenessFollowEndInline()
+{
+    mSpeed = 0.0f;
+    mFollowStage = 8;
+    mAnimFlags &= ~0x5e;
+    if (mFollowMode != 1)
+        field_0x160 = mRealDir;
+    else
+        field_0x160 = getDesiredDirInline();
+}
+
+// Wii: getAnimDuration. In two statements, by the nops before the division.
+inline f32 SAnimator2::getAnimDuration(ERAnim *anim)
+{
+    f32 duration = 0.0f;
+    if (anim) {
+        duration = anim->field_0x18 - 1;
+        duration /= anim->mSettings.field_0x0;
+    }
+    return duration;
 }
 
 // Wii: SetIdleAnimPlaybackParameters. Every idle but one loops.
@@ -273,6 +349,55 @@ inline bool IsIdlingInline(const cXPerson *person)
     if (GetIdleStateInline(person) == 0 || GetIdleStateInline(person) == 3)
         idle = true;
     return idle;
+}
+
+// The clip for the current gait: run, a low-motive walk if its clip has loaded, or the walk.
+// Ghosts have their own two.
+inline void SAnimator2::getWalkRunSkillIDInline(const AnimRef *&ref, bool &scaled)
+{
+    scaled = false;
+    if (mWalkRunStyle == 3) {
+        if (mPerson->IsGhost()) {
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x4a), ref, scaled);
+        } else {
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x12), ref, scaled);
+            if (!_animman.GetRef(ref->mId))
+                GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x14), ref, scaled);
+        }
+    } else if (mWalkRunStyle == 4) {
+        if (mPerson->IsGhost()) {
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x4a), ref, scaled);
+        } else {
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x3b), ref, scaled);
+            if (!_animman.GetRef(ref->mId))
+                GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x14), ref, scaled);
+        }
+    } else if (mWalkRunStyle == 1 || mWalkRunStyle == 9 || mWalkRunStyle == 2) {
+        if (mPerson->IsGhost())
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x49), ref, scaled);
+        else
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x15), ref, scaled);
+    } else {
+        if (mPerson->IsGhost()) {
+            GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x4a), ref, scaled);
+        } else {
+            switch (mLowMotive) {
+            case 5:
+                GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x12), ref, scaled);
+                if (!_animman.GetRef(ref->mId))
+                    GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x14), ref, scaled);
+                break;
+            case 9:
+                GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x3b), ref, scaled);
+                if (!_animman.GetRef(ref->mId))
+                    GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x14), ref, scaled);
+                break;
+            default:
+                GetStdAnimRef(mPerson, GetLocomotionAnimIndex((StdAnimIdx)0x14), ref, scaled);
+                break;
+            }
+        }
+    }
 }
 
 #endif

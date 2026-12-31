@@ -1,5 +1,6 @@
 #include "game/animation/ChimpAnimator.h"
 
+#include "base/core/EVec3Decomp.h"
 #include "engine/resource/ERAnim.h"
 #include "game/animation/SAnimator2Inlines.h"
 #include "game/simulator/core/Interaction.h"
@@ -415,5 +416,110 @@ int ChimpAnimator::rotateAnimation(f32 time, f32 desired, f32 delta)
         done = 1;
     }
     return done;
+}
+#endif
+
+// As SAnimator2's, for an animal that doesn't wade.
+f32 ChimpAnimator::GetZRotation()
+{
+    if (mAnimState == 2 || mAnimState == 3) {
+        if (GetAnimController()->ExecutingFlags() & 0xc) {
+            return mTurnStartDir + field_0xd0 * (GetAnimController()->GetTrackFrame((eTrackFlags)0xc) * 0.033333333f);
+        }
+        mAnimFlags &= ~0x10;
+        return mTurnStartDir;
+    }
+    if ((mAnimFlags & 4) || (mAnimFlags & 0x10000000)) {
+        f32 ratio = 0.0f;
+        f32 start = mTurnStartDir;
+        f32 direction;
+        if (mAnimFlags & 0x10000000) {
+            if (mMonitoredTrack && (mMonitoredTrack->mFlags & 0xc)) {
+                start += field_0xd0 * mMonitoredTrack->mFrame / mMonitoredTrack->field_0x0;
+                ratio = 1.0f - mMonitoredTrack->mIntensity;
+            }
+        } else {
+            ratio = mSpeedRatio;
+        }
+        if (fabsf(start - mRealDir) > 3.1415927f) {
+            if (start < 0.0f)
+                direction = start * (1.0f - ratio) + (mRealDir + -6.2831855f) * ratio;
+            else
+                direction = start * (1.0f - ratio) + (mRealDir + 6.2831855f) * ratio;
+        } else {
+            direction = start * (1.0f - ratio) + mRealDir * ratio;
+        }
+        while (direction < -3.1415927f)
+            direction += 6.2831855f;
+        while (direction > 3.1415927f)
+            direction -= 6.2831855f;
+        return direction;
+    }
+    return mRealDir;
+}
+
+#ifdef NON_MATCHING
+// 3 of 301 words differ, all in the loop that steps to the second node: the game keeps node++ in
+// the loop, and GCC here folds it into the offset of the load after it. Tried: every kind of loop and
+// counter, the step in an inline, by reference and by address, a second pointer, a cast, and
+// reading the field at each use.
+//
+// As SAnimator2's, for an animal that doesn't wade: it finds the clip and the node itself.
+void ChimpAnimator::setMovementVelocityFromAnimation()
+{
+    EVec3 trans;
+    EACTrack track;
+    f32 *velocity;
+    u32 flag;
+    if (mWalkRunStyle == 3) {
+        velocity = &mClipVelocity[5];
+        flag = 4;
+    } else if (mWalkRunStyle == 4) {
+        velocity = &mClipVelocity[6];
+        flag = 8;
+    } else if (mWalkRunStyle == 1 || mWalkRunStyle == 9 || mWalkRunStyle == 2) {
+        velocity = &mClipVelocity[1];
+        flag = 2;
+    } else {
+        velocity = &mClipVelocity[0];
+        flag = 1;
+    }
+    if (!(mMeasuredClips & flag)) {
+        const AnimRef *ref;
+        bool scaled;
+        getWalkRunSkillIDInline(ref, scaled);
+        ERAnim *anim = (ERAnim *)_animman.AddRef(ref->mId, 0, 0);
+        if (anim) {
+            f32 duration = getAnimDuration(anim);
+            duration = duration * ((f32)(anim->field_0x18 - 2) / (f32)(anim->field_0x18 - 1));
+            if (0.0f != duration) {
+                track.mAnim = anim;
+                mESim->mAnimController.CreateStreams(&track);
+                EACTrackNodeStreams *streams = track.mStreams;
+                EAnimNodeDataPos *node = &anim->mNodes[0];
+                for (int i = 0; i < 1; i++) {
+                    node++;
+                    streams++;
+                }
+                int index = node->field_0xc;
+                if (index != 0) {
+                    if (index > 0)
+                        trans = *(EVec3 *)&anim->field_0x50[index];
+                    else
+                        trans = streams->field_0x8->GetFrame(anim->field_0x18 - 2);
+                    f32 distance = trans.y;
+                    if (distance > kMinWalkAnimDistance) {
+                        distance *= 16.0f;
+                        *velocity = distance / duration;
+                    }
+                }
+                mESim->mAnimController.DestroyStreams(&track);
+            } else {
+                _animman.DelRef(anim, 1);
+                track.mAnim = 0;
+            }
+            mMeasuredClips |= flag;
+        }
+    }
 }
 #endif

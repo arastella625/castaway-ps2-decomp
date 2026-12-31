@@ -495,3 +495,53 @@ void AwarenessManager::startAutoCarry()
     if (mAnimator->getIndexOfPropID(0x1F5AFFFD) >= 0)
         mFlags |= 0x400;
 }
+
+// Wii: cXObject::GetMiscFlag and SpriteSlot::GetSpriteID, functions there.
+static inline bool GetMiscFlag(const cXObject *object, int flag) { return (object->mMiscFlags & flag) != 0; }
+static inline int GetSpriteID(const SpriteSlot *slot) { return slot->mSpriteID; }
+
+// Ends what the Sim is aware of: the turn towards it, its clip and its balloon, and the person
+// that is the object is told.
+void AwarenessManager::MemoryAwarenessClearAction()
+{
+    if (mFlags & 0x10) {
+        if (field_0x50)
+            _animman.DelRefAsync(field_0x50, 1);
+        field_0x50 = 0;
+        mFlags &= ~0x10;
+    }
+    if ((mAnimator && mAnimator->mFollowStage == 6) || mAnimator->mFollowStage == 7)
+        mAnimator->setAwarenessFollowEndInline();
+    if (mController && mController->mTracks && mController->IsTrackValid((eTrackFlags)0x400))
+        mController->SetTrackBlendSmooth((eTrackFlags)0x400, 0.0f, BlendingTweakTool::kAwarenessBlendTime, 0.01f);
+    if (mFlags & 2) {
+        mTarget = EVec3(0.0f);
+        mFlags |= 8;
+    }
+    if ((GetMiscFlag(mPerson, 0x40) || GetMiscFlag(mPerson, 0x800)) && !(mFlags & 0x80) && !(mFlags & 0x800) && mObject) {
+        cXPerson *person = mObject->GetPerson();
+        if (person)
+            person->SetAwareOfObjectKilled(mPerson);
+    }
+    if (mObject && !(mFlags & 0x80) && !(mFlags & 0x20) && !(mFlags & 0x800)) {
+        cXPerson *person = mObject->GetPerson();
+        if (person)
+            person->ClearAwareOfObject(mPerson);
+    }
+    mFlags &= ~0x20;
+    mFlags &= ~0x80;
+    mObject = 0;
+    field_0x1c = -1;
+    field_0x20 = 0;
+    mTarget = EVec3(0.0f);
+    if (mPerson) {
+        SpriteSlot *slot = mPerson->GetSpriteSlot(0);
+        if (slot->IsActive()) {
+            bool memory = false;
+            if (GetSpriteID(slot) >= 0x387 && GetSpriteID(slot) <= 0x38e)
+                memory = true;
+            if (memory || ((slot->mOptions >> 7) & 1))
+                slot->mOptions |= 0x28;
+        }
+    }
+}

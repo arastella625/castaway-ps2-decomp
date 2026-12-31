@@ -3,6 +3,7 @@
 #include "common/EGlobal.h"
 #include "engine/manager/EAnimManager.h"
 #include "game/animation/AwarenessManager.h"
+#include "game/animation/LowMotiveAnim.h"
 #include "game/animation/SAnimator2Inlines.h"
 #include "game/simulator/core/ObjectModule.h"
 #include "game/simulator/core2/StackElem.h"
@@ -634,4 +635,71 @@ long SAnimator2::TryIdleAnimate(StackElem *elem, IdleAnimateParam *param)
         }
     }
     return result;
+}
+
+// Starts a clip on a track, `time` seconds in (not for one that goes on from where it was, by
+// mResume), and runs the events of what it skips.
+bool SAnimator2::startSkill(const AnimRef *ref, bool backwards, u32 flags, bool scaled, f32 time, bool mirrored)
+{
+    if (!mESim->mAnimController.mTracks)
+        return false;
+    mAnimFlags |= 0x10000;
+    ERAnim *anim;
+    if (mResume == 1 && mResumeClip == ref->mId)
+        anim = (ERAnim *)_animman.AddRef(ref->mId, 0, 0);
+    else
+        anim = (ERAnim *)_animman.GetRef(ref->mId);
+    int length = 0;
+    if (anim)
+        length = anim->field_0x14;
+    if (mCurAnim)
+        MakeSureAllAnimEventsAreDone(mCurAnim, mEventFrame);
+    mCurAnim = ref;
+    bool fresh = true;
+    f32 pos = 0.0f;
+    if (mResume == 1 && mResumeClip == ref->mId) {
+        if (length) {
+            pos = (f32)mEventFrame / (f32)length;
+            pos = pos >= 0.0f ? pos <? 1.0f : 0.0f;
+            fresh = false;
+        }
+        _animman.DelRef(ref->mId, 1);
+    } else {
+        mEventFrame = 0;
+        field_0x17c = 0.0f;
+    }
+    mResume = 0;
+    mResumeClip = 0;
+    mMainClip = ref->mId;
+    EACTrack *track;
+    if (mESim->mAnimController.ExecutingFlags() & 0x21)
+        track = mESim->mAnimController.SetTrackAnim((eTrackFlags)flags, ref->mId, -1, BlendingTweakTool::kIdleToSkillBlendTime, 0);
+    else
+        track = mESim->mAnimController.SetTrackAnim((eTrackFlags)flags, ref->mId, -1, -1.0f, 0);
+    if (mirrored)
+        track->mFlags |= 0x20000000;
+    UpdateTrackScale(track, scaled);
+    if (fresh && track && track->mAnim) {
+        f32 seconds = (f32)(int)track->mAnim->field_0x14 * 0.001f;
+        pos = GetAnimControllerOutOfLine()->field_0x5c * time / seconds;
+        pos = pos >= 0.0f ? pos <? 1.0f : 0.0f;
+    }
+    if (backwards == true) {
+        mESim->mAnimController.SetTrackSpeed(track, -mPlayRate);
+        mESim->mAnimController.SetTrackPos(track, 1.0f, true);
+        mAnimFlags |= 0x100;
+        mESim->mAnimController.GetMainTrack()->mFlags |= 0x8000000;
+    } else {
+        mESim->mAnimController.SetTrackSpeed(track, mPlayRate);
+        mESim->mAnimController.SetTrackPos(track, pos, true);
+        mAnimFlags &= ~0x100;
+    }
+    if (fresh && time != 0.0f) {
+        int frame = (int)(GetAnimControllerOutOfLine()->field_0x5c * time * 1000.0f);
+        processEvents(mCurAnim, 0, frame, ((int)mAnimFlags >> 8) & 1, false);
+        mEventFrame = frame;
+    }
+    ClearLowMotivePendingAnimInline();
+    mRealDir = getPersonDirectionInline();
+    return true;
 }
