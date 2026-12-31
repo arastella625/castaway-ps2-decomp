@@ -469,8 +469,8 @@ void ERLevel::Init()
         mInstances[i]->Init();
     }
     mInstancesByID.AutoSizeTable();
-    field_0x2b55c = 0.0f;
-    field_0x2b560 = 100.0f;
+    mSortMin = 0.0f;
+    mSortMax = 100.0f;
 }
 
 inline void ERLevel::RemoveInstanceFromIdMap(EInstance *instance)
@@ -561,7 +561,7 @@ void ERLevel::Update()
     }
     for (int i = 0; i < mNumMidLotInstances; ++i)
         mMidLotInstances[i]->Update();
-    ((WallPostCollection *)mWallPosts)->Update();
+    mWallPosts.Update();
     if (mNumMidLotInstances)
         TreeBranchManager::GetManager()->Update();
     for (int j = 0; j < mNumInstances; ++j)
@@ -596,7 +596,7 @@ void ERLevel::DrawOuterLotInstancesWithShadow(int first, bool all)
 // 0x196A80
 void ERLevel::UpdateWallPosts(cXObject *object)
 {
-    ((WallPostCollection *)mWallPosts)->UpdateWallPosts(object);
+    mWallPosts.UpdateWallPosts(object);
 }
 
 // 0x189EE8

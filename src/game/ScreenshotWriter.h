@@ -15,6 +15,7 @@ public:
     void GrabTile(int a, int tileX, int b, int tilesX, int c, int d);              // 0x41B530
     void WriteRow(int tilesX, int tilesY);                                         // 0x433FD0
     void Close();                                                                  // 0x434018
+    void DrawFog(class ERC *erc); // 0x4340E0  after the level, where the ERC has a fog. Name ours
 };
 extern ScreenshotWriter gScreenshotWriter; // 0x594FD0
 

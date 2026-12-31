@@ -38,6 +38,11 @@ public:
     void SetAlphaMin(f32 alpha) { mAlphaMin = alpha; }
     void SetPointTest(bool on) { mPointTest = on; }
     void SetSimPos(const EVec3 &pos) { mSimPos = pos; }
+    f32 GetExcludeFromFadeHeight() const { return mExcludeFromFadeHeight; }
+    f32 GetAlphaMin() const { return mAlphaMin; }
+    int GetInstantFade() const { return mInstantFade; }
+    // Wii's name. Two values are no instance: 0, and all bits set for one that is not on the lot.
+    bool IsOutsideFadeVolume(class EInstance *instance, const EBound3 &box) const; // 0x45C020
     void Setup(const EVec3 &eye, const EVec3 *corners); // 0x45B8B8  Wii's name
     void SetEnabled(bool enabled);
     void DeriveDepthData();
@@ -53,8 +58,15 @@ public:
     EVec3 mDirection; // 0x18
     EVec3 mInverse;   // 0x24  1 over each part of the direction
 
-    u8 pad_0x30[0x10];
+    f32 mInterestX;   // 0x30  the point IsInterestPointInside2D tests. Names ours
+    f32 mInterestY;   // 0x34
+    u8 pad_0x38[8];
 
+    // Wii's name, inlined on PS2 (ERLevel::Draw).
+    bool IsInterestPointInside2D(const EBound3 &box) const
+    {
+        return box.mMax.x > mInterestX && box.mMin.x < mInterestX && box.mMax.y > mInterestY && box.mMin.y < mInterestY;
+    }
     void SetEnabled(bool enabled);                    // 0x45C7E0  Wii's names
     void Setup(const EVec3 &start, const EVec3 &end); // 0x463FE8
     bool IsLineIntersected(const EBound3 &box) const; // 0x45C5E0

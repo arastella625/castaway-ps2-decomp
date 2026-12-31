@@ -9,13 +9,14 @@
 // was last sent, so the next draw sends it again.
 class ELevelDrawData {
 public:
-    u8 pad_0x0[0x40];
+    EMat4 mCameraRow;  // 0x00  only the last row is set, the camera's. Name ours
     EMat4 mViewMatrix; // 0x40  EIStaticModel::DrawShadow goes back to it. Name ours
-    u8 pad_0x80[0x18];
+    EVec3 mLookPos;    // 0x80  Setup. Names ours
+    EVec3 mShadowDir;  // 0x8c
     ERC *mRC;          // 0x98
     class E3DWindow *mWindow; // 0x9c  what the sub-models' quad trees are tested against
     int mSortDisabled; // 0xa0  IsSortEnabled is true at 0. Name ours
-    u32 pad_0xa4;
+    int field_0xa4;    // 0xa4  Draw clears it, a byte on Wii
     ERShader *mShader; // 0xa8  ChangeShader; the Wii's offsets too. Name ours
     const EMat4 *mModelMatrix; // 0xac  ModelMatrix. Name ours
     const EMat4 *mSentViewMatrix; // 0xb0  ViewMatrix. Name ours

@@ -1,6 +1,7 @@
 #ifndef GAME_LEVEL_ERLEVEL_H
 #define GAME_LEVEL_ERLEVEL_H
 
+#include "engine/graphics/ELights.h"
 #include "engine/graphics/RaycastLastHit.h"
 #include "common/EVec3.h"
 #include "common/eastl.h"
@@ -14,7 +15,6 @@ class EILight;
 class EInstance;
 class ELevelDrawData;
 class ELightGrid;
-class ELights;
 class EMidLotInstance;
 class ERC;
 class cXObject;
@@ -87,7 +87,7 @@ public:
 
     f32 mGroundHeight;           // 0x00014  the shadows of the outer lots are drawn 0.3 above it
     u8 mLightGrid[0x2ac00];      // 0x00018  an ELightGrid: GetLightGrid
-    u8 mSkyLights[0xf8];         // 0x2ac18  an ELights: GetSkyLights
+    ELights mSkyLights;          // 0x2ac18  GetSkyLights
     int field_0x2ad10;           // 0x2ad10  a byte on Wii: EHouse::UpdateRoomLights keeps it off while
                                  //          the lighting tuning allows the grid
     int field_0x2ad14;           // 0x2ad14  the first outer lot instance is the sum of these two
@@ -102,7 +102,7 @@ public:
     EInstance *mInstances2af84[10]; // 0x2af84
     int mNumInstances2afac;      // 0x2afac
     EInstance *mInstances2afb0[103]; // 0x2afb0
-    u8 mWallPosts[0x48];         // 0x2b14c  a WallPostCollection
+    WallPostCollection mWallPosts; // 0x2b14c
     bool mMidLotInitDone;        // 0x2b194  Wii's getter: MidLotInitDone
     EVec3 mShadowEye;            // 0x2b198  where the shadow's window looks from. Names ours
     f32 mShadowFarPlane;         // 0x2b1a4  DrawShadowMask: 1000000
@@ -112,15 +112,20 @@ public:
     ENodeList mLights;           // 0x2b540  a TNodeList<EILight *>
     EOrderTableData *mOrderTable; // 0x2b54c  this frame's entries
     int mNumOrderTableEntries;   // 0x2b550
-    u8 pad_0x2b554[8];           // 0x2b554
-    f32 field_0x2b55c;           // 0x2b55c  Init: 0
-    f32 field_0x2b560;           // 0x2b560  Init: 100
+    // The depths of last frame's entries, and what turns one into an order. Names ours.
+    f32 mSortFar;                // 0x2b554  Draw keeps last frame's mSortMax here
+    f32 mSortScale;              // 0x2b558  46 over the range
+    f32 mSortMin;                // 0x2b55c  Init: 0
+    f32 mSortMax;                // 0x2b560  Init: 100
     u8 pad_0x2b564[0xc];         // 0x2b564
     u8 mDrawData[0x80];          // 0x2b570  an ELevelDrawData, DrawWithShadow's first argument
     EVec3 mCameraPos;            // 0x2b5f0
     u8 pad_0x2b5fc[0xc];         // 0x2b5fc
     ERC *mRC;                    // 0x2b608  what Draw records into
-    u8 pad_0x2b60c[0x24];        // 0x2b60c
+    class E3DWindow *mWindow;    // 0x2b60c  the same data's: the window it looks through
+    u8 pad_0x2b610[4];           // 0x2b610
+    int field_0x2b614;           // 0x2b614  Draw clears it, a byte on Wii
+    u8 pad_0x2b618[0x18];        // 0x2b618
     EHashTable mInstancesByID;   // 0x2b630  Wii: AddInstanceToIdMap
     ERedBlackTree mUpdateTree;   // 0x2b640  by GetUpdatePriority
     EInstance **mFloors;         // 0x2b64c  by room
@@ -135,7 +140,8 @@ public:
     int mLastWall;               // 0x2d684
     int mNumOuterLotInstances;   // 0x2d688  Wii: GetNumOuterLotInstances
     int mMostInstances;          // 0x2d68c
-    u8 pad_0x2d690[0x2004];      // 0x2d690
+    EInstance *mDrawnInstances[MAX_INSTANCES]; // 0x2d690  what Draw found in sight. Names ours
+    int mNumDrawnInstances;      // 0x2f690
     EOrderTableData *mHouseObjects; // 0x2f694
     int mWallFadeState;          // 0x2f698  Wii: WallFadeState
     void (*mDrawWallShadows)(const TNodeList<EInstance *> &instances, const EVec3 &pos,
@@ -154,14 +160,15 @@ public:
     f32 mPointLightDimmer;       // 0x2f8e4  Wii: GetPointLightDimmer
     EMidLotInstance *mMidLotInstances[MAX_MID_LOT_INSTANCES]; // 0x2f8e8
     int mNumMidLotInstances;     // 0x318e8
-    int field_0x318ec;           // 0x318ec
+    int mNumDrawnMidLotInstances; // 0x318ec  Draw counts them. Name ours
     int mOwnsMidLotInstances;    // 0x318f0
     u32 mMidLotObjects[3];       // 0x318f4  Wii: an eastl::vector<MidLotObject>
 
     // The ten of EResource's that the class has too (Wii); declared so that no file that
     // includes this one writes a destructor or a vtable of its own.
     static const u32 kMidLotObjectResIDs[20]; // 0x4B1B08  Wii's name: the model of each type
-    static bool m_drawingOrderTable; // 0x49211C  Wii's name
+    static bool m_drawingOrderTable; // 0x49211C  Wii's names
+    static bool m_fillingOrderTable; // 0x492120
 
     ERLevel();
     virtual void SafeDelete();
@@ -229,6 +236,13 @@ public:
     void InsertInDOFForegroundObjectList(EOrderTableData &data); // 0x196C18
     void DrawOrderTableEntry(EOrderTableData *entry, ERC *rc);   // 0x18A098
     void DrawOrderTableSlot(EOrderTableData *entry);  // 0x196D80
+    // Wii's names.
+    void DrawOrderTable();                            // 0x18A280
+    void UpdatePerRoomData();                         // 0x189DB0
+    bool ObjectShouldBeOccluded(EInstance *instance); // 0x188BC0
+    void DrawInstancesWithShadow(const ENodeList &receivers); // 0x196A78  empty on PS2
+    // Wii: part of Draw. Name ours.
+    void DrawShadows(const ENodeList &casters, int first, bool all); // 0x189680
     void SetRoomCount(int count);                     // 0x18A4E8
     void UpdateLightsIntensityScale(int room, EVec3 scale); // 0x196EA8
     void InitializeLightingGrid();                    // 0x196F38
@@ -262,7 +276,7 @@ public:
     EILight *GetSun() { return (EILight *)mSun; }
     EILight *GetMoon() { return (EILight *)mMoon; }
     f32 GetPointLightDimmer() const { return mPointLightDimmer; }
-    ELights *GetSkyLights() { return (ELights *)mSkyLights; }
+    ELights *GetSkyLights() { return &mSkyLights; }
     void IncrementNumInstances()
     {
         ++mNumInstances;

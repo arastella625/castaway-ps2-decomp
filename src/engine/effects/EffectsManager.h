@@ -119,7 +119,7 @@ public:
     };
     typedef TNodeList<EffectEntry *> EntryList;
 
-    u8 pad_0x0[0xC];
+    EVec3 mAmbientColor;       // 0x00
     int mInitialized;          // 0x0C  a byte on the Wii; stored as a word here
     EntryList mEffects;        // 0x10
     EntryList mPendingDeletes; // 0x1C  Wii's Update deletes these
@@ -128,6 +128,8 @@ public:
 
     static EffectsManager *s_pSingleton;   // 0x49FE04  Wii name
     static EffectsManager *GetSingleton(); // 0x3E6F58
+    void SetAmbientColor(const EVec3 &color) { mAmbientColor = color; } // Wii's name; inlined on PS2
+    void Update(f32 time);                 // 0x3E48B0
     bool Initialize();                     // 0x3E6FC0
     bool Shutdown();                       // 0x3E6FE0
     bool DeleteAll();                      // 0x3E6FE8

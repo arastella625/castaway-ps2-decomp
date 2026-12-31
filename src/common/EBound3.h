@@ -24,6 +24,11 @@ struct EBound3 {
     static f32 &At(EVec3 &v, int i) { return (&v.x)[i]; }
     static const f32 &At(const EVec3 &v, int i) { return (&v.x)[i]; }
 
+    // Wii: functions; inlined on PS2 (ERLevel::Draw).
+    f32 Width() const { return At(mMax, 0) - At(mMin, 0); }
+    f32 Height() const { return At(mMax, 1) - At(mMin, 1); }
+    f32 Depth() const { return At(mMax, 2) - At(mMin, 2); }
+
     // Wii: EVec3's + operator. The box's maximum reaches it by reference. Above Center, or GCC
     // leaves it out of line.
     static EVec3 Add(const EVec3 &a, const EVec3 &b)
