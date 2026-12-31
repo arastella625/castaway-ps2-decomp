@@ -1,4 +1,5 @@
 #include "engine/resource/ERModel.h"
+#include "base/core/EAllocGroup.h"
 #include "base/core/EFloatTree.h"
 #include "base/core/EDataHeader.h"
 #include "base/core/EFile.h"
@@ -641,3 +642,234 @@ void ERModel::TransformModelUV(const EVec2 &a, const EVec2 &b, u32 c, const EVec
             mSubModels[i].TransformModelUV(a, b, c, d, e, mMdf.field_0xc, f);
     }
 }
+
+// Parked: 29 of 929 words differ, and every instruction is the same: three addresses (the group, the
+// trees and their end) get the last spill slots where the game gives them the first, and one store of
+// `this` moves with them. Tried: the counters declared at six places, shared between the passes or not.
+#ifdef NON_MATCHING
+// Wii: EWeldVert, one vertex in the trees below. The field names are ours.
+struct EWeldVert {
+    void *mPosition; // 0x0  in the strip, in either of its forms
+    s8 *mNormal;     // 0x4
+    bool mWelded;    // 0x8
+};
+
+// A position in either form, read and written. Inlined on both; names ours.
+static inline void GetPosition(EVec3 &out, const EWeldVert *vert, u32 packed)
+{
+    if (packed) {
+        out.Set((f32)((const s16 *)vert->mPosition)[0], (f32)((const s16 *)vert->mPosition)[1],
+                (f32)((const s16 *)vert->mPosition)[2]);
+    } else {
+        const f32 *from = (const f32 *)vert->mPosition;
+        out.x = from[0];
+        out.y = from[1];
+        out.z = from[2];
+    }
+}
+
+static inline void SetPosition(EWeldVert *vert, const EVec3 &value, u32 packed)
+{
+    if (packed) {
+        s16 *to = (s16 *)vert->mPosition;
+        for (int i = 0; i < 3; i++) {
+            f32 part = value[i];
+            if (part < 0.0f)
+                part += -0.5f;
+            else
+                part += 0.5f;
+            to[i] = (s16)(int)part;
+        }
+    } else {
+        *(EVec3 *)vert->mPosition = value;
+    }
+}
+
+static inline bool IsCloser(const EVec3 &a, const EVec3 &b, f32 square)
+{
+    return (a - b).MagSq() < square;
+}
+
+// Wii: TFloatTree, a tree whose values are pointers to one type.
+template <class T> class TFloatTree : public EFloatTree {
+public:
+    static T GetValue(EFloatTreeNode *node) { return (T)node->mValue; }
+    EFloatTreeNode *Insert(f32 key, T value, bool allowDuplicate)
+    {
+        return EFloatTree::Insert(key, (u32)value, allowDuplicate);
+    }
+    void Remove(EFloatTreeNode *node) { EFloatTree::Remove(node); }
+};
+
+// Moves the vertices of two models that lie within a distance of each other to their middle, so no
+// gap shows where the models meet. Both take the first model's normal.
+void ERModel::WeldSharedVerts(ERModel *other, f32 distance)
+{
+    if (!this || !other)
+        return;
+    if (!IsWeldable() || !other->IsWeldable())
+        return;
+    distance =
+        distance / mScale;
+    ERModel *models[2] = { this, other };
+    f32 square = distance * distance;
+    u32 packed = mMdf.field_0x4;
+    int axis = 0;
+    f32 longest = 0.0f;
+    const EBound3 &bound = mBound;
+    for (int i = 0; i < 3; i++) {
+        f32 size = bound.mMax[i] - bound.mMin[i];
+        if (i == 0 || size > longest) {
+            axis = i;
+            longest = size;
+        }
+    }
+
+    // Both models' vertices, in order along the longest side.
+    EAllocGroup group(0x1000);
+    int i;
+    TFloatTree<EWeldVert *> trees[2];
+    for (int m = 0; m < 2; m++) {
+        for (i = 0; i < models[m]->mSubModels.GetCount(); i++) {
+            ESubModel &part = models[m]->mSubModels[i];
+            for (int j = 0; j < part.mShaders.GetCount(); j++) {
+                ESubModelShader &shader = part.mShaders[j];
+                for (int k = 0; k < shader.mStrips.GetCount(); k++) {
+                    ESMSStrip &strip = shader.mStrips[k];
+                    for (u32 v = 0; v < strip.mVertexCount; v++) {
+                        EWeldVert *vert = (EWeldVert *)group.Alloc(sizeof(EWeldVert), 16);
+                        f32 key;
+                        if (packed) {
+                            vert->mPosition = (s16 *)strip.mPositions + v * 4;
+                            key = ((s16 *)vert->mPosition)[axis];
+                        } else {
+                            vert->mPosition = (f32 *)strip.mPositions + v * 4;
+                            key = ((f32 *)vert->mPosition)[axis];
+                        }
+                        if (strip.field_0x8)
+                            vert->mNormal = (s8 *)strip.field_0x8 + v * 4;
+                        else
+                            vert->mNormal = 0;
+                        vert->mWelded = false;
+                        trees[m].Insert(key, vert, true);
+                    }
+                }
+            }
+        }
+    }
+
+    for (i = 0; i < models[1]->mSubModels.GetCount(); i++) {
+        ESubModel &part = models[1]->mSubModels[i];
+        for (int j = 0; j < part.mShaders.GetCount(); j++) {
+            ESubModelShader &shader = part.mShaders[j];
+            for (int k = 0; k < shader.mStrips.GetCount(); k++) {
+                ESMSStrip &strip = shader.mStrips[k];
+                for (u32 v = 0; v < strip.mVertexCount; v++) {
+                    EVec3 position;
+                    if (packed) {
+                        for (int n = 0; n < 3; n++)
+                            position[n] = ((s16 *)strip.mPositions)[v * 4 + n];
+                    } else {
+                        position = *(EVec3 *)((f32 *)strip.mPositions + v * 4);
+                    }
+                    f32 key = position[axis];
+                    EVec3 sums[2];
+                    EVec3 normals[2];
+                    int counts[2];
+                    EFloatTreeNode *starts[2];
+                    int t;
+                    // An entry at the vertex itself is where the search starts, both ways.
+                    for (t = 0; t < 2; t++) {
+                        sums[t] = EVec3(0.0f);
+                        normals[t] = EVec3(0.0f);
+                        counts[t] = 0;
+                        starts[t] = trees[t].Insert(key, 0, true);
+                        for (EFloatTreeNode *node = starts[t]->mLast; node; node = node->mLast) {
+                            if (key - node->mKey > distance)
+                                break;
+                            EWeldVert *vert = (EWeldVert *)node->mValue;
+                            if (!vert->mWelded) {
+                                EVec3 near;
+                                GetPosition(near, vert, mMdf.field_0x4);
+                                if ((near - position).MagSq() < square) {
+                                    sums[t] += near;
+                                    if (vert->mNormal) {
+                                        EVec3 normal;
+                                        normal.FromS8s(vert->mNormal);
+                                        normals[t] += normal;
+                                    }
+                                    counts[t]++;
+                                }
+                            }
+                        }
+                        for (EFloatTreeNode *node = starts[t]->mNext; node; node = node->mNext) {
+                            if (node->mKey - key > distance)
+                                break;
+                            EWeldVert *vert = (EWeldVert *)node->mValue;
+                            if (!vert->mWelded) {
+                                EVec3 near;
+                                GetPosition(near, vert, mMdf.field_0x4);
+                                if ((near - position).MagSq() < square) {
+                                    sums[t] += near;
+                                    if (vert->mNormal) {
+                                        EVec3 normal;
+                                        normal.FromS8s(vert->mNormal);
+                                        normals[t] += normal;
+                                    }
+                                    counts[t]++;
+                                }
+                            }
+                        }
+                        if (counts[0] == 0)
+                            break;
+                    }
+                    if (counts[0] > 0 && counts[1] > 0) {
+                        f32 first =
+                            1.0f / counts[0];
+                        f32 second =
+                            1.0f / counts[1];
+                        EVec3 middle = (sums[0] * first + sums[1] * second) * 0.5f;
+                        EVec3 normal = normals[0] * first;
+                        Normalize(normal);
+                        for (t = 0; t < 2; t++) {
+                            for (EFloatTreeNode *node = starts[t]->mLast; node; node = node->mLast) {
+                                if (key - node->mKey > distance)
+                                    break;
+                                EWeldVert *vert = (EWeldVert *)node->mValue;
+                                if (!vert->mWelded) {
+                                    EVec3 near;
+                                    GetPosition(near, vert, mMdf.field_0x4);
+                                    if ((near - position).MagSq() < square) {
+                                        SetPosition(vert, middle, mMdf.field_0x4);
+                                        if (vert->mNormal)
+                                            normal.ToS8s(vert->mNormal);
+                                        vert->mWelded = true;
+                                    }
+                                }
+                            }
+                            for (EFloatTreeNode *node = starts[t]->mNext; node; node = node->mNext) {
+                                if (node->mKey - key > distance)
+                                    break;
+                                EWeldVert *vert = (EWeldVert *)node->mValue;
+                                if (!vert->mWelded) {
+                                    EVec3 near;
+                                    GetPosition(near, vert, mMdf.field_0x4);
+                                    if ((near - position).MagSq() < square) {
+                                        SetPosition(vert, middle, mMdf.field_0x4);
+                                        if (vert->mNormal)
+                                            normal.ToS8s(vert->mNormal);
+                                        vert->mWelded = true;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (counts[0])
+                        trees[1].Remove(starts[1]);
+                    trees[0].Remove(starts[0]);
+                }
+            }
+        }
+    }
+}
+#endif
