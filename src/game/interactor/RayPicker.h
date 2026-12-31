@@ -4,6 +4,9 @@
 #include "common/EBound3.h"
 #include "common/EVec3.h"
 #include "common/types.h"
+#include "common/eastl.h"
+
+class EInstance;
 
 // Wii: RayPicker, which finds what is under the cursor: the screen's size, and the small
 // window it draws the candidates into. Field names ours.
@@ -22,6 +25,14 @@ public:
     RayPicker();  // 0x17A5E0
     ~RayPicker(); // 0x17A628
     void SetMultisamplingOn(bool on) { mMultisampling = on; }
+    // Wii's names. The nearest of the lot's standing walls under a point of the screen, and with
+    // multisampling on, every one of them; and the nearest of a list by its box.
+    EInstance *FindClosestArchitectureHit(class ESimsCam *camera, u32 x, u32 y, f32 &distance,
+                                          eastl::vector<EInstance *, eastl::allocator> &hits,
+                                          bool widen); // 0x162010
+    EInstance *FindClosestBasedOnBBox(const eastl::vector<EInstance *, eastl::allocator> &instances,
+                                      class ESimsCam *camera, u32 x, u32 y, f32 &distance,
+                                      EVec3 &hit); // 0x1631A8
     // Wii's name; inlined on PS2 (SAnimator2::FindClosestWall).
     static bool IntersectRayAABB(EVec3 pos, const EVec3 &dir, const EBound3 &box, f32 &distance, EVec3 &hit);
 };

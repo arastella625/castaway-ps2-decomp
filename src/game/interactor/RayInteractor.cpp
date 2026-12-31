@@ -3,6 +3,7 @@
 #include "game/interactor/RayInteractor.h"
 
 #include "common/EGlobal.h"
+#include "engine/graphics/E3DWindow.h"
 #include "game/CameraDirector.h"
 #include "game/GameData.h"
 #include "game/PlumbBob.h"
@@ -649,4 +650,31 @@ void InteractorModule::RayInteractor::OnCommandPressed(InteractorInputManager::I
 void InteractorModule::RayInteractor::ReturnPlumbobToSim(PlumbBob *bob, EVec3 &pos)
 {
     mActive = 0;
+}
+
+// Where the cursor's ray leaves the lot's box. A point more than two metres up is on no floor.
+void InteractorModule::RayInteractor::CastRay()
+{
+    EVec2 screen(mCursor.x / m_ScreenWidth, mCursor.y / m_ScreenHeight);
+    EVec3 direction;
+    _globals.TransformToWorld(screen, direction);
+    field_0x128 = direction;
+    E3DWindow *window = _globals.GetWin();
+    if (window) {
+        EVec3 eye(window->mPosition);
+        EVec3 hit;
+        f32 distance = 1000.0f;
+        f32 height = (f32)gFixedWorld->GetYSize() - 1.0f;
+        f32 width = (f32)gFixedWorld->GetXSize() - 1.0f;
+        EBound3 box(0.0f);
+        box.mMin = EVec3(0.0f, 0.0f, 0.0f);
+        box.mMax = EVec3(height, width, height);
+        RayPicker::IntersectRayAABB(eye, direction, box, distance, hit);
+        if (hit.z > 2.0f)
+            mOnGround = 0;
+        else
+            mOnGround = 1;
+        hit.z = 0.05f;
+        mFloorPos = hit;
+    }
 }
