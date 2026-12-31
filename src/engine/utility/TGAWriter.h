@@ -22,6 +22,23 @@ struct TGA_INFO {
     u16 mHeight;        // 0x10
     u8 mBitsPerPixel;   // 0x12
     u8 mDescriptor;     // 0x13
+
+    // Wii: a function, inlined on PS2 (CasNpcEditor). An uncompressed picture of 32 bits a pixel.
+    TGA_INFO()
+    {
+        mIdLength = 0;
+        mColorMapType = 0;
+        mImageType = 2;
+        mColorMapStart = 0;
+        mColorMapSize = 0;
+        mColorMapDepth = 0;
+        mXOrigin = 0;
+        mYOrigin = 0;
+        mWidth = 0;
+        mHeight = 0;
+        mBitsPerPixel = 0x20;
+        mDescriptor = 8;
+    }
 };
 
 // Wii: TDF_INFO, what goes into a texture's definition file in place of the defaults: a size of 0
@@ -29,10 +46,12 @@ struct TGA_INFO {
 struct TDF_INFO {
     int mWidth;             // 0x00
     int mHeight;            // 0x04
-    const char *mFilter;    // 0x08
-    const char *mFormat;    // 0x0C
-    const char *mTile;      // 0x10
-    const char *mSourceFile; // 0x14
+    EString mFilter;    // 0x08
+    EString mFormat;    // 0x0C
+    EString mTile;      // 0x10
+    EString mSourceFile; // 0x14
+
+    TDF_INFO() : mWidth(0), mHeight(0) {}
 };
 
 // Writes the 18-byte TGA header from info into buffer and returns its size. Our name: the Wii inlines it into
@@ -48,6 +67,8 @@ public:
     u32 *mPalette;     // 0x18  for a texture with one
     void *mRow;        // 0x1C  one row of pixels; OpenTGA allocates it
     EFile *mFile;      // 0x20
+
+    TGAWriter() : mPalette(0), mRow(0), mFile(0) {}
 
     // The texture as a TGA file and, if asked, its definition file and its shader's.
     bool Write(const char *name, ETexture *texture, bool writeTDF, bool writeSDF, TDF_INFO *info, bool flag); // 0x4600D0

@@ -22,6 +22,8 @@ public:
     int mHeight;             // 0x48
     // vptr  0x4c
 
+    // Inlined in HutPlaceManipulator::StartPlacement.
+    HutRecipe() : mTiles(eastl::allocator()), mInitialized(false) {}
     virtual ~HutRecipe();
     int IsInitialized() { return mInitialized; } // Wii: a function; inlined on PS2
 };

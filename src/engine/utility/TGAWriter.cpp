@@ -174,14 +174,14 @@ bool TGAWriter::WriteTDF(TDF_INFO *info, bool composite)
             height.Convert(info->mHeight);
             doubleHeight.Convert(info->mHeight * 2);
         }
-        if (*info->mFilter)
-            filter = info->mFilter;
-        if (*info->mFormat)
-            format = info->mFormat;
-        if (*info->mTile)
-            tile = info->mTile;
-        if (*info->mSourceFile)
-            sourceFile = info->mSourceFile;
+        if (*info->mFilter.data)
+            filter = info->mFilter.data;
+        if (*info->mFormat.data)
+            format = info->mFormat.data;
+        if (*info->mTile.data)
+            tile = info->mTile.data;
+        if (*info->mSourceFile.data)
+            sourceFile = info->mSourceFile.data;
     }
     text = "Version=4\n";
     text += "MinorVersion=0\n";

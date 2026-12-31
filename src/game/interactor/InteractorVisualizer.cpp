@@ -798,6 +798,77 @@ void InteractorModule::InteractorVisualizer::DrawRoomPreview(WallManipulator &m)
         DrawVerticalRect(shader, ToEVec2(corners[i]), ToEVec2(corners[(i + 1) % 4]), height, mode, 1.0f);
 }
 
+// The floor between two points: a strip for each row, all from one set of texture coordinates and
+// normals. Only the rows' y changes, so the first loop fills the rest once. The first point is on
+// the world's grid and loses the house's offset here; the second is not (Wii too).
+void InteractorModule::InteractorVisualizer::DrawFloorRectPreview(ERC *rc, const EVec3 &from, const EVec3 &to)
+{
+    const EVec2 &offset = _globals.mHouse->mPos;
+    int ax = (int)(from.x - offset.x);
+    int ay = (int)(from.y - offset.y);
+    int bx = (int)to.x;
+    int by = (int)to.y;
+    f32 x0 = (bx < ax ? bx : ax) - 0.5f;
+    f32 x1 = (bx > ax ? bx : ax) + 0.5f;
+    f32 y0 = (by < ay ? by : ay) - 0.5f;
+    f32 y1 = (by > ay ? by : ay) + 0.5f;
+
+    x0 += _globals.mHouse->mPos.x;
+    x1 += _globals.mHouse->mPos.x;
+    y1 += _globals.mHouse->mPos.y;
+    y0 += _globals.mHouse->mPos.y;
+    rc->ModelMatrixId();
+    rc->SetMipMap(0.2f, 0);
+    rc->EnableGeometryModes(8);
+    f32 positions[126 * 4];
+    f32 uvs[126 * 2];
+    u32 normals[126];
+    int columns = (int)(x1 - x0 + 0.5f);
+    int rows = (int)(y1 - y0 + 0.5f);
+
+    f32 *position = positions;
+    f32 *uv = uvs;
+    u32 *normal = normals;
+    f32 u = -(f32)(columns / 2);
+    int points = columns + 1;
+    int count = points * 2;
+    int i = points;
+    f32 x = x0;
+    while (i--) {
+        position[0] = x;
+        position[2] = 0.05f;
+        position[3] = 0.0f;
+        position += 4;
+        uv[0] = u;
+        uv[1] = 0.0f;
+        uv += 2;
+        *normal++ = 0x807f0000;
+        position[0] = x;
+        position[2] = 0.05f;
+        position[3] = 0.0f;
+        position += 4;
+        uv[0] = u;
+        uv[1] = 1.0f;
+        uv += 2;
+        *normal++ = 0x807f0000;
+        x += 1.0f;
+        u += 1.0f;
+    }
+    f32 y = y0;
+    while (rows--) {
+        f32 *p = positions;
+        i = points;
+        while (i--) {
+            p[1] = y;
+            p += 4;
+            p[1] = y + 1.0f;
+            p += 4;
+        }
+        rc->TriStrip(count, positions, uvs, 0, (s8 *)normals, 0, 0, 0);
+        y += 1.0f;
+    }
+}
+
 #ifdef NON_MATCHING // 12 of 371 words
 // A square over every tile of the room the point is in.
 // Only the stack slots of six saved addresses differ: the game gives verts[3]'s before
