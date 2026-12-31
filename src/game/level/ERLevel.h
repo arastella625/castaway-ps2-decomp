@@ -154,7 +154,7 @@ public:
     f32 mRainBlend;              // 0x2f6a0  Wii: SetRainBlend
     EOrderTableData *mDOFForeground; // 0x2f6a4  sorted by field_0x4
     u8 mSun[0xbc];               // 0x2f6a8  an EIDirLight: GetSun
-    u8 pad_0x2f764[0xb0];        // 0x2f764
+    u8 mSunAmbient[0xb0];        // 0x2f764  an EILight: GetSunAmbient
     u8 mMoon[0xbc];              // 0x2f814  an EIDirLight: GetMoon
     const Level::LightingSequence *mDayNightLightTable; // 0x2f8d0
     f32 mSunrise;                // 0x2f8d4  Wii: SetSunTimes. Name ours
@@ -279,6 +279,7 @@ public:
     ELights *GetOuterLotLights() { return (ELights *)(mLightGrid + 0x2ab00); }
     EILight *GetSun() { return (EILight *)mSun; }
     EILight *GetMoon() { return (EILight *)mMoon; }
+    EILight *GetSunAmbient() { return (EILight *)mSunAmbient; }
     f32 GetPointLightDimmer() const { return mPointLightDimmer; }
     ELights *GetSkyLights() { return &mSkyLights; }
     void IncrementNumInstances()

@@ -42,7 +42,7 @@ int KPKTarget::GetVariable(const char *name)
     } else if (varcmp("KPK_bs", name)) {
         bool erased = false;
         if (ewcslen(mTyped) != 0) {
-            unsigned long left = 0xFF - mCursor;
+            u32 left = 0xFF - mCursor;
             if (mCursor != 0)
                 ewcsncpy(&mTyped[mCursor - 1], &mTyped[mCursor], left);
             erased = true;

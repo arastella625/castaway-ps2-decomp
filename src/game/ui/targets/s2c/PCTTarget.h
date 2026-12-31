@@ -294,7 +294,7 @@ public:
 
     bool install_bbs_icons(const PCTTabInfo *tabs, int count); // 0x2B5128
 
-    void GrabManipulatorCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2B2630
+    bool GrabManipulatorCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2B2630
     bool PlaceModeCallback(const InteractorModule::Interactor::CallbackData *data);       // 0x2B3270
     bool HutPlaceModeCallback(const InteractorModule::Interactor::CallbackData *data);    // 0x2B3480
     bool WallManipulatorCallback(const InteractorModule::Interactor::CallbackData *data); // 0x2B38C0

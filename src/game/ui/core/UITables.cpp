@@ -320,3 +320,14 @@ void UIDrawTable::ExecuteDrawsPostFlash(ERC *rc)
         record = next;
     }
 }
+
+#ifdef NON_MATCHING
+// Every word matches. Parked because it holds the constant of a pointer to a member function, which
+// the rebuild accepts only by an exception.
+UI3D::UI3D() : mUpdateFunctor(ClearLists())
+{
+    MakeRecords(16);
+    mUpdateFunctor = makeFunctor((CBFunctor0 *)0, *this, &UI3D::Update3D);
+    UIUpdateTable::Instance()->InstallEntry((UIUpdateTable::UpdateTablePriority)0x4B, mUpdateFunctor, "__3D_UPDATE_");
+}
+#endif

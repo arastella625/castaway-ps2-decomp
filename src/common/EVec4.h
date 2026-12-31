@@ -82,7 +82,7 @@ struct EVec4 {
     const f32 &operator[](int index) const { return (&x)[index]; }
     // Wii: __ml__5EVec4CFf, __apl__5EVec4FRC5EVec4 and Mult__5EVec4FRC5EVec4RC5EVec4, inline here.
     EVec4 operator*(f32 s) const { return EVec4(x * s, y * s, z * s, w * s); }
-    // Wii: written out in E3DWindow::TransformToWorld.
+    // Wii: __pl__5EVec4CFRC5EVec4 (AptShaderWord::Draw); written out in E3DWindow::TransformToWorld.
     EVec4 operator+(const EVec4 &v) const { return EVec4(x + v.x, y + v.y, z + v.z, w + v.w); }
     EVec4 operator-(const EVec4 &v) const { return EVec4(x - v.x, y - v.y, z - v.z, w - v.w); }
     EVec4 &operator+=(const EVec4 &other)

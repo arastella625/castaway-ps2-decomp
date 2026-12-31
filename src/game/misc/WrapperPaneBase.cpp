@@ -23,9 +23,8 @@ void WrapperPaneBase::Reset()
 inline void WrapperPaneBase::StartupInline()
 {
     mItems.clear();
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < 7; i++)
         mButtons[i] = 0;
-    }
 }
 
 void WrapperPaneBase::Startup()

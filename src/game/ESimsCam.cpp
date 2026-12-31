@@ -1,6 +1,7 @@
 #include "game/interactor/CameraManager.h"
 #include "common/EGlobal.h"
 #include "common/EVec2.h"
+#include "game/ESimsCamMath.h"
 #include "engine/graphics/E3DWindow.h"
 #include "engine/manager/EControllerManager.h"
 #include "engine/utility/EController.h"
@@ -20,6 +21,12 @@ public:
     EVec3 mCameraRotationPoint; // 0x15c  Wii: GetCameraRotationPoint
 };
 
+// Wii: BlendFloat, with the sum the other way round from CameraManager.h's, as in PlumbBob.cpp.
+static inline f32 BlendFloatFrom(f32 t, f32 a, f32 b)
+{
+    return a + t * (b - a);
+}
+
 SimsCameraParameters::SimsCameraParameters()
     : field_0x0(0.2f), field_0x4(1.0f), field_0x8(5.0f), field_0xc(3.0f), field_0x10(10.0f),
       field_0x14(5.0f), field_0x18(3.0f), field_0x1c(3.0f),
@@ -28,7 +35,7 @@ SimsCameraParameters::SimsCameraParameters()
       mMinZoomAlt(TerrainCameraTweakTool::kPetPlazaLotPetCamMinZoom),
       mMaxZoomAlt(TerrainCameraTweakTool::kPetPlazaLotPetCamMaxZoom),
       mMinTilt(TerrainCameraTweakTool::kMinimumTilt), mMaxTilt(TerrainCameraTweakTool::kMaximumTilt),
-      mMinTiltAlt(24.5f), field_0x44(40.0f), field_0x48(0.0f, 0.2f, 1.4f), field_0x54(4.0f),
+      mMinTiltAlt(24.5f), mMaxTiltAlt(40.0f), field_0x48(0.0f, 0.2f, 1.4f), field_0x54(4.0f),
       field_0x58(10.0f), mMinFov(55.0f), mMaxFov(65.0f), mFarPlane(1000.0f), field_0x68(1.0f),
       field_0x6c(1.5f), field_0x70(70.0f), field_0x74(100.0f), field_0x78(0.8f), field_0x7c(1.5f),
       field_0x80(0.8f), field_0x84(1.0f), mLookatHeight(1.25f), mLookatHeightAlt(0.3f),
@@ -93,6 +100,14 @@ void ESimsCam::SetTarget(const EVec3 &target)
     mTarget = target;
 }
 
+// How far the zoom is from the nearest, 0 to 1.
+float ESimsCam::GetCurZoomRatio() const
+{
+    f32 range = mParams->GetMaxZoom() - mParams->GetMinZoom();
+    f32 ratio = (mZoom - mParams->GetMinZoom()) / range;
+    return ratio >= 0.0f ? ratio <? 1.0f : 0.0f;
+}
+
 float ESimsCam::GetFarPlane() const
 {
     return mParams->mFarPlane;
@@ -154,7 +169,7 @@ void ESimsCam::ForceTarget(const EVec3 &pos)
 {
     EVec3 eye;
     mTarget = pos;
-    CalcEyePosition(eye, mTarget);
+    CalcEyePosition(eye, GetAimedAt());
     ForcePosition(eye, pos, mUp);
 }
 
@@ -342,4 +357,92 @@ CameraManager *CameraManager::GetSingleton()
 ESimsCam *CameraManager::GetCamera() const
 {
     return mCamera;
+}
+
+float ESimsCam::GetCursorSpeed() const
+{
+    f32 range = mParams->GetMaxZoom() - mParams->GetMinZoom();
+    f32 ratio = (mZoom - mParams->GetMinZoom()) / range;
+    return BlendFloatFrom(ratio, mParams->field_0x54, mParams->field_0x58);
+}
+
+float ESimsCam::GetCursorLimitTopWidth() const
+{
+    f32 range = mParams->GetMaxZoom() - mParams->GetMinZoom();
+    f32 ratio = (mZoom - mParams->GetMinZoom()) / range;
+    return s_newControlParms.mLimitTopWidthMin
+        + ratio * (s_newControlParms.mLimitTopWidthMax - s_newControlParms.mLimitTopWidthMin);
+}
+
+float ESimsCam::GetCursorLimitDepth() const
+{
+    f32 range = mParams->GetMaxZoom() - mParams->GetMinZoom();
+    f32 ratio = (mZoom - mParams->GetMinZoom()) / range;
+    return s_newControlParms.mLimitDepthMin
+        + ratio * (s_newControlParms.mLimitDepthMax - s_newControlParms.mLimitDepthMin);
+}
+
+// Sets the zoom that gives this field of view, the other way round from GetFov.
+void ESimsCam::SetFov(f32 fov)
+{
+    f32 zoomRange = mParams->GetMaxZoom() - mParams->GetMinZoom();
+    f32 fovRange = mParams->mMaxFov - mParams->mMinFov;
+    mZoom = ((fov - mParams->mMinFov) * zoomRange + mParams->GetMinZoom() * fovRange) / fovRange;
+}
+
+float ESimsCam::CalcTiltFromZoom(f32 zoom) const
+{
+    f32 ratio = (zoom - mParams->GetMinZoom()) / (mParams->GetMaxZoom() - mParams->GetMinZoom());
+    ratio *= mParams->GetMaxTilt() - mParams->GetMinTilt();
+    return ratio + mParams->GetMinTilt();
+}
+
+f32 ESimsCam::GetZoomBasedHeightOffset(f32 zoom)
+{
+    if (zoom == 0.0f)
+        zoom = mActual.mZoom;
+    if (zoom >= TerrainCameraTweakTool::kHomeLotSimCamMinZoom)
+        return 0.0f;
+    if (zoom < TerrainCameraTweakTool::kHomeLotSimCamMinZoomForHeightOffset)
+        return TerrainCameraTweakTool::kZoomBasedHeightOffset;
+    f32 ratio = (zoom - TerrainCameraTweakTool::kHomeLotSimCamMinZoomForHeightOffset)
+        / (TerrainCameraTweakTool::kHomeLotSimCamMinZoom - TerrainCameraTweakTool::kHomeLotSimCamMinZoomForHeightOffset);
+    return (1.0f - ratio) * TerrainCameraTweakTool::kZoomBasedHeightOffset;
+}
+
+// Not matching: 14 of 55 words differ (the game has 55). The game leaves the cleared z out of the
+// second length and copies the sum before its square root; here z is added. Tried: MagXY, the sum
+// as a local, the root through a separate result or a reference, cosine inside the call. Without z
+// (or with -ffast-math) only the copy is missing: 54 words, 33 of them off by registers.
+#ifdef NON_MATCHING
+f32 ESimsCam::CalcPitch(const EVec3 &direction)
+{
+    f32 length = Mag(direction);
+    if (length < 0.00001f)
+        return 0.0f;
+    EVec3 flat(direction);
+    flat.z = 0.0f;
+    f32 cosine = Mag(flat) / length;
+    f32 angle = acosf(cosine);
+    if (direction.z > 0.0f)
+        angle = 6.2831855f - angle;
+    return angle;
+}
+#endif
+
+// The angle of a direction on the ground, 0 to 2 pi, from the x axis.
+f32 ESimsCam::CalcZAxisTheta(const EVec3 &direction)
+{
+    EVec3 flat(direction);
+    flat.z = 0.0f;
+    NormalizeFlat(flat);
+    f32 cosine = flat.x;
+    if (cosine > 1.0f)
+        cosine = 1.0f;
+    if (cosine < -1.0f)
+        cosine = -1.0f;
+    f32 angle = acosf(cosine);
+    if (flat.y < 0.0f)
+        angle = 6.2831855f - angle;
+    return angle;
 }

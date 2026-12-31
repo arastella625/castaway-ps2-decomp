@@ -217,13 +217,10 @@ ObjSelector *UISimulatorSupport::get_obj_selector(int guid)
 
 s16 *UISimulatorSupport::get_definition(ObjSelector *selector)
 {
-    return get_definitionInline(selector);
+    s16 *definition = selector ? selector->GetDefinition() : 0;
+    return definition;
 }
 
-// Not matched: 3 of 16 words. The null test of the master selector is the other way round
-// (bnel and the load here, beql and the zero in our build). Tried: the definition through the
-// inline, a conditional expression both ways, if/else and a zero set first.
-#ifdef NON_MATCHING
 int UISimulatorSupport::get_price(ObjSelector *selector)
 {
     if (selector) {
@@ -233,7 +230,6 @@ int UISimulatorSupport::get_price(ObjSelector *selector)
     }
     return 0;
 }
-#endif
 
 static inline int GetObjectValueInline(cXObject *object)
 {
@@ -289,28 +285,20 @@ InventoryItems *UISimulatorSupport::GetInventoryFromCurrentFamily()
     return inventory;
 }
 
-// Not matched: 2 of 31 words, the register of the definition (v1 in the game, v0 here). The
-// search is the one UICatalogItemObject::Initialize inlines, which matches. Tried: early return,
-// if/else, a conditional expression, and locals for the definition and the result.
-#ifdef NON_MATCHING
 UISimulatorSupport::ObjectResData *UISimulatorSupport::GetResDataFromSelector(ObjSelector *selector)
 {
     ObjSelector *found = FindSelectorContainingResData(selector);
-    return found ? GetResData(found->GetDefinition()) : 0;
+    if (found == 0)
+        return 0;
+    return GetResData(found->GetDefinition());
 }
-#endif
 
-// Not matched: 6 of 42 words. The game keeps the selector in the argument's register and loads
-// its folder in a branch-likely slot. Tried: the selector in a local (assigned before and inside
-// the test), nested ifs, one combined test, and the icon by a conditional expression.
-#ifdef NON_MATCHING
 u32 UISimulatorSupport::GetObjectIconFromObject(cXObject *object)
 {
     if (object == 0 || object->GetSelector() == 0)
         return 0;
     return GetObjectIconFromSelector(object->GetSelector());
 }
-#endif
 
 void UISimulatorSupport::CreateObjectFolderSelectorArray(ObjSelector ***selectors, u32 *count)
 {
@@ -332,10 +320,6 @@ void UISimulatorSupport::CreateObjectFolderSelectorArray(ObjSelector ***selector
     *selectors = array;
 }
 
-// Not matched: 1 of 52 words. The test of the 0x20 item limit is a beql in the game and a beqz
-// here, with the same delay slot. Tried: one combined test, separate tests, the count compared
-// directly, and the result in a bool.
-#ifdef NON_MATCHING
 // An object that is in the inventory's own list (the definition's +0x88) is put back there;
 // anything else becomes an object item. The hand is emptied either way.
 bool UISimulatorSupport::PlaceObjectInHandToCurrentFamilyInventory()
@@ -351,16 +335,18 @@ bool UISimulatorSupport::PlaceObjectInHandToCurrentFamilyInventory()
     if (!inventory->CanHoldMoreNonTokens())
         return false;
     cXObject *object = hand->GetPlacementObject()->GetObjectInHand();
-    if (object == 0 || object->GetSelector() == 0)
+    if (object == 0)
         return false;
-    if (object->GetSelector()->GetDefinition()[0x44])
+    ObjSelector *selector = object->GetSelector();
+    if (selector == 0)
+        return false;
+    if (selector->GetDefinition()[0x44])
         inventory->AddOwnableItem(object);
     else
         inventory->AddObjectItem(object);
     hand->DestroyObjectInHand((InteractorModule::GrabManipulator::eDestroyObjectContext)3);
     return true;
 }
-#endif
 
 bool UISimulatorSupport::IsBookUnlocked(int book)
 {

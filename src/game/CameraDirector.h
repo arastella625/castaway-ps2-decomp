@@ -42,10 +42,10 @@ public:
     f32 mSavedParam_0x6c;    // 0x26c
     f32 mSavedParam_0x68;    // 0x270
     f32 mSavedTilt;          // 0x274
-    f32 field_0x278;         // 0x278
-    f32 field_0x27c;         // 0x27c
-    f32 field_0x280;         // 0x280
-    u32 pad_0x284;
+    f32 mGroundZ;            // 0x278  the height Interp follows both views down to. Name ours
+    f32 mInterpStart;        // 0x27c  _sysclock's seconds when SetUpInterpCamera ran. Name ours
+    f32 mInterpTime;         // 0x280  how long it takes. Name ours
+    f32 mInterpFov;          // 0x284  the field of view it starts from, radians. Name ours
     f32 field_0x288;         // 0x288
     f32 mAnimTicks;          // 0x28c  ProcessPropertyEventTags: milliseconds not used yet
     f32 mAnimTime;           // 0x290  and the whole ones used so far. Names ours

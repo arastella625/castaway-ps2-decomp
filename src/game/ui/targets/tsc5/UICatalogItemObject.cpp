@@ -42,27 +42,16 @@ void UISimulatorSupport::UICatalogItemObject::GetDesc(u16 *desc) const
     get_descInline(mSelector, desc);
 }
 
-// Not matched: 5 of 16 words. Wii's get_price, the definition's word 0x12 from the master
-// selector. The game keeps the selector and its definition in v0 with `bnel` over a zeroing
-// fall-through; this build puts the definition in v1 and branches to the zero. Tried: Wii's
-// get_price and get_definition as inlines (6 words), nested ifs, a ternary for each step, the
-// zero first, and `!= 0` tests in if/else (this one, 5).
-#ifdef NON_MATCHING
+// Wii's get_price, the definition's word 0x12 from the master selector.
 int UISimulatorSupport::UICatalogItemObject::GetPrice() const
 {
     if (mSelector == 0)
         return 0;
-    ObjSelector *m = mSelector->GetMasterSelector();
-    s16 *d;
-    if (m != 0)
-        d = m->GetDefinition();
-    else
-        d = 0;
-    if (d != 0)
-        return d[0x12];
+    s16 *definition = get_definitionInline(mSelector->GetMasterSelector());
+    if (definition)
+        return definition[0x12];
     return 0;
 }
-#endif
 
 // The definition's word 6.
 int UISimulatorSupport::UICatalogItemObject::GetUnlockLevel() const

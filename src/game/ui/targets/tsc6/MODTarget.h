@@ -13,7 +13,9 @@ class MODTarget : public UIObjectBase {
 public:
     int mExists;      // 0x88  Wii +0xA4; set when the movie asks HUD_exists. Name ours.
     int mMoodShown;   // 0x8c  Wii +0xA5, a byte; the name is ours
-    u32 pad_0x90[3];
+    int field_0x90;   // 0x90  cleared by the constructor, as 0x94
+    int field_0x94;   // 0x94
+    u32 pad_0x98;
     int field_0x9c;   // 0x9c  Wii +0xB0; UpdateMood counts it down to 0, SetMeterValue sets 10
     int mMeterMuted;  // 0xa0  Wii +0xB4, a byte: SetMeterValue skips one sound and clears it.
                       //       Name ours.
@@ -34,6 +36,8 @@ public:
     int MapBarToCatalogRating(int bar);
     void UpdateMood();                     // 0x2F6068
     int GetTimeOfDayDisplayValue();        // 0x2F5CB0
+    // Wii's name. Draws the head of the player's Sim where the movie has the HUD_icon clip.
+    void DrawMoodHeadCallback(class ERC *rc, struct structDrawCBparams *params); // 0x2F5D98
     // GetVariable calls these and UpdateMood inlines the first and third: the original
     // defined them inline between the two. The out-of-line copies are the functions; the
     // ...Inline twins are what UpdateMood inlines.

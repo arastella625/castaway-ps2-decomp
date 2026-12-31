@@ -352,6 +352,8 @@ int HUDTarget::GetPlayerVariable(const char *name)
 // in $a2 and the result in $v1 and picks 0 or 1 with movn; ours makes the result with
 // slti/xori. Tried: a switch on 3 and 4 with and without a default, the same through a second
 // inline (Wii's pair), nested ifs, an early return, a conditional, a long and a bool result.
+// Closest, 5 words, with every register right: `bool load = false; if (type < 5) { load = type < 3;
+// load = !load; }`, which still flips the bit with xori.
 // The modeless dialog's texts, and the lot's name while a lot loads or is open.
 int HUDTarget::GetPlayerLocalizable(const char *name)
 {
@@ -445,63 +447,31 @@ void HUDTarget::UpdateClock() const
 // two global holds, the HUD enabled and no transition pending. IsMenuAvailable inlines it.
 inline bool HUDTarget::ShouldHUDBeVisibleInline() const
 {
-    if (GetSimulator() && _gd.mDrawGameStates && _gd.mInLevel) {
-        CameraDirector *director = _globals.mCameraDirector;
-        if (director) {
-            if (director->IsInControl() && director->GetLetterBox())
-                return 0;
-            if (director->IsForceDisableHud())
-                return 0;
-        }
-        if (_globals.field_0x484 || _globals.field_0x480 || !mHUDEnabled)
-            return 0;
-        if (!mHudTransitionTarget)
-            return 1;
+    if (!GetSimulator() || !_gd.mDrawGameStates || !_gd.mInLevel)
+        return false;
+    CameraDirector *director = _globals.mCameraDirector;
+    if (director) {
+        if (director->IsInControl() && director->GetLetterBox())
+            return false;
+        if (director->IsForceDisableHud())
+            return false;
     }
-    return 0;
+    if (_globals.field_0x484 || _globals.field_0x480 || !mHUDEnabled || mHudTransitionTarget)
+        return false;
+    return true;
 }
 
-#ifdef NON_MATCHING
-// 2 of 54 words differ: the last test loads mHudTransitionTarget into $v1 where the game uses
-// $v0 (`lw $v0, 0xc0($s0)`); everything else matches. The logic is proven: this same text, made
-// an inline defined after OnPlayerHUDHideStart's call, compiles to the game's bytes, but GCC
-// puts that copy in a weak .gnu.linkonce section after Update, not at 0x2E1508 in source order.
-// Returning through ShouldHUDBeVisibleInline costs 15 words ($v1 and a move). Tried: the
-// Wii's single if-chain (42), early returns (21), and for the last tests ||-chains, a
-// local, `== 0`, the accessor, `return !target`, a local copy of the field, and bool or int
-// returns, all 2 or more.
 bool HUDTarget::ShouldHUDBeVisible() const
 {
-    if (GetSimulator() && _gd.mDrawGameStates && _gd.mInLevel) {
-        CameraDirector *director = _globals.mCameraDirector;
-        if (director) {
-            if (director->IsInControl() && director->GetLetterBox())
-                return 0;
-            if (director->IsForceDisableHud())
-                return 0;
-        }
-        if (_globals.field_0x484 || _globals.field_0x480 || !mHUDEnabled)
-            return 0;
-        if (!mHudTransitionTarget)
-            return 1;
-    }
-    return 0;
+    return ShouldHUDBeVisibleInline();
 }
-#endif
 
-#ifdef NON_MATCHING
-// 11 of 76 words differ: the inlined ShouldHUDBeVisible builds its result in $v1 and copies it
-// to $a2, where the game builds it in $v0 (`move $a2, $v0`); branches and size are right. Tried:
-// early returns, `if (...) return ShouldHUDBeVisible();`, an int or bool `available` local
-// (both fold the inline's `return 0`s into it and keep it in $s2 over the call), a nested if,
-// int and bool returns on both functions, and a separate inline copy of the test.
 bool HUDTarget::IsMenuAvailable() const
 {
     ActionMenu *menu = mHud->mActionMenu;
     return menu && !(GetTutorialLocks(mTutorialStage) & 2) && menu->IsMenuAvailable()
         && ShouldHUDBeVisibleInline();
 }
-#endif
 
 HUDTarget::~HUDTarget()
 {

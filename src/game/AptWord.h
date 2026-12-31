@@ -54,6 +54,23 @@ public:
         if (old)
             MainHeap()->Free(old);
     }
+    // Wii's names, these three, functions there.
+    void AddLineFeed() { mLineFeeds++; }
+    void AddSpace() { mSpaces++; }
+    // The word gets formats of its own if it has none, then the other word's.
+    void ForceFormat(const AptWord *from)
+    {
+        if (!mFormat) {
+            mFormat = new AptFormat(this);
+            mAfterFormat = new AptFormat(this);
+        }
+        if (from) {
+            if (from->mFormat)
+                mFormat->CopyForward(from->mFormat);
+            if (from->mAfterFormat)
+                mAfterFormat->CopyForward(from->mAfterFormat);
+        }
+    }
     void SetFontSize() const
     {
         if (mFormat && (mFormat->mHasSize || mFormat->mEndsSize))

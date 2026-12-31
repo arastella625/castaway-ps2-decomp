@@ -370,8 +370,9 @@ inline void EGlobal::SetUIUpdateEnable(int enable) const { gbUpdateUI = enable; 
 inline int EGlobal::IsUIDrawEnabled() const { return gbDrawUI; }
 inline void EGlobal::SetUIDrawEnable(int enable) const { gbDrawUI = enable; }
 
-// Wii: ewcsncpy__FPUsPCUsUl, strncpy for 16-bit characters.
-u16 *ewcsncpy(u16 *to, const u16 *from, unsigned long count);
+// Wii: ewcsncpy__FPUsPCUsUl, strncpy for 16-bit characters. The Wii's unsigned long is 32 bits, and so
+// is the count here: AptParagraph::Build passes a u32 without widening it.
+u16 *ewcsncpy(u16 *to, const u16 *from, u32 count);
 // Wii: GetHouseNameText, the string name of house number index (1-based, clamped).
 const char *GetHouseNameText(int index); // 0x347640
 

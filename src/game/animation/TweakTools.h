@@ -10,6 +10,8 @@
 // 0x49AF38 and 0x49AF3C where the Wii has the two for the pet plaza.
 class TerrainCameraTweakTool {
 public:
+    static f32 kHomeLotSimCamMinZoomForHeightOffset; // 0x49AF28
+    static f32 kZoomBasedHeightOffset; // 0x49AF2C
     static f32 kHomeLotSimCamMinZoom; // 0x49AF30  5.0
     static f32 kHomeLotSimCamMaxZoom; // 0x49AF34  20.0
     static f32 kPetPlazaLotPetCamMinZoom; // 0x49AF38

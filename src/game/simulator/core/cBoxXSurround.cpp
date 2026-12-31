@@ -117,11 +117,11 @@ int cBoxX::GetSurroundVol(const AmbientScorePlayer *score, EVec3 &position, f32 
 void cBoxX::GetListenerPosAndDir(const ESimsCam *camera, EVec3 &position, EVec3 &direction)
 {
     if (camera) {
-        EVec3 facing = *camera->GetTarget() - *camera->GetEye();
+        EVec3 facing = *camera->GetTarget() - camera->GetEye();
         Normalize(facing);
-        position = *camera->GetEye();
+        position = camera->GetEye();
         direction = facing;
-        position = *camera->GetEye() + facing * g_cam_dist;
+        position = camera->GetEye() + facing * g_cam_dist;
         position.z -= g_cam_height;
         if (position.z < 0.0f)
             position.z = 0.0f;
