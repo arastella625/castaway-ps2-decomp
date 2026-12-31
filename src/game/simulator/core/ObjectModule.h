@@ -55,6 +55,11 @@ public:
     void DoStream(class ReconBuffer *buffer, int version); // 0x2208F0  Wii's name
     void UpdateRooms(int level);                          // 0x222388
     cXObject *GetObjectFromID(int id);
+    // Wii's names. The memories one neighbour has of another, by their IDs: only 3 and 7 are left,
+    // read off the relationship, 7 when it applies and 0 when not. Setting one does nothing.
+    int GetSimMemory(int from, int to, int memory);           // 0x1BE888
+    int GetDominantMemory(int from, int to, int kind);        // 0x1BE9B8
+    void SetSimMemory(int from, int to, int memory, int value); // 0x1E0730
     // The object ID on a tile, 0 off the 64 by 64 grid. The game also inlines it (the copy in
     // cXObjectPrims.cpp); Turn calls this one.
     s16 GetTileObjectID(const CTilePt &tile); // 0x255790

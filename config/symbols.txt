@@ -13492,3 +13492,7 @@
 0x00203510 __12Neighborhood
 0x003522E8 __14WeatherManager
 0x005107B8 sLightingParameters
+0x001BE888 GetSimMemory__12ObjectModuleiii
+0x001BE9B8 GetDominantMemory__12ObjectModuleiii
+0x001E0730 SetSimMemory__12ObjectModuleiiii
+0x001E06B8 SetSimMemory__8cXPersonP8cXPersonii
